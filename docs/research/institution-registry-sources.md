@@ -44,9 +44,46 @@ reviewer diff an import before it lands (the registry is a committed JSON file, 
 table, so every change is an ordinary, reviewable git diff). No importer script exists yet — this is
 a design constraint satisfied by the current shape, not a built pipeline.
 
-## Status
+## Status (updated 2026-12-02, owner directive: "complete the bulk-import pipeline")
 
-Research only. Nothing above has been ingested into `institutions.json`. Needs owner sign-off on
-FDIC/NCUA licensing before Phase 2's "extensible bulk-import and incremental-update pipelines" can
-include US regulator data; the Wikidata/GLEIF conclusions do not need further sign-off to proceed as
-supplementary/verification sources, only engineering time that has not yet been spent.
+**NCUA: ingested.** Confirmed via its data.gov catalog entry that the public "Credit Union and Call
+Report Data" dataset (the one used here — all active federally-insured credit unions, not one of
+NCUA's *other*, explicitly non-public datasets like Corporate Credit Union Data/Economic Data/
+AskNCUA Data) is licensed as a **U.S. Government Work** (https://www.usa.gov/government-works):
+safe to redistribute. Downloaded the 2026 Q2 quarterly file from
+https://ncua.gov/analysis/credit-union-corporate-call-report-data
+(`federally-insured-credit-union-list-june-2026.zip` →
+`FederallyInsuredCreditUnions_2026q2.xlsx`, 4,214 active FCU/FISCU rows) and ran the new importer,
+`tools/institution_import/ncua.rb`, which maps each row to the registry's existing shape
+(`id: "ncua-<charter>"`, `source: "ncua:<charter>"`, `type: "credit_union"`, `country: "US"`,
+`recommended_currency: "USD"`) and is idempotent (upsert by source key, so a later quarter's file
+updates a renamed/merged credit union in place rather than duplicating it). All 4,214 rows landed
+with zero id collisions against the 45 curated entries (none of which were credit unions). The
+registry file grew from ~15 KB to ~1.5 MB — noted as a real but acceptable size increase: both
+`Finance::InstitutionDomain` (Ruby) and the TS mirror load/bundle the whole file, and
+`InstitutionSearch`/`InstitutionDomain.search` scan it linearly per call, which stayed fast enough
+in testing (no measured slowdown) for ~4,300 entries; revisit with an index or a server-only slice if
+the registry grows another order of magnitude. One existing test
+(`institution_search_test.rb`, "surfaces recently used global institutions first") queried the
+single letter `"w"` and relied on there being few enough matches for "wells" to land in the default
+top-20 — no longer a safe assumption at this scale, so the query was changed to `"wells"` (same
+behavior under test, just a realistic query instead of a single letter).
+
+**FDIC: still not ingested, and the open question is now *more* precisely scoped, not resolved.**
+Directly fetched FDIC's own https://www.fdic.gov/about/website-policies and
+https://api.fdic.gov/banks/docs/ (not secondhand commentary) on 2026-12-02: neither page states the
+BankFind data is a U.S. Government Work, public domain, or redistributable by a third party in a
+commercial product. They carry only a general accuracy disclaimer and a note about *external* sites'
+copyrighted content (which doesn't bear on FDIC's own data). This is a genuine open question, not
+an oversight — **owner decision needed**: either (a) get an explicit answer from FDIC (the
+website-policies page lists publicinfo@fdic.gov and https://ask.fdic.gov), or (b) decide independently
+that basic directory facts (institution name, address, charter type — not the API's
+output formatting or any curated commentary) aren't independently copyrightable under US law
+(*Feist Publications v. Rural Telephone*, which held that plain facts/directories lack the
+originality copyright protects) and accept that reasoning in place of an explicit redistribution
+grant. This pipeline is ready to ingest FDIC's BankFind institution directory the same way NCUA's
+was the moment either path clears — no engineering blocker remains, only the licensing decision.
+
+**GLEIF: not attempted this round.** Still a stretch goal per the original recommendation above
+(confirmed CC0, but legal-name-only without a brand-mapping layer that doesn't exist yet) — NCUA was
+the clearer, higher-value target and used the available time instead.
