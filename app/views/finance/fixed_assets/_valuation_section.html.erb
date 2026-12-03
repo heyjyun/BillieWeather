@@ -3,6 +3,18 @@
 <section class="bw-panel bw-section-gap" id="asset-valuation" aria-labelledby="asset-valuation-title">
   <span id="asset-valuations"></span>
   <h2 id="asset-valuation-title"><%= t("billie.fixed_assets.detail.modules.valuation") %></h2>
+  <% unless asset.disposed? %>
+    <%# The shared value contract (FixedAssets::Values): estimated and verified market values are kept apart, and the
+        book value is never a market value. Nothing here is refreshed automatically. %>
+    <% values = Finance::FixedAssets::Values %>
+    <% estimated = values.latest(asset, on: finance_today, kinds: %i[estimated]) %>
+    <% verified = values.latest(asset, on: finance_today, kinds: %i[verified]) %>
+    <dl class="fa-facts" id="valuation-summary">
+      <div data-value-kind="verified"><dt><%= t("billie.fixed_assets.values.verified_market_value") %></dt><dd><%= verified ? safe_join([finance_money(verified.amount, verified.currency || cur), tag.small(finance_date(verified.valued_on), class: "bw-muted"), (values.stale?(asset, verified, today: finance_today) ? tag.span(t("billie.fixed_assets.values.stale"), class: "bw-badge fa-stale") : nil)].compact, " ") : asset_unknown(t("billie.fixed_assets.values.no_verified")) %></dd></div>
+      <div data-value-kind="estimated"><dt><%= t("billie.fixed_assets.values.estimated_market_value") %></dt><dd><%= estimated ? safe_join([finance_money(estimated.amount, estimated.currency || cur), tag.small(finance_date(estimated.valued_on), class: "bw-muted"), tag.span(t("billie.fixed_assets.valuation_evidence.not_verified"), class: "bw-badge"), (values.stale?(asset, estimated, today: finance_today) ? tag.span(t("billie.fixed_assets.values.stale"), class: "bw-badge fa-stale") : nil)].compact, " ") : asset_unknown(t("billie.fixed_assets.values.no_market_value")) %></dd></div>
+    </dl>
+    <p class="bw-caption"><%= t("billie.fixed_assets.values.stale_rule", months: values.stale_months(asset)) %> <%= t("billie.fixed_assets.values.book_never_market") %></p>
+  <% end %>
   <% suggestions = asset.valuations.select(&:suggested?) %>
   <% suggestions.each do |v| %>
     <div class="fa-suggestion" id="suggestion-<%= v.id %>" role="group" aria-label="<%= t("billie.fixed_assets.valuation_engine.suggestion") %>">
@@ -63,6 +75,12 @@
       <summary><%= t("billie.fixed_assets.valuation_engine.refresh_title") %> · <span class="bw-muted"><%= t("billie.fixed_assets.valuation_engine.refresh.#{asset.valuation_refresh}") %></span>
         <% if Finance::FixedAssets::ValuationReview.due?(asset, today: finance_today) %><span class="bw-badge" id="valuation-review-due"><%= t("billie.fixed_assets.valuation_engine.review_due") %></span><% end %></summary>
       <div class="fa-optional-body">
+        <% if asset.valuation_refresh != "manual" %>
+          <p class="bw-caption" id="valuation-next-review"><%= asset.valuation_next_review_on ? t("billie.fixed_assets.values.next_review", date: finance_date(asset.valuation_next_review_on)) : t("billie.fixed_assets.values.next_review_unset") %></p>
+          <% if Finance::FixedAssets::ValuationReview.due?(asset, today: finance_today) %>
+            <%= button_to t("billie.fixed_assets.values.mark_reviewed"), finance_fixed_asset_valuation_reviewed_path(asset), class: "bw-button bw-button-outline bw-button-small", form: {class: "bw-inline-form", id: "mark-reviewed"} %>
+          <% end %>
+        <% end %>
         <%= form_with url: finance_fixed_asset_valuation_settings_path(asset), method: :patch, class: "bw-form", data: {turbo: false} do %>
           <div class="bw-field"><%= label_tag :valuation_refresh, t("billie.fixed_assets.valuation_engine.refresh_label") %>
             <%= select_tag :valuation_refresh, options_for_select(Finance::FixedAsset::VALUATION_REFRESH.map { |r| [t("billie.fixed_assets.valuation_engine.refresh.#{r}"), r] }, asset.valuation_refresh) %></div>
@@ -85,7 +103,7 @@
             <td><%= finance_date(valuation.valued_on) %></td>
             <td class="bw-text-right bw-nowrap"><%= finance_money(valuation.amount, valuation.currency || cur) %><% if valuation.range_low && valuation.range_high %><br><small class="bw-muted"><%= finance_money(valuation.range_low, cur) %> – <%= finance_money(valuation.range_high, cur) %></small><% end %></td>
             <td><%= t("billie.fixed_assets.valuation_sources.#{valuation.source}") %><% if valuation.method %> · <small><%= t("billie.fixed_assets.valuation_methods.#{valuation.method}", default: valuation.method) %></small><% end %><% if valuation.confidence %> · <small><%= t("billie.fixed_assets.valuation_engine.confidences.#{valuation.confidence}") %></small><% end %><% if valuation.note %> <small class="bw-muted"><%= valuation.note %></small><% end %></td>
-            <td><%= t("billie.fixed_assets.valuation_engine.statuses.#{valuation.status}") %></td>
+            <td><%= t("billie.fixed_assets.valuation_engine.statuses.#{valuation.status}") %><br><small class="bw-muted" data-value-kind="<%= Finance::FixedAssets::Values.kind(valuation) %>"><%= t("billie.fixed_assets.values.kinds.#{Finance::FixedAssets::Values.kind(valuation)}") %></small></td>
             <td class="bw-text-right">
               <% if valuation.confirmed? %>
                 <details class="fa-inline-details"><summary class="bw-link-button"><%= t("billie.fixed_assets.valuation_engine.correct") %></summary>

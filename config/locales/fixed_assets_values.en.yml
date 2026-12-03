@@ -1,0 +1,74 @@
+# Fixed Assets value semantics, valuation review and units-of-production usage (FixedAssets::Values, ::Usage).
+en:
+  billie:
+    fixed_assets:
+      metrics:
+        value_as_of:
+          verified: Verified value, %{date}
+          estimated: Estimated %{date}, not verified
+      insights:
+        valuation_review_due: Its valuation review is due.
+      accounting_fields_options:
+        convention:
+          elapsed_months: Whole months since acquisition (original)
+      values:
+        record_value: Record a value
+        estimate_value: Estimate from evidence
+        no_market_value: No market value recorded
+        no_verified: No appraisal or completed sale recorded
+        stale: Stale
+        stale_hint: This market value is older than the review age for this type of
+          asset.
+        stale_rule: A market value older than %{months} months is marked as stale;
+          nothing is updated automatically.
+        book_never_market: Book value is an accounting figure and is never used as
+          a market value.
+        basis:
+          verified: Verified (appraisal or completed sales)
+          estimated: Estimated, not a verified market value
+        kinds:
+          verified: Verified market value
+          estimated: Estimated market value
+          not_market: Book value copy, not a market value
+        book_equity: Book equity
+        book_equity_hint: Book value minus debt (accounting figure, not market)
+        excluded_from_market:
+          one: "%{count} asset without a market value is not included"
+          other: "%{count} assets without a market value are not included"
+        convention_kept: Kept from the original depreciation fields so earlier figures
+          do not change. Choose another convention in Accounting Details to switch.
+        next_review: 'Next valuation review: %{date}'
+        next_review_unset: 'Next valuation review: today'
+        mark_reviewed: Reviewed, value unchanged
+        reviewed_notice: Review recorded. The value was not changed.
+        review_manual: Set a review interval first.
+        verified_market_value: Verified market value
+        estimated_market_value: Estimated market value
+      usage:
+        title: Usage (units of production)
+        intro: Depreciation follows the units used each month. A month without an
+          entry is not recorded, not zero.
+        units: Units used
+        units_placeholder: e.g. 1,200
+        not_recorded: Not recorded
+        missing:
+          one: "%{count} month has no usage recorded (%{months}); it is depreciated
+            only once you enter it."
+          other: "%{count} months have no usage recorded (%{months}); they are depreciated
+            only once you enter them."
+        preview: Preview
+        preview_title: 'Preview: nothing is saved yet'
+        confirm: Confirm and save
+        saved: Usage saved.
+        undo: Undo
+        undone: Usage restored to the previous figure.
+        errors:
+          not_units_method: This asset is not depreciated by units of production.
+          period_invalid: Choose a month from the in-service month to this month.
+          units_invalid: Enter units as a number of 0 or more.
+          incomplete: Complete the Accounting Details (cost, residual value, total
+            units) first.
+          confirm_required: Confirm the preview to save.
+          not_found: There is nothing to undo.
+          already_undone: This change was already undone.
+          changed_since: The month was changed since; undo is no longer possible.

@@ -60,6 +60,17 @@ module Finance
         days && from + days
       end
 
+      # The person reviewed the value and kept it: the next review moves on; no valuation is created or changed.
+      def mark_reviewed!(asset, today:)
+        raise ArgumentError, "manual" if asset.valuation_refresh == "manual"
+        schedule_next!(asset, from: today)
+      end
+
+      # Held assets whose review is due today for one person (the reminders shown on the Fixed Assets pages).
+      def due_for(user, today: user.finance_today)
+        FixedAsset.where(user_id: user.id).where.not(valuation_refresh: "manual").where(disposed_on: nil, archived_at: nil).select { |asset| due?(asset, today: today) }
+      end
+
       def schedule_next!(asset, from: asset.user.finance_today)
         asset.update_columns(valuation_next_review_on: next_review_on(asset, from: from), updated_at: Time.current)
       end
@@ -69,8 +80,10 @@ module Finance
           (asset.valuation_next_review_on.nil? || asset.valuation_next_review_on <= today)
       end
 
-      # Background review (Finance::FixedAssetValuationRefreshJob). No external request is made; due assets are
-      # moved to their next review date and stay flagged "review due" on the page until then.
+      # Scheduled review (Finance::FixedAssetValuationRefreshJob, daily: config/puma.rb in Development and on Render,
+      # `rake fixed_assets:valuation_reviews` elsewhere). No external request is made and no value is created: an asset
+      # without a review date gets today, so it shows "Review due" (asset page, observations, Billie) until the person
+      # records a value, uses an estimate or marks it reviewed.
       def run_due!(limit: 500)
         processed = 0
         FixedAsset.where.not(valuation_refresh: "manual").where(disposed_on: nil, archived_at: nil)

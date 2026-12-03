@@ -29,6 +29,12 @@ module Finance
       # - units_of_production: (cost − residual) × units in the period / total units. A month with no entry in
       #   units_by_period charges 0 and is flagged `missing_usage: true`. Not bounded by useful life: the schedule
       #   ends once the asset reaches residual (cumulative units ≥ total units writes it down to residual).
+      # - elapsed_months (the original Fixed Assets convention, kept for assets whose method comes from the legacy
+      #   depreciation fields): the figures for a day count the WHOLE months elapsed since the in-service date
+      #   (anniversary based: a month counts once its monthly anniversary has passed). straight_line: cost −
+      #   (cost − residual) × months / life; double_declining: cost × (1 − 2 / life)^months, never below residual;
+      #   exactly residual once the life has passed; the book value is rounded to cents (not each charge). A schedule
+      #   row is dated by the calendar month of its anniversary. Only these two methods, without opening balances.
       # - Non-depreciable: land (asset_type "land") and method "non_depreciable" only. Rows carry 0 charge.
       # - Business-use % never changes book depreciation; see `business_portion_of_depreciation` (informational).
       class Engine
@@ -138,6 +144,10 @@ module Finance
             missing << :opening_as_of if p.opening_as_of.nil? && !p.unparseable.include?(:opening_as_of)
           end
 
+          if p.elapsed_months? && method != "non_depreciable" && (!Policy::ELAPSED_METHODS.include?(method) || p.opening?)
+            return {status: :unsupported, missing: [], errors: ["convention elapsed_months supports straight_line and double_declining without opening balances"]}
+          end
+
           errors.concat(invalid_reasons(method))
           return {status: :invalid, missing: missing, errors: errors} if errors.any?
           return {status: :incomplete, missing: missing, errors: []} if missing.any?
@@ -183,7 +193,7 @@ module Finance
         def weights
           @weights ||= begin
             life = policy.useful_life_months.to_i
-            if policy.full_month?
+            if policy.full_month? || policy.elapsed_months?
               Array.new(life, BigDecimal(1))
             else
               half = BigDecimal("0.5")
@@ -216,6 +226,7 @@ module Finance
 
         # Schedule rows from the start period through `limit` (a month start).
         def rows_through(limit)
+          return elapsed_rows_through(limit) if elapsed?
           rows = []
           nbv = start_carrying
           accumulated = start_accumulated
@@ -292,6 +303,7 @@ module Finance
         # ---- summary ------------------------------------------------------------------------------------------
 
         def figures_on(on)
+          return elapsed_figures_on(on) if elapsed?
           month = month_start(on)
           if policy.opening? && month <= month_start(policy.opening_as_of)
             # Only the opening figures themselves are known; earlier months are not reconstructed.
@@ -336,6 +348,64 @@ module Finance
             business_use_percent: share,
             current_period: (figures[:current_period_depreciation] * share / 100).round(2),
             year_to_date: (figures[:year_to_date_depreciation] * share / 100).round(2)
+          }
+        end
+
+        # ---- elapsed_months convention (original Fixed Assets arithmetic) -------------------------------------
+
+        def elapsed? = policy.elapsed_months? && depreciation_method != "non_depreciable"
+
+        # Book value after `months` whole elapsed months (exactly the pre-Engine FixedAssets::Depreciation formula).
+        def elapsed_book(months)
+          cost = policy.capitalized_cost
+          life = policy.useful_life_months
+          floor = [policy.residual_value, cost].min
+          return cost if months <= 0
+          return floor if months >= life
+          value = if depreciation_method == "straight_line"
+            cost - (cost - floor) * months / life
+          else
+            rate = [BigDecimal(2) / life, BigDecimal(1)].min
+            [cost * (1 - rate)**months, floor].max
+          end
+          value.round(2)
+        end
+
+        # Whole months from the in-service date to `on` (a month counts once its anniversary day has passed; a
+        # month-end `on` counts when the in-service day does not exist in that month).
+        def elapsed_months(on)
+          from = policy.in_service_date
+          return 0 if on < from
+          months = (on.year - from.year) * 12 + (on.month - from.month)
+          months -= 1 if on.day < from.day && !(on == on.end_of_month && from.day > on.day)
+          [months, 0].max
+        end
+
+        def elapsed_rows_through(limit)
+          life = policy.useful_life_months
+          rows = []
+          (1..life).each do |k|
+            date = policy.in_service_date >> k
+            break if month_start(date) > limit
+            opening = elapsed_book(k - 1)
+            closing = elapsed_book(k)
+            rows << {period: period_key(date), opening_nbv: opening, depreciation: opening - closing,
+                     accumulated: policy.capitalized_cost - closing, closing_nbv: closing, anniversary: date}
+          end
+          rows
+        end
+
+        def elapsed_figures_on(on)
+          months = elapsed_months(on)
+          nbv = elapsed_book(months)
+          month_before = month_start(on) - 1
+          year_before = Date.new(on.year, 1, 1) - 1
+          {
+            accumulated_depreciation: policy.capitalized_cost - nbv,
+            net_book_value: nbv,
+            current_period_depreciation: elapsed_book(elapsed_months(month_before)) - nbv,
+            year_to_date_depreciation: elapsed_book(elapsed_months(year_before)) - nbv,
+            remaining_life_months: [policy.useful_life_months - months, 0].max
           }
         end
 

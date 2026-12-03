@@ -72,6 +72,40 @@ module Finance
       back(:notice, t("billie.fixed_assets.valuation_engine.settings_saved"), "asset-valuation")
     end
 
+    # "Reviewed, value unchanged": answers a due valuation review without inventing a value.
+    def mark_reviewed
+      return back(:alert, t("billie.fixed_assets.values.review_manual"), "valuation-settings") if @asset.valuation_refresh == "manual"
+      before = {"valuation_next_review_on" => @asset.valuation_next_review_on&.iso8601}
+      FixedAssets::ValuationReview.mark_reviewed!(@asset, today: finance_today)
+      audit!("update", @asset, before, {"valuation_next_review_on" => @asset.reload.valuation_next_review_on&.iso8601, "reviewed" => true}, summary: @asset.name)
+      back(:notice, t("billie.fixed_assets.values.reviewed_notice"), "asset-valuation")
+    end
+
+    # Units-of-production usage: preview (nothing saved), confirm (saved + audited, one-shot undo), undo.
+    def preview_usage
+      preview = FixedAssets::Usage.new(asset: @asset, today: finance_today).preview(period: params[:period], units: params[:units])
+      flash[:usage_preview] = preview.slice(:period, :units, :before_units, :charge_before, :charge_after, :book_value_before, :book_value_after).transform_values { |v| v.is_a?(BigDecimal) ? v.to_s("F") : v }
+      redirect_to finance_fixed_asset_path(@asset, anchor: "asset-usage"), status: :see_other
+    rescue FixedAssets::Usage::Invalid => error
+      back(:alert, t("billie.fixed_assets.usage.errors.#{error.message}"), "asset-usage")
+    end
+
+    def record_usage
+      return back(:alert, t("billie.fixed_assets.usage.errors.confirm_required"), "asset-usage") unless params[:confirmed].to_s == "1"
+      event = FixedAssets::Usage.new(asset: @asset, today: finance_today).record!(user: current_user, period: params[:period], units: params[:units])
+      flash[:usage_undo] = event.id
+      back(:notice, t("billie.fixed_assets.usage.saved"), "asset-usage")
+    rescue FixedAssets::Usage::Invalid => error
+      back(:alert, t("billie.fixed_assets.usage.errors.#{error.message}"), "asset-usage")
+    end
+
+    def undo_usage
+      FixedAssets::Usage.new(asset: @asset, today: finance_today).undo!(user: current_user, event_id: params[:event_id])
+      back(:notice, t("billie.fixed_assets.usage.undone"), "asset-usage")
+    rescue FixedAssets::Usage::Invalid => error
+      back(:alert, t("billie.fixed_assets.usage.errors.#{error.message}"), "asset-usage")
+    end
+
     def create_liability
       account = current_user.finance_bank_accounts.find_by(id: params[:bank_account_id])
       principal = FixedAssets::Input.money(params[:original_principal])

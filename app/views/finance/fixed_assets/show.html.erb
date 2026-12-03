@@ -43,9 +43,10 @@
     <% if @asset.disposed? %>
       <%= tile.call(:realized_gain, t("billie.fixed_assets.metrics.realized_gain"), asset_money(m[:realized_gain], cur, signed: true), tone: asset_tone(m[:realized_gain])) %>
     <% else %>
-      <%= tile.call(:current_value, t("billie.fixed_assets.metrics.current_value"), asset_money(m[:current_value], cur),
+      <%= tile.call(:current_value, t("billie.fixed_assets.metrics.current_value"), asset_market_value(m, cur),
         hint: (m[:value_on] && t("billie.fixed_assets.metrics.value_as_of.#{m[:value_basis]}", date: finance_date(m[:value_on])))) %>
       <%= tile.call(:equity, t("billie.fixed_assets.metrics.equity"), asset_money(m[:equity], cur)) %>
+      <% if m[:book_equity] %><%= tile.call(:book_equity, t("billie.fixed_assets.values.book_equity"), asset_money(m[:book_equity], cur), hint: t("billie.fixed_assets.values.book_equity_hint")) %><% end %>
       <% if shown.include?("unrealized_gain_loss") || shown.include?("value_change") %>
       <%= tile.call(:unrealized_change, t("billie.fixed_assets.metrics.unrealized_change"),
         m[:unrealized_change] ? "#{asset_money(m[:unrealized_change], cur, signed: true)} · #{asset_percent(m[:unrealized_change_percent], signed: true)}" : asset_unknown, tone: asset_tone(m[:unrealized_change])) %>
@@ -70,6 +71,8 @@
 <%= render "finance/fixed_assets/valuation_section", asset: @asset, cur: cur %>
 
 <% if modules.include?("accounting") %><%= render "finance/fixed_assets/accounting_section", asset: @asset, cur: cur %><% end %>
+<% usage = Finance::FixedAssets::Usage.new(asset: @asset, today: finance_today) %>
+<% if usage.applicable? %><%= render "finance/fixed_assets/usage_section", asset: @asset, cur: cur, usage: usage %><% end %>
 <% if modules.include?("details") %><%= render "finance/fixed_assets/details_section", asset: @asset %><% end %>
 
 <section class="bw-panel bw-section-gap" id="asset-financing" aria-labelledby="asset-loans-title">

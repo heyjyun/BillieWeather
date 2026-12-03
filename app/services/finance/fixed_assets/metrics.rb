@@ -31,12 +31,15 @@ module Finance
           value = current_value
           cost = cost_basis
           debt = liabilities
+          v = values
           result = {
             id: asset.id, currency: currency, status: asset.status, usage: asset.usage, category: asset.category,
             asset_use: asset.asset_use, financing_status: asset.financing_status, financing_known: !asset.financing_unspecified?,
-            current_value: value, value_basis: value_basis, value_on: value_on,
+            current_value: value, value_basis: value_basis, value_on: value_on, value_source: v.market_source, value_stale: v.market_stale,
+            estimated_market_value: v.estimated_market_value, verified_market_value: v.verified_market_value,
             cost_basis: cost, liabilities: debt, liabilities_complete: !@liabilities_unknown,
             equity: (value && debt) ? value - debt : nil,
+            book_equity: v.book_equity, estimated_market_equity: v.estimated_market_equity, verified_market_equity: v.verified_market_equity,
             unrealized_change: (!asset.disposed? && value && cost) ? value - cost : nil,
             unrealized_change_percent: (!asset.disposed? && value && cost&.positive?) ? ((value - cost) / cost) : nil,
             realized_gain: realized_gain,
@@ -55,24 +58,24 @@ module Finance
 
       def [](key) = to_h[key]
 
-      # Latest valuation × share; without one, the depreciated book value × share (value_basis "depreciation", labelled
-      # as such on every page); otherwise unknown. Book value itself never reads valuations.
+      # The market value of the person's share (FixedAssets::Values: the newest verified or estimated market
+      # valuation); unknown without one. Book value is never used as a market value (owner decision 2026-12-02).
       def current_value
         return if asset.disposed?
-        if (valuation = asset.latest_valuation(on: today))
-          share(valuation.amount)
-        elsif (book = book_value)
-          share(book)
-        else
-          @missing << :valuation
-          nil
-        end
+        value = values.market_value
+        @missing << :valuation if value.nil?
+        value
       end
 
+      # "verified" (appraisal / completed sales) or "estimated" (anything else); nil when the market value is unknown.
       def value_basis
         return if asset.disposed?
-        return "valuation" if asset.latest_valuation(on: today)
-        "depreciation" if book_value
+        values.market_basis
+      end
+
+      # The shared value contract (acquisition cost, book value, estimated / verified market value, debt, equities).
+      def values
+        @values ||= Values.figures(asset, today: today, debt: liabilities, book: book_value, cost: cost_basis)
       end
 
       # Book value (Accounting Engine via BookValue) for 100% of the asset; nil without an accounting policy.
@@ -85,7 +88,7 @@ module Finance
 
       def value_on
         return if asset.disposed?
-        asset.latest_valuation(on: today)&.valued_on || (today if value_basis == "depreciation")
+        values.market_on
       end
 
       # Purchase price + acquisition costs + linked capital improvements, × share.
