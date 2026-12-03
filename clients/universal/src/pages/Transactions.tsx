@@ -154,7 +154,7 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
   );
   const formPanel = form && (<>
     <EntryForm key={form.draftId ?? form.entry?.id ?? "new"} entry={form.entry} initialKind={form.kind} prefill={form.prefill} initialAccountId={form.accountId} draftId={form.draftId} onCancel={() => setForm(null)} onDone={(message) => { setForm(null); setStatus(message); }} />
-    {form.entry && <div className="bw-panel"><TransactionAmounts db={store.sql} id={form.entry.id} locale={locale} fallbackCurrency={cur} today={localToday()} /></div>}
+    {form.entry && <div className="bw-panel"><TransactionAmounts db={store.sql} id={form.entry.id} locale={locale} fallbackCurrency={cur} today={localToday()} onPosted={refresh} /></div>}
   </>);
 
   if (view === "organize") return <>{heading}{statusLine}<OrganizePanel onClose={() => setView("list")} /></>;

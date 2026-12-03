@@ -5,6 +5,8 @@
 // Self-contained (no React, no i18n provider) so the shared accounts table can import it.
 
 const en = {
+  postAsEntered: "Post as entered",
+  postFailed: "The entry could not be posted. Refresh and review its settlement.",
   display: {
     label: "Currency Display",
     single: "Single Currency",
@@ -61,6 +63,8 @@ export type MultiCurrencyLocale = "en" | "zh-CN" | "zh-TW" | "ja" | "ko" | "es";
 export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCopy> = {
   en,
   "zh-CN": {
+    postAsEntered: "按录入金额入账",
+    postFailed: "无法入账。请刷新并检查结算状态。",
     display: {
       label: "货币显示",
       single: "单一货币",
@@ -112,6 +116,8 @@ export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCop
     },
   },
   "zh-TW": {
+    postAsEntered: "按輸入金額入帳",
+    postFailed: "無法入帳。請重新整理並檢查結算狀態。",
     display: {
       label: "貨幣顯示",
       single: "單一貨幣",
@@ -163,6 +169,8 @@ export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCop
     },
   },
   "ja": {
+    postAsEntered: "入力額で計上",
+    postFailed: "計上できません。更新して決済状況を確認してください。",
     display: {
       label: "通貨表示",
       single: "単一通貨",
@@ -214,6 +222,8 @@ export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCop
     },
   },
   "ko": {
+    postAsEntered: "입력 금액으로 기장",
+    postFailed: "기장할 수 없습니다. 새로 고침 후 정산 상태를 확인하세요.",
     display: {
       label: "통화 표시",
       single: "단일 통화",
@@ -265,6 +275,8 @@ export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCop
     },
   },
   "es": {
+    postAsEntered: "Contabilizar el importe registrado",
+    postFailed: "No se pudo contabilizar. Actualice y revise la liquidación.",
     display: {
       label: "Visualización de moneda",
       single: "Moneda única",

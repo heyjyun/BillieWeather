@@ -7,6 +7,7 @@ import { displayConvert, type DisplayConversion } from "../../../../packages/fin
 import { multiCurrencyCopy } from "../i18n/multiCurrency";
 import { entryAmounts, entryStatus, type EntryAmounts } from "../services/transactionAmounts";
 import type { SqlDriver } from "../services/store";
+import { postAsEntered } from "../services/localSettlements";
 import { FxCache } from "../services/fxCache";
 import "../accounts/currency.css";
 
@@ -91,14 +92,35 @@ async function displayPreference(db: SqlDriver, fallback: string | null): Promis
 }
 
 /** Loads the entry's facts, the display currency and the cached market sheet from this device's book. */
-export function TransactionAmounts({ db, id, locale, fallbackCurrency, today }: { db: SqlDriver; id: number; locale: string; fallbackCurrency: string | null; today: string }) {
+export function TransactionAmounts({ db, id, locale, fallbackCurrency, today, onPosted }: { onPosted?: () => Promise<void>; db: SqlDriver; id: number; locale: string; fallbackCurrency: string | null; today: string }) {
   const [state, setState] = useState<{ amounts: EntryAmounts; to: string | null; sheet: FxSnapshot | null } | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
+    setState(null);
+    setFailed(false);
     let live = true;
     void Promise.all([entryAmounts(db, id), displayPreference(db, fallbackCurrency), new FxCache(db).asOf(today).catch(() => null)])
       .then(([amounts, to, sheet]) => { if (live) setState(amounts ? { amounts, to, sheet } : null); });
     return () => { live = false; };
-  }, [db, id, fallbackCurrency, today]);
+  }, [db, id, fallbackCurrency, today, revision]);
   if (!state) return null;
-  return <AmountDetails amounts={state.amounts} locale={locale} displayCurrency={state.to} sheet={state.sheet} today={today} />;
+  const facts = state.amounts.resolution;
+  async function confirm() {
+    setSaving(true);
+    setFailed(false);
+    try {
+      if (!await postAsEntered(db, id)) { setFailed(true); return; }
+      setRevision((n) => n + 1);
+      await onPosted?.();
+    } catch { setFailed(true); }
+    finally { setSaving(false); }
+  }
+  return <>
+    <AmountDetails amounts={state.amounts} locale={locale} displayCurrency={state.to} sheet={state.sheet} today={today} />
+    {onPosted && facts.settlement_status === "unsettled" && ["pending", "posted"].includes(facts.bank_posting_status) &&
+      <button type="button" className="bw-button bw-button-outline" disabled={saving} onClick={confirm}>{multiCurrencyCopy(locale).postAsEntered}</button>}
+    {failed && <p role="alert">{multiCurrencyCopy(locale).postFailed}</p>}
+  </>;
 }
