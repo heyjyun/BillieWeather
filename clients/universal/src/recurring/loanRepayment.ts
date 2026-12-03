@@ -34,6 +34,7 @@ export type { PartLabels } from "./loanLedger";
 export interface LoanRepaymentHost {
   ledger: Pick<LoanGuardedLedgerStore, "loans" | "recurringRules" | "accounts" | "postDue" | "confirmOccurrence">;
   recurringOccurrenceEntries(ruleIds: readonly number[]): Promise<RecurringOccurrenceEntry[]>;
+  estimate?(id:number,on:string,amount:string,currency:string): Promise<{principal:string;interest:string}|null>;
 }
 
 export interface PendingLoanRepayment {
@@ -132,7 +133,7 @@ export function withLoanRepayments(backend: RecurringBackend, host: LoanRepaymen
     const rules = await host.ledger.recurringRules();
     const accounts = await accountMap(host);
     const pending = await pendingLoanRepayments(host);
-    return rows.map((row) => {
+    return Promise.all(rows.map(async (row) => {
       const rule = rules.find((item) => String(item.id) === row.id);
       const loan = rule ? loanOf(rule, accounts) : null;
       if (!loan) return row;
@@ -142,8 +143,12 @@ export function withLoanRepayments(backend: RecurringBackend, host: LoanRepaymen
         basis: null, principal: null, interest: null, fees: null, escrow: null, dayCount: null, financingUrl: website.financingUrl,
         pendingCount: mine.length,
       };
+      if (!mine.length && info.date && row.amount && host.estimate) {
+        const forecast=await host.estimate(loan.id,info.date,row.amount,row.currency);
+        if (forecast) Object.assign(info,forecast,{basis:"schedule"});
+      }
       return { ...row, loanPayment: info };
-    });
+    }));
   };
   const one = async (row: RuleRow) => (await decorate([row]))[0];
   return {

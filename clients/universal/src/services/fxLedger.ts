@@ -1,5 +1,6 @@
 import { isIsoDate, localToday, valuationCurrencies, minorToDecimalString, balances, fxPosition, isLiability, centsToDecimalString, convertFx, currencyExponent, decimalToMinor, isCountedEntry,
   type FxEvidence, type FxSnapshot, type LedgerEntry } from "@billie/finance-core";
+import { assetHoldings } from "./localAssetHoldings";
 import { FxCache } from "./fxCache";
 import type { Account } from "./ledger";
 import type { SqlDriver } from "./store";
@@ -123,6 +124,7 @@ export async function valueLocalPosition(db: SqlDriver, accounts: Account[], ent
     const account = selected.get(pocket.account_id);
     if (account) holdings.push({account:account.uuid, currency:pocket.currency, amount:pocket.amount, liability:isLiability(account.type)});
   }
+  holdings.push(...await assetHoldings(db,day));
   const snapshot = holdings.some(h => h.currency !== currency) ? await new FxCache(db).asOf(day) : null;
   return fxPosition(holdings, currency, day, snapshot);
 }

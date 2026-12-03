@@ -56,7 +56,7 @@ export function LoanPaymentPanel({ info, ruleId, currency, locale, money, backen
   return (
     <section className="rb-loan-panel" aria-label={c.title} data-loan-status={info.status}>
       <h3>{c.title}</h3>
-      {info.status === "ok" && (
+      {(info.status === "ok" || (info.status === "local" && info.basis === "schedule")) && (
         <>
           <p className="bw-caption">{c.nextSplit}{info.date ? ` · ${info.date}` : ""}</p>
           <dl className="rb-detail-grid rb-loan-split">
