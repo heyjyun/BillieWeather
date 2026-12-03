@@ -421,7 +421,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["expires_at"], name: "index_billie_command_turns_on_expires_at"
     t.index ["user_id", "conversation_id", "position"], name: "index_billie_command_turns_on_conversation", unique: true
     t.check_constraint "\"position\" >= 1", name: "billie_command_turns_position"
-    t.check_constraint "kind::text = ANY (ARRAY['ANSWER'::character varying, 'ACTION'::character varying, 'HYBRID'::character varying, 'CLARIFICATION'::character varying, 'FOLLOW_UP'::character varying, 'OTHER'::character varying]::text[])", name: "billie_command_turns_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['ANSWER'::character varying::text, 'ACTION'::character varying::text, 'HYBRID'::character varying::text, 'CLARIFICATION'::character varying::text, 'FOLLOW_UP'::character varying::text, 'OTHER'::character varying::text])", name: "billie_command_turns_kind"
   end
 
   create_table "community_honors", force: :cascade do |t|
@@ -509,7 +509,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["workspace_user_id"], name: "index_demo_studio_workspaces_on_workspace_user_id", unique: true
     t.check_constraint "jsonb_typeof(currencies) = 'array'::text", name: "demo_studio_workspaces_currencies"
     t.check_constraint "months >= 1 AND months <= 24", name: "demo_studio_workspaces_months"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'generating'::character varying, 'ready'::character varying, 'failed'::character varying]::text[])", name: "demo_studio_workspaces_status"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'generating'::character varying::text, 'ready'::character varying::text, 'failed'::character varying::text])", name: "demo_studio_workspaces_status"
   end
 
   create_table "finance_account_categories", force: :cascade do |t|
@@ -541,8 +541,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["id", "user_id"], name: "index_finance_currency_ledgers_on_id_and_owner", unique: true
     t.index ["uuid"], name: "index_finance_account_currency_ledgers_on_uuid", unique: true
     t.check_constraint "currency_code::text ~ '^[A-Z]{3}$'::text", name: "finance_currency_ledgers_code"
-    t.check_constraint "origin::text = ANY (ARRAY['primary'::character varying, 'posting'::character varying, 'observation'::character varying, 'user'::character varying]::text[])", name: "finance_currency_ledgers_origin"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'closed'::character varying]::text[])", name: "finance_currency_ledgers_status"
+    t.check_constraint "origin::text = ANY (ARRAY['primary'::character varying::text, 'posting'::character varying::text, 'observation'::character varying::text, 'user'::character varying::text])", name: "finance_currency_ledgers_origin"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'closed'::character varying::text])", name: "finance_currency_ledgers_status"
   end
 
   create_table "finance_account_display_preferences", force: :cascade do |t|
@@ -554,7 +554,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["bank_account_id"], name: "index_finance_account_display_preferences_on_bank_account_id"
     t.index ["user_id", "bank_account_id"], name: "index_finance_account_display_prefs_unique", unique: true
     t.index ["user_id"], name: "index_finance_account_display_preferences_on_user_id"
-    t.check_constraint "currency_display_mode::text = ANY (ARRAY['single'::character varying, 'multi'::character varying]::text[])", name: "finance_account_display_mode"
+    t.check_constraint "currency_display_mode::text = ANY (ARRAY['single'::character varying::text, 'multi'::character varying::text])", name: "finance_account_display_mode"
   end
 
   create_table "finance_account_tags", primary_key: ["account_id", "tag_id"], force: :cascade do |t|
@@ -635,8 +635,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["uuid"], name: "index_finance_bank_accounts_on_uuid", unique: true
     t.check_constraint "account_subtype IS NULL OR account_subtype::text = 'term_deposit'::text AND account_type::text = 'savings'::text OR account_subtype::text = 'retirement'::text AND account_type::text = 'investment'::text OR account_subtype::text = 'mortgage'::text AND account_type::text = 'loan'::text OR account_subtype::text = 'auto_loan'::text AND account_type::text = 'loan'::text OR account_subtype::text = 'personal_loan'::text AND account_type::text = 'loan'::text OR account_subtype::text = 'custom'::text AND account_type::text = 'other'::text", name: "finance_bank_accounts_subtype"
     t.check_constraint "account_type::text = ANY (ARRAY['checking'::character varying::text, 'savings'::character varying::text, 'cash'::character varying::text, 'payment_app'::character varying::text, 'investment'::character varying::text, 'receivable'::character varying::text, 'credit_card'::character varying::text, 'loan'::character varying::text, 'other'::character varying::text])", name: "finance_bank_accounts_type"
-    t.check_constraint "balance_source::text = ANY (ARRAY['default'::character varying, 'manual'::character varying, 'statement_import'::character varying, 'bank_sync'::character varying, 'calculated'::character varying]::text[])", name: "finance_bank_accounts_balance_source"
-    t.check_constraint "crypto_kind IS NULL OR (crypto_kind::text = ANY (ARRAY['exchange'::character varying, 'self_custody'::character varying, 'other'::character varying]::text[]))", name: "finance_bank_accounts_crypto_kind"
+    t.check_constraint "balance_source::text = ANY (ARRAY['default'::character varying::text, 'manual'::character varying::text, 'statement_import'::character varying::text, 'bank_sync'::character varying::text, 'calculated'::character varying::text])", name: "finance_bank_accounts_balance_source"
+    t.check_constraint "crypto_kind IS NULL OR (crypto_kind::text = ANY (ARRAY['exchange'::character varying::text, 'self_custody'::character varying::text, 'other'::character varying::text]))", name: "finance_bank_accounts_crypto_kind"
     t.check_constraint "crypto_kind IS NULL OR account_type::text = 'investment'::text", name: "finance_bank_accounts_crypto_kind_requires_investment"
     t.check_constraint "due_day IS NULL OR due_day >= 1 AND due_day <= 31", name: "finance_bank_accounts_due_day"
     t.check_constraint "global_institution_id IS NULL OR user_institution_id IS NULL", name: "finance_bank_accounts_one_institution_reference"
@@ -845,7 +845,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["payment_instrument_id"], name: "index_finance_credit_facility_instruments_one_per_card", unique: true
     t.check_constraint "(settles_into_currency IS NULL) = (settlement_mode IS NULL)", name: "finance_credit_facility_instruments_mode_presence"
     t.check_constraint "currency_code::text ~ '^[A-Z]{3}$'::text", name: "finance_credit_facility_instruments_currency"
-    t.check_constraint "settlement_mode IS NULL OR (settlement_mode::text = ANY (ARRAY['full'::character varying, 'partial'::character varying]::text[]))", name: "finance_credit_facility_instruments_mode"
+    t.check_constraint "settlement_mode IS NULL OR (settlement_mode::text = ANY (ARRAY['full'::character varying::text, 'partial'::character varying::text]))", name: "finance_credit_facility_instruments_mode"
     t.check_constraint "settles_into_currency IS NULL OR settles_into_currency::text ~ '^[A-Z]{3}$'::text AND settles_into_currency::text <> currency_code::text", name: "finance_credit_facility_instruments_settles_into"
   end
 
@@ -864,9 +864,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["id", "user_id"], name: "index_finance_credit_facility_profiles_on_id_and_owner", unique: true
     t.check_constraint "(available_credit IS NULL) = (available_credit_on IS NULL)", name: "finance_credit_facility_available_dated"
     t.check_constraint "available_credit IS NULL OR available_credit >= 0::numeric", name: "finance_credit_facility_available"
-    t.check_constraint "installment_status::text = ANY (ARRAY['unknown'::character varying, 'present'::character varying, 'none'::character varying]::text[])", name: "finance_credit_facility_installments"
-    t.check_constraint "outstanding_status::text = ANY (ARRAY['unknown'::character varying, 'known'::character varying]::text[])", name: "finance_credit_facility_outstanding"
-    t.check_constraint "source::text = ANY (ARRAY['text'::character varying, 'screenshot'::character varying, 'ai'::character varying, 'manual'::character varying, 'statement'::character varying]::text[])", name: "finance_credit_facility_source"
+    t.check_constraint "installment_status::text = ANY (ARRAY['unknown'::character varying::text, 'present'::character varying::text, 'none'::character varying::text])", name: "finance_credit_facility_installments"
+    t.check_constraint "outstanding_status::text = ANY (ARRAY['unknown'::character varying::text, 'known'::character varying::text])", name: "finance_credit_facility_outstanding"
+    t.check_constraint "source::text = ANY (ARRAY['text'::character varying::text, 'screenshot'::character varying::text, 'ai'::character varying::text, 'manual'::character varying::text, 'statement'::character varying::text])", name: "finance_credit_facility_source"
   end
 
   create_table "finance_crypto_holdings", force: :cascade do |t|
@@ -1015,12 +1015,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["fixed_asset_id", "user_id", "valued_on"], name: "index_finance_fixed_asset_valuations_on_asset_date"
     t.index ["uuid"], name: "index_finance_fixed_asset_valuations_on_uuid", unique: true
     t.check_constraint "amount >= 0::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_fixed_asset_valuations_amount"
-    t.check_constraint "confidence IS NULL OR (confidence::text = ANY (ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying]::text[]))", name: "finance_fixed_asset_valuations_confidence"
+    t.check_constraint "confidence IS NULL OR (confidence::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text]))", name: "finance_fixed_asset_valuations_confidence"
     t.check_constraint "currency IS NULL OR currency::text ~ '^[A-Z]{3}$'::text", name: "finance_fixed_asset_valuations_currency"
     t.check_constraint "jsonb_typeof(evidence) = 'array'::text", name: "finance_fixed_asset_valuations_evidence"
     t.check_constraint "range_low IS NULL OR range_high IS NULL OR range_low <= range_high", name: "finance_fixed_asset_valuations_range"
     t.check_constraint "source::text = ANY (ARRAY['manual'::character varying::text, 'appraisal'::character varying::text, 'market_estimate'::character varying::text, 'purchase_price'::character varying::text, 'tax_assessment'::character varying::text, 'ai_suggestion'::character varying::text, 'other'::character varying::text])", name: "finance_fixed_asset_valuations_source"
-    t.check_constraint "status::text = ANY (ARRAY['confirmed'::character varying, 'suggested'::character varying, 'dismissed'::character varying, 'corrected'::character varying]::text[])", name: "finance_fixed_asset_valuations_status"
+    t.check_constraint "status::text = ANY (ARRAY['confirmed'::character varying::text, 'suggested'::character varying::text, 'dismissed'::character varying::text, 'corrected'::character varying::text])", name: "finance_fixed_asset_valuations_status"
   end
 
   create_table "finance_fixed_assets", force: :cascade do |t|
@@ -1064,22 +1064,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["uuid"], name: "index_finance_fixed_assets_on_uuid", unique: true
     t.index ["valuation_next_review_on"], name: "index_finance_fixed_assets_on_valuation_review", where: "(((valuation_refresh)::text <> 'manual'::text) AND (disposed_on IS NULL))"
     t.check_constraint "acquisition_costs IS NULL OR acquisition_costs >= 0::numeric AND acquisition_costs < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_acquisition_costs"
-    t.check_constraint "asset_use::text = ANY (ARRAY['unspecified'::character varying, 'personal'::character varying, 'investment'::character varying, 'business'::character varying, 'mixed'::character varying]::text[])", name: "finance_fixed_assets_asset_use"
+    t.check_constraint "asset_use::text = ANY (ARRAY['unspecified'::character varying::text, 'personal'::character varying::text, 'investment'::character varying::text, 'business'::character varying::text, 'mixed'::character varying::text])", name: "finance_fixed_assets_asset_use"
     t.check_constraint "category::text = ANY (ARRAY['real_estate'::character varying::text, 'vehicle'::character varying::text, 'equipment'::character varying::text, 'precious_metals'::character varying::text, 'other'::character varying::text])", name: "finance_fixed_assets_category"
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "finance_fixed_assets_currency"
     t.check_constraint "depreciation_method::text = ANY (ARRAY['none'::character varying::text, 'straight_line'::character varying::text, 'declining_balance'::character varying::text])", name: "finance_fixed_assets_depreciation_method"
     t.check_constraint "disposal_costs IS NULL OR disposal_costs >= 0::numeric AND disposal_costs < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_disposal_costs"
-    t.check_constraint "disposal_method IS NULL OR (disposal_method::text = ANY (ARRAY['sale'::character varying, 'trade_in'::character varying, 'donation'::character varying, 'retirement'::character varying, 'write_off'::character varying, 'other'::character varying]::text[]))", name: "finance_fixed_assets_disposal_method"
+    t.check_constraint "disposal_method IS NULL OR (disposal_method::text = ANY (ARRAY['sale'::character varying::text, 'trade_in'::character varying::text, 'donation'::character varying::text, 'retirement'::character varying::text, 'write_off'::character varying::text, 'other'::character varying::text]))", name: "finance_fixed_assets_disposal_method"
     t.check_constraint "disposal_price IS NULL OR disposal_price >= 0::numeric AND disposal_price < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_disposal_price"
     t.check_constraint "disposed_on IS NOT NULL OR disposal_price IS NULL AND disposal_costs IS NULL", name: "finance_fixed_assets_disposal"
-    t.check_constraint "financing_status::text = ANY (ARRAY['unspecified'::character varying, 'fully_owned'::character varying, 'financed'::character varying]::text[])", name: "finance_fixed_assets_financing_status"
+    t.check_constraint "financing_status::text = ANY (ARRAY['unspecified'::character varying::text, 'fully_owned'::character varying::text, 'financed'::character varying::text])", name: "finance_fixed_assets_financing_status"
     t.check_constraint "jsonb_typeof(details) = 'object'::text AND jsonb_typeof(accounting) = 'object'::text AND jsonb_typeof(display_overrides) = 'object'::text", name: "finance_fixed_assets_json_objects"
     t.check_constraint "ownership_percent > 0::numeric AND ownership_percent <= 100::numeric", name: "finance_fixed_assets_ownership"
     t.check_constraint "purchase_price IS NULL OR purchase_price >= 0::numeric AND purchase_price < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_purchase_price"
     t.check_constraint "residual_value IS NULL OR residual_value >= 0::numeric AND residual_value < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_residual_value"
     t.check_constraint "usage::text = ANY (ARRAY['personal'::character varying::text, 'income_producing'::character varying::text])", name: "finance_fixed_assets_usage"
     t.check_constraint "useful_life_months IS NULL OR useful_life_months >= 1 AND useful_life_months <= 1200", name: "finance_fixed_assets_useful_life"
-    t.check_constraint "valuation_refresh::text = ANY (ARRAY['manual'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'quarterly'::character varying]::text[])", name: "finance_fixed_assets_valuation_refresh"
+    t.check_constraint "valuation_refresh::text = ANY (ARRAY['manual'::character varying::text, 'weekly'::character varying::text, 'monthly'::character varying::text, 'quarterly'::character varying::text])", name: "finance_fixed_assets_valuation_refresh"
   end
 
   create_table "finance_fx_snapshots", id: { type: :string, limit: 64 }, force: :cascade do |t|
@@ -1129,9 +1129,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["reverses_entry_id"], name: "index_finance_journal_entries_on_reverses_entry_id", unique: true, where: "(reverses_entry_id IS NOT NULL)"
     t.index ["source_type", "source_id"], name: "index_finance_journal_entries_on_source_type_and_source_id"
     t.index ["uuid"], name: "index_finance_journal_entries_on_uuid", unique: true
-    t.check_constraint "entry_type::text = ANY (ARRAY['transaction'::character varying, 'settlement'::character varying, 'repayment'::character varying, 'transfer'::character varying, 'accrual'::character varying, 'receipt'::character varying, 'revaluation'::character varying, 'adjustment'::character varying, 'reversal'::character varying, 'opening'::character varying]::text[])", name: "finance_journal_entries_type"
+    t.check_constraint "entry_type::text = ANY (ARRAY['transaction'::character varying::text, 'settlement'::character varying::text, 'repayment'::character varying::text, 'transfer'::character varying::text, 'accrual'::character varying::text, 'receipt'::character varying::text, 'revaluation'::character varying::text, 'adjustment'::character varying::text, 'reversal'::character varying::text, 'opening'::character varying::text])", name: "finance_journal_entries_type"
     t.check_constraint "reverses_entry_id IS NULL OR reverses_entry_id <> id", name: "finance_journal_entries_reverses_other"
-    t.check_constraint "status::text = ANY (ARRAY['posted'::character varying, 'reversed'::character varying]::text[])", name: "finance_journal_entries_status"
+    t.check_constraint "status::text = ANY (ARRAY['posted'::character varying::text, 'reversed'::character varying::text])", name: "finance_journal_entries_status"
   end
 
   create_table "finance_journal_lines", force: :cascade do |t|
@@ -1270,7 +1270,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["book_id"], name: "index_finance_ledger_accounts_on_book_id"
     t.index ["id", "user_id"], name: "index_finance_ledger_accounts_on_id_and_owner", unique: true
     t.index ["uuid"], name: "index_finance_ledger_accounts_on_uuid", unique: true
-    t.check_constraint "account_class::text = ANY (ARRAY['asset'::character varying, 'liability'::character varying, 'equity'::character varying, 'income'::character varying, 'expense'::character varying]::text[])", name: "finance_ledger_accounts_class"
+    t.check_constraint "account_class::text = ANY (ARRAY['asset'::character varying::text, 'liability'::character varying::text, 'equity'::character varying::text, 'income'::character varying::text, 'expense'::character varying::text])", name: "finance_ledger_accounts_class"
   end
 
   create_table "finance_loan_rate_periods", force: :cascade do |t|
@@ -1323,9 +1323,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.check_constraint "(contractual_rate IS NULL OR contractual_rate >= 0::numeric AND contractual_rate < 100::numeric) AND (apr IS NULL OR apr >= 0::numeric AND apr < 100::numeric)", name: "finance_loan_terms_rates"
     t.check_constraint "(original_principal IS NULL OR original_principal >= 0::numeric) AND (scheduled_payment IS NULL OR scheduled_payment >= 0::numeric) AND (fees IS NULL OR fees >= 0::numeric) AND (balloon_amount IS NULL OR balloon_amount >= 0::numeric)", name: "finance_loan_terms_amounts"
     t.check_constraint "(term_months IS NULL OR term_months >= 1 AND term_months <= 1200) AND (interest_only_months IS NULL OR interest_only_months >= 0 AND interest_only_months <= 1200)", name: "finance_loan_terms_terms"
-    t.check_constraint "payment_frequency IS NULL OR (payment_frequency::text = ANY (ARRAY['weekly'::character varying, 'biweekly'::character varying, 'semimonthly'::character varying, 'monthly'::character varying, 'quarterly'::character varying, 'annually'::character varying]::text[]))", name: "finance_loan_terms_frequency"
-    t.check_constraint "rate_type IS NULL OR (rate_type::text = ANY (ARRAY['fixed'::character varying, 'variable'::character varying]::text[]))", name: "finance_loan_terms_rate_type"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'paid_off'::character varying, 'refinanced'::character varying, 'closed'::character varying]::text[])", name: "finance_loan_terms_status"
+    t.check_constraint "payment_frequency IS NULL OR (payment_frequency::text = ANY (ARRAY['weekly'::character varying::text, 'biweekly'::character varying::text, 'semimonthly'::character varying::text, 'monthly'::character varying::text, 'quarterly'::character varying::text, 'annually'::character varying::text]))", name: "finance_loan_terms_frequency"
+    t.check_constraint "rate_type IS NULL OR (rate_type::text = ANY (ARRAY['fixed'::character varying::text, 'variable'::character varying::text]))", name: "finance_loan_terms_rate_type"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'paid_off'::character varying::text, 'refinanced'::character varying::text, 'closed'::character varying::text])", name: "finance_loan_terms_status"
   end
 
   create_table "finance_local_database_audits", force: :cascade do |t|
@@ -1470,7 +1470,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["user_id", "identity_key"], name: "index_finance_payment_instruments_identity", unique: true, where: "(identity_key IS NOT NULL)"
     t.index ["uuid"], name: "index_finance_payment_instruments_on_uuid", unique: true
     t.check_constraint "identity_key IS NULL OR identity_key::text ~ '^[0-9a-f]{64}$'::text", name: "finance_payment_instruments_identity_key"
-    t.check_constraint "instrument_type::text = ANY (ARRAY['physical_card'::character varying, 'virtual_card'::character varying, 'digital_wallet'::character varying, 'other'::character varying]::text[])", name: "finance_payment_instruments_type"
+    t.check_constraint "instrument_type::text = ANY (ARRAY['physical_card'::character varying::text, 'virtual_card'::character varying::text, 'digital_wallet'::character varying::text, 'other'::character varying::text])", name: "finance_payment_instruments_type"
     t.check_constraint "last4 IS NULL OR last4::text ~ '^[0-9]{4}$'::text", name: "finance_payment_instruments_last4"
   end
 
@@ -1735,13 +1735,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["user_id", "fingerprint"], name: "index_finance_settlements_fingerprint", unique: true
     t.index ["uuid"], name: "index_finance_settlements_on_uuid", unique: true
     t.check_constraint "(rate_source::text = 'none'::text) = (effective_fx_rate IS NULL)", name: "finance_settlements_rate_presence"
-    t.check_constraint "decided_by::text = ANY (ARRAY['user'::character varying, 'rule'::character varying, 'auto'::character varying, 'import'::character varying]::text[])", name: "finance_settlements_decided_by"
+    t.check_constraint "decided_by::text = ANY (ARRAY['user'::character varying::text, 'rule'::character varying::text, 'auto'::character varying::text, 'import'::character varying::text])", name: "finance_settlements_decided_by"
     t.check_constraint "effective_fx_rate IS NULL OR effective_fx_rate > 0::numeric AND rate_from_currency IS NOT NULL", name: "finance_settlements_rate_value"
     t.check_constraint "fee_amount IS NULL OR fee_amount >= 0::numeric", name: "finance_settlements_fee"
-    t.check_constraint "rate_source::text = ANY (ARRAY['disclosed'::character varying, 'derived'::character varying, 'none'::character varying]::text[])", name: "finance_settlements_rate_source"
+    t.check_constraint "rate_source::text = ANY (ARRAY['disclosed'::character varying::text, 'derived'::character varying::text, 'none'::character varying::text])", name: "finance_settlements_rate_source"
     t.check_constraint "reverses_settlement_id IS NULL OR reverses_settlement_id <> id", name: "finance_settlements_reverses_other"
     t.check_constraint "settled_amount <> 0::numeric", name: "finance_settlements_nonzero"
-    t.check_constraint "status::text = ANY (ARRAY['confirmed'::character varying, 'reversed'::character varying]::text[])", name: "finance_settlements_status"
+    t.check_constraint "status::text = ANY (ARRAY['confirmed'::character varying::text, 'reversed'::character varying::text])", name: "finance_settlements_status"
   end
 
   create_table "finance_sidebar_orders", force: :cascade do |t|
@@ -1929,7 +1929,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["uuid"], name: "index_finance_transactions_on_uuid", unique: true
     t.check_constraint "(settled_amount IS NULL) = (settled_currency IS NULL)", name: "finance_transactions_settled_denominated"
     t.check_constraint "amount > '-10000000000000'::bigint::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_transactions_amount_range"
-    t.check_constraint "bank_posting_status::text = ANY (ARRAY['pending'::character varying, 'posted'::character varying, 'cancelled'::character varying, 'reversed'::character varying]::text[])", name: "finance_transactions_bank_posting_status"
+    t.check_constraint "bank_posting_status::text = ANY (ARRAY['pending'::character varying::text, 'posted'::character varying::text, 'cancelled'::character varying::text, 'reversed'::character varying::text])", name: "finance_transactions_bank_posting_status"
     t.check_constraint "category::text <> ''::text", name: "finance_transactions_category_present"
     t.check_constraint "category_source::text = ANY (ARRAY['user'::character varying::text, 'rule'::character varying::text, 'file'::character varying::text, 'auto'::character varying::text, 'region'::character varying::text, 'ai'::character varying::text, 'legacy'::character varying::text])", name: "finance_transactions_category_source"
     t.check_constraint "entry_origin::text = ANY (ARRAY['import'::character varying::text, 'manual'::character varying::text, 'web_copy'::character varying::text, 'upload'::character varying::text, 'recurring'::character varying::text, 'legacy'::character varying::text, 'receipt'::character varying::text])", name: "finance_transactions_entry_origin"
@@ -1938,10 +1938,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.check_constraint "occurred_at_time IS NULL OR occurred_at_time::text ~ '^[0-2][0-9]:[0-5][0-9]$'::text", name: "finance_transactions_time"
     t.check_constraint "original_amount IS NULL OR original_currency IS NOT NULL", name: "finance_transactions_original_denominated"
     t.check_constraint "original_description::text <> ''::text", name: "finance_transactions_original_present"
-    t.check_constraint "reconciliation_status::text = ANY (ARRAY['unreconciled'::character varying, 'suggested'::character varying, 'reconciled'::character varying]::text[])", name: "finance_transactions_reconciliation_status"
+    t.check_constraint "reconciliation_status::text = ANY (ARRAY['unreconciled'::character varying::text, 'suggested'::character varying::text, 'reconciled'::character varying::text])", name: "finance_transactions_reconciliation_status"
     t.check_constraint "reverses_transaction_id IS NULL OR reverses_transaction_id <> id", name: "finance_transactions_reverses_other"
     t.check_constraint "settled_into_id IS NULL OR settled_into_id <> id", name: "finance_transactions_settled_into_other"
-    t.check_constraint "settlement_status::text = ANY (ARRAY['not_required'::character varying, 'unsettled'::character varying, 'partially_settled'::character varying, 'settled'::character varying]::text[])", name: "finance_transactions_settlement_status"
+    t.check_constraint "settlement_status::text = ANY (ARRAY['not_required'::character varying::text, 'unsettled'::character varying::text, 'partially_settled'::character varying::text, 'settled'::character varying::text])", name: "finance_transactions_settlement_status"
     t.check_constraint "statement_id IS NOT NULL OR (entry_origin::text = ANY (ARRAY['manual'::character varying::text, 'recurring'::character varying::text, 'receipt'::character varying::text]))", name: "finance_transactions_statement_or_manual"
     t.check_constraint "superseded_by_id IS NULL OR superseded_by_id <> id AND entry_origin::text = 'receipt'::text", name: "finance_transactions_superseded_receipt_only"
   end
@@ -2010,10 +2010,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.index ["request_id"], name: "index_login_events_on_request_id", unique: true, where: "(request_id IS NOT NULL)"
     t.index ["user_id", "occurred_at"], name: "index_login_events_on_user_id_and_occurred_at"
     t.index ["user_session_id"], name: "index_login_events_on_user_session_id", where: "(user_session_id IS NOT NULL)"
-    t.check_constraint "client_platform::text = ANY (ARRAY['web'::character varying, 'macos'::character varying, 'windows'::character varying, 'linux'::character varying, 'ios'::character varying, 'android'::character varying, 'unknown'::character varying]::text[])", name: "login_events_platform"
-    t.check_constraint "source::text = ANY (ARRAY['live'::character varying, 'recovered'::character varying]::text[])", name: "login_events_source"
+    t.check_constraint "client_platform::text = ANY (ARRAY['web'::character varying::text, 'macos'::character varying::text, 'windows'::character varying::text, 'linux'::character varying::text, 'ios'::character varying::text, 'android'::character varying::text, 'unknown'::character varying::text])", name: "login_events_platform"
+    t.check_constraint "source::text = ANY (ARRAY['live'::character varying::text, 'recovered'::character varying::text])", name: "login_events_source"
     t.check_constraint "status::text = 'failure'::text OR failure_reason IS NULL", name: "login_events_failure_reason"
-    t.check_constraint "status::text = ANY (ARRAY['success'::character varying, 'failure'::character varying]::text[])", name: "login_events_status"
+    t.check_constraint "status::text = ANY (ARRAY['success'::character varying::text, 'failure'::character varying::text])", name: "login_events_status"
   end
 
   create_table "login_history_access_events", force: :cascade do |t|
@@ -2026,7 +2026,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.string "request_id", limit: 64
     t.datetime "created_at", null: false
     t.index ["created_at"], name: "index_login_history_access_events_on_created_at"
-    t.check_constraint "action::text = ANY (ARRAY['view'::character varying, 'export'::character varying]::text[])", name: "login_history_access_action"
+    t.check_constraint "action::text = ANY (ARRAY['view'::character varying::text, 'export'::character varying::text])", name: "login_history_access_action"
   end
 
   create_table "memberships", id: :serial, force: :cascade do |t|
@@ -2193,7 +2193,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.datetime "created_at", null: false
     t.index ["tax_workspace_id", "revision"], name: "index_tax_workspace_revisions_on_workspace_and_revision", unique: true
     t.index ["user_id", "revision"], name: "index_tax_workspace_revisions_on_user_and_revision"
-    t.check_constraint "origin::text = ANY (ARRAY['app'::character varying, 'migration'::character varying, 'restore'::character varying]::text[])", name: "tax_workspace_revisions_origin"
+    t.check_constraint "origin::text = ANY (ARRAY['app'::character varying::text, 'migration'::character varying::text, 'restore'::character varying::text])", name: "tax_workspace_revisions_origin"
     t.check_constraint "revision > 0", name: "tax_workspace_revisions_revision_positive"
   end
 
