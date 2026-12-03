@@ -1,5 +1,7 @@
 import { isIsoDate, localToday, valuationCurrencies, minorToDecimalString, balances, fxPosition, isLiability, centsToDecimalString, convertFx, currencyExponent, decimalToMinor, isCountedEntry,
   type FxEvidence, type FxSnapshot, type LedgerEntry } from "@billie/finance-core";
+import type { ConsolidatedSummary } from "../accounts/AccountsPage";
+import { cryptoPositionRows, localCryptoValues } from "./localCryptoPortfolio";
 import { assetHoldings } from "./localAssetHoldings";
 import { FxCache } from "./fxCache";
 import type { Account } from "./ledger";
@@ -106,7 +108,7 @@ export async function recordPocket(db: SqlDriver, accountId: number, currency: s
   if (!result.rowsAffected) throw new Error("invalid_account");
 }
 
-export async function valueLocalPosition(db: SqlDriver, accounts: Account[], entries: DenominatedEntry[], currency: string, day: string) {
+export async function localPositionRows(db: SqlDriver, accounts: Account[], entries: DenominatedEntry[], day: string) {
   const amounts = balances(accounts.map(a => ({id: a.id, type: a.type, openingBalanceMinor: a.openingBalanceCents,
     observedOn: a.balanceSnapshot ? a.openingBalanceOn : null})), nativeBalanceEntries(entries, accounts), day);
   const codes = new Map(accounts.map(a => [a.id, a.currency]));
@@ -124,7 +126,29 @@ export async function valueLocalPosition(db: SqlDriver, accounts: Account[], ent
     const account = selected.get(pocket.account_id);
     if (account) holdings.push({account:account.uuid, currency:pocket.currency, amount:pocket.amount, liability:isLiability(account.type)});
   }
-  holdings.push(...await assetHoldings(db,day));
+  return [...holdings, ...await assetHoldings(db, day), ...cryptoPositionRows(await localCryptoValues(db, day))];
+}
+
+/** Accounts displays all currencies in one reporting currency; fixed assets have their own register. */
+export async function localAccountSummary(db: SqlDriver, accounts: Account[], entries: DenominatedEntry[], currency: string, day: string, sheet: FxSnapshot | null): Promise<ConsolidatedSummary> {
+  const byUuid = new Map(accounts.map(account => [account.uuid, account]));
+  const all = await localPositionRows(db, accounts.map(account => ({ ...account, includeInNetWorth: true })), entries, day);
+  const included = all.filter(row => !row.account.startsWith("fixed:") && (byUuid.get(row.account)?.includeInNetWorth ?? true));
+  const liquid = all.filter(row => {
+    const account = byUuid.get(row.account);
+    return account && !account.archived && ["cash", "checking", "savings", "payment_app"].includes(account.type);
+  });
+  const result = fxPosition(included, currency, day, sheet);
+  const cash = fxPosition(liquid, currency, day, sheet);
+  const totals = result.rows.some(row => row.converted_amount !== null) ? result.known_totals : null;
+  const unknown = included.filter(row => row.amount === null).length;
+  return { currency, net: totals?.net_worth ?? null, financial: totals?.assets ?? null, liabilities: totals?.liabilities ?? null,
+    liquid: cash.rows.some(row => row.converted_amount !== null) ? cash.known_totals.net_worth : null,
+    complete: result.missing === 0 && cash.missing === 0, unknown, unconverted: result.missing - unknown, ratesAsOf: sheet?.effective_on };
+}
+
+export async function valueLocalPosition(db: SqlDriver, accounts: Account[], entries: DenominatedEntry[], currency: string, day: string) {
+  const holdings = await localPositionRows(db, accounts, entries, day);
   const snapshot = holdings.some(h => h.currency !== currency) ? await new FxCache(db).asOf(day) : null;
   return fxPosition(holdings, currency, day, snapshot);
 }

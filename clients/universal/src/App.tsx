@@ -63,6 +63,7 @@ const TaxComingSoon = lazy(() => import("./pages/tax/TaxComingSoon").then((modul
 const AiConnections = DEVELOPER_AI ? lazy(() => import("./pages/AiConnections").then((module) => ({ default: module.AiConnections }))) : null;
 const DevAiNavItem = DEVELOPER_AI ? lazy(() => import("./components/ai/DevNavItem")) : null;
 
+import { LocalCryptoPortfolio } from "./components/LocalCryptoPortfolio";
 import { LocalAssetsAndLoans } from "./components/LocalAssetsAndLoans";
 import { SharedClassificationReconnect } from "./settings/SharedAccountClassification";
 import { WebsiteBookEditor } from "./components/WebsiteBookEditor";
@@ -216,7 +217,7 @@ function Shell() {
   // Pages under Transactions keep their section tabs instead.
   const offSidebar: ModuleDefinition | null = blocked || section || PAGE_MODULES[page].length === 0 || PAGE_MODULES[page].some((id) => modules.inSidebar(id)) ? null
     : moduleById(PAGE_MODULES[page][0]) ?? null;
-  const { persistent, ownerKey, transactions, statements } = useFinance();
+  const { persistent, ownerKey, activeDatabaseId, transactions, statements } = useFinance();
   const [welcome, setWelcome] = useState(() => shouldShowWelcome({
     ownerKey, registeredAt: account?.registeredAt ?? null, hasData: transactions.length > 0 || statements.length > 0,
   }));
@@ -418,6 +419,7 @@ function Shell() {
         {page === "receipt" && <Receipt />}
         {page === "reports" && <Reports />}
         {page === "receivables" && <Receivables data={receivables} />}
+        {["dashboard", "accounts", "reports"].includes(page) && <LocalCryptoPortfolio key={JSON.stringify([ownerKey, activeDatabaseId, page])} editable={page === "accounts"} />}
         {page === "data" && <Data focus={focus} />}
         {page === "settings" && <Settings go={go} openModule={openModule} focus={focus} />}
         {page === "features" && <FeatureLibrary open={openModule} />}

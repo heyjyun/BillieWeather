@@ -1033,23 +1033,29 @@ export class LedgerStore {
   }
 
   private validateCryptoHoldings(holdings: Readonly<NonNullable<AccountInput["cryptoHoldings"]>>): void {
-    const decimal = /^\d+(\.\d+)?$/;
     const seen = new Set<string>();
     for (const holding of holdings) {
       if (!findCryptoAsset(holding.cryptoAssetId)) throw new LedgerError("invalid_entry", "Unknown crypto asset.");
-      if (!decimal.test(holding.quantity)) throw new LedgerError("invalid_entry", "Check the quantity.");
-      if (holding.costBasis != null && !decimal.test(holding.costBasis)) throw new LedgerError("invalid_entry", "Check the cost basis.");
+      if (!/^\d{1,20}(?:\.\d{1,10})?$/.test(holding.quantity)) throw new LedgerError("invalid_entry", "Check the quantity.");
+      if (holding.costBasis != null && !/^\d{1,18}(?:\.\d{1,2})?$/.test(holding.costBasis)) throw new LedgerError("invalid_entry", "Check the cost basis.");
       if (seen.has(holding.cryptoAssetId)) throw new LedgerError("invalid_entry", "Each asset can appear once.");
       seen.add(holding.cryptoAssetId);
     }
   }
 
   /** Replaces every crypto holding on the account (spec §13: one row per asset actually held). */
-  async setCryptoHoldings(accountId: number, holdings: ReadonlyArray<{ cryptoAssetId: string; quantity: string; costBasis?: string | null }>, actor = "user"): Promise<void> {
+  async setCryptoHoldings(accountId: number, holdings: ReadonlyArray<{ cryptoAssetId: string; quantity: string; costBasis?: string | null }>, actor = "user", expected?: CryptoHoldingRow[]): Promise<void> {
     this.validateCryptoHoldings(holdings);
     const stamp = now();
     const account = await this.account(accountId);
+    const guard: SqlStatement[] = expected ? [{
+      sql: `INSERT INTO settings(key,value) SELECT NULL,'changed_holdings' WHERE ? <> (
+        SELECT json_group_array(json_array(id,crypto_asset_id,quantity,cost_basis)) FROM
+        (SELECT id,crypto_asset_id,quantity,cost_basis FROM crypto_holdings WHERE account_id=? ORDER BY id))`,
+      params: [JSON.stringify(expected.map(row => [row.id, row.cryptoAssetId, row.quantity, row.costBasis])), accountId],
+    }] : [];
     await this.db.transaction([
+      ...guard,
       { sql: "DELETE FROM crypto_holdings WHERE account_id = ?", params: [accountId] },
       ...holdings.map((holding): SqlStatement => ({
         sql: "INSERT INTO crypto_holdings (account_id, crypto_asset_id, quantity, cost_basis, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -2135,7 +2141,8 @@ export class LedgerStore {
     const currency=await this.bookCurrency();
     const day = asOf ?? localToday();
     const assets = await this.db.select<Row>("SELECT 1 FROM local_fixed_assets WHERE include_in_net_worth=1 AND (acquired_on IS NULL OR acquired_on<=?) AND (disposed_on IS NULL OR disposed_on>?) LIMIT 1", [day, day]);
-    if (currency && (assets.length > 0 || accounts.some(a=>a.includeInNetWorth && a.currency!==currency))) {
+    const crypto = day === localToday() && await this.db.select<Row>("SELECT 1 FROM crypto_holdings c JOIN accounts a ON a.id=c.account_id WHERE a.include_in_net_worth=1 LIMIT 1");
+    if (currency && (assets.length > 0 || (crypto && crypto.length > 0) || accounts.some(a=>a.includeInNetWorth && a.currency!==currency))) {
       const position=await valueLocalPosition(this.db,accounts,entries,currency,asOf??localToday());
       if (!position.totals) throw new LedgerError("currency_unknown","A dated conversion is required for net worth.");
       return {assetsMinor:decimalToStorageCents(position.totals.assets),liabilitiesMinor:decimalToStorageCents(position.totals.liabilities),netWorthMinor:decimalToStorageCents(position.totals.net_worth)};
