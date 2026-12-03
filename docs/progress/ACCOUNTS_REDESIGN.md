@@ -310,18 +310,40 @@ Market Data product integration, bulk-import pipeline, Categorizer regression, m
   `Finance::Amounts::NativeBalances` (which feeds all of those) has zero crypto-holdings awareness, so
   a crypto-only account currently contributes nothing to any net-worth total anywhere, silently. Both
   forks briefed on this precisely; not yet landed as of this writing.
-- **Financial institution bulk-import pipeline (owner directive item 4): in progress**, one fork
-  running. Licensing re-verified directly (not from memory): **GLEIF** confirmed CC0 (legal-name only,
-  lower priority per existing research doc, stretch goal). **NCUA**'s public "Credit Union and Call
-  Report Data" confirmed via data.gov as a U.S. Government Work — safe, and this is the primary
-  ingestion target since credit unions don't have the bank-style legal/brand-name split that makes GLEIF
-  weak on its own. **FDIC**: directly fetched `fdic.gov/about/website-policies` and
-  `api.fdic.gov/banks/docs/` myself this round — neither states the data is a U.S. Government Work or
-  redistributable by a third party in a commercial product; explicitly **not** importing FDIC data this
-  round, flagged as a genuine owner/legal decision point (confirm with FDIC directly, or decide that
-  bare directory facts — name/address/charter type — aren't independently copyrightable regardless of
-  a redistribution statement, a legal judgment call outside this session's authority). Not yet landed
-  as of this writing.
+- **Financial institution bulk-import pipeline (owner directive item 4): done, committed** (`9ec68a46`,
+  by a fork, independently re-verified by me). `tools/institution_import/ncua.rb`: idempotent (upsert
+  by `source: "ncua:<charter>"`) importer for NCUA's public "Credit Union and Call Report Data",
+  confirmed via its data.gov catalog entry as a U.S. Government Work — safe to redistribute. Ingested
+  all 4,214 active federally-insured credit unions (2026 Q2 quarterly file) into
+  `packages/finance-core/schema/institutions.json`: registry grew 45 → 4,259 rows, zero id collisions
+  with the hand-curated entries (I independently re-confirmed: 4,259 total, 4,214 `ncua:` rows, 0
+  duplicate ids). **FDIC**: directly fetched `fdic.gov/about/website-policies` and
+  `api.fdic.gov/banks/docs/` myself earlier this round — neither states the data is a U.S. Government
+  Work or redistributable by a third party in a commercial product; explicitly **not imported**, a
+  genuine open owner/legal decision point for the final report (confirm with FDIC directly, or decide
+  bare directory facts aren't independently copyrightable regardless of a redistribution statement —
+  a legal judgment call outside this session's authority). **GLEIF**: still a documented stretch goal
+  (confirmed CC0 but legal-name-only, no brand-mapping layer built) — not attempted, NCUA was the
+  higher-value target given the time available. Verified myself: 33/33 institution-registry/search/
+  controller/model tests pass against the grown registry; the fork also found and fixed two real,
+  unrelated-to-import bugs along the way (a broken `titleize` acronym heuristic, and a search test
+  querying `"w"` that stopped being a reliable "recently used" signal once ~4,300 entries exist).
+- **Market Data Engine → actual product functionality (owner directive item 3): mostly done.**
+  Native-client half **done, committed** (`2da7563d`): `marketDataApi.ts` (price-fetching client +
+  TTL cache) and `cryptoValuation.ts` (quantity × price × FX, never coerces an unavailable/unconvertible
+  price to 0 — marks the row and the account total incomplete instead, mirroring
+  `Finance::MarketData::Valuation` exactly) plus 6-locale status-badge copy, 12 new tests passing.
+  **Important architecture finding from that fork**: the Accounts & Assets table and the Overview
+  net-worth calculator are shared, platform-neutral TypeScript (`clients/universal/src/accounts/
+  AccountTable.tsx`/`model.ts`/`CurrencyBalances.tsx`, `overview/model.ts`'s `position()`) compiled
+  into `public/accounts-table.js`/`public/financial-overview.js` for the website — there is no separate
+  Rails-rendered version of that specific UI to build twice. Redirected the Rails-side fork accordingly
+  (its real remaining scope is BAIE context + any genuinely server-only Reports pages, not a parallel
+  Accounts/Overview display) — that fork is still finishing as of this writing. **Blocked, not yet
+  resolved**: wiring the new valuation primitives into the actual Accounts table/Overview/Reports UI
+  needs `clients/universal/src/accounts/backend.ts` and `localBackend.ts`, both held by
+  `claude-fc3986bc-a5` (OCR work) since this afternoon/evening — not a listed peer session I can message
+  directly; rechecking `ops/main-commit.sh claims` periodically rather than forcing it.
 
 ## Blocked items (recheck `ops/main-commit.sh claims` periodically)
 
