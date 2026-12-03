@@ -11,6 +11,7 @@ module Finance
       @today = today
       @ledger = Ledger.new(user)
       @matcher = RecurringMatcher.new(user)
+      @loans = Financing::LoanPayments.new(user, today: today)
     end
 
     # Returns {posted:, failed: [[rule_name, codes]]}. `only_on` posts exactly that one date for the
@@ -47,7 +48,13 @@ module Finance
               break
             end
           end
-          @ledger.create(rule.template.symbolize_keys.merge(booked_on: date.iso8601), actor: "recurring", origin: "recurring", recurring: [rule, date])
+          if @loans.loan_rule?(rule)
+            # A loan repayment occurrence is allocated (principal / interest / fees / escrow) by the Financing Engine,
+            # never posted as one full-principal transfer; unknown interest refuses it (Financing::LoanPayments).
+            @loans.post_occurrence!(rule, date, actor: only_on ? "user" : "recurring")
+          else
+            @ledger.create(rule.template.symbolize_keys.merge(booked_on: date.iso8601), actor: "recurring", origin: "recurring", recurring: [rule, date])
+          end
           posted += 1
         rescue Ledger::Invalid => error
           failed << [rule.name, error.codes]

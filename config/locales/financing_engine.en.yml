@@ -1,6 +1,19 @@
 en:
   billie:
     ledger:
+      errors:
+        loan_interest_unknown: "The interest of this loan payment cannot be determined from the loan terms, so it was not recorded (it would otherwise count entirely as principal). Record it on the Financing page with the interest from your lender's statement."
+        loan_payment_unsupported: "This loan payment cannot be split from the loan terms. Record it on the Financing page."
+        not_a_loan_rule: "This loan payment cannot be split from the loan terms. Record it on the Financing page."
+        nothing_owed: "Nothing is owed on this loan."
+        parts_exceed_payment: "Interest, fees and escrow are more than the payment. Record it on the Financing page as a partial payment."
+        payment_exceeds_balance: "The principal would be more than what is owed. Record the final payment on the Financing page."
+        from_account_invalid: "The paying account of this recurring payment is not available."
+        currency_mismatch: "The paying account and the loan must use the same currency."
+        loan_invalid: "This loan account is not available."
+        interest_required: "Enter the interest (0 only if there really was none)."
+        unknown_day_count: "This loan payment cannot be split from the loan terms. Record it on the Financing page."
+        period_start_after_payment: "This loan payment cannot be split from the loan terms. Record it on the Financing page."
       subjects:
         LoanTerms: Loan terms
         FinancingScenario: Financing scenario
@@ -277,6 +290,20 @@ en:
         in_term: in term
         past_maturity: past maturity
       repayments:
+        payment_type: "Payment type"
+        payment_types:
+          regular: "Scheduled payment"
+          principal_only: "Extra or early principal"
+          partial: "Partial payment"
+        day_count: "Interest day count"
+        day_counts:
+          periodic: "Per payment period"
+          actual_365: "Actual days / 365"
+          actual_360: "Actual days / 360"
+          thirty_360: "30/360"
+        day_count_help: "How your lender counts interest. Actual-day methods count from your previous payment (or the loan start)."
+        partial_unpaid: "%{amount} of what was due stays unpaid. It is not added to the loan balance here; record it when the lender charges it."
+        from_recurring: "Posted by a recurring payment as all principal"
         title: Record repayment
         intro: Record a payment you already made. The principal is a transfer that reduces what you owe; interest, fees and escrow are recorded as expenses. Nothing is paid or sent.
         no_paying_account: Add an account in the same currency to pay from first.
@@ -305,8 +332,8 @@ en:
         saved: Repayment recorded for %{name}.
         replayed: This repayment was already recorded; nothing was added twice.
         split_title: Split an existing payment
-        split_intro: A payment already recorded as one transfer to this loan counts all of it as principal. Split it into principal and interest; its date and paying account stay the same, and you can undo it.
-        split_none: No manual full-payment transfers to this loan to split. Payments imported from a bank statement cannot be changed here.
+        split_intro: "A payment recorded as one transfer to this loan counts all of it as principal, which understates interest and overstates what you have repaid. This includes payments a recurring payment recorded before loan payments were split automatically. Review each one: the estimated interest uses the balance and interest period on its own date. Its date and paying account stay the same, and you can undo it."
+        split_none: "No payments to this loan are counted entirely as principal. Payments imported from a bank statement cannot be changed here."
         split_confirm_label: 'I confirm: split this %{amount} payment into principal and interest.'
         split_submit: Split payment
         split_saved: Payment split for %{name}.
@@ -323,6 +350,11 @@ en:
           escrow: Loan escrow · %{loan}
           summary: Loan repayment · %{loan}
         errors:
+          payment_type_invalid: "Choose a payment type."
+          unknown_payment_type: "Choose a payment type."
+          unknown_day_count: "Choose a supported interest day count."
+          period_start_after_payment: "The previous payment is after this payment date. Check the date."
+          loan_interest_unknown: "The interest of this payment cannot be determined from the loan terms (no rate, payment frequency or previous payment date). Record it on the Financing page with the interest from your lender's statement."
           generic: The repayment could not be recorded. Check the figures and try again.
           confirm_required: Tick the confirmation box to record this repayment.
           loan_invalid: This loan account is not available.
@@ -350,11 +382,12 @@ en:
           already_undone: This repayment was already undone.
           not_found: That repayment was not found.
       recurring:
+        servicing_help: "Escrow and fees you enter are part of every scheduled payment: they are added to the recurring amount and recorded as expenses, never as principal."
         rule_name: "%{loan} repayment"
         create: Create recurring payment
         summary: "%{amount} %{frequency}, starting %{date}, until the maturity date when one is recorded."
-        hint: The recurring payment is used by the cash-flow forecast (counted once) and never records anything by itself. Record each actual payment here so it is split into principal and interest. Marking it as paid on Recurring & Bills records the whole amount as principal; use “Split an existing payment” to correct that.
-        confirm_label: 'I confirm: create one recurring transfer of %{amount} to %{name}.'
+        hint: "The recurring payment feeds the cash-flow forecast (counted once). When an occurrence is marked as paid, it is split into principal, interest, fees and escrow from the loan terms; if the interest cannot be determined, it is not recorded and you record that payment here instead."
+        confirm_label: "I confirm: create one recurring payment of %{amount} (plus any escrow and fees entered above) to %{name}."
         created: Recurring payment “%{name}” created.
         existing: 'Recurring payment: %{name} (%{status}).'
         open_recurring: Open Recurring & Bills
@@ -363,6 +396,9 @@ en:
           paused: paused
           ended: ended
         errors:
+          day_count_invalid: "Choose a supported interest day count."
+          escrow_invalid: "The escrow must be an amount of 0 or more, in cents."
+          fees_invalid: "The fees must be an amount of 0 or more, in cents."
           generic: The recurring payment could not be created.
           rule_exists: This loan already has a recurring payment.
           terms_missing: To create a recurring payment, save the loan terms first.

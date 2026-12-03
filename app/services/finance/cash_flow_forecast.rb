@@ -52,12 +52,18 @@ module Finance
       # Transactions already posted from a recurring rule are excluded from the statistical baseline
       # (linear average, Prophet, Chronos-2): their future occurrences are added back deterministically
       # below, from the schedule itself, instead of being double-counted through a smoothed average.
-      transactions = Transaction.where(user_id: @user.id).included.where(booked_on: (today - 89)..today, recurring_rule_id: nil)
+      #
+      # Loan repayments: the interest / fee / escrow expenses (and principal transfer) of a repayment recorded through
+      # the Financing Engine are excluded too when the loan's payments are projected by its active repayment rule
+      # (Financing::LoanPayments#forecast_exclusion_ids). Only one entry of a repayment carries the rule occurrence;
+      # without this the others would enter the average and the same payment would be counted twice.
+      @loan_payment_ids = Financing::LoanPayments.new(@user, today: today).forecast_exclusion_ids
+      transactions = baseline(Transaction.where(user_id: @user.id).included.where(booked_on: (today - 89)..today, recurring_rule_id: nil))
       first_date = transactions.minimum(:booked_on)
       # Historical average: normally the last 90 days up to today. If the data is stale (nothing in
       # those 90 days), use the 90 days ending at the latest transaction instead, so a gap with no
       # uploaded statements is never counted as zero income and spending.
-      known = Transaction.where(user_id: @user.id).included.where(booked_on: ..today, recurring_rule_id: nil)
+      known = baseline(Transaction.where(user_id: @user.id).included.where(booked_on: ..today, recurring_rule_id: nil))
       last_known = known.maximum(:booked_on)
       # Whether there is any ledger history at all (for has_history/no_transactions/stale-history
       # messaging) still looks at every transaction, recurring-posted ones included: those rows are
@@ -149,6 +155,12 @@ module Finance
     end
 
     private
+
+    # The statistical baseline without the entries of loan repayments the recurring projection already counts.
+    def baseline(scope)
+      ids = @loan_payment_ids || []
+      ids.empty? ? scope : scope.where.not(id: ids)
+    end
 
     # Opening balances use the original ledger. Only the forecast income inputs are filtered.
     def forecast_income(scope)
@@ -259,7 +271,7 @@ module Finance
     end
 
     def prophet_projection(today)
-      scope = Transaction.where(user_id: @user.id).included.where(booked_on: ..today, recurring_rule_id: nil)
+      scope = baseline(Transaction.where(user_id: @user.id).included.where(booked_on: ..today, recurring_rule_id: nil))
       daily_income = @fx_values.grouped(forecast_income(scope), :booked_on)
       daily_expenses = @fx_values.grouped(scope.expense_kind, :booked_on).transform_values(&:-@)
       unless ProphetProjector.eligible?(daily_income, daily_expenses, today: today)

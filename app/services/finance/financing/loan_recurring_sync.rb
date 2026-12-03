@@ -10,11 +10,13 @@ module Finance
     #   Finance::Domain.entry_problems check, `finance_recurring_rules.create!`, an AuditEvent "create"), after an
     #   explicit confirmation by the caller.
     # - recording_method is "forecast_only": the rule feeds the forecast (CashFlowForecast projects a liquid ->
-    #   loan transfer rule as one outflow) but RecurringPoster never posts it on its own. Posting a rule posts the
-    #   full payment as one transfer, which would credit the interest to the loan balance as if it were principal;
-    #   actual payments are recorded with their split through RepaymentRecorder, which marks the matching
-    #   occurrence of this rule as paid. A person can still "mark as paid" an occurrence on the Recurring page:
-    #   that posts the full transfer (known limitation; it can be fixed afterwards with "split an existing payment").
+    #   loan transfer rule as one outflow) and RecurringPoster never posts it on its own initiative. When an
+    #   occurrence is posted ("mark as paid", Billie recurring.confirm, or a rule the person switched to automatic
+    #   recording), RecurringPoster hands it to LoanPayments#post_occurrence!, which allocates it (principal transfer +
+    #   interest / fees / escrow expenses) through RepaymentRecorder; a loan rule occurrence is never posted as one
+    #   full-principal transfer, and one whose interest cannot be determined is refused instead.
+    # - The rule template's "loan" hash holds the servicing parameters (day_count, escrow, fees per payment); the
+    #   rule amount is the whole cash payment = scheduled payment (principal + interest) + escrow + fees.
     # - Loan terms are never projected anywhere themselves: the rule is the forecast's only source of the payment.
     class LoanRecurringSync
       class Refused < StandardError
@@ -47,7 +49,8 @@ module Finance
       end
 
       # What would be created, or raises Refused (missing terms, unsupported frequency, an existing rule).
-      def plan(loan, terms, from_account)
+      # servicing: {"day_count", "escrow", "fees"} (strings; blank = none / periodic).
+      def plan(loan, terms, from_account, servicing: {})
         raise Refused, "loan_invalid" unless loan&.user_id == @user.id && loan.liability?
         raise Refused, "rule_exists" if rule_for(loan)
         raise Refused, "terms_missing" unless terms
@@ -58,23 +61,25 @@ module Finance
         raise Refused, "next_payment_missing" unless terms.next_payment_on
         raise Refused, "from_account_invalid" unless from_account && from_account.user_id == @user.id && from_account.id != loan.id && !from_account.archived?
         raise Refused, "currency_mismatch" if from_account.currency != loan.currency
-        amount = terms.scheduled_payment.to_d
+        settings = normalized_servicing(servicing)
+        amount = terms.scheduled_payment.to_d + (settings["escrow"] || 0) + (settings["fees"] || 0)
         codes = Domain.entry_problems(kind: "transfer", amount: amount.to_s("F"), occurred_on: terms.next_payment_on,
           account_id: from_account.id, to_account_id: loan.id, category_kind: nil)
         raise Refused, codes.first if codes.any?
         name = I18n.t("billie.financing_engine.recurring.rule_name", loan: loan.display_name).first(60)
         template = {"kind" => "transfer", "amount" => amount.to_s("F"), "account_id" => from_account.id, "to_account_id" => loan.id,
-                    "amount_kind" => "fixed", "recording_method" => RECORDING_METHOD, "description" => name}
+                    "amount_kind" => "fixed", "recording_method" => RECORDING_METHOD, "description" => name,
+                    "loan" => {"day_count" => settings["day_count"], "escrow" => settings["escrow"]&.to_s("F"), "fees" => settings["fees"]&.to_s("F")}.compact}
         end_on = (terms.maturity_on if terms.maturity_on && terms.maturity_on >= terms.next_payment_on)
         Plan.new(name: name, amount: amount, frequency: frequency, interval: interval, start_on: terms.next_payment_on, end_on: end_on, template: template)
       end
 
       # Creates the one rule after the caller's explicit confirmation. Serialized under the person's row lock so
       # two concurrent confirmations cannot create two rules.
-      def create!(loan, terms, from_account, confirmed:)
+      def create!(loan, terms, from_account, confirmed:, servicing: {})
         raise Refused, "confirm_required" unless confirmed
         User.find(@user.id).with_lock do
-          plan = plan(loan, terms, from_account)
+          plan = plan(loan, terms, from_account, servicing: servicing)
           rule = @user.finance_recurring_rules.create!(name: plan.name, frequency: plan.frequency, interval: plan.interval,
             start_on: plan.start_on, end_on: plan.end_on, auto_post: false, template: plan.template)
           rule.reload
@@ -102,6 +107,21 @@ module Finance
       end
 
       private
+
+      def normalized_servicing(raw)
+        raw = (raw || {}).to_h.transform_keys(&:to_s)
+        day_count = raw["day_count"].presence || "periodic"
+        raise Refused, "day_count_invalid" unless RepaymentSplit::DAY_COUNTS.include?(day_count)
+        result = {"day_count" => day_count}
+        %w[escrow fees].each do |key|
+          text = raw[key]
+          next if text.nil? || text.to_s.strip.empty?
+          value = text.is_a?(BigDecimal) ? text : BigDecimal(text.to_s.strip.delete(","), exception: false)
+          raise Refused, "#{key}_invalid" unless value&.finite? && !value.negative? && value == value.round(2)
+          result[key] = value if value.positive?
+        end
+        result
+      end
 
       def candidates(loan)
         RecurringRule.where(user_id: @user.id)

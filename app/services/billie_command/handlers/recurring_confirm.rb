@@ -20,7 +20,18 @@ module BillieCommand
         raise Refused, "already_posted" if Finance::Transaction.where(user_id: user.id, recurring_rule_id: rule.id, recurring_on: date).exists?
         amount = (rule.template.is_a?(Hash) && rule.template["amount"]) ? money(BigDecimal(rule.template["amount"].to_s)) : nil
         verb = (rule.template.is_a?(Hash) && rule.template["kind"] == "income") ? "received" : "paid"
-        Outcome.new(card: {type: "change", entity: "recurring_rule", label: rule.name, changes: [{field: verb, before: nil, after: {date: date.iso8601, amount: amount}}]},
+        changes = [{field: verb, before: nil, after: {date: date.iso8601, amount: amount}}]
+        if loans.loan_rule?(rule)
+          # A loan payment is shown (and posted) with the Financing Engine's allocation; unknown interest is refused.
+          split = loans.scheduled_split(rule, date)
+          raise Refused, (split.incomplete? ? "loan_interest_unknown" : "loan_payment_unsupported") unless split.ok?
+          parts = split.value
+          changes += %i[principal interest fees escrow].filter_map do |part|
+            value = parts.public_send(part)
+            {field: part.to_s, before: nil, after: money(value)} if value.positive? || part == :interest
+          end
+        end
+        Outcome.new(card: {type: "change", entity: "recurring_rule", label: rule.name, changes: changes},
           operations: [{op: "create", target: {kind: "transaction", id: "new", label: rule.name}, after: {recurring_rule_id: rule.id, recurring_on: date.iso8601}}],
           versions: {"recurring_rule:#{rule.id}" => version_of(rule)}, data: {rule_id: rule.id, date: date})
       end
@@ -29,7 +40,11 @@ module BillieCommand
         rule = user.finance_recurring_rules.find(prepared.data[:rule_id])
         date = prepared.data[:date]
         amount = (rule.template.is_a?(Hash) && rule.template["amount"]) ? money(BigDecimal(rule.template["amount"].to_s)) : nil
-        ledger.create(rule.template.symbolize_keys.merge(booked_on: date.iso8601), actor: "user", origin: "recurring", recurring: [rule, date])
+        if loans.loan_rule?(rule)
+          loans.post_occurrence!(rule, date, actor: "user")
+        else
+          ledger.create(rule.template.symbolize_keys.merge(booked_on: date.iso8601), actor: "user", origin: "recurring", recurring: [rule, date])
+        end
         last = rule.due_dates(today).last || (rule.next_on && rule.next_on - 1)
         if last
           rule.update_columns(next_on: Finance::Domain.next_occurrence(rule.start_on, last, rule.frequency, rule.interval), updated_at: Time.current)
@@ -49,6 +64,8 @@ module BillieCommand
       end
 
       private
+
+      def loans = (@loans ||= Finance::Financing::LoanPayments.new(user, today: today))
 
       def audit(rule, date, amount)
         Finance::AuditEvent.record!(user: user, action: "create", subject: rule, summary: rule.name, changes: {"before" => {}, "after" => {"recurring_on" => date.iso8601, "amount" => amount}})

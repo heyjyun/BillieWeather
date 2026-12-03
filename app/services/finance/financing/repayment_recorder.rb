@@ -73,13 +73,23 @@ module Finance
 
       # Writes one repayment. `interest` is required (may be "0" when the person says so). `estimated_interest`
       # is what the form pre-filled (to record whether the person kept the estimate: basis schedule vs stated).
+      #
+      # payment_type: "regular" / "principal_only" (an additional or early repayment: interest may be blank = none) /
+      # "partial" (below what was due; RepaymentSplit applies it interest first and reports what stays unpaid).
+      # day_count / period_start: the interest convention used for the estimate (LoanPayments passes the loan's).
+      # occurrence: [rule, date] when the caller already knows which recurring occurrence this payment is (a
+      # recurring loan occurrence posted through LoanPayments); otherwise the closest unpaid one is matched.
       def record(loan_account_id:, from_account_id:, booked_on:, payment:, interest:, client_key:, fees: nil, escrow: nil,
-        estimated_interest: nil, note: nil, actor: "user")
+        estimated_interest: nil, note: nil, actor: "user", payment_type: "regular", day_count: nil, period_start: nil, occurrence: nil)
         raise Invalid, "client_key_missing" if client_key.blank?
         batch_id = self.class.batch_id_for(@user, client_key)
         date = parse_date!(booked_on)
+        payment_type = (payment_type.presence || "regular").to_s
+        raise Invalid, "payment_type_invalid" unless RepaymentSplit::PAYMENT_TYPES.include?(payment_type)
         interest_value = money!(interest, :interest)
-        raise Invalid, "interest_required" if interest_value.nil?
+        # A principal-only (extra / early) payment may leave interest blank: RepaymentSplit then books none (basis
+        # principal_only). Every other payment needs the interest stated (the form pre-fills the estimate).
+        raise Invalid, "interest_required" if interest_value.nil? && payment_type != "principal_only"
         fees_value = money!(fees, :fees)
         escrow_value = money!(escrow, :escrow)
         payment_value = money!(payment, :payment)
@@ -94,35 +104,47 @@ module Finance
           loan = loan!(loan_account_id)
           from = paying_account!(from_account_id, loan)
           split = RepaymentSplit.call(terms: terms_for(loan), owed: owed(loan), payment: payment_value, on: date,
-            interest: interest_value, fees: fees_value, escrow: escrow_value)
+            interest: interest_value, fees: fees_value, escrow: escrow_value, payment_type: payment_type, day_count: day_count,
+            period_start: period_start)
           raise Invalid, (split.incomplete? ? "interest_required" : split.reason.to_s) unless split.ok?
           parts = split.value
           estimate = BigDecimal(estimated_interest.to_s.strip.delete(","), exception: false) if estimated_interest.present?
-          basis = (estimate&.finite? && estimate == parts.interest) ? "schedule" : "stated"
-          sync = LoanRecurringSync.new(@user)
-          rule = sync.rule_for(loan)
-          occurrence = sync.occurrence_for(rule, date)
-          # One entry carries the rule occurrence (the unique (rule, date, account) index allows one per account):
-          # the interest expense when there is interest, else the principal transfer.
-          tag_interest = parts.interest.positive?
+          basis = if parts.basis == :principal_only then "principal_only"
+          elsif estimate&.finite? && estimate == parts.interest then "schedule"
+          else "stated"
+          end
+          if occurrence
+            rule, occurrence = occurrence
+          else
+            sync = LoanRecurringSync.new(@user)
+            rule = sync.rule_for(loan)
+            occurrence = sync.occurrence_for(rule, date)
+          end
+          # Exactly one entry carries the rule occurrence (the unique (rule, date, account) index allows one per
+          # account), so RecurringPoster and the forecast see it as paid: the interest expense when there is interest,
+          # else the principal transfer, else the first fee / escrow part (a partial payment that covered only those).
+          amounts = {principal: parts.principal}.merge(PARTS.to_h { |part| [part, parts.public_send(part)] })
+          tagged_part = ([:interest, :principal] + PARTS).uniq.detect { |part| amounts[part].positive? }
           tag = occurrence ? [rule, occurrence] : nil
           entries = []
           if parts.principal.positive?
             entries << @ledger.create({kind: "transfer", account_id: from.id, to_account_id: loan.id, amount: parts.principal.to_s("F"),
               booked_on: date.iso8601, description: label(:principal, loan), note: note.presence},
-              actor: actor, batch_id: batch_id, recurring: (tag_interest ? nil : tag))
+              actor: actor, batch_id: batch_id, recurring: ((tagged_part == :principal) ? tag : nil))
           end
           PARTS.each do |part|
             amount = parts.public_send(part)
             next unless amount.positive?
             entries << @ledger.create({kind: "expense", account_id: from.id, amount: amount.to_s("F"), booked_on: date.iso8601,
               category: category_for(part), description: label(part, loan), note: note.presence},
-              actor: actor, batch_id: batch_id, recurring: ((part == :interest) ? tag : nil))
+              actor: actor, batch_id: batch_id, recurring: ((tagged_part == part) ? tag : nil))
           end
           entry_ids = entries.map(&:id)
           event = AuditEvent.record!(user: @user, action: "create", subject: [SUBJECT, loan.id], actor: actor, batch_id: batch_id,
             summary: label(:summary, loan),
             changes: {"before" => {}, "after" => figures(parts).merge("basis" => basis, "booked_on" => date.iso8601,
+              "payment_type" => parts.payment_type, "day_count" => parts.day_count,
+              "unpaid" => (parts.partial? ? parts.unpaid.transform_keys(&:to_s).transform_values { |v| v.to_s("F") } : nil),
               "from_account_id" => from.id, "loan_account_id" => loan.id, "recurring_rule_id" => (occurrence ? rule.id : nil),
               "recurring_on" => occurrence&.iso8601).compact},
             undo: {"mode" => "record", "entry_ids" => entry_ids, "amounts" => entries.to_h { |entry| [entry.id.to_s, entry.amount.to_d.to_s("F")] }})

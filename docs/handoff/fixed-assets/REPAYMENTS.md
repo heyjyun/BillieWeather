@@ -70,27 +70,68 @@ Handoff for Phase 2 open item 3 (PHASE2_HANDOFF.md). Implemented 2026-12-02 by `
   `recurring: [rule, date]` (the interest expense when interest > 0, else the principal transfer). That marks the
   occurrence paid for RecurringPoster and the forecast, and keeps that interest out of the statistical baseline.
 
+## Authoritative allocation (LoanPayments, Final Closure 2026-12-02)
+
+`Finance::Financing::LoanPayments` is the one source of loan payment allocations. A **loan repayment rule** is a
+`transfer` recurring rule into an account of type `loan` (credit-card payment rules are not: they still post one
+transfer). For such a rule:
+
+- **Posting.** RecurringPoster (post due / automatic recording / "mark as paid") and Billie `recurring.confirm` call
+  `LoanPayments#post_occurrence!`. It allocates the occurrence with `RepaymentSplit` (rule amount, the rule's servicing
+  parameters, the terms' rate and the balance owed on that date) and writes it through `RepaymentRecorder#record`:
+  - the principal is a transfer;
+  - interest, fees and escrow are expenses.
+
+  The client key is the canonical payment-event identity `loan-occurrence:<rule>:<date>`, so a second post from any
+  surface replays instead of writing twice. The occurrence is tagged on exactly one entry. If interest cannot be
+  determined (no rate, frequency or period start), the occurrence is **refused** (`loan_interest_unknown`): nothing is
+  posted and nothing is guessed. The Recurring page shows the reason, and the person records that payment on the
+  Financing page with the lender's interest. The Billie card previews principal, interest, fees and escrow before
+  confirmation.
+- **Servicing parameters.** These live in the rule template's `"loan"` hash; there is no schema change because
+  `db/schema.rb` is claimed by another session:
+  - `day_count` is `periodic`, `actual_365`, `actual_360` or `thirty_360` (US NASD);
+  - `escrow` and `fees` are amounts per payment.
+
+  The rule amount is the whole cash payment: scheduled payment + escrow + fees.
+- **Day counts.** The actual-day conventions count from the previous payment into the loan, else the origination date.
+  If neither is known, the interest is `incomplete`, never estimated from a guessed date. The repayment form also
+  offers the day count per payment.
+- **Payment types** (`RepaymentSplit`, the repayment form and the audit record):
+  - `regular`: anything above the scheduled payment is extra principal.
+  - `principal_only`: an additional or early repayment; interest may be blank, meaning none. Basis `principal_only`.
+  - `partial`: applied to interest, then fees, then escrow, then principal. What stays unpaid is reported in the audit
+    record (`unpaid`) and is never capitalised or invented.
+  - Payoff: a payment of owed + interest is a `final_payment`. Overpayment is refused.
+- **Correction of earlier payments.** `LoanPayments#unallocated_payments` lists full-payment transfers into a loan,
+  including ones a recurring rule posted before this change (flagged "posted by a recurring payment as all
+  principal"), that were never recorded or split. Each one comes with the owed balance and interest for **its own
+  date**. The fix is the existing "Split an existing payment" flow: preview with the estimate, confirm, audit
+  (`LoanRepayment` update), then undo if needed.
+- **Forecast.** `LoanPayments#forecast_exclusion_ids` removes from the statistical baseline every entry of recorded
+  repayments and splits whose loan is projected by an active rule. The rule projects the whole payment once, so
+  interest, fees and escrow of past payments are no longer counted a second time through the average.
+- **Read contract.** `LoanPayments#totals(from:, to:, loan_ids:)` gives principal, interest, fees, escrow, payment
+  count and schedule-estimated interest actually recorded per loan and period, excluding undone payments. It is for
+  Reports, Tax and Accounts & Assets. It is read-only and never fills gaps.
+
 ## Known limitations / financial-correctness risks
 
-1. **A recurring template cannot carry a split.** If an occurrence is posted from Recurring & Bills ("mark as paid" /
-   confirm posts regardless of recording method), or the person changes the rule's recording method to
-   `auto_record`/`smart_match`, RecurringPoster posts the full payment as one transfer: the interest is credited to the
-   loan as principal, so the owed balance is understated by the interest. Mitigations: `forecast_only` default, the
-   UI hint text on the recurring section, and "Split an existing payment" to correct the posted transfer. A real fix
-   needs a split-capable template (RecurringPoster / RecurringRule are other sessions' code; not changed).
-2. Only one entry of a repayment can carry the rule occurrence (unique index on rule + date + account), so fees/escrow
-   expenses of a repayment that matched a rule occurrence still enter the forecast's statistical baseline. A split of
-   a RecurringPoster-posted transfer leaves its new interest expense untagged (the transfer leg already holds the
-   occurrence), so that interest also enters the baseline. Both are small, bounded over-counts of outflow.
-3. Without a recurring rule, the forecast only sees loan cost through the interest/fee expenses in its 90-day baseline
-   (the principal transfer is not an expense). That is pre-existing behaviour.
-4. The schedule estimate is one nominal period of interest on today's owed balance; it ignores day counts, payment
-   timing and variable-rate resets. It is always labelled Estimated and editable; the lender's statement wins.
-5. Payments below the interest due (negative amortization / capitalised interest) are refused rather than modelled.
-6. Imported bank transfers cannot be split (their amount is the bank's); cross-currency repayments are refused.
-7. Desktop apps: not implemented (website only, like the rest of Fixed Assets).
+1. Variable rates: the allocation uses the loan terms' current `contractual_rate` on the posting date, and each
+   recorded payment keeps its own figures. A dated rate history per loan needs a schema change (blocked by the
+   `db/schema.rb` claim). `VariableRate` schedules take an explicit rate path for simulations.
+2. Schedule-based interest is an estimate of the lender's figure. It is labelled (`basis: schedule`) and correctable:
+   undo, then re-record with the statement figure. Lender rounding or posting-date differences of a few cents remain
+   possible.
+3. Without a recurring rule, the forecast only sees loan cost through the interest, fee and escrow expenses in its
+   90-day baseline (the principal transfer is not an expense). This is pre-existing behaviour; creating the rule fixes
+   it.
+4. Imported bank transfers cannot be split (their amount is the bank's), and cross-currency repayments are refused.
+5. Desktop offline Recurring (`clients/universal/src/recurring/localBackend.ts`, owned by another session) has no loan
+   terms. A transfer rule to a loan posted offline is still one transfer. Fixed Assets and Financing open the website
+   from the apps, and such a payment shows up in "Split an existing payment" once synced.
 
 ## Tests
 
-test/services/finance/financing/{repayment_split,repayment_recorder,loan_recurring_sync}_test.rb and the repayment
+test/services/finance/financing/{repayment_split,repayment_recorder,loan_recurring_sync,loan_payments}_test.rb and the repayment
 tests at the end of test/integration/finance_financing_test.rb (incl. financing_engine locale key parity).

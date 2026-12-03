@@ -19,12 +19,14 @@
       <div class="bw-form-grid bw-financing-grid">
         <div class="bw-field"><%= label_tag fid.call(:from_account_id), t("#{rp}.from_account") %><%= select_tag "repayment[from_account_id]", options_for_select(loan[:paying_accounts].map { |a| [a.display_name, a.id] }, inputs["from_account_id"]), id: fid.call(:from_account_id) %></div>
         <div class="bw-field"><%= label_tag fid.call(:booked_on), t("#{rp}.booked_on") %><%= date_field_tag "repayment[booked_on]", inputs["booked_on"], id: fid.call(:booked_on), required: true %></div>
+        <div class="bw-field"><%= label_tag fid.call(:payment_type), t("#{rp}.payment_type") %><%= select_tag "repayment[payment_type]", options_for_select(Finance::Financing::RepaymentSplit::PAYMENT_TYPES.map { |key| [t("#{rp}.payment_types.#{key}"), key] }, inputs["payment_type"]), id: fid.call(:payment_type), data: {repayment_part: "payment_type"} %></div>
         <div class="bw-field"><%= label_tag fid.call(:payment), t("#{rp}.payment") %><%= text_field_tag "repayment[payment]", inputs["payment"], id: fid.call(:payment), inputmode: "decimal", autocomplete: "off", required: true, data: {repayment_part: "payment"} %></div>
         <div class="bw-field">
           <%= label_tag fid.call(:interest), t("#{rp}.interest") %>
           <%= text_field_tag "repayment[interest]", inputs["interest"], id: fid.call(:interest), inputmode: "decimal", autocomplete: "off", required: true, data: {repayment_part: "interest"}, aria: {describedby: fid.call(:interest_basis)} %>
           <small class="bw-caption" id="<%= fid.call(:interest_basis) %>" data-interest-basis="<%= form[:basis] %>">
             <% if form[:basis] == :schedule %><span class="bw-tag bw-financing-estimated"><%= t("#{rp}.estimated") %></span> <%= t("#{rp}.estimated_help") %>
+            <% elsif form[:basis] == :principal_only %><%= t("#{rp}.payment_types.principal_only") %>
             <% elsif form[:basis] == :incomplete %><%= t("#{rp}.interest_required") %>
             <% else %><%= t("#{rp}.stated") %>
             <% end %>
@@ -32,6 +34,7 @@
         </div>
         <div class="bw-field"><%= label_tag fid.call(:fees), t("#{rp}.fees") %><%= text_field_tag "repayment[fees]", inputs["fees"], id: fid.call(:fees), inputmode: "decimal", autocomplete: "off", data: {repayment_part: "fees"} %></div>
         <div class="bw-field"><%= label_tag fid.call(:escrow), t("#{rp}.escrow") %><%= text_field_tag "repayment[escrow]", inputs["escrow"], id: fid.call(:escrow), inputmode: "decimal", autocomplete: "off", data: {repayment_part: "escrow"} %><small class="bw-caption"><%= t("#{rp}.escrow_help") %></small></div>
+        <div class="bw-field"><%= label_tag fid.call(:day_count), t("#{rp}.day_count") %><%= select_tag "repayment[day_count]", options_for_select(Finance::Financing::RepaymentSplit::DAY_COUNTS.map { |key| [t("#{rp}.day_counts.#{key}"), key] }, inputs["day_count"]), id: fid.call(:day_count) %><small class="bw-caption"><%= t("#{rp}.day_count_help") %></small></div>
         <div class="bw-field"><%= label_tag fid.call(:note), t("#{rp}.note") %><%= text_field_tag "repayment[note]", inputs["note"], id: fid.call(:note), maxlength: 500 %></div>
       </div>
       <div class="bw-financing-repayment-preview" id="repayment-preview-<%= account.id %>" aria-live="polite" data-split-status="<%= split&.status || "none" %>">
@@ -47,6 +50,7 @@
           ] %>
           <% if v.extra_principal.positive? %><p class="bw-caption" data-extra-principal><%= t("#{rp}.extra_principal", amount: asset_money(v.extra_principal, currency)) %></p><% end %>
           <% if v.final_payment %><p class="bw-caption" data-final-payment><%= t("#{rp}.final_payment") %></p><% end %>
+          <% if v.partial? %><p class="bw-caption" data-partial-unpaid><%= t("#{rp}.partial_unpaid", amount: asset_money(v.unpaid.values.sum, currency)) %></p><% end %>
         <% elsif split.incomplete? %>
           <div class="bw-financing-status" role="status" data-status="incomplete"><strong><%= t("#{fe}.status.incomplete") %></strong> <%= t("#{rp}.interest_required") %></div>
         <% else %>
@@ -75,7 +79,8 @@
       <% loan[:splits].each do |candidate| %>
         <% entry = candidate[:transaction]; sid = ->(field) { "split-#{entry.id}-#{field}" } %>
         <li class="bw-financing-split-item" data-transaction-id="<%= entry.id %>">
-          <p><strong><%= finance_date(entry.booked_on) %></strong> · <%= entry.bank_account.display_name %> · <%= asset_money(candidate[:amount], currency) %></p>
+          <p><strong><%= finance_date(entry.booked_on) %></strong> · <%= entry.bank_account.display_name %> · <%= asset_money(candidate[:amount], currency) %>
+            <% if candidate[:from_recurring] %> <span class="bw-tag" data-from-recurring><%= t("#{rp}.from_recurring") %></span><% end %></p>
           <%= form_with url: finance_financing_loan_repayment_split_path(account.id), class: "bw-form", data: {turbo: false, financing_form: true} do %>
             <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %>
             <%= hidden_field_tag :frame, 1, id: nil if framed? %>
@@ -107,6 +112,7 @@
         <li data-repayment-event="<%= event.id %>">
           <span><%= finance_date(Date.iso8601(after["booked_on"])) if after["booked_on"] %></span>
           <span><%= t("#{rp}.history_#{event.action == "update" ? "split" : "record"}") %></span>
+          <% if after["payment_type"].present? && after["payment_type"] != "regular" %><span class="bw-tag"><%= t("#{rp}.payment_types.#{after["payment_type"]}", default: after["payment_type"]) %></span><% end %>
           <span><%= t("#{rp}.principal") %> <%= asset_money(BigDecimal(after["principal"].to_s), currency) %> · <%= t("#{rp}.interest") %> <%= asset_money(BigDecimal(after["interest"].to_s), currency) %><% if after["basis"] == "schedule" %> (<%= t("#{rp}.estimated") %>)<% end %></span>
           <% if item[:undone] %>
             <span class="bw-tag"><%= t("#{rp}.undone") %></span>
@@ -139,6 +145,12 @@
         <%= hidden_field_tag :frame, 1, id: nil if framed? %>
         <div class="bw-field"><%= label_tag "recurring-#{account.id}-from", t("#{rp}.from_account") %><%= select_tag :from_account_id, options_for_select(loan[:paying_accounts].map { |a| [a.display_name, a.id] }), id: "recurring-#{account.id}-from" %></div>
         <p class="bw-caption"><%= t("#{rc}.summary", amount: asset_money(plan.amount, currency), frequency: t("#{fe}.frequencies.#{loan[:saved_terms].payment_frequency}"), date: finance_date(plan.start_on)) %></p>
+        <div class="bw-form-grid bw-financing-grid">
+          <div class="bw-field"><%= label_tag "recurring-#{account.id}-escrow", t("#{rp}.escrow") %><%= text_field_tag "servicing[escrow]", nil, id: "recurring-#{account.id}-escrow", inputmode: "decimal", autocomplete: "off" %></div>
+          <div class="bw-field"><%= label_tag "recurring-#{account.id}-fees", t("#{rp}.fees") %><%= text_field_tag "servicing[fees]", nil, id: "recurring-#{account.id}-fees", inputmode: "decimal", autocomplete: "off" %></div>
+          <div class="bw-field"><%= label_tag "recurring-#{account.id}-day-count", t("#{rp}.day_count") %><%= select_tag "servicing[day_count]", options_for_select(Finance::Financing::RepaymentSplit::DAY_COUNTS.map { |key| [t("#{rp}.day_counts.#{key}"), key] }, "periodic"), id: "recurring-#{account.id}-day-count" %></div>
+        </div>
+        <p class="bw-caption"><%= t("#{rc}.servicing_help") %></p>
         <p class="bw-caption"><%= t("#{rc}.hint") %></p>
         <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: "recurring-#{account.id}-confirm" %> <%= t("#{rc}.confirm_label", amount: asset_money(plan.amount, currency), name: account.display_name) %></label>
         <%= submit_tag t("#{rc}.create"), class: "bw-button bw-button-dark bw-button-small", name: nil %>

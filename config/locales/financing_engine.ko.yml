@@ -1,6 +1,19 @@
 ko:
   billie:
     ledger:
+      errors:
+        loan_interest_unknown: "대출 조건으로 이 대출 상환의 이자를 정할 수 없어 기록하지 않았습니다(기록하면 전액이 원금이 됩니다). 대출 기관 명세서의 이자로 금융 페이지에서 기록하세요."
+        loan_payment_unsupported: "이 대출 상환은 대출 조건으로 분할할 수 없습니다. 금융 페이지에서 기록하세요."
+        not_a_loan_rule: "이 대출 상환은 대출 조건으로 분할할 수 없습니다. 금융 페이지에서 기록하세요."
+        nothing_owed: "이 대출에 남은 금액이 없습니다."
+        parts_exceed_payment: "이자·수수료·에스크로가 상환액보다 많습니다. 금융 페이지에서 부분 상환으로 기록하세요."
+        payment_exceeds_balance: "원금이 잔액보다 많아집니다. 마지막 상환은 금융 페이지에서 기록하세요."
+        from_account_invalid: "이 정기 상환의 출금 계좌를 사용할 수 없습니다."
+        currency_mismatch: "출금 계좌와 대출은 같은 통화여야 합니다."
+        loan_invalid: "이 대출 계좌를 사용할 수 없습니다."
+        interest_required: "이자를 입력하세요(정말 없었을 때만 0)."
+        unknown_day_count: "이 대출 상환은 대출 조건으로 분할할 수 없습니다. 금융 페이지에서 기록하세요."
+        period_start_after_payment: "이 대출 상환은 대출 조건으로 분할할 수 없습니다. 금융 페이지에서 기록하세요."
       subjects:
         LoanTerms: 대출 조건
         FinancingScenario: 금융 시나리오
@@ -277,6 +290,20 @@ ko:
         in_term: 기간 중
         past_maturity: 만기 경과
       repayments:
+        payment_type: "상환 유형"
+        payment_types:
+          regular: "정기 상환"
+          principal_only: "추가·조기 원금 상환"
+          partial: "부분 상환"
+        day_count: "이자 일수 계산"
+        day_counts:
+          periodic: "상환 기간 기준"
+          actual_365: "실제 일수 / 365"
+          actual_360: "실제 일수 / 360"
+          thirty_360: "30/360"
+        day_count_help: "대출 기관이 이자를 계산하는 방식입니다. 실제 일수 방식은 이전 상환일(또는 대출 시작일)부터 계산합니다."
+        partial_unpaid: "납부할 금액 중 %{amount}이(가) 미납입니다. 여기서는 대출 잔액에 더하지 않습니다. 대출 기관이 청구하면 기록하세요."
+        from_recurring: "정기 결제가 전액 원금으로 기록함"
         title: 상환 기록
         intro: 이미 한 결제를 기록합니다. 원금은 갚을 금액을 줄이는 이체이고, 이자·수수료·에스크로는 비용으로 기록됩니다. 결제나 송금은 하지 않습니다.
         no_paying_account: 먼저 같은 통화의 출금 계정을 추가하세요.
@@ -305,8 +332,8 @@ ko:
         saved: "%{name}의 상환을 기록했습니다."
         replayed: 이 상환은 이미 기록되어 있어 중복으로 추가되지 않았습니다.
         split_title: 기존 결제 나누기
-        split_intro: 이 대출로의 이체 한 건으로 기록된 결제는 전액이 원금으로 계산됩니다. 원금과 이자로 나누세요. 날짜와 출금 계정은 그대로이며 되돌릴 수 있습니다.
-        split_none: 나눌 수 있는 이 대출로의 수동 전액 이체가 없습니다. 은행 명세서에서 가져온 결제는 여기서 변경할 수 없습니다.
+        split_intro: "이 대출로 한 번의 이체로 기록된 상환은 전액이 원금으로 계산되어 이자는 적게, 상환액은 많게 보입니다. 대출 상환이 자동 분할되기 전에 정기 결제가 기록한 상환도 포함됩니다. 하나씩 확인하세요. 추정 이자는 해당 날짜의 잔액과 이자 기간으로 계산합니다. 날짜와 출금 계좌는 그대로이며 되돌릴 수 있습니다."
+        split_none: "이 대출에 전액 원금으로 계산된 상환이 없습니다. 은행 명세서에서 가져온 상환은 여기서 변경할 수 없습니다."
         split_confirm_label: '확인: 이 %{amount} 결제를 원금과 이자로 나눕니다.'
         split_submit: 결제 나누기
         split_saved: "%{name}의 결제를 나눴습니다."
@@ -323,6 +350,11 @@ ko:
           escrow: 대출 에스크로 · %{loan}
           summary: 대출 상환 · %{loan}
         errors:
+          payment_type_invalid: "상환 유형을 선택하세요."
+          unknown_payment_type: "상환 유형을 선택하세요."
+          unknown_day_count: "지원되는 이자 일수 계산을 선택하세요."
+          period_start_after_payment: "이전 상환일이 이 상환일보다 뒤입니다. 날짜를 확인하세요."
+          loan_interest_unknown: "대출 조건(이율, 상환 주기, 이전 상환일)으로 이 상환의 이자를 정할 수 없습니다. 대출 기관 명세서의 이자로 금융 페이지에서 기록하세요."
           generic: 상환을 기록할 수 없습니다. 금액을 확인하고 다시 시도하세요.
           confirm_required: 이 상환을 기록하려면 확인란을 선택하세요.
           loan_invalid: 이 대출 계정은 사용할 수 없습니다.
@@ -350,11 +382,12 @@ ko:
           already_undone: 이 상환은 이미 되돌려졌습니다.
           not_found: 그 상환을 찾을 수 없습니다.
       recurring:
+        servicing_help: "입력한 에스크로와 수수료는 매 정기 상환에 포함되어 정기 금액에 더해지고 비용으로 기록됩니다. 원금이 되지 않습니다."
         rule_name: "%{loan} 상환"
         create: 반복 결제 만들기
         summary: "%{amount}(%{frequency}), %{date}부터, 만기일이 기록되어 있으면 그날까지."
-        hint: 반복 결제는 현금 흐름 예측에 사용되며(한 번만 계산) 스스로 아무것도 기록하지 않습니다. 실제 결제는 여기서 기록해 원금과 이자로 나누세요. 반복 및 청구서에서 결제 완료로 표시하면 전액이 원금으로 기록되며, “기존 결제 나누기”로 바로잡을 수 있습니다.
-        confirm_label: '확인: %{name}(으)로 %{amount}의 반복 이체를 하나 만듭니다.'
+        hint: "정기 상환은 현금 흐름 예측에 사용됩니다(한 번만 계산). 납부 완료로 표시하면 대출 조건에 따라 원금·이자·수수료·에스크로로 나뉩니다. 이자를 정할 수 없으면 기록되지 않으니 그 상환은 여기서 기록하세요."
+        confirm_label: "확인: %{name}에 %{amount}(위에 입력한 에스크로와 수수료 추가)의 정기 상환 1건을 만듭니다."
         created: 반복 결제 “%{name}”을(를) 만들었습니다.
         existing: '반복 결제: %{name}(%{status}).'
         open_recurring: 반복 및 청구서 열기
@@ -363,6 +396,9 @@ ko:
           paused: 일시 중지
           ended: 종료
         errors:
+          day_count_invalid: "지원되는 이자 일수 계산을 선택하세요."
+          escrow_invalid: "에스크로는 0 이상의 금액(센트 단위)이어야 합니다."
+          fees_invalid: "수수료는 0 이상의 금액(센트 단위)이어야 합니다."
           generic: 반복 결제를 만들 수 없습니다.
           rule_exists: 이 대출에는 이미 반복 결제가 있습니다.
           terms_missing: 반복 결제를 만들려면 먼저 대출 조건을 저장하세요.
