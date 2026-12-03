@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
-import { PPOCR_ASSET_DIR, PPOCR_MODEL_FILES, PPOCR_RUNTIME_FILES } from "./src/services/ocr/onnx/assetNames";
+import { PPOCR_ASSET_DIR, PPOCR_ASSET_NAMES, PPOCR_MODEL_FILES, PPOCR_RUNTIME_FILES } from "./src/services/ocr/onnx/assetNames";
 
 const modules = fileURLToPath(new URL("./node_modules", import.meta.url));
 
@@ -68,6 +68,29 @@ export function ppocrAssets(modelDir: string = PPOCR_MODEL_DIR, env: Record<stri
 export const OCR_ASSETS: Record<string, string> = { ...TESSERACT_ASSETS, ...ppocrAssets() };
 
 /**
+ * The ONNX build gate (docs/handoff/ocr/agent-4-architecture.md, "ONNX build gate"; DECISIONS.md D-22).
+ * App code reaches the PP-OCRv6 engine ONLY through this virtual module. Any static or dynamic import of
+ * src/services/ocr/onnx/onnxEngine.ts from app code makes Vite build its Worker chunk into every build,
+ * whatever the OCR switches say, so the decision is taken here, at build time:
+ *   - the build ships the engine (onnx on, every verified model present, not a mobile build):
+ *     `export const modules = { onnx: () => import("<onnxEngine.ts>") }` (exports ppocrV6SmallEngineV2);
+ *   - otherwise `export const modules = {}`: no onnxruntime code, no Worker, no WebAssembly in the build.
+ */
+export const OCR_ONNX_MODULE = "virtual:billie-ocr-onnx";
+const OCR_ONNX_MODULE_ID = `\0${OCR_ONNX_MODULE}`;
+export const PPOCR_ENGINE_MODULE = `${here}src/services/ocr/onnx/onnxEngine.ts`;
+
+export function ppocrEngineShipped(assets: Record<string, string> = OCR_ASSETS, tauriPlatform: string | undefined = process.env.TAURI_ENV_PLATFORM): boolean {
+  return needsTesseract(tauriPlatform) && PPOCR_ASSET_NAMES.every((name) => name in assets);
+}
+
+export function ocrOnnxModuleSource(assets: Record<string, string> = OCR_ASSETS, tauriPlatform: string | undefined = process.env.TAURI_ENV_PLATFORM): string {
+  return ppocrEngineShipped(assets, tauriPlatform)
+    ? `export const modules = { onnx: () => import(${JSON.stringify(PPOCR_ENGINE_MODULE)}) };\n`
+    : "export const modules = {};\n";
+}
+
+/**
  * iOS and Android always use the native engine (Apple Vision, ML Kit; see src/services/ocrEngine.ts),
  * so Tesseract is never loaded there and its ~10 MB is left out. macOS keeps it: it reads the
  * document when Apple Vision is not ready or stops responding (src/services/ocr/nativeEngines.ts).
@@ -79,6 +102,12 @@ export function needsTesseract(tauriPlatform: string | undefined): boolean {
 export function ocrAssets(): Plugin {
   return {
     name: "billie-ocr-assets",
+    resolveId(id) {
+      return id === OCR_ONNX_MODULE ? OCR_ONNX_MODULE_ID : null;
+    },
+    load(id) {
+      return id === OCR_ONNX_MODULE_ID ? ocrOnnxModuleSource() : null;
+    },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const name = (request.url ?? "").split("?")[0].replace(/^\//, "");
