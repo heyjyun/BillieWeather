@@ -20,7 +20,8 @@ module BillieCommand
 
       # IDs must be globally unique. Cases in one split may share their book,
       # incident or paraphrase family; any such overlap between splits is leakage.
-      def validate!(rows)
+      def validate!(rows, expected_split: nil)
+        reject!(0, "unknown expected split") unless expected_split.nil? || SPLITS.include?(expected_split)
         ids = {}
         lineage = (LINEAGE_FIELDS + ["text"]).to_h { |field| [field, {}] }
         cases = []
@@ -28,8 +29,9 @@ module BillieCommand
           ordinal = cases.size + 1
           reject!(ordinal, "corpus exceeds case limit") if ordinal > MAX_CASES
           reject!(ordinal, "invalid record fields") unless row.is_a?(Hash) && row.size == FIELDS.size && FIELDS.all? { |field| row.key?(field) }
-          %w[id book_id incident_id variant_family entity_kind stage].each { |field| token!(row[field], ordinal, field) }
           reject!(ordinal, "unknown split") unless SPLITS.include?(row["split"])
+          reject!(ordinal, "unexpected split") if expected_split && row["split"] != expected_split
+          %w[id book_id incident_id variant_family entity_kind stage].each { |field| token!(row[field], ordinal, field) }
           reject!(ordinal, "invalid locale") unless string?(row["locale"], 36) && LOCALE.match?(row["locale"])
           text = row["text"]
           reject!(ordinal, "invalid text") unless string?(text, MAX_TEXT_BYTES)

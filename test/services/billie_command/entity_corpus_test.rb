@@ -24,6 +24,18 @@ class BillieCommandEntityCorpusTest < ActiveSupport::TestCase
     assert_equal clarify["candidates"], Corpus.validate!([row(2).merge("expect" => clarify)]).sole.expect.candidates
   end
 
+  test "an expected split rejects misplaced rows before inspecting text or labels" do
+    candidate = row(1, "candidate")
+    assert_equal ["candidate"], Corpus.validate!([candidate], expected_split: "candidate").map(&:split)
+    %w[train heldout].each do |split|
+      misplaced = row(2, split).merge("text" => nil, "expect" => nil)
+      error = assert_raises(Corpus::Invalid) { Corpus.validate!([candidate, misplaced], expected_split: "candidate") }
+      assert_equal "entity corpus case 2: unexpected split", error.message
+    end
+    unread = Enumerator.new { raise "input enumerated before checking expected split" }
+    assert_raises(Corpus::Invalid) { Corpus.validate!(unread, expected_split: "typo") }
+  end
+
   test "identities never repeat and separate splits cannot share books incidents or variant families" do
     first = row(1)
     %w[id book_id incident_id variant_family].each do |field|
