@@ -25,6 +25,35 @@ class BillieFeedbackDiagnosticsTest < ActionDispatch::IntegrationTest
     assert_includes response.headers["Cache-Control"], "no-store"
   end
 
+  test "an ordinary contributor can preview redacted metadata until its own retention deadline" do
+    owner = create(:onboarded_user)
+    sign_in owner
+    now = Time.current
+    attrs = {user: owner, schema_version: "1.0", client: "web", input_digest: "a" * 64,
+             status: "failed", route: "system1_server", intent: "forecast.run"}
+    old = BillieCommand::CommandRequest.create!(**attrs, request_id: SecureRandom.uuid, created_at: now - 31.days,
+      normalized_input: "Synthetic private amount", raw_expires_at: now - 1.day)
+    current = BillieCommand::CommandRequest.create!(**attrs, request_id: SecureRandom.uuid)
+    url = finance_billie_command_feedback_preview_path(request_id: old.request_id)
+    get url, as: :json
+    assert_response :success
+    initial = response.parsed_body
+    assert_equal false, initial.fetch("reward_invitation")
+    assert_equal "financial_reasoning", initial.dig("question", "reason")
+    refute_includes response.body, "Synthetic private amount"
+    retention = BillieCommand::Observability::Retention
+    assert_equal 1, retention.for_user(owner.id, now)[:raw_inputs_erased]
+    assert_nil old.reload.normalized_input
+    get url, as: :json
+    assert_response :success
+    assert_equal initial, response.parsed_body
+    assert_equal 1, retention.for_user(owner.id, old.created_at + retention::METADATA_DAYS.days + 1.second)[:requests_deleted]
+    get url, as: :json
+    assert_response :not_found
+    get finance_billie_command_feedback_preview_path(request_id: current.request_id), as: :json
+    assert_response :success
+  end
+
   test "a forged membership or grant amount never authorizes a contribution quote" do
     user = create(:onboarded_user)
     row = BillieCommand::CommandRequest.create!(user: user, request_id: SecureRandom.uuid, schema_version: "1.0",
