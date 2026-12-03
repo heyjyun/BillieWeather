@@ -21,8 +21,17 @@ module Finance
     def allowed?(user) = state(user) == "allowed"
     def configured?(user) = state(user) != "not_configured"
 
-    # Records a decision. Revoking takes effect for the next tool call: the agent reads the column on every
-    # request, Ai::Tools refuses to build financial tools without it, and general answers never include
+    # A running conversation can span several requests to a provider. Read the
+    # authoritative decision again even when a previous read is query-cached.
+    def currently_allowed?(user)
+      User.uncached do
+        owner = DemoStudio::AiPermission.decider(user)
+        User.where(id: owner.id).pick(:ask_billie_financial_access) == "allowed"
+      end
+    end
+
+    # Records a decision. Revoking takes effect for the next tool call: financial tool calls and provider
+    # admissions recheck the stored decision, and general answers never include
     # earlier financial turns from history. Previously processed answers are not erased (the person can clear
     # the history in the panel or delete their data in Privacy & Permissions).
     def update!(user, decision)

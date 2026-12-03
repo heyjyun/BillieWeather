@@ -20,6 +20,9 @@ module Ai
         current_target = Router.execution_targets(user, request.task, target).first
         raise Error, :not_configured unless current_target
         CredentialRegistry.lock_tier!(current_target)
+        if Current.purpose == :ask_billie && request.task == Tasks::AGENT && !Finance::AskBilliePermission.currently_allowed?(user)
+          raise Error, :consent_required
+        end
         raise Error, :consent_required if authorize && !authorize.call
         Policy.check!(user, Preference.for(user), current_target, proposed: proposed, now: now)
         budget = Current.evaluation_budget
