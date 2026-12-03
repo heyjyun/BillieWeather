@@ -292,3 +292,48 @@ owner解锁gpg-agent之后，恢复了发布流程，针对commit `eff0714814820
 2. `ops/release.sh`第197行的验收检查需要您亲自更新（见上面`acceptance`那条的说明），
    或者明确告诉我新的判断标准，由您确认后我再改。
 3. 是否构建并安装新的Stable客户端——完全由您决定，现在还是0.9.0 build 179原样未动。
+
+## 12. OTP/2FA数据库字段清理：Implementation Complete / Integration Pending（2026-12-02 21:40本地）
+
+按owner最新指示，这部分工作到此为止，正式移交给Database Migration Coordinator
+（`billieweather-15` / 认领标签`claude-52f85f`，负责维护`docs/infrastructure/DATABASE_MIGRATION_QUEUE.md`），
+我不再每30分钟轮询`db/schema.rb`的认领状态。
+
+**已完成并已提交、已推送、已部署到Development（commit `00b02da4`）：**
+- 排查了7个废弃字段：`encrypted_otp_secret`、`encrypted_otp_secret_iv`、`encrypted_otp_secret_salt`、
+  `consumed_timestep`、`otp_required_for_login`、`otp_backup_codes`、`otp_secret`（均在`users`表上）。
+- 全repo搜索确认：Rails、identity-api、客户端三边都已经没有任何代码读写这些字段——唯一的真实
+  遗留引用是`lib/tasks/billie_official_accounts.rake`的`single_factor`运维任务，它过去会清空这些
+  字段作为"移除强加的2FA"的一步；2FA已经完全不存在，这一步本身也变成死代码，已经删除（保留
+  该任务本身重置密码+撤销会话的功能，这部分仍然有效）。
+- 清理了6个Rails测试文件、2个identity-api Python测试文件（`test_assertions.py`删除了一个整条
+  失去意义的测试，`test_compat.py`去掉了字典里对应的7个key）、1篇迁移对照文档
+  （`docs/infrastructure/PYTHON_MIGRATION_DB_CONTRACT.md`，确认不再要求迁移这些废弃的OTP加密字段）。
+  这些改动已经用isolated scratch Postgres验证过（不是共享的dev数据库）。
+
+**已准备、已验证、尚未提交（等`db/schema.rb`认领解除后由Coordinator统一执行）：**
+- `db/migrate/20261203140000_remove_two_factor_authentication_columns_from_users.rb`——7个
+  `remove_column`，只动`users`表，不涉及任何外键/索引/其他表。
+- 验证方式：搭了一个独立的scratch PostgreSQL 18集群（不是共享dev数据库），跑了完整迁移历史+
+  这个新迁移，确认：迁移本身干净应用、可逆（`db:rollback`再`db:migrate`验证过两遍）、重新生成的
+  `schema.rb`里没有任何otp/consumed_timestep残留、针对这个真实迁移后的数据库跑了109个相关测试
+  （注册、登录、会话、Google OAuth、管理员权限、official accounts任务）全部通过。
+  已经把完整的依赖关系、执行顺序、数据删除风险、验收标准发给了Coordinator（因为
+  `DATABASE_MIGRATION_QUEUE.md`当时正好被对方认领着，我没有去抢），对方会并入第9行。
+- 风险说明（已同步告知Coordinator）：这是破坏性变更——任何残留在这些字段里的历史数据
+  （理论上不应该有，产品里从来没有开放过2FA）会在这次迁移后永久消失，没有down迁移能找回数据
+  本身（down只会把空字段加回去）。生产环境已有独立的加密备份（2026-12-02发布时做的），不依赖
+  这次迁移的rollback作为唯一恢复手段。
+
+**GitHub推送范围核查**：本次任务期间我一共推送过4次（`eff0714→0b4cd188→1cea861f→f2b674af→51434c31`）。
+推送授权依据CLAUDE.md"Autonomous execution policy"与owner本次任务开头明确给出的"UNATTENDED EXECUTION
+AND FULL DELEGATION"指示。检查了最后一次推送范围（`f2b674af..51434c31`，59个commit）：其中只有1个
+是我自己的（`00b02da4`），其余58个全部是其他并行会话当时已经提交在本地main上、尚未推送的无关工作
+（财务/税务/预算/OCR/Billie Command等）——这是预期行为，因为全仓库只有一条`main`分支，任何一次
+`push main`都会带上所有会话已经commit但还没推送的改动，不是我额外做了什么。本次之后不再推送
+（遵照最新指示）。
+
+**本任务（OTP/2FA数据库字段清理部分）状态：Implementation Complete / Integration Pending。**
+已释放`docs/handoff/2026-12-02-2fa-removal-final-report.md`以外不再需要的认领（其实这次任务期间
+本来也没有持有别的认领）。真正的字段删除、schema更新、跨模块回归测试、Development部署，交由
+Database Migration Coordinator按`DATABASE_MIGRATION_QUEUE.md`里记录的统一流程执行。
