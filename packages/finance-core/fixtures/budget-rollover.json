@@ -1,0 +1,19 @@
+{
+  "$comment": "Rollover rules (Budget spec §7/§6.2). Replayed by packages/finance-core/test/budgetRollover.test.ts and test/services/finance/budget_rollover_test.rb.",
+  "cases": [
+    { "name": "no rollover by default", "policy": { "mode": "none" }, "period": { "plannedMinor": 50000, "spentMinor": 30000 }, "carryMinor": 0, "remainderMinor": 20000 },
+    { "name": "surplus carries", "policy": { "mode": "surplus" }, "period": { "plannedMinor": 50000, "spentMinor": 30000 }, "carryMinor": 20000, "remainderMinor": 20000 },
+    { "name": "surplus mode ignores overspending", "policy": { "mode": "surplus" }, "period": { "plannedMinor": 50000, "spentMinor": 60000 }, "carryMinor": 0, "remainderMinor": -10000 },
+    { "name": "deficit carries as a reduction", "policy": { "mode": "deficit" }, "period": { "plannedMinor": 50000, "spentMinor": 60000 }, "carryMinor": -10000, "remainderMinor": -10000 },
+    { "name": "deficit mode ignores surplus", "policy": { "mode": "deficit" }, "period": { "plannedMinor": 50000, "spentMinor": 10000 }, "carryMinor": 0, "remainderMinor": 40000 },
+    { "name": "both with a surplus cap", "policy": { "mode": "both", "surplusCapMinor": 15000 }, "period": { "plannedMinor": 50000, "spentMinor": 30000 }, "carryMinor": 15000, "remainderMinor": 20000 },
+    { "name": "both with a deficit cap", "policy": { "mode": "both", "deficitCapMinor": 5000 }, "period": { "plannedMinor": 50000, "spentMinor": 60000 }, "carryMinor": -5000, "remainderMinor": -10000 },
+    { "name": "carried-in amount counts toward the remainder", "policy": { "mode": "both" }, "period": { "plannedMinor": 50000, "carriedInMinor": -10000, "spentMinor": 30000 }, "carryMinor": 10000, "remainderMinor": 10000 },
+    { "name": "per-line envelopes: one line's surplus does not hide another's overspending", "policy": { "mode": "surplus", "perLine": true },
+      "period": { "plannedMinor": 30000, "spentMinor": 30000, "lines": [{ "label": "Food", "plannedMinor": 20000, "spentMinor": 15000 }, { "label": "Fun", "plannedMinor": 10000, "spentMinor": 15000 }] },
+      "carryMinor": 5000, "remainderMinor": 0, "lines": [{ "label": "Food", "carryMinor": 5000 }, { "label": "Fun", "carryMinor": 0 }] },
+    { "name": "per-line both with caps", "policy": { "mode": "both", "perLine": true, "surplusCapMinor": 2000, "deficitCapMinor": 3000 },
+      "period": { "plannedMinor": 30000, "spentMinor": 30000, "lines": [{ "label": "Food", "plannedMinor": 20000, "spentMinor": 15000 }, { "label": "Fun", "plannedMinor": 10000, "spentMinor": 15000 }] },
+      "carryMinor": -1000, "remainderMinor": 0, "lines": [{ "label": "Food", "carryMinor": 2000 }, { "label": "Fun", "carryMinor": -3000 }] }
+  ]
+}

@@ -1,0 +1,4414 @@
+{
+ "$comment": "templateDraft output for every system template with context {today: 2026-12-03, currency: USD, monthStartDay: 10}. Ruby (Finance::BudgetTemplate.system_draft) must produce the same drafts: test/models/finance/budget_template_test.rb. Regenerate when budget-templates.json changes.",
+ "context": {
+  "today": "2026-12-03",
+  "currency": "USD",
+  "monthStartDay": 10
+ },
+ "drafts": {
+  "monthly_living": {
+   "templateId": "monthly_living",
+   "name": "Monthly living expenses",
+   "purpose": "personal_household",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Housing",
+      "Food & dining",
+      "Transport",
+      "Utilities",
+      "Shopping",
+      "Health"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "housing",
+     "label": "Housing",
+     "kind": "spending",
+     "categories": [
+      "Housing"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "food",
+     "label": "Food & dining",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "transport",
+     "label": "Transport",
+     "kind": "spending",
+     "categories": [
+      "Transport"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "utilities",
+     "label": "Utilities",
+     "kind": "spending",
+     "categories": [
+      "Utilities"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "shopping",
+     "label": "Shopping",
+     "kind": "spending",
+     "categories": [
+      "Shopping"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "health",
+     "label": "Health",
+     "kind": "spending",
+     "categories": [
+      "Health"
+     ],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "allocations.plannedMinor"
+   ],
+   "hints": []
+  },
+  "household_expenses": {
+   "templateId": "household_expenses",
+   "name": "Household expenses",
+   "purpose": "personal_household",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Housing",
+      "Utilities",
+      "Food & dining",
+      "Shopping"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "rent",
+     "label": "Rent or mortgage",
+     "kind": "spending",
+     "categories": [
+      "Housing"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "utilities",
+     "label": "Utilities",
+     "kind": "spending",
+     "categories": [
+      "Utilities"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "groceries",
+     "label": "Groceries",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "household",
+     "label": "Household supplies",
+     "kind": "spending",
+     "categories": [
+      "Shopping"
+     ],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "allocations.plannedMinor"
+   ],
+   "hints": []
+  },
+  "groceries": {
+   "templateId": "groceries",
+   "name": "Groceries",
+   "purpose": "personal_household",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Food & dining"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "dining_out": {
+   "templateId": "dining_out",
+   "name": "Dining & takeout",
+   "purpose": "personal_household",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Food & dining"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "subscriptions": {
+   "templateId": "subscriptions",
+   "name": "Subscriptions",
+   "purpose": "personal_household",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "streaming",
+     "label": "Streaming",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "software",
+     "label": "Software",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "memberships",
+     "label": "Memberships",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "international_trip": {
+   "templateId": "international_trip",
+   "name": "International trip",
+   "purpose": "travel",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "timeline",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "flights",
+     "label": "Flights",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "lodging",
+     "label": "Lodging",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "food",
+     "label": "Food & dining",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "activities",
+     "label": "Activities",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "local_transport",
+     "label": "Local transport",
+     "kind": "spending",
+     "categories": [
+      "Transport"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "buffer",
+     "label": "Buffer",
+     "kind": "savings",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories",
+    "choose_local_currency"
+   ]
+  },
+  "domestic_trip": {
+   "templateId": "domestic_trip",
+   "name": "Domestic trip",
+   "purpose": "travel",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "transport",
+     "label": "Transport",
+     "kind": "spending",
+     "categories": [
+      "Transport"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "lodging",
+     "label": "Lodging",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "food",
+     "label": "Food & dining",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "activities",
+     "label": "Activities",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "business_trip": {
+   "templateId": "business_trip",
+   "name": "Business trip",
+   "purpose": "travel",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "activity": [
+      "business"
+     ]
+    }
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "travel",
+     "label": "Travel",
+     "kind": "spending",
+     "categories": [
+      "Transport"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "lodging",
+     "label": "Lodging",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "meals",
+     "label": "Meals",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "reimbursable",
+     "label": "Reimbursable expenses",
+     "kind": "spending",
+     "categories": [
+      "Business"
+     ],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "weekend_getaway": {
+   "templateId": "weekend_getaway",
+   "name": "Weekend trip",
+   "purpose": "travel",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "general_shopping": {
+   "templateId": "general_shopping",
+   "name": "General shopping",
+   "purpose": "shopping",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Shopping"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "electronics_purchase": {
+   "templateId": "electronics_purchase",
+   "name": "Electronics purchase",
+   "purpose": "shopping",
+   "method": "goal",
+   "methods": [
+    "goal"
+   ],
+   "period": {
+    "kind": "until_goal_reached",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": {
+    "kind": "savings",
+    "targetMinor": null,
+    "targetDate": null,
+    "frequency": "monthly"
+   },
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "goal.targetMinor"
+   ],
+   "hints": []
+  },
+  "clothing": {
+   "templateId": "clothing",
+   "name": "Clothing",
+   "purpose": "shopping",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Shopping"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "holiday_shopping": {
+   "templateId": "holiday_shopping",
+   "name": "Holiday shopping",
+   "purpose": "shopping",
+   "method": "envelope",
+   "methods": [
+    "envelope"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "card",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "gifts",
+     "label": "Gifts",
+     "kind": "spending",
+     "categories": [
+      "Shopping"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "decorations",
+     "label": "Decorations",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "food",
+     "label": "Holiday meals",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "travel",
+     "label": "Holiday travel",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "major_purchase": {
+   "templateId": "major_purchase",
+   "name": "Major purchase",
+   "purpose": "shopping",
+   "method": "goal",
+   "methods": [
+    "goal"
+   ],
+   "period": {
+    "kind": "until_goal_reached",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": {
+    "kind": "savings",
+    "targetMinor": null,
+    "targetDate": null,
+    "frequency": "monthly"
+   },
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "goal.targetMinor"
+   ],
+   "hints": []
+  },
+  "wedding": {
+   "templateId": "wedding",
+   "name": "Wedding",
+   "purpose": "life_events",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "timeline",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "venue",
+     "label": "Venue",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "catering",
+     "label": "Catering",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "attire",
+     "label": "Attire",
+     "kind": "spending",
+     "categories": [
+      "Shopping"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "photography",
+     "label": "Photography",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "rings",
+     "label": "Rings",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "contingency",
+     "label": "Contingency",
+     "kind": "savings",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "moving": {
+   "templateId": "moving",
+   "name": "Moving",
+   "purpose": "life_events",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "movers",
+     "label": "Movers",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "deposits",
+     "label": "Deposits",
+     "kind": "spending",
+     "categories": [
+      "Housing"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "supplies",
+     "label": "Packing supplies",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "setup",
+     "label": "Setup costs",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "home_renovation": {
+   "templateId": "home_renovation",
+   "name": "Home renovation",
+   "purpose": "life_events",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "bar",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "materials",
+     "label": "Materials",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "labor",
+     "label": "Labor",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "permits",
+     "label": "Permits",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "contingency",
+     "label": "Contingency reserve",
+     "kind": "savings",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "new_baby": {
+   "templateId": "new_baby",
+   "name": "New baby",
+   "purpose": "life_events",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "setup",
+     "label": "Nursery & gear",
+     "kind": "spending",
+     "categories": [
+      "Shopping"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "medical",
+     "label": "Medical",
+     "kind": "spending",
+     "categories": [
+      "Health"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "supplies",
+     "label": "Ongoing supplies",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "childcare",
+     "label": "Childcare",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "emergency_fund": {
+   "templateId": "emergency_fund",
+   "name": "Emergency fund",
+   "purpose": "financial_goals",
+   "method": "goal",
+   "methods": [
+    "goal"
+   ],
+   "period": {
+    "kind": "until_goal_reached",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": {
+    "kind": "savings",
+    "targetMinor": null,
+    "targetDate": null,
+    "frequency": "monthly"
+   },
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "goal.targetMinor"
+   ],
+   "hints": []
+  },
+  "savings_goal": {
+   "templateId": "savings_goal",
+   "name": "Savings goal",
+   "purpose": "financial_goals",
+   "method": "goal",
+   "methods": [
+    "goal"
+   ],
+   "period": {
+    "kind": "until_goal_reached",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": {
+    "kind": "savings",
+    "targetMinor": null,
+    "targetDate": null,
+    "frequency": "monthly"
+   },
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "goal.targetMinor"
+   ],
+   "hints": []
+  },
+  "debt_repayment": {
+   "templateId": "debt_repayment",
+   "name": "Debt repayment",
+   "purpose": "financial_goals",
+   "method": "goal",
+   "methods": [
+    "goal"
+   ],
+   "period": {
+    "kind": "until_goal_reached",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": {
+    "kind": "debt",
+    "targetMinor": null,
+    "targetDate": null,
+    "frequency": "monthly"
+   },
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "goal.targetMinor"
+   ],
+   "hints": []
+  },
+  "home_down_payment": {
+   "templateId": "home_down_payment",
+   "name": "Home down payment",
+   "purpose": "financial_goals",
+   "method": "goal",
+   "methods": [
+    "goal"
+   ],
+   "period": {
+    "kind": "until_goal_reached",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": {
+    "kind": "savings",
+    "targetMinor": null,
+    "targetDate": null,
+    "frequency": "monthly"
+   },
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "goal.targetMinor"
+   ],
+   "hints": []
+  },
+  "tuition": {
+   "templateId": "tuition",
+   "name": "Tuition",
+   "purpose": "education",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "study_abroad": {
+   "templateId": "study_abroad",
+   "name": "Studying abroad",
+   "purpose": "education",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "tuition",
+     "label": "Tuition",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "travel",
+     "label": "Travel",
+     "kind": "spending",
+     "categories": [
+      "Transport"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "housing",
+     "label": "Housing",
+     "kind": "spending",
+     "categories": [
+      "Housing"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "living",
+     "label": "Living costs",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories",
+    "choose_local_currency"
+   ]
+  },
+  "professional_training": {
+   "templateId": "professional_training",
+   "name": "Professional training",
+   "purpose": "education",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "medical_expenses": {
+   "templateId": "medical_expenses",
+   "name": "Medical expenses",
+   "purpose": "health_wellness",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Health"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "fitness": {
+   "templateId": "fitness",
+   "name": "Fitness",
+   "purpose": "health_wellness",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Health"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "pet_healthcare": {
+   "templateId": "pet_healthcare",
+   "name": "Pet healthcare",
+   "purpose": "health_wellness",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "vehicle_purchase": {
+   "templateId": "vehicle_purchase",
+   "name": "Vehicle purchase",
+   "purpose": "transportation",
+   "method": "goal",
+   "methods": [
+    "goal"
+   ],
+   "period": {
+    "kind": "until_goal_reached",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": {
+    "kind": "savings",
+    "targetMinor": null,
+    "targetDate": null,
+    "frequency": "monthly"
+   },
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "goal.targetMinor"
+   ],
+   "hints": []
+  },
+  "vehicle_maintenance": {
+   "templateId": "vehicle_maintenance",
+   "name": "Vehicle maintenance",
+   "purpose": "transportation",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "year",
+    "fiscalYearStartMonth": 1
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Transport"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "commuting": {
+   "templateId": "commuting",
+   "name": "Commuting",
+   "purpose": "transportation",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Transport"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "freelance_income_expenses": {
+   "templateId": "freelance_income_expenses",
+   "name": "Freelance income & expenses",
+   "purpose": "business_freelance",
+   "method": "revenue_expense",
+   "methods": [
+    "revenue_expense"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "activity": [
+      "business"
+     ]
+    }
+   },
+   "view": "variance",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": {
+    "expectedRevenueMinor": null,
+    "costOfGoodsMinor": null,
+    "fixedOperatingExpensesMinor": null,
+    "variableOperatingExpensesMinor": null,
+    "taxReserveMinor": null,
+    "capitalExpendituresMinor": null,
+    "financingObligationsMinor": null,
+    "ownerDistributionsMinor": null
+   },
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "forecast.expectedRevenueMinor"
+   ],
+   "hints": []
+  },
+  "business_operations": {
+   "templateId": "business_operations",
+   "name": "Business operations",
+   "purpose": "business_freelance",
+   "method": "revenue_expense",
+   "methods": [
+    "revenue_expense"
+   ],
+   "period": {
+    "kind": "quarter",
+    "fiscalYearStartMonth": 1
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "activity": [
+      "business"
+     ]
+    }
+   },
+   "view": "variance",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": {
+    "expectedRevenueMinor": null,
+    "costOfGoodsMinor": null,
+    "fixedOperatingExpensesMinor": null,
+    "variableOperatingExpensesMinor": null,
+    "taxReserveMinor": null,
+    "capitalExpendituresMinor": null,
+    "financingObligationsMinor": null,
+    "ownerDistributionsMinor": null
+   },
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "forecast.expectedRevenueMinor"
+   ],
+   "hints": []
+  },
+  "startup_expenses": {
+   "templateId": "startup_expenses",
+   "name": "Startup expenses",
+   "purpose": "business_freelance",
+   "method": "zero_based",
+   "methods": [
+    "zero_based"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Business"
+     ],
+     "includeDescendants": true,
+     "activity": [
+      "business"
+     ]
+    }
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "legal",
+     "label": "Legal & registration",
+     "kind": "spending",
+     "categories": [
+      "Business"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "equipment",
+     "label": "Equipment",
+     "kind": "capex",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "marketing",
+     "label": "Marketing",
+     "kind": "spending",
+     "categories": [
+      "Business"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "reserve",
+     "label": "Cash reserve",
+     "kind": "savings",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": []
+  },
+  "personal_project": {
+   "templateId": "personal_project",
+   "name": "Personal project",
+   "purpose": "projects",
+   "method": "zero_based",
+   "methods": [
+    "zero_based"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "materials",
+     "label": "Materials",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "tools",
+     "label": "Tools",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "services",
+     "label": "Services",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "reserve",
+     "label": "Reserve",
+     "kind": "savings",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "event_planning": {
+   "templateId": "event_planning",
+   "name": "Event planning",
+   "purpose": "projects",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "timeline",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "venue",
+     "label": "Venue",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "food",
+     "label": "Food & drinks",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "decorations",
+     "label": "Decorations",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "entertainment",
+     "label": "Entertainment",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "custom_blank": {
+   "templateId": "custom_blank",
+   "name": "Custom budget",
+   "purpose": "custom",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "rent": {
+   "templateId": "rent",
+   "name": "Rent",
+   "purpose": "personal_household",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Housing"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "utilities": {
+   "templateId": "utilities",
+   "name": "Utilities",
+   "purpose": "personal_household",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "electricity",
+     "label": "Electricity",
+     "kind": "spending",
+     "categories": [
+      "Utilities"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "water",
+     "label": "Water",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "gas",
+     "label": "Gas",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "internet",
+     "label": "Internet & phone",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "monthly_with_savings": {
+   "templateId": "monthly_with_savings",
+   "name": "Monthly budget with savings target",
+   "purpose": "personal_household",
+   "method": "hybrid",
+   "methods": [
+    "category",
+    "goal"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Housing",
+      "Food & dining",
+      "Transport",
+      "Shopping"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "card",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "housing",
+     "label": "Housing",
+     "kind": "spending",
+     "categories": [
+      "Housing"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "food",
+     "label": "Food & dining",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "transport",
+     "label": "Transport",
+     "kind": "spending",
+     "categories": [
+      "Transport"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "shopping",
+     "label": "Shopping",
+     "kind": "spending",
+     "categories": [
+      "Shopping"
+     ],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": {
+    "kind": "savings",
+    "targetMinor": null,
+    "targetDate": null,
+    "frequency": "monthly"
+   },
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "allocations.plannedMinor",
+    "goal.targetMinor"
+   ],
+   "hints": []
+  },
+  "vacation": {
+   "templateId": "vacation",
+   "name": "Vacation",
+   "purpose": "travel",
+   "method": "hybrid",
+   "methods": [
+    "category",
+    "simple"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "card",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "lodging",
+     "label": "Lodging",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "food",
+     "label": "Food & dining",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "activities",
+     "label": "Activities",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor",
+    "dailyLimitMinor"
+   ],
+   "hints": [
+    "map_line_categories",
+    "choose_local_currency"
+   ]
+  },
+  "road_trip": {
+   "templateId": "road_trip",
+   "name": "Road trip",
+   "purpose": "travel",
+   "method": "envelope",
+   "methods": [
+    "envelope"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "card",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "fuel",
+     "label": "Fuel",
+     "kind": "spending",
+     "categories": [
+      "Transport"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "lodging",
+     "label": "Lodging",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "food",
+     "label": "Food & dining",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "stops",
+     "label": "Stops & activities",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "surplus",
+    "perLine": true
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "furniture": {
+   "templateId": "furniture",
+   "name": "Furniture",
+   "purpose": "shopping",
+   "method": "goal",
+   "methods": [
+    "goal"
+   ],
+   "period": {
+    "kind": "until_goal_reached",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": {
+    "kind": "savings",
+    "targetMinor": null,
+    "targetDate": null,
+    "frequency": "monthly"
+   },
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "goal.targetMinor"
+   ],
+   "hints": []
+  },
+  "birthday_celebration": {
+   "templateId": "birthday_celebration",
+   "name": "Birthdays & celebrations",
+   "purpose": "life_events",
+   "method": "envelope",
+   "methods": [
+    "envelope"
+   ],
+   "period": {
+    "kind": "year",
+    "fiscalYearStartMonth": 1
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "card",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "gifts",
+     "label": "Gifts",
+     "kind": "spending",
+     "categories": [
+      "Shopping"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "parties",
+     "label": "Parties",
+     "kind": "spending",
+     "categories": [
+      "Food & dining"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "cards",
+     "label": "Cards & flowers",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "surplus",
+    "perLine": true
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "books_supplies": {
+   "templateId": "books_supplies",
+   "name": "Books & supplies",
+   "purpose": "education",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Shopping"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "exam_fees": {
+   "templateId": "exam_fees",
+   "name": "Examination fees",
+   "purpose": "education",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "one_time",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "dental_care": {
+   "templateId": "dental_care",
+   "name": "Dental care",
+   "purpose": "health_wellness",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "year",
+    "fiscalYearStartMonth": 1
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Health"
+     ],
+     "includeDescendants": true
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "health_insurance": {
+   "templateId": "health_insurance",
+   "name": "Insurance",
+   "purpose": "health_wellness",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "transportation_expenses": {
+   "templateId": "transportation_expenses",
+   "name": "Transportation expenses",
+   "purpose": "transportation",
+   "method": "category",
+   "methods": [
+    "category"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "transit",
+     "label": "Transit",
+     "kind": "spending",
+     "categories": [
+      "Transport"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "fuel",
+     "label": "Fuel",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "parking",
+     "label": "Parking & tolls",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "rideshare",
+     "label": "Rideshare & taxi",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "marketing": {
+   "templateId": "marketing",
+   "name": "Marketing",
+   "purpose": "business_freelance",
+   "method": "simple",
+   "methods": [
+    "simple"
+   ],
+   "period": {
+    "kind": "quarter",
+    "fiscalYearStartMonth": 1
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Business"
+     ],
+     "includeDescendants": true,
+     "activity": [
+      "business"
+     ]
+    }
+   },
+   "view": "progress",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": []
+  },
+  "business_equipment": {
+   "templateId": "business_equipment",
+   "name": "Equipment",
+   "purpose": "business_freelance",
+   "method": "zero_based",
+   "methods": [
+    "zero_based"
+   ],
+   "period": {
+    "kind": "year",
+    "fiscalYearStartMonth": 1
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "categories": [
+      "Business"
+     ],
+     "includeDescendants": true,
+     "activity": [
+      "business"
+     ]
+    }
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "computers",
+     "label": "Computers",
+     "kind": "capex",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "tools",
+     "label": "Tools",
+     "kind": "capex",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "software",
+     "label": "Software",
+     "kind": "spending",
+     "categories": [
+      "Business"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "reserve",
+     "label": "Replacement reserve",
+     "kind": "savings",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "allocations.plannedMinor"
+   ],
+   "hints": []
+  },
+  "business_project": {
+   "templateId": "business_project",
+   "name": "Business project",
+   "purpose": "projects",
+   "method": "revenue_expense",
+   "methods": [
+    "revenue_expense"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "activity": [
+      "business"
+     ]
+    }
+   },
+   "view": "variance",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": {
+    "expectedRevenueMinor": null,
+    "costOfGoodsMinor": null,
+    "fixedOperatingExpensesMinor": null,
+    "variableOperatingExpensesMinor": null,
+    "taxReserveMinor": null,
+    "capitalExpendituresMinor": null,
+    "financingObligationsMinor": null,
+    "ownerDistributionsMinor": null
+   },
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "forecast.expectedRevenueMinor"
+   ],
+   "hints": []
+  },
+  "research_development": {
+   "templateId": "research_development",
+   "name": "Research & development",
+   "purpose": "projects",
+   "method": "zero_based",
+   "methods": [
+    "zero_based"
+   ],
+   "period": {
+    "kind": "custom_range",
+    "startsOn": "2026-12-03"
+   },
+   "scope": {
+    "match": "all",
+    "include": {
+     "activity": [
+      "business"
+     ]
+    }
+   },
+   "view": "table",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [
+    {
+     "key": "prototypes",
+     "label": "Prototypes",
+     "kind": "capex",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "tools",
+     "label": "Tools & software",
+     "kind": "spending",
+     "categories": [
+      "Business"
+     ],
+     "plannedMinor": null
+    },
+    {
+     "key": "testing",
+     "label": "Testing",
+     "kind": "spending",
+     "categories": [],
+     "plannedMinor": null
+    },
+    {
+     "key": "reserve",
+     "label": "Reserve",
+     "kind": "savings",
+     "categories": [],
+     "plannedMinor": null
+    }
+   ],
+   "percentages": [],
+   "fundingBase": null,
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "period.endsOn",
+    "allocations.plannedMinor"
+   ],
+   "hints": [
+    "map_line_categories"
+   ]
+  },
+  "fifty_thirty_twenty": {
+   "templateId": "fifty_thirty_twenty",
+   "name": "50/30/20 plan",
+   "purpose": "financial_goals",
+   "method": "percentage",
+   "methods": [
+    "percentage"
+   ],
+   "period": {
+    "kind": "month",
+    "monthStartDay": 10
+   },
+   "scope": {
+    "match": "all",
+    "include": {}
+   },
+   "view": "pie",
+   "currency": "USD",
+   "amountMinor": null,
+   "allocations": [],
+   "percentages": [
+    {
+     "key": "needs",
+     "label": "Needs",
+     "kind": "spending",
+     "percent": 50
+    },
+    {
+     "key": "wants",
+     "label": "Wants",
+     "kind": "spending",
+     "percent": 30
+    },
+    {
+     "key": "savings",
+     "label": "Savings & debt",
+     "kind": "savings",
+     "percent": 20
+    }
+   ],
+   "fundingBase": "income",
+   "goal": null,
+   "forecast": null,
+   "dailyLimitMinor": null,
+   "rollover": {
+    "mode": "none"
+   },
+   "notifications": {
+    "enabled": true,
+    "kinds": {
+     "approaching_limit": true,
+     "over_limit": true,
+     "forecast_over": true,
+     "deadline_upcoming": true,
+     "recurring_upcoming": false,
+     "savings_milestone": true,
+     "funding_shortfall": true,
+     "period_review": true
+    },
+    "approachingThresholds": [
+     80
+    ],
+    "savingsMilestones": [
+     25,
+     50,
+     75,
+     100
+    ],
+    "deadlineLeadDays": 3,
+    "recurringLeadDays": 3
+   },
+   "automation": {
+    "autoRenew": false,
+    "copyAllocations": true,
+    "activateOnStart": true
+   },
+   "required": [
+    "amountMinor"
+   ],
+   "hints": [
+    "funding_base_income"
+   ]
+  }
+ }
+}

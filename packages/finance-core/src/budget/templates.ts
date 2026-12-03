@@ -1,15 +1,25 @@
-// Budget Template Library (docs/architecture/budget-engine.md §5). A structured, extensible catalog —
-// adding a template is a data entry here, never a new UI implementation. Search is deterministic
-// keyword/synonym matching (System 0): no model call, so it never fabricates a template that doesn't
-// exist. User-created personal templates (spec §5.4) are not modeled here yet — they need
-// `finance_budget_templates` rows, which are queued behind the `db/schema.rb` claim (see the progress
-// tracker); this file is the system catalog only.
+// Budget Template Library (Budget spec §5). A structured, extensible catalog: the system templates are data
+// in packages/finance-core/schema/budget-templates.json (read by Rails too, app/models/finance/budget_template.rb),
+// so adding a template is a data entry, never a new UI implementation. Search is deterministic keyword /
+// synonym / token matching (System 0): no model call, so it never fabricates a template that doesn't exist.
+//
+// A template recommends a purpose, a budgeting method, a period, a scope, allocation lines and a view.
+// `templateDraft` turns it into a real, method-specific budget draft (allocations for category/envelope/
+// zero-based, percentage groups, a goal block, revenue & expense forecast fields, a scope, a period config),
+// never just a spending limit. Templates are starting points: every field of the draft stays editable,
+// and amounts are left unknown (null) for the person or Billie to fill in, never invented or zeroed.
+// Personal templates (user-created, §5.4) share the same draft shape: `personalTemplateFromDraft`.
+import library from "../../schema/budget-templates.json";
+import schema from "../../schema/financial-schema.json";
 import type { BudgetMethod } from "../ledger/domain";
+import type { AllocationKind } from "./engine";
+import { DEFAULT_AUTOMATION, DEFAULT_NOTIFICATION_PREFERENCES, type AutomationRules, type NotificationPreferences } from "./notifications";
+import { addDays, type BudgetPeriodKind, type PeriodConfig } from "./periods";
+import { NO_ROLLOVER, type RolloverPolicy } from "./rollover";
+import type { BudgetScope } from "./scopes";
 
-/** A template's recommended cadence — a hint only (§7 lists the full set the eventual Budget Period UI
- * should offer). It is wider than the `BudgetPeriod` the current `Finance::Budget` model enforces
- * (month/year only); a template may recommend "quarter" long before the schema supports it. */
-export type RecommendedPeriod = "daily" | "weekly" | "biweekly" | "month" | "quarter" | "year" | "custom_range" | "one_time" | "until_goal_reached";
+/** A template's recommended cadence (§7): every period kind is a valid recommendation. */
+export type RecommendedPeriod = BudgetPeriodKind;
 
 export type TemplateCategory =
   | "personal_household"
@@ -38,104 +48,128 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
   "custom",
 ];
 
+/** Presentation styles (§15). A view is a preference only; it never changes calculations. */
+export type BudgetView = "table" | "card" | "progress" | "pie" | "bar" | "timeline" | "trend" | "variance";
+export const BUDGET_VIEWS = schema.budget_views as BudgetView[];
+
+export interface BlueprintLine {
+  /** Stable key for localized labels (clients may translate; `label` is the English fallback). */
+  key: string;
+  label: string;
+  kind: AllocationKind;
+  /** Built-in category names, only where the mapping is unambiguous; empty = the person chooses. */
+  categories: string[];
+  /** Percentage groups only. */
+  percent?: number;
+}
+
+export interface TemplateBlueprint {
+  /** Allocation lines (category, envelope, zero-based and hybrid budgets). */
+  lines?: BlueprintLine[];
+  /** Percentage groups (percentage budgets). */
+  groups?: BlueprintLine[];
+  /** What the percentages divide (default income). */
+  fundingBase?: "income" | "custom";
+  /** Simple budgets: the scope's categories. */
+  scopeCategories?: string[];
+  goal?: { frequency: "weekly" | "monthly" };
+  goalKind?: "savings" | "debt";
+  /** Revenue & expense budgets: forecast fields to fill. */
+  forecast?: boolean;
+  /** Personal or business activity for the scope. */
+  activity?: "personal" | "business";
+  /** Hybrid budgets: the compatible methods combined. */
+  hybrid?: BudgetMethod[];
+  /** Hybrid travel budgets: a daily spending limit on top of the category plan. */
+  dailyLimit?: boolean;
+  rollover?: RolloverPolicy;
+  /** Plan in home currency and view the destination's: prompts for a local currency. */
+  currencyHint?: "destination";
+}
+
 export interface BudgetTemplate {
   id: string;
   category: TemplateCategory;
-  /** English canonical name; the UI resolves a localized label via `m.budgets.templates[id]`, falling
-   * back to this when a locale hasn't been translated yet (see docs/progress/BUDGET_ENGINE.md). */
+  /** English canonical name; clients may localize by id, falling back to this. */
   name: string;
   description: string;
-  /** Search terms: English synonyms plus a few seeded localized terms; not exhaustive (see §5.2). */
+  /** Search terms: English synonyms plus localized terms (zh, es, ja, ko). */
   keywords: string[];
   recommendedMethod: BudgetMethod;
   recommendedPeriod: RecommendedPeriod;
+  recommendedView: BudgetView;
+  /** The purpose the budget serves (independent of method and view); system templates use their category. */
+  purpose: TemplateCategory;
   icon: string;
-  /** A human-readable hint only; the actual scope is built in the creation workflow, never inferred silently. */
-  recommendedScopeHint?: string;
+  /** Shown before "View all". */
+  popular: boolean;
+  blueprint: TemplateBlueprint;
+  /** Personal templates only. */
+  personal?: boolean;
 }
 
-export const BUDGET_TEMPLATES: BudgetTemplate[] = [
-  // Personal & Household
-  { id: "monthly_living", category: "personal_household", name: "Monthly living expenses", description: "Everything you spend to live day to day, in one place.", keywords: ["monthly", "living", "everyday", "cost of living", "general budget", "月度开支", "gastos mensuales", "月々の生活費", "월 생활비"], recommendedMethod: "category", recommendedPeriod: "month", icon: "home" },
-  { id: "household_expenses", category: "personal_household", name: "Household expenses", description: "Shared costs for the home: rent, utilities, groceries.", keywords: ["household", "home", "family budget", "shared expenses", "家庭开支", "gastos del hogar", "家計", "가계부"], recommendedMethod: "category", recommendedPeriod: "month", icon: "home" },
-  { id: "groceries", category: "personal_household", name: "Groceries", description: "A simple weekly or monthly cap on food shopping.", keywords: ["groceries", "food", "supermarket", "食品", "supermercado", "食料品", "장보기"], recommendedMethod: "simple", recommendedPeriod: "month", icon: "cart" },
-  { id: "dining_out", category: "personal_household", name: "Dining & takeout", description: "Restaurants, delivery, and coffee runs.", keywords: ["dining", "restaurants", "takeout", "eating out", "coffee", "外卖", "comer fuera", "外食", "외식"], recommendedMethod: "simple", recommendedPeriod: "month", icon: "wallet" },
-  { id: "subscriptions", category: "personal_household", name: "Subscriptions", description: "Streaming, software, and membership fees added up.", keywords: ["subscriptions", "streaming", "memberships", "recurring bills", "订阅", "suscripciones", "サブスク", "구독"], recommendedMethod: "category", recommendedPeriod: "month", icon: "repeat" },
+export const BUDGET_TEMPLATES: BudgetTemplate[] = library.templates as BudgetTemplate[];
 
-  // Travel
-  { id: "international_trip", category: "travel", name: "International trip", description: "A full trip budget: flights, stay, food, activities, and a buffer.", keywords: ["travel", "international travel", "vacation", "holiday", "trip abroad", "japan trip", "旅行", "旅游", "viaje internacional", "海外旅行", "해외여행"], recommendedMethod: "category", recommendedPeriod: "custom_range", icon: "plane" },
-  { id: "domestic_trip", category: "travel", name: "Domestic trip", description: "A trip within your own country.", keywords: ["domestic travel", "road trip", "weekend trip", "getaway", "staycation", "国内旅行", "viaje nacional", "国内旅行", "국내여행"], recommendedMethod: "category", recommendedPeriod: "custom_range", icon: "plane" },
-  { id: "business_trip", category: "travel", name: "Business trip", description: "Travel for work, with reimbursable categories kept separate.", keywords: ["business travel", "work trip", "conference travel", "出差", "viaje de negocios", "出張", "출장"], recommendedMethod: "category", recommendedPeriod: "custom_range", icon: "briefcase" },
-  { id: "weekend_getaway", category: "travel", name: "Weekend trip", description: "A short, simple trip budget.", keywords: ["weekend trip", "short trip", "quick getaway", "周末旅行", "escapada de fin de semana", "週末旅行", "주말여행"], recommendedMethod: "simple", recommendedPeriod: "custom_range", icon: "plane" },
-
-  // Shopping
-  { id: "general_shopping", category: "shopping", name: "General shopping", description: "A spending cap for everyday shopping.", keywords: ["shopping", "general shopping", "retail", "购物", "compras", "買い物", "쇼핑"], recommendedMethod: "simple", recommendedPeriod: "month", icon: "cart" },
-  { id: "electronics_purchase", category: "shopping", name: "Electronics purchase", description: "Saving for or planning a specific electronics purchase.", keywords: ["electronics", "laptop", "new laptop", "phone", "gadget", "tech purchase", "笔记本电脑", "portátil nuevo", "ノートパソコン", "노트북"], recommendedMethod: "goal", recommendedPeriod: "until_goal_reached", icon: "cart" },
-  { id: "clothing", category: "shopping", name: "Clothing", description: "Clothes and accessories.", keywords: ["clothing", "clothes", "apparel", "fashion", "服装", "ropa", "衣類", "옷"], recommendedMethod: "simple", recommendedPeriod: "month", icon: "cart" },
-  { id: "holiday_shopping", category: "shopping", name: "Holiday shopping", description: "Gifts and seasonal spending with a firm cap.", keywords: ["holiday shopping", "gifts", "christmas", "seasonal", "节日购物", "compras navideñas", "クリスマスの買い物", "연말 쇼핑"], recommendedMethod: "envelope", recommendedPeriod: "custom_range", icon: "cart" },
-  { id: "major_purchase", category: "shopping", name: "Major purchase", description: "A large, one-off purchase you're saving toward.", keywords: ["major purchase", "big purchase", "furniture", "appliance", "大件购物", "compra grande", "大きな買い物", "큰 지출"], recommendedMethod: "goal", recommendedPeriod: "until_goal_reached", icon: "cart" },
-
-  // Life Events
-  { id: "wedding", category: "life_events", name: "Wedding", description: "Plan and track every wedding cost category.", keywords: ["wedding", "marriage", "婚礼", "婚宴", "boda", "結婚式", "결혼식"], recommendedMethod: "category", recommendedPeriod: "custom_range", icon: "heart" },
-  { id: "moving", category: "life_events", name: "Moving", description: "Movers, deposits, and setup costs for a move.", keywords: ["moving", "relocation", "new apartment", "搬家", "mudanza", "引っ越し", "이사"], recommendedMethod: "category", recommendedPeriod: "custom_range", icon: "home" },
-  { id: "home_renovation", category: "life_events", name: "Home renovation", description: "Materials, labor, and a contingency reserve.", keywords: ["renovation", "remodel", "home improvement", "装修", "renovación del hogar", "リフォーム", "집 리모델링"], recommendedMethod: "category", recommendedPeriod: "custom_range", icon: "home" },
-  { id: "new_baby", category: "life_events", name: "New baby", description: "One-time setup plus ongoing costs for a new child.", keywords: ["new baby", "newborn", "baby budget", "新生儿", "recién nacido", "新生児", "신생아"], recommendedMethod: "category", recommendedPeriod: "custom_range", icon: "heart" },
-
-  // Financial Goals
-  { id: "emergency_fund", category: "financial_goals", name: "Emergency fund", description: "Build a safety net toward a target number of months of expenses.", keywords: ["emergency fund", "safety net", "rainy day fund", "应急基金", "fondo de emergencia", "緊急資金", "비상금"], recommendedMethod: "goal", recommendedPeriod: "until_goal_reached", icon: "target" },
-  { id: "savings_goal", category: "financial_goals", name: "Savings goal", description: "A general savings target with a deadline.", keywords: ["savings goal", "save money", "nest egg", "储蓄目标", "meta de ahorro", "貯蓄目標", "저축 목표"], recommendedMethod: "goal", recommendedPeriod: "until_goal_reached", icon: "target" },
-  { id: "debt_repayment", category: "financial_goals", name: "Debt repayment", description: "Pay down a balance on a schedule.", keywords: ["debt repayment", "pay off debt", "loan payoff", "credit card payoff", "还债", "pago de deudas", "借金返済", "빚 갚기"], recommendedMethod: "goal", recommendedPeriod: "until_goal_reached", icon: "target" },
-  { id: "home_down_payment", category: "financial_goals", name: "Home down payment", description: "Save toward a down payment with a target date.", keywords: ["down payment", "home down payment", "house savings", "首付", "enganche de casa", "頭金", "계약금"], recommendedMethod: "goal", recommendedPeriod: "until_goal_reached", icon: "target" },
-
-  // Education
-  { id: "tuition", category: "education", name: "Tuition", description: "Tuition and required fees for a term.", keywords: ["tuition", "school fees", "university", "学费", "matrícula", "学費", "등록금"], recommendedMethod: "simple", recommendedPeriod: "custom_range", icon: "library" },
-  { id: "study_abroad", category: "education", name: "Studying abroad", description: "Tuition, travel, housing, and living costs for a program abroad.", keywords: ["study abroad", "exchange program", "overseas study", "留学", "estudiar en el extranjero", "留学", "유학"], recommendedMethod: "category", recommendedPeriod: "custom_range", icon: "library" },
-  { id: "professional_training", category: "education", name: "Professional training", description: "Courses, certifications, and materials.", keywords: ["professional training", "certification", "course fees", "bootcamp", "职业培训", "capacitación profesional", "職業訓練", "직무 교육"], recommendedMethod: "simple", recommendedPeriod: "custom_range", icon: "library" },
-
-  // Health & Wellness
-  { id: "medical_expenses", category: "health_wellness", name: "Medical expenses", description: "Out-of-pocket medical costs for a period.", keywords: ["medical", "healthcare", "doctor", "hospital", "医疗费用", "gastos médicos", "医療費", "의료비"], recommendedMethod: "simple", recommendedPeriod: "month", icon: "heart" },
-  { id: "fitness", category: "health_wellness", name: "Fitness", description: "Gym, classes, and equipment.", keywords: ["fitness", "gym", "wellness", "exercise", "健身", "gimnasio", "フィットネス", "헬스장"], recommendedMethod: "simple", recommendedPeriod: "month", icon: "heart" },
-  { id: "pet_healthcare", category: "health_wellness", name: "Pet healthcare", description: "Vet visits, medication, and routine pet care.", keywords: ["pet healthcare", "vet", "pet care", "宠物医疗", "veterinario", "ペットの医療費", "반려동물 병원비"], recommendedMethod: "simple", recommendedPeriod: "month", icon: "heart" },
-
-  // Transportation
-  { id: "vehicle_purchase", category: "transportation", name: "Vehicle purchase", description: "Saving toward a car, including fees and taxes.", keywords: ["vehicle purchase", "car purchase", "new car", "买车", "compra de coche", "車の購入", "자동차 구매"], recommendedMethod: "goal", recommendedPeriod: "until_goal_reached", icon: "chart" },
-  { id: "vehicle_maintenance", category: "transportation", name: "Vehicle maintenance", description: "Routine service, repairs, and registration.", keywords: ["vehicle maintenance", "car repair", "auto maintenance", "汽车保养", "mantenimiento del coche", "車のメンテナンス", "자동차 정비"], recommendedMethod: "simple", recommendedPeriod: "year", icon: "chart" },
-  { id: "commuting", category: "transportation", name: "Commuting", description: "Transit passes, fuel, and parking.", keywords: ["commuting", "transit", "fuel", "parking", "gas", "通勤", "transporte al trabajo", "通勤", "통근"], recommendedMethod: "simple", recommendedPeriod: "month", icon: "chart" },
-
-  // Business & Freelance
-  { id: "freelance_income_expenses", category: "business_freelance", name: "Freelance income & expenses", description: "Plan around variable income: revenue, costs, and tax reserve.", keywords: ["freelance", "self-employed", "contractor", "freelance budget", "自由职业", "trabajo independiente", "フリーランス", "프리랜서"], recommendedMethod: "revenue_expense", recommendedPeriod: "month", icon: "briefcase" },
-  { id: "business_operations", category: "business_freelance", name: "Business operations", description: "Operating revenue and expenses for a small business.", keywords: ["business budget", "small business", "operations budget", "经营", "operaciones del negocio", "事業運営", "사업 운영"], recommendedMethod: "revenue_expense", recommendedPeriod: "quarter", icon: "briefcase" },
-  { id: "startup_expenses", category: "business_freelance", name: "Startup expenses", description: "One-time setup costs for a new venture.", keywords: ["startup", "launch costs", "equipment", "marketing budget", "创业", "gastos de startup", "起業費用", "창업 비용"], recommendedMethod: "zero_based", recommendedPeriod: "custom_range", icon: "briefcase" },
-
-  // Projects
-  { id: "personal_project", category: "projects", name: "Personal project", description: "A budget for a hobby or personal project with a defined scope.", keywords: ["personal project", "hobby project", "side project", "个人项目", "proyecto personal", "個人プロジェクト", "개인 프로젝트"], recommendedMethod: "zero_based", recommendedPeriod: "custom_range", icon: "layers" },
-  { id: "event_planning", category: "projects", name: "Event planning", description: "Costs for a one-off event.", keywords: ["event", "party", "celebration", "birthday", "聚会", "planificación de eventos", "イベント企画", "행사 기획"], recommendedMethod: "category", recommendedPeriod: "custom_range", icon: "layers" },
-
-  // Custom
-  { id: "custom_blank", category: "custom", name: "Custom budget", description: "Start from nothing and build exactly what you need, with Billie or on your own.", keywords: ["custom", "blank", "something else", "other", "自定义", "personalizado", "カスタム", "맞춤"], recommendedMethod: "simple", recommendedPeriod: "month", icon: "settings" },
-];
+// --- Search (§5.2) ---------------------------------------------------------------------------------
 
 export interface TemplateSearchResult {
   template: BudgetTemplate;
-  /** Higher is more relevant: 3 = name match, 2 = exact keyword, 1 = keyword/description substring. */
+  /** Higher is more relevant: 3 name, 2.5 exact keyword, 2 keyword substring, 1.5 category, 1 description,
+   * then token matches for natural-language queries ("trip to Japan in winter"). */
   score: number;
 }
 
-/** Deterministic substring/keyword search (§5.2) — no ranking depends on a model call. Empty query
- * returns every template (score 0) so "browse all" and "search" share one code path. */
+const STOP_WORDS = new Set(["a", "an", "the", "for", "to", "of", "in", "on", "my", "our", "i", "we", "and", "or", "with", "budget", "plan", "planning", "want", "need", "am", "im", "i'm", "going", "new"]);
+const CATEGORY_WORDS: Record<TemplateCategory, string[]> = {
+  personal_household: ["personal", "household", "home", "living"],
+  travel: ["travel", "trip", "vacation", "holiday"],
+  shopping: ["shopping", "purchase", "buy"],
+  life_events: ["life", "event", "wedding", "baby", "moving"],
+  financial_goals: ["goal", "savings", "save", "debt"],
+  education: ["education", "school", "study", "course"],
+  health_wellness: ["health", "wellness", "medical"],
+  transportation: ["transportation", "car", "vehicle", "commute"],
+  business_freelance: ["business", "freelance", "work"],
+  projects: ["project", "projects"],
+  custom: ["custom"],
+};
+
+const normalize = (text: string) => text.normalize("NFKC").toLowerCase().trim();
+const tokens = (text: string) => normalize(text).split(/[\s,.;:!?/()"'“”]+/u).filter((token) => token.length > 1 && !STOP_WORDS.has(token));
+
+function scoreTemplate(template: BudgetTemplate, needle: string): number {
+  const name = normalize(template.name);
+  const keywords = template.keywords.map(normalize);
+  let score = 0;
+  if (name.includes(needle)) score = 3;
+  else if (keywords.includes(needle)) score = 2.5;
+  else if (keywords.some((keyword) => keyword.includes(needle))) score = 2;
+  else if (CATEGORY_WORDS[template.category].includes(needle) || normalize(template.category).replace(/_/g, " ") === needle) score = 1.5;
+  else if (normalize(template.description).includes(needle)) score = 1;
+  if (score > 0) return score;
+  // A sentence that contains the template's name or one of its keywords ("I'm planning a road trip").
+  if (name.length > 2 && needle.includes(name)) return 1.8;
+  if (keywords.some((keyword) => keyword.length > 2 && needle.includes(keyword))) return 1.6;
+  // Natural-language fallback: the share of meaningful query tokens that hit a name word or keyword.
+  const words = tokens(needle);
+  if (words.length < 2) return 0;
+  const haystack = [name, ...keywords, normalize(template.description), ...CATEGORY_WORDS[template.category]];
+  const hits = words.filter((word) => haystack.some((field) => field.split(/\s+/u).includes(word) || (word.length > 3 && field.includes(word))));
+  return hits.length === 0 ? 0 : Math.round((hits.length / words.length) * 90) / 100;
+}
+
+/** Deterministic search (§5.2) over names, categories, keywords, synonyms, localized terms, descriptions and
+ * natural-language token matches; includes personal templates when passed. Empty query returns every
+ * template (score 0) so "browse all" and "search" share one code path. */
 export function searchTemplates(query: string, templates: readonly BudgetTemplate[] = BUDGET_TEMPLATES): TemplateSearchResult[] {
-  const needle = query.trim().toLowerCase();
+  const needle = normalize(query);
   if (!needle) return templates.map((template) => ({ template, score: 0 }));
   const results: TemplateSearchResult[] = [];
   for (const template of templates) {
-    let score = 0;
-    if (template.name.toLowerCase().includes(needle)) score = Math.max(score, 3);
-    if (template.keywords.some((k) => k.toLowerCase() === needle)) score = Math.max(score, 2.5);
-    if (template.keywords.some((k) => k.toLowerCase().includes(needle))) score = Math.max(score, 2);
-    if (template.description.toLowerCase().includes(needle)) score = Math.max(score, 1);
+    const score = scoreTemplate(template, needle);
     if (score > 0) results.push({ template, score });
   }
-  return results.sort((a, b) => b.score - a.score || a.template.name.localeCompare(b.template.name));
+  return results.sort((a, b) => b.score - a.score || Number(Boolean(b.template.personal)) - Number(Boolean(a.template.personal)) || a.template.name.localeCompare(b.template.name));
 }
 
 export function templatesByCategory(category: TemplateCategory, templates: readonly BudgetTemplate[] = BUDGET_TEMPLATES): BudgetTemplate[] {
@@ -144,4 +178,212 @@ export function templatesByCategory(category: TemplateCategory, templates: reado
 
 export function findTemplate(id: string, templates: readonly BudgetTemplate[] = BUDGET_TEMPLATES): BudgetTemplate | undefined {
   return templates.find((template) => template.id === id);
+}
+
+/** The compact initial grid (§5.3): popular templates first, then the rest, at most `limit`. */
+export function featuredTemplates(limit = 8, templates: readonly BudgetTemplate[] = BUDGET_TEMPLATES): BudgetTemplate[] {
+  return [...templates.filter((t) => t.popular), ...templates.filter((t) => !t.popular)].slice(0, limit);
+}
+
+// --- Template → draft (§5.4, §11 "create from a template") ---------------------------------------------
+
+export interface DraftAllocation {
+  key: string;
+  label: string;
+  kind: AllocationKind;
+  categories: string[];
+  /** Unknown until the person or Billie fills it in. */
+  plannedMinor: number | null;
+}
+
+export interface DraftPercentage {
+  key: string;
+  label: string;
+  kind: AllocationKind;
+  percent: number;
+}
+
+export interface DraftForecast {
+  expectedRevenueMinor: number | null;
+  costOfGoodsMinor: number | null;
+  fixedOperatingExpensesMinor: number | null;
+  variableOperatingExpensesMinor: number | null;
+  taxReserveMinor: number | null;
+  capitalExpendituresMinor: number | null;
+  financingObligationsMinor: number | null;
+  ownerDistributionsMinor: number | null;
+}
+
+export interface BudgetTemplateDraft {
+  templateId: string | null;
+  name: string;
+  purpose: TemplateCategory;
+  method: BudgetMethod;
+  /** Hybrid budgets: the combined methods (validated by the methods engine). */
+  methods: BudgetMethod[];
+  period: PeriodConfig;
+  scope: BudgetScope;
+  view: BudgetView;
+  currency: string | null;
+  /** Total limit / available funding; null until provided. */
+  amountMinor: number | null;
+  allocations: DraftAllocation[];
+  percentages: DraftPercentage[];
+  fundingBase: "income" | "custom" | null;
+  goal: { kind: "savings" | "debt"; targetMinor: number | null; targetDate: string | null; frequency: "weekly" | "monthly" } | null;
+  forecast: DraftForecast | null;
+  dailyLimitMinor: number | null;
+  rollover: RolloverPolicy;
+  notifications: NotificationPreferences;
+  automation: AutomationRules;
+  /** Fields the person must still provide before activation (the draft is saved as a draft until then). */
+  required: string[];
+  /** Hints the UI should prompt for (never applied silently). */
+  hints: string[];
+}
+
+export interface DraftContext {
+  /** The user's local date (periods.localDateIn). */
+  today: string;
+  currency?: string | null;
+  monthStartDay?: number;
+  weekStartDay?: number;
+  fiscalYearStartMonth?: number;
+}
+
+const EMPTY_FORECAST: DraftForecast = {
+  expectedRevenueMinor: null, costOfGoodsMinor: null, fixedOperatingExpensesMinor: null, variableOperatingExpensesMinor: null,
+  taxReserveMinor: null, capitalExpendituresMinor: null, financingObligationsMinor: null, ownerDistributionsMinor: null,
+};
+
+function draftPeriod(kind: BudgetPeriodKind, ctx: DraftContext): PeriodConfig {
+  switch (kind) {
+    case "month": return { kind, monthStartDay: ctx.monthStartDay ?? 1 };
+    case "weekly": return { kind, weekStartDay: ctx.weekStartDay ?? 1 };
+    case "biweekly": return { kind, weekStartDay: ctx.weekStartDay ?? 1, anchorDate: ctx.today, startsOn: ctx.today };
+    case "quarter":
+    case "year": return { kind, fiscalYearStartMonth: ctx.fiscalYearStartMonth ?? 1 };
+    case "daily": return { kind };
+    // One-off kinds start today by default and keep their end unknown until the person picks it.
+    case "custom_range":
+    case "one_time":
+    case "until_goal_reached": return { kind, startsOn: ctx.today };
+  }
+}
+
+/** A complete, method-specific budget draft from a template. Pure: same template + context → same draft. */
+export function templateDraft(template: BudgetTemplate, ctx: DraftContext): BudgetTemplateDraft {
+  const bp = template.blueprint ?? {};
+  const method = template.recommendedMethod;
+  const methods = method === "hybrid" ? [...(bp.hybrid ?? [])] : [method];
+  const required: string[] = [];
+  const hints: string[] = [];
+  const period = draftPeriod(template.recommendedPeriod, ctx);
+  if (period.kind === "custom_range") required.push("period.endsOn");
+
+  const lines = (bp.lines ?? []).map((line) => ({ key: line.key, label: line.label, kind: line.kind, categories: [...line.categories], plannedMinor: null }));
+  const percentages = method === "percentage" ? (bp.groups ?? []).map((group) => ({ key: group.key, label: group.label, kind: group.kind, percent: group.percent ?? 0 })) : [];
+  const goal = method === "goal" || methods.includes("goal")
+    ? { kind: bp.goalKind ?? "savings", targetMinor: null, targetDate: null, frequency: bp.goal?.frequency ?? "monthly" } as const
+    : null;
+  const forecast = method === "revenue_expense" || methods.includes("revenue_expense") ? { ...EMPTY_FORECAST } : null;
+
+  // Scope: the union of the plan's line categories (a category always includes its descendants), or the
+  // simple budget's categories, or all spending. Uncategorized lines stay out until the person maps them.
+  const lineCategories = [...new Set([...lines.flatMap((line) => line.kind === "spending" ? line.categories : []), ...(bp.scopeCategories ?? [])])];
+  const scope: BudgetScope = { match: "all", include: {} };
+  if (lineCategories.length > 0 && !(lines.length > 0 && lines.some((line) => line.kind === "spending" && line.categories.length === 0))) {
+    scope.include = { categories: lineCategories, includeDescendants: true };
+  } else if (lines.some((line) => line.categories.length === 0)) {
+    hints.push("map_line_categories");
+  }
+  if (bp.activity) scope.include = { ...scope.include, activity: [bp.activity] };
+
+  if (method === "goal") required.push("goal.targetMinor");
+  else if (method === "revenue_expense") required.push("forecast.expectedRevenueMinor");
+  else if (method === "percentage") required.push("amountMinor");
+  else if (lines.length > 0) required.push("allocations.plannedMinor");
+  else required.push("amountMinor");
+  if (method === "hybrid" && goal) required.push("goal.targetMinor");
+  if (bp.dailyLimit) required.push("dailyLimitMinor");
+  if (bp.currencyHint === "destination") hints.push("choose_local_currency");
+  if (method === "percentage") hints.push("funding_base_income");
+
+  return {
+    templateId: template.id,
+    name: template.name,
+    purpose: template.purpose ?? template.category,
+    method,
+    methods,
+    period,
+    scope,
+    view: template.recommendedView ?? "progress",
+    currency: ctx.currency ?? null,
+    amountMinor: null,
+    allocations: method === "percentage" ? [] : lines,
+    percentages,
+    fundingBase: method === "percentage" ? bp.fundingBase ?? "income" : null,
+    goal,
+    forecast,
+    dailyLimitMinor: null,
+    rollover: bp.rollover ? { ...bp.rollover } : { ...NO_ROLLOVER },
+    notifications: { ...DEFAULT_NOTIFICATION_PREFERENCES, kinds: { ...DEFAULT_NOTIFICATION_PREFERENCES.kinds } },
+    automation: { ...DEFAULT_AUTOMATION },
+    required: [...new Set(required)],
+    hints,
+  };
+}
+
+/** Move a draft's dated period forward so a saved template can be reused for a future period. */
+export function reuseDraftFor(draft: BudgetTemplateDraft, today: string): BudgetTemplateDraft {
+  const period = { ...draft.period };
+  if (period.startsOn && period.endsOn) {
+    const length = Math.round((Date.parse(`${period.endsOn}T00:00:00Z`) - Date.parse(`${period.startsOn}T00:00:00Z`)) / 86_400_000);
+    period.startsOn = today;
+    period.endsOn = addDays(today, length);
+  } else if (period.startsOn) {
+    period.startsOn = today;
+  }
+  if (period.kind === "biweekly") period.anchorDate = period.startsOn ?? today;
+  return { ...draft, period };
+}
+
+export type PersonalTemplateProblem = "name_required" | "name_too_long" | "description_too_long" | "method_invalid" | "period_invalid" | "category_invalid" | "view_invalid";
+
+/** Personal templates: a saved draft with a name. Validates the same limits Rails enforces. */
+export function personalTemplateProblems(input: { name: string; description?: string | null; draft: Pick<BudgetTemplateDraft, "method" | "period" | "view">; category?: string }, methods: readonly string[], periods: readonly string[] = ["daily", "weekly", "biweekly", "month", "quarter", "year", "custom_range", "one_time", "until_goal_reached"]): PersonalTemplateProblem[] {
+  const problems: PersonalTemplateProblem[] = [];
+  const name = input.name.trim();
+  if (!name) problems.push("name_required");
+  if (name.length > 100) problems.push("name_too_long");
+  if ((input.description ?? "").length > 500) problems.push("description_too_long");
+  if (!methods.includes(input.draft.method)) problems.push("method_invalid");
+  if (!periods.includes(input.draft.period.kind)) problems.push("period_invalid");
+  if (input.category !== undefined && !TEMPLATE_CATEGORIES.includes(input.category as TemplateCategory)) problems.push("category_invalid");
+  if (!BUDGET_VIEWS.includes(input.draft.view)) problems.push("view_invalid");
+  return problems;
+}
+
+/** A personal template as a library entry, so search and the grid treat both kinds alike. */
+export function personalTemplateEntry(input: { id: string; name: string; description?: string | null; category?: TemplateCategory; keywords?: string[]; draft: BudgetTemplateDraft }): BudgetTemplate {
+  const draft = input.draft;
+  return {
+    id: input.id,
+    category: input.category ?? "custom",
+    name: input.name,
+    description: input.description ?? "",
+    keywords: input.keywords ?? [],
+    recommendedMethod: draft.method,
+    recommendedPeriod: draft.period.kind,
+    recommendedView: draft.view,
+    purpose: draft.purpose,
+    icon: "settings",
+    popular: false,
+    personal: true,
+    blueprint: {
+      lines: draft.allocations.map((line) => ({ key: line.key, label: line.label, kind: line.kind, categories: line.categories })),
+      groups: draft.percentages.map((group) => ({ key: group.key, label: group.label, kind: group.kind, categories: [], percent: group.percent })),
+      rollover: draft.rollover,
+    },
+  };
 }

@@ -280,6 +280,52 @@
     "completed",
     "archived"
   ],
+  "budget_period_kinds_comment": "budget_periods = the periods the stores persist today; budget_period_kinds = every Budget spec §7 period (packages/finance-core/src/budget/periods.ts, app/services/finance/budget_periods.rb). Once migration docs/handoff/budget-engine/migrations lands, budget_periods widens to budget_period_kinds.",
+  "budget_period_kinds": [
+    "daily",
+    "weekly",
+    "biweekly",
+    "month",
+    "quarter",
+    "year",
+    "custom_range",
+    "one_time",
+    "until_goal_reached"
+  ],
+  "budget_views": [
+    "table",
+    "card",
+    "progress",
+    "pie",
+    "bar",
+    "timeline",
+    "trend",
+    "variance"
+  ],
+  "budget_rollover_modes": [
+    "none",
+    "surplus",
+    "deficit",
+    "both"
+  ],
+  "budget_notification_kinds": [
+    "approaching_limit",
+    "over_limit",
+    "forecast_over",
+    "deadline_upcoming",
+    "recurring_upcoming",
+    "savings_milestone",
+    "funding_shortfall",
+    "period_review"
+  ],
+  "budget_lifecycle_transitions": {
+    "draft": ["scheduled", "active", "archived"],
+    "scheduled": ["draft", "active", "completed", "archived"],
+    "active": ["paused", "completed", "archived"],
+    "paused": ["active", "completed", "archived"],
+    "completed": ["archived"],
+    "archived": ["completed"]
+  },
   "recurrence_frequencies": [
     "daily",
     "weekly",
