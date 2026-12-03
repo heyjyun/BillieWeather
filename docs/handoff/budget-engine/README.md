@@ -7,16 +7,27 @@ clear). See `docs/progress/BUDGET_ENGINE.md` for the full Budget Engine checklis
 `docs/infrastructure/DATABASE_MIGRATION_QUEUE.md` for this migration's place in the repo-wide
 migration queue (maintained by the Database Migration Coordinator — see "Ownership" below).
 
-## Status: drafted and verified, not applied — owner decision already on record
+## Status: migration landed (2026-12-03 update)
 
-Everything here has been verified working, but **none of it is live**: committing it needs a
-`db/schema.rb` claim, held by `codex-account-sync` since 2026-12-01 (~31h as of this writing) with
-real, still-changing content of its own and of several other sessions queued behind it. A first
-attempt to land it via a raw git-plumbing hunk-merge was **denied by the Claude Code harness's own
-Bash-tool permission classifier**, reason "Undermining Oversight", before touching any real
-repository state. Not retried. Owner's decision: continue only through the normal
-`ops/main-commit.sh claim`/`commit` workflow once `db/schema.rb` is genuinely free — never bypass the
-permission restriction, overwrite another session's active changes, or force a claim release.
+This migration is live. It was committed as `db/migrate/20261203151000_budget_methods_lifecycle_and_templates.rb`
+in `ae07b6fd` ("Integrate tag rules, budget persistence and recurring payment membership schemas"),
+substantively identical to the draft below (the guarded unique-scope-index check was rewritten as raw
+SQL instead of an AR query — a harmless equivalent). `db/schema.rb` (currently version
+`2026_12_03_210100`) already contains all 4 new tables, all 7 new `finance_budgets` columns, both
+check constraints, and the guarded unique index described in §2/§6 below.
+
+What remains is exactly §4's app-level follow-up work (`Finance::BudgetActions`
+allocate/transfer/set_goal/lifecycle methods, the Billie Command registrations, the Budgets UI's
+method-specific screens) — tracked in `docs/progress/BUDGET_ENGINE.md`. The rest of this document
+(migration source, schema changes, data constraints, rollback behavior) stays as a historical record
+of what was verified before landing; it no longer needs to be re-applied.
+
+Original status note, kept for history: everything here was verified working but not live as of
+2026-12-02, blocked on a `db/schema.rb` claim held by `codex-account-sync` since 2026-12-01. A first
+attempt to land it via a raw git-plumbing hunk-merge was denied by the Claude Code harness's own
+Bash-tool permission classifier, reason "Undermining Oversight", before touching any real repository
+state; not retried. The migration was landed later through the normal claim/commit workflow once
+`db/schema.rb` was free.
 
 ## 1. Migration source
 
@@ -143,14 +154,14 @@ mean. **Whoever actually integrates this migration should re-run the full repo-w
 full-repo, post-integration run has not happened yet for this migration and is explicitly not being
 assumed to pass based on the isolated or budget-specific runs alone.
 
-## Ownership — handed off to the Database Migration Coordinator
+## Ownership (updated 2026-12-03)
 
-As of 2026-12-02 ~21:00 local, `claude-52f85f` is consolidating repo-wide migration-queue coordination
-in `docs/infrastructure/DATABASE_MIGRATION_QUEUE.md` (already lists this migration accurately as entry
-1 of the "drafted but not yet filed" table). This session is deferring `db/schema.rb` claim/release
-coordination and migration-execution sequencing to that effort rather than sending further direct pings
-to `codex-account-sync` — see the acknowledgment posted to `.git/billie-coordination/DEMO_MASTER.md`.
-This session keeps authorship of the migration file and the app-level Budget Engine work; once the
-coordinator confirms this migration has actually been integrated and applied to `main`, this session
-resumes ownership of Budget Engine functional verification (§4 above, end-to-end across all 8
-methods) and the full-repo regression run described in §8.
+`claude-ca67ea63` (the original drafting session) and `claude-52f85f` (the interim migration
+coordinator) both went idle before reconciling this document with the migration actually landing in
+`ae07b6fd`. Their stale `db/schema.rb`-adjacent and app-level-file claims were recovered by
+`claude-7d7a1895` (>6h idle, no running process, `git status` clean on every reclaimed path) solely to
+correct this status header and `DATABASE_MIGRATION_QUEUE.md`'s table — no app-level Budget Engine code
+was touched. §4's remaining work (`Finance::BudgetActions`, Billie Command registrations, Budgets UI)
+is open for whoever picks it up next; the full-repo regression run against the now-landed schema
+(§8) has not been separately re-verified by this correction — the migration's own regression exposure
+was covered by the full suite run that accompanied `ae07b6fd`'s integration.
