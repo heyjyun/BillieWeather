@@ -87,3 +87,61 @@ it("refreshes authorization on reopening the same widget and removes the revoked
     expect(widget.getByText(narrative.content)).toBeTruthy();
   });
 });
+
+function savedComparison() {
+  return {
+    id: 71, role: "assistant", financial_context: true, content: "Removed comparison",
+    layout: {version: "billie-response/1", blocks: [
+      {type: "markdown", ref: "answer"},
+      {type: "monthly_comparison", ref: "monthly_summary", labels: ["Month", "Income", "Expenses"]},
+    ]},
+    monthly_summary: {currency: "USD", monthly: [{month: "2026-10", income: "84.32", expenses: "9.17"}]},
+  };
+}
+
+function historyResponse(messages: unknown[]) {
+  return Response.json({available: true, financial_access: true, permission: {state: "allowed"}, messages});
+}
+
+function reopenWidget() {
+  fireEvent.click(document.querySelector<HTMLButtonElement>("[data-abw-minimize]")!);
+  fireEvent.click(document.querySelector<HTMLButtonElement>("[data-abw-launcher]")!);
+}
+
+it("honors history cleared in another tab when the same authorized widget reopens", async () => {
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(historyResponse([savedComparison()]))
+    .mockResolvedValueOnce(historyResponse([]));
+  const widget = openWidget();
+  expect(await widget.findByRole("table")).toBeTruthy();
+
+  reopenWidget();
+  await waitFor(() => {
+    expect(widget.queryByText("Removed comparison")).toBeNull();
+    expect(document.querySelector("[data-abw-log] table")).toBeNull();
+    expect(widget.queryByText("84.32")).toBeNull();
+  });
+});
+
+it("reconciles the server's remaining narrative once after a failed refresh and retry", async () => {
+  const legacy = {id: 72, role: "assistant", financial_context: false, content: "Remaining legacy answer"};
+  const fetcher = vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(historyResponse([savedComparison(), legacy]))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(historyResponse([legacy]));
+  const widget = openWidget();
+  expect(await widget.findByRole("table")).toBeTruthy();
+  reopenWidget();
+  await waitFor(() => {
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(widget.queryByRole("table")).toBeNull();
+  });
+
+  reopenWidget();
+  await waitFor(() => {
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(widget.getAllByText(legacy.content)).toHaveLength(1);
+    expect(widget.queryByText("Removed comparison")).toBeNull();
+    expect(document.querySelector("[data-abw-log] table")).toBeNull();
+  });
+});
