@@ -286,10 +286,10 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
     function refresh() {
       log.querySelectorAll(".abw-monthly-comparison").forEach(node => { node.hidden = true; });
       loaded = false;
-      load(true);
+      load();
     }
 
-    function load(keepLog) {
+    function load() {
       if (loaded) return;
       loaded = true;
       const sequence = ++historyRequest;
@@ -301,11 +301,8 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
         .then(function (data) {
           if (sequence !== historyRequest) return;
           server = data;
-          log.querySelectorAll(".abw-monthly-comparison").forEach(node => {
-            if (data.financial_access === true) node.hidden = false;
-            else node.remove();
-          });
-          if (keepLog) { applyServer(); return; }
+          log.querySelectorAll(".abw-message").forEach(node => node.remove());
+          if (empty) empty.hidden = false;
           (data.messages || []).forEach(function (message) {
             const item = bubble(message.role, message.content, { financial: message.financial_context });
             if (message.role === "assistant" && message.financial_context === true) {
