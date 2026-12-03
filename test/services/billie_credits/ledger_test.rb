@@ -35,6 +35,27 @@ class BillieCredits::LedgerTest < ActiveSupport::TestCase
     assert_equal @wallet.balances, rebuilt.balances
   end
 
+  test "one simulated task reserves across grants, settles partially and reverses every allocation together" do
+    @wallet.append(id: "other", type: "grant", source: "subscription", units: 20)
+    allocation = [@hold, {id: "extra", type: "reserve", grant: "other", units: 10}]
+    settlement = [{id: "s1", type: "settle", reservation: "r", units: 55},
+                  {id: "s2", type: "settle", reservation: "extra", units: 4}]
+    reserved = @wallet.project_batch(allocation)
+    charged = reserved.project_batch(settlement)
+    assert_equal [120, 0, 0], @wallet.balances.values_at(:available, :reserved, :consumed)
+    assert_equal [50, 70, 0], reserved.balances.values_at(:available, :reserved, :consumed)
+    assert_equal [61, 0, 59], charged.balances.values_at(:available, :reserved, :consumed)
+    assert_equal charged.entries, charged.project_batch(allocation + settlement).entries
+    recovered = charged.project_batch([{id: "rev1", type: "reverse_charge", settlement: "s1"},
+                                       {id: "rev2", type: "reverse_charge", settlement: "s2"}])
+    assert_equal @wallet.balances, recovered.balances
+    assert_equal recovered.balances, BillieCredits::Ledger.new.project_batch(recovered.entries).balances
+    invalid = settlement.last.merge(units: 11)
+    assert_raises(BillieCredits::Ledger::Invalid) { reserved.project_batch([settlement.first, invalid]) }
+    assert_equal [50, 70, 0], reserved.balances.values_at(:available, :reserved, :consumed)
+    assert_equal 4, reserved.entries.size
+  end
+
   test "declined spending and conflicting retries leave the wallet untouched" do
     @wallet.append(@hold)
     forbidden = [@hold.merge(units: 61), @hold.merge(id: "r2", units: 41),
