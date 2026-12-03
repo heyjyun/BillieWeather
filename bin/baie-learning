@@ -32,7 +32,10 @@ def request(path, body=None, token=None, method=None):
 
 def review(opts, token):
     scope = {"scope": opts.scope}
-    current = request("/learning/start", dict(scope, request_id=str(uuid.uuid4())), token)
+    start = dict(scope, request_id=str(uuid.uuid4()))
+    if opts.replay_of:
+        start["replay_of"] = str(opts.replay_of)
+    current = request("/learning/start", start, token)
     run = dict(scope, run_id=current["request_run_id"])
     stop = threading.Event()
     lost = threading.Event()
@@ -91,6 +94,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scope", choices=("tenant", "global"), default="tenant")
     parser.add_argument("--assistant", choices=("deterministic", "codex", "claude", "local"), default="deterministic")
+    parser.add_argument("--replay-of", type=uuid.UUID, metavar="FAILED_RUN_UUID",
+                        help="Review the current evidence for a failed cloud run in this scope")
     opts = parser.parse_args()
     credentials = {"email": input("Development operator email: "), "password": getpass.getpass("Password: "),
                    "otp_attempt": getpass.getpass("One-time code (empty if unused): ")}
