@@ -16,7 +16,8 @@ module BillieCommand
       end
 
       NUMBER = /(?<![\d.])(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?:\s*(万|萬|k|K))?(?!\.?\d)/
-      PREFIX_CURRENCY = /(US\$|HK\$|NT\$|\$|¥|￥|€|£|人民币|RMB|CNY|USD|EUR|GBP)\s*\z/i
+      ISO_PREFIXES = (Lexicon::CURRENCY_WORDS.values.compact.uniq + %w[RMB NTD]).freeze
+      PREFIX_CURRENCY = /((?<![a-z])(?:#{Regexp.union(ISO_PREFIXES)})|US\$|HK\$|NT\$|\$|¥|￥|€|£|人民币)\s*\z/i
       # Numbers that are not money: day/month/year counts, dates, times, percentages, card tails, quantities of days.
       NOT_MONEY_AFTER = /\A(\s*(天|日|号|號|月|年|周|週|个月|個月|点|點|:|%|％|days?\b|weeks?\b|months?\b|years?\b|am\b|pm\b|次|个|個|号码|位)|[-\/]\d)/i
       NOT_MONEY_BEFORE = /(#{Execution::EntityResolver::ACCOUNT_ENDING_PREFIX}|•+|\d+[-\/]|过去|過去|最近|未来|未來|next|past|last|前)\s*\z/i
