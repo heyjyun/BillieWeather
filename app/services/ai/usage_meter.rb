@@ -22,12 +22,15 @@ module Ai
         CredentialRegistry.lock_tier!(current_target)
         raise Error, :consent_required if authorize && !authorize.call
         Policy.check!(user, Preference.for(user), current_target, proposed: proposed, now: now)
+        budget = Current.evaluation_budget
+        budget&.reserve!(proposed[:cost_micros])
         reservation = user.ai_usage_events.create!(event_attributes(target, request.task).merge(status: "reserved", created_at: now,
           reserved_until: now + ((request.timeout + 6) * attempts + 15).seconds, accounted_tokens: proposed[:tokens],
           estimated_tokens: proposed[:tokens], estimated_cost_micros: proposed[:cost_micros],
           estimated_billing_unit: units&.first, estimated_billing_quantity: units && units.last * attempts,
           accounted_cost_micros: proposed[:cost_micros]))
         Finance::LearningRun::Context.run&.update!(cost_micros: nil, usage_event_id: reservation.id)
+        budget.event_ids << reservation.id if budget
         reservation
       end
     end
@@ -57,7 +60,7 @@ module Ai
       confidence = nil unless confidence.is_a?(Numeric) && confidence.finite? && confidence.between?(0, 1)
       account_exact_usage = reported && attempts == 1
       unused = attempts.zero?
-      user.with_lock do
+      updated = user.with_lock do
         run = Finance::LearningRun::Context.run
         run&.update!(cost_micros: unused ? 0 : (actual || cost))
         if attempts.positive? && %w[S1 S2 S3].include?(target.tier)
@@ -88,6 +91,8 @@ module Ai
           tool_calls: Array(response&.tool_calls).first(20).map { |call| {name: call[:name].to_s.first(120)} }
         )
       end
+      Current.evaluation_budget&.settle!(reserved: reservation.estimated_cost_micros, observed: [actual, cost].compact.max)
+      updated
     end
 
     def blocked!(user:, target:, task:, error:)

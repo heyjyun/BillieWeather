@@ -49,6 +49,26 @@ class Ai::GatewayCircuitTest < ActiveSupport::TestCase
 
   def request = Ai::Request.new(task: Ai::Tasks::CHAT, instructions: "Be brief.", messages: [{role: "user", content: "How am I doing?"}])
 
+  test "evaluation ceiling admits a metered request and refuses the next before transport" do
+    with_managed do
+      trial = BillieCommand::Evals::ModelBudget.new(limit_micros: 1_000_000_000)
+      stub_method(Net::HTTP, :new, Http.new(answer)) do
+        Ai::Current.set(evaluation_budget: trial) { Ai::Gateway.complete(user: @user, request: request) }
+      end
+      assert_operator trial.reserved_micros, :>, 0
+      budget = BillieCommand::Evals::ModelBudget.new(limit_micros: trial.reserved_micros)
+      http = Http.new(answer)
+      stub_method(Net::HTTP, :new, http) do
+        Ai::Current.set(evaluation_budget: budget) do
+          Ai::Gateway.complete(user: @user, request: request)
+          assert_equal :limit_reached, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) }.code
+        end
+      end
+      assert_equal 1, http.requests.size
+      assert_equal 1, budget.summary(@user, 0)[:usage_events]
+    end
+  end
+
   test "a timeout opens the circuit so the next request fails before any provider access, then it closes" do
     with_managed do
       failing = Http.new(Net::ReadTimeout.new("synthetic"))

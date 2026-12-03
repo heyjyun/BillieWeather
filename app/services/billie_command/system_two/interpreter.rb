@@ -17,10 +17,10 @@ module BillieCommand
         @context = context
       end
 
-      def interpret(input, cancel: nil)
+      def interpret(input, cancel: nil, cache: true)
         compiled = PromptCompiler.compile(input: input, context: @context, user: @user)
-        cache_key = cache_key_for(compiled)
-        if (cached = Rails.cache.read(cache_key))
+        cache_key = cache_key_for(compiled) if cache
+        if cache && (cached = Rails.cache.read(cache_key))
           return Result.new(**cached.symbolize_keys.merge(cached: true, input_tokens: 0, output_tokens: 0, cost_micros: 0, cost_kind: "none", usage_event_ids: []))
         end
         usage_ids = []
@@ -42,7 +42,7 @@ module BillieCommand
           cost_micros: (actual.size == events.size && events.any?) ? actual.sum : events.sum { |e| e.cost_micros.to_i },
           cost_kind: (actual.size == events.size && events.any?) ? "actual" : "estimated", usage_event_ids: usage_ids, repaired: repaired, cached: false)
         # Short-lived and per person, keyed by date and context: never reused across people or days.
-        Rails.cache.write(cache_key, {plan: plan, provider: result.provider, model: result.model, prompt_version: result.prompt_version, repaired: repaired}, expires_in: CACHE_TTL)
+        Rails.cache.write(cache_key, {plan: plan, provider: result.provider, model: result.model, prompt_version: result.prompt_version, repaired: repaired}, expires_in: CACHE_TTL) if cache
         result
       end
 
