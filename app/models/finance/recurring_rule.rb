@@ -35,7 +35,7 @@ module Finance
 
     # Entries already posted for this rule (every one carries recurring_on, set only by
     # Finance::RecurringPoster / the recurring.confirm command).
-    def occurrences_posted = transactions.count
+    def occurrences_posted = transactions.distinct.count(:recurring_on)
 
     # Schedule status (distinct from an individual occurrence's status): active, paused or ended.
     def schedule_status(today = user.finance_today)

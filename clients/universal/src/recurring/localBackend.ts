@@ -159,6 +159,7 @@ function detectSuggestions(entries: DenominatedEntry[], rules: RecurringRule[], 
 function scheduleStatusOf(rule: RecurringRule, today: string): ScheduleStatus {
   if (rule.paused) return "paused";
   if (rule.endOn && rule.endOn < today) return "ended";
+  if (rule.template.occurrencesLimit != null && (rule.occurrencesPosted ?? 0)>=rule.template.occurrencesLimit) return "ended";
   return "active";
 }
 
@@ -166,6 +167,8 @@ function scheduleStatusOf(rule: RecurringRule, today: string): ScheduleStatus {
 function upcomingDates(rule: RecurringRule, count = 3): string[] {
   if (rule.paused || !rule.nextOn) return [];
   if (rule.endOn && rule.nextOn > rule.endOn) return [];
+  if (rule.template.occurrencesLimit != null) count=Math.min(count,rule.template.occurrencesLimit-(rule.occurrencesPosted??0));
+  if (count<=0) return [];
   const dates = [rule.nextOn];
   let date = rule.nextOn;
   while (dates.length < count) {
@@ -186,7 +189,7 @@ function ruleRowFromLocal(rule: RecurringRule, currencyOf: (accountId: number) =
     currency: currencyOf(t.accountId), amount: unknownAmount ? null : centsToDecimalString(t.amountCents),
     amountKind: t.amountKind ?? "fixed", estimatedMin: t.estimatedMinCents != null ? centsToDecimalString(t.estimatedMinCents) : null,
     estimatedMax: t.estimatedMaxCents != null ? centsToDecimalString(t.estimatedMaxCents) : null,
-    frequency: rule.frequency, interval: rule.interval, startOn: rule.startOn, endOn: rule.endOn, occurrencesLimit: null,
+    frequency: rule.frequency, interval: rule.interval, startOn: rule.startOn, endOn: rule.endOn, occurrencesLimit: t.occurrencesLimit ?? null, occurrencesPosted: rule.occurrencesPosted ?? 0,
     lastMatchOn: rule.lastMatchOn, nextOn: rule.nextOn, paused: rule.paused, scheduleStatus: scheduleStatusOf(rule, today), recordingMethod: t.recordingMethod ?? "smart_match",
     personalOrBusiness: t.personalOrBusiness ?? null, note: t.note ?? null, description: t.description ?? null,
     upcoming: upcomingDates(rule),
@@ -220,6 +223,7 @@ function draftTemplate(draft: Partial<RuleDraft>, base: RecurringTemplate | null
     personalOrBusiness: draft.personalOrBusiness !== undefined ? draft.personalOrBusiness ?? null : base?.personalOrBusiness ?? null,
     // Cross-currency transfer execution is not wired into createEntry on desktop (see the file header
     // on services/ledger.ts's RecurringTemplate) — stored for forward-compatibility only, never posted.
+    occurrencesLimit: draft.occurrencesLimit === undefined ? base?.occurrencesLimit ?? null : draft.occurrencesLimit,
     destinationAmountCents: draft.destinationAmount !== undefined ? amountCents(draft.destinationAmount) : base?.destinationAmountCents ?? null,
     feeCents: draft.fee !== undefined ? amountCents(draft.fee) : base?.feeCents ?? null,
   };
@@ -237,7 +241,8 @@ export function localBackend(options: { store: FinanceStore; ledger: Ledger; acc
     const [entries, feedback] = await Promise.all([options.ledger.ledgerEntries(), assistantState(options.store)]);
     return detectSuggestions(entries, rules, options.today()).filter(suggestion => {
       const choice = feedback["discover:" + suggestion.dismissKey];
-      return choice?.status !== "dismissed" && !(choice?.status === "deferred" && Number(choice.until) > Date.now());
+      if (!choice || typeof choice !== "object") return true;
+      return choice.status !== "dismissed" && !(choice.status === "deferred" && Number(choice.until) > Date.now());
     });
   };
   return {
@@ -253,7 +258,10 @@ export function localBackend(options: { store: FinanceStore; ledger: Ledger; acc
       if (filters.status) rows = rows.filter((r) => r.scheduleStatus === filters.status);
       if (filters.personalOrBusiness) rows = rows.filter((r) => r.personalOrBusiness === filters.personalOrBusiness);
       if (filters.tag) rows = rows.filter((r) => r.tags.some((tag) => tag.toLowerCase().includes(filters.tag!.toLowerCase())));
-      // date_from/date_to/amount_min/amount_max: deferred, same as web/recurringBackend.ts's `query()`.
+      if (filters.dateFrom) rows = rows.filter(r=>r.nextOn !== null && r.nextOn>=filters.dateFrom!);
+      if (filters.dateTo) rows = rows.filter(r=>r.nextOn !== null && r.nextOn<=filters.dateTo!);
+      if (filters.amountMin?.trim() && Number.isFinite(Number(filters.amountMin))) rows=rows.filter(r=>r.amount!==null && Number(r.amount)>=Number(filters.amountMin));
+      if (filters.amountMax?.trim() && Number.isFinite(Number(filters.amountMax))) rows=rows.filter(r=>r.amount!==null && Number(r.amount)<=Number(filters.amountMax));
       rows.sort((a, b) => Number(a.paused) - Number(b.paused) || (a.nextOn ?? "9999-99-99").localeCompare(b.nextOn ?? "9999-99-99") || a.name.localeCompare(b.name));
       const [discoveries, matches] = await Promise.all([discover(rules), options.ledger.pendingMatches(today)]);
       return { rules: rows, suggestionsCount: discoveries.length, matchSuggestionsCount: matches.length };
