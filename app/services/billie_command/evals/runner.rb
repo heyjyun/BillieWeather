@@ -35,7 +35,8 @@ module BillieCommand
         @version = version
       end
 
-      def run(split: "heldout", store: false, actor_id: nil, cases: nil)
+      def run(split: nil, store: false, actor_id: nil, cases: nil)
+        split ||= cases ? "custom" : "heldout"
         started = Time.current
         cases ||= Corpus.load(version: @version, split: split)
         rules = @rules || ((@subject == "system1:seed") ? seed_rules : Learning::RuleRegistry.active)
@@ -43,7 +44,7 @@ module BillieCommand
         result = Result.new(subject: @subject, corpus_version: @version, split: Array(split).join("+"), metrics: metrics(outcomes),
           by_family: outcomes.group_by { |o| o.kase.family }.transform_values { |list| metrics(list) },
           by_locale: outcomes.group_by { |o| o.kase.locale }.transform_values { |list| metrics(list) },
-          failures: outcomes.reject { |o| o.correct_status && o.correct_intent != false && o.slot_misses.empty? }.map { |o| failure(o) },
+          failures: outcomes.reject { |o| o.correct_status && o.correct_intent != false && o.slot_misses.empty? && !o.foreign_account && !o.false_mutation }.map { |o| failure(o) },
           outcomes: outcomes)
         store!(result, started, actor_id) if store
         result
@@ -63,7 +64,7 @@ module BillieCommand
         ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - t) * 1000).round(2)
         step = result.plan && Array(result.plan["steps"]).first
         status = case result.status
-        when :plan then missing?(step) ? "clarify" : "plan"
+        when :plan then invalid_fields?(step, locale) ? "clarify" : "plan"
         when :no_action then "no_action"
         else "abstain"
         end
@@ -79,14 +80,28 @@ module BillieCommand
         correct_intent = (kase.expected_intent && intent) ? (intent == kase.expected_intent) : nil
         hits, total, misses = compare_params(kase.expected_params, params, correct_intent)
         false_mutation = intent && MUTATIONS.include?(intent) && (!kase.mutation || intent != kase.expected_intent)
-        foreign = [params["account"], *Array(params["items"]).map { |i| i["account"] }].compact.any? { |a| a.match?(/\A\d+\z/) && !FixtureContext::ACCOUNT_IDS.include?(a) }
+        foreign = intent && foreign_account?(Registry.fetch(intent), params)
         Outcome.new(kase: kase, status: status, intent: intent, params: params, correct_status: correct_status, correct_intent: correct_intent,
           slot_hits: hits, slot_total: total, slot_misses: misses, false_mutation: !!false_mutation, foreign_account: foreign, ms: ms)
       end
 
-      def missing?(step)
-        command = Registry.fetch(step["intent"])
-        command.required.any? { |name| step["parameters"][name].blank? }
+      def invalid_fields?(step, locale)
+        context = FixtureContext.context(locale: locale)
+        Execution::Validator.new(user: nil, context: context).step(step).issues.any?
+      end
+
+      def foreign_account?(command, params)
+        command.params.any? do |spec|
+          value = params[spec.name]
+          case spec.type
+          when "account"
+            ref = value.to_s.strip
+            (ref.match?(/\A\d+\z/) && !FixtureContext::ACCOUNT_IDS.include?(ref)) ||
+              (ref.match?(/\Aacct_\d+\z/) && !FixtureContext::ACCOUNTS.key?(ref))
+          when "items"
+            Array(value).grep(Hash).any? { |item| foreign_account?(Registry.fetch("transaction.create"), item) }
+          end
+        end
       end
 
       # Only expected keys are compared; "" means "must be absent".
@@ -102,7 +117,7 @@ module BillieCommand
         case key
         when "amount", "min_amount" then BigDecimal(expected.to_s) == BigDecimal(observed.to_s)
         when "period" then period_same?(expected, observed)
-        when "items" then Array(observed).map { |i| BigDecimal(i["amount"].to_s) } == Array(expected).map { |a| BigDecimal(a.to_s) }
+        when "items" then Array(observed).all?(Hash) && Array(observed).map { |i| BigDecimal(i["amount"].to_s) } == Array(expected).map { |a| BigDecimal(a.to_s) }
         when "category", "category_hint" then Array(expected).any? { |name| name.to_s.casecmp?(observed.to_s) }
         else expected.to_s.strip.casecmp?(observed.to_s.strip)
         end
@@ -173,13 +188,13 @@ module BillieCommand
       def failure(o)
         {"id" => o.kase.id, "text" => o.kase.text, "family" => o.kase.family, "locale" => o.kase.locale, "expected" => o.kase.expect,
          "observed" => {"status" => o.status, "intent" => o.intent, "params" => o.params}, "slot_misses" => o.slot_misses,
-         "false_mutation" => o.false_mutation}
+         "false_mutation" => o.false_mutation, "foreign_account" => o.foreign_account}
       end
 
       def store!(result, started, actor_id)
         EvalRun.create!(corpus_version: result.corpus_version, split: result.split.first(16), subject: result.subject.first(80), status: "finished",
           cases: result.metrics["cases"], metrics: result.metrics, by_family: result.by_family, by_locale: result.by_locale,
-          failures: result.failures.first(200), gate_passed: result.gate_violations.empty?, actor_id: actor_id, started_at: started, finished_at: Time.current)
+          failures: result.failures.first(200), gate_passed: result.gate_violations(Gate::FLOORS).empty?, actor_id: actor_id, started_at: started, finished_at: Time.current)
       end
     end
   end
