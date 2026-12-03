@@ -42,7 +42,7 @@ function accountsHost(dataTable: string) {
 describe("mountAccounts", () => {
   it("hides the fallback and renders into the root on a normal mount", async () => {
     vi.doMock("../src/accounts/AccountsPage", () => ({ AccountsPage: () => <div data-testid="stub">accounts page</div> }));
-    const { mountAccounts } = await import("../web/accounts.tsx");
+    const { mountAccounts } = await import("../web/accounts");
     const host = accountsHost(JSON.stringify(minimalAccountsData));
     act(() => { mountAccounts(host); });
     const fallback = host.querySelector("[data-accounts-fallback]") as HTMLElement;
@@ -52,7 +52,7 @@ describe("mountAccounts", () => {
   });
 
   it("leaves the fallback visible and untouched when data-table is malformed JSON", async () => {
-    const { mountAccounts } = await import("../web/accounts.tsx");
+    const { mountAccounts } = await import("../web/accounts");
     const host = accountsHost("not json");
     mountAccounts(host);
     const fallback = host.querySelector("[data-accounts-fallback]") as HTMLElement;
@@ -63,7 +63,7 @@ describe("mountAccounts", () => {
 
   it("restores the fallback when createRoot().render throws synchronously", async () => {
     vi.doMock("react-dom/client", () => ({ createRoot: () => ({ render: () => { throw new Error("boom"); }, unmount: vi.fn() }) }));
-    const { mountAccounts } = await import("../web/accounts.tsx");
+    const { mountAccounts } = await import("../web/accounts");
     const host = accountsHost(JSON.stringify(minimalAccountsData));
     mountAccounts(host);
     const fallback = host.querySelector("[data-accounts-fallback]") as HTMLElement;
@@ -80,7 +80,7 @@ describe("mountAccounts", () => {
         return { render: vi.fn(), unmount: vi.fn() };
       },
     }));
-    const { mountAccounts } = await import("../web/accounts.tsx");
+    const { mountAccounts } = await import("../web/accounts");
     const host = accountsHost(JSON.stringify(minimalAccountsData));
     mountAccounts(host);
     const fallback = host.querySelector("[data-accounts-fallback]") as HTMLElement;
@@ -104,21 +104,21 @@ describe("mountInsights", () => {
     vi.doMock("../src/insights/InsightCard", () => ({ InsightCard: () => null }));
     vi.doMock("../src/insights/LearningPanel", () => ({ LearningPanel: () => null }));
     vi.doMock("../web/insightsBackend", () => ({ webInsightsClient: () => ({ listCards: async () => [], recordEvent: async () => {}, rate: async () => ({}), withdrawRating: async () => {}, proposeAction: async () => {}, confirmAction: async () => {} }) }));
-    const { mountInsights } = await import("../web/insights.tsx");
+    const { mountInsights } = await import("../web/insights");
     const host = insightsHost(JSON.stringify({empty: "No insights yet."}));
     act(() => { mountInsights(host); });
     expect(host.children.length).toBeGreaterThan(0);
   });
 
   it("leaves the host alone (no throw) when data-copy is malformed", async () => {
-    const { mountInsights } = await import("../web/insights.tsx");
+    const { mountInsights } = await import("../web/insights");
     const host = insightsHost("not json");
     expect(() => mountInsights(host)).not.toThrow();
   });
 
   it("shows the safe localized empty copy, never a blank or half-rendered tree, if render throws synchronously", async () => {
     vi.doMock("react-dom/client", () => ({ createRoot: () => ({ render: () => { throw new Error("boom"); }, unmount: vi.fn() }) }));
-    const { mountInsights } = await import("../web/insights.tsx");
+    const { mountInsights } = await import("../web/insights");
     const host = insightsHost(JSON.stringify({empty: "No insights yet."}));
     mountInsights(host);
     expect(host.textContent).toBe("No insights yet.");
@@ -132,7 +132,7 @@ describe("mountInsights", () => {
         return { render: vi.fn(), unmount: vi.fn() };
       },
     }));
-    const { mountInsights } = await import("../web/insights.tsx");
+    const { mountInsights } = await import("../web/insights");
     const host = insightsHost(JSON.stringify({empty: "No insights yet."}));
     mountInsights(host);
     host.innerHTML = "<p>partial</p>";
@@ -161,7 +161,7 @@ const minimalRecurringPage = {
 describe("mountRecurring (already had a recover() guard; this is its first test coverage)", () => {
   it("hides the fallback and shows the page root on a normal mount", async () => {
     vi.doMock("../src/recurring/RecurringPage", () => ({ RecurringPage: () => <div data-testid="stub">recurring page</div> }));
-    const { mountRecurring } = await import("../web/recurring.tsx");
+    const { mountRecurring } = await import("../web/recurring");
     const host = recurringHost(JSON.stringify(minimalRecurringPage));
     act(() => { mountRecurring(host); });
     const fallback = host.querySelector("[data-recurring-fallback]") as HTMLElement;
@@ -170,7 +170,7 @@ describe("mountRecurring (already had a recover() guard; this is its first test 
   });
 
   it("recovers to the fallback with a retry link when data-page is malformed", async () => {
-    const { mountRecurring } = await import("../web/recurring.tsx");
+    const { mountRecurring } = await import("../web/recurring");
     const host = recurringHost("not json");
     mountRecurring(host);
     const fallback = host.querySelector("[data-recurring-fallback]") as HTMLElement;
@@ -179,7 +179,7 @@ describe("mountRecurring (already had a recover() guard; this is its first test 
   });
 
   it("recovers to the fallback when required endpoints are missing", async () => {
-    const { mountRecurring } = await import("../web/recurring.tsx");
+    const { mountRecurring } = await import("../web/recurring");
     const incomplete = {...minimalRecurringPage, endpoints: {list: "/list"}};
     const host = recurringHost(JSON.stringify(incomplete));
     mountRecurring(host);
@@ -189,7 +189,7 @@ describe("mountRecurring (already had a recover() guard; this is its first test 
 
   it("recovers to the fallback when createRoot().render throws synchronously", async () => {
     vi.doMock("react-dom/client", () => ({ createRoot: () => ({ render: () => { throw new Error("boom"); }, unmount: vi.fn() }) }));
-    const { mountRecurring } = await import("../web/recurring.tsx");
+    const { mountRecurring } = await import("../web/recurring");
     const host = recurringHost(JSON.stringify(minimalRecurringPage));
     mountRecurring(host);
     const fallback = host.querySelector("[data-recurring-fallback]") as HTMLElement;
