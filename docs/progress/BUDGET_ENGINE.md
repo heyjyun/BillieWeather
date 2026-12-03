@@ -183,6 +183,15 @@ and `edb283ff` in this session.
   - Blocks: the full budgeting-methods/lifecycle data model (§3), `finance_budget_templates` for
     user-saved templates, the Postgres unique-index fix noted in §6, and in turn `Finance::BudgetActions`
     `allocate`/`transfer`/`set_goal`/lifecycle methods and their Billie Command registrations.
+  - **Owner decision, 2026-12-02:** continue through the normal claim/release flow only — do not bypass
+    the tool-level permission restriction, overwrite `codex-account-sync`'s active changes, or forcibly
+    release its claim. Do not reduce or abandon the scope of the full persistence model; keep the
+    verified migration/schema-hunk files for when the claim is actually free, apply them through the
+    standard `ops/main-commit.sh claim`/`commit` workflow (no plumbing needed once this session legitimately
+    holds the claim), and continue all other independent Budget Engine work in the meantime. Re-checked
+    at this update: `db/schema.rb`/`config/routes.rb` are still held by `codex-account-sync`, and the
+    working tree still has several other sessions' untracked pending migrations sitting alongside its
+    `official_account_sync_runs` one — genuinely still too volatile to touch, claim or no claim.
 - `config/routes.rb` — held by `codex-account-sync`; its actual diff is small, stable, and unchanged
   across repeated checks this session (one isolated 7-line `account_sync` resource block) — a good
   candidate for the hunk-merge technique if a session takes on a route that's needed before
