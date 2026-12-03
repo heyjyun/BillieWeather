@@ -26,12 +26,47 @@ class AiInboxToolOwnershipTest < ActiveSupport::TestCase
     assert_empty tools.proposals
   end
 
+  test "statement assignment count is an optional owner-scoped read on the existing inbox capability" do
+    owner, other = %w[owner other].map { |label| create(:onboarded_user, email: "#{label}-#{SecureRandom.uuid}@example.com") }
+    account = owner.finance_bank_accounts.create!(manual: true, name: "Synthetic checking", currency: "USD", account_type: "checking")
+    create_statement(owner, account: account)
+    create_statement(other)
+    tools = inbox_tools(owner)
+    schema = tools.definitions.find { |tool| tool[:name] == "billie_inbox" }.fetch(:parameters).deep_stringify_keys
+    assert_equal "boolean", schema.dig("properties", "include_statement_assignments", "type")
+    refute_includes Array(schema["required"]), "include_statement_assignments"
+    assert_equal false, schema.fetch("additionalProperties")
+    option = {"include_statement_assignments" => true}
+    assert_equal 0, tools.call("billie_inbox", option).dig(:data, :unassigned_statements)
+
+    create_statement(owner)
+    create_draft(owner, "pending", 5.minutes.from_now)
+    default = {statement_drafts: 1, receipts: 0}
+    ActiveRecord::Base.while_preventing_writes do
+      assert_equal default, inbox(tools)
+      assert_equal default, tools.call("billie_inbox", {"include_statement_assignments" => false}).fetch(:data)
+      assert_equal default.merge(unassigned_statements: 1), tools.call("billie_inbox", option).fetch(:data)
+      [nil, "true", 1].each do |invalid|
+        assert_equal "invalid_arguments", tools.call("billie_inbox", {"include_statement_assignments" => invalid})[:error]
+      end
+      assert_equal "invalid_arguments", tools.call("billie_inbox", option.merge("unknown" => true))[:error]
+    end
+    restricted = inbox_tools(owner, skill: "billie-tax")
+    refute_includes restricted.definitions.pluck(:name), "billie_inbox"
+    assert_equal "unknown_tool", restricted.call("billie_inbox", option)[:error]
+    assert_empty tools.proposals
+  end
+
   private
 
-  def inbox_tools(user)
+  def create_statement(owner, account: nil)
+    owner.finance_statements.create!(bank_account: account, filename: "fixture.csv", currency: "USD", sha256: SecureRandom.hex(32), transaction_count: 1)
+  end
+
+  def inbox_tools(user, skill: nil)
     executor = Finance::SmartCommand::Executor.new(user: user, urls: {}, money: ->(amount) { amount.to_s },
       category_label: ->(name) { name })
-    Ai::Tools.new(user: user, executor: executor, read_only: true)
+    Ai::Tools.new(user: user, executor: executor, read_only: true, skill: skill)
   end
 
   def inbox(tools) = tools.call("billie_inbox", {}).fetch(:data)
