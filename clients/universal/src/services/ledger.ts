@@ -1872,12 +1872,19 @@ export class LedgerStore {
         changed += 1;
       }
     }
-    if (patch.addTags?.length) statements.push(...LedgerStore.tagStatements(ids, await this.tagIds(patch.addTags, actor), true));
-    for (const tagId of await this.tagIds(patch.removeTags ?? [], actor)) {
+    const added = await this.tagIds(patch.addTags ?? [], actor);
+    const removed = await this.tagIds(patch.removeTags ?? [], actor);
+    const tagMarker = statements.length;
+    if (added.length || removed.length) statements.push(this.markChangedTags(ids, added, removed, false));
+    if (added.length) statements.push(...LedgerStore.tagStatements(ids, added, true));
+    for (const tagId of removed) {
       statements.push(...await tagRuleRemovalSuppressions(this.db, ids, { remove: [tagId] }));
       statements.push({ sql: `DELETE FROM transaction_tags WHERE tag_id = ? AND transaction_id IN (${placeholders(ids.length)})`, params: [tagId, ...ids] });
     }
-    if (statements.length > 0) await this.db.transaction(statements);
+    if (statements.length > 0) {
+      const writes = await this.db.transaction(statements);
+      if (changed === 0 && (added.length || removed.length)) return writes[tagMarker].rowsAffected;
+    }
     return changed;
   }
 
@@ -1885,8 +1892,21 @@ export class LedgerStore {
   async setTags(ids: readonly number[], names: readonly string[], actor = "user", add = false): Promise<void> {
     const tagIds = await this.tagIds(names, actor);
     const statements = add ? [] : await tagRuleRemovalSuppressions(this.db, ids, { keep: tagIds });
-    statements.push(...LedgerStore.tagStatements(ids, tagIds, add));
+    statements.push(this.markChangedTags(ids, tagIds, [], !add), ...LedgerStore.tagStatements(ids, tagIds, add));
     if (statements.length > 0) await this.db.transaction(statements);
+  }
+
+  /** Preserve an explicit tag edit on the next Web download. Identical memberships stay eligible for updates. */
+  private markChangedTags(ids: readonly number[], wanted: readonly number[], removed: readonly number[], replace: boolean): SqlStatement {
+    return {
+      sql: `UPDATE transactions SET locally_modified=1, updated_at=?
+        WHERE id IN (SELECT value FROM json_each(?)) AND (
+          EXISTS (SELECT 1 FROM json_each(?) w WHERE w.value NOT IN (SELECT value FROM json_each(?))
+            AND NOT EXISTS (SELECT 1 FROM transaction_tags t WHERE t.transaction_id=transactions.id AND t.tag_id=w.value))
+          OR EXISTS (SELECT 1 FROM transaction_tags t WHERE t.transaction_id=transactions.id
+            AND (t.tag_id IN (SELECT value FROM json_each(?)) OR (? AND t.tag_id NOT IN (SELECT value FROM json_each(?))))))`,
+      params: [now(), JSON.stringify(ids), JSON.stringify(wanted), JSON.stringify(removed), JSON.stringify(removed), replace ? 1 : 0, JSON.stringify(wanted)],
+    };
   }
 
   /** The tags' ids; new names are created. (An unused tag left by an interrupted edit changes no entry.) */
