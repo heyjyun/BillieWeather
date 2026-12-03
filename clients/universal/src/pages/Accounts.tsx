@@ -70,6 +70,7 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
   const x = m.ledger.accounts;
   const { store, refresh } = useFinance();
   const [name, setName] = useDraftState(draftKey, "name", account?.name ?? "");
+  const [accountCurrency, setAccountCurrency] = useDraftState(draftKey, "currency", account?.currency ?? currency);
   const [type, setType] = useDraftState<DisplayType>(draftKey, "type", account?.displayType ?? "checking");
   const baseType = splitType(type).type;
   const [institution, setInstitution] = useDraftState(draftKey, "institution", account?.institution ?? "");
@@ -107,7 +108,7 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
     };
     if (!op.begin("save")) return;
     try {
-      const saved = account ? await store.ledger.updateAccount(account.id, input) : await store.ledger.createAccount({ ...input, currency });
+      const saved = account ? await store.ledger.updateAccount(account.id, input) : await store.ledger.createAccount({ ...input, currency: accountCurrency });
       if (display && (display !== savedDisplay || !account)) await setCurrencyDisplayMode(store.sql, saved.id, display);
       await refresh();
       onDone(m.ledger.common.saved);
@@ -120,6 +121,7 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
     <form className="bw-panel bw-entry-form" aria-label={account ? x.editTitle : x.newTitle} onSubmit={submit}>
       <h2>{account ? x.editTitle : x.newTitle}</h2>
       <div className="bw-form-grid">
+        {!account && <div className="bw-field"><label htmlFor="manual-account-currency">{x.currency}</label><SearchableSelect id="manual-account-currency" kind="currency" options={bookCurrencies} value={accountCurrency} onChange={setAccountCurrency} /></div>}
         <label className="bw-field"><span>{x.name}</span><input list="manual-account-names" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={[institution, m.ledger.accountTypes[type]].filter(Boolean).join(" ")} /><datalist id="manual-account-names">{[...new Set([m.ledger.accountTypes[type],[institution,m.ledger.accountTypes[type]].filter(Boolean).join(" ")])].map(n => <option key={n} value={n} />)}</datalist></label>
         <label className="bw-field">
           <span>{x.type}</span>

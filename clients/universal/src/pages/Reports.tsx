@@ -1,3 +1,4 @@
+import { currencyLookup } from "../overview/local";
 import { LocalBusinessAccounting } from "../components/LocalBusinessAccounting";
 import { AsyncButton, StatusIndicator, useInteractionCopy, useOperation } from "../components/Interaction";
 import type { PeriodPreset } from "@billie/shared-types";
@@ -63,7 +64,8 @@ export function Reports() {
     setStatus(saved ? x.csvSaved : x.cancelled);
   }
   async function exportExcel() {
-    const snapshot = buildSnapshot({ transactions, statements, period, currency: cur });
+    const code = currencyLookup(accounts, statements, cur);
+    const snapshot = buildSnapshot({ transactions: transactions.filter(tx=>code(tx)===cur), statements: statements.filter(s=>s.currency===cur), period, currency: cur });
     const labels = { ...m.excel, disclaimer: m.footer, categoryNames: m.categories as Record<string, string> };
     const bytes = excelReport({ snapshot, rows, period, currency: cur, generatedOn: localToday(), labels });
     const saved = await saveFile(reportFilename(period, localToday(), "xlsx"), bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");

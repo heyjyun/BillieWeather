@@ -182,7 +182,7 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
                 {trash.map((entry) => (
                   <li key={entry.id}>
                     <div className="bw-tx-main"><strong>{entry.description}</strong><small>{entry.occurredOn} · {entry.accountName} · {m.ledger.kinds[entry.kind]}</small></div>
-                    <Money cents={entry.amountCents} currency={cur} signed />
+                    <Money cents={entry.amountCents} currency={accounts.find(a=>a.id===entry.accountId)?.currency ?? cur} signed />
                     <div className="bw-row-actions">
                       <button type="button" className="bw-link-button" onClick={() => run(() => store.ledger.restoreEntries([entry.id]), L.restored)}>{L.restore}</button>
                       <button type="button" className="bw-link-button bw-danger" onClick={() => setPurging(entry)}>{L.purge}</button>
@@ -210,7 +210,7 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
             {suspects.map((row) => (
               <li key={row.id}>
                 <div className="bw-tx-main"><strong>{row.description}</strong><small>{row.occurredOn} · {row.accountName}</small></div>
-                <Money cents={row.amountCents} currency={cur} signed />
+                <Money cents={row.amountCents} currency={transactions.find(t=>t.id===row.id)?.sourceCurrency ?? cur} signed />
                 <div className="bw-row-actions">
                   <button type="button" className="bw-button bw-button-small" onClick={() => run(() => store.ledger.setKind(row.id, row.suggested), m.ledger.common.saved)}>{t("ledger.list.markAs", { kind: m.ledger.kinds[row.suggested] })}</button>
                   <button type="button" className="bw-link-button" onClick={() => run(() => store.ledger.setKind(row.id, "income"), m.ledger.common.saved)}>{L.keepIncome}</button>
