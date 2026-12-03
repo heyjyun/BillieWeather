@@ -1009,3 +1009,30 @@ button.bw-subtab.is-active { color: var(--bw-color-sidebar-active-text); border-
 .bw-category-create { margin: 12px 0; }
 .bw-category-create label { font-weight: var(--bw-font-weight-semibold); }
 .bw-category-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+
+/* AI Insight 2.0: structured insight cards (clients/universal/src/insights/), shared with the Web
+   bundle's equivalent markup in public/insights.css. Deliberately compact: no large decorative panels. */
+.fic-tabs { display: flex; gap: 8px; margin: 8px 0 16px; }
+.fic-tab-active { background: var(--bw-color-accent, var(--accent, currentColor)); color: var(--bw-color-on-accent, #fff); }
+.fic-card-list { display: flex; flex-direction: column; gap: 12px; }
+.fic-card { padding: 14px 16px; }
+.fic-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.fic-card-head h3 { margin: 0; font-size: var(--bw-font-size-md, 1rem); }
+.fic-description { margin: 0 0 6px; }
+.fic-impact { font-weight: var(--bw-font-weight-semibold); margin: 0 0 4px; }
+.fic-confidence { display: inline-block; margin-bottom: 4px; }
+.fic-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.fic-why { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--bw-color-border, var(--border)); }
+.fic-evidence { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; }
+.fic-evidence dt { font-weight: var(--bw-font-weight-semibold); }
+.fic-evidence dd { margin: 0; }
+.fic-badge-high { background: var(--bw-color-danger, var(--danger)); color: #fff; }
+.fic-badge-medium { background: var(--bw-color-warning, var(--warning, #b58300)); color: #fff; }
+.fic-badge-low { background: var(--bw-color-surface-muted, var(--muted)); }
+.fic-feedback { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.fic-thumb { min-height: var(--bw-tap-target, 44px); min-width: var(--bw-tap-target, 44px); font-size: 1.1rem; background: none; border: 1px solid var(--bw-color-border, var(--border)); border-radius: var(--bw-radius-md); cursor: pointer; }
+.fic-feedback-picking { flex-direction: column; align-items: stretch; gap: 6px; }
+.fic-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.fic-reason-selected { background: var(--bw-color-accent, var(--accent, currentColor)); color: var(--bw-color-on-accent, #fff); }
+.fic-note { min-height: 44px; padding: 8px; border: 1px solid var(--bw-color-border-strong, var(--border)); border-radius: var(--bw-radius-md); background: var(--bw-color-surface, transparent); color: inherit; font: inherit; }
+.fic-feedback-actions { display: flex; gap: 8px; }

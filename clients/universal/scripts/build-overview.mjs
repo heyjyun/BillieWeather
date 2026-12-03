@@ -8,6 +8,7 @@ const bundles = [
   ["clients/universal/web/accounts.tsx", "public/accounts-table.js", "src/accounts/accounts.css + page.css"],
   ["clients/universal/web/recurring.tsx", "public/recurring-bills.js", "src/recurring/recurring.css"],
   ["clients/universal/web/categories.tsx", "public/categories.js", "src/categories/categories.css"],
+  ["clients/universal/web/insights.tsx", "public/insights.js", "public/insights.css (hand-written, not generated)"],
 ];
 for (const [entry, outfile, css] of bundles) await build({
   absWorkingDir: root,

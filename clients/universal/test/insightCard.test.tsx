@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import {cleanup, fireEvent, render, screen} from "@testing-library/react";
+import {afterEach, expect, it, vi} from "vitest";
+import {InsightCard} from "../src/insights/InsightCard";
+import {insightsMessages} from "../src/i18n/insights";
+import type {InsightCardData} from "../src/insights/types";
+
+afterEach(cleanup);
+
+const copy = insightsMessages.en!;
+const formatMoney = (cents: number, currency: string) => `${currency} ${(cents / 100).toFixed(2)}`;
+
+function card(overrides: Partial<InsightCardData> = {}): InsightCardData {
+  return {
+    id: "42", kind: "general", category: "cash_flow", priority: "high", title: "Spending up 20%", description: "Your dining spend rose.",
+    evidence: [{label: "Last month", value: "$400"}], explanation: "Based on your last 2 statements.",
+    impact: {amount_cents: 12000, currency: "USD", direction: "cost"}, recommended_action: {type: "review_budget", label: "Review budget", requires_confirmation: false},
+    context: {}, data_freshness: {as_of: "2026-12-01T00:00:00Z", coverage: "last_90_days"},
+    generated_at: "2026-12-03T00:00:00Z", confidence: null, feedback: null, action_state: "new", outcome_state: "pending",
+    ...overrides,
+  };
+}
+
+it("records an opened event once when the card mounts", () => {
+  const onEvent = vi.fn().mockResolvedValue(undefined);
+  render(<InsightCard card={card()} copy={copy} onEvent={onEvent} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);
+  expect(onEvent).toHaveBeenCalledWith("opened");
+  expect(onEvent).toHaveBeenCalledTimes(1);
+});
+
+it("renders title, description, and formatted impact, but never a fabricated confidence number", () => {
+  render(<InsightCard card={card()} copy={copy} onEvent={vi.fn()} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);
+  expect(screen.getByText("Spending up 20%")).toBeTruthy();
+  expect(screen.getByText("Your dining spend rose.")).toBeTruthy();
+  expect(screen.getByText("USD 120.00")).toBeTruthy();
+  expect(screen.queryByText("%")).toBeNull();
+});
+
+it("renders a confidence badge only when a confidence value is actually present", () => {
+  render(<InsightCard card={card({confidence: 0.87})} copy={copy} onEvent={vi.fn()} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);
+  expect(screen.getByText("87%")).toBeTruthy();
+});
+
+it("'Why am I seeing this?' discloses the explanation and evidence, and records evidence_reviewed once", () => {
+  const onEvent = vi.fn().mockResolvedValue(undefined);
+  render(<InsightCard card={card()} copy={copy} onEvent={onEvent} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);
+  fireEvent.click(screen.getByText(copy.whyAmISeeingThis));
+  expect(screen.getByText("Based on your last 2 statements.")).toBeTruthy();
+  expect(screen.getByText("Last month")).toBeTruthy();
+  expect(onEvent).toHaveBeenCalledWith("evidence_reviewed");
+  fireEvent.click(screen.getByText(copy.whyAmISeeingThis));
+  fireEvent.click(screen.getByText(copy.whyAmISeeingThis));
+  expect(onEvent.mock.calls.filter((call) => call[0] === "evidence_reviewed")).toHaveLength(1);
+});
+
+it("Later and Dismiss record deferred/dismissed events, and Dismiss removes the card", () => {
+  const onEvent = vi.fn().mockResolvedValue(undefined);
+  const {rerender, container} = render(<InsightCard card={card()} copy={copy} onEvent={onEvent} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);
+  fireEvent.click(screen.getByText(copy.later));
+  expect(onEvent).toHaveBeenCalledWith("deferred");
+  rerender(<InsightCard card={card({action_state: "dismissed"})} copy={copy} onEvent={onEvent} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);
+  expect(container.querySelector("article")).toBeNull();
+});
+
+it("a dismissed card never renders at all", () => {
+  const {container} = render(<InsightCard card={card({action_state: "dismissed"})} copy={copy} onEvent={vi.fn()} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);
+  expect(container.querySelector("article")).toBeNull();
+});

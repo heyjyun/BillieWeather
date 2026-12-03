@@ -2,6 +2,25 @@
 <% ai_service_name = Finance::InsightGenerator.ai_service_name(current_user) %>
 <div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.finance.ui.turn_information_into_next_steps") %></span><h1><%= t("billie.modules.names.ai_assistant") %></h1><p><%= t("billie.finance.ui.understand_patterns_consider_practical_actions_and_get_your_records_ready_for_ta") %></p></div><span class="bw-pill"><%= finance_icon "insights", size: 16 %> <%= t("billie.finance.ui.your_numbers_thoughtfully_explained") %></span></div>
 <div class="bw-insights-intro"><div><span class="bw-feature-icon"><%= finance_icon "insights", size: 28 %></span><h2><%= t("billie.finance.ui.clarity_starts_with_context") %></h2><p><%= t("billie.finance.ui.analysis_privacy", service: ai_service_name) %></p></div><div class="bw-insight-controls"><%= form_with url: generate_finance_insights_path, data: {turbo: false}, class: "bw-form" do |form| %><%= form.hidden_field :provider, value: "rules", id: nil %><%= form.submit t("billie.finance.ui.generate_basic_analysis"), data: {feedback_label: t("billie.interaction.analyze")}, class: "bw-button bw-button-dark bw-full-width", disabled: @snapshot[:transaction_count].zero? %><% end %><% if @ai_available %><%= form_with url: generate_finance_insights_path, data: {turbo: false}, class: "bw-form bw-ai-form" do |form| %><%= form.hidden_field :provider, value: "openai", id: nil %><label class="bw-checkbox-inline"><%= form.check_box :consent, {required: true}, "1", "0" %><span><%= t("billie.finance.ui.analysis_consent", service: ai_service_name) %></span></label><%= form.submit t("billie.finance.ui.generate_billie_insights"), data: {feedback_label: t("billie.interaction.analyze")}, class: "bw-button bw-button-outline bw-full-width", disabled: @snapshot[:transaction_count].zero? %><% end %><% else %><p class="bw-caption bw-ai-unavailable"><%= t("billie.finance.ui.billie_is_not_connected_yet_basic_analysis_is_available_without_an_ai_service") %></p><% end %><% if @snapshot[:transaction_count].zero? %><p class="bw-caption"><%= t("billie.finance.ui.import_a_statement_first_to_generate_an_analysis") %></p><% end %></div></div>
+<%# AI Insight 2.0 structured cards, mounted by /insights.js (clients/universal/web/insights.tsx). Works
+    without JavaScript: the existing analysis below stays the no-JS fallback; this adds the For You /
+    History / Learning tabs and per-card feedback once the bundle loads. data-copy is already localized
+    server-side for the current locale, so the bundle needs no client-side translation dictionary. %>
+<div id="insight-cards" class="bw-section-gap" data-locale="<%= I18n.locale %>" data-copy="<%= {
+  forYou: t("billie.finance.ui.for_you", default: "For You"), history: t("billie.finance.ui.history", default: "History"),
+  learning: t("billie.finance.ui.learning", default: "Learning"), empty: t("billie.finance.ui.no_insights_yet", default: "No insights yet."),
+  whyAmISeeingThis: t("billie.finance.ui.why_am_i_seeing_this", default: "Why am I seeing this?"),
+  reviewAction: t("billie.finance.ui.review", default: "Review"), later: t("billie.finance.ui.later", default: "Later"),
+  dismiss: t("billie.finance.ui.dismiss", default: "Dismiss"), helpful: t("billie.finance.ui.helpful", default: "Helpful"),
+  notHelpful: t("billie.finance.ui.not_helpful", default: "Not helpful"), changeRating: t("billie.finance.ui.change_feedback", default: "Change your feedback"),
+  withdrawRating: t("billie.finance.ui.withdraw_feedback", default: "Withdraw feedback"), addDetail: t("billie.finance.ui.add_detail", default: "Add detail (optional)"),
+  notePlaceholder: t("billie.finance.ui.anything_else_to_add", default: "Anything else to add?"), submit: t("billie.finance.ui.submit_feedback", default: "Submit feedback"),
+  cancel: t("billie.finance.ui.cancel", default: "Cancel"), freshnessAsOf: t("billie.finance.ui.as_of", default: "As of"),
+  priority: {high: t("billie.finance.ui.high_priority", default: "High priority"), medium: t("billie.finance.ui.medium_priority", default: "Medium priority"), low: t("billie.finance.ui.low_priority", default: "Low priority")},
+  positiveReasons: Finance::AssistantFeedback::POSITIVE_REASONS.index_with { |r| t("billie.finance.ui.feedback_reason.#{r}", default: r.humanize) },
+  negativeReasons: Finance::AssistantFeedback::NEGATIVE_REASONS.index_with { |r| t("billie.finance.ui.feedback_reason.#{r}", default: r.humanize) },
+}.to_json %>"></div>
+<script src="/insights.js" defer></script>
 <% if (review = @scheduled_review) %>
   <section class="bw-summary-preview bw-section-gap" id="scheduled-review">
     <div><strong><%= t("billie.ai.settings.scheduled_review") %></strong><span><%= review["from"] %> – <%= review["to"] %></span></div>
