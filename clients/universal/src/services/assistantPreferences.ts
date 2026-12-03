@@ -7,7 +7,9 @@ import type { FinanceStore, SqlStatement } from "./store";
 // Finance::AssistantFeedback::RATING_SUBJECT/apply_rating (server) for the authoritative validation;
 // this client only needs to recognize the shape well enough to queue and replay it.
 export type Rating = {rating: "helpful" | "not_helpful"; reasons?: string[]; note?: string};
-type Value = Feedback | Rating;
+type Style = "concise" | "detailed" | "table";
+const styleKey = "response_style";
+type Value = Feedback | Rating | Style;
 type Pending = {value: Value | null; expected: Value | null};
 
 const fixedPortable = new Set(["account", "import", "classify", "duplicates", "matches", "budget", "forecast", "report"]);
@@ -18,14 +20,15 @@ const fixedPortable = new Set(["account", "import", "classify", "duplicates", "m
 const insightSubject = /^insight:[1-9]\d{0,18}$/;
 const insightRatingSubject = /^insight_rating:[1-9]\d{0,18}$/;
 function isPortableKey(key: string): boolean {
-  return fixedPortable.has(key) || insightSubject.test(key) || insightRatingSubject.test(key);
+  return key === styleKey || fixedPortable.has(key) || insightSubject.test(key) || insightRatingSubject.test(key);
 }
 // A rating queues for sync on every write or withdrawal (there's no "status" to gate on); a
 // Feedback-shaped choice only queues for its dismiss/defer decisions, matching the server's
 // Finance::AssistantFeedback.portable filter exactly so a queued write is never rejected on arrival.
 function shouldQueueForSync(key: string, value: Value | null): boolean {
+  if (key === styleKey) return value === null || isStyle(value);
   if (insightRatingSubject.test(key)) return true;
-  return value !== null && "status" in value && ["deferred", "dismissed"].includes(value.status);
+  return value !== null && typeof value === "object" && "status" in value && ["deferred", "dismissed"].includes(value.status);
 }
 
 // Retired visibility switches. AI Insight is always on, so rows an earlier version stored for these
@@ -33,8 +36,13 @@ function shouldQueueForSync(key: string, value: Value | null): boolean {
 const legacy = ["enabled", "organization", "planning"];
 
 /** `undefined` = not a recognized shape, skip; `null` = an intentional withdrawal (valid, send as-is). */
-function wireValue(input: unknown): Value | null | undefined {
+function isStyle(value: unknown): value is Style {
+  return value === "concise" || value === "detailed" || value === "table";
+}
+
+function wireValue(key: string, input: unknown): Value | null | undefined {
   if (input === null || input === undefined) return null;
+  if (key === styleKey) return isStyle(input) ? input : undefined;
   if (typeof input !== "object") return undefined;
   if ("status" in input) {
     if ((input.status === "deferred" || input.status === "completed") && "until" in input && Number.isSafeInteger(input.until)) return {status: input.status, until: Number(input.until)};
@@ -62,6 +70,7 @@ export async function assistantState(store: FinanceStore): Promise<AssistantStat
   return Object.fromEntries(rows.map(row => [row.key.slice(prefix.length), JSON.parse(row.value)]).filter(([key, value]) => !legacy.includes(key) && value !== null));
 }
 export async function saveAssistantChoice(store: FinanceStore, key: string, value: Value | null, expectedLocal?: Value | null) {
+  if (key === styleKey && value !== null && !isStyle(value)) throw new Error("invalid_preference");
   if (expectedLocal !== undefined && JSON.stringify((await assistantState(store))[key] ?? null) !== JSON.stringify(expectedLocal)) return;
   const changes = [upsert(prefix + key, value)];
   if (isPortableKey(key) && shouldQueueForSync(key, value)) {
@@ -103,9 +112,9 @@ async function exchange(store: FinanceStore, token: string) {
     const key = row.key.slice(pendingPrefix.length);
     if (!isPortableKey(key)) continue;
     const item = JSON.parse(row.value) as Pending;
-    const value = wireValue(item.value);
+    const value = wireValue(key, item.value);
     if (value === undefined) continue;
-    remote = await request("PUT", {key, value, expected: wireValue(item.expected) ?? null});
+    remote = await request("PUT", {key, value, expected: wireValue(key, item.expected) ?? null});
     // A newer offline decision may have arrived while this request was in flight.
     await store.sql.transaction([
       {sql:"DELETE FROM settings WHERE key=? AND value=?", params:[row.key,row.value]},
@@ -114,10 +123,16 @@ async function exchange(store: FinanceStore, token: string) {
     ]);
   }
   const changes: SqlStatement[] = [];
+  // The preferences endpoint returns a complete snapshot. A withdrawn style must also
+  // disappear from the private book, unless a newer local edit is awaiting sync.
+  if (!(styleKey in remote)) changes.push({
+    sql: "DELETE FROM settings WHERE key IN (?,?) AND NOT EXISTS(SELECT 1 FROM settings WHERE key=?)",
+    params: [prefix + styleKey, remotePrefix + styleKey, pendingPrefix + styleKey],
+  });
   for (const key of Object.keys(remote)) {
     if (legacy.includes(key)) continue;
     const value = remote[key];
-    if (value === undefined) continue;
+    if (value === undefined || (key === styleKey && !isStyle(value))) continue;
     changes.push(upsert(remotePrefix + key,value), {sql:"INSERT INTO settings(key,value) SELECT ?,? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE key=?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
       params:[prefix+key,JSON.stringify(value),pendingPrefix+key]});
   }

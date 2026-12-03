@@ -21,11 +21,11 @@ module Ai
     module_function
 
     # Tier describes the capability a task requires. Operators configure the tier model; plans constrain access.
-    TIERS = {Tasks::CATEGORIZE => "S1", Tasks::INSIGHTS => "S2", Tasks::ADVANCED_INSIGHTS => "S3", Tasks::CHAT => "S3", Tasks::AGENT => "S3", Tasks::COMMAND => "S2"}.freeze
+    TIERS = {Tasks::CATEGORIZE => "S1", Tasks::INSIGHTS => "S2", Tasks::ADVANCED_INSIGHTS => "S3", Tasks::CONVERSATION => "S2", Tasks::CHAT => "S3", Tasks::AGENT => "S3", Tasks::COMMAND => "S2"}.freeze
     # Billie Command prefers the fast S2 tier and uses S3 (Ask Billie's tier) where S2 is not configured,
     # e.g. Development, which only provisions S3. Both are managed tiers under the same policy and metering.
     def tier(task)
-      return (LayerConfig.target("S2") ? "S2" : "S3") if task == Tasks::COMMAND
+      return (LayerConfig.target("S2") ? "S2" : "S3") if [Tasks::COMMAND, Tasks::CONVERSATION].include?(task)
       TIERS.fetch(task, nil)
     end
 

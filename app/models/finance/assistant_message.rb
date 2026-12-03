@@ -22,6 +22,6 @@ module Finance
     # The latest turns, oldest first, for the provider and the panel.
     def self.recent(limit = HISTORY) = chronological.reverse_order.limit(limit).to_a.reverse
 
-    def as_json(*) = {id: id, role: role, content: content, page: page, financial_context: financial_context, provider: provider, created_at: created_at.iso8601}
+    def as_json(*) = {id: id, role: role, content: content, page: page, financial_context: financial_context, provider: provider, created_at: created_at.iso8601}.merge(role == "assistant" ? {layout: BillieResponse.layout} : {})
   end
 end

@@ -5,6 +5,8 @@ module ClientApi
     # catalog or a person's own connections: public apps have no AI Connections
     # (docs/architecture/ai-architecture-v2.md §2–§4).
     class AiController < BaseController
+      include ActionController::Live
+
       before_action :authenticate_client!
 
       rate_limit to: 30, within: 1.minute, only: :ask, by: -> { current_user.id },
@@ -67,33 +69,58 @@ module ClientApi
           return render json: {error: "route_changed"}, status: :conflict
         end
         I18n.with_locale(user_locale) do
-          # Without the account's financial-data permission the server answers in general mode: no tools, no
-          # records, whatever the app sends (docs/architecture/ask-billie-global.md#financial-data-permission).
-          guidance = {}
-          if Finance::AskBillieGlobal.enabled?
-            assistant = Finance::AskBillieGlobal.new(current_user)
-            messages = params[:messages]
-            last_turn = Array(messages).last
-            question = last_turn["content"] if last_turn.respond_to?(:key?) && last_turn["role"] == "user"
-            financial_access = assistant.financial_access?
-            product_help = Finance::AskBillieGuide.product_question?(question)
-            if !financial_access || product_help
-              # The financial thread can carry private user turns too. A standalone guide question
-              # needs only its current text; existing signed general-mode conversations stay intact.
-              result = assistant.answer_general((financial_access && product_help) ? [last_turn] : messages)
-              next render(json: result.merge(financial_context: false, notice_texts: []))
-            end
-            guidance = assistant.app_guidance(question)
+          if request.headers["Accept"] == "text/event-stream"
+            stream_answer(target)
+          else
+            render json: answer_for(target)
           end
-          result = scoped { Finance::AskBillie.new(current_user).call(messages: params[:messages], consent: true, target: target, read_only: true, instructions: guidance[:instructions]) }
-          result = result.merge(financial_context: true, disclaimer: guidance[:disclaimer], notice_texts: Finance::AskBillieGlobal.notice_texts(result[:notices])).compact if Finance::AskBillieGlobal.enabled?
-          render json: result
         end
       rescue Finance::AskBillie::InvalidQuestion, Finance::AskBillieGlobal::InvalidQuestion, Ai::Error => error
         render json: {error: error.message}, status: :unprocessable_entity
       end
 
       private
+
+      def stream_answer(target)
+        response.headers["Content-Type"] = "text/event-stream"
+        response.headers["X-Accel-Buffering"] = "no"
+        response.headers["Last-Modified"] = Time.now.httpdate
+        stream = ActionController::Live::SSE.new(response.stream)
+        begin
+          result = answer_for(target) { |text| stream.write({text: text}, event: "delta") }
+          stream.write(result, event: "done")
+        rescue Finance::AskBillie::InvalidQuestion, Finance::AskBillieGlobal::InvalidQuestion, Ai::Error
+          stream.write({code: "unavailable"}, event: "error")
+        rescue ActionController::Live::ClientDisconnected
+          nil
+        ensure
+          stream.close
+        end
+      end
+
+      def answer_for(target, &on_delta)
+        # Without the account's financial-data permission the server answers in general mode: no tools, no
+        # records, whatever the app sends (docs/architecture/ask-billie-global.md#financial-data-permission).
+        guidance = {}
+        if Finance::AskBillieGlobal.enabled?
+          assistant = Finance::AskBillieGlobal.new(current_user)
+          messages = params[:messages]
+          last_turn = Array(messages).last
+          question = last_turn["content"] if last_turn.respond_to?(:key?) && last_turn["role"] == "user"
+          financial_access = assistant.financial_access?
+          product_help = Finance::ResponsePreference.requested(question) || Finance::AskBillieGuide.product_question?(question)
+          if !financial_access || product_help
+            # The financial thread can carry private user turns too. A standalone guide question
+            # needs only its current text; existing signed general-mode conversations stay intact.
+            result = assistant.answer_general((financial_access && product_help) ? [last_turn] : messages, &on_delta)
+            return result.merge(financial_context: false, notice_texts: [], layout: Finance::BillieResponse.layout)
+          end
+          guidance = assistant.app_guidance(question)
+        end
+        result = scoped { Finance::AskBillie.new(current_user).call(messages: params[:messages], consent: true, target: target, read_only: true, instructions: guidance[:instructions], &on_delta) }
+        result = result.merge(financial_context: true, disclaimer: guidance[:disclaimer], notice_texts: Finance::AskBillieGlobal.notice_texts(result[:notices])).compact if Finance::AskBillieGlobal.enabled?
+        result.merge(layout: Finance::BillieResponse.layout(monthly_summary: result[:monthly_summary]))
+      end
 
       def user_locale = current_user.locale.presence_in(I18n.available_locales.map(&:to_s)) || I18n.default_locale
 

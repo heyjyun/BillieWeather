@@ -145,7 +145,7 @@ module Ai
       family = definition(tier).last.include?(row["family"]) ? row["family"] : defaults(tier)["family"]
       model = row["model"]
       project = row["project"]
-      defaults(tier).merge(fields).merge("tier" => tier, "provider" => provider(tier), "family" => family,
+      defaults(tier).merge(fields).merge("tier" => tier, "provider" => provider(tier), "capabilities" => Managed.provider(provider(tier)).capability_manifest, "family" => family,
         "model" => (valid_model?(tier, family, model) && !contains_key?(model, rows)) ? model : "",
         "project" => (safe_project?(tier, project) && !contains_key?(project, rows)) ? project : "",
         "reference" => reference(tier), "configured" => distinct?(rows, tier))

@@ -12,9 +12,9 @@ module Finance
 
     attr_reader :user
 
-    def initialize(user)
+    def initialize(user, seed_defaults: true)
       @user = user
-      Category.ensure_seeded!(user)
+      Category.ensure_seeded!(user) if seed_defaults
       @rows = Category.where(user_id: Category.user_id_of(user)).order(:sort_order, Arel.sql("lower(name)"), :id)
         .pluck(:id, :name, :parent_id, :system_key, :category_kind, :sort_order, :hidden, :expanded)
       build

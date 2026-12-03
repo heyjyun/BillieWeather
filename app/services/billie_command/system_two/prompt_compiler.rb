@@ -7,7 +7,7 @@ module BillieCommand
     #   D  minimal entities (opaque account refs + names, category names)
     #   E  the person's input, as data in its own message, never inside the instructions
     module PromptCompiler
-      VERSION = "bc-2026-12-01.1"
+      VERSION = "bc-2026-12-03.1"
 
       CORE = <<~TEXT.freeze
         You are BillieWeather's financial command interpreter (prompt #{VERSION}).
@@ -18,8 +18,8 @@ module BillieCommand
         Preserve the user's amounts exactly as written (decimal strings such as "6.50"), and their dates, currencies and entities.
         Currency: set it only when the user named or clearly implied one (刀/美元/美金/$ = USD, 元/块/人民币/RMB/¥ with Chinese text = CNY, 欧元/€ = EUR). Otherwise leave it empty.
         Dates: use "today", "yesterday" or "day_before_yesterday" for those words, otherwise an ISO date (YYYY-MM-DD) computed from TODAY. Periods: use a preset name (#{Registry::PERIODS.join(", ")}) whenever one fits; otherwise "YYYY-MM-DD..YYYY-MM-DD".
-        Accounts: when the user names an account, return the matching ref from ACCOUNTS (e.g. "acct_2"); if none clearly matches, return the user's words. Never pick an account the user did not mention.
-        Categories: return the closest name from CATEGORIES in category/category_hint, or the user's words.
+        Accounts: when the user names an account, return the matching ref from the accounts in the user message (e.g. "acct_2"); if none clearly matches, return the user's words. Never pick an account the user did not mention.
+        Categories: return the closest name from the categories in the user message in category/category_hint, or the user's words.
         Several transactions in one sentence → transaction.batch_create with one item per transaction; never merge them.
         Several different operations → several steps, in order.
         Negated, hypothetical, quoted or questioning sentences about a purchase ("don't record…", "if I spent…", "is $6 expensive?") are NOT actions.
@@ -66,12 +66,17 @@ module BillieCommand
         instructions = [
           CORE,
           "COMMANDS:\n#{JSON.generate(commands.map { |command| Registry.compact(command) })}",
-          "CONTEXT:\n#{JSON.generate(runtime)}",
-          "ACCOUNTS:\n#{JSON.generate(context.accounts)}",
-          "CATEGORIES:\n#{JSON.generate(context.categories)}"
+          "CONTEXT:\n#{JSON.generate(runtime)}"
         ].join("\n\n")
         # Layer E: the input as data, in its own message.
-        message = JSON.generate({user_request: input})
+        terms = input.unicode_normalize(:nfkc).downcase
+        relevant = lambda do |name|
+          words = name.to_s.unicode_normalize(:nfkc).downcase.scan(/[[:alnum:]]+/)
+          words.any? { |word| word.length >= 2 && terms.include?(word) }
+        end
+        accounts = context.accounts.select { |account| relevant.call(account[:name]) }.first(12)
+        categories = context.categories.select { |name| relevant.call(name) }.first(20)
+        message = JSON.generate({user_request: input, accounts: accounts, categories: categories})
         Compiled.new(instructions: instructions, message: message, command_ids: commands.map(&:id), fallback: fallback)
       end
     end

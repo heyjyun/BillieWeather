@@ -7,7 +7,7 @@
    strings.merge!("source" => t("billie.ai.ask.source"), "notices" => t("billie.ask_billie_global.notices"),
      "reasons" => t("billie.ask_billie_global.reasons"), "permission" => t("billie.ask_billie_global.permission").slice(:status_allowed, :status_denied, :status_not_configured, :error)) %>
 <%= stylesheet_link_tag "/ask-billie-widget.css" %>
-<script src="/ask-billie-widget.js" defer></script>
+<script type="module" src="/ask-billie-widget.js"></script>
 <div class="abw" id="ask-billie-widget" data-ask-billie-widget
   data-page="<%= page %>" data-record-id="<%= record_id %>" data-store-key="billie-ask-widget-<%= session[:ask_billie_ui_key] ||= SecureRandom.hex(12) %>"
   data-show-url="<%= finance_assistant_path %>" data-messages-url="<%= finance_assistant_messages_path %>" data-stream-url="<%= finance_assistant_stream_path %>"
@@ -51,6 +51,7 @@
       <form class="abw-form" data-abw-form novalidate>
         <label class="bw-sr-only" for="abw-question"><%= t("billie.ask_billie_global.placeholder") %></label>
         <textarea id="abw-question" data-abw-input rows="2" maxlength="<%= Finance::AskBillieGlobal::MAX_QUESTION_LENGTH %>" placeholder="<%= t("billie.ask_billie_global.placeholder") %>"></textarea>
+        <button type="button" class="abw-send" data-abw-stop hidden><%= t("billie.finance.ui.cancel") %></button>
         <button type="submit" class="abw-send" data-abw-send><%= t("billie.ask_billie_global.send") %></button>
       </form>
       <p class="abw-status" data-abw-status role="alert" hidden></p>

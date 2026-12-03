@@ -11,6 +11,8 @@ class AiCommandCapabilitiesToolTest < ActiveSupport::TestCase
   test "the tool is defined for agents and lists only executable operations" do
     assert_includes Ai::FinancialReads.definitions.map { |d| d[:name] }, "billie_command_capabilities"
     result = Ai::FinancialReads.new(@user).call("billie_command_capabilities", {})
+    assert_equal Finance::ModuleCatalog::IDS, result.dig(:data, :modules).pluck(:id)
+    assert_equal Finance::ModuleCatalog::SCHEMA.fetch("version"), result.dig(:data, :module_catalog_version)
     ids = result[:data][:executable].map { |op| op["id"] }
     assert_includes ids, "account.create_batch"
     refute_includes ids, "installment.create"

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "../../../../public/billie-response.mjs";
 import { useAccount } from "../hooks/useAccount";
 import { useI18n } from "../i18n";
 import { useAskBillieCopy, type AskBillieCopy } from "../i18n/askBillie";
@@ -24,6 +25,16 @@ const OPEN_EVENT = "billie:ask-billie-open";
 export function openAskBillie() { window.dispatchEvent(new Event(OPEN_EVENT)); }
 
 /** The Assistant page's Ask Billie card: opens the floating assistant (and, in the Dev app, the device route). */
+function Narrative({ answer, monthly, layout }: Pick<ChatAnswer, "answer" | "monthly" | "layout">) {
+  const ref = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    renderNarrative(node, answer);
+    const labels = monthlyLabels(layout);
+    if (labels && monthly) renderMonthly(node, labels, monthly.currency, monthly.rows);
+  }, [answer, monthly, layout]);
+  return <div className="abw-bubble" ref={ref} />;
+}
+
 export function AskBilliePanel() {
   const { offline, getToken } = useAccount();
   const { m } = useI18n();
@@ -95,6 +106,7 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [partial, setPartial] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState("");
   const pending = useRef<AbortController | null>(null);
@@ -136,13 +148,25 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
     if (pending.current || !question || !canSend || !status?.conversation) return;
     const request = new AbortController();
     pending.current = request;
-    setBusy(true); setError(""); setAsking(question); setDraft("");
+    setBusy(true); setError(""); setAsking(question); setPartial(""); setDraft("");
     try {
       // Earlier answers that used financial data are never sent again once access is off.
       const history = turns.filter(({ result }) => ask?.financialAccess || !result.financial).slice(-5);
       const messages: ChatMessage[] = history.flatMap(({ question, result }) => [{ role: "user", content: question }, { role: "assistant", content: result.answer, turnToken: result.turnToken }]);
       messages.push({ role: "user", content: question });
-      const result = await askWebsiteLedger(token, status.conversation.route_key, messages, request.signal);
+      const result = await askWebsiteLedger(token, status.conversation.route_key, messages, request.signal, async response => {
+        let done: unknown;
+        await readEvents(response, (event, payload) => {
+          if (request.signal.aborted) return;
+          if (event === "error") throw new Error("unavailable");
+          if (event === "done") done = payload;
+          if (event === "delta" && typeof payload.text === "string") {
+            const delta = payload.text;
+            setPartial(previous => (previous + delta).slice(0, 8000));
+          }
+        });
+        return done;
+      });
       if (!request.signal.aborted) { setTurns((previous) => [...previous.slice(-11), { question, result }]); setDraft(""); }
     } catch (failure) {
       if (request.signal.aborted) return;
@@ -175,8 +199,8 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
           <div className="abw-message abw-message-user"><span className="abw-author">{t.you}</span><div className="abw-bubble">{question}</div></div>
           <div className="abw-message abw-message-assistant">
             <span className="abw-author">{t.billie}{result.financial && <span className="abw-badge">{t.financialOn}</span>}</span>
-            <div className="abw-bubble">{result.answer}</div>
-            {result.monthly && <table className="bw-table"><caption>{result.monthly.currency}</caption><tbody>
+            <Narrative answer={result.answer} monthly={result.monthly} layout={result.layout} />
+            {result.monthly && result.layout === undefined && <table className="bw-table"><caption>{result.monthly.currency}</caption><tbody>
               {result.monthly.rows.map((row) => <tr key={row.month}><td>{row.month}</td><td>{row.income}</td><td>{row.expenses}</td></tr>)}
             </tbody></table>}
             {result.notices.map((notice) => <p key={notice} className="abw-notice" role="note">{notice}</p>)}
@@ -187,7 +211,7 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
         </div>)}
         {asking !== null && <div className="abw-turn abw-pending">
           <div className="abw-message abw-message-user"><span className="abw-author">{t.you}</span><div className="abw-bubble">{asking}</div></div>
-          <div className="abw-message abw-message-assistant"><span className="abw-author">{t.billie}</span><div className="abw-bubble"><span className="abw-typing" role="status" aria-label={t.thinking}><i /><i /><i /></span></div></div>
+          <div className="abw-message abw-message-assistant"><span className="abw-author">{t.billie}</span><div className="abw-bubble">{partial || <span className="abw-typing" role="status" aria-label={t.thinking}><i /><i /><i /></span>}</div></div>
         </div>}
       </div>
       {turns.length === 0 && canSend && (suggestionsOverride ?? status?.suggestions ?? []).length > 0 && <div className="abw-suggestions">
@@ -207,7 +231,14 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
             setDraft(stashedDraft.current); stashedDraft.current = null;
           }
         }} />
-      <button type="submit" className="abw-send" disabled={!canSend || busy || !draft.trim()} aria-busy={busy}>{t.send}</button>
+      {asking !== null ? <button type="button" className="abw-send" onClick={() => {
+        pending.current?.abort();
+        pending.current = null;
+        setDraft(asking);
+        setAsking(null);
+        setPartial("");
+        setBusy(false);
+      }}>{t.cancel}</button> : <button type="submit" className="abw-send" disabled={!canSend || busy || !draft.trim()}>{t.send}</button>}
     </form>
     {(error || unavailable) && <p className="abw-status" role="alert">{error || unavailable}</p>}
     <footer className="abw-foot">

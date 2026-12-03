@@ -3,7 +3,25 @@ module Ai
   # Other definitions remain available for historical price and usage records. Events of the retired
   # TypeSafe Jev S1 provider keep their stored provider and model and display without a provider name.
   module Managed
+    CAPABILITY_VERSION = "baie-provider/1".freeze
+
     Provider = Data.define(:key, :name, :adapter, :base_url, :structured, :tools, :streaming) do
+      # Describes the application adapter. A tool/schema stream requires protocol support
+      # for incremental structured results in addition to provider-side text streaming.
+      def supports_request?(request, stream:, require_tools:)
+        return false if (require_tools || request.tools.present?) && !tools
+        return false if request.schema && !structured
+        return false if stream && (!streaming || ((request.schema || request.tools.present?) && adapter != "OpenaiResponses"))
+        return request.task == Tasks::CATEGORIZE if structured == :choice
+        true
+      end
+
+      def capability_manifest
+        {version: CAPABILITY_VERSION, interface: adapter, input: ["text"], output: (structured == :choice) ? ["choice"] : ["text", "json"],
+         structured: structured, tools: tools, text_streaming: streaming, application_managed_context: true,
+         embeddings: false, explicit_context_cache: false, batch: false}
+      end
+
       def adapter_class = "Ai::Adapters::#{adapter}".constantize
     end
 

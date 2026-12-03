@@ -36,6 +36,22 @@ class ClientApiAskBillieGlobalTest < ActionDispatch::IntegrationTest
     adapter
   end
 
+  test "an authenticated streaming preference turn ends with a versioned answer and no commercial calls" do
+    headers = auth
+    with_managed do
+      get "/api/client/v1/ai", headers: headers
+      route_key = response.parsed_body.dig("conversation", "route_key")
+      post "/api/client/v1/ai/ask", params: {consent: true, route_key: route_key, messages: [{role: "user", content: "Always keep replies brief"}]},
+        headers: headers.merge("Accept" => "text/event-stream"), as: :json
+    end
+    assert_response :success
+    assert_equal "text/event-stream", response.media_type
+    assert_includes response.body, "event: delta"
+    assert_includes response.body, "event: done"
+    assert_includes response.body, "billie-response/1"
+    assert_empty @bodies
+  end
+
   def ask_tax_question(headers)
     replies = [{role: "assistant", content: "", tool_calls: [{id: "r1", type: "function", function: {name: "billie_financial_summary", arguments: "{}"}}]},
       {role: "assistant", content: "Commonly deductible: business supplies."}]

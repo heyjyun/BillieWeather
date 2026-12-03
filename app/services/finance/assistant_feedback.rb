@@ -47,10 +47,22 @@ module Finance
     def self.portable(state)
       dismissable = state.select { |key, value| value.is_a?(Hash) && (PORTABLE.include?(key) || (key.is_a?(String) && key.match?(INSIGHT_SUBJECT))) && %w[dismissed deferred].include?(value["status"]) }
       ratings = state.select { |key, _value| key.is_a?(String) && key.match?(RATING_SUBJECT) }
-      LEGACY_VALUES.merge(dismissable).merge(ratings)
+      style = state.slice(ResponsePreference::KEY).select { |_key, value| ResponsePreference::STYLES.key?(value) }
+      LEGACY_VALUES.merge(dismissable).merge(ratings).merge(style)
     end
 
     def self.apply(profile, key, value, portable_only: false, expected: :any)
+      if key == ResponsePreference::KEY
+        raise Invalid unless value.nil? || ResponsePreference::STYLES.key?(value)
+        return profile.with_lock do
+          state = profile.assistant_state
+          next state if (expected != :any && expected != state[key]) || state[key] == value
+          updated = value ? state.merge(key => value) : state.except(key)
+          profile.update!(assistant_state: updated)
+          LearningScope.for_user(profile.user).record!("decision_feedback")
+          updated
+        end
+      end
       if LEGACY_PREFERENCES.include?(key)
         raise Invalid unless value == true || value == false
         return profile.assistant_state

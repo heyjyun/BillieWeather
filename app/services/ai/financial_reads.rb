@@ -20,7 +20,7 @@ module Ai
       "billie_reconcile" => ["counts by discrepancy type in the reconciliation center, within its review window", :reconcile],
       "billie_tax_records" => ["flagged ledger records for a specified filing period and the user-provided tax profile; record preparation only", :tax_records],
       "billie_settings" => ["AI permissions and configured monthly limits", :settings],
-      "billie_memory" => ["counts of confirmed merchant classification rules by category", :memory],
+      "billie_memory" => ["confirmed classification counts, verified rules for a named merchant, or the latest confirmed use of one registered operation", :memory],
       "billie_command_capabilities" => ["what Billie Command can actually do (the shared capability registry: executable operations by module, each change needing the person's confirmation) and, for an optional text, how the deterministic Intent Router classifies it (ANSWER / ACTION / HYBRID / CLARIFICATION) with the structured accounts it would propose; never claim an operation that is not listed", :command_capabilities],
       "billie_receivables_risk" => ["receivables risk: open invoices, aging, uncalibrated collection-probability estimates, bad-debt exposure and the risk-adjusted collection forecast (optionally one invoice or customer)", :receivables_risk]
     }.freeze
@@ -40,6 +40,7 @@ module Ai
       "billie_fx_rate" => {properties: FX_PAIR, required: %w[from to]},
       "billie_fx_convert" => {properties: FX_PAIR.merge(amount: {type: "string", maxLength: 62}), required: %w[from to amount]},
       "billie_fx_position" => {properties: {on: {type: "string", format: "date"}, to: {type: "string"}}},
+      "billie_memory" => {properties: {merchant: {type: "string", maxLength: 100}, operation: {type: "string", maxLength: 48}}},
       "billie_forecast" => {properties: {days: {type: "integer", enum: [30, 60, 90]}}},
       "billie_account_currencies" => {properties: {to: {type: "string"}}},
       "billie_transaction_amounts" => {properties: {to: {type: "string"}, pending_only: {type: "boolean"}, transaction_id: {type: "integer"}}},
@@ -90,8 +91,12 @@ module Ai
     # text. Nothing is executed or stored; proposals are reviewed and confirmed in Billie Command / Accounts & Assets.
     def command_capabilities(arguments)
       caps = JSON.parse(Rails.root.join(BillieCommand::Intelligence::Capabilities::PATH).read)
+      available_ids = BillieCommand::Registry.available_for(@user).map(&:id).to_set
+      operations = caps.fetch("operations").select { |op| available_ids.include?(op.fetch("id")) }
       data = {action_language: caps["action_language"],
-              executable: caps["operations"].map { |op| op.slice("id", "module", "kind", "confirmation") },
+              module_catalog_version: Finance::ModuleCatalog::SCHEMA.fetch("version"),
+              modules: Finance::ModuleCatalog::MODULES.map { |item| {id: item.id, availability: item.availability, depends_on: item.depends_on} },
+              executable: operations.map { |op| op.slice("id", "module", "kind", "confirmation") },
               not_executable_modules: caps["modules"].select { |m| m["executable_writes"].empty? }.map { |m| m["id"] },
               confirm_in: "billie_command"}
       text = arguments["text"]
@@ -210,7 +215,7 @@ module Ai
     end
 
     def budgets(_arguments)
-      tree = Finance::CategoryTree.new(@user)
+      tree = Finance::CategoryTree.new(@user, seed_defaults: false)
       month_start = Finance::Book.find_by(user: @user, default_book: true)&.month_start_day || 1
       scope = @user.finance_budgets.includes(:project).order(:period, :category, :id)
       rows = scope.limit(LIMIT).map do |budget|
@@ -260,9 +265,47 @@ module Ai
       preference.slice(:agent_read_only, :monthly_token_limit, :monthly_spend_limit_micros).merge("managed_ai_enabled" => preference.managed_ai_allowed?)
     end
 
-    def memory(_arguments)
+    def memory(arguments)
       scope = @user.finance_merchant_rules
+      if arguments.key?("operation")
+        operation = arguments["operation"]
+        raise InvalidFxInput unless arguments.size == 1 && operation.is_a?(String) &&
+          BillieCommand::Registry.available_for(@user).any? { |command| command.id == operation }
+        date = BillieCommand::CommandRequest.where(user_id: @user.id, intent: operation, status: "completed",
+          confirmation_outcome: "confirmed", execution_outcome: "committed", undone: false, corrected: false)
+          .where(created_at: 90.days.ago..Time.current).order(updated_at: :desc).pick(:updated_at)
+        return {source: "confirmed_execution", operation: operation, last_confirmed_on: date&.to_date&.iso8601}
+      end
+      if arguments.key?("merchant")
+        merchant = arguments["merchant"]
+        raise InvalidFxInput unless merchant.is_a?(String) && merchant.length.between?(1, 100)
+        key = Finance::Categorizer.merchant_key(merchant)
+        rules = scope.where(merchant_key: key).order(:income).limit(2)
+        matches = rules.map { |rule|
+          {category: rule.category, direction: rule.income ? "income" : "expense", updated_on: rule.updated_at.to_date.iso8601}
+        }
+        return {source: "confirmed_merchant_rule", matches: matches} if matches.any?
+        return reviewed_merchant(merchant)
+      end
       {confirmed_rules: scope.count, by_category: scope.group(:category).order(:category).limit(LIMIT).count}
+    end
+
+    def reviewed_merchant(merchant)
+      unknown = {source: "unknown", matches: []}
+      key = Finance::Knowledge.merchant(merchant)
+      return unknown unless key
+      tree = Finance::CategoryTree.new(@user, seed_defaults: false)
+      nodes = Finance::Knowledge.visible_nodes(tree)
+      if (revision = Finance::Knowledge.head(@user, key))
+        node = nodes[revision.category_id]
+        return unknown unless Finance::Knowledge.usable?(revision, node)
+        return {source: "verified_personal_knowledge", version: revision.version, matches: [{category: node.name, direction: "expense"}]}
+      end
+      global = Finance::LearningScope.find_by(scope_key: "global")
+      rule = Finance::ReviewedKnowledge.wire(global).find { |item| item[:merchant] == key }
+      node = nodes.values.find { |item| item.key == rule[:key] } if rule
+      return unknown unless node&.kind == "expense"
+      {source: "published_financial_knowledge", version: global.knowledge_version, matches: [{category: node.name, direction: "expense"}]}
     end
 
     # A minimized projection of Finance::Receivables::Analysis: no free-text notes, model features or

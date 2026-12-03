@@ -17,7 +17,7 @@ module Finance
       response.headers["Last-Modified"] = Time.now.httpdate
       sse = ActionController::Live::SSE.new(response.stream)
       begin
-        use_records = !AskBillieGuide.product_question?(params[:question]) && AskBillieGlobal.new(current_user).financial_access?
+        use_records = !ResponsePreference.requested(params[:question]) && !AskBillieGuide.product_question?(params[:question]) && AskBillieGlobal.new(current_user).financial_access?
         sse.write({financial_context: use_records}, event: "start")
         answer = ask { |delta| sse.write({text: delta}, event: "delta") }
         sse.write(answer.to_h, event: "done")

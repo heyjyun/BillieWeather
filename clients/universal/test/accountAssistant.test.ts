@@ -158,7 +158,10 @@ describe("device backend", () => {
     const preview = await backend.preview(result.plan);
     expect(preview.ok).toBe(true);
     expect(preview.plan.operations?.[0]).toMatchObject({ before: { balance: "1200.00" }, after: { balance: "900.00" } });
-    const done = await backend.execute(preview.plan);
+    expect((await backend.execute(result.plan)).status).toBe("rejected");
+    const [done, replay] = await Promise.all([backend.execute(preview.plan), backend.execute(preview.plan)]);
+    expect(replay).toEqual(done);
+    expect(book.adjustBalance).toHaveBeenCalledTimes(1);
     expect(done.status).toBe("succeeded");
     expect(book.adjustBalance).toHaveBeenCalledWith(1, 90_000, today);
   });
