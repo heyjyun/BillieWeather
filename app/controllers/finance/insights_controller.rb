@@ -64,6 +64,7 @@ module Finance
       unless @ask_billie_uses_tools || Ai::Preference.for(current_user).task_overrides.key?(Ai::Tasks::AGENT)
         @ask_billie_target = Ai::Router.first_allowed(current_user, Ai::Tasks::CHAT)
       end
+      @ask_billie_unavailable_reason = @ask_billie_target ? nil : InsightGenerator.ai_unavailable_reason(current_user, Ai::Tasks::CHAT)
     end
   end
 end

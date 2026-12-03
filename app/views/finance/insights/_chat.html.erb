@@ -42,6 +42,9 @@
       <div class="bw-chat-footer"><span class="bw-caption"><%= t("billie.insight_chat.hint") %></span><button type="button" class="bw-chat-clear" data-chat-clear><%= t("billie.insight_chat.clear") %></button></div>
     </form>
   <% else %>
-    <p class="bw-caption"><%= t("billie.insight_chat.unavailable") %></p>
+    <%# Same reason vocabulary as Ask Billie's global launcher (billie.ask_billie_global.reasons.*) — an
+        accurate, already-translated status instead of one generic "not connected" line regardless of
+        why, and never a suggestion to connect a personal AI account (that only exists in the Mac Dev app). %>
+    <p class="bw-caption"><%= t("billie.ask_billie_global.reasons.#{@ask_billie_unavailable_reason || "unavailable"}") %></p>
   <% end %>
 </section>

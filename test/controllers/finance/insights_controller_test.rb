@@ -11,13 +11,14 @@ class Finance::InsightsControllerTest < ActionDispatch::IntegrationTest
   end
 
   # `rails-controller-testing` (assigns) isn't in this Gemfile, so these exercise the computed reason
-  # the same way InsightsController#load_insights does, then confirm the page still renders in every
-  # AI-availability state the new @ai_unavailable_reason assignment can produce (regression safety for
-  # that change; the view itself doesn't consume the reason yet — that's the frontend workstream's job).
+  # the same way InsightsController#load_insights does, then confirm the page renders the
+  # reason-specific message (never the same generic "not connected yet" line regardless of why) in
+  # every AI-availability state @ai_unavailable_reason can produce.
   test "show renders successfully with no managed AI configured (service_unavailable)" do
     assert_equal "service_unavailable", Finance::InsightGenerator.ai_unavailable_reason(@user)
     get finance_insights_path
     assert_response :success
+    assert_match "Billie is not connected yet", response.body
   end
 
   test "show renders successfully when a tier is configured but the user hasn't turned on managed AI (ai_disabled)" do
@@ -25,6 +26,8 @@ class Finance::InsightsControllerTest < ActionDispatch::IntegrationTest
       assert_equal "ai_disabled", Finance::InsightGenerator.ai_unavailable_reason(@user)
       get finance_insights_path
       assert_response :success
+      assert_match "Billie is turned off in AI settings", response.body
+      assert_no_match "Billie is not connected yet", response.body
     end
   end
 
