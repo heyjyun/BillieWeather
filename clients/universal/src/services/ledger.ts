@@ -1,3 +1,4 @@
+import { validateAvailableCredit, type CreditFacilityInput } from "./creditFacilities";
 import { tagRuleRemovalSuppressions } from "./localTagRules";
 import { protectLocalSettlement } from "./localSettlements";
 import { initialBudgetPlan, type PlanningMethod } from "./budgetPlanning";
@@ -112,7 +113,8 @@ export interface AccountInput {
   includeInNetWorth?: boolean;
   note?: string | null;
   /** Cards drawing on this (credit) account: saved as payment instruments with their currency subledger, never as accounts. */
-  cards?: Array<{ currency: string; label: string; last4?: string }>;
+  cards?: Array<{ currency: string; label: string; last4?: string; settlesInto?: string; settlementMode?: "full" | "partial" }>;
+  creditProfile?: Omit<CreditFacilityInput, "accountId" | "cards">;
   /** An existing global institution, chosen from InstitutionSelect's suggestions. Never set together with institutionPick. */
   globalInstitutionId?: string | null;
   /** Free text that did not match a global institution: creates or reuses a personal institution by this name. */
@@ -651,9 +653,7 @@ export class LedgerStore {
       if (!receipt) return null;
       const saved = JSON.parse(receipt) as { signature: string; uuids: string[] };
       if (saved.signature !== signature) throw new LedgerError("invalid_entry", "This review has changed.");
-      const records = (await this.accounts({ includeArchived: true })).filter(a => saved.uuids.includes(a.uuid));
-      if (records.length !== saved.uuids.length) throw new LedgerError("invalid_entry","The original reviewed batch has changed.");
-      return records;
+      return this.reviewedAccounts(saved.uuids);
     };
     if (batch && !(CURRENCIES as readonly string[]).includes(currency)) throw new LedgerError("currency_unknown","Confirm the book currency.");
     const prior = await replay();
@@ -698,6 +698,28 @@ export class LedgerStore {
           globalInstitutionId, userInstitutionId, accountCategoryId, categoryAutoAssigned ? 1 : 0, input.cryptoKind ?? null] },
         this.auditStatement({ actor, action: "create", subjectType: "account", subjectId: uuids[i], batchId: batch?.key, summary: name,
           changes: { name: [null, name], type: [null, input.type], openingBalanceCents: [null,input.openingBalanceCents], source: [null,batch?.source ?? "manual"], ...(origins ? {origins:[null,origins[i]]} : {}) } }));
+      const tagIds = new Set(input.tagIds);
+      if (input.newTagName?.trim()) {
+        const id = await this.dimensionId("tag", input.newTagName, actor);
+        if (id !== null) tagIds.add(id);
+      }
+      for (const tagId of tagIds) plan.push({ sql: "INSERT INTO account_tags (account_id, tag_id) VALUES ((SELECT id FROM accounts WHERE uuid=?), ?)", params: [uuids[i], tagId] });
+      if (input.cryptoHoldings?.length) {
+        this.validateCryptoHoldings(input.cryptoHoldings);
+        for (const holding of input.cryptoHoldings) plan.push({
+          sql: "INSERT INTO crypto_holdings (account_id, crypto_asset_id, quantity, cost_basis, created_at, updated_at) VALUES ((SELECT id FROM accounts WHERE uuid=?), ?, ?, ?, ?, ?)",
+          params: [uuids[i], holding.cryptoAssetId, holding.quantity, holding.costBasis ?? null, stamp, stamp],
+        });
+      }
+      const profile = input.creditProfile;
+      const profileUuid = profile ? randomId() : null;
+      if (profile) {
+        if (baseType !== "credit_card") throw new LedgerError("invalid_entry", "Only a credit account can have a credit profile.");
+        validateAvailableCredit(profile.availableCredit, input.creditLimitCents ?? null);
+        plan.push({ sql: `INSERT INTO credit_facility_profiles (uuid,account_id,shared,available_credit,available_credit_on,outstanding_status,installment_status,source,created_at,updated_at)
+          VALUES (?,(SELECT id FROM accounts WHERE uuid=?),?,?,?,?,?,?,?,?)`, params: [profileUuid, uuids[i], profile.shared || (input.cards?.length ?? 0) > 1 ? 1 : 0,
+            profile.availableCredit, profile.availableCredit ? profile.availableCreditOn : null, profile.outstandingKnown ? "known" : "unknown", profile.installments, profile.source, stamp, stamp] });
+      }
       if (input.cards?.length) {
         if (baseType !== "credit_card" || input.cards.length > 6) throw new LedgerError("invalid_entry", "Only a credit account carries cards.");
         // The account's own currency subledger, then one per card currency, then each card as a payment instrument.
@@ -708,8 +730,15 @@ export class LedgerStore {
           const label = card.label.trim();
           if (!(CURRENCIES as readonly string[]).includes(card.currency) || !label || label.length > 60 || (card.last4 && !/^\d{4}$/.test(card.last4))) throw new LedgerError("invalid_entry", "Check the card.");
           if (card.currency !== accountCurrency) plan.push(ledger(card.currency, "user"));
+          const instrumentUuid = randomId();
           plan.push({ sql: `INSERT INTO payment_instruments (uuid,account_id,instrument_type,label,last4,created_at,updated_at)
-            SELECT ?,id,'physical_card',?,?,?,? FROM accounts WHERE uuid=?`, params: [randomId(), label, card.last4 || null, stamp, stamp, uuids[i]] });
+            SELECT ?,id,'physical_card',?,?,?,? FROM accounts WHERE uuid=?`, params: [instrumentUuid, label, card.last4 || null, stamp, stamp, uuids[i]] });
+          if (profile) {
+            if (card.settlesInto && !(CURRENCIES as readonly string[]).includes(card.settlesInto)) throw new LedgerError("currency_unknown", "Choose a supported settlement currency.");
+            plan.push({ sql: `INSERT INTO credit_facility_instruments (credit_facility_profile_id,payment_instrument_id,currency_code,settles_into_currency,settlement_mode,created_at,updated_at)
+              VALUES ((SELECT id FROM credit_facility_profiles WHERE uuid=?),(SELECT id FROM payment_instruments WHERE uuid=?),?,?,?,?,?)`,
+              params: [profileUuid, instrumentUuid, card.currency, card.settlesInto ?? null, card.settlesInto ? card.settlementMode ?? "full" : null, stamp, stamp] });
+          }
         }
       }
     }
@@ -720,16 +749,16 @@ export class LedgerStore {
       if (completed) return completed;
       throw error;
     }
-    const created = (await this.accounts()).filter(account => uuids.includes(account.uuid));
-    // Tags and crypto holdings are set right after creation (not inside `plan`): each is its own
-    // find-or-create step, the same shape as dimensionId() being called before an entry's own plan.
-    for (const [i, input] of inputs.entries()) {
-      const account = created.find((a) => a.uuid === uuids[i]);
-      if (!account) continue;
-      if (input.tagIds !== undefined || input.newTagName !== undefined) await this.setAccountTags(account.id, input.tagIds ?? [], input.newTagName, actor);
-      if (input.cryptoHoldings !== undefined) await this.setCryptoHoldings(account.id, input.cryptoHoldings, actor);
-    }
-    return created;
+    return this.reviewedAccounts(uuids);
+  }
+
+  private async reviewedAccounts(uuids: string[]): Promise<Account[]> {
+    const accounts = new Map((await this.accounts({ includeArchived: true })).map(account => [account.uuid, account]));
+    return uuids.map(uuid => {
+      const account = accounts.get(uuid);
+      if (!account) throw new LedgerError("invalid_entry", "The original reviewed batch has changed.");
+      return account;
+    });
   }
 
   private async checkAccountName(name: string, except?: number): Promise<void> {
@@ -1003,8 +1032,7 @@ export class LedgerStore {
     return rows.map((row) => ({ id: Number(row.id), cryptoAssetId: String(row.crypto_asset_id), quantity: String(row.quantity), costBasis: str(row.cost_basis) }));
   }
 
-  /** Replaces every crypto holding on the account (spec §13: one row per asset actually held). */
-  async setCryptoHoldings(accountId: number, holdings: ReadonlyArray<{ cryptoAssetId: string; quantity: string; costBasis?: string | null }>, actor = "user"): Promise<void> {
+  private validateCryptoHoldings(holdings: Readonly<NonNullable<AccountInput["cryptoHoldings"]>>): void {
     const decimal = /^\d+(\.\d+)?$/;
     const seen = new Set<string>();
     for (const holding of holdings) {
@@ -1014,6 +1042,11 @@ export class LedgerStore {
       if (seen.has(holding.cryptoAssetId)) throw new LedgerError("invalid_entry", "Each asset can appear once.");
       seen.add(holding.cryptoAssetId);
     }
+  }
+
+  /** Replaces every crypto holding on the account (spec §13: one row per asset actually held). */
+  async setCryptoHoldings(accountId: number, holdings: ReadonlyArray<{ cryptoAssetId: string; quantity: string; costBasis?: string | null }>, actor = "user"): Promise<void> {
+    this.validateCryptoHoldings(holdings);
     const stamp = now();
     const account = await this.account(accountId);
     await this.db.transaction([
@@ -2100,7 +2133,9 @@ export class LedgerStore {
     const accounts = await this.accounts({ includeArchived: true });
     const entries=await this.ledgerEntries();
     const currency=await this.bookCurrency();
-    if (currency && accounts.some(a=>a.includeInNetWorth && a.currency!==currency)) {
+    const day = asOf ?? localToday();
+    const assets = await this.db.select<Row>("SELECT 1 FROM local_fixed_assets WHERE include_in_net_worth=1 AND (acquired_on IS NULL OR acquired_on<=?) AND (disposed_on IS NULL OR disposed_on>?) LIMIT 1", [day, day]);
+    if (currency && (assets.length > 0 || accounts.some(a=>a.includeInNetWorth && a.currency!==currency))) {
       const position=await valueLocalPosition(this.db,accounts,entries,currency,asOf??localToday());
       if (!position.totals) throw new LedgerError("currency_unknown","A dated conversion is required for net worth.");
       return {assetsMinor:decimalToStorageCents(position.totals.assets),liabilitiesMinor:decimalToStorageCents(position.totals.liabilities),netWorthMinor:decimalToStorageCents(position.totals.net_worth)};

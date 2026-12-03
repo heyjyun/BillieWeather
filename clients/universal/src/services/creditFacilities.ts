@@ -46,6 +46,13 @@ export class CreditFacilityError extends Error {}
 type ProfileRow = { id: number; account_id: number; shared: number; available_credit: string | null; available_credit_on: string | null; outstanding_status: "unknown" | "known";
   installment_status: InstallmentStatus; source: CreditSource; credit_limit_cents: number | null; type: string };
 
+export function validateAvailableCredit(availableCredit: string | null, limit: number | null): void {
+    if (availableCredit !== null && !DECIMAL.test(availableCredit)) throw new CreditFacilityError("Available credit must be a positive amount.");
+    if (availableCredit !== null && limit !== null && toMinor(availableCredit)! > BigInt(limit)) {
+      throw new CreditFacilityError("Available credit cannot be above the credit limit.");
+    }
+}
+
 export class CreditFacilityStore {
   constructor(private db: SqlDriver) {}
 
@@ -54,10 +61,7 @@ export class CreditFacilityStore {
   async save(input: CreditFacilityInput): Promise<void> {
     const [account] = await this.db.select<{ id: number; type: string; credit_limit_cents: number | null }>("SELECT id, account_type AS type, credit_limit_cents FROM accounts WHERE id = ?", [input.accountId]);
     if (!account || account.type !== "credit_card") throw new CreditFacilityError("Only a credit account has a credit-line profile.");
-    if (input.availableCredit !== null && !DECIMAL.test(input.availableCredit)) throw new CreditFacilityError("Available credit must be a positive amount.");
-    if (input.availableCredit !== null && account.credit_limit_cents !== null && toMinor(input.availableCredit)! > BigInt(account.credit_limit_cents)) {
-      throw new CreditFacilityError("Available credit cannot be above the credit limit.");
-    }
+    validateAvailableCredit(input.availableCredit, account.credit_limit_cents);
     const instruments = await this.db.select<{ id: number; label: string | null }>("SELECT id, label FROM payment_instruments WHERE account_id = ? AND archived_at IS NULL ORDER BY id", [input.accountId]);
     const free = [...instruments];
     const links = input.cards.map((card) => {
