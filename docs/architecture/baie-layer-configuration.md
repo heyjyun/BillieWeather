@@ -65,6 +65,11 @@ Only that environment's Rails runtime account can read its secrets: `billie-prod
 Development vault and the `billie-dev-*` secrets both hold the Development keys. A Production key never goes into
 either of them. S1 has no fallback: if S1 is missing, categorization stays on S0. S2 and S3 never take its place, and no S1 key serves S2 or S3.
 
+On December 3, 2026, Secret Manager version metadata showed an enabled version for each of the six environment-specific secrets above.
+The serving Production Rails revision `billie-prod-rails-00018-bgx` bound the S3 secret and key registry and selected `gemini-3.8-flash`.
+S1 and S2 had no managed layer binding on that revision. The hosted Development Rails service had no managed layer mounts.
+Local Mac Development has its own vault. This inventory used configuration metadata only. It did not access any key payload, run inference, or change spending limits.
+
 Owner-run checks. Each reads keys into memory only and prints no secret values:
 
 - `ops/cloud-run/verify_gemini.py --tier S1 --secret billie-prod-baie-s1-gemini-api-key --version N --model gemini-decision-1`
