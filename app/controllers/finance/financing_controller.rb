@@ -171,6 +171,24 @@ module Finance
       render_engine(status: :unprocessable_entity)
     end
 
+    # Reconciles a recorded repayment with the one bank statement row showing the whole payment (confirm=1), or reverses
+    # that reconciliation (undo=1). Financing::RepaymentReconciliation over the ledger's settlement mechanism.
+    def reconcile_repayment
+      prepare_loan_action
+      reconciliation = Financing::RepaymentReconciliation.new(current_user)
+      if params[:undo] == "1"
+        reconciliation.unreconcile!(event_id: params[:event_id])
+        flash[:notice] = t("billie.financing_engine.reconciliation.undone")
+      else
+        reconciliation.reconcile!(event_id: params[:event_id], row_id: params[:row_id], confirmed: params[:confirm] == "1")
+        flash[:notice] = t("billie.financing_engine.reconciliation.saved")
+      end
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id, anchor: "repayment-history-#{@account.id}"))
+    rescue Ledger::Invalid => error
+      @repayment_errors = {@account.id => repayment_error(error.codes)}
+      render_engine(status: :unprocessable_entity)
+    end
+
     # Creates the loan's one recurring repayment rule from its terms, after confirm=1.
     def create_recurring
       prepare_loan_action
@@ -526,7 +544,11 @@ module Finance
         {transaction: candidate.transfer, amount: candidate.amount, estimated_interest: candidate.estimate,
          from_recurring: candidate.recurring_rule_id.present?}
       end
+      reconciliation = Financing::RepaymentReconciliation.new(current_user)
+      matches = reconciliation.candidates(account).index_by { |candidate| candidate.event.id }
+      reconciled = recorder.history(account, limit: 5).to_h { |item| [item[:event].id, reconciliation.reconciled?(reconciliation.paying_entries(item[:event]))] }
       {repayment: repayment_form(account, terms, owed), paying_accounts: paying_accounts(account), history: recorder.history(account, limit: 5),
+       bank_matches: matches, reconciled: reconciled,
        servicing: (account.account_type == "loan" ? loan_payments.profile_for(account) : nil),
        servicing_history: (account.account_type == "loan" ? Financing::LoanServicing.new(current_user).history(account, limit: 5) : []),
        servicing_error: (@servicing_errors || {})[account.id],

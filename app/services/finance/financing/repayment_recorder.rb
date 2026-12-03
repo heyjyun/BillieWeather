@@ -218,6 +218,8 @@ module Finance
           event = AuditEvent.where(user_id: @user.id, subject_type: SUBJECT, action: %w[create update]).find_by(id: event_id)
           raise Invalid, "not_found" unless event && event.undo_data.is_a?(Hash)
           raise Invalid, "already_undone" if undone?(event)
+          # A repayment reconciled with its bank statement row is unreconciled first (explicitly), never silently.
+          raise Invalid, "reconciled" if event.action == "create" && RepaymentReconciliation.new(@user).reconciled?(RepaymentReconciliation.new(@user).paying_entries(event))
           data = event.undo_data
           amounts = data["amounts"] || {}
           created = Transaction.live.where(user_id: @user.id, id: data["entry_ids"]).index_by(&:id)

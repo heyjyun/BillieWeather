@@ -19,6 +19,14 @@ zh-CN:
         FinancingScenario: 融资方案
         LoanRepayment: "贷款还款"
     financing_engine:
+      reconciliation:
+        match: "%{date} 的银行流水 %{amount} 与这笔还款一致。"
+        confirm_label: "我确认这条银行流水就是这笔还款。"
+        reconcile: "对账"
+        reconciled: "已与银行流水对账"
+        unreconcile: "取消对账"
+        saved: "还款已与银行流水对账，这笔付款只计一次。"
+        undone: "已取消对账，银行流水重新生效。"
       servicing:
         title: "贷款服务设置"
         variable: "浮动利率"
@@ -395,6 +403,10 @@ zh-CN:
           escrow: 贷款代管款 · %{loan}
           summary: 贷款还款 · %{loan}
         errors:
+          reconciled: "这笔还款已与银行流水对账，请先取消对账。"
+          already_reconciled: "这笔还款已经对账。"
+          bank_row_invalid: "那条银行流水与这笔还款不再一致。"
+          not_reconciled: "这笔还款尚未对账。"
           payment_type_invalid: "请选择还款类型。"
           unknown_payment_type: "请选择还款类型。"
           unknown_day_count: "请选择支持的计息天数规则。"

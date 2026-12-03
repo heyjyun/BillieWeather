@@ -19,6 +19,14 @@ ja:
         FinancingScenario: 資金計画シナリオ
         LoanRepayment: "ローン返済"
     financing_engine:
+      reconciliation:
+        match: "%{date} の銀行明細 %{amount} がこの返済と一致します。"
+        confirm_label: "この銀行明細がこの返済であることを確認しました。"
+        reconcile: "照合"
+        reconciled: "銀行明細と照合済み"
+        unreconcile: "照合を解除"
+        saved: "返済を銀行明細と照合しました。支払いは1回だけ計上されます。"
+        undone: "照合を取り消しました。銀行明細は再び有効です。"
       servicing:
         title: "ローンの管理設定"
         variable: "変動金利"
@@ -395,6 +403,10 @@ ja:
           escrow: ローンエスクロー · %{loan}
           summary: ローン返済 · %{loan}
         errors:
+          reconciled: "この返済は銀行明細と照合済みです。先に照合を解除してください。"
+          already_reconciled: "この返済はすでに照合済みです。"
+          bank_row_invalid: "その銀行明細はこの返済と一致しなくなりました。"
+          not_reconciled: "この返済は照合されていません。"
           payment_type_invalid: "支払いの種類を選んでください。"
           unknown_payment_type: "支払いの種類を選んでください。"
           unknown_day_count: "対応している日数計算を選んでください。"
