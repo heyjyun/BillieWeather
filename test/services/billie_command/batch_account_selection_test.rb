@@ -65,10 +65,26 @@ class BillieCommandBatchAccountSelectionTest < ActiveSupport::TestCase
     assert_empty @user.finance_transactions
   end
 
+  test "explicit CAD follows the amount in either word order and preserves transfer direction" do
+    from = account("Maple Checking", "4111", currency: "CAD")
+    to = account("Maple Savings", "5222", currency: "CAD")
+    ["Transfer CAD 25.75 from Maple Checking to Maple Savings",
+     "Transfer from Maple Checking to Maple Savings CAD 25.75",
+     "Transfer from Maple Checking to Maple Savings 25.75 CAD"].each do |input|
+      event = interpret(input, locale: "en")
+      assert_equal "command.confirmation_required", event[:event], input
+      assert_equal [from.display_name, to.display_name, "25.75", "CAD"],
+        event[:payload]["cards"].sole.values_at("from", "to", "amount", "currency"), input
+    end
+    event = interpret("Transfer CAD 25.75 from Chase to BofA", locale: "en")
+    assert_equal "command.clarification_required", event[:event]
+    assert_empty @user.finance_transactions
+  end
+
   private
 
-  def account(name, last4)
-    @user.finance_bank_accounts.create!(manual: true, name: name, last4: last4, account_type: "checking", currency: "USD")
+  def account(name, last4, currency: "USD")
+    @user.finance_bank_accounts.create!(manual: true, name: name, last4: last4, account_type: "checking", currency: currency)
   end
 
   def gateway

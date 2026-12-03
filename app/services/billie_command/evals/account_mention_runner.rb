@@ -44,6 +44,8 @@ module BillieCommand
         actual["intent"] = step.fetch("intent")
         validated = validator.step(step)
         params = validated.params
+        actual["amount"] = Values.money(params["amount"]) if params["amount"]
+        actual["currency"] = params["currency"] if params["currency"]
         missing = validated.issue_fields
         foreign = false
         PURPOSES.merge("account" => params["transaction_type"] == "income" ? :income : :spending).each do |field, purpose|
