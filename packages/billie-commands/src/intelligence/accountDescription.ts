@@ -36,9 +36,10 @@ export const INSTITUTIONS: Institution[] = (institutionData.institutions as Regi
   currency: i.recommended_currency ?? null, pattern: institutionPattern([...Object.values(i.display_name), ...i.aliases]),
 }));
 
-type AccountType = "savings" | "checking" | "credit_card" | "loan" | "investment" | "cash";
+type AccountType = "savings" | "checking" | "credit_card" | "loan" | "investment" | "cash" | "payment_app";
 
 const TYPE_WORDS: Array<[RegExp, AccountType]> = [
+  [/电子钱包|電子錢包|钱包|錢包|ウォレット|지갑|billetera|\b(?:digital\s+|e-)?wallets?\b/gi, "payment_app"],
   [/信用卡|credit\s*cards?/gi, "credit_card"],
   [/储蓄卡|儲蓄卡|储蓄账户|儲蓄帳戶|储蓄帐户|定期存款|活期账户|存折|savings\s+accounts?|savings/gi, "savings"],
   [/借记卡|借記卡|支票账户|checking\s+accounts?|checking|debit\s*cards?/gi, "checking"],
@@ -87,7 +88,7 @@ export interface Description {
 
 interface Mention { type: AccountType; at: number; end: number; currency: string | null; institution: Institution | null }
 
-const DEFAULT_TYPE_NAMES: Record<string, string> = { savings: "Savings", checking: "Checking", credit_card: "Credit card", loan: "Loan", investment: "Investment", cash: "Cash" };
+const DEFAULT_TYPE_NAMES: Record<string, string> = { savings: "Savings", checking: "Checking", credit_card: "Credit card", loan: "Loan", investment: "Investment", cash: "Cash", payment_app: "Wallet" };
 
 /** Thousands separators removed ("170,000" → "170000") so clause splitting cannot cut a number. */
 export function normalizeText(text: string): string {
@@ -143,10 +144,10 @@ function amounts(text: string): LabeledAmount[] {
   for (const m of text.matchAll(NUMBER)) {
     const at = m.index ?? 0;
     const before = text.slice(Math.max(0, at - 24), at);
-    const after = text.slice(at + m[0].length, at + m[0].length + 6);
+    const after = text.slice(at + m[0].length, at + m[0].length + 24);
     if (/^\s*(?:年|月|日|号|號|天|个月|個月|%|％|位|期)/.test(after) || /(?:尾号|尾號|ending\s*in|last\s*4)\s*$/i.test(before)) continue;
     const unprefixed = before.replace(/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd)\s*$/i, "");
-    const label = LABELS.find(([re]) => re.test(unprefixed))?.[1];
+    const label = /^\s*(?:outstanding|owed)\b/i.test(after) ? "outstanding_balance" : LABELS.find(([re]) => re.test(unprefixed))?.[1];
     if (!label) continue;
     let minor = toMinor(m[1]);
     if (minor === null) continue;
