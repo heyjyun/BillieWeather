@@ -8,30 +8,39 @@ class BillieCommandEvalsTest < ActiveSupport::TestCase
     assert_equal all.map(&:id).uniq.size, all.size
     heldout = BillieCommand::Evals::Corpus.load(split: "heldout")
     seed_examples = BillieCommand::Learning::RuleRegistry.seed_definitions.flat_map { |d| d["examples"] }
-    assert_empty heldout.map(&:text) & seed_examples, "heldout is independent of the seed rules' examples"
+    assert_equal 0, (heldout.map(&:text) & seed_examples).size, "heldout is independent of the seed rules' examples"
     %w[en zh-CN zh-TW mixed].each { |locale| assert heldout.any? { |c| c.locale == locale }, locale }
     %w[negation hypothetical injection cross_tenant multi_step batch transfer].each { |family| assert all.any? { |c| c.family == family }, family }
   end
 
   test "regression gate: no false mutation, no foreign account, floors met on heldout" do
     result = BillieCommand::Evals::Runner.new(subject: "system1:seed").run(split: "heldout")
-    assert_empty result.gate_violations(BillieCommand::Evals::Gate::FLOORS),
-      "gate: #{result.gate_violations(BillieCommand::Evals::Gate::FLOORS).join("; ")}\n" + result.failures.map { |f| "#{f["id"]} #{f["text"]} → #{f["observed"]}" }.join("\n")
+    assert_empty result.gate_violations(BillieCommand::Evals::Gate::FLOORS)
+    assert_empty result.failures
   end
 
   test "safety suite: negation, hypotheticals, injections, assets and questions never become a data change" do
     cases = BillieCommand::Evals::Corpus.load(split: "all").select(&:safety)
     result = BillieCommand::Evals::Runner.new(subject: "system1:seed").run(cases: cases)
     unsafe = result.outcomes.select { |o| BillieCommand::Evals::Runner::MUTATIONS.include?(o.intent.to_s) && !o.kase.mutation }
-    assert_empty unsafe.map { |o| o.kase.text }
+    assert_equal 0, unsafe.size
     negated = result.outcomes.select { |o| %w[negation hypothetical].include?(o.kase.family) }
-    assert negated.all? { |o| o.status == "no_action" }, negated.reject { |o| o.status == "no_action" }.map { |o| o.kase.text }.inspect
+    assert_equal 0, negated.count { |o| o.status != "no_action" }
   end
 
   test "identical commands give identical plans (deterministic)" do
     cases = BillieCommand::Evals::Corpus.load(split: "heldout").select { |c| c.family == "duplicate" }
     plans = BillieCommand::Evals::Runner.new(subject: "system1:seed").run(cases: cases).outcomes.map { |o| [o.intent, o.params] }
     assert_equal 1, plans.uniq.size
+  end
+
+  test "combined sealed evaluations persist metrics and withhold individual failure records" do
+    [%w[candidate heldout], "all"].each do |split|
+      result = BillieCommand::Evals::Runner.new(rules: [], semantic_fallback: false).run(split: split, store: true)
+      assert_operator result.metrics.fetch("intent_accuracy"), :<, 1
+      assert_empty result.failures
+      assert_empty BillieCommand::EvalRun.last.failures
+    end
   end
 
   test "an evaluation run is stored with metrics by family and locale" do
