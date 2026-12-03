@@ -56,18 +56,19 @@ display_options, additional_details, accounting_details, accounting_engine, regi
 `financing.{engine, simulation, loan_management, scenarios}`.
 Billie action types: `fixed_asset.create`, `fixed_asset.valuation.create`, `fixed_asset.loan.link`, `financing.open`.
 
-## Open items (updated 2026-12-02 evening, Phase 3)
+## Open items (updated 2026-12-02 night, Final Closure)
 
 | # | Item | Status |
 | --- | --- | --- |
-| 1 | Global Billie registration | DONE (3fc5d067, fix 6d5ce7c3): 8 commands in BillieCommand::Registry via FixedAssetCommands.build; S1 rules; capabilities.json; page box executes through Gateway#propose/#confirm (e35f500a) |
-| 2 | Financing Engine entry points | DONE for Fixed Assets, Cash-flow Forecast, Recurring & Bills (shared partial `finance/financing/_entry`). OPEN: Accounts & Assets liability rows (React app owned by claude-e7c99098 / claude-acctredesign) and Tax pages (claude-ebdfd0-tax, one-line render offered) |
-| 3 | Principal/interest split | DONE (dc178bbe): RepaymentSplit/RepaymentRecorder, split an existing transfer, undo. OPEN: a recurring rule cannot carry a split (RecurringPoster posts the full payment as principal) — needs a split-capable recurring template in RecurringRule/RecurringPoster (owned by the recurring sessions) |
-| 4 | Reports on the Accounting Engine | DONE (e35f500a): BookValue everywhere; Depreciation is a shim |
-| 5 | Market-data providers | Architecture DONE (Provider/Registry/Evidence/Request); every external provider unavailable pending owner licence decisions |
-| 6 | Scheduling `rake fixed_assets:valuation_reviews` | OPEN (infrastructure; makes no external requests) |
-| 7 | Desktop apps | Unchanged by design: Fixed Assets is website-only (`app: unsupported`); apps open the web page; fixed_asset.* commands are web-client commands |
-| 8 | Tax-specific depreciation | Out of scope by design (book accounting only) |
-| 9 | Units-of-production usage entry UI | OPEN |
-| 10 | Vehicle icon | OPEN: the shared icon set (FinanceHelper#finance_icon) has no car/vehicle glyph; "globe" kept. Needs a new icon (owner/design decision) |
-| 11 | Book value as market value | `Metrics#current_value` falls back to book value (labelled "depreciation") and Insights offers "use book value" as a person-confirmed valuation; product decision whether to remove both |
+| 1 | Global Billie registration | DONE: 10 commands (8 from Phase 3, plus `financing.repayment.record` / `financing.repayment.review`, daf34296). `recurring.confirm` posts loan rules with the engine's split (f3f35bab) |
+| 2 | Financing Engine entry points | DONE: Fixed Assets, Forecast, Recurring, Accounts & Assets (Rails panel, plus a drawer entry in the shared React page) and the Tax Deductions tab (343bed91). The website drawer button needs the next rebuild of `public/accounts-table.js` from committed main (another session has an uncommitted rebuild) |
+| 3 | Recurring loan payment allocation | DONE (f3f35bab): `Financing::LoanPayments` is authoritative. Every posting path allocates principal / interest / fees / escrow; unknown interest is refused; canonical event key; day counts; partial, principal-only and payoff payments; correction of earlier full-principal payments; forecast dedup; `#totals` read contract; recurring JSON `loan_payment` (34cc63bc). OPEN: the desktop offline recurring poster (`clients/universal/src/recurring/localBackend.ts`, claimed by another session) has no loan terms, and the React Recurring page does not yet display `loan_payment` |
+| 4 | Reports on the Accounting Engine | DONE. Original depreciation convention restored for legacy assets (`elapsed_months`, 8dbfb041); the convention is shown |
+| 5 | Market-data providers | Architecture DONE; free/public sources researched (VALUATION_PROVIDERS.md); no adapter. An index-based adapter needs a migration and an owner decision on showing index estimates |
+| 6 | Valuation review scheduling | DONE (8dbfb041): daily in-process review thread plus rake task; "Reviewed, value unchanged" action |
+| 7 | Desktop apps | Fixed Assets and Financing open the website; Accounts drawer entry in Dev.app (343bed91) |
+| 8 | Tax-specific depreciation | Out of scope by design |
+| 9 | Units-of-production usage entry | DONE (8dbfb041) |
+| 10 | Vehicle icons | DONE (343bed91, 8dbfb041) |
+| 11 | Book value as market value | DONE (8dbfb041): `FixedAssets::Values` contract; unknown stays unknown; "use book value" removed |
+| 12 | Loan servicing columns (dated rate history, day count on the loan) | BLOCKED: needs a migration; `db/schema.rb` is claimed by codex-account-sync (Codex, unreachable). Day count, escrow and fees live in the repayment rule template meanwhile |
