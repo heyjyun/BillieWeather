@@ -16,6 +16,7 @@ import { currentPlatformProbe, detectOcrPlatform } from "./ocr/orchestrator/plat
 import { registerPlatformEngines } from "./ocr/orchestrator/platformEngines";
 import { localOcrStatsStorage, OcrStats } from "./ocr/orchestrator/stats";
 import { isTauri } from "./platform";
+import { modules as onnxBuildModules } from "virtual:billie-ocr-onnx";
 
 /** The part of the PP-OCRv6 module (services/ocr/onnx/onnxEngine.ts) this file uses. */
 interface OnnxEngineModule {
@@ -23,14 +24,12 @@ interface OnnxEngineModule {
 }
 
 /**
- * The ONNX module's loader, by path, in builds that ship the engine. Empty for now, so the engine is not
- * registered and nothing changes: an `import.meta.glob` (or any import) of services/ocr/onnx here would make
- * Vite build its Worker and copy onnxruntime-web's 15 MB WebAssembly into EVERY build, Production included,
- * even behind a false build-time condition (verified with `vite build`: an unreferenced worker-*.js and
- * ort-wasm-*.wasm). The switch therefore belongs to the build: the `ocrAssets()` Vite plugin should provide
- * the module only when `ppocrAssetsWanted()` (docs/handoff/ocr/agent-4-architecture.md, "ONNX build gate").
+ * The ONNX module, from the build (DECISIONS.md D-22): the `ocrAssets()` Vite plugin provides
+ * `virtual:billie-ocr-onnx` with `modules.onnx` only when the build ships every PP-OCR asset, and `{}`
+ * otherwise. App code never imports services/ocr/onnx directly: that would put its Worker and
+ * onnxruntime's WebAssembly into every build, Production included.
  */
-const ONNX_MODULES: Record<string, () => Promise<OnnxEngineModule>> = {};
+const ONNX_MODULES = onnxBuildModules as Record<string, () => Promise<OnnxEngineModule>>;
 
 /** The ONNX engine's loader for registerPlatformEngines, or undefined when this build has no such module. */
 export function onnxEngineLoader(modules: Record<string, () => Promise<OnnxEngineModule>> = ONNX_MODULES, assetBase: string = import.meta.env.BASE_URL ?? "/"): (() => Promise<OcrEngineV2>) | undefined {

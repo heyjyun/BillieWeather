@@ -82,7 +82,18 @@ Stage C2 work completed in this session:
   PASS 699 (3 opt-in real-engine tests skipped); `npm run -s typecheck` PASS (no errors); `vite build` with OCR unset
   PASS and emits no ONNX worker or ort-wasm file.
 
-### ONNX build gate (request to the lead / Agent 3, owner of `ocrAssets.ts`)
+### ONNX switched on through the build gate (2026-12-03)
+
+Agent 3 landed the gate (`38f9ac90`, engine `f50d1207`). `ocrEngine.ts` now takes `modules` from
+`virtual:billie-ocr-onnx` (type declaration: `src/services/ocr/orchestrator/billieOcrOnnx.d.ts`); the plugin is in
+vite.config's plugin list, so Vitest resolves it too and no vite.config change was needed. The ONNX engine is
+registered only when the build ships every PP-OCR asset AND the runtime `onnx` family is on.
+Evidence: `vite build` with OCR unset: no onnxEngine/worker chunk, no ort-wasm, no ocr/onnx (PASS);
+with `VITE_BILLIE_OCR_ENABLED=1` and engines `apple-vision,onnx,tesseract`: `onnxEngine-*.js`, `worker-*.js`, and
+ocr/onnx/{3 models, dictionary, ort-wasm .wasm/.mjs} in the manifest (PASS); OCR Vitest suites incl. test/ocrOnnx
+173 passed, 3 skipped (PASS); typecheck clean (PASS). Real ONNX reads in the app: NOT TESTED.
+
+### ONNX build gate (request to the lead / Agent 3, owner of `ocrAssets.ts`) (done, see above)
 
 Importing the ONNX module from app code in any form (`import.meta.glob` behind `import.meta.env` included) made
 `vite build` with OCR **off** emit an unreferenced `worker-*.js` and the 15 MB `ort-wasm-simd-threaded-*.wasm`
