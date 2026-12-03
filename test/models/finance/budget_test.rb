@@ -108,4 +108,23 @@ class Finance::BudgetTest < ActiveSupport::TestCase
     assert_equal 40, oct_cycle[:spent]
     assert_equal [Date.new(2026, 10, 20), Date.new(2026, 11, 19)], [oct_cycle[:from], oct_cycle[:to]]
   end
+
+  test "an existing spending-limit budget is monitored as a Simple Spending Limit with its own pace forecast" do
+    entry(category: "Food & dining", amount: "-55.00")
+    budget = Finance::Budget.create!(user: @user, period: "month", category: "Food & dining", amount: 100, alert_percent: 90)
+    assert_equal "simple", budget.planning_method
+    status = budget.method_status(Date.new(2026, 10, 15), month_start: 1, tree: @tree)
+    assert_equal "simple", status[:method]
+    assert_equal 55.to_d, status[:actual]
+    assert_equal({elapsed_days: 15, total_days: 31}, status[:progress])
+    assert_equal 113.67.to_d, status[:forecast][:forecast], "55 over 15 of 31 days, to the cent"
+    assert_equal "forecast_overspend", status[:level]
+  end
+
+  test "the planning currency defaults to the reporting currency and must be a known code" do
+    assert_equal (@user.finance_profile&.currency || "USD"), Finance::Budget.new(user: @user).planning_currency
+    assert Finance::Budget.new(user: @user, period: "month", amount: 1, alert_percent: 90, currency: "ZZZ").invalid?
+    assert Finance::Budget.new(user: @user, period: "month", amount: 1, alert_percent: 90, currency: "JPY").valid?
+    assert_equal 1.to_d, Finance::Budget.new(user: @user, currency: "JPY").unit_amount
+  end
 end
