@@ -66,6 +66,7 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
     try { Object.assign(state, JSON.parse((store && store.getItem(storeKey)) || "{}")); } catch (error) { /* keep defaults */ }
     delete state.financial; // the retired per-tab switch; never read again
     var loaded = false;
+    var historyRequest = 0;
     var busy = false;
     var activeRequest;
     var stop = q("[data-abw-stop]");
@@ -182,7 +183,10 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
 
     function appendMonthly(content, result) {
       const labels = monthlyLabels(result.layout);
-      if (labels && result.monthly_summary) renderMonthly(content, labels, result.monthly_summary.currency, result.monthly_summary.monthly);
+      if (!labels || !result.monthly_summary || server?.financial_access !== true) return;
+      const comparison = el("div", "abw-monthly-comparison");
+      renderMonthly(comparison, labels, result.monthly_summary.currency, result.monthly_summary.monthly);
+      if (comparison.childElementCount) content.append(comparison);
     }
 
     function finishAnswer(item, result) {
@@ -279,18 +283,28 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
       if (state.view === "open" && !input.disabled) input.focus({preventScroll: true});
     }
 
-    function refresh() { loaded = false; load(true); }
+    function refresh() {
+      log.querySelectorAll(".abw-monthly-comparison").forEach(node => { node.hidden = true; });
+      loaded = false;
+      load(true);
+    }
 
     function load(keepLog) {
       if (loaded) return;
       loaded = true;
+      const sequence = ++historyRequest;
       input.disabled = true;
       send.disabled = true;
       var url = root.dataset.showUrl + "?" + new URLSearchParams({ page: root.dataset.page || "", record_id: root.dataset.recordId || "" }).toString();
       fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" }, cache: "no-store" })
         .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
         .then(function (data) {
+          if (sequence !== historyRequest) return;
           server = data;
+          log.querySelectorAll(".abw-monthly-comparison").forEach(node => {
+            if (data.financial_access === true) node.hidden = false;
+            else node.remove();
+          });
           if (keepLog) { applyServer(); return; }
           (data.messages || []).forEach(function (message) {
             const item = bubble(message.role, message.content, { financial: message.financial_context });
@@ -311,14 +325,21 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
           }
           applyServer();
         })
-        .catch(function () { loaded = false; showError(strings.error); });
+        .catch(function () {
+          if (sequence !== historyRequest) return;
+          loaded = false;
+          server = null;
+          applyServer();
+          showError(strings.error);
+        });
     }
 
     function open(focus) {
       state.view = "open";
       persist();
       render();
-      load();
+      if (server && !busy) refresh();
+      else load();
       if (focus) (input.disabled ? (consent && !consent.hidden ? consent.querySelector("button") : minimize) : input).focus({preventScroll: true});
     }
 

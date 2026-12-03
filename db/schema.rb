@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -573,6 +573,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_230000) do
     t.boolean "financial_context", default: false, null: false
     t.string "provider", limit: 120
     t.datetime "created_at", null: false
+    t.jsonb "response_artifact"
     t.index ["user_id", "created_at", "id"], name: "index_finance_assistant_messages_on_user_and_time"
     t.check_constraint "char_length(content) <= 8000", name: "finance_assistant_message_length"
     t.check_constraint "role::text = ANY (ARRAY['user'::character varying::text, 'assistant'::character varying::text])", name: "finance_assistant_message_role"

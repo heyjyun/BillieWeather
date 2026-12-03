@@ -135,10 +135,11 @@ module Finance
         general(conversation, context, &on_delta)
       end
 
+      artifact = BillieResponse.monthly_artifact(result[:monthly_summary]) if financial_context == true
       stored = AssistantMessage.transaction do
         [@user.finance_assistant_messages.create!(role: "user", content: question, page: context.page, financial_context: financial_context == true),
           @user.finance_assistant_messages.create!(role: "assistant", content: result.fetch(:answer).first(AssistantMessage::MAX_LENGTH),
-            page: context.page, financial_context: financial_context == true, provider: result[:provider].to_s.first(120))]
+            page: context.page, financial_context: financial_context == true, provider: result[:provider].to_s.first(120), response_artifact: artifact)]
       end
       Answer.new(layout: BillieResponse.layout(monthly_summary: result[:monthly_summary]), answer: result.fetch(:answer), provider: result[:provider], financial_context: financial_context == true,
         proposals: result.fetch(:proposals, []), sources: result.fetch(:sources, []), monthly_summary: result[:monthly_summary],

@@ -21,7 +21,7 @@ class FinanceAssistantArtifactHistoryTest < ActionDispatch::IntegrationTest
     tool_result.define_singleton_method(:call) { |**| answer }
 
     with_managed do
-      stub_method(Finance::AskBillie, :new, tool_result) do
+      stub_method(Finance::AskBillie, :new, ->(_user) { tool_result }) do
         post finance_assistant_messages_path(locale: "en"), params: {question: "Compare my October income and expenses", page: "dashboard"}, as: :json
       end
       assert_response :success
