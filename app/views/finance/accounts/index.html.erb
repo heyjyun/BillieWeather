@@ -11,6 +11,7 @@
 <% fixed = if fixed_portfolio && fixed_portfolio.held.none?
      {count: 0, value: nil, currency: fixed_portfolio.currency, url: finance_fixed_assets_path}
    end %>
+<% financing_entitled = Finance::FixedAssets::Entitlements.granted?(current_user, "financing.engine") %>
 <% common = %w[USD EUR GBP CNY JPY KRW HKD TWD CAD AUD SGD CHF MXN] %>
 <% currencies = ([@profile.currency, summary&.dig(:currency)].compact + common + Finance::Fx::Registry::UNITS.keys.sort).uniq %>
 <% table = {
@@ -19,7 +20,7 @@
     storageKey: "billie.accounts.table.v1:web:#{current_user.finance_owner_uid || current_user.id}"},
   rows: rows, positions: @table.positions, summary: summary, currencies: currencies, groups: Finance::Domain::ACCOUNT_GROUPS,
   command: {product: Finance::SmartCommand::Manifest.current.product, tenant: Finance::SmartCommand::Executor.tenant_for(current_user)},
-  fixedAssets: fixed, recent: @table.recent, ai: @ai, suggestion: params[:suggestion].to_s.first(200).presence,
+  fixedAssets: fixed, financing: (financing_entitled ? {url: finance_financing_path(tool: "loans", account_id: "__ID__")} : nil), recent: @table.recent, ai: @ai, suggestion: params[:suggestion].to_s.first(200).presence,
   endpoints: {preview: finance_command_preview_path, execute: finance_command_execute_path, undo: finance_command_undo_path,
     capture: finance_account_capture_path, captureUndo: finance_undo_account_capture_path, agent: (agent_finance_insights_path if @ai[:available]),
     ocr: (finance_account_screenshot_path if Finance::LocalOcr.available?)},
@@ -62,6 +63,24 @@
   <% if fixed %><p><%= link_to t("billie.fixed_assets.summary.open"), finance_fixed_assets_path, class: "bw-text-link" %></p><% end %>
 <% end %>
 <script src="/accounts-table.js" defer></script>
+<%# Loan accounts → the Financing Engine for that loan (terms, repayment split, schedule). Outside #accounts-table, so
+    it shows with and without the script; the shared page's account drawer offers the same entry (data.financing). %>
+<% if financing_entitled %>
+  <% loans = current_user.finance_bank_accounts.active.where(account_type: "loan").order(:name).to_a %>
+  <% if loans.any? %>
+    <section class="bw-panel bw-section-gap" id="accounts-financing" aria-labelledby="accounts-financing-title">
+      <div class="bw-panel-heading"><div><h2 id="accounts-financing-title"><%= t("billie.financing_links.accounts.title") %></h2><p class="bw-caption"><%= t("billie.financing_links.accounts.intro") %></p></div></div>
+      <div class="bw-table-scroll"><table class="bw-table"><tbody>
+        <% loans.each do |loan| %>
+          <tr id="accounts-financing-<%= loan.id %>">
+            <td><%= finance_icon(loan.account_subtype == "auto_loan" ? "car" : (loan.account_subtype == "mortgage" ? "home" : "wallet"), size: 16) %> <%= loan.display_name %> <small class="bw-muted"><%= t("billie.ledger.account_types.#{loan.display_type}", default: loan.account_type) %></small></td>
+            <td class="bw-text-right"><%= render "finance/financing/entry", tool: "loans", account_id: loan.id, css_class: "bw-button bw-button-outline bw-button-small" %></td>
+          </tr>
+        <% end %>
+      </tbody></table></div>
+    </section>
+  <% end %>
+<% end %>
 <%= render "finance/fixed_assets/net_worth_summary", id: "accounts-fixed-assets" if fixed_portfolio&.held&.any? %>
 <%# Per-currency positions, rates and FX preferences (billie-fx.js): details under the one consolidated summary. %>
 <details class="bw-panel bw-section-gap aa-currency-details" id="currency-details">

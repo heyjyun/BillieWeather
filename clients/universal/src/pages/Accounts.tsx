@@ -19,6 +19,8 @@ import { UNIVERSAL_PRODUCT } from "@billie/commands";
 import copy from "../../../../packages/shared-types/schema/assistant-copy.json";
 import { institutions } from "../../../../public/account-capture.mjs";
 import { useAccount } from "../hooks/useAccount";
+import { websiteUrl } from "../services/account";
+import { openExternal } from "../services/session";
 import { accountEvidence, statementObservations, type AccountEvidence, type StatementObservation } from "../services/statementObservations";
 import type { TableActions } from "../accounts/AccountTable";
 import { summarize, type AccountRow, type Summary } from "../accounts/model";
@@ -347,6 +349,9 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
         statement: () => onStatement?.(),
         edit: (row) => { const a = byId.get(row.id); if (a) setEditing(a); },
         transactions: (row) => navigate?.("transactions", Number(row.id)),
+        // The Financing Engine is a website module (module-catalog fixed_assets: web): open its loan tools there. The
+        // local account id means nothing to the website, so the person picks the loan on that page.
+        openFinancing: () => { const url = new URL(websiteUrl("/app/financing", locale)); url.searchParams.set("tool", "loans"); void openExternal(url.toString()); },
       }} />
       <FxPosition />
     </>

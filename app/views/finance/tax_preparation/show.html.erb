@@ -46,6 +46,7 @@
     <% if a.dig("results", "standard_deduction") %><p class="bw-caption"><%= t("billie.tax.preparation.standard_deduction", amount: finance_money(BigDecimal(a.dig("results", "standard_deduction")), cur)) %></p><% end %>
     <p class="bw-caption"><%= link_to t("billie.tax.preparation.see_opportunities"), finance_tax_planning_path(tab: "opportunities"), class: "bw-text-link" %></p>
   </section>
+  <%= render "finance/shared/loan_interest_summary", year: tax_year %>
 <% elsif tax_tab == "documents" %>
   <section class="bw-panel bw-section-gap" aria-labelledby="tax-docs-title">
     <h2 id="tax-docs-title"><%= t("billie.tax.documents.title") %></h2>

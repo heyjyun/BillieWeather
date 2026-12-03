@@ -149,7 +149,7 @@ const en = {
     title: "Account details", close: "Close account details",
     institution: "Institution", suffix: "Account number", balance: "Current balance", owed: "Amount owed", currency: "Currency", classification: "Classification", source: "Data source",
     sourceManual: "Added by hand", sourceImported: "From statements", updated: "Last updated", notConfirmed: "Not confirmed yet",
-    recent: "Recent transactions", noRecent: "No transactions in this account yet.", viewAll: "View all transactions",
+    recent: "Recent transactions", noRecent: "No transactions in this account yet.", viewAll: "View all transactions", financing: "Financing Engine", financingHint: "Loan terms, repayments split into principal and interest, and the payment schedule.",
     updateBalance: "Update balance", newBalance: "New balance", newOwed: "Amount owed now", asOf: "As of", save: "Save balance", saved: "Balance updated.",
     edit: "Edit account", archive: "Archive", unarchive: "Restore", remove: "Delete", removeConfirm: "Delete {name}? This can't be undone.", archiveConfirm: "Archive {name}? Its history is kept.",
     cashNote: "Cash on hand is the physical cash you entered. It is not on any statement.", editCash: "Update cash on hand",
@@ -239,7 +239,7 @@ const zhCN: PageMessages = {
   },
   drawer: {
     title: "账户详情", close: "关闭账户详情", institution: "金融机构", suffix: "账号", balance: "当前余额", owed: "欠款金额", currency: "币种", classification: "分类", source: "数据来源",
-    sourceManual: "手动添加", sourceImported: "来自对账单", updated: "最近更新", notConfirmed: "尚未确认", recent: "最近交易", noRecent: "这个账户还没有交易。", viewAll: "查看全部交易",
+    sourceManual: "手动添加", sourceImported: "来自对账单", updated: "最近更新", notConfirmed: "尚未确认", recent: "最近交易", noRecent: "这个账户还没有交易。", viewAll: "查看全部交易", financing: "融资引擎", financingHint: "贷款条款、还款的本金和利息拆分，以及还款计划。",
     updateBalance: "更新余额", newBalance: "新余额", newOwed: "当前欠款", asOf: "日期", save: "保存余额", saved: "余额已更新。", edit: "编辑账户", archive: "归档", unarchive: "恢复", remove: "删除",
     removeConfirm: "删除 {name}？此操作无法撤销。", archiveConfirm: "归档 {name}？历史记录会保留。", cashNote: "手头现金是你输入的实物现金，不在任何对账单上。", editCash: "更新手头现金",
     noHistory: "当余额在多个日期被确认后，这里会显示余额历史。", history: "余额确认记录",
@@ -325,7 +325,7 @@ const zhTW: PageMessages = {
   },
   drawer: {
     title: "帳戶詳情", close: "關閉帳戶詳情", institution: "金融機構", suffix: "帳號", balance: "目前餘額", owed: "欠款金額", currency: "幣別", classification: "分類", source: "資料來源",
-    sourceManual: "手動新增", sourceImported: "來自對帳單", updated: "最近更新", notConfirmed: "尚未確認", recent: "最近交易", noRecent: "這個帳戶還沒有交易。", viewAll: "查看所有交易",
+    sourceManual: "手動新增", sourceImported: "來自對帳單", updated: "最近更新", notConfirmed: "尚未確認", recent: "最近交易", noRecent: "這個帳戶還沒有交易。", viewAll: "查看所有交易", financing: "融資引擎", financingHint: "貸款條款、還款的本金與利息拆分，以及還款計畫。",
     updateBalance: "更新餘額", newBalance: "新餘額", newOwed: "目前欠款", asOf: "日期", save: "儲存餘額", saved: "餘額已更新。", edit: "編輯帳戶", archive: "封存", unarchive: "恢復", remove: "刪除",
     removeConfirm: "刪除 {name}？此操作無法復原。", archiveConfirm: "封存 {name}？歷史紀錄會保留。", cashNote: "手邊現金是你輸入的實體現金，不在任何對帳單上。", editCash: "更新手邊現金",
     noHistory: "當餘額在多個日期被確認後，這裡會顯示餘額歷史。", history: "餘額確認紀錄",
@@ -411,7 +411,7 @@ const ja: PageMessages = {
   },
   drawer: {
     title: "口座の詳細", close: "口座の詳細を閉じる", institution: "金融機関", suffix: "口座番号", balance: "現在の残高", owed: "未払い額", currency: "通貨", classification: "分類", source: "データの出どころ",
-    sourceManual: "手動で追加", sourceImported: "明細から", updated: "最終更新", notConfirmed: "未確認", recent: "最近の取引", noRecent: "この口座にはまだ取引がありません。", viewAll: "すべての取引を表示",
+    sourceManual: "手動で追加", sourceImported: "明細から", updated: "最終更新", notConfirmed: "未確認", recent: "最近の取引", noRecent: "この口座にはまだ取引がありません。", viewAll: "すべての取引を表示", financing: "ファイナンスエンジン", financingHint: "ローン条件、返済の元金と利息の内訳、返済スケジュール。",
     updateBalance: "残高を更新", newBalance: "新しい残高", newOwed: "現在の未払い額", asOf: "基準日", save: "残高を保存", saved: "残高を更新しました。", edit: "口座を編集", archive: "アーカイブ", unarchive: "復元", remove: "削除",
     removeConfirm: "{name} を削除しますか？元に戻せません。", archiveConfirm: "{name} をアーカイブしますか？履歴は残ります。", cashNote: "手元の現金は、あなたが入力した現金です。明細には含まれません。", editCash: "手元の現金を更新",
     noHistory: "残高が複数の日付で確認されると、ここに履歴が表示されます。", history: "残高の確認履歴",
@@ -497,7 +497,7 @@ const ko: PageMessages = {
   },
   drawer: {
     title: "계좌 상세", close: "계좌 상세 닫기", institution: "금융기관", suffix: "계좌번호", balance: "현재 잔액", owed: "미결제 금액", currency: "통화", classification: "분류", source: "데이터 출처",
-    sourceManual: "직접 추가", sourceImported: "명세서에서", updated: "최근 업데이트", notConfirmed: "아직 확인되지 않음", recent: "최근 거래", noRecent: "이 계좌에는 아직 거래가 없습니다.", viewAll: "모든 거래 보기",
+    sourceManual: "직접 추가", sourceImported: "명세서에서", updated: "최근 업데이트", notConfirmed: "아직 확인되지 않음", recent: "최근 거래", noRecent: "이 계좌에는 아직 거래가 없습니다.", viewAll: "모든 거래 보기", financing: "파이낸싱 엔진", financingHint: "대출 조건, 상환액의 원금·이자 구분, 상환 일정.",
     updateBalance: "잔액 업데이트", newBalance: "새 잔액", newOwed: "현재 미결제 금액", asOf: "기준일", save: "잔액 저장", saved: "잔액을 업데이트했습니다.", edit: "계좌 편집", archive: "보관", unarchive: "복원", remove: "삭제",
     removeConfirm: "{name}을(를) 삭제할까요? 되돌릴 수 없습니다.", archiveConfirm: "{name}을(를) 보관할까요? 기록은 유지됩니다.", cashNote: "보유 현금은 직접 입력한 실물 현금이며 명세서에는 없습니다.", editCash: "보유 현금 업데이트",
     noHistory: "잔액이 여러 날짜에 확인되면 여기에 잔액 기록이 표시됩니다.", history: "잔액 확인 기록",
@@ -583,7 +583,7 @@ const es: PageMessages = {
   },
   drawer: {
     title: "Detalles de la cuenta", close: "Cerrar detalles de la cuenta", institution: "Entidad", suffix: "Número de cuenta", balance: "Saldo actual", owed: "Importe adeudado", currency: "Moneda", classification: "Clasificación", source: "Origen de los datos",
-    sourceManual: "Añadida a mano", sourceImported: "De extractos", updated: "Última actualización", notConfirmed: "Sin confirmar", recent: "Movimientos recientes", noRecent: "Esta cuenta todavía no tiene movimientos.", viewAll: "Ver todos los movimientos",
+    sourceManual: "Añadida a mano", sourceImported: "De extractos", updated: "Última actualización", notConfirmed: "Sin confirmar", recent: "Movimientos recientes", noRecent: "Esta cuenta todavía no tiene movimientos.", viewAll: "Ver todos los movimientos", financing: "Motor de financiación", financingHint: "Condiciones del préstamo, pagos separados en capital e intereses y el calendario de pagos.",
     updateBalance: "Actualizar saldo", newBalance: "Nuevo saldo", newOwed: "Importe adeudado ahora", asOf: "A fecha de", save: "Guardar saldo", saved: "Saldo actualizado.", edit: "Editar cuenta", archive: "Archivar", unarchive: "Restaurar", remove: "Eliminar",
     removeConfirm: "¿Eliminar {name}? No se puede deshacer.", archiveConfirm: "¿Archivar {name}? Su historial se conserva.", cashNote: "El efectivo en mano es el efectivo físico que indicaste. No aparece en ningún extracto.", editCash: "Actualizar efectivo en mano",
     noHistory: "El historial aparece cuando el saldo se ha confirmado en más de una fecha.", history: "Confirmaciones de saldo",
