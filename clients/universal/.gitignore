@@ -12,3 +12,5 @@ src-tauri/tauri.api.conf.json
 coverage/
 # Local env files.
 .env*.local
+# PP-OCR model weights: fetched and verified by src/services/ocr/onnx/models/fetch-models.mjs, never committed
+ocr-models/

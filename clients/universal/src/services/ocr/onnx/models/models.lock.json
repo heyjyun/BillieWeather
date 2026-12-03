@@ -1,0 +1,29 @@
+{
+  "comment": "PP-OCRv6 small models for the on-device engine (src/services/ocr/onnx). PaddleOCR weights, Apache-2.0, ONNX export published by RapidAI (RapidOCR v3.10.0). Verified by fetch-models.mjs and again by ocrAssets.ts at build time.",
+  "files": {
+    "PP-OCRv6_det_small.onnx": {
+      "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+      "sha256": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+      "bytes": 9929594,
+      "license": "Apache-2.0"
+    },
+    "PP-OCRv6_rec_small.onnx": {
+      "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+      "sha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+      "bytes": 21234383,
+      "license": "Apache-2.0"
+    },
+    "ch_ppocr_mobile_v2.0_cls_mobile.onnx": {
+      "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+      "sha256": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+      "bytes": 585532,
+      "license": "Apache-2.0"
+    },
+    "PP-OCRv6_rec_small.dict.txt": {
+      "source": "committed next to this file (the recogniser's character list, taken from the ONNX model's 'character' metadata)",
+      "sha256": "f7aa897ca828a4c7c9e2739c30f9161a33306d532f020bcdb91dcfb664a5507e",
+      "bytes": 74946,
+      "license": "Apache-2.0"
+    }
+  }
+}
