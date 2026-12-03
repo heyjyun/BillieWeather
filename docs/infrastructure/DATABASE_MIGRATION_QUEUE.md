@@ -13,10 +13,9 @@ A2 recovered the shared schema claim after session #2 committed the original nin
 
 The targeted tag, budget-action and recurring-matcher checks passed (39 tests, 115 assertions).
 Loan servicing (153000), journal source fingerprints (154000) and budget method inputs (155000)
-subsequently landed. Per the owner's decision, the OTP cleanup is deferred in **both** environments.
+subsequently landed. On December 2 the owner deferred the original OTP cleanup in both environments.
 The original 140000 file is preserved byte-for-byte under db/deferred. The active 160000 compatibility
-migration only supplies missing columns and preserves populated rows. A future cleanup requires a separate
-review. See OTP_PRODUCTION_MIGRATION_REVIEW.md for the current rollback and data evidence.
+migration only supplies missing columns and preserves populated rows. The owner authorized a data-preserving replacement on December 3. Version 20261203200000 passed backup, restore and data-preservation checks on Development. See OTP_PRODUCTION_MIGRATION_REVIEW.md for the current rollback and data evidence.
 
 Durable, version-controlled record of pending Rails migrations and their integration status,
 consolidated from scattered notes in `.git/billie-coordination/DEMO_MASTER.md` (which is not
