@@ -8,6 +8,12 @@ Sign in to BillieWeather Dev as an operator listed in the Development backend's 
 
 **Review synthetic cases with this connection** sends the existing synthetic exercise only after a personal route and explicit consent are present. The server independently recomputes outcomes from its authorized evidence. The manual observation field accepts only the named outflow and spending-growth candidates. No transaction descriptions, balances, receipts, model prose, credentials, or source patches are accepted by the local proposal interface.
 
+### Cloud retry and attended review
+
+Each failed cloud attempt retains its scope and evidence interval. Transient failures use a five-minute delay. After three failures on the same input, the worker holds that interval for local review. `BILLIE_LEARNING_MAX_CLOUD_FAILURES` accepts 1–100 and defaults to three. The hold applies to tenant and global scopes. Other eligible books continue, and new evidence opens a new interval. A local success records the reviewing run on the held failure. No automatic retry modifies the cloud schedule setting.
+
+The Development control center shows the next retry or a pending review. **Review failed cloud run locally** starts a fresh, fenced local run if the latest failed cloud run still matches the evidence cursor, knowledge revision and catalog. The failed run stays in history. Its identifier and the local run identify the review in both directions when it resolves a hold. Older failures without a recorded input knowledge version use ordinary local learning. The server recomputes candidates and validates the local proposal. The CLI accepts `bin/baie-learning --scope tenant --replay-of FAILED_RUN_UUID` with deterministic review by default.
+
 ## Use Codex CLI, Claude Code or a local model
 
 From the repository root, run one of these commands in your terminal:

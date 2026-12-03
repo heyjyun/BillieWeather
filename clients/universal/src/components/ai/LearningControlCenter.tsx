@@ -130,6 +130,7 @@ function ScopePanel({ token, scope }: { token: string; scope: LearningScope }) {
     ["Mode", state.mode], ["Last successful local run", date(state.last_successful_local_learning_at)],
     ["Last successful cloud run", date(state.last_successful_cloud_learning_at)], ["Last successful run", date(state.last_successful_learning_at)],
     ["Next cloud run due", date(state.next_cloud_learning_due_at)],
+    ...(state.cloud_retry_held ? [["Cloud retry", "Awaiting local review"]] : []),
     ...(state.cloud_retry_after ? [["Cloud retry after", date(state.cloud_retry_after)]] : []),
     ["Active run", state.active_learning_run_id ?? "—"],
     ["Active source", state.active_learning_source ?? "—"], ["Lease expires", date(state.learning_lease_expires_at)],

@@ -7,7 +7,7 @@ export interface Candidate { version: number; state: string; evidence_count: num
 export interface LearningState {
   scope: LearningScope; mode: string; request_run_id?: RunId; request_run_status?: string;
   last_successful_local_learning_at: string | null; last_successful_cloud_learning_at: string | null;
-  last_successful_learning_at: string | null; next_cloud_learning_due_at: string | null; cloud_retry_after?: string | null; replayable_cloud_run_id?: string | null;
+  last_successful_learning_at: string | null; next_cloud_learning_due_at: string | null; cloud_retry_after?: string | null; cloud_retry_held?: boolean; replayable_cloud_run_id?: string | null;
   learning_interval_seconds: number; active_learning_run_id: RunId | null; active_learning_source: string | null;
   learning_lease_expires_at: string | null; knowledge_version: number; last_processed_evidence_cursor: number;
   cloud_fallback_enabled: boolean; pending_evidence: number; candidates: Candidate[]; evidence: Record<string, number>;

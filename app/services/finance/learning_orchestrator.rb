@@ -54,6 +54,15 @@ module Finance
       clear_active(scope)
     end
 
+    def held_failures(scope)
+      scope.runs.held_cloud_failures.where(from_cursor: scope.last_processed_evidence_cursor, to_cursor: scope.evidence_cursor)
+    end
+
+    def max_cloud_failures
+      limit = Integer(ENV.fetch("BILLIE_LEARNING_MAX_CLOUD_FAILURES", "3"), exception: false)
+      limit&.between?(1, 100) ? limit : 3
+    end
+
     def replayable_run(scope, user)
       return if scope.active_learning_run_id
       run = scope.runs.order(started_at: :desc, id: :desc).first
@@ -81,7 +90,7 @@ module Finance
         if source == "cloud"
           eligible = scope.cloud_fallback_enabled && scope.next_cloud_learning_due_at <= time &&
             (!scope.retry_at || scope.retry_at <= time) && (!user || user.active_for_authentication?)
-          raise Conflict unless eligible
+          raise Conflict unless eligible && !held_failures(scope).exists?
         end
         run = scope.runs.create!(id: SecureRandom.uuid, source: source, actor_id: actor&.id, request_id: request_id,
           started_at: time, heartbeat_at: time, status: "running", from_cursor: scope.last_processed_evidence_cursor,
@@ -171,6 +180,11 @@ module Finance
           evaluate_book(user, run, proposal)
           scope.update!(knowledge_version: user.reload.finance_knowledge_version)
         end
+        if source == "local"
+          scope.runs.held_cloud_failures.where(from_cursor: run.from_cursor, to_cursor: run.to_cursor).each do |failure|
+            failure.update!(statistics: failure.statistics.merge("resolved_by" => run.id))
+          end
+        end
         # New evidence after the claim belongs to the next cycle. A bounded batch
         # with remaining validated heads is progress, never a successful cycle reset.
         partial = user && Knowledge.heads(user).where(state: "validated").exists?
@@ -235,6 +249,9 @@ module Finance
       eligible = LearningScope.where(cloud_fallback_enabled: true, next_cloud_learning_due_at: ..time)
         .where("evidence_cursor > last_processed_evidence_cursor AND (learning_lease_expires_at IS NULL OR learning_lease_expires_at <= ?)", time)
         .where("retry_at IS NULL OR retry_at <= ?", time)
+        .where.not(id: LearningRun.held_cloud_failures
+          .where("finance_learning_runs.learning_scope_id = finance_learning_scopes.id AND from_cursor = last_processed_evidence_cursor AND to_cursor = evidence_cursor")
+          .select(:learning_scope_id))
         # A failed book goes behind books already eligible when its backoff ends.
         .order(Arel.sql("GREATEST(next_cloud_learning_due_at, retry_at)"), :id)
       counts = {completed_batches: 0, skipped_batches: 0, failed_batches: 0}
@@ -267,8 +284,16 @@ module Finance
     def fail_run(scope, run)
       locked(scope) do
         next unless scope.active_learning_run_id == run.id
-        run.update!(status: "failed", completed_at: now)
-        scope.update!(retry_at: now + 5.minutes)
+        previous = scope.runs.where.not(id: run.id).order(started_at: :desc, id: :desc).first
+        failures = 1
+        if previous&.status == "failed" && previous.source == "cloud" && previous.from_cursor == run.from_cursor && previous.to_cursor == run.to_cursor
+          failures += previous.statistics.fetch("cloud_failure_count", 1)
+        end
+        hold = failures >= max_cloud_failures
+        time = now
+        stats = run.statistics.merge("cloud_failure_count" => failures, "retry_state" => hold ? "awaiting_local_review" : "backoff")
+        run.update!(status: "failed", completed_at: time, statistics: stats)
+        scope.update!(retry_at: hold ? nil : time + 5.minutes)
         scope.learning_queue&.increment!(:failures)
         clear_active(scope)
       end
@@ -298,7 +323,7 @@ module Finance
         scope.slice(:last_successful_local_learning_at, :last_successful_cloud_learning_at, :last_successful_learning_at,
           :next_cloud_learning_due_at, :learning_interval_seconds, :active_learning_run_id, :active_learning_source,
           :learning_lease_expires_at, :last_processed_evidence_cursor, :cloud_fallback_enabled).merge(
-            replayable_cloud_run_id: replayable_run(scope, user)&.id,
+            cloud_retry_held: held_failures(scope).exists?, replayable_cloud_run_id: replayable_run(scope, user)&.id,
             cloud_retry_after: (scope.retry_at if scope.cloud_fallback_enabled && scope.retry_at && scope.retry_at > time),
             scope: scope.global? ? "global" : "tenant", mode: scope.active_learning_source || "collecting",
             knowledge_version: user ? user.finance_knowledge_version : scope.knowledge_version,
@@ -306,7 +331,7 @@ module Finance
             candidates: active ? active.candidates : available(scope, user),
             history: scope.runs.order(started_at: :desc).limit(50).map { |r|
               r.slice(:id, :source, :status, :started_at, :completed_at, :knowledge_version, :cost_micros)
-                .merge(restored_through: r.statistics["restored_through"], replay_of: r.statistics["replay_of"])
+                .merge(restored_through: r.statistics["restored_through"], replay_of: r.statistics["replay_of"], retry_state: r.statistics["retry_state"], resolved_by: r.statistics["resolved_by"])
             },
             metrics: {"s0_coverage_delta" => nil, "external_inference_reduction" => nil}.merge(metrics)
           )
