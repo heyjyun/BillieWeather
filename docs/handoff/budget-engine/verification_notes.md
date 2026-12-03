@@ -41,6 +41,21 @@ branch, or any other session's data.
      any existing behavior — every one of today's budgets (created without knowing those columns exist)
      keeps passing every existing assertion unchanged.
 
+## Broader repo-wide regression attempt — inconclusive, not claimed as passing
+
+Also started a wider `bin/rails test test/models test/services test/controllers test/integration`
+(304 test files) in the same sandbox, with the migration applied, under a `timeout 500` wrapper. That
+window was too short for a suite this size (304 files is a large fraction of the ~2458-test full repo
+suite) and the captured output is a short, truncated fragment with no final pass/fail summary line and
+one `Stopped processing SimpleCov as a previous error not related to SimpleCov has been detected`
+message — inconclusive, and explicitly **not** being reported as "the full suite passed." Not re-run
+with a longer window this update; the targeted, twice-verified budget suite above is the real evidence
+for this migration specifically. For overall repo health independent of this migration,
+`.git/billie-coordination/DEMO_MASTER.md` already has a very recent (2026-12-02 night, same session
+night) full `bin/rails test:all` result from `claude-1b37c565`: 2458 tests, 0 failures, 2 pre-existing
+unrelated errors, at commit `233c3b90` — a reasonable independent baseline, though it predates this
+migration (which isn't on `main` yet anyway).
+
 ## Known limitation of this verification
 
 The isolated sandbox has no data beyond what each test creates — it does not prove the guarded unique
