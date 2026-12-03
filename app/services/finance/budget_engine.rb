@@ -66,14 +66,16 @@ module Finance
     def percentage_plan(funding_base, allocations)
       allocated_percent = sum(allocations.map { |a| a.fetch(:percent) })
       is_valid = allocated_percent <= 100 + BigDecimal("1e-9")
-      resolved = allocations.map { |a| a.merge(planned: (funding_base * a.fetch(:percent) / 100).round(2)) }
+      # Largest-remainder split (Finance::BudgetMethods), so planned lines + unallocated equal the base.
+      split = BudgetMethods.split_by_shares(BudgetMethods.cents(funding_base), allocations.map { |a| (a.fetch(:percent) * 100).round.to_i })
+      resolved = allocations.each_with_index.map { |a, index| a.merge(planned: BudgetMethods.money(split[:lines][index])) }
       unallocated_percent = [BigDecimal("0"), 100 - allocated_percent].max
       {
         funding_base: funding_base,
         allocations: resolved,
         allocated_percent: allocated_percent,
         unallocated_percent: unallocated_percent,
-        unallocated: (funding_base * unallocated_percent / 100).round(2),
+        unallocated: [BigDecimal("0"), funding_base - BudgetMethods.money(split[:allocated])].max,
         valid: is_valid
       }
     end
