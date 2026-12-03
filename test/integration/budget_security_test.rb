@@ -224,9 +224,13 @@ class BudgetSecurityTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
-  test "percentage splits cannot exceed 100 percent in total" do
-    budget = @user.finance_budgets.create!(period: "month", amount: 1000)
+  test "percentage splits cannot exceed 100 percent in total, and only percentage budgets take them" do
+    simple = @user.finance_budgets.create!(period: "year", amount: 1000)
     actions = Finance::BudgetActions.new(@user)
+    refute actions.percentage(simple.id, label: "Needs", percent: "50").ok
+    budget = @user.finance_budgets.create!(period: "month", amount: 1000)
+    budget[:method] = "percentage"
+    budget.save!
     assert actions.percentage(budget.id, label: "Needs", percent: "50").ok
     assert actions.percentage(budget.id, label: "Wants", percent: "30").ok
     refute actions.percentage(budget.id, label: "Savings", percent: "20.01").ok
