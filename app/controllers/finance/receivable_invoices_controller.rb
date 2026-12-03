@@ -6,7 +6,7 @@ module Finance
     FIELDS = %w[customer_id number currency amount issued_on due_on collection_hold_until hold_reason note].freeze
 
     before_action { head :not_found unless Receivables.enabled? }
-    before_action :load_invoice, only: [:edit, :update, :destroy, :payment, :write_off]
+    before_action :load_invoice, only: [:edit, :update, :destroy, :payment, :write_off, :promise, :promise_missed, :hold, :release_hold]
 
     def new
       @invoice = ReceivableInvoice.new(user: current_user, currency: @profile.currency, issued_on: finance_today, due_on: finance_today + 30)
@@ -65,6 +65,49 @@ module Finance
       @invoice.write_off!(on: params[:written_off_on].presence || finance_today, reason: params[:reason])
       audit!("update", @invoice, before, audit_values(@invoice, %w[status written_off_on written_off_amount write_off_reason]), summary: @invoice.display_name)
       redirect_to finance_receivables_path, notice: t("billie.receivables.flash.written_off")
+    rescue ReceivableInvoice::InvalidOperation => error
+      redirect_to finance_receivables_path, alert: t("billie.receivables.errors.#{error.message}", default: t("billie.receivables.errors.generic"))
+    end
+
+    # Records that the customer promised to pay by a date (Collection Assistant / Invoice
+    # Intelligence drawer outcome action). Never inferred automatically.
+    def promise
+      values = params.require(:promise).permit(:on, :amount, :note)
+      before = audit_values(@invoice, %w[promised_payment_on promised_payment_amount])
+      @invoice.record_payment_promise!(on: values[:on], amount: values[:amount].presence, note: values[:note])
+      audit!("update", @invoice, before, audit_values(@invoice, %w[promised_payment_on promised_payment_amount]), summary: @invoice.display_name)
+      redirect_to finance_receivables_path, notice: t("billie.receivables.flash.promise_recorded")
+    rescue ReceivableInvoice::InvalidOperation => error
+      redirect_to finance_receivables_path, alert: t("billie.receivables.errors.#{error.message}", default: t("billie.receivables.errors.generic"))
+    end
+
+    # The person marks a promise as not kept. (The daily outcome sweep also does this once the
+    # promised date has passed; this lets a person record it immediately instead of waiting.)
+    def promise_missed
+      before = audit_values(@invoice, %w[promised_payment_on promised_payment_amount])
+      @invoice.payment_promise_missed!
+      audit!("update", @invoice, before, audit_values(@invoice, %w[promised_payment_on promised_payment_amount]), summary: @invoice.display_name)
+      redirect_to finance_receivables_path, notice: t("billie.receivables.flash.promise_missed")
+    rescue ReceivableInvoice::InvalidOperation => error
+      redirect_to finance_receivables_path, alert: t("billie.receivables.errors.#{error.message}", default: t("billie.receivables.errors.generic"))
+    end
+
+    # Disputed / on hold: a temporary collection hold, never bad debt on its own.
+    def hold
+      values = params.require(:hold).permit(:reason, :until)
+      before = audit_values(@invoice, %w[hold_reason collection_hold_until])
+      @invoice.place_on_hold!(reason: values[:reason], until_date: values[:until])
+      audit!("update", @invoice, before, audit_values(@invoice, %w[hold_reason collection_hold_until]), summary: @invoice.display_name)
+      redirect_to finance_receivables_path, notice: t("billie.receivables.flash.on_hold")
+    rescue ReceivableInvoice::InvalidOperation => error
+      redirect_to finance_receivables_path, alert: t("billie.receivables.errors.#{error.message}", default: t("billie.receivables.errors.generic"))
+    end
+
+    def release_hold
+      before = audit_values(@invoice, %w[hold_reason collection_hold_until])
+      @invoice.release_hold!
+      audit!("update", @invoice, before, audit_values(@invoice, %w[hold_reason collection_hold_until]), summary: @invoice.display_name)
+      redirect_to finance_receivables_path, notice: t("billie.receivables.flash.hold_released")
     rescue ReceivableInvoice::InvalidOperation => error
       redirect_to finance_receivables_path, alert: t("billie.receivables.errors.#{error.message}", default: t("billie.receivables.errors.generic"))
     end

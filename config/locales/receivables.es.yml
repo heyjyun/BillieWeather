@@ -147,6 +147,69 @@ es:
           other: '%{count} facturas'
         history_line: '%{settled} pagadas · %{on_time} a tiempo · %{late} días de retraso de media'
         history_insufficient: Datos insuficientes (%{settled} de %{minimum} facturas pagadas)
+      feedback:
+        prompt: ¿Es correcta esta predicción?
+        looks_right: Es correcta
+        too_high: Demasiado alta
+        too_low: Demasiado baja
+        reasons:
+          customer_usually_late: Este cliente suele pagar tarde
+          payment_promised: El pago ya está prometido
+          financial_difficulty: El cliente tiene dificultades económicas
+          disputed: Esta factura está en disputa
+          customer_info_incorrect: Los datos del cliente son incorrectos
+          already_paid: Ya está pagada
+          other: Otro motivo
+        note: Nota (opcional)
+        submit: Enviar comentario
+        already_submitted: Ya has dado tu opinión sobre esta predicción.
+      promise:
+        title: Registrar una promesa de pago
+        on: Fecha de pago prometida
+        amount: Importe prometido (opcional)
+        note: Nota
+        save: Guardar promesa
+        active: "Prometido para el %{date}"
+        mark_missed: Marcar como incumplida
+        mark_missed_confirm: "¿Marcar esta promesa de pago como incumplida?"
+      hold:
+        title: Poner en espera de cobro
+        reason: Motivo
+        until: Hasta
+        save: Poner en espera
+        release: Quitar la espera
+      matches:
+        title: Pagos por confirmar
+        intro: Posibles coincidencias entre pagos recibidos y facturas abiertas, para que las confirmes. No se registra nada hasta que decidas.
+        confirm: Confirmar coincidencia
+        reject: No coincide
+        defer: Revisar más tarde
+        reverse: Deshacer coincidencia
+        reverse_confirm: "¿Deshacer esta coincidencia confirmada? El pago se eliminará de la factura."
+        score: "Confianza de la coincidencia: %{percent}"
+        empty: No hay pagos pendientes de revisión.
+      customer_intelligence:
+        title: Inteligencia de clientes
+        on_time_rate: "%{percent} a tiempo"
+        promise_fulfillment: "%{percent} de promesas de pago cumplidas"
+        write_off_rate: "%{percent} de facturas dadas de baja"
+        recent_behavior:
+          deteriorating: Los pagos recientes han sido más tardíos de lo habitual en este cliente
+          improving: Los pagos recientes han sido más puntuales de lo habitual en este cliente
+          stable: El ritmo de pago de este cliente es estable
+          insufficient_data: No hay suficiente historial reciente para saberlo
+      performance:
+        title: Rendimiento de las predicciones y aprendizaje
+        intro: Qué tan bien coincidieron las predicciones recientes con lo que realmente ocurrió, calculado solo con tus propias facturas.
+        insufficient_data: Aún no hay suficientes predicciones resueltas para medir el rendimiento.
+        coverage: "%{scored} de %{generated} predicciones fueron evaluadas"
+        horizon_days: "Previsión a %{days} días"
+        brier_score: "Puntuación de Brier: %{score}"
+        collection_rate: "Predicho %{predicted}, observado %{observed}"
+        collection_amount: "Esperado %{expected}, realmente cobrado %{actual}"
+        loss: "Pérdida estimada %{estimated}, pérdida realizada %{realized}"
+        payment_date_error: "En promedio, %{days} días de diferencia en la fecha de pago esperada, en %{count} facturas"
+        model_version: "Modelo: %{version}"
       method:
         title: Cómo se calculan estas estimaciones
         uncalibrated: El modelo (baseline-heuristic-v1) usa reglas fijas y documentadas. No se ha entrenado ni contrastado con resultados reales, así que sus cifras son estimaciones sin calibrar.
@@ -181,6 +244,15 @@ es:
         payment_recorded: Pago registrado.
         written_off: Factura dada de baja como incobrable.
         deleted: Factura eliminada.
+        promise_recorded: Promesa de pago registrada.
+        promise_missed: Promesa de pago marcada como incumplida.
+        on_hold: Factura puesta en espera de cobro.
+        hold_released: Espera de cobro eliminada.
+        feedback_submitted: "Gracias: esto ayuda a mejorar las próximas estimaciones."
+        match_confirmed: Coincidencia confirmada; pago registrado.
+        match_rejected: Coincidencia rechazada.
+        match_deferred: Coincidencia movida a revisar más tarde.
+        match_reversed: Coincidencia deshecha; pago eliminado.
       errors:
         not_open: Esta factura ya está pagada o dada de baja.
         invalid_amount: Introduce un importe mayor que cero y que no supere lo que aún se debe.
@@ -188,6 +260,9 @@ es:
         before_issue: La fecha no puede ser anterior a la de la factura.
         nothing_owed: No queda nada que dar de baja.
         invalid_date: Introduce una fecha válida.
+        invalid_reason: Elige un motivo de espera válido.
+        no_active_promise: No hay ninguna promesa de pago activa para marcar como incumplida.
+        no_active_hold: No hay ninguna espera de cobro activa que eliminar.
         confirm_write_off: Marca la casilla de confirmación para dar de baja una factura.
         generic: No se pudo guardar el cambio.
       layer:

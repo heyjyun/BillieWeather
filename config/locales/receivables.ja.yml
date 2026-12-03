@@ -147,6 +147,69 @@ ja:
           other: 請求書 %{count}件
         history_line: 支払済み %{settled}件 · 期日内 %{on_time} · 平均 %{late}日遅延
         history_insufficient: データ不足（支払済みの請求書 %{settled}/%{minimum}件）
+      feedback:
+        prompt: この予測は正しいですか?
+        looks_right: 正しい
+        too_high: 高すぎる
+        too_low: 低すぎる
+        reasons:
+          customer_usually_late: この顧客はいつも支払いが遅い
+          payment_promised: すでに支払いの約束がある
+          financial_difficulty: 顧客が資金繰りに困っている
+          disputed: この請求書は係争中
+          customer_info_incorrect: 顧客情報が間違っている
+          already_paid: すでに支払い済み
+          other: その他
+        note: メモ（任意）
+        submit: フィードバックを送信
+        already_submitted: この予測には既にフィードバック済みです。
+      promise:
+        title: 支払い約束を記録
+        on: 約束された支払日
+        amount: 約束された金額（任意）
+        note: メモ
+        save: 約束を保存
+        active: "%{date}に支払い予定"
+        mark_missed: 不履行としてマーク
+        mark_missed_confirm: この支払い約束を不履行としてマークしますか?
+      hold:
+        title: 回収を一時保留にする
+        reason: 理由
+        until: 保留期限
+        save: 保留にする
+        release: 保留を解除
+      matches:
+        title: 確認待ちの入金照合
+        intro: 入金と未回収請求書の照合候補です。確認するまで何も記録されません。
+        confirm: 照合を確認
+        reject: 一致しない
+        defer: 後で確認
+        reverse: 照合を取り消す
+        reverse_confirm: この確認済みの照合を取り消しますか? 入金は請求書から削除されます。
+        score: "照合の確度: %{percent}"
+        empty: 確認待ちの入金照合はありません。
+      customer_intelligence:
+        title: 顧客インテリジェンス
+        on_time_rate: "%{percent}が期日通り"
+        promise_fulfillment: "支払い約束の%{percent}が守られている"
+        write_off_rate: "請求書の%{percent}が貸倒処理済み"
+        recent_behavior:
+          deteriorating: この顧客の最近の支払いは通常より遅くなっています
+          improving: この顧客の最近の支払いは通常より早くなっています
+          stable: この顧客の支払いタイミングは安定しています
+          insufficient_data: 判断するための最近の履歴が不足しています
+      performance:
+        title: 予測性能と学習
+        intro: 最近の予測が実際の結果とどれだけ一致したか、あなた自身の請求書のみから計算しています。
+        insufficient_data: 性能を測定するのに十分な確定済み予測がまだありません。
+        coverage: "%{generated}件中%{scored}件の予測にスコアが付きました"
+        horizon_days: "%{days}日先の見通し"
+        brier_score: "Brierスコア: %{score}"
+        collection_rate: "予測%{predicted}、実績%{observed}"
+        collection_amount: "見込み%{expected}、実際の回収額%{actual}"
+        loss: "見積損失%{estimated}、確定損失%{realized}"
+        payment_date_error: "%{count}件の請求書で、予測支払日との平均誤差は%{days}日でした"
+        model_version: "モデル: %{version}"
       method:
         title: 推定の仕組み
         uncalibrated: モデル（baseline-heuristic-v1）は文書化された固定ルールを使います。実際の結果で学習・検証されていないため、数値は未較正の推定値です。
@@ -181,6 +244,15 @@ ja:
         payment_recorded: 入金を記録しました。
         written_off: 請求書を貸倒処理しました。
         deleted: 請求書を削除しました。
+        promise_recorded: 支払い約束を記録しました。
+        promise_missed: 支払い約束を不履行として記録しました。
+        on_hold: 請求書を回収保留にしました。
+        hold_released: 回収保留を解除しました。
+        feedback_submitted: "ありがとうございます。今後の予測精度の向上に役立ちます。"
+        match_confirmed: 照合を確認し、入金を記録しました。
+        match_rejected: 照合を却下しました。
+        match_deferred: 照合を後で確認に移動しました。
+        match_reversed: 照合を取り消し、入金を削除しました。
       errors:
         not_open: この請求書はすでに支払済みか貸倒処理済みです。
         invalid_amount: 0より大きく、未回収額以下の金額を入力してください。
@@ -188,6 +260,9 @@ ja:
         before_issue: 日付は請求書の発行日より前にできません。
         nothing_owed: 貸倒処理する残額はありません。
         invalid_date: 有効な日付を入力してください。
+        invalid_reason: 有効な保留理由を選択してください。
+        no_active_promise: 不履行にできる有効な支払い約束がありません。
+        no_active_hold: 解除できる有効な回収保留がありません。
         confirm_write_off: 貸倒処理するには確認ボックスにチェックしてください。
         generic: この変更を保存できませんでした。
       layer:

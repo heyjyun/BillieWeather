@@ -147,6 +147,69 @@ ko:
           other: 청구서 %{count}건
         history_line: 결제 %{settled}건 · 기한 내 %{on_time} · 평균 %{late}일 지연
         history_insufficient: 데이터 부족(결제 완료 %{settled}/%{minimum}건)
+      feedback:
+        prompt: 이 예측이 맞다고 생각하세요?
+        looks_right: 맞습니다
+        too_high: 너무 높습니다
+        too_low: 너무 낮습니다
+        reasons:
+          customer_usually_late: 이 고객은 평소에도 결제가 늦습니다
+          payment_promised: 이미 결제 약속을 받았습니다
+          financial_difficulty: 고객이 자금 사정이 어렵습니다
+          disputed: 이 청구서는 분쟁 중입니다
+          customer_info_incorrect: 고객 정보가 잘못되었습니다
+          already_paid: 이미 결제되었습니다
+          other: 기타
+        note: 메모(선택 사항)
+        submit: 피드백 제출
+        already_submitted: 이미 이 예측에 대한 피드백을 제출했습니다.
+      promise:
+        title: 결제 약속 기록
+        on: 약속한 결제일
+        amount: 약속한 금액(선택 사항)
+        note: 메모
+        save: 약속 저장
+        active: "%{date}에 결제 예정"
+        mark_missed: 불이행으로 표시
+        mark_missed_confirm: 이 결제 약속을 불이행으로 표시하시겠습니까?
+      hold:
+        title: 수금 보류 설정
+        reason: 사유
+        until: 보류 기한
+        save: 보류 설정
+        release: 보류 해제
+      matches:
+        title: 검토할 결제 매칭
+        intro: 입금과 미결제 청구서 간의 매칭 후보입니다. 결정하기 전까지는 아무것도 기록되지 않습니다.
+        confirm: 매칭 확인
+        reject: 일치하지 않음
+        defer: 나중에 검토
+        reverse: 매칭 취소
+        reverse_confirm: 이 확인된 매칭을 취소하시겠습니까? 결제가 청구서에서 제거됩니다.
+        score: "매칭 신뢰도: %{percent}"
+        empty: 검토할 결제 매칭이 없습니다.
+      customer_intelligence:
+        title: 고객 인텔리전스
+        on_time_rate: "%{percent} 정시 결제"
+        promise_fulfillment: "결제 약속 이행률 %{percent}"
+        write_off_rate: "청구서 대손 처리율 %{percent}"
+        recent_behavior:
+          deteriorating: 이 고객의 최근 결제가 평소보다 늦어지고 있습니다
+          improving: 이 고객의 최근 결제가 평소보다 빨라지고 있습니다
+          stable: 이 고객의 결제 시점이 안정적입니다
+          insufficient_data: 판단할 만큼 최근 이력이 충분하지 않습니다
+      performance:
+        title: 예측 성능 및 학습
+        intro: 최근 예측이 실제 결과와 얼마나 일치했는지, 본인의 청구서만으로 계산한 값입니다.
+        insufficient_data: 성능을 측정할 만큼 확정된 예측이 아직 충분하지 않습니다.
+        coverage: "%{generated}건 중 %{scored}건이 점수화되었습니다"
+        horizon_days: "%{days}일 전망"
+        brier_score: "Brier 점수: %{score}"
+        collection_rate: "예측 %{predicted}, 실제 %{observed}"
+        collection_amount: "예상 %{expected}, 실제 회수 %{actual}"
+        loss: "예상 손실 %{estimated}, 실현 손실 %{realized}"
+        payment_date_error: "청구서 %{count}건 기준, 예상 결제일과 평균 %{days}일 차이"
+        model_version: "모델: %{version}"
       method:
         title: 추정 방식
         uncalibrated: 모델(baseline-heuristic-v1)은 문서화된 고정 규칙을 사용합니다. 실제 결과로 학습하거나 검증하지 않았으므로 수치는 보정되지 않은 추정치입니다.
@@ -181,6 +244,15 @@ ko:
         payment_recorded: 결제를 기록했습니다.
         written_off: 청구서를 부실채권으로 대손 처리했습니다.
         deleted: 청구서를 삭제했습니다.
+        promise_recorded: 결제 약속을 기록했습니다.
+        promise_missed: 결제 약속을 불이행으로 기록했습니다.
+        on_hold: 청구서를 수금 보류로 설정했습니다.
+        hold_released: 수금 보류를 해제했습니다.
+        feedback_submitted: "감사합니다 — 앞으로의 예측 개선에 도움이 됩니다."
+        match_confirmed: 매칭을 확인하고 결제를 기록했습니다.
+        match_rejected: 매칭을 거부했습니다.
+        match_deferred: 매칭을 나중에 검토로 이동했습니다.
+        match_reversed: 매칭을 취소하고 결제를 제거했습니다.
       errors:
         not_open: 이 청구서는 이미 결제 완료되었거나 대손 처리되었습니다.
         invalid_amount: 0보다 크고 남은 금액 이하인 금액을 입력하세요.
@@ -188,6 +260,9 @@ ko:
         before_issue: 날짜는 청구서 발행일보다 앞설 수 없습니다.
         nothing_owed: 대손 처리할 남은 금액이 없습니다.
         invalid_date: 올바른 날짜를 입력하세요.
+        invalid_reason: 올바른 보류 사유를 선택하세요.
+        no_active_promise: 불이행으로 표시할 활성 결제 약속이 없습니다.
+        no_active_hold: 해제할 활성 수금 보류가 없습니다.
         confirm_write_off: 청구서를 대손 처리하려면 확인란을 선택하세요.
         generic: 변경 사항을 저장할 수 없습니다.
       layer:

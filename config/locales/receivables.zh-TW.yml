@@ -147,6 +147,69 @@ zh-TW:
           other: '%{count} 張發票'
         history_line: 已付 %{settled} 張 · 準時 %{on_time} · 平均逾期 %{late} 天
         history_insufficient: 資料不足（已付清 %{settled}/%{minimum} 張）
+      feedback:
+        prompt: 這個預測準確嗎？
+        looks_right: 準確
+        too_high: 偏高
+        too_low: 偏低
+        reasons:
+          customer_usually_late: 這位客戶通常付款較晚
+          payment_promised: 已經承諾付款
+          financial_difficulty: 客戶資金週轉困難
+          disputed: 這張發票有爭議
+          customer_info_incorrect: 客戶資訊有誤
+          already_paid: 已經付清
+          other: 其他原因
+        note: 備註（選填）
+        submit: 送出意見
+        already_submitted: 你已經對這個預測送出過意見。
+      promise:
+        title: 記錄付款承諾
+        on: 承諾付款日期
+        amount: 承諾金額（選填）
+        note: 備註
+        save: 儲存承諾
+        active: "承諾於 %{date} 付款"
+        mark_missed: 標記為未履行
+        mark_missed_confirm: 將這個付款承諾標記為未履行？
+      hold:
+        title: 設定收款暫緩
+        reason: 原因
+        until: 暫緩至
+        save: 設定暫緩
+        release: 解除暫緩
+      matches:
+        title: 待審核的收款配對
+        intro: 收到的款項與未結清發票之間的可能配對，由你確認。在你決定之前不會記錄任何內容。
+        confirm: 確認配對
+        reject: 不是配對
+        defer: 稍後審核
+        reverse: 復原配對
+        reverse_confirm: 復原這筆已確認的配對？相應的收款記錄將從發票中移除。
+        score: "配對信心度：%{percent}"
+        empty: 沒有待審核的收款配對。
+      customer_intelligence:
+        title: 客戶情報
+        on_time_rate: "%{percent} 準時付款"
+        promise_fulfillment: "付款承諾履行率 %{percent}"
+        write_off_rate: "發票沖銷率 %{percent}"
+        recent_behavior:
+          deteriorating: 這位客戶近期的付款比以往更晚
+          improving: 這位客戶近期的付款比以往更早
+          stable: 這位客戶的付款節奏保持穩定
+          insufficient_data: 近期歷史資料不足，無法判斷
+      performance:
+        title: 預測表現與學習
+        intro: 近期預測與實際結果的吻合程度，僅根據你自己的發票計算。
+        insufficient_data: 已確定結果的預測數量還不足以衡量表現。
+        coverage: "%{generated} 個預測中有 %{scored} 個已評分"
+        horizon_days: "%{days} 天展望"
+        brier_score: "Brier 分數：%{score}"
+        collection_rate: "預測 %{predicted}，實際 %{observed}"
+        collection_amount: "預期 %{expected}，實際收款 %{actual}"
+        loss: "預估損失 %{estimated}，實際損失 %{realized}"
+        payment_date_error: "在 %{count} 張發票中，預計付款日期平均偏差 %{days} 天"
+        model_version: "模型：%{version}"
       method:
         title: 這些估計如何得出
         uncalibrated: 模型（baseline-heuristic-v1）使用固定且有文件說明的規則。它沒有經過訓練，也沒有用實際結果驗證，因此數字是未校準的估計。
@@ -181,6 +244,15 @@ zh-TW:
         payment_recorded: 收款已記錄。
         written_off: 發票已沖銷為呆帳。
         deleted: 發票已刪除。
+        promise_recorded: 付款承諾已記錄。
+        promise_missed: 付款承諾已標記為未履行。
+        on_hold: 發票已設定收款暫緩。
+        hold_released: 收款暫緩已解除。
+        feedback_submitted: "謝謝——這有助於改善以後的估算。"
+        match_confirmed: 配對已確認，收款已記錄。
+        match_rejected: 配對已拒絕。
+        match_deferred: 配對已移至稍後審核。
+        match_reversed: 配對已復原，收款已移除。
       errors:
         not_open: 這張發票已付清或已沖銷。
         invalid_amount: 請輸入大於零且不超過剩餘應收的金額。
@@ -188,6 +260,9 @@ zh-TW:
         before_issue: 日期不能早於開立日期。
         nothing_owed: 沒有可沖銷的剩餘金額。
         invalid_date: 請輸入有效日期。
+        invalid_reason: 請選擇有效的暫緩原因。
+        no_active_promise: 沒有可標記為未履行的有效付款承諾。
+        no_active_hold: 沒有可解除的有效收款暫緩。
         confirm_write_off: 沖銷發票前請勾選確認方塊。
         generic: 無法儲存此變更。
       layer:
