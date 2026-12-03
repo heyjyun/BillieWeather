@@ -47,6 +47,30 @@ class BillieCommandStaleAccountAliasTest < ActiveSupport::TestCase
       event[:payload].fetch("cards").sole.values_at("intent", "from", "to", "amount")
   end
 
+  test "a balance request naming an unavailable alias asks for an account before aggregating" do
+    original = account(@owner, "Former Checking")
+    preference("account_alias", "orbit", original)
+    original.update!(archived_at: Time.current)
+    live = account(@owner, "Everyday Checking")
+
+    field = clarification(interpret("What is my Orbit balance?"), "account")
+    assert_equal [live.id.to_s], field.fetch("options").pluck("value")
+  end
+
+  test "a symbol-only transfer alias binds only where its literal symbol occurs" do
+    source = account(@owner, "Community Checking")
+    destination = account(@owner, "Harbor Checking")
+    symbol_account = account(@owner, "Night Checking")
+    preference("account_alias", "💳", symbol_account)
+
+    {"Community" => source, "💳" => symbol_account}.each do |mention, expected|
+      event = interpret("Transfer $25 from #{mention} to Harbor")
+      assert_equal "command.confirmation_required", event[:event], mention
+      assert_equal [expected.display_name, destination.display_name],
+        event[:payload].fetch("cards").sole.values_at("from", "to"), mention
+    end
+  end
+
   private
 
   def account(user, name)
