@@ -56,7 +56,7 @@ module Finance
       case params[:occurrence_action]
       when "skip" then return skip_occurrence
       when "confirm" then return confirm_occurrence
-      when "confirm_match" then return confirm_match
+      when "confirm_match", "reject_match" then return confirm_match
       when "unlink_match" then return unlink_match
       end
       before = audit_values(@rule, %w[name template frequency interval start_on end_on auto_post paused])
@@ -154,16 +154,17 @@ module Finance
       rescue ArgumentError, TypeError
         nil
       end
-      transaction = date && current_user.finance_transactions.live.find_by(id: params[:transaction_id])
-      candidate = date && RecurringMatcher.new(current_user).evaluate(@rule, date).candidates.find { |c| c.transaction.id == transaction&.id }
-      unless date && transaction && candidate
+      primary_id = Integer(params[:transaction_id].to_s, 10, exception: false)
+      companion_values = params.fetch(:partial_with_ids, [])
+      companions = companion_values.map { |id| Integer(id.to_s, 10, exception: false) } if companion_values.is_a?(Array)
+      unless date && primary_id && companions && companions.size < RecurringMatcher::COMBINATION_SIZE &&
+          companions.all? && RecurringMatcher.new(current_user).review!(@rule, date, primary_id, companions, reject: params[:occurrence_action] == "reject_match")
         respond_to do |format|
           format.html { redirect_to finance_recurring_rules_path, alert: I18n.t("billie.ledger.recurring.nothing_due") }
           format.json { render json: {errors: ["match_not_found"]}, status: :unprocessable_entity }
         end
         return
       end
-      RecurringMatcher.new(current_user).link!(@rule, date, transaction, source: "user_confirmed")
       respond_to do |format|
         format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.saved", name: @rule.name) }
         format.json { render json: rule_json(@rule.reload) }
@@ -277,6 +278,8 @@ module Finance
     end
 
     def rule_json(rule, asset_source: :lookup)
+      @last_match_dates ||= current_user.finance_transactions.where(id: RecurringMatchMember.where(user_id: current_user.id).select(:transaction_id))
+        .where.not(recurring_rule_id: nil).group(:recurring_rule_id).maximum(:recurring_on)
       t = rule.template
       asset_source = Finance::FixedAssetCashFlow.find_by(user_id: current_user.id, recurring_rule_id: rule.id) if asset_source == :lookup
       {id: rule.id, uuid: rule.uuid, name: rule.name, kind: t["kind"], category: t["category"], tag_names: t["tag_names"],
@@ -287,7 +290,7 @@ module Finance
        frequency: rule.frequency, interval: rule.interval, start_on: rule.start_on, end_on: rule.end_on,
        next_on: rule.next_on, paused: rule.paused, schedule_status: rule.schedule_status(finance_today), auto_post: rule.auto_post,
        upcoming: rule.upcoming(3, from: finance_today), fixed_asset_cash_flow_id: asset_source&.id,
-       occurrences_limit: rule.occurrence_limit, occurrences_posted: rule.occurrence_limit ? rule.occurrences_posted : nil,
+       last_match_on: @last_match_dates[rule.id], occurrences_limit: rule.occurrence_limit, occurrences_posted: rule.occurrence_limit ? rule.occurrences_posted : nil,
        loan_payment: loan_payment_json(rule)}
     end
 
@@ -319,7 +322,7 @@ module Finance
       {signature: suggestion.signature, dismiss_key: suggestion.dismiss_key, rule_id: suggestion.rule_id, rule_name: suggestion.rule_name,
        date: suggestion.date, transaction_id: suggestion.transaction_id, transaction_label: suggestion.transaction_label,
        transaction_amount: suggestion.transaction_amount, currency: suggestion.currency, confidence: suggestion.confidence,
-       alternative_count: suggestion.alternative_count, partial_with_ids: suggestion.partial_with_ids}
+       alternative_count: suggestion.alternative_count, partial_with_ids: suggestion.partial_with_ids, combined_amount: suggestion.combined_amount}
     end
   end
 end

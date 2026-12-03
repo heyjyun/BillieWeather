@@ -33,9 +33,11 @@ module Finance
     LEARNED_CONFIDENCE_CAP = 0.97
     COMBINATION_SIZE = 2
     Evaluation = Struct.new(:outcome, :link_transaction, :candidates, keyword_init: true)
-    Candidate = Struct.new(:transaction, :confidence, :partial_with, keyword_init: true)
+    # combined_amount (a BigDecimal, like #amount): only set alongside partial_with — the combination's
+    # total absolute amount, for surfacing "these N transactions together are the match" to the person.
+    Candidate = Struct.new(:transaction, :confidence, :partial_with, :combined_amount, keyword_init: true)
     Suggestion = Struct.new(:signature, :dismiss_key, :rule_id, :rule_name, :date, :transaction_id, :transaction_label,
-      :transaction_amount, :currency, :confidence, :alternative_count, :partial_with_ids, keyword_init: true)
+      :transaction_amount, :currency, :confidence, :alternative_count, :partial_with_ids, :combined_amount, keyword_init: true)
 
     def initialize(user)
       @user = user
@@ -47,6 +49,10 @@ module Finance
     # (no candidate at all — post normally, exactly like auto_record).
     def evaluate(rule, date)
       candidates = candidates_for(rule, date)
+      rejected = Finance::AuditEvent.where(user_id: @user.id, subject_type: "RecurringRule", subject_id: rule.id.to_s, action: "update")
+        .where("changes_data->'after'->>'rejected_on' = ?", date.iso8601).pluck(:changes_data)
+        .map { |data| data.dig("after", "member_ids") }
+      candidates.reject! { |item| rejected.include?([item.transaction.id, *item.partial_with].sort) }
       return Evaluation.new(outcome: :none, candidates: []) if candidates.empty?
       candidates = candidates.map { |c| apply_learned_boost(rule, c) }
       best, second = candidates.sort_by { |c| -c.confidence }
@@ -60,27 +66,75 @@ module Finance
     # Links a transaction (already surfaced as a suggestion, or chosen directly) to a rule's occurrence.
     # `source: "user_confirmed"` (the controller's confirm_match action) is the only source that builds
     # learning evidence — RecurringPoster's own automatic links (source "auto") are not a human signal.
-    def link!(rule, date, transaction, source: "auto")
-      key = merchant_key_for(transaction)
-      before = {"recurring_rule_id" => transaction.recurring_rule_id, "recurring_on" => transaction.recurring_on&.iso8601}
-      transaction.update!(recurring_rule_id: rule.id, recurring_on: date)
-      audit(rule, "update", before, {"recurring_rule_id" => rule.id, "recurring_on" => date.iso8601,
-        "matched_transaction_id" => transaction.id, "merchant_key" => key, "source" => source})
-      LearningScope.for_user(@user).record!("user_review") if source == "user_confirmed"
+    def link!(rule, date, transaction, source: "auto", companions: [])
+      rule.with_lock do
+        ids = [transaction.id, *companions].sort
+        rows = @user.finance_transactions.live.where(id: ids).order(:id).lock.to_a
+        primary = rows.find { |row| row.id == transaction.id }
+        existing = RecurringMatchMember.where(user_id: @user.id, primary_transaction_id: transaction.id)
+        if primary&.recurring_rule_id == rule.id && primary.recurring_on == date
+          next existing.order(:transaction_id).pluck(:transaction_id) == ids
+        end
+        next false unless rows.size == ids.size && rows.none?(&:recurring_rule_id)
+        next false if RecurringMatchMember.where(transaction_id: ids).exists?
+        next false if @user.finance_transactions.where(recurring_rule_id: rule.id, recurring_on: date).exists?
+
+        primary.update!(recurring_rule_id: rule.id, recurring_on: date)
+        rows.each do |row|
+          RecurringMatchMember.create!(user_id: @user.id, recurring_rule_id: rule.id,
+            primary_transaction_id: primary.id, transaction_id: row.id)
+          audit(rule, "update", {"recurring_rule_id" => nil}, {"recurring_rule_id" => rule.id, "recurring_on" => date.iso8601,
+            "matched_transaction_id" => row.id, "member_ids" => ids, "merchant_key" => merchant_key_for(row), "source" => source})
+        end
+        LearningScope.for_user(@user).record!("user_review") if source == "user_confirmed"
+        true
+      end
     end
 
-    # `source: "user_correction"` (an explicit "this isn't a match" undo) revokes that transaction's own
-    # learning evidence immediately; `source: "auto_reversal"` (self-healing, see resolved?) does not —
-    # a refund or deletion happening elsewhere is not the person correcting the matcher.
+    # Recompute the exact same set after locking it. A client cannot silently confirm an alternative
+    # with the same primary transaction or reuse one of its payments for a different occurrence.
+    def review!(rule, date, primary_id, companions, reject: false)
+      return false unless rule.user_id == @user.id && rule.recording_method == "smart_match"
+      ids = [primary_id, *companions].sort
+      rule.with_lock do
+        rows = @user.finance_transactions.live.where(id: ids).order(:id).lock.to_a
+        next false unless rows.size == ids.size
+        primary = rows.find { |row| row.id == primary_id }
+        if primary.recurring_rule_id == rule.id && primary.recurring_on == date
+          next !reject && RecurringMatchMember.where(primary_transaction_id: primary_id).order(:transaction_id).pluck(:transaction_id) == ids
+        end
+        next false unless !rule.paused? && rule.due_dates(@user.finance_today).include?(date)
+        candidate = evaluate(rule, date).candidates.find do |item|
+          item.transaction.id == primary_id && Array(item.partial_with).sort == companions.sort
+        end
+        next false unless candidate
+        if reject
+          audit(rule, "update", {}, {"rejected_on" => date.iso8601, "member_ids" => ids})
+          LearningScope.for_user(@user).record!("correction")
+          true
+        else
+          link!(rule, date, primary, source: "user_confirmed", companions: companions)
+        end
+      end
+    end
+
     def unlink!(transaction, source: "user_correction")
-      rule = RecurringRule.find_by(id: transaction.recurring_rule_id)
-      key = merchant_key_for(transaction)
-      before = {"recurring_rule_id" => transaction.recurring_rule_id, "recurring_on" => transaction.recurring_on&.iso8601}
-      transaction.update!(recurring_rule_id: nil, recurring_on: nil)
+      rule = @user.finance_recurring_rules.find_by(id: transaction.reload.recurring_rule_id)
       return unless rule
-      audit(rule, "update", before, {"recurring_rule_id" => nil, "recurring_on" => nil,
-        "matched_transaction_id" => transaction.id, "merchant_key" => key, "source" => source})
-      LearningScope.for_user(@user).record!("correction") if source == "user_correction"
+      rule.with_lock do
+        transaction.reload
+        next unless transaction.recurring_rule_id == rule.id
+        members = RecurringMatchMember.where(primary_transaction_id: transaction.id)
+        ids = members.pluck(:transaction_id).presence || [transaction.id]
+        before = {"recurring_rule_id" => rule.id, "recurring_on" => transaction.recurring_on&.iso8601}
+        transaction.update!(recurring_rule_id: nil, recurring_on: nil)
+        members.delete_all
+        @user.finance_transactions.where(id: ids).each do |row|
+          audit(rule, "update", before, {"recurring_rule_id" => nil, "recurring_on" => nil,
+            "matched_transaction_id" => row.id, "member_ids" => ids, "merchant_key" => merchant_key_for(row), "source" => source})
+        end
+        LearningScope.for_user(@user).record!("correction") if source == "user_correction"
+      end
     end
 
     # Pending matches across every smart_match rule's unresolved due dates, for the review bar. Nothing
@@ -124,7 +178,8 @@ module Finance
       Suggestion.new(signature: signature, dismiss_key: signature.to_i(16) % (10**15) + 1, rule_id: rule.id, rule_name: rule.name,
         date: date.iso8601, transaction_id: t.id, transaction_label: t.merchant&.name.presence || t.description.to_s.first(60),
         transaction_amount: Fx::Registry.fixed(t.amount.abs.to_r, 2), currency: t.bank_account.currency,
-        confidence: best.confidence, alternative_count: evaluation.candidates.size - 1, partial_with_ids: Array(best.partial_with))
+        confidence: best.confidence, alternative_count: evaluation.candidates.size - 1, partial_with_ids: Array(best.partial_with),
+        combined_amount: best.combined_amount && Fx::Registry.fixed(best.combined_amount.to_r, 2))
     end
 
     def dismissed?(state, dismiss_key)
@@ -147,6 +202,7 @@ module Finance
       return [] if account_id.blank?
       pool = @user.finance_transactions.live.where(kind: kind, bank_account_id: account_id, recurring_rule_id: nil)
         .where(booked_on: (date - MATCH_WINDOW_DAYS)..(date + MATCH_WINDOW_DAYS))
+      pool = pool.where.not(id: RecurringMatchMember.where(user_id: @user.id).select(:transaction_id))
       rejected = rejected_transaction_ids(rule)
       pool = pool.where.not(id: rejected) if rejected.any?
       pool = pool.to_a
@@ -187,7 +243,7 @@ module Finance
         latest = group.max_by(&:booked_on)
         primary, others = group.partition { |t| t.id == latest.id }
         confidence = (amount_score * 0.6 + date_score(date, latest.booked_on) * 0.4).round(2) * 0.9 # partials score a touch lower than an exact single match
-        candidates << Candidate.new(transaction: primary.first, confidence: confidence.round(2), partial_with: others.map(&:id))
+        candidates << Candidate.new(transaction: primary.first, confidence: confidence.round(2), partial_with: others.map(&:id), combined_amount: sum)
       end
       candidates
     end
@@ -246,7 +302,7 @@ module Finance
       key = merchant_key_for(candidate.transaction)
       return candidate unless key && learned_evidence_count(rule, key) >= LEARNED_EVIDENCE_THRESHOLD
       boosted = [candidate.confidence + LEARNED_CONFIDENCE_BOOST, LEARNED_CONFIDENCE_CAP].min
-      Candidate.new(transaction: candidate.transaction, confidence: boosted.round(2), partial_with: candidate.partial_with)
+      Candidate.new(transaction: candidate.transaction, confidence: boosted.round(2), partial_with: candidate.partial_with, combined_amount: candidate.combined_amount)
     end
 
     def learned_evidence_count(rule, merchant_key)

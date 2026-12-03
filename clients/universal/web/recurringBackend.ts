@@ -91,7 +91,7 @@ function ruleFromJson(j: any): RuleRow {
     merchantName: j.merchant_name ?? null, accountId: String(j.account_id), toAccountId: j.to_account_id ? String(j.to_account_id) : null,
     currency: j.currency, amount: j.amount ?? null, amountKind: j.amount_kind ?? "fixed", estimatedMin: j.estimated_min ?? null,
     estimatedMax: j.estimated_max ?? null, frequency: j.frequency, interval: j.interval ?? 1, startOn: j.start_on, endOn: j.end_on ?? null,
-    occurrencesLimit: j.occurrences_limit ?? null, occurrencesPosted: j.occurrences_posted ?? null, nextOn: j.next_on ?? null, paused: !!j.paused, scheduleStatus: j.schedule_status ?? "active",
+    lastMatchOn: j.last_match_on ?? null, occurrencesLimit: j.occurrences_limit ?? null, occurrencesPosted: j.occurrences_posted ?? null, nextOn: j.next_on ?? null, paused: !!j.paused, scheduleStatus: j.schedule_status ?? "active",
     recordingMethod: j.recording_method ?? "smart_match", personalOrBusiness: j.personal_or_business ?? null, note: j.note ?? null,
     description: j.description ?? null, upcoming: j.upcoming ?? [], fixedAssetCashFlowId: j.fixed_asset_cash_flow_id ? String(j.fixed_asset_cash_flow_id) : null,
     loanPayment: loanPaymentFromJson(j.loan_payment),
@@ -132,6 +132,7 @@ function matchSuggestionFromJson(j: any): MatchSuggestion {
     date: j.date, transactionId: String(j.transaction_id), transactionLabel: j.transaction_label,
     transactionAmount: String(j.transaction_amount), currency: j.currency, confidence: j.confidence,
     alternativeCount: j.alternative_count ?? 0,
+    partialWithIds: (j.partial_with_ids ?? []).map(String), combinedAmount: j.combined_amount != null ? String(j.combined_amount) : null,
   };
 }
 
@@ -200,14 +201,20 @@ export function webRecurringBackend(endpoints: RecurringEndpoints, accounts: Acc
     async confirmMatchSuggestion(suggestion: MatchSuggestion) {
       return ruleFromJson(await jsonCall(withId(endpoints.update, suggestion.ruleId), {
         method: "PATCH",
-        body: JSON.stringify({ occurrence_action: "confirm_match", date: suggestion.date, transaction_id: suggestion.transactionId }),
+        body: JSON.stringify({ occurrence_action: "confirm_match", date: suggestion.date, transaction_id: suggestion.transactionId, partial_with_ids: suggestion.partialWithIds }),
       }));
     },
     async dismissMatchSuggestion(suggestion: MatchSuggestion) {
-      await jsonCall<void>(endpoints.nextSteps, {
+      await jsonCall(withId(endpoints.update, suggestion.ruleId), {
         method: "PATCH",
-        body: JSON.stringify({ key: `recurring:${suggestion.dismissKey}`, value: { status: "dismissed" } }),
+        body: JSON.stringify({ occurrence_action: "reject_match", date: suggestion.date, transaction_id: suggestion.transactionId, partial_with_ids: suggestion.partialWithIds }),
       });
+    },
+    async unlinkMatch(ruleId: string, date: string) {
+      return ruleFromJson(await jsonCall(withId(endpoints.update, ruleId), {
+        method: "PATCH",
+        body: JSON.stringify({ occurrence_action: "unlink_match", date }),
+      }));
     },
     command: endpoints.commandPreview && endpoints.commandConfirm ? {
       async preview(text: string): Promise<CommandPreview> {

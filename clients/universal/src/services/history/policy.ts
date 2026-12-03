@@ -24,8 +24,12 @@ export const RECORDED_LEDGER: Recorded<LedgerStore> = {
   saveBudget: "budget", deleteBudget: "budget", saveRecurringRule: "schedule", setRecurringPaused: "schedule", deleteRecurringRule: "schedule", skipOccurrence: "schedule", confirmOccurrence: "schedule",
   // Smart-match reconciliation (Finance::RecurringMatcher's desktop-local counterpart): linking/unlinking
   // a transaction to a recurring occurrence, same category as the other transfer/refund links above;
-  // confirming a pending match advances the schedule, same category as confirmOccurrence.
-  linkRecurringOccurrence: "link", unlinkRecurringOccurrence: "link", confirmMatch: "schedule",
+  // confirming a pending match advances the schedule, same category as confirmOccurrence. unlinkMatch is
+  // the "undo a confirmed/auto-linked match" action (unlink_match's desktop-local counterpart) — a thin
+  // wrapper around unlinkRecurringOccurrence, listed here too for the same documentation-completeness
+  // reason dismissMatch is listed in NOT_RECORDED below, even though the regex scanner only flags a
+  // method with its own direct db.execute/db.transaction call.
+  linkRecurringOccurrence: "link", unlinkRecurringOccurrence: "link", unlinkMatch: "link", confirmMatch: "schedule",
   // Posting by schedule when the book opens is not an edit of the person.
   postDue: (_today?: string, options?: { onlyAuto?: boolean }) => (options?.onlyAuto ? null : "post_schedule"),
   setBookCurrency: "settings", setMonthStartDay: "settings",

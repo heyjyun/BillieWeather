@@ -55,6 +55,8 @@ const en = {
   matching: {
     reviewBar: "{count} transactions may match your recurring bills", reviewHint: "Confirm a match to link it instead of recording a new entry.",
     review: "Review matches", dismiss: "Not a match", confirm: "Confirm match", confidence: "Confidence",
+    undo: "Undo match for {date}",
+    payments: "Payments {ids}",
     noneFound: "No pending matches right now.", alsoFound: "+{count} other possible match",
   },
   quickAdd: {
@@ -153,6 +155,8 @@ const zhCN: PageMessages = {
   matching: {
     reviewBar: "{count} 笔交易可能与你的定期账单匹配", reviewHint: "确认匹配以关联它，而不是记录一笔新项目。",
     review: "查看匹配", dismiss: "不是匹配", confirm: "确认匹配", confidence: "置信度",
+    undo: "撤销 {date} 的匹配",
+    payments: "付款记录 {ids}",
     noneFound: "目前没有待处理的匹配。", alsoFound: "+{count} 个其他可能匹配",
   },
   quickAdd: {
@@ -246,6 +250,8 @@ const zhTW: PageMessages = {
   matching: {
     reviewBar: "{count} 筆交易可能與你的定期帳單相符", reviewHint: "確認配對以關聯它，而不是記錄一筆新項目。",
     review: "查看配對", dismiss: "不是配對", confirm: "確認配對", confidence: "信心指數",
+    undo: "撤銷 {date} 的配對",
+    payments: "付款紀錄 {ids}",
     noneFound: "目前沒有待處理的配對。", alsoFound: "+{count} 個其他可能配對",
   },
   quickAdd: {
@@ -339,6 +345,8 @@ const ja: PageMessages = {
   matching: {
     reviewBar: "{count} 件の取引が定期請求と一致する可能性があります", reviewHint: "一致を確認すると、新規項目として記録する代わりに紐付けられます。",
     review: "一致候補を確認", dismiss: "一致しない", confirm: "一致を確認", confidence: "信頼度",
+    undo: "{date} の照合を解除",
+    payments: "支払い {ids}",
     noneFound: "現在、保留中の一致候補はありません。", alsoFound: "ほかに {count} 件の一致候補",
   },
   quickAdd: {
@@ -432,6 +440,8 @@ const ko: PageMessages = {
   matching: {
     reviewBar: "{count}건의 거래가 정기 청구와 일치할 수 있습니다", reviewHint: "일치를 확인하면 새 항목을 기록하는 대신 연결됩니다.",
     review: "일치 항목 검토", dismiss: "일치 아님", confirm: "일치 확인", confidence: "신뢰도",
+    undo: "{date} 매칭 취소",
+    payments: "결제 {ids}",
     noneFound: "현재 대기 중인 일치 항목이 없습니다.", alsoFound: "그 외 가능한 일치 {count}건",
   },
   quickAdd: {
@@ -525,6 +535,8 @@ const es: PageMessages = {
   matching: {
     reviewBar: "{count} transacciones podrían coincidir con tus facturas recurrentes", reviewHint: "Confirma una coincidencia para vincularla en lugar de registrar un elemento nuevo.",
     review: "Revisar coincidencias", dismiss: "No coincide", confirm: "Confirmar coincidencia", confidence: "Confianza",
+    undo: "Deshacer coincidencia del {date}",
+    payments: "Pagos {ids}",
     noneFound: "No hay coincidencias pendientes por ahora.", alsoFound: "+{count} otra posible coincidencia",
   },
   quickAdd: {

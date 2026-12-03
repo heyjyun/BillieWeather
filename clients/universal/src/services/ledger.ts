@@ -14,7 +14,7 @@ import {
   occurrences, periodBounds, signedAmount, totals, transferKind, transferLegs, type AccountType, type BudgetPeriod, type BudgetStatus, type CategoryKind,
   type EntryProblem, type Frequency, type LedgerAccount, type LedgerEntry, type TransactionKind, FREQUENCIES,
   normalizeCategoryName, CategoryTree, flatDefaultCategories, rollUpGroup, rollUpName, SYSTEM_KEYS, UNCATEGORIZED, type CategoryKindName, type CategoryNode, type CategoryRow,
-  convertFx, decimalToMinor, minorToDecimalString, centsToDecimalString,
+  convertFx, decimalToMinor, minorToDecimalString, centsToDecimalString, merchantKey,
 } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
 import { randomId } from "./ids";
@@ -22,7 +22,7 @@ import type { SqlDriver, SqlStatement } from "./store";
 
 import { decimalToStorageCents, liveSql, nativeBalanceEntries, postedMovements, valueEntries, valueLocalPosition, type DenominatedEntry } from "./fxLedger";
 import { FxCache } from "./fxCache";
-import { evaluate as evaluateMatchCandidates, type Evaluation as MatchEvaluation, type MatchCandidateInput, type MatchKind, MATCH_WINDOW_DAYS } from "../recurring/matching";
+import { evaluate as evaluateMatchCandidates, applyLearnedBoost, learnedEvidenceCount, rejectedTransactionIds, CONFIDENCE_FLOOR, type Evaluation as MatchEvaluation, type MatchCandidateInput, type MatchEvidenceEvent, type MatchKind, MATCH_WINDOW_DAYS } from "../recurring/matching";
 // Global institution and crypto-asset registries (docs/architecture/accounts-redesign.md). Not yet
 // re-exported from @billie/finance-core's barrel (packages/finance-core/src/index.ts is claimed by
 // another session), so these reach the specific module directly — the same pattern already used by
@@ -364,6 +364,7 @@ export interface RecurringRule {
   id: number;
   uuid: string;
   name: string;
+  lastMatchOn?: string | null;
   template: RecurringTemplate;
   frequency: Frequency;
   interval: number;
@@ -379,6 +380,8 @@ export interface RecurringRule {
 export interface PendingMatch {
   ruleId: number; ruleName: string; date: string; transactionId: number; transactionLabel: string;
   transactionAmountCents: number; currency: string; confidence: number; alternativeCount: number; partialWithIds: number[];
+  /** The combination's total absolute amount in cents — present only alongside a non-empty partialWithIds. */
+  combinedAmountCents?: number;
 }
 
 export interface AuditEvent {
@@ -2095,10 +2098,13 @@ export class LedgerStore {
   // -------------------------------------------------------------------------------- recurring
 
   async recurringRules(): Promise<RecurringRule[]> {
-    const rows = await this.db.select<Row>("SELECT * FROM recurring_rules ORDER BY paused, next_on IS NULL, next_on, id");
+    const rows = await this.db.select<Row>(`SELECT r.*, (SELECT MAX(t.recurring_on) FROM transactions t
+      JOIN recurring_match_members m ON m.transaction_id = t.id
+      WHERE t.recurring_rule_id = r.id) AS last_match_on
+      FROM recurring_rules r ORDER BY paused, next_on IS NULL, next_on, id`);
     return rows.map((row) => ({
       id: Number(row.id), uuid: String(row.uuid), name: String(row.name), template: JSON.parse(String(row.template)) as RecurringTemplate, frequency: String(row.frequency) as Frequency,
-      interval: Number(row.interval), startOn: String(row.start_on), endOn: str(row.end_on), nextOn: str(row.next_on), autoPost: Number(row.auto_post) === 1, paused: Number(row.paused) === 1,
+      lastMatchOn: str(row.last_match_on), interval: Number(row.interval), startOn: String(row.start_on), endOn: str(row.end_on), nextOn: str(row.next_on), autoPost: Number(row.auto_post) === 1, paused: Number(row.paused) === 1,
     }));
   }
 
@@ -2193,21 +2199,89 @@ export class LedgerStore {
    * `recurring/matching.ts`'s deterministic, cross-platform core). `smart_match` rules only — callers
    * check `recordingMethod` first.
    */
-  private async evaluateMatch(rule: Pick<RecurringRule, "template">, on: string): Promise<MatchEvaluation> {
+  private async evaluateMatch(rule: Pick<RecurringRule, "id" | "template">, on: string): Promise<MatchEvaluation> {
     const kind = rule.template.kind;
     if (kind !== "expense" && kind !== "income" && kind !== "transfer") return { outcome: "none", candidates: [] };
     const from = shiftIsoDate(on, -MATCH_WINDOW_DAYS);
     const to = shiftIsoDate(on, MATCH_WINDOW_DAYS);
+    const rejected = await this.rejectedMatchIds(rule.id);
     const rows = await this.db.select<Row>(
-      `SELECT id, account_id, kind, amount_cents, booked_on FROM transactions
-       WHERE account_id = ? AND recurring_rule_id IS NULL AND booked_on BETWEEN ? AND ? AND ${liveSql("transactions")}`,
-      [rule.template.accountId, from, to]);
-    const pool: MatchCandidateInput[] = rows.map((row) => ({
-      id: Number(row.id), accountId: Number(row.account_id), kind: (row.kind === "card_payment" ? "transfer" : row.kind) as MatchKind,
-      amountCents: Number(row.amount_cents), occurredOn: String(row.booked_on),
-    }));
-    return evaluateMatchCandidates({ kind, accountId: rule.template.accountId, amountCents: rule.template.amountCents,
+      `SELECT t.id, t.account_id, t.kind, t.amount_cents, t.booked_on, t.description, m.name AS merchant FROM transactions t
+       LEFT JOIN merchants m ON m.id = t.merchant_id
+       WHERE t.account_id = ? AND t.recurring_rule_id IS NULL AND NOT EXISTS (SELECT 1 FROM recurring_match_members rm WHERE rm.transaction_id = t.id) AND t.booked_on BETWEEN ? AND ? AND ${liveSql("t")}
+       ${rejected.length > 0 ? `AND t.id NOT IN (${rejected.map(() => "?").join(",")})` : ""}`,
+      [rule.template.accountId, from, to, ...rejected]);
+    const merchantKeyById = new Map<number, string | null>();
+    const pool: MatchCandidateInput[] = rows.map((row) => {
+      const id = Number(row.id);
+      merchantKeyById.set(id, merchantKey(str(row.merchant) ?? String(row.description ?? "")));
+      return { id, accountId: Number(row.account_id), kind: (row.kind === "card_payment" ? "transfer" : row.kind) as MatchKind,
+        amountCents: Number(row.amount_cents), occurredOn: String(row.booked_on) };
+    });
+    const raw = evaluateMatchCandidates({ kind, accountId: rule.template.accountId, amountCents: rule.template.amountCents,
       amountKind: rule.template.amountKind, estimatedMinCents: rule.template.estimatedMinCents, estimatedMaxCents: rule.template.estimatedMaxCents }, on, pool);
+    if (raw.candidates.length === 0) return raw;
+    // BAIE learned-evidence boost (Finance::RecurringMatcher#apply_learned_boost's desktop-local
+    // counterpart): fetch each distinct merchant key's evidence count once, not per candidate.
+    const events = await this.matchEvidenceEvents(rule.id);
+    const counts = new Map<string, number>();
+    const candidates = raw.candidates.map((candidate) => {
+      const key = merchantKeyById.get(candidate.transaction.id) ?? null;
+      if (key === null) return candidate;
+      if (!counts.has(key)) counts.set(key, learnedEvidenceCount(events, key));
+      return applyLearnedBoost(candidate, counts.get(key)!);
+    });
+    const rejectedGroups = await this.db.select<Row>(
+      "SELECT json_extract(changes, '$.memberIds[1]') AS ids FROM audit_events WHERE action = 'dismiss' AND subject_type = 'recurring_rule' AND subject_id = ? AND summary = ?",
+      [String(rule.id), on]);
+    const rejectedSets = new Set(rejectedGroups.map((row) => row.ids));
+    const sorted = candidates.filter((candidate) => !rejectedSets.has(JSON.stringify(
+      [candidate.transaction.id, ...(candidate.partialWith ?? [])].sort((a, b) => a - b)))).sort((a, b) => b.confidence - a.confidence);
+    if (sorted.length === 0) return { outcome: "none", candidates: [] };
+    const [best, second] = sorted;
+    if (second === undefined && best.confidence >= CONFIDENCE_FLOOR && (best.partialWith?.length ?? 0) === 0) {
+      return { outcome: "linked", linkTransaction: best.transaction, candidates: sorted };
+    }
+    return { outcome: "pending", candidates: sorted };
+  }
+
+  /**
+   * Transaction ids a person explicitly said "that wasn't a match" for, for this rule — mirrors
+   * Finance::RecurringMatcher#rejected_transaction_ids, replayed over this device's own `audit_events`
+   * via `recurring/matching.ts`'s shared, pure `rejectedTransactionIds`.
+   */
+  private async rejectedMatchIds(ruleId: number): Promise<number[]> {
+    return rejectedTransactionIds(await this.matchEvidenceEvents(ruleId));
+  }
+
+  /**
+   * This rule's own link/unlink history, flattened into the plain shape
+   * `recurring/matching.ts`'s `learnedEvidenceCount`/`rejectedTransactionIds` replay — the desktop-local
+   * counterpart of querying `Finance::AuditEvent` in `Finance::RecurringMatcher#learned_evidence_count`/
+   * `#rejected_transaction_ids`. `recurringRuleId`'s before *or* after slot matching `ruleId` catches
+   * both a link (null → ruleId) and an unlink (ruleId → null) of a transaction that belongs to this rule.
+   */
+  private async matchEvidenceEvents(ruleId: number): Promise<MatchEvidenceEvent[]> {
+    const rows = await this.db.select<Row>(
+      "SELECT subject_id, changes FROM audit_events WHERE action IN ('link', 'unlink') AND subject_type = 'transaction' ORDER BY id");
+    const events: MatchEvidenceEvent[] = [];
+    for (const row of rows) {
+      if (!row.changes) continue;
+      let changes: Record<string, [unknown, unknown]>;
+      try {
+        changes = JSON.parse(String(row.changes)) as Record<string, [unknown, unknown]>;
+      } catch {
+        continue;
+      }
+      const [ruleBefore, ruleAfter] = changes.recurringRuleId ?? [null, null];
+      if (ruleBefore !== ruleId && ruleAfter !== ruleId) continue;
+      const source = changes.source?.[1];
+      if (typeof source !== "string") continue;
+      const key = changes.merchantKey?.[1];
+      events.push({ matchedTransactionId: Number(row.subject_id), merchantKey: typeof key === "string" ? key : null,
+        recurringRuleIdAfter: ruleAfter == null ? null : Number(ruleAfter), source });
+    }
+    return events;
   }
 
   /**
@@ -2218,23 +2292,36 @@ export class LedgerStore {
    * advanced) for the person to resolve via `matchSuggestions`/`confirmMatchSuggestion`, same as
    * Finance::RecurringPoster. `onlyAuto` posts only schedules the person set to post automatically.
    * Returns how many occurrences were posted or linked.
+   *
+   * Processes each rule's whole backlog in date order and only advances `next_on` past it when every
+   * date in that backlog actually resolved (posted, linked, or already existed) — mirroring
+   * Finance::RecurringPoster#call's `dates.each { ...; pending ? break : ... }` / `last = dates.last` /
+   * `next_on` update guarded by `!pending && failed.none?`. A flat "advance after whichever date I just
+   * touched" loop (this method's shape before the Final Closure remaining-gaps round) is wrong here: if
+   * an older date in the same rule's backlog is still pending while a newer one resolves cleanly, that
+   * would jump `next_on` straight past the older, still-unresolved date — silently dropping it from
+   * `due_dates`/`pendingMatches` forever, never posted and never linked. Grouping by rule and only
+   * moving `next_on` to right after the *whole* batch once none of it is pending or failed closes that
+   * gap; see docs/architecture/recurring-bills-redesign.md's "dismissMatch lifecycle" note.
    */
   async postDue(today = localToday(), options: { onlyAuto?: boolean; ruleIds?: number[] } = {}): Promise<number> {
     let posted = 0;
-    const due = await this.dueOccurrences(today);
-    for (const { rule, on } of due) {
+    for (const rule of await this.recurringRules()) {
+      if (recurringNeverAutoPosts(rule)) continue;
       if (options.onlyAuto && !rule.autoPost) continue;
       if (options.ruleIds && !options.ruleIds.includes(rule.id)) continue;
-      const exists = await this.db.select<Row>("SELECT 1 FROM transactions WHERE recurring_rule_id = ? AND recurring_on = ?", [rule.id, on]);
-      if (exists.length === 0) {
+      const dates = this.dueDatesForRule(rule, today);
+      let pending = false;
+      let failed = false;
+      for (const on of dates) {
+        const exists = await this.db.select<Row>("SELECT 1 FROM transactions WHERE recurring_rule_id = ? AND recurring_on = ?", [rule.id, on]);
+        if (exists.length > 0) continue;
         if (recurringRecordingMethod(rule) === "smart_match") {
           const evaluation = await this.evaluateMatch(rule, on);
-          if (evaluation.outcome === "pending") continue;
+          if (evaluation.outcome === "pending") { pending = true; break; }
           if (evaluation.outcome === "linked" && evaluation.linkTransaction) {
             await this.linkRecurringOccurrence(evaluation.linkTransaction.id, rule.id, on);
             posted += 1;
-            const next = nextOccurrence(rule.startOn, on, rule.frequency, rule.interval);
-            await this.db.execute("UPDATE recurring_rules SET next_on = ?, updated_at = ? WHERE id = ?", [rule.endOn && next > rule.endOn ? null : next, now(), rule.id]);
             continue;
           }
         }
@@ -2243,12 +2330,16 @@ export class LedgerStore {
           posted += 1;
         } catch (error) {
           if (!(error instanceof LedgerError)) throw error;
-          // A schedule whose account was deleted, for example: leave it due; the page shows it.
-          continue;
+          // A schedule whose account was deleted, for example: leave the whole backlog due from here.
+          failed = true;
+          break;
         }
       }
-      const next = nextOccurrence(rule.startOn, on, rule.frequency, rule.interval);
-      await this.db.execute("UPDATE recurring_rules SET next_on = ?, updated_at = ? WHERE id = ?", [rule.endOn && next > rule.endOn ? null : next, now(), rule.id]);
+      const last = dates[dates.length - 1];
+      if (last && !pending && !failed) {
+        const next = nextOccurrence(rule.startOn, last, rule.frequency, rule.interval);
+        await this.db.execute("UPDATE recurring_rules SET next_on = ?, updated_at = ? WHERE id = ?", [rule.endOn && next > rule.endOn ? null : next, now(), rule.id]);
+      }
     }
     return posted;
   }
@@ -2295,52 +2386,81 @@ export class LedgerStore {
     return true;
   }
 
+  /** The merchant key `evaluateMatch`/`linkRecurringOccurrence`/`unlinkRecurringOccurrence` tag their
+   * BAIE evidence with — `Finance::RecurringMatcher#merchant_key_for`'s desktop-local counterpart,
+   * reusing the same `merchantKey()` (@billie/finance-core) the categorization engine's own merchant
+   * rules already key off, rather than a second, independently-evolving normalizer. */
+  private async merchantKeyOf(transactionId: number): Promise<string | null> {
+    const [row] = await this.db.select<Row>(
+      "SELECT t.description, m.name AS merchant FROM transactions t LEFT JOIN merchants m ON m.id = t.merchant_id WHERE t.id = ?", [transactionId]);
+    if (!row) return null;
+    return merchantKey(str(row.merchant) ?? String(row.description ?? ""));
+  }
+
   /**
    * Links an existing transaction to a recurring occurrence instead of posting a duplicate — the
    * desktop-local counterpart of `Finance::RecurringMatcher#link!`. `recurring/matching.ts`'s
    * `evaluate()` decides which transaction and whether to ask first; this just records the link
    * (and, like the Ruby side, is itself reversible). Only ever touches `recurring_rule_id`/
    * `recurring_on` — never category, kind, tags, or any other field this transaction already has.
+   * `source` ("auto" | "user_confirmed" | "user_correction" | "auto_reversal") is tagged onto the audit
+   * event's `changes`, alongside the merchant key, exactly like `Finance::RecurringMatcher#link!`'s own
+   * `audit(rule, "update", before, {..., "merchant_key" => key, "source" => source})` — only
+   * "user_confirmed" is a learning signal (`evaluateMatch`'s `learnedEvidenceCount`).
    */
-  async linkRecurringOccurrence(transactionId: number, ruleId: number, on: string): Promise<void> {
+  async linkRecurringOccurrence(transactionId: number, ruleId: number, on: string, source: "auto" | "user_confirmed" = "auto",
+    companions: number[] = [], advance?: { expected: string; next: string | null }): Promise<void> {
     const rule = (await this.recurringRules()).find((item) => item.id === ruleId);
     if (!rule) throw new LedgerError("not_found", "That schedule no longer exists.");
-    await this.db.transaction([
-      { sql: `UPDATE transactions SET recurring_rule_id = ?, recurring_on = ?, updated_at = ? WHERE id = ? AND ${liveSql("transactions")}`, params: [ruleId, on, now(), transactionId] },
-      this.auditStatement({ action: "link", subjectType: "transaction", subjectId: transactionId, summary: rule.name,
-        changes: { recurringRuleId: [null, ruleId], recurringOn: [null, on] } }),
-    ]);
+    const ids = [transactionId, ...companions].sort((a, b) => a - b);
+    const plan: SqlStatement[] = [];
+    for (const id of ids) {
+      const key = await this.merchantKeyOf(id);
+      // Unique member IDs reserve the whole combination. The scalar SELECT becomes NULL if
+      // another operation linked or deleted the row, aborting the entire batch on NOT NULL.
+      plan.push({ sql: `INSERT INTO recurring_match_members (transaction_id, primary_transaction_id, recurring_rule_id)
+        VALUES (?, (SELECT ? FROM transactions WHERE id = ? AND recurring_rule_id IS NULL AND account_id = ? AND ${liveSql("transactions")}), ?)`,
+        params: [id, transactionId, id, rule.template.accountId, ruleId] });
+      plan.push(this.auditStatement({ action: "link", subjectType: "transaction", subjectId: id, summary: rule.name,
+        changes: { recurringRuleId: [null, ruleId], recurringOn: [null, on], merchantKey: [null, key], source: [null, source], memberIds: [null, ids] } }));
+    }
+    plan.push({ sql: "UPDATE transactions SET recurring_rule_id = ?, recurring_on = ?, updated_at = ? WHERE id = ?", params: [ruleId, on, now(), transactionId] });
+    if (advance) plan.push({ sql: "UPDATE recurring_rules SET next_on = ?, updated_at = ? WHERE id = ? AND next_on = ?", params: [advance.next, now(), ruleId, advance.expected] });
+    try {
+      await this.db.transaction(plan);
+    } catch (error) {
+      // Replaying a committed confirmation has no further scheduling or learning effect.
+      const committed = await this.db.select<Row>(
+        `SELECT m.transaction_id FROM recurring_match_members m JOIN transactions t ON t.id = m.primary_transaction_id
+         WHERE t.id = ? AND t.recurring_rule_id = ? AND t.recurring_on = ? ORDER BY m.transaction_id`, [transactionId, ruleId, on]);
+      if (committed.length !== ids.length || committed.some((row, i) => Number(row.transaction_id) !== ids[i])) throw error;
+    }
   }
 
-  /** Reverses `linkRecurringOccurrence` — `Finance::RecurringMatcher#unlink!`'s desktop-local counterpart. */
-  async unlinkRecurringOccurrence(transactionId: number): Promise<void> {
+  async unlinkRecurringOccurrence(transactionId: number, source: "user_correction" | "auto_reversal" = "user_correction"): Promise<void> {
     const [row] = await this.db.select<Row>("SELECT recurring_rule_id, recurring_on FROM transactions WHERE id = ?", [transactionId]);
-    if (!row || row.recurring_rule_id === null) return;
-    await this.db.transaction([
-      { sql: "UPDATE transactions SET recurring_rule_id = NULL, recurring_on = NULL, updated_at = ? WHERE id = ?", params: [now(), transactionId] },
-      this.auditStatement({ action: "unlink", subjectType: "transaction", subjectId: transactionId, summary: "",
-        changes: { recurringRuleId: [Number(row.recurring_rule_id), null], recurringOn: [row.recurring_on, null] } }),
-    ]);
+    if (row?.recurring_rule_id == null) return;
+    const members = await this.db.select<Row>("SELECT transaction_id FROM recurring_match_members WHERE primary_transaction_id = ?", [transactionId]);
+    const ids = members.length ? members.map((member) => Number(member.transaction_id)) : [transactionId];
+    // Abort the batch before writing audit events if the link changed since the read.
+    const plan: SqlStatement[] = [{ sql: `INSERT INTO settings(key, value) SELECT NULL, 'recurring_match_changed'
+      WHERE NOT EXISTS (SELECT 1 FROM transactions WHERE id = ? AND recurring_rule_id = ? AND recurring_on = ?)`,
+      params: [transactionId, row.recurring_rule_id, row.recurring_on] }];
+    for (const id of ids) {
+      const event = this.auditStatement({ action: "unlink", subjectType: "transaction", subjectId: id, summary: "",
+        changes: { recurringRuleId: [Number(row.recurring_rule_id), null], recurringOn: [row.recurring_on, null],
+          merchantKey: [null, await this.merchantKeyOf(id)], source: [null, source], memberIds: [ids, null] } });
+      plan.push(event);
+    }
+    plan.push({ sql: "DELETE FROM recurring_match_members WHERE primary_transaction_id = ? AND recurring_rule_id = ?", params: [transactionId, row.recurring_rule_id] });
+    plan.push({ sql: "UPDATE transactions SET recurring_rule_id = NULL, recurring_on = NULL, updated_at = ? WHERE id = ? AND recurring_rule_id = ? AND recurring_on = ?", params: [now(), transactionId, row.recurring_rule_id, row.recurring_on] });
+    await this.db.transaction(plan);
   }
 
-  /** Whether `dismissMatch` was called for this rule's occurrence on `date` (and never relinked since). */
-  private async matchDismissed(ruleId: number, date: string): Promise<boolean> {
-    const rows = await this.db.select<Row>(
-      "SELECT 1 FROM audit_events WHERE action = 'dismiss' AND subject_type = 'recurring_rule' AND subject_id = ? AND summary = ?", [String(ruleId), date]);
-    return rows.length > 0;
-  }
-
-  /**
-   * Hides a plausible-but-ambiguous match from `pendingMatches()` for this rule's occurrence (the
-   * desktop-local counterpart of dismissing a `Finance::RecurringMatcher` suggestion via
-   * `Finance::AssistantFeedback`, which has no local-SQLite equivalent — recorded as an audit event
-   * instead, the one mechanism this device already has for "a decision was made about this"). Does not
-   * touch the transaction: it stays unlinked and ordinary, exactly like `post_due` then posting a
-   * fresh entry rather than guessing.
-   */
-  async dismissMatch(ruleId: number, date: string): Promise<void> {
-    if (await this.matchDismissed(ruleId, date)) return;
-    await this.audit({ action: "dismiss", subjectType: "recurring_rule", subjectId: ruleId, summary: date });
+  /** Reject this exact set of payments. Another candidate for the same date can still be reviewed. */
+  async dismissMatch(ruleId: number, date: string, ids: number[]): Promise<void> {
+    await this.audit({ action: "dismiss", subjectType: "recurring_rule", subjectId: ruleId, summary: date,
+      changes: { memberIds: [null, [...ids].sort((a, b) => a - b)] } });
   }
 
   /**
@@ -2356,7 +2476,7 @@ export class LedgerStore {
       if (rule.paused || recurringRecordingMethod(rule) !== "smart_match") continue;
       for (const on of this.dueDatesForRule(rule, today)) {
         const exists = await this.db.select<Row>("SELECT 1 FROM transactions WHERE recurring_rule_id = ? AND recurring_on = ?", [rule.id, on]);
-        if (exists.length > 0 || (await this.matchDismissed(rule.id, on))) continue;
+        if (exists.length > 0) continue;
         const evaluation = await this.evaluateMatch(rule, on);
         if (evaluation.outcome !== "pending") continue;
         const sorted = [...evaluation.candidates].sort((a, b) => b.confidence - a.confidence);
@@ -2369,6 +2489,7 @@ export class LedgerStore {
           transactionLabel: str(detail?.merchant) ?? String(detail?.description ?? "").slice(0, 60),
           transactionAmountCents: Math.abs(best.transaction.amountCents), currency: str(detail?.account_currency) ?? "USD",
           confidence: best.confidence, alternativeCount: sorted.length - 1, partialWithIds: best.partialWith ?? [],
+          combinedAmountCents: best.combinedAmountCents,
         });
       }
     }
@@ -2376,20 +2497,53 @@ export class LedgerStore {
   }
 
   /**
-   * Confirms one of `pendingMatches()`'s candidates: links it and advances the schedule, exactly like
-   * `postDue` would have if the match had been unambiguous on its own. Re-evaluates here rather than
-   * trusting the caller's chosen transaction id blindly, mirroring `confirm_match`'s re-evaluation in
+   * Confirms one of `pendingMatches()`'s candidates: links it (tagged `source: "user_confirmed"`, so it
+   * can build BAIE evidence — `evaluateMatch`'s `learnedEvidenceCount`) and, only when `date` is this
+   * rule's own earliest unresolved occurrence, advances the schedule one step — exactly like `postDue`
+   * would have if the match had been unambiguous on its own. Re-evaluates here rather than trusting the
+   * caller's chosen transaction id blindly, mirroring `confirm_match`'s re-evaluation in
    * `app/controllers/finance/recurring_rules_controller.rb`: if the occurrence is no longer pending
    * (already resolved, or the candidate no longer exists), this is a no-op.
+   *
+   * The earliest-unresolved guard matters whenever a rule has more than one pending occurrence at once
+   * (`pendingMatches()` can list several for the same rule): confirming a *later* one first must not
+   * advance `next_on` past whichever earlier one is still unresolved — the same "don't skip an
+   * unresolved backlog item" rule `postDue()`'s own rewrite documents. Rails's `confirm_match` sidesteps
+   * this by never touching `next_on` at all (only `link!`'s own `recurring_rule_id`/`recurring_on`); the
+   * desktop UI (`RecurringPage.tsx`'s confirm button, same as `postDue`) expects `confirmMatch` to also
+   * advance the schedule when it safely can, so instead of dropping that behavior, this reproduces the
+   * same whole-batch-respecting guard `postDue()` uses, scoped to a single date.
    */
-  async confirmMatch(ruleId: number, date: string, transactionId: number): Promise<void> {
+  async confirmMatch(ruleId: number, date: string, transactionId: number, today = localToday(), companions: number[] = []): Promise<void> {
     const rule = (await this.recurringRules()).find((item) => item.id === ruleId);
-    if (!rule) return;
+    if (!rule || rule.paused || recurringRecordingMethod(rule) !== "smart_match") return;
+    const dates = this.dueDatesForRule(rule, today);
+    if (!dates.includes(date)) return;
     const evaluation = await this.evaluateMatch(rule, date);
-    if (!evaluation.candidates.some((c) => c.transaction.id === transactionId)) return;
-    await this.linkRecurringOccurrence(transactionId, ruleId, date);
+    const candidate = evaluation.candidates.find(({ transaction, partialWith = [] }) =>
+      transaction.id === transactionId && partialWith.length === companions.length && partialWith.every((id) => companions.includes(id)));
+    if (!candidate) return;
     const next = nextOccurrence(rule.startOn, date, rule.frequency, rule.interval);
-    await this.db.execute("UPDATE recurring_rules SET next_on = ?, updated_at = ? WHERE id = ?", [rule.endOn && next > rule.endOn ? null : next, now(), ruleId]);
+    const advance = date === dates[0] && rule.nextOn ? { expected: rule.nextOn, next: rule.endOn && next > rule.endOn ? null : next } : undefined;
+    await this.linkRecurringOccurrence(transactionId, ruleId, date, "user_confirmed", companions, advance);
+  }
+
+  /**
+   * Undoes a confirmed (or auto-linked) smart match: unlinks the transaction from this occurrence so it
+   * posts or matches again normally — the desktop-local counterpart of the `unlink_match` occurrence
+   * action (`app/controllers/finance/recurring_rules_controller.rb#unlink_match`). Tagged
+   * `source: "user_correction"` (the person actively saying "that wasn't a match"), which both revokes
+   * any BAIE evidence this link had contributed and remembers the rejection so `evaluateMatch` never
+   * offers this exact transaction for this rule again. Does not roll `next_on` back: like Rails, once a
+   * later occurrence has already advanced the schedule past this date, undoing a match only frees the
+   * transaction itself — this occurrence stops being schedule-tracked, the same cross-platform-shared
+   * limitation `docs/architecture/recurring-bills-redesign.md` documents (not a desktop-specific gap).
+   * A no-op when nothing is linked to this rule's occurrence on `date`.
+   */
+  async unlinkMatch(ruleId: number, date: string): Promise<void> {
+    const [row] = await this.db.select<Row>("SELECT id FROM transactions WHERE recurring_rule_id = ? AND recurring_on = ?", [ruleId, date]);
+    if (!row) return;
+    await this.unlinkRecurringOccurrence(Number(row.id), "user_correction");
   }
 
   /**

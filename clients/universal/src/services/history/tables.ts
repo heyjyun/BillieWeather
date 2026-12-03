@@ -77,6 +77,7 @@ export const HISTORY_TABLES: readonly HistoryTable[] = [
       "settled_into_id", "payment_instrument_id", "reverses_transaction_id"],
     excluded: ["updated_at", "link_group", "link_hint", "link_target_id"],
   },
+  { name: "recurring_match_members", key: ["transaction_id"], integer: false, columns: ["transaction_id", "recurring_rule_id", "primary_transaction_id"], excluded: [] },
   { name: "transaction_tags", key: ["transaction_id", "tag_id"], integer: false, columns: ["transaction_id", "tag_id"], excluded: [] },
   {
     name: "transaction_links", key: ["id"], integer: true,

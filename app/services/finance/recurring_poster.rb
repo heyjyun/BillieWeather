@@ -40,8 +40,13 @@ module Finance
             evaluation = @matcher.evaluate(rule, date)
             case evaluation.outcome
             when :linked
-              @matcher.link!(rule, date, evaluation.link_transaction)
-              posted += 1
+              if @matcher.link!(rule, date, evaluation.link_transaction)
+                posted += 1
+              elsif !Transaction.live.exists?(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date)
+                # Another rule consumed the candidate between evaluation and reservation.
+                pending = true
+                break
+              end
               next
             when :pending
               pending = true
