@@ -64,6 +64,26 @@ module Ai
 
     def available?(user, task, **options) = first_allowed(user, task, **options).present?
 
+    # Why AI isn't available for this task, or nil if it is — the stable Ai::Error code Policy.check!
+    # already classifies (not_configured/consent_required/blocked_by_policy/limit_reached/quota/
+    # rate_limited/unavailable/...), instead of `allowed`'s plain true/false. Exists so a caller can show
+    # an accurate status ("quota reached", "turned off", "temporarily unavailable") instead of a single
+    # generic "not connected" message, and never suggest connecting a personal AI account for an ordinary
+    # Web/Stable user — that option only exists in the Mac Dev app.
+    def unavailable_reason(user, task, tools: false)
+      targets = candidates(user, task).select { |target| !tools || target.definition.tools }
+      return :not_configured if targets.empty?
+      preference = Preference.for(user)
+      reason = nil
+      targets.each do |target|
+        Policy.check!(user, preference, target)
+        return nil
+      rescue Error => error
+        reason ||= error.code
+      end
+      reason
+    end
+
     # Who may receive the data, for consent text: BillieWeather AI and every processor the request may
     # reach in its fallback order. Without a person, only the processors are named (as before).
     def service_name(user, task)

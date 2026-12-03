@@ -402,4 +402,17 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
     response.define_singleton_method(:body) { body }
     response
   end
+
+  test "ai_unavailable_reason maps Ai::Router's codes to the shared Ask-Billie reason vocabulary" do
+    user = create(:onboarded_user)
+    assert_nil Finance::InsightGenerator.ai_unavailable_reason(user) if Ai::Router.available?(user, Ai::Tasks::INSIGHTS)
+
+    stub_method(Ai::Router, :unavailable_reason, nil) { assert_nil Finance::InsightGenerator.ai_unavailable_reason(user) }
+    stub_method(Ai::Router, :unavailable_reason, :not_configured) { assert_equal "service_unavailable", Finance::InsightGenerator.ai_unavailable_reason(user) }
+    stub_method(Ai::Router, :unavailable_reason, :blocked_by_policy) { assert_equal "ai_disabled", Finance::InsightGenerator.ai_unavailable_reason(user) }
+    stub_method(Ai::Router, :unavailable_reason, :limit_reached) { assert_equal "limit_reached", Finance::InsightGenerator.ai_unavailable_reason(user) }
+    stub_method(Ai::Router, :unavailable_reason, :rate_limited) { assert_equal "limit_reached", Finance::InsightGenerator.ai_unavailable_reason(user) }
+    stub_method(Ai::Router, :unavailable_reason, :quota) { assert_equal "limit_reached", Finance::InsightGenerator.ai_unavailable_reason(user) }
+    stub_method(Ai::Router, :unavailable_reason, :timeout) { assert_equal "unavailable", Finance::InsightGenerator.ai_unavailable_reason(user) }
+  end
 end
