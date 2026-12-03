@@ -20,7 +20,7 @@
     },
     "app": {
       "features": ["feature_library", "official_ai", "sidebar"],
-      "transactions": ["rules", "currency", "market_data"],
+      "transactions": ["rules", "currency", "account_tags", "market_data"],
       "appearance": ["appearance"],
       "account": ["profile", "sessions", "about"],
       "data": ["data_tools", "sync_backup", "database"],

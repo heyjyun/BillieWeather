@@ -25,7 +25,7 @@
     { "id": "currency", "category": "transactions", "surfaces": ["web", "app"], "scope": "account", "sync": "last_write", "sensitive": false },
     { "id": "financial_institutions", "category": "transactions", "surfaces": ["web"], "scope": "account", "sync": "last_write", "sensitive": false },
     { "id": "account_categories", "category": "transactions", "surfaces": ["web"], "scope": "account", "sync": "last_write", "sensitive": false },
-    { "id": "account_tags", "category": "transactions", "surfaces": ["web"], "scope": "account", "sync": "last_write", "sensitive": false },
+    { "id": "account_tags", "category": "transactions", "surfaces": ["web", "app"], "scope": "account", "sync": "last_write", "sensitive": false },
     { "id": "market_data", "category": "transactions", "surfaces": ["web", "app"], "scope": "environment", "sync": "none", "sensitive": false },
 
     { "id": "appearance", "category": "appearance", "surfaces": ["web", "app"], "scope": "device", "sync": "none", "sensitive": false },
