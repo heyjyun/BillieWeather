@@ -1,23 +1,36 @@
-<%# Fixed Assets in the Financial Overview and in Accounts & Assets. Net worth including fixed assets = the
-    accounts' net worth (which already contains every loan account) + the gross value of held assets marked
-    "include in net worth". Adding equity instead would subtract their loans twice. %>
+<%# Fixed Assets and crypto holdings in the Financial Overview and in Accounts & Assets. Net worth including
+    them = the accounts' net worth (which already contains every loan account) + the gross value of held fixed
+    assets marked "include in net worth" + the live value of crypto holdings (their accounts carry no ledger
+    balance, so there is no double-count risk there). Adding fixed-asset equity instead would subtract loans
+    twice, which is why only fixed assets (not crypto) has that caveat. %>
 <% portfolio = Finance::FixedAssets::Portfolio.for(current_user) %>
-<% if portfolio.held.any? %>
+<% crypto = Finance::MarketData::Portfolio.for(current_user) %>
+<% if portfolio.held.any? || crypto.held? %>
   <% cur = portfolio.currency %>
   <% addition = portfolio.net_worth_addition %>
+  <% crypto_addition = crypto.held? ? crypto.net_worth_addition : nil %>
   <% accounts = Finance::BankAccount.net_worth_for(current_user) %>
-  <% totals = portfolio.totals %>
+  <% totals = portfolio.totals if portfolio.held.any? %>
+  <% convertible = crypto_addition.nil? || crypto_addition[:currency] == cur %>
+  <% total_known = accounts[:net_worth] && convertible %>
+  <% total = total_known ? accounts[:net_worth] + addition[:amount] + (crypto_addition ? crypto_addition[:amount] : 0) : nil %>
+  <% excluded = addition[:unknown] + crypto_addition.to_h[:unknown].to_i %>
   <section class="bw-panel bw-section-gap" id="<%= local_assigns.fetch(:id, "fixed-assets-summary") %>" aria-labelledby="<%= local_assigns.fetch(:id, "fixed-assets-summary") %>-title" data-fixed-assets-summary>
     <div class="bw-asset-summary-head">
       <h2 id="<%= local_assigns.fetch(:id, "fixed-assets-summary") %>-title"><%= t("billie.fixed_assets.summary.title") %></h2>
       <%= link_to t("billie.fixed_assets.summary.open"), finance_fixed_assets_path, class: "bw-text-link" %>
     </div>
     <div class="bw-asset-tiles">
-      <%= render "finance/fixed_assets/tile", key: :fixed_value, label: t("billie.fixed_assets.metrics.current_value"), value: asset_money(totals[:current_value][:amount], cur), hint: (totals[:current_value][:unknown].positive? ? t("billie.fixed_assets.overview.excluded", count: totals[:current_value][:unknown]) : nil), tone: nil %>
-      <%= render "finance/fixed_assets/tile", key: :fixed_equity, label: t("billie.fixed_assets.metrics.equity"), value: asset_money(totals[:equity][:amount], cur), hint: nil, tone: nil %>
+      <% if totals %>
+        <%= render "finance/fixed_assets/tile", key: :fixed_value, label: t("billie.fixed_assets.metrics.current_value"), value: asset_money(totals[:current_value][:amount], cur), hint: (totals[:current_value][:unknown].positive? ? t("billie.fixed_assets.overview.excluded", count: totals[:current_value][:unknown]) : nil), tone: nil %>
+        <%= render "finance/fixed_assets/tile", key: :fixed_equity, label: t("billie.fixed_assets.metrics.equity"), value: asset_money(totals[:equity][:amount], cur), hint: nil, tone: nil %>
+      <% end %>
+      <% if crypto_addition %>
+        <%= render "finance/fixed_assets/tile", key: :crypto_value, label: t("billie.fixed_assets.summary.crypto_value"), value: asset_money(crypto_addition[:amount], cur), hint: (crypto_addition[:unknown].positive? ? t("billie.fixed_assets.overview.excluded", count: crypto_addition[:unknown]) : nil), tone: nil %>
+      <% end %>
       <%= render "finance/fixed_assets/tile", key: :net_worth_accounts, label: t("billie.fixed_assets.summary.accounts_net_worth"), value: asset_money(accounts[:net_worth], cur), hint: nil, tone: nil %>
-      <%= render "finance/fixed_assets/tile", key: :net_worth_total, label: t("billie.fixed_assets.summary.total_net_worth"), value: (accounts[:net_worth] ? asset_money(accounts[:net_worth] + addition[:amount], cur) : asset_unknown), hint: (addition[:unknown].positive? ? t("billie.fixed_assets.overview.excluded", count: addition[:unknown]) : nil), tone: nil %>
+      <%= render "finance/fixed_assets/tile", key: :net_worth_total, label: t("billie.fixed_assets.summary.total_net_worth"), value: (total ? asset_money(total, cur) : asset_unknown), hint: (excluded.positive? ? t("billie.fixed_assets.overview.excluded", count: excluded) : nil), tone: nil %>
     </div>
-    <p class="bw-caption"><%= t("billie.fixed_assets.summary.no_double_count") %></p>
+    <% if totals %><p class="bw-caption"><%= t("billie.fixed_assets.summary.no_double_count") %></p><% end %>
   </section>
 <% end %>

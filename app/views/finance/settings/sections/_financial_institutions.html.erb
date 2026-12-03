@@ -1,0 +1,28 @@
+<section class="bw-panel" id="settings-financial-institutions" aria-labelledby="settings-financial-institutions-heading">
+  <h2 id="settings-financial-institutions-heading"><%= t("billie.accounts_redesign.settings.institutions_title") %></h2>
+  <% if @user_institutions.empty? %>
+    <p class="bw-caption"><%= t("billie.accounts_redesign.settings.no_personal_institutions") %></p>
+  <% else %>
+    <ul class="bw-settings-capabilities">
+      <% @user_institutions.each do |institution| %>
+        <li>
+          <span><strong><%= institution.name %></strong> · <%= t("billie.accounts_redesign.settings.accounts_count", count: institution.bank_accounts.size) %></span>
+          <%= form_with url: rename_user_institution_finance_settings_path(institution_id: institution.id), method: :patch, class: "bw-inline-form", data: {turbo: false} do |form| %>
+            <%= form.label :name, t("billie.accounts_redesign.settings.rename"), for: "institution-name-#{institution.id}", class: "bw-sr-only" %>
+            <%= form.text_field :name, value: institution.name, id: "institution-name-#{institution.id}", maxlength: 100 %>
+            <%= form.submit t("billie.accounts_redesign.settings.rename"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline bw-button-small" %>
+          <% end %>
+          <% targets = @user_institutions.reject { |other| other.id == institution.id } %>
+          <% if targets.any? %>
+            <%= form_with url: merge_user_institution_finance_settings_path(institution_id: institution.id), method: :post, class: "bw-inline-form", data: {turbo: false} do |form| %>
+              <%= form.label :target_id, t("billie.accounts_redesign.settings.merge_into"), for: "institution-merge-#{institution.id}", class: "bw-sr-only" %>
+              <%= form.select :target_id, options_from_collection_for_select(targets, :id, :name), {include_blank: t("billie.accounts_redesign.settings.merge_into")}, id: "institution-merge-#{institution.id}" %>
+              <%= form.submit t("billie.accounts_redesign.settings.merge_into"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline bw-button-small" %>
+            <% end %>
+          <% end %>
+          <%= button_to t("billie.accounts_redesign.settings.remove"), remove_user_institution_finance_settings_path(institution_id: institution.id), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

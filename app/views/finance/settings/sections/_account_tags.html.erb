@@ -1,0 +1,20 @@
+<section class="bw-panel" id="settings-account-tags" aria-labelledby="settings-account-tags-heading">
+  <h2 id="settings-account-tags-heading"><%= t("billie.accounts_redesign.settings.tags_title") %></h2>
+  <% if @account_tags.empty? %>
+    <p class="bw-caption"><%= t("billie.accounts_redesign.settings.no_tags") %></p>
+  <% else %>
+    <ul class="bw-settings-capabilities">
+      <% @account_tags.each do |tag| %>
+        <li>
+          <span><strong><%= tag.name %></strong> · <%= t("billie.accounts_redesign.settings.accounts_count", count: tag.bank_accounts.size) %></span>
+          <%= form_with url: rename_account_tag_finance_settings_path(tag_id: tag.id), method: :patch, class: "bw-inline-form", data: {turbo: false} do |form| %>
+            <%= form.label :name, t("billie.accounts_redesign.settings.rename"), for: "tag-name-#{tag.id}", class: "bw-sr-only" %>
+            <%= form.text_field :name, value: tag.name, id: "tag-name-#{tag.id}", maxlength: 60 %>
+            <%= form.submit t("billie.accounts_redesign.settings.rename"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline bw-button-small" %>
+          <% end %>
+          <%= button_to t("billie.accounts_redesign.settings.remove"), remove_account_tag_finance_settings_path(tag_id: tag.id), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

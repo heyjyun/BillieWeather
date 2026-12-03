@@ -366,7 +366,8 @@ zh-CN:
         title: 固定资产
         open: 打开固定资产
         accounts_net_worth: 净资产（账户）
-        total_net_worth: 含固定资产的净资产
+        crypto_value: 加密资产价值
+        total_net_worth: 总净资产
         no_double_count: 资产价值只计入一次。相关贷款已包含在账户净资产中，不会重复扣除。
       report:
         title: 固定资产（非现金）

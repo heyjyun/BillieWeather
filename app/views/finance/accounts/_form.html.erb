@@ -2,12 +2,47 @@
   <%= hidden_field_tag :amount_as_owed, "1" %>
   <% if account.errors.any? %><div class="bw-flash bw-flash-error" role="alert"><%= account.errors.full_messages.to_sentence %></div><% end %>
   <div class="bw-form-grid">
-    <div class="bw-field"><%= form.label :custom_name, t("billie.ledger.accounts.name") %><%= form.text_field :custom_name, value: account.custom_name || (account.manual? ? account.name : nil), maxlength: 60, list: "suggested-account-names", placeholder: account.manual? ? t("billie.ledger.accounts.name_placeholder") : account.auto_name %><datalist id="suggested-account-names" data-name-options></datalist></div>
+    <%# Financial Institution (spec §4): one searchable field — pick an existing (global or personal)
+        institution or type a new one; no separate creation dialog. %>
+    <div class="bw-field"><%= form.label :institution_name, t("billie.accounts_redesign.quick_add.institution") %>
+      <%= text_field_tag :institution_name, account.institution_display_name, list: "account-institutions", maxlength: 100, autocomplete: "off" %>
+      <datalist id="account-institutions"><% @institution_names.each do |name| %><option value="<%= name %>"></option><% end %></datalist>
+    </div>
     <div class="bw-field"><%= form.label :display_type, t("billie.ledger.accounts.type") %><%= form.select :display_type, grouped_options_for_select(Finance::Domain::ACCOUNT_GROUPS.map { |group, types| [t("billie.ledger.account_groups.#{group}"), types.map { |type| [t("billie.ledger.account_types.#{type}"), type] }] }, account.display_type) %></div>
+    <div class="bw-field"><%= form.label :last4, t("billie.accounts_redesign.quick_add.last4") %><%= form.text_field :last4, maxlength: 4, pattern: "[0-9]{4}", placeholder: t("billie.accounts_redesign.quick_add.optional") %></div>
     <% if account.new_record? || account.currency.blank? %><div class="bw-field"><%= form.label :currency %><%= form.select :currency, Finance::Fx::Registry::SELECTABLE, {include_blank: account.persisted?, selected: account.currency} %></div><% end %>
-    <div class="bw-field"><%= form.label :bank_name, assistant_copy["institution"] %><%= form.text_field :bank_name, list: "account-institutions", maxlength: 60 %><datalist id="account-institutions"></datalist></div>
     <div class="bw-field"><%= form.label :opening_balance, (account.liability? ? assistant_copy["owed"] : assistant_copy["balance"]), data: {amount_label: true} %><%= form.text_field :opening_balance, value: ((account.liability? ? -account.opening_balance : account.opening_balance).to_s("F") if account.persisted? && !account.balance_pending?), placeholder: assistant_copy["unknown"], inputmode: "decimal", pattern: "-?[0-9,]+(\\.[0-9]{1,2})?" %></div>
+    <% if account.account_type == "investment" %>
+      <div class="bw-field"><%= form.label :crypto_kind, t("billie.accounts_redesign.quick_add.crypto_kind") %>
+        <%= form.select :crypto_kind, options_for_select([[t("billie.accounts_redesign.quick_add.not_crypto"), ""], [t("billie.accounts_redesign.crypto.exchange"), "exchange"], [t("billie.accounts_redesign.crypto.self_custody"), "self_custody"], [t("billie.accounts_redesign.crypto.other"), "other"]], account.crypto_kind) %>
+      </div>
+    <% end %>
+    <div class="bw-field">
+      <label><%= t("billie.accounts_redesign.quick_add.category") %>
+        <% if account.category_auto_assigned %><small class="bw-badge-subtle">✨ <%= t("billie.accounts_redesign.quick_add.auto_assigned") %></small><% end %>
+      </label>
+      <%= form.select :account_category_id, options_from_collection_for_select(@account_categories, :id, :display_name, account.account_category_id), include_blank: t("billie.accounts_redesign.quick_add.keep_auto") %>
+      <%= text_field_tag :new_category_name, nil, placeholder: t("billie.accounts_redesign.quick_add.new_category_placeholder"), maxlength: 60 %>
+      <small><%= t("billie.accounts_redesign.quick_add.manage_categories_html", link: link_to(t("billie.accounts_redesign.quick_add.account_settings"), finance_accounts_path)) %></small>
+    </div>
+    <div class="bw-field">
+      <label><%= t("billie.accounts_redesign.quick_add.tags") %></label>
+      <%= select_tag :tag_ids, options_from_collection_for_select(@account_tags, :id, :name, account.tag_ids), multiple: true, size: [@account_tags.size, 1].max.clamp(1, 4) %>
+      <%= text_field_tag :new_tag_name, nil, placeholder: t("billie.accounts_redesign.quick_add.new_tag_placeholder"), maxlength: 60 %>
+    </div>
   </div>
+  <% if account.crypto? || account.account_type == "investment" %>
+    <fieldset class="bw-field" id="crypto-holdings">
+      <legend><%= t("billie.accounts_redesign.crypto.holdings") %></legend>
+      <% (account.crypto_holdings.to_a + Array.new([3 - account.crypto_holdings.size, 0].max)).first(3).each_with_index do |holding, index| %>
+        <div class="bw-form-grid">
+          <div class="bw-field"><%= select_tag "crypto_holdings[][crypto_asset_id]", options_for_select(Finance::CryptoAsset.all.map { |a| [a["symbol"], a["id"]] }, holding.try(:crypto_asset_id)), include_blank: t("billie.accounts_redesign.quick_add.add_asset") %></div>
+          <div class="bw-field"><%= text_field_tag "crypto_holdings[][quantity]", holding.try(:quantity)&.to_s("F"), inputmode: "decimal", placeholder: t("billie.accounts_redesign.crypto.quantity") %></div>
+        </div>
+      <% end %>
+      <small><%= t("billie.accounts_redesign.crypto.holdings_help") %></small>
+    </fieldset>
+  <% end %>
   <%# Currency Display (multi-currency-ledger.md §7): this viewer's presentation choice only; every account can hold any currency. %>
   <% display_mode = account.persisted? ? Finance::AccountDisplayPreference.modes_for(current_user, [account.id])[account.id] : Finance::AccountDisplayPreference::DEFAULT %>
   <fieldset class="bw-field" id="currency-display">
@@ -17,7 +52,8 @@
     <% end %>
   </fieldset>
   <details><summary><%= assistant_copy["advanced"] %></summary><div class="bw-form-grid">
-    <div class="bw-field"><%= form.label :last4, assistant_copy["last4"] %><%= form.text_field :last4, maxlength: 4, pattern: "[0-9]{4}" %></div>
+    <%# Optional nickname — preserved for backward compatibility, never required or shown as a standard field (spec §3.2). %>
+    <div class="bw-field"><%= form.label :custom_name, t("billie.ledger.accounts.name") %><%= form.text_field :custom_name, value: account.custom_name, maxlength: 60, placeholder: account.auto_name %></div>
     <div class="bw-field"><%= form.label :opening_balance_on, t("billie.ledger.accounts.opening_balance_on") %><%= form.date_field :opening_balance_on %></div>
     <div class="bw-field"><%= form.label :credit_limit, t("billie.ledger.accounts.credit_limit") %><%= form.text_field :credit_limit, value: account.credit_limit&.to_s("F"), inputmode: "decimal" %><small><%= t("billie.ledger.accounts.card_only") %></small></div>
     <div class="bw-field"><%= form.label :statement_day, t("billie.ledger.accounts.statement_day") %><%= form.number_field :statement_day, min: 1, max: 31 %></div>

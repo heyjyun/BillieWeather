@@ -59,8 +59,11 @@ module Finance
       end
     end
 
+    # Crypto holdings are added only when the point is today: the Market Data Engine caches live
+    # prices, not a historical time series, so a past-dated report correctly excludes them rather than
+    # applying today's price to an earlier date (which would misstate history, not just omit it).
     def net_worth
-      @net_worth ||= Fx::Portfolio.new(user: @user, on: [@end_date || @user.finance_today, @user.finance_today].min).value(to: currency)
+      @net_worth ||= with_crypto_addition(Fx::Portfolio.new(user: @user, on: net_worth_on).value(to: currency))
     end
 
     def tree
@@ -68,6 +71,24 @@ module Finance
     end
 
     private
+
+    def net_worth_on = [@end_date || @user.finance_today, @user.finance_today].min
+
+    def with_crypto_addition(result)
+      return result unless net_worth_on == @user.finance_today
+      crypto = MarketData::Portfolio.for(@user, currency: currency)
+      return result unless crypto.held?
+      addition = crypto.net_worth_addition
+      return result unless addition[:currency] == currency
+      totals = result[:totals]
+      # Only adds on top of an already-complete ledger total (never synthesizes a crypto-only figure
+      # when the base ledger total itself is unknown — same rule net_worth_query.rb's BAIE handler
+      # uses: an incomplete base total stays unknown, addition or not, rather than looking complete).
+      return result unless totals && totals[:net_worth]
+      merged_totals = totals.merge(net_worth: (BigDecimal(totals[:net_worth].to_s) + addition[:amount]).to_s("F"),
+        assets: totals[:assets] && (BigDecimal(totals[:assets].to_s) + addition[:amount]).to_s("F"))
+      result.merge(totals: merged_totals, missing: result[:missing].to_i + addition[:unknown])
+    end
 
     def by_category(node = nil)
       focus = node && tree.node(node)

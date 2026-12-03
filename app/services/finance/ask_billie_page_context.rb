@@ -1,3 +1,5 @@
+require "bigdecimal"
+
 module Finance
   # Current-page awareness for the global Ask Billie assistant (docs/architecture/ask-billie-global.md).
   #
@@ -110,7 +112,20 @@ module Finance
     def account
       bank = @user.finance_bank_accounts.find_by(id: @record_id)
       return unless bank
-      {type: "account", name: safe(bank.custom_name.presence || bank.name, 60), account_type: bank.account_type, currency: bank.currency}.compact
+      {type: "account", name: safe(bank.custom_name.presence || bank.name, 60), account_type: bank.account_type, currency: bank.currency,
+       crypto: crypto_summary(bank)}.compact
+    end
+
+    # Minimized the same way the rest of this class is: a total and its freshness, never the
+    # individual holdings/quantities/symbols (spec §16: never show an unavailable price as zero).
+    def crypto_summary(bank)
+      return unless bank.crypto_kind.present?
+      base = Fx::Preferences.new(@user).read[:base_currency]
+      rows = MarketData::Portfolio.for(@user, currency: base).rows.select { |r| r[:bank_account_id] == bank.id }
+      return if rows.empty?
+      complete = rows.all? { |r| r[:complete] }
+      value = complete ? rows.sum(0.to_d) { |r| BigDecimal(r[:value].to_s) } : nil
+      {value: value&.to_s("F"), currency: base, complete: complete, as_of: rows.filter_map { |r| r[:last_updated] }.max&.iso8601}.compact
     end
 
     def budget

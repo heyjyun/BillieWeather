@@ -366,7 +366,8 @@ zh-TW:
         title: 固定資產
         open: 開啟固定資產
         accounts_net_worth: 淨資產（帳戶）
-        total_net_worth: 含固定資產的淨資產
+        crypto_value: 加密資產價值
+        total_net_worth: 總淨資產
         no_double_count: 資產價值只計入一次。相關貸款已包含在帳戶淨資產中，不會重複扣除。
       report:
         title: 固定資產（非現金）

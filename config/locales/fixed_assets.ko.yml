@@ -366,7 +366,8 @@ ko:
         title: 고정자산
         open: 고정자산 열기
         accounts_net_worth: 순자산(계좌)
-        total_net_worth: 고정자산 포함 순자산
+        crypto_value: 암호화폐 가치
+        total_net_worth: 총 순자산
         no_double_count: 자산 가치는 한 번만 더해집니다. 대출은 이미 계좌 순자산에 포함되어 있어 다시 빼지 않습니다.
       report:
         title: 고정자산(비현금)

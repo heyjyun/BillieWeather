@@ -17,6 +17,13 @@ module Finance
     has_many :currency_ledgers, class_name: "Finance::AccountCurrencyLedger", inverse_of: :bank_account, dependent: :destroy
     has_many :payment_instruments, class_name: "Finance::PaymentInstrument", inverse_of: :bank_account, dependent: :destroy
     has_many :display_preferences, class_name: "Finance::AccountDisplayPreference", dependent: :delete_all
+    # Accounts & Assets redesign (docs/architecture/accounts-redesign.md): institution, category, tags
+    # and crypto holdings are all additive and optional — nothing here changes account_type/class.
+    belongs_to :user_institution, class_name: "Finance::UserInstitution", optional: true
+    belongs_to :account_category, class_name: "Finance::AccountCategory", optional: true
+    has_many :account_tags, class_name: "Finance::AccountTag", foreign_key: :account_id, inverse_of: :bank_account, dependent: :delete_all
+    has_many :tags, through: :account_tags, source: :tag
+    has_many :crypto_holdings, class_name: "Finance::CryptoHolding", inverse_of: :bank_account, dependent: :destroy
 
     validates :identity_key, format: {with: /\A[0-9a-f]{64}\z/}, uniqueness: {scope: :user_id}, if: -> { !manual? || identity_key.present? }
     validates :bank_name, presence: true, length: {maximum: 100}, unless: :manual?
@@ -41,10 +48,25 @@ module Finance
     validates :credit_limit, numericality: {greater_than_or_equal_to: 0, less_than: 10**13}, allow_nil: true
     validates :statement_day, :due_day, numericality: {only_integer: true, in: 1..31}, allow_nil: true
     validates :note, length: {maximum: 500}
+    validates :crypto_kind, inclusion: {in: %w[exchange self_custody other]}, allow_nil: true
+    validates :balance_source, inclusion: {in: %w[default manual statement_import bank_sync calculated]}
+    validate do
+      errors.add(:crypto_kind, :invalid) if crypto_kind && account_type != "investment"
+      errors.add(:user_institution, :invalid) if user_institution && user_institution.user_id != user_id
+      errors.add(:account_category, :invalid) if account_category && account_category.user_id != user_id
+      errors.add(:global_institution_id, :invalid) if global_institution_id.present? && Finance::InstitutionDomain.find(global_institution_id).nil?
+    end
 
     before_validation { self.custom_name = custom_name.to_s.squish.presence }
     before_validation(on: :create) { self.currency ||= user&.finance_profile&.currency if manual? }
     before_validation :keep_legacy_kind
+    # Selecting an institution auto-fills the display name without requiring one (spec §11); a name
+    # the person already typed always wins and is never overwritten.
+    before_validation do
+      next if bank_name.present? || global_institution_id.blank?
+      institution = Finance::InstitutionDomain.find(global_institution_id)
+      self.bank_name = Finance::InstitutionDomain.display_name(institution, locale: I18n.locale.to_s) if institution
+    end
 
     scope :active, -> { where(archived_at: nil) }
     scope :ordered, -> { order(:sort_order, :id) }
@@ -66,6 +88,7 @@ module Finance
       return instrument.bank_account if instrument
       find_or_create_by!(user_id: user.id, identity_key: identity[:account_key]) do |account|
         account.balance_pending = true
+        account.balance_source = "statement_import"
         account.bank_name = identity[:bank_name]
         account.name = identity[:account_name].to_s.sub(/\s*•+\d{4}\z/, "").presence || "Account"
         account.last4 = identity[:account_last4]
@@ -93,6 +116,22 @@ module Finance
 
     def liability?
       Domain.liability?(account_type)
+    end
+
+    def crypto?
+      crypto_kind.present?
+    end
+
+    def global_institution
+      Finance::InstitutionDomain.find(global_institution_id)
+    end
+
+    # The institution people see, whichever kind it is — a personal institution, a global one, or
+    # the free-text bank_name this account already had before this feature existed.
+    def institution_display_name(locale: I18n.locale)
+      user_institution&.name ||
+        (global_institution && Finance::InstitutionDomain.display_name(global_institution, locale: locale.to_s)) ||
+        bank_name
     end
 
     # The type people see and choose: the subtype (mortgage, term deposit, ...) or the base type.

@@ -366,7 +366,8 @@ ja:
         title: 固定資産
         open: 固定資産を開く
         accounts_net_worth: 純資産（口座）
-        total_net_worth: 固定資産を含む純資産
+        crypto_value: 暗号資産の評価額
+        total_net_worth: 純資産合計
         no_double_count: 資産の評価額は一度だけ加算されます。ローンはすでに口座の純資産に含まれているため、重ねて差し引かれません。
       report:
         title: 固定資産（非現金）

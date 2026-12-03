@@ -1,0 +1,41 @@
+<section class="bw-panel" id="settings-account-categories" aria-labelledby="settings-account-categories-heading">
+  <h2 id="settings-account-categories-heading"><%= t("billie.accounts_redesign.settings.categories_title") %></h2>
+  <% top_level = @account_categories.select { |category| category.parent_id.nil? } %>
+  <% if top_level.empty? %>
+    <p class="bw-caption"><%= t("billie.accounts_redesign.settings.no_categories") %></p>
+  <% else %>
+    <ul class="bw-settings-capabilities">
+      <% top_level.each do |category| %>
+        <li>
+          <span><strong><%= category.display_name %></strong>
+            <% if category.built_in_key %><small class="bw-badge-subtle"><%= t("billie.accounts_redesign.settings.built_in") %></small><% end %>
+            · <%= t("billie.accounts_redesign.settings.accounts_count", count: category.bank_accounts.size) %>
+          </span>
+          <%= form_with url: rename_account_category_finance_settings_path(category_id: category.id), method: :patch, class: "bw-inline-form", data: {turbo: false} do |form| %>
+            <%= form.label :name, t("billie.accounts_redesign.settings.rename"), for: "category-name-#{category.id}", class: "bw-sr-only" %>
+            <%= form.text_field :name, value: category.display_name, id: "category-name-#{category.id}", maxlength: 60 %>
+            <%= form.submit t("billie.accounts_redesign.settings.rename"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline bw-button-small" %>
+          <% end %>
+          <%= button_to t("billie.accounts_redesign.settings.remove"), remove_account_category_finance_settings_path(category_id: category.id), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+          <% children = category.children.select { |child| @account_categories.include?(child) } %>
+          <% if children.any? %>
+            <ul>
+              <% children.each do |child| %>
+                <li>
+                  <span><%= child.display_name %> · <%= t("billie.accounts_redesign.settings.accounts_count", count: child.bank_accounts.size) %></span>
+                  <%= form_with url: rename_account_category_finance_settings_path(category_id: child.id), method: :patch, class: "bw-inline-form", data: {turbo: false} do |form| %>
+                    <%= form.label :name, t("billie.accounts_redesign.settings.rename"), for: "category-name-#{child.id}", class: "bw-sr-only" %>
+                    <%= form.text_field :name, value: child.display_name, id: "category-name-#{child.id}", maxlength: 60 %>
+                    <%= form.submit t("billie.accounts_redesign.settings.rename"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline bw-button-small" %>
+                  <% end %>
+                  <%= button_to t("billie.accounts_redesign.settings.remove"), remove_account_category_finance_settings_path(category_id: child.id), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= button_to t("billie.accounts_redesign.settings.restore_defaults"), restore_account_category_defaults_finance_settings_path, method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+</section>

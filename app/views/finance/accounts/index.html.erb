@@ -81,7 +81,7 @@
     </section>
   <% end %>
 <% end %>
-<%= render "finance/fixed_assets/net_worth_summary", id: "accounts-fixed-assets" if fixed_portfolio&.held&.any? %>
+<%= render "finance/fixed_assets/net_worth_summary", id: "accounts-fixed-assets" if fixed_portfolio&.held&.any? || Finance::MarketData::Portfolio.for(current_user).held? %>
 <%# Per-currency positions, rates and FX preferences (billie-fx.js): details under the one consolidated summary. %>
 <details class="bw-panel bw-section-gap aa-currency-details" id="currency-details">
   <summary><%= t("billie.accounts_page.currency_details") %></summary>

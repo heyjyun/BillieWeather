@@ -1,0 +1,19 @@
+<section class="bw-panel" id="settings-market-data" aria-labelledby="settings-market-data-heading">
+  <h2 id="settings-market-data-heading"><%= t("billie.accounts_redesign.settings.market_data_title") %></h2>
+  <p class="bw-caption"><%= t("billie.accounts_redesign.crypto.refresh_frequency") %>: <%= t("billie.accounts_redesign.crypto.refresh_intervals.#{Finance::MarketData::Domain::REFRESH_INTERVALS.dig(Finance::MarketData::Domain::DEFAULT_REFRESH_INTERVAL, "label_key")}") %></p>
+  <h3><%= t("billie.accounts_redesign.settings.providers_title") %></h3>
+  <ul class="bw-settings-capabilities">
+    <% Finance::MarketData::Domain::PROVIDERS.each do |provider| %>
+      <li><span><strong><%= provider["label"] %></strong> · <%= provider["kind"] %></span></li>
+    <% end %>
+  </ul>
+  <% excluded = Finance::MarketData::Domain::CONFIG["excluded_providers"] || {} %>
+  <% if excluded.any? %>
+    <h3><%= t("billie.accounts_redesign.settings.excluded_providers_title") %></h3>
+    <ul class="bw-settings-capabilities">
+      <% excluded.each do |id, reason| %>
+        <li><span><strong><%= id %></strong> — <%= reason %></span></li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
