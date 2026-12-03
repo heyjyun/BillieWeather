@@ -18,6 +18,7 @@
     <%= stylesheet_link_tag "/finance-assistant.css" %>
     <%= stylesheet_link_tag "/financial-overview.css" if controller_path == "finance/dashboard" %>
     <%= stylesheet_link_tag "/accounts-table.css" if controller_path == "finance/accounts" && action_name == "index" %>
+    <%= stylesheet_link_tag "/insights.css" if controller_path == "finance/insights" && action_name == "show" %>
     <%= stylesheet_link_tag "/billie-interaction.css" %>
     <script type="module" src="/billie-interaction.js"></script>
     <script src="/billie-theme.js"></script>

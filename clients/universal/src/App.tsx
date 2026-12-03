@@ -50,6 +50,11 @@ const Receipt = lazy(() => import("./pages/Receipt").then((module) => ({ default
 const FeatureLibrary = lazy(() => import("./pages/FeatureLibrary").then((module) => ({ default: module.FeatureLibrary })));
 const AddSync = lazy(() => import("./pages/AddSync").then((module) => ({ default: module.AddSync })));
 const Assistant = lazy(() => import("./pages/Assistant").then((module) => ({ default: module.Assistant })));
+// AI Insight 2.0 Financial Intelligence Center (For You / History / Learning). Not yet reachable from
+// the sidebar or Dashboard's "insight" action — those touch packages/shared-types/schema/module-catalog.json
+// (claimed by another session at the time this landed) and pages/Dashboard.tsx respectively; this page is
+// ready for either to point at it once free.
+const Insights = lazy(() => import("./pages/Insights").then((module) => ({ default: module.Insights })));
 // Receivables Risk (read-only, docs/architecture/receivables-risk.md): a tab of Reports, shown only when the server has the feature on.
 const Receivables = lazy(() => import("./pages/Receivables").then((module) => ({ default: module.Receivables })));
 // Tax Department (docs/architecture/tax-department.md): native pages on the tax-snapshot/1 API, cached per account for offline use.
@@ -68,7 +73,7 @@ import { LocalAssetsAndLoans } from "./components/LocalAssetsAndLoans";
 import { SharedClassificationReconnect } from "./settings/SharedAccountClassification";
 import { WebsiteBookEditor } from "./components/WebsiteBookEditor";
 
-export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "fixedAssets" | "categories" | "recurring" | "budgets" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables"
+export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "fixedAssets" | "categories" | "recurring" | "budgets" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables" | "insights"
   | "taxOverview" | "taxProfile" | "taxPlanning" | "taxPreparation" | "taxAdvisor" | "taxFiling";
 
 /**
@@ -79,7 +84,7 @@ export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "fixed
  */
 export const PAGE_MODULES: Record<Page, readonly ModuleId[]> = {
   dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["import"], receipt: ["receipts"], addSync: ["transactions"],
-  assistant: ["ai_assistant"], accounts: ["accounts"], fixedAssets: ["fixed_assets"], categories: ["categories"], lists: ["categories"], recurring: ["recurring"], budgets: ["budgets"], reports: ["reports"],
+  assistant: ["ai_assistant"], insights: ["ai_assistant"], accounts: ["accounts"], fixedAssets: ["fixed_assets"], categories: ["categories"], lists: ["categories"], recurring: ["recurring"], budgets: ["budgets"], reports: ["reports"],
   data: ["data_management"], settings: [], features: [], "ai-connections": [], receivables: ["reports"],
   taxOverview: ["tax_overview"], taxProfile: ["tax_profile"], taxPlanning: ["tax_planning"], taxPreparation: ["tax_preparation"], taxAdvisor: ["tax_advisor"], taxFiling: ["tax_filing"],
 };
@@ -425,6 +430,7 @@ function Shell() {
         {page === "features" && <FeatureLibrary open={openModule} />}
         {page === "addSync" && <AddSync openImport={() => go("import")} openReceipt={() => go("receipt")} openEntry={(entryDraft) => go("transactions", null, undefined, { entryKind: entryDraft?.kind ?? "expense", entryDraft })} openManual={() => go("manual")} />}
         {page === "assistant" && <Assistant />}
+        {page === "insights" && <Insights />}
         {page === "taxOverview" && <TaxOverview open={(target) => go(target)} />}
         {page === "taxProfile" && <TaxProfile />}
         {page === "taxPlanning" && <TaxPlanning />}

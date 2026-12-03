@@ -1,0 +1,108 @@
+import {useCallback, useEffect, useMemo, useState} from "react";
+import {useI18n} from "../i18n";
+import {useInsightsCopy} from "../i18n/insights";
+import {InsightCard} from "../insights/InsightCard";
+import {createInsightsClient, InsightsApiError} from "../insights/api";
+import type {InsightCardData, InsightRating} from "../insights/types";
+import {loadToken} from "../services/session";
+
+type View = "for_you" | "history" | "learning";
+
+function formatMoney(amountCents: number, currency: string, locale: string): string {
+  return new Intl.NumberFormat(locale, {style: "currency", currency}).format(amountCents / 100);
+}
+
+/** Financial Intelligence Center: For You / History / Learning. Desktop (Tauri) page — the Web
+ * equivalent is clients/universal/web/insights.tsx, sharing the InsightCard/FeedbackControls
+ * components but talking to the Rails session-based /app/insights/* routes instead of the bearer-token
+ * api/client/v1 ones used here. */
+export function Insights() {
+  const {locale} = useI18n();
+  const copy = useInsightsCopy();
+  const [view, setView] = useState<View>("for_you");
+  const [cards, setCards] = useState<InsightCardData[] | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+
+  const client = useMemo(() => null as ReturnType<typeof createInsightsClient> | null, []);
+  const [resolvedClient, setResolvedClient] = useState<ReturnType<typeof createInsightsClient> | null>(client);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadToken().then((token) => {
+      if (cancelled) return;
+      if (!token) { setUnavailable(true); return; }
+      setResolvedClient(createInsightsClient(token));
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  const refresh = useCallback(async (nextView: View) => {
+    if (!resolvedClient || nextView === "learning") return;
+    try {
+      const fetched = await resolvedClient.listCards(nextView === "history" ? "history" : "for_you");
+      setCards(fetched);
+      setUnavailable(false);
+      for (const card of fetched) void resolvedClient.recordEvent(card.id, "displayed");
+    } catch (error) {
+      setCards([]);
+      setUnavailable(error instanceof InsightsApiError);
+    }
+  }, [resolvedClient]);
+
+  useEffect(() => { void refresh(view); }, [view, refresh]);
+
+  async function handleEvent(card: InsightCardData, kind: "opened" | "evidence_reviewed" | "action_initiated" | "deferred" | "dismissed") {
+    if (!resolvedClient) return;
+    await resolvedClient.recordEvent(card.id, kind);
+    if (kind === "dismissed" || kind === "deferred") setCards((current) => current?.filter((c) => c.id !== card.id) ?? current);
+  }
+
+  async function handleRate(card: InsightCardData, rating: InsightRating, reasons: string[], note: string) {
+    if (!resolvedClient) return;
+    const feedback = await resolvedClient.rate(card.id, rating, reasons, note);
+    setCards((current) => current?.map((c) => (c.id === card.id ? {...c, feedback} : c)) ?? current);
+  }
+
+  async function handleWithdraw(card: InsightCardData) {
+    if (!resolvedClient) return;
+    await resolvedClient.withdrawRating(card.id);
+    setCards((current) => current?.map((c) => (c.id === card.id ? {...c, feedback: null} : c)) ?? current);
+  }
+
+  return (
+    <section className="bw-panel fic-page" aria-labelledby="insights-title">
+      <div className="bw-panel-heading"><h1 id="insights-title">{copy.forYou}</h1></div>
+      <nav className="fic-tabs" aria-label="Insights views">
+        {(["for_you", "history", "learning"] as View[]).map((v) => (
+          <button key={v} type="button" className={`bw-pill${view === v ? " fic-tab-active" : ""}`} aria-current={view === v} onClick={() => setView(v)}>
+            {v === "for_you" ? copy.forYou : v === "history" ? copy.history : copy.learning}
+          </button>
+        ))}
+      </nav>
+
+      {view === "learning" ? (
+        <p className="bw-caption">{copy.empty}</p>
+      ) : unavailable ? (
+        <p className="bw-caption">{copy.empty}</p>
+      ) : cards === null ? (
+        <p className="bw-caption" role="status">…</p>
+      ) : cards.length === 0 ? (
+        <p className="bw-caption">{copy.empty}</p>
+      ) : (
+        <div className="fic-card-list">
+          {cards.map((card) => (
+            <InsightCard
+              key={card.id}
+              card={card}
+              copy={copy}
+              formatMoney={(cents, currency) => formatMoney(cents, currency, locale)}
+              onEvent={(kind) => handleEvent(card, kind)}
+              onRate={(rating, reasons, note) => handleRate(card, rating, reasons, note)}
+              onWithdrawRating={() => handleWithdraw(card)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
