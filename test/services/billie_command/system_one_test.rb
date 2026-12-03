@@ -34,6 +34,15 @@ class BillieCommandSystemOneTest < ActiveSupport::TestCase
 
   # ---------- Layer 1–3: the spec's examples, understood locally ----------
 
+  test "merchant aliases respect distinct Latin names while preserving recognized names across scripts" do
+    {"Spent $12 at Huberman" => "Huberman", "Spent $12 at Targeting" => "Targeting",
+     "Spent $12 at UBER" => "Uber", "今天星巴克花了12美元" => "Starbucks"}.each do |input, merchant|
+      parsed = step(input)
+      assert_equal "transaction.create", parsed&.fetch("intent"), input
+      assert_equal merchant, parsed.dig("parameters", "merchant"), input
+    end
+  end
+
   test "everyday commands from the specification are understood without AI" do
     {
       "午饭25刀" => ["transaction.create", {"amount" => "25.00", "currency" => "USD", "transaction_type" => "expense"}],

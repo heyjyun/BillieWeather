@@ -101,7 +101,7 @@ module BillieCommand
       LATIN_WORD = /\A(?=[\x20-\x7e]*[a-z])[\x20-\x7e]+\z/i
       LATIN_PATTERNS = [CNY_CONTEXT, EXPENSE_VERBS, INCOME_VERBS, TRANSFER_VERBS, RECATEGORIZE_VERBS,
         DELETE_VERBS, UPDATE_VERBS, NAVIGATION_VERBS, QUERY_WORDS, NEGATION, QUESTION, HYPOTHETICAL,
-        CORRECTION, DAYS.keys, PERIODS.keys, CATEGORY_WORDS.keys, PAGES.keys].flatten.uniq
+        CORRECTION, DAYS.keys, PERIODS.keys, CATEGORY_WORDS.keys, PAGES.keys, MERCHANT_ALIASES.keys].flatten.uniq
         .select { |word| LATIN_WORD.match?(word) }
         .to_h { |word| [word, /(?<![a-z])#{Regexp.escape(word)}(?![a-z])/i] }.freeze
 

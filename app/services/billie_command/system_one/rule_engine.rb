@@ -149,7 +149,7 @@ module BillieCommand
         def merchant
           text = @f.remainder.to_s
           return nil if text.empty?
-          alias_hit = Lexicon::MERCHANT_ALIASES.find { |word, _| text.downcase.include?(word.downcase) }&.last
+          alias_hit = Lexicon::MERCHANT_ALIASES.find { |word, _| Lexicon.word_in?(text, word) }&.last
           return alias_hit if alias_hit
           return nil if Lexicon::CATEGORY_WORDS.key?(text.downcase)
           words = text.split(/\s+/)
