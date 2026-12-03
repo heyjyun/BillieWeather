@@ -89,7 +89,8 @@ class FinancingEntryPointsTest < ActionDispatch::IntegrationTest
     mortgage = loan
     from = checking
     year = @today.year
-    Finance::Ledger.new(@user).create({kind: "transfer", account_id: from.id, to_account_id: mortgage.id, amount: "1500", booked_on: Date.new(year, 5, 1).iso8601}, actor: "user")
+    # A historical transfer restored without a designation still needs a split. New manual transfers must choose a mode.
+    Finance::Ledger.new(@user).create({kind: "transfer", account_id: from.id, to_account_id: mortgage.id, amount: "1500", booked_on: Date.new(year, 5, 1).iso8601}, actor: "user", loan_payment: :restore)
     get finance_tax_preparation_path(tab: "deductions", year: year)
     assert_select "#tax-loan-interest-#{mortgage.id}[data-recorded-payments='0'][data-unsplit-payments='1']" do
       assert_select "[data-unsplit-warning]", /never split/
