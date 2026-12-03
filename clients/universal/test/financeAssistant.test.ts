@@ -87,6 +87,32 @@ it("sends only cross-book choices, keeps financial evidence local and retries af
   } finally { transport.mockRestore(); }
 });
 
+it("syncs an insight's dismiss/defer and rating, but not another per-record subject, and supports withdrawal",async()=>{
+  const {store} = await newStore();
+  await saveAssistantChoice(store,"insight:7",{status:"dismissed"});
+  await saveAssistantChoice(store,"insight_rating:7",{rating:"helpful",reasons:["clear_explanation"],note:"Nice"});
+  await saveAssistantChoice(store,"categories_review:99",{status:"dismissed"});
+  const transport = vi.spyOn(globalThis,"fetch").mockImplementation(async (_url,init) => new Response(JSON.stringify(init?.method === "PUT"
+    ? JSON.parse(String(init?.body)).key === "insight:7" ? {"insight:7":{status:"dismissed"}} : {"insight_rating:7":{rating:"helpful",reasons:["clear_explanation"],note:"Nice"}}
+    : {})));
+  try {
+    await syncAssistantChoices(store,"synthetic");
+    const writes = transport.mock.calls.filter(([,init])=>init?.method === "PUT").map(([,init])=>JSON.parse(String(init?.body)));
+    expect(writes.map(w=>w.key).sort()).toEqual(["insight:7","insight_rating:7"]);
+    expect(writes.find(w=>w.key==="insight_rating:7")?.value).toEqual({rating:"helpful",reasons:["clear_explanation"],note:"Nice"});
+    // categories_review:<id> is a local device identifier, never queued for cross-device sync.
+    expect(writes.find(w=>w.key==="categories_review:99")).toBeUndefined();
+  } finally { transport.mockRestore(); }
+  const withdrawTransport = vi.spyOn(globalThis,"fetch").mockImplementation(async (_url,init) => new Response(JSON.stringify(init?.method === "PUT" ? {} : {})));
+  try {
+    await saveAssistantChoice(store,"insight_rating:7",null,{rating:"helpful",reasons:["clear_explanation"],note:"Nice"});
+    await syncAssistantChoices(store,"synthetic");
+    const writes = withdrawTransport.mock.calls.filter(([,init])=>init?.method === "PUT").map(([,init])=>JSON.parse(String(init?.body)));
+    expect(writes).toEqual([{key:"insight_rating:7",value:null,expected:{rating:"helpful",reasons:["clear_explanation"],note:"Nice"}}]);
+    expect((await assistantState(store))["insight_rating:7"]).toBeUndefined();
+  } finally { withdrawTransport.mockRestore(); }
+});
+
 it("balances on both sides of a confirmed date preserve pre-snapshot history",async()=>{
   const {store} = await newStore();
   const acc = await store.ledger.createAccount({name:"Cash",type:"cash",currency:"USD",openingBalanceCents:5000,openingBalanceOn:"2026-09-05",balanceSnapshot:true});
