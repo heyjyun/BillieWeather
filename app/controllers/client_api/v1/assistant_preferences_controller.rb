@@ -1,6 +1,10 @@
 module ClientApi
   module V1
-    # Device-specific evidence and local record identifiers never enter this endpoint.
+    # Device-specific evidence and local record identifiers (e.g. a desktop client's own SQLite
+    # transaction id: reconcile/discover/recurring/categories_review) never enter this endpoint.
+    # `insight:<id>` and `insight_rating:<id>` are the one deliberate exception — see
+    # Finance::AssistantFeedback::INSIGHT_SUBJECT — because a Finance::Insight id is a single global
+    # Postgres id every client already shares, not a local one.
     class AssistantPreferencesController < BaseController
       before_action :authenticate_client!
       def show
