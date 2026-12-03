@@ -727,12 +727,19 @@ function CommandReview({ proposals, note, copy, locale, onDone, onCancel }: {
   const [edits, setEdits] = useState<Record<string, unknown[]>>({});
   const [current, setCurrent] = useState(proposals);
   const [state, setState] = useState<"review" | "saving" | "stale" | "failed">("review");
+  const [acknowledged, setAcknowledged] = useState(false);
+  // Same risk presentation as ContextualCommandAssistant's CommandTurnView (src/components/
+  // ContextualCommandAssistant.tsx): a high-risk or explicit-confirmation proposal must look and behave
+  // the same way here as everywhere else Billie Command previews confirmation, not auto-acknowledge
+  // silently just because this review happens to be inside the Accounts assistant.
+  const requiresExplicit = current.some((proposal) => proposal.preview.confirmation === "explicit");
+  const highRisk = current.some((proposal) => proposal.preview.risk === "high");
   async function confirm() {
     setState("saving");
     const lines: string[] = [];
     const undoTokens: string[] = [];
     for (const proposal of current) {
-      const events = await client.confirm(proposal.execution_id, proposal.token, proposal.preview.confirmation === "explicit", edits[proposal.execution_id]).catch(() => []);
+      const events = await client.confirm(proposal.execution_id, proposal.token, proposal.preview.confirmation === "explicit" ? acknowledged : false, edits[proposal.execution_id]).catch(() => []);
       const last = events[events.length - 1];
       if (last?.event === "command.confirmation_required") {
         // The data changed since the preview: show the fresh preview and ask again.
@@ -767,8 +774,15 @@ function CommandReview({ proposals, note, copy, locale, onDone, onCancel }: {
       </div>
       {state === "stale" && <p role="status">{p.confirm.stale}</p>}
       {state === "failed" && <p role="alert">{p.failed.committedNo}</p>}
+      {highRisk && <p className="bwc-danger-text">{p.confirm.high}</p>}
+      {requiresExplicit && (
+        <label className="bwc-ack"><input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} /> {p.confirm.acknowledge}</label>
+      )}
       <div className="ba-actions">
-        <button type="button" className="bw-button bw-button-dark" disabled={state === "saving"} onClick={() => void confirm()}>{state === "saving" ? p.confirm.saving : a.confirm}</button>
+        <button type="button" className={`bw-button ${highRisk ? "bw-button-danger" : "bw-button-dark"}`}
+          disabled={state === "saving" || (requiresExplicit && !acknowledged)} onClick={() => void confirm()}>
+          {state === "saving" ? p.confirm.saving : a.confirm}
+        </button>
         <button type="button" className="bw-button bw-button-outline" disabled={state === "saving"} onClick={cancel}>{a.cancel}</button>
       </div>
     </div>

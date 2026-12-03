@@ -161,6 +161,33 @@ describe("Ask Billie proposals are Billie Command previews, confirmed through th
       vi.unstubAllGlobals();
     }
   });
+
+  it("a high-risk, explicit-confirmation proposal requires the acknowledgement checkbox before Confirm can be clicked — never auto-acknowledged", async () => {
+    const proposal = { kind: "billie_command", action: "account.archive", execution_id: "e2", token: "t".repeat(43),
+      preview: { risk: "high", confirmation: "explicit", undo: "available", cards: [{ type: "change", entity: "account", label: "Everyday", intent: "account.archive", changes: [{ field: "archived", before: false, after: true }] }] } };
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ events: [{ event: "command.completed", payload: { cards: [], undo: { token: "u".repeat(43) } } }] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const backend = setup("请帮我想想该怎么安排", "zh-CN", { answer: "建议归档。", proposals: [proposal] });
+      await waitFor(() => expect(backend.ai.interpret).toHaveBeenCalled());
+      const review = await waitFor(() => {
+        const el = document.querySelector("[data-command-review]");
+        if (!el) throw new Error("not rendered yet");
+        return el as HTMLElement;
+      });
+      const confirmButton = within(review).getByRole("button", { name: z.assistant.confirm }) as HTMLButtonElement;
+      expect(confirmButton.disabled).toBe(true);
+      const checkbox = within(review).getByRole("checkbox") as HTMLInputElement;
+      fireEvent.click(checkbox);
+      expect(confirmButton.disabled).toBe(false);
+      fireEvent.click(confirmButton);
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(JSON.parse(String(init.body))).toEqual({ token: proposal.token, acknowledged: true });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe("conversation in the Accounts assistant (desktop and web): follow-ups edit the open preview", () => {
