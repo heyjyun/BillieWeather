@@ -1,16 +1,24 @@
 import { useAccount } from "../hooks/useAccount";
 import { useAskBillieCopy } from "../i18n/askBillie";
+import type { BudgetDraftBackend } from "../services/budgetDrafts";
 import { Conversation } from "./AskBilliePanel";
+import { BudgetDraftWorkspace } from "./BudgetDraftWorkspace";
 
 /**
- * The Budgets page's persistent "Plan with Billie" panel (spec §3.2): the same Ask Billie conversation
- * as the floating widget, embedded inline in the page instead of floating in a corner. It is the
- * server's real BillieWeather AI — answers to informational questions ("How much can I afford to
- * spend?") work today; turning a reply into an actual budget draft (§9.4/§9.5) is not wired yet (see
- * docs/progress/BUDGET_ENGINE.md) because the billie_command action pipeline is claimed by another
- * session. This component does not fake that part — it only embeds the conversation.
+ * The Budgets page's persistent "Plan with Billie" panel (spec §3.2): the same shared Ask Billie
+ * Conversation as the floating widget (used as-is, never forked), embedded inline, plus — when the page
+ * passes a `draftBackend` — the editable budget draft workspace (§9.4/§9.5): saved drafts (including the
+ * ones Billie prepares through the shared Billie Command pipeline), editing with instant totals, the
+ * server-side check and impact preview, explicit confirmation, reject and undo.
+ *
+ * `draftBackend` is optional so existing mounts keep working. Only website-ledger clients pass one
+ * (services/budgetDrafts.ts `httpBudgetDraftBackend({ base: "/app/budget_drafts" })`); desktop apps keep
+ * their local SQLite ledger and must not write budgets to the cloud from here.
  */
-export function PlanWithBillie({ heading, placeholder, suggestions }: { heading: string; placeholder: string; suggestions: readonly string[] }) {
+export function PlanWithBillie({ heading, placeholder, suggestions, draftBackend, onDraftsChanged }: {
+  heading: string; placeholder: string; suggestions: readonly string[];
+  draftBackend?: BudgetDraftBackend; onDraftsChanged?: () => void;
+}) {
   const { getToken, offline } = useAccount();
   const t = useAskBillieCopy();
   const token = offline ? null : getToken?.() ?? null;
@@ -23,6 +31,7 @@ export function PlanWithBillie({ heading, placeholder, suggestions }: { heading:
           {token ? <Conversation token={token} active t={copy} suggestions={suggestions} /> : <p className="abw-status" role="status">{t.offline}</p>}
         </div>
       </div>
+      {draftBackend && <BudgetDraftWorkspace backend={draftBackend} onChanged={onDraftsChanged} />}
     </section>
   );
 }
