@@ -180,12 +180,16 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
       item.append(group);
     }
 
+    function appendMonthly(content, result) {
+      const labels = monthlyLabels(result.layout);
+      if (labels && result.monthly_summary) renderMonthly(content, labels, result.monthly_summary.currency, result.monthly_summary.monthly);
+    }
+
     function finishAnswer(item, result) {
       var content = item.querySelector(".abw-bubble");
       item.classList.remove("abw-message-pending");
       renderNarrative(content, result.answer || "");
-      const labels = monthlyLabels(result.layout);
-      if (labels && result.monthly_summary) renderMonthly(content, labels, result.monthly_summary.currency, result.monthly_summary.monthly);
+      appendMonthly(content, result);
       ratingControls(item, result.messages?.find(message => message.role === "assistant"));
       var author = item.querySelector(".abw-author");
       if (result.financial_context) author.appendChild(el("span", "abw-badge", strings.financial_on));
@@ -290,6 +294,9 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
           if (keepLog) { applyServer(); return; }
           (data.messages || []).forEach(function (message) {
             const item = bubble(message.role, message.content, { financial: message.financial_context });
+            if (message.role === "assistant" && message.financial_context === true) {
+              appendMonthly(item.querySelector(".abw-bubble"), message);
+            }
             ratingControls(item, message);
           });
           if (suggestions) {
