@@ -1,0 +1,3 @@
+# Receivable invoice identity
+
+The candidate input contains synthetic directory references for an invoice and optionally a customer. The runner translates them into the numeric IDs accepted by the registered risk read. Each of two synthetic businesses issued an invoice numbered INV-1. Ownership, customer intersection, issue date and settlement state come from the domain contracts in Finance::Receivables::Analysis and Finance::ReceivableInvoice. A paid invoice matches its ID while the risk read omits it from the open-invoice list. The eight cases share five variant families. They grade exact record selection after reference extraction. They supply no first-turn, fuzzy-name or held-out accuracy evidence.
