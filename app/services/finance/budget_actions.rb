@@ -104,6 +104,34 @@ module Finance
       end
     end
 
+    # Undo only the latest affected plan revision. Source and destination allocations are restored
+    # together, retaining their existing metadata. The undo is itself an audited plan revision.
+    def undo_command(id, revision_id)
+      change(id, "undo") do |budget|
+        revision = budget.revisions.first
+        unless revision&.id == revision_id && %w[allocate transfer goal].include?(revision.snapshot["operation"])
+          budget.errors.add(:base, I18n.t("budget_planning.invalid"))
+          raise ActiveRecord::RecordInvalid, budget
+        end
+        before = revision.snapshot.fetch("before")
+        after = revision.snapshot.fetch("after")
+        if revision.snapshot["operation"] == "goal"
+          if before["goal"]
+            (budget.goal || budget.build_goal).update!(before.fetch("goal"))
+          else
+            budget.goal&.destroy!
+          end
+        else
+          amounts = before.fetch("allocations")
+          after.fetch("allocations").each do |label, value|
+            next if amounts[label] == value
+            row = budget.allocations.find_by!(label: label)
+            amounts.key?(label) ? row.update!(planned_amount: amounts[label]) : row.destroy!
+          end
+        end
+      end
+    end
+
     def delete(id)
       budget = @user.finance_budgets.find(id)
       budget.with_lock do
