@@ -10,6 +10,10 @@ Rails.application.routes.draw do
       put "insights/cards/:id/rating", action: :update_rating, as: :insight_card_rating
       delete "insights/cards/:id/rating", action: :destroy_rating, as: :insight_card_destroy_rating
     end
+    scope controller: :insight_learning, defaults: {format: :json} do
+      get "insights/learning", action: :show, as: :insight_learning
+      post "insights/learning/candidates/reject", action: :reject_candidate, as: :insight_learning_reject_candidate
+    end
   end
 
   scope "api/client/v1/insights", module: "client_api/v1", controller: "insight_cards", as: "client_api_v1_insight_cards", defaults: {format: :json} do
