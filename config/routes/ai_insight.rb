@@ -1,0 +1,22 @@
+# AI Insight 2.0 card API (docs/architecture/ai-insight-2-contract.md). config/routes.rb stays
+# claimed by another session, so these routes live in a separate file — same pattern as
+# config/routes/categories.rb. Loaded by config/initializers/ai_insight_routes.rb.
+Rails.application.routes.draw do
+  namespace :finance, path: "app" do
+    scope controller: :insight_cards, defaults: {format: :json} do
+      get "insights/cards", action: :index, as: :insight_cards
+      get "insights/cards/:id", action: :show, as: :insight_card
+      post "insights/cards/:id/events", action: :create_event, as: :insight_card_events
+      put "insights/cards/:id/rating", action: :update_rating, as: :insight_card_rating
+      delete "insights/cards/:id/rating", action: :destroy_rating, as: :insight_card_destroy_rating
+    end
+  end
+
+  scope "api/client/v1/insights", module: "client_api/v1", controller: "insight_cards", as: "client_api_v1_insight_cards", defaults: {format: :json} do
+    get "/", action: :index
+    get ":id", action: :show, as: :show
+    post ":id/events", action: :create_event, as: :events
+    put ":id/rating", action: :update_rating, as: :rating
+    delete ":id/rating", action: :destroy_rating, as: :destroy_rating
+  end
+end

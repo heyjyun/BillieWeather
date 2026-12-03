@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_210100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1094,6 +1094,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.jsonb "details", null: false
   end
 
+  create_table "finance_insight_events", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "insight_id", null: false
+    t.string "kind", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["insight_id", "kind"], name: "index_finance_insight_events_on_insight_and_kind"
+    t.index ["insight_id"], name: "index_finance_insight_events_on_insight_id"
+    t.index ["user_id", "insight_id", "occurred_at"], name: "index_finance_insight_events_on_user_and_insight"
+    t.index ["user_id"], name: "index_finance_insight_events_on_user_id"
+    t.check_constraint "kind::text = ANY (ARRAY['displayed'::character varying, 'opened'::character varying, 'evidence_reviewed'::character varying, 'action_initiated'::character varying, 'action_completed'::character varying, 'action_failed'::character varying, 'deferred'::character varying, 'dismissed'::character varying, 'restored'::character varying, 'outcome_observed'::character varying, 'outcome_verified'::character varying]::text[])", name: "finance_insight_events_kind"
+  end
+
   create_table "finance_insights", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "source", null: false
@@ -1102,8 +1117,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "kind", default: "general", null: false
+    t.string "category", limit: 40
+    t.string "priority", limit: 10, default: "medium", null: false
+    t.decimal "confidence", precision: 5, scale: 4
+    t.jsonb "evidence", default: {}, null: false
+    t.jsonb "impact", default: {}, null: false
+    t.jsonb "data_freshness", default: {}, null: false
+    t.jsonb "generation_meta", default: {}, null: false
+    t.string "action_state", limit: 20, default: "new", null: false
+    t.string "outcome_state", limit: 20, default: "pending", null: false
+    t.index ["user_id", "action_state", "generated_at"], name: "index_finance_insights_on_user_id_and_action_state"
     t.index ["user_id", "generated_at"], name: "index_finance_insights_on_user_id_and_generated_at"
     t.index ["user_id", "kind", "generated_at"], name: "index_finance_insights_on_user_id_and_kind_and_generated_at"
+    t.index ["user_id", "priority", "generated_at"], name: "index_finance_insights_on_user_id_and_priority"
+    t.check_constraint "action_state::text = ANY (ARRAY['new'::character varying::text, 'reviewed'::character varying::text, 'action_initiated'::character varying::text, 'action_completed'::character varying::text, 'action_failed'::character varying::text, 'deferred'::character varying::text, 'dismissed'::character varying::text, 'restored'::character varying::text])", name: "finance_insights_action_state"
+    t.check_constraint "confidence IS NULL OR confidence >= 0::numeric AND confidence <= 1::numeric", name: "finance_insights_confidence_range"
+    t.check_constraint "outcome_state::text = ANY (ARRAY['pending'::character varying::text, 'observed'::character varying::text, 'verified'::character varying::text])", name: "finance_insights_outcome_state"
+    t.check_constraint "priority::text = ANY (ARRAY['high'::character varying::text, 'medium'::character varying::text, 'low'::character varying::text])", name: "finance_insights_priority"
   end
 
   create_table "finance_journal_entries", force: :cascade do |t|
@@ -2440,6 +2470,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
   add_foreign_key "finance_fixed_asset_valuations", "users", on_delete: :cascade
   add_foreign_key "finance_fixed_assets", "finance_fixed_asset_categories", column: ["custom_category_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_assets_custom_category_owner"
   add_foreign_key "finance_fixed_assets", "users", on_delete: :cascade
+  add_foreign_key "finance_insight_events", "finance_insights", column: "insight_id", on_delete: :cascade
+  add_foreign_key "finance_insight_events", "users", on_delete: :cascade
   add_foreign_key "finance_insights", "users"
   add_foreign_key "finance_journal_entries", "finance_books", column: "book_id"
   add_foreign_key "finance_journal_entries", "finance_journal_entries", column: ["reverses_entry_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_journal_entries_reverses_owner"
