@@ -5,7 +5,7 @@ import { API_ORIGIN } from "./account";
 export type ChatMessage = {role: "user" | "assistant"; content: string; turnToken?: string};
 /** notices: fixed server texts (e.g. "collection probabilities are uncalibrated estimates"); disclaimer: tax disclaimer. */
 /** financial: the server used the person's records for this answer (its decision, from the account permission). */
-export type ChatAnswer = {answer: string; provider: string; financial: boolean; turnToken?: string; tokens?: number; costMicros?: number; sources: string[]; notices: string[]; disclaimer?: string;
+export type ChatAnswer = {answer: string; provider: string; financial: boolean; turnToken?: string; tokens?: number; costMicros?: number; costKind?: "actual" | "estimated"; sources: string[]; notices: string[]; disclaimer?: string;
   layout?: unknown; monthly?: {currency: string; rows: {month: string; income: string; expenses: string}[]}};
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -35,7 +35,8 @@ export async function askWebsiteLedger(token: string, routeKey: string, messages
   }
   const notices = Array.isArray(json.notice_texts)
     ? json.notice_texts.filter((item): item is string => typeof item === "string" && item.trim().length > 0 && item.length <= 300).slice(0, 5) : [];
-  const result: ChatAnswer = {answer: json.answer, provider: json.provider, financial: json.financial_context === true, tokens: count(usage.tokens), costMicros: count(usage.estimated_cost_micros), sources, notices};
+  const cost = usage.cost_kind === "unknown" ? undefined : count(usage.estimated_cost_micros);
+  const result: ChatAnswer = {answer: json.answer, provider: json.provider, financial: json.financial_context === true, tokens: count(usage.tokens), costMicros: cost, costKind: cost === undefined ? undefined : (usage.cost_kind === "actual" ? "actual" : "estimated"), sources, notices};
   if (typeof json.turn_token === "string" && /^[0-9a-f]{64}$/.test(json.turn_token)) result.turnToken = json.turn_token;
   if (typeof json.disclaimer === "string" && json.disclaimer.trim() && json.disclaimer.length <= 500) result.disclaimer = json.disclaimer;
   if (json.layout !== undefined) result.layout = json.layout;

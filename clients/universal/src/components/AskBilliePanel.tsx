@@ -180,7 +180,7 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
     }
   }
 
-  const money = (micros: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD", minimumFractionDigits: 4 }).format(micros / 1_000_000);
+  const money = (micros: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(micros / 1_000_000);
   return <>
     {decided && ask && <p className={`abw-perm${ask.financialAccess ? " is-on" : ""}`} role="status">{t.status[ask.permission]}</p>}
     <div className="abw-scroll" ref={log}>
@@ -206,7 +206,7 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
             {result.notices.map((notice) => <p key={notice} className="abw-notice" role="note">{notice}</p>)}
             {result.disclaimer && <p className="abw-disclaimer" role="note">{result.disclaimer}</p>}
             {result.sources.map((url) => <button key={url} type="button" className="bw-link-button" onClick={() => openExternal(url)}>↗</button>)}
-            <p className="abw-notice">{result.provider}{result.tokens !== undefined && ` · ${result.tokens} tokens`}{result.costMicros !== undefined && ` · ${money(result.costMicros)}`}</p>
+            <p className="abw-notice">{result.provider}{result.tokens !== undefined && ` · ${result.tokens} tokens`}{result.costMicros !== undefined && ` · ${result.costKind === "actual" ? t.reportedCost : t.estimatedCost} ${money(result.costMicros)}`}</p>
           </div>
         </div>)}
         {asking !== null && <div className="abw-turn abw-pending">

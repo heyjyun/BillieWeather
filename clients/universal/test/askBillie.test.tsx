@@ -114,7 +114,7 @@ it("explains an unavailable service and never enables Send", async () => {
 it("opens, expands, minimizes and closes with Escape, and clears the conversation on an account change", async () => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
     if (String(url).endsWith("/ai")) return Response.json(status("denied", {suggestions: ["How do I use BillieWeather?"]}));
-    return Response.json({provider: "p", answer: "Start with Add & Sync.", usage: {}, sources: [], notice_texts: ["Fixed notice."],
+    return Response.json({provider: "p", answer: "Start with Add & Sync.", usage: {cost_kind: "actual", estimated_cost_micros: 1}, sources: [], notice_texts: ["Fixed notice."],
       disclaimer: "General information, not professional tax advice."});
   });
   const {rerender, container} = render(floating());
@@ -130,6 +130,7 @@ it("opens, expands, minimizes and closes with Escape, and clears the conversatio
   expect(await screen.findByText("Start with Add & Sync.")).toBeTruthy();
   expect(screen.getByText("Fixed notice.")).toBeTruthy();
   expect(screen.getByText(/not professional tax advice/)).toBeTruthy();
+  expect(screen.getByText(/Reported cost \$0\.000001/)).toBeTruthy();
   fireEvent.keyDown(panel, {key: "Escape"});
   expect(panel.getAttribute("aria-hidden")).toBe("true");
   fireEvent.click(launcher);
@@ -186,4 +187,15 @@ it("rejects a changed route and only exposes source links to the website transac
   expect(answer.sources).toEqual([API_ORIGIN + "/app/transactions?search=coffee"]);
   expect(answer.tokens).toBeUndefined();
   expect(answer.financial).toBe(false);
+  expect(answer.costMicros).toBeUndefined();
+  for (const [usage, cost, kind] of [
+    [{cost_kind: "actual", estimated_cost_micros: 0}, 0, "actual"],
+    [{estimated_cost_micros: 3}, 3, "estimated"],
+    [{cost_kind: "unknown", estimated_cost_micros: 0}, undefined, undefined],
+  ] as const) {
+    fetcher.mockResolvedValueOnce(Response.json({provider: "test", answer: "Done.", usage}));
+    const observed = await ask();
+    expect(observed.costMicros).toBe(cost);
+    expect(observed.costKind).toBe(kind);
+  }
 });
