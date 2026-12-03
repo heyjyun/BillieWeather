@@ -20,6 +20,21 @@ class BillieCredits::LedgerTest < ActiveSupport::TestCase
     assert_raises(BillieCredits::Ledger::Invalid) { @wallet.append(id: "w", type: "reverse_charge", settlement: "s") }
   end
 
+  test "replay compares JSON types and a rejected posting leaves the projected history intact" do
+    original_grant = @wallet.entries.first
+    @wallet.append(original_grant)
+    assert_raises(BillieCredits::Ledger::Invalid) { @wallet.append(original_grant.merge("units" => 100.0)) }
+    assert_equal [original_grant], @wallet.entries
+    zero_charge = {id: "nothing", type: "settle", reservation: "r", units: 0}
+    @wallet.append(@hold).append(zero_charge).append(zero_charge)
+    assert_raises(BillieCredits::Ledger::Invalid) { @wallet.append(zero_charge.merge(units: 0.0)) }
+    assert_equal 3, @wallet.entries.size
+    assert_equal({issued: 100, available: 100, reserved: 0, consumed: 0, revoked: 0}, @wallet.balances)
+    rebuilt = BillieCredits::Ledger.new
+    @wallet.entries.each { |event| rebuilt.append(event) }
+    assert_equal @wallet.balances, rebuilt.balances
+  end
+
   test "declined spending and conflicting retries leave the wallet untouched" do
     @wallet.append(@hold)
     forbidden = [@hold.merge(units: 61), @hold.merge(id: "r2", units: 41),
