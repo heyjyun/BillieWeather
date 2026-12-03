@@ -711,7 +711,8 @@ function ChangeRow({ change, copy, typeNames, money }: { change: Change; copy: P
 function fromCaptureRow(row: CaptureRow): NewAccount {
   return { name: row.name, type: row.type, currency: row.currency, institution: row.institution, last4: row.last4, amount: row.amount, date: row.date,
     ...(row.credit_limit ? { creditLimit: row.credit_limit } : {}), ...(row.available_credit ? { availableCredit: row.available_credit } : {}),
-    ...(row.shared_credit ? { sharedCredit: true } : {}), ...(row.installments ? { installments: true } : {}), ...(row.cards ? { cards: row.cards } : {}), ...(row.note ? { note: row.note } : {}) };
+    ...(row.shared_credit ? { sharedCredit: true } : {}), ...(row.installments ? { installments: true } : {}), ...(row.cards ? { cards: row.cards } : {}), ...(row.note ? { note: row.note } : {}),
+    ...(row.origins ? { origins: row.origins } : {}) };
 }
 
 // Billie Command previews proposed by Ask Billie, rendered with the command bar's own cards (account batches are
