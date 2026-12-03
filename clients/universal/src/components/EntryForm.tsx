@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, type FormEvent } from "r
 import { radioGroupKeys, useOpenedPanel } from "../hooks/useFocus";
 import { useFinance } from "../hooks/useFinance";
 import { indented } from "./common";
+import { multiCurrencyCopy } from "../i18n/multiCurrency";
 import { categoryLabel, useI18n } from "../i18n";
 import { LedgerError, type EntryDetail, type EntryInput, type LedgerEntryProblem } from "../services/ledger";
 import type { QuickEntry } from "../services/quickEntry";
@@ -54,7 +55,8 @@ export function EntryForm(props: EntryFormProps) {
 }
 
 function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccountId, onDone, onCancel, draftKey }: EntryFormProps & { draftKey: string }) {
-  const { m, t } = useI18n();
+  const { m, t, locale } = useI18n();
+  const transferCopy = multiCurrencyCopy(locale).review;
   const x = m.ledger.entry;
   const { store, accounts, categoryTree, currency, refresh } = useFinance();
   const editing = Boolean(entry);
@@ -64,8 +66,15 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
   const transferFrom = entry && (entry.kind === "transfer" || entry.kind === "card_payment") && entry.amountCents > 0 && entry.counterpart ? entry.counterpart.accountId : entry?.accountId;
   const transferTo = entry && (entry.kind === "transfer" || entry.kind === "card_payment") ? (entry.amountCents > 0 ? entry.accountId : entry.counterpart?.accountId) : undefined;
 
+  const debitAmount = entry && transferTo && entry.amountCents > 0 ? entry.counterpart?.amountCents ?? entry.amountCents : entry?.amountCents;
+  const creditAmount = entry && transferTo ? (entry.amountCents > 0 ? entry.amountCents : entry.counterpart?.amountCents) : undefined;
+  const initialFee = entry?.counterpart?.feeCents;
+  const crossCurrency = accounts.find(a => a.id === transferFrom)?.currency !== accounts.find(a => a.id === transferTo)?.currency;
+  const separateCredit = creditAmount != null && (crossCurrency || !!initialFee || creditAmount !== Math.abs(debitAmount ?? 0));
+  const [destination, setDestination] = useDraftState(draftKey, "destinationAmount", separateCredit ? centsToDecimalString(creditAmount) : "");
+  const [fee, setFee] = useDraftState(draftKey, "transferFee", initialFee == null ? "" : centsToDecimalString(initialFee));
   const [kind, setKind] = useDraftState<TransactionKind>(draftKey, "kind", startKind);
-  const [amount, setAmount] = useDraftState(draftKey, "amount", entry ? centsToDecimalString(startKind === "adjustment" ? entry.amountCents : Math.abs(entry.amountCents)).replace(/\.(\d)$/, ".$10") : prefill?.amount ?? "");
+  const [amount, setAmount] = useDraftState(draftKey, "amount", entry ? centsToDecimalString(startKind === "adjustment" ? entry.amountCents : Math.abs(debitAmount!)).replace(/\.(\d)$/, ".$10") : prefill?.amount ?? "");
   const [date, setDate] = useDraftState(draftKey, "date", entry?.occurredOn ?? localToday());
   const [time, setTime] = useDraftState(draftKey, "time", entry?.time ?? "");
   const [accountId, setAccountId] = useDraftState<number | "">(draftKey, "accountId", transferFrom ?? live.find((account) => account.id === initialAccountId && !account.archived)?.id ?? live.find((account) => !account.unassigned)?.id ?? "");
@@ -120,6 +129,8 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
     if (accountId === "") return setProblems(["account_required"]);
     const input: EntryInput = {
       kind: isTransfer && toAccount && isLiability(toAccount.type) ? "card_payment" : kind, amountCents: cents ?? Number.NaN, occurredOn: date, time: time || null,
+      ...(isTransfer && destination.trim() ? { destinationAmountCents: parseAmount(destination) ?? NaN } : {}),
+      ...(isTransfer && fee.trim() ? { feeCents: parseAmount(fee) ?? NaN } : {}),
       accountId: Number(accountId), toAccountId: isTransfer && toAccountId !== "" ? Number(toAccountId) : null,
       category: needsCategory ? category || (kind === "income" ? "Income" : "Uncategorized") : null, description: description.trim() || null, note: note.trim() || null,
       merchant: merchant.trim() || null, project: project.trim() || null, tags: tags.split(/[,，、]/).map((tag) => tag.trim()).filter(Boolean),
@@ -133,7 +144,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
     if (!op.begin("save")) return;
     try {
       if (entry) {
-        await store.ledger.updateEntry(entry.id, imported ? { ...input, amountCents: Math.abs(entry.amountCents), occurredOn: entry.occurredOn } : input);
+        await store.ledger.updateEntry(entry.id, imported ? { ...input, amountCents: Math.abs(debitAmount!), occurredOn: entry.occurredOn } : input);
         await refresh();
         onDone(x.updated);
       } else {
@@ -191,14 +202,21 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
             <span>{x.to}</span>
             <select value={toAccountId} onChange={(e) => setToAccountId(e.target.value === "" ? "" : Number(e.target.value))} disabled={imported}>
               <option value="">—</option>
-              {/* Cross-currency transfers need a destination amount this form has no field for (they
-                  happen through Recurring & Bills instead), so the "to" account stays same-currency. */}
-              {live.filter((account) => account.id !== accountId && !account.unassigned && (!fromAccount || account.currency === fromAccount.currency)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+              {live.filter((account) => account.id !== accountId && !account.unassigned).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
             </select>
             {problem("accounts_same")}
             {toAccount && isLiability(toAccount.type) && <small>{m.ledger.kinds.card_payment}</small>}
           </label>
         )}
+        {isTransfer && <>
+          <label className="bw-field"><span>{transferCopy.received} {toAccount?.currency}</span>
+            <input inputMode="decimal" value={destination} disabled={imported} onChange={e => setDestination(e.target.value)} />
+            {problem("destination_amount_required")}
+          </label>
+          <label className="bw-field"><span>{transferCopy.fee} {fromAccount?.currency}</span>
+            <input inputMode="decimal" value={fee} disabled={imported} onChange={e => setFee(e.target.value)} />
+          </label>
+        </>}
         {needsCategory && (
           <label className="bw-field">
             <span>{x.category}</span>
