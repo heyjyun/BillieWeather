@@ -41,6 +41,7 @@ Ownership and coordination, as of 14:20 CST:
 | E | Mac, Windows and Web parity and sync | Parity fixture fix and Web-bundle guard test in progress, paused until 15:50 |
 | F | Traceability, security, regression, release readiness | Matrix re-score in progress, paused until 15:50 |
 | G | Billie Command budget handlers: plan_create, draft activate/discard, method-aware BudgetPlan, S4, S5 | Started at 14:2x |
+| H | Wire periods, scopes and lifecycle into budget.rb and BudgetActions (W3); maintenance job (W4) | Started at 14:3x |
 | Release review | Independent production-safety review of Receivables 2.0, Forecast 2.0, Report Studio and the 7 migrations | Started at 14:0x |
 
 ## 3. Completed work (verified: the SHAs exist on main, and tests are named in the commit or report)
@@ -69,8 +70,8 @@ The matrix is authoritative for individual requirements. These are the open work
 |---|---|---|---|---|
 | W1 | Wire B's operations into `BudgetsController#update` (JSON and HTML); `method_status` views per method; hide inapplicable forms; handle a nil `percentage_plan[:basis]`; change_method in edit | §6, §14, §16 | A | in progress |
 | W2 | Plan with Billie: NL to whole plan (`budget.plan_create`), draft activate/discard by voice, method-aware BudgetPlan | §9, §11, §19 | G | in progress |
-| W3 | D's hooks into `budget.rb` and `BudgetActions`: `Domain::BUDGET_TRANSITIONS`, `status_on` through BudgetScopes/BudgetPeriods, `transition_status` through `BudgetLifecycle.check`, `query` using the user's today, create/update accepting `period_config` / `scope_rules` / `rollover_policy` / `notification_preferences` / `automation` with validation | §7, §8, §12, §18 | unassigned: give to D or B at 15:53 | open |
-| W4 | Scheduled evaluation: `BudgetLifecycle#apply_due`, `BudgetHistory#close_due_periods` and `BudgetNotifications#evaluate` from a job or page load; notification delivery UI; auto-renew of one-off budgets | §7, §12, §18 | D | open |
+| W3 | D's hooks into `budget.rb` and `BudgetActions`: `Domain::BUDGET_TRANSITIONS`, `status_on` through BudgetScopes/BudgetPeriods, `transition_status` through `BudgetLifecycle.check`, `query` using the user's today, create/update accepting `period_config` / `scope_rules` / `rollover_policy` / `notification_preferences` / `automation` with validation | §7, §8, §12, §18 | H | in progress |
+| W4 | Scheduled evaluation: `BudgetLifecycle#apply_due`, `BudgetHistory#close_due_periods` and `BudgetNotifications#evaluate` from a job or page load; notification delivery UI; auto-renew of one-off budgets | §7, §12, §18 | H (job); notification UI open | in progress |
 | W5 | Views beyond cards and list: table, progress, timeline, chart, variance; view preference persisted (`view_preference`) without changing data | §2.6, §15 | A | open |
 | W6 | Template names and descriptions localized in 6 languages (keywords already are) | §5, §20 | D | open |
 | W7 | Period-specific overrides API (`finance_budget_periods.overrides`) | §7 | D | open |
