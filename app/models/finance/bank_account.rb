@@ -3,6 +3,7 @@ module Finance
   # hand (cash, wallet, loan, receivable, …). Balance = opening balance + every live entry (derived).
   class BankAccount < ActiveRecord::Base
     self.table_name = "finance_bank_accounts"
+    include JournalSource
 
     KINDS = %w[cash credit unknown].freeze
     TYPES = Domain::ACCOUNT_TYPES

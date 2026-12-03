@@ -11,6 +11,7 @@ module Finance
   # rows stay consistent (the database checks the same invariants).
   class ReceivableInvoice < ActiveRecord::Base
     self.table_name = "finance_receivable_invoices"
+    include JournalSource
 
     STATUSES = %w[open paid written_off].freeze
     HOLD_REASONS = %w[dispute payment_plan other].freeze

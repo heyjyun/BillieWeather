@@ -200,7 +200,8 @@ class FinanceAccountingPosterTest < ActiveSupport::TestCase
     payment = invoice.record_payment!(amount: 100, received_on: @day + 20, ledger_transaction_id: receipt.id)
     assert_equal :receivable_payment, @poster.post_transaction(receipt).reason, "the matched income row is the payment, not more income"
     result = @poster.post_payment(payment)
-    assert_equal ["receipt", :posted], [result.entry.entry_type, result.status]
+    assert_equal "receipt", result.entry.entry_type
+    assert result.posted?
     rows = lines_of(result)
     assert_includes rows, [subledger(usd_bank).code, "730.0", "100.0", "USD"]
     assert_includes rows, [ar.code, "-720.0", "-100.0", "USD"]

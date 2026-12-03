@@ -1,5 +1,6 @@
 en:
   business_accounting:
+    enable: "Enable business accounting"
     trial: "Trial balance"
     account: "Account"
     debit: "Debit"
@@ -14,6 +15,7 @@ en:
     empty: "No journal entries for this period."
 zh-CN:
   business_accounting:
+    enable: "启用企业会计"
     trial: "试算平衡表"
     account: "科目"
     debit: "借方"
@@ -28,6 +30,7 @@ zh-CN:
     empty: "该期间没有会计分录。"
 zh-TW:
   business_accounting:
+    enable: "啟用企業會計"
     trial: "試算表"
     account: "科目"
     debit: "借方"
@@ -42,6 +45,7 @@ zh-TW:
     empty: "此期間沒有會計分錄。"
 es:
   business_accounting:
+    enable: "事業会計を有効にする"
     trial: "Balance de comprobación"
     account: "Cuenta"
     debit: "Debe"
@@ -56,6 +60,7 @@ es:
     empty: "No hay asientos para este período."
 ja:
   business_accounting:
+    enable: "사업 회계 사용"
     trial: "試算表"
     account: "勘定科目"
     debit: "借方"
@@ -70,6 +75,7 @@ ja:
     empty: "この期間の仕訳はありません。"
 ko:
   business_accounting:
+    enable: "Activar la contabilidad empresarial"
     trial: "시산표"
     account: "계정"
     debit: "차변"

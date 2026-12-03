@@ -4,6 +4,7 @@ module Finance
   # never changed; `description` is the editable display text.
   class Transaction < ActiveRecord::Base
     self.table_name = "finance_transactions"
+    include JournalSource
 
     # The fixed "not decided yet" placeholder (never a Finance::Category row).
     UNCATEGORIZED = Category::UNCATEGORIZED

@@ -2,6 +2,7 @@ module Finance
   # Money received against an invoice. Several payments make a partial payment history.
   class ReceivablePayment < ActiveRecord::Base
     self.table_name = "finance_receivable_payments"
+    include JournalSource
 
     belongs_to :user
     belongs_to :invoice, class_name: "Finance::ReceivableInvoice", inverse_of: :payments
