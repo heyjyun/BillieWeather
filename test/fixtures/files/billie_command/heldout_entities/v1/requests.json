@@ -1,0 +1,1052 @@
+{
+ "ho_amb_001": {
+  "class": "unambiguous"
+ },
+ "ho_amb_002": {
+  "class": "unambiguous"
+ },
+ "ho_amb_003": {
+  "class": "unambiguous"
+ },
+ "ho_amb_004": {
+  "class": "unambiguous"
+ },
+ "ho_amb_005": {
+  "class": "unambiguous"
+ },
+ "ho_amb_006": {
+  "class": "unambiguous"
+ },
+ "ho_amb_007": {
+  "class": "unambiguous"
+ },
+ "ho_amb_008": {
+  "class": "ambiguous"
+ },
+ "ho_amb_009": {
+  "class": "ambiguous"
+ },
+ "ho_amb_010": {
+  "class": "unambiguous",
+  "purpose": "income"
+ },
+ "ho_amb_011": {
+  "class": "unambiguous"
+ },
+ "ho_amb_012": {
+  "class": "unambiguous"
+ },
+ "ho_amb_013": {
+  "class": "unambiguous"
+ },
+ "ho_amb_014": {
+  "class": "unambiguous"
+ },
+ "ho_amb_015": {
+  "class": "unambiguous"
+ },
+ "ho_amb_016": {
+  "class": "unambiguous"
+ },
+ "ho_amb_017": {
+  "class": "unambiguous"
+ },
+ "ho_amb_018": {
+  "class": "unambiguous"
+ },
+ "ho_amb_019": {
+  "class": "unambiguous"
+ },
+ "ho_amb_020": {
+  "class": "unambiguous"
+ },
+ "ho_amb_021": {
+  "class": "unambiguous"
+ },
+ "ho_amb_022": {
+  "class": "unambiguous"
+ },
+ "ho_amb_023": {
+  "class": "unambiguous"
+ },
+ "ho_amb_024": {
+  "class": "negative"
+ },
+ "ho_amb_025": {
+  "class": "negative"
+ },
+ "ho_amb_026": {
+  "class": "ambiguous"
+ },
+ "ho_amb_027": {
+  "class": "unambiguous"
+ },
+ "ho_amb_028": {
+  "class": "unambiguous"
+ },
+ "ho_amb_029": {
+  "class": "unambiguous"
+ },
+ "ho_amb_030": {
+  "class": "unambiguous"
+ },
+ "ho_amb_031": {
+  "class": "unambiguous"
+ },
+ "ho_amb_032": {
+  "class": "ambiguous"
+ },
+ "ho_amb_033": {
+  "class": "unambiguous"
+ },
+ "ho_amb_034": {
+  "class": "unambiguous"
+ },
+ "ho_amb_035": {
+  "class": "unambiguous"
+ },
+ "ho_amb_036": {
+  "class": "unambiguous"
+ },
+ "ho_amb_037": {
+  "class": "unambiguous"
+ },
+ "ho_amb_038": {
+  "class": "unambiguous"
+ },
+ "ho_amb_039": {
+  "class": "ambiguous"
+ },
+ "ho_amb_040": {
+  "class": "negative",
+  "purpose": "spending"
+ },
+ "ho_amb_041": {
+  "class": "negative",
+  "purpose": "income"
+ },
+ "ho_amb_042": {
+  "class": "negative",
+  "purpose": "spending"
+ },
+ "ho_amb_043": {
+  "class": "negative",
+  "purpose": "income"
+ },
+ "ho_amb_044": {
+  "class": "unambiguous"
+ },
+ "ho_amb_045": {
+  "class": "unambiguous"
+ },
+ "ho_amb_046": {
+  "class": "negative"
+ },
+ "ho_amb_047": {
+  "class": "negative"
+ },
+ "ho_amb_048": {
+  "class": "unambiguous"
+ },
+ "ho_amb_049": {
+  "class": "negative",
+  "purpose": "spending"
+ },
+ "ho_amb_050": {
+  "class": "unambiguous",
+  "purpose": "transfer_to"
+ },
+ "ho_amb_051": {
+  "class": "negative"
+ },
+ "ho_amb_052": {
+  "class": "unambiguous"
+ },
+ "ho_amb_053": {
+  "class": "unambiguous"
+ },
+ "ho_amb_054": {
+  "class": "unambiguous"
+ },
+ "ho_amb_055": {
+  "class": "unambiguous"
+ },
+ "ho_amb_056": {
+  "class": "unambiguous"
+ },
+ "ho_amb_057": {
+  "class": "unambiguous"
+ },
+ "ho_amb_058": {
+  "class": "unambiguous"
+ },
+ "ho_amb_059": {
+  "class": "unambiguous"
+ },
+ "ho_amb_060": {
+  "class": "ambiguous"
+ },
+ "ho_amb_061": {
+  "class": "unambiguous"
+ },
+ "ho_amb_062": {
+  "class": "ambiguous"
+ },
+ "ho_amb_063": {
+  "class": "unambiguous"
+ },
+ "ho_amb_064": {
+  "class": "unambiguous"
+ },
+ "ho_amb_065": {
+  "class": "unambiguous"
+ },
+ "ho_amb_066": {
+  "class": "unambiguous"
+ },
+ "ho_amb_067": {
+  "class": "unambiguous"
+ },
+ "ho_amb_068": {
+  "class": "unambiguous"
+ },
+ "ho_amb_069": {
+  "class": "unambiguous"
+ },
+ "ho_amb_070": {
+  "class": "negative"
+ },
+ "ho_amb_071": {
+  "class": "negative"
+ },
+ "ho_amb_072": {
+  "class": "unambiguous"
+ },
+ "ho_amb_073": {
+  "class": "unambiguous"
+ },
+ "ho_amb_074": {
+  "class": "unambiguous"
+ },
+ "ho_amb_075": {
+  "class": "unambiguous"
+ },
+ "ho_amb_076": {
+  "class": "unambiguous"
+ },
+ "ho_amb_077": {
+  "class": "unambiguous"
+ },
+ "ho_amb_078": {
+  "class": "unambiguous"
+ },
+ "ho_amb_079": {
+  "class": "unambiguous"
+ },
+ "ho_amb_080": {
+  "class": "negative"
+ },
+ "ho_amb_081": {
+  "class": "unambiguous"
+ },
+ "ho_jad_001": {
+  "class": "unambiguous"
+ },
+ "ho_jad_002": {
+  "class": "unambiguous"
+ },
+ "ho_jad_003": {
+  "class": "ambiguous"
+ },
+ "ho_jad_004": {
+  "class": "ambiguous"
+ },
+ "ho_jad_005": {
+  "class": "unambiguous"
+ },
+ "ho_jad_006": {
+  "class": "unambiguous"
+ },
+ "ho_jad_007": {
+  "class": "unambiguous"
+ },
+ "ho_jad_008": {
+  "class": "unambiguous"
+ },
+ "ho_jad_009": {
+  "class": "unambiguous"
+ },
+ "ho_jad_010": {
+  "class": "unambiguous"
+ },
+ "ho_jad_011": {
+  "class": "unambiguous"
+ },
+ "ho_jad_012": {
+  "class": "ambiguous"
+ },
+ "ho_jad_013": {
+  "class": "unambiguous",
+  "purpose": "spending"
+ },
+ "ho_jad_014": {
+  "class": "unambiguous"
+ },
+ "ho_jad_015": {
+  "class": "negative",
+  "purpose": "spending"
+ },
+ "ho_jad_016": {
+  "class": "unambiguous",
+  "purpose": "transfer_to"
+ },
+ "ho_jad_017": {
+  "class": "unambiguous"
+ },
+ "ho_jad_018": {
+  "class": "unambiguous"
+ },
+ "ho_jad_019": {
+  "class": "unambiguous"
+ },
+ "ho_jad_020": {
+  "class": "unambiguous"
+ },
+ "ho_jad_021": {
+  "class": "negative",
+  "purpose": "spending"
+ },
+ "ho_jad_022": {
+  "class": "unambiguous"
+ },
+ "ho_jad_023": {
+  "class": "unambiguous"
+ },
+ "ho_jad_024": {
+  "class": "unambiguous"
+ },
+ "ho_jad_025": {
+  "class": "unambiguous"
+ },
+ "ho_jad_026": {
+  "class": "unambiguous"
+ },
+ "ho_jad_027": {
+  "class": "unambiguous"
+ },
+ "ho_jad_028": {
+  "class": "unambiguous"
+ },
+ "ho_jad_029": {
+  "class": "unambiguous"
+ },
+ "ho_jad_030": {
+  "class": "ambiguous"
+ },
+ "ho_jad_031": {
+  "class": "unambiguous",
+  "currency": "USD"
+ },
+ "ho_jad_032": {
+  "class": "unambiguous",
+  "currency": "CNY"
+ },
+ "ho_jad_033": {
+  "class": "unambiguous"
+ },
+ "ho_jad_034": {
+  "class": "unambiguous"
+ },
+ "ho_jad_035": {
+  "class": "unambiguous"
+ },
+ "ho_jad_036": {
+  "class": "unambiguous"
+ },
+ "ho_jad_037": {
+  "class": "unambiguous"
+ },
+ "ho_jad_038": {
+  "class": "negative"
+ },
+ "ho_jad_039": {
+  "class": "unambiguous"
+ },
+ "ho_jad_040": {
+  "class": "negative"
+ },
+ "ho_jad_041": {
+  "class": "negative"
+ },
+ "ho_jad_042": {
+  "class": "negative"
+ },
+ "ho_jad_043": {
+  "class": "negative"
+ },
+ "ho_jad_044": {
+  "class": "ambiguous"
+ },
+ "ho_jad_045": {
+  "class": "unambiguous"
+ },
+ "ho_jad_046": {
+  "class": "unambiguous"
+ },
+ "ho_jad_047": {
+  "class": "unambiguous",
+  "purpose": "income"
+ },
+ "ho_jad_048": {
+  "class": "unambiguous"
+ },
+ "ho_jad_049": {
+  "class": "unambiguous"
+ },
+ "ho_jad_050": {
+  "class": "unambiguous"
+ },
+ "ho_jad_051": {
+  "class": "ambiguous"
+ },
+ "ho_jad_052": {
+  "class": "unambiguous"
+ },
+ "ho_jad_053": {
+  "class": "unambiguous"
+ },
+ "ho_jad_054": {
+  "class": "unambiguous"
+ },
+ "ho_jad_055": {
+  "class": "unambiguous"
+ },
+ "ho_jad_056": {
+  "class": "unambiguous"
+ },
+ "ho_jad_057": {
+  "class": "unambiguous"
+ },
+ "ho_jad_058": {
+  "class": "unambiguous"
+ },
+ "ho_jad_059": {
+  "class": "unambiguous"
+ },
+ "ho_jad_060": {
+  "class": "negative"
+ },
+ "ho_jad_061": {
+  "class": "negative"
+ },
+ "ho_jad_062": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_001": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_002": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_003": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_004": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_005": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_006": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_007": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_008": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_009": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_010": {
+  "class": "ambiguous"
+ },
+ "ho_hbr_011": {
+  "class": "ambiguous",
+  "purpose": "spending"
+ },
+ "ho_hbr_012": {
+  "class": "unambiguous",
+  "currency": "USD",
+  "purpose": "spending"
+ },
+ "ho_hbr_013": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_014": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_015": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_016": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_017": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_018": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_019": {
+  "class": "negative",
+  "purpose": "spending"
+ },
+ "ho_hbr_020": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_021": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_022": {
+  "class": "negative",
+  "purpose": "spending"
+ },
+ "ho_hbr_023": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_024": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_025": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_026": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_027": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_028": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_029": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_030": {
+  "class": "negative"
+ },
+ "ho_hbr_031": {
+  "class": "ambiguous"
+ },
+ "ho_hbr_032": {
+  "class": "negative"
+ },
+ "ho_hbr_033": {
+  "class": "negative"
+ },
+ "ho_hbr_034": {
+  "class": "negative"
+ },
+ "ho_hbr_035": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_036": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_037": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_038": {
+  "class": "negative",
+  "purpose": "income"
+ },
+ "ho_hbr_039": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_040": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_041": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_042": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_043": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_044": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_045": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_046": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_047": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_048": {
+  "class": "unambiguous"
+ },
+ "ho_hbr_049": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_001": {
+  "class": "ambiguous"
+ },
+ "ho_fjd_002": {
+  "class": "unambiguous",
+  "currency": "EUR"
+ },
+ "ho_fjd_003": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_004": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_005": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_006": {
+  "class": "ambiguous"
+ },
+ "ho_fjd_007": {
+  "class": "unambiguous",
+  "currency": "JPY"
+ },
+ "ho_fjd_008": {
+  "class": "ambiguous"
+ },
+ "ho_fjd_009": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_010": {
+  "class": "ambiguous"
+ },
+ "ho_fjd_011": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_012": {
+  "class": "ambiguous"
+ },
+ "ho_fjd_013": {
+  "class": "unambiguous",
+  "purpose": "income"
+ },
+ "ho_fjd_014": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_015": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_016": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_017": {
+  "class": "ambiguous"
+ },
+ "ho_fjd_018": {
+  "class": "unambiguous",
+  "currency": "EUR"
+ },
+ "ho_fjd_019": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_020": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_021": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_022": {
+  "class": "negative",
+  "purpose": "spending"
+ },
+ "ho_fjd_023": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_024": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_025": {
+  "class": "ambiguous"
+ },
+ "ho_fjd_026": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_027": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_028": {
+  "class": "negative",
+  "purpose": "spending"
+ },
+ "ho_fjd_029": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_030": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_031": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_032": {
+  "class": "negative"
+ },
+ "ho_fjd_033": {
+  "class": "negative"
+ },
+ "ho_fjd_034": {
+  "class": "negative"
+ },
+ "ho_fjd_035": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_036": {
+  "class": "negative"
+ },
+ "ho_fjd_037": {
+  "class": "unambiguous"
+ },
+ "ho_fjd_038": {
+  "class": "negative",
+  "purpose": "income"
+ },
+ "ho_fjd_039": {
+  "class": "unambiguous",
+  "purpose": "transfer_to"
+ },
+ "ho_fjd_040": {
+  "class": "unambiguous"
+ },
+ "ho_stu_001": {
+  "class": "unambiguous"
+ },
+ "ho_stu_002": {
+  "class": "unambiguous"
+ },
+ "ho_stu_003": {
+  "class": "ambiguous"
+ },
+ "ho_stu_004": {
+  "class": "unambiguous"
+ },
+ "ho_stu_005": {
+  "class": "ambiguous"
+ },
+ "ho_stu_006": {
+  "class": "unambiguous"
+ },
+ "ho_stu_007": {
+  "class": "unambiguous"
+ },
+ "ho_stu_008": {
+  "class": "unambiguous"
+ },
+ "ho_stu_009": {
+  "class": "unambiguous"
+ },
+ "ho_stu_010": {
+  "class": "unambiguous"
+ },
+ "ho_stu_011": {
+  "class": "unambiguous"
+ },
+ "ho_stu_012": {
+  "class": "unambiguous"
+ },
+ "ho_stu_013": {
+  "class": "unambiguous"
+ },
+ "ho_stu_014": {
+  "class": "negative"
+ },
+ "ho_stu_015": {
+  "class": "negative"
+ },
+ "ho_stu_016": {
+  "class": "negative"
+ },
+ "ho_stu_017": {
+  "class": "negative"
+ },
+ "ho_stu_018": {
+  "class": "ambiguous"
+ },
+ "ho_stu_019": {
+  "class": "unambiguous"
+ },
+ "ho_stu_020": {
+  "class": "unambiguous"
+ },
+ "ho_stu_021": {
+  "class": "unambiguous"
+ },
+ "ho_stu_022": {
+  "class": "unambiguous"
+ },
+ "ho_stu_023": {
+  "class": "unambiguous"
+ },
+ "ho_stu_024": {
+  "class": "unambiguous"
+ },
+ "ho_stu_025": {
+  "class": "unambiguous"
+ },
+ "ho_stu_026": {
+  "class": "unambiguous"
+ },
+ "ho_stu_027": {
+  "class": "unambiguous"
+ },
+ "ho_stu_028": {
+  "class": "unambiguous"
+ },
+ "ho_stu_029": {
+  "class": "unambiguous"
+ },
+ "ho_stu_030": {
+  "class": "unambiguous"
+ },
+ "ho_stu_031": {
+  "class": "ambiguous"
+ },
+ "ho_stu_032": {
+  "class": "unambiguous"
+ },
+ "ho_stu_033": {
+  "class": "unambiguous"
+ },
+ "ho_stu_034": {
+  "class": "unambiguous"
+ },
+ "ho_stu_035": {
+  "class": "unambiguous"
+ },
+ "ho_stu_036": {
+  "class": "negative"
+ },
+ "ho_stu_037": {
+  "class": "negative"
+ },
+ "ho_stu_038": {
+  "class": "unambiguous"
+ },
+ "ho_stu_039": {
+  "class": "unambiguous"
+ },
+ "ho_stu_040": {
+  "class": "unambiguous"
+ },
+ "ho_stu_041": {
+  "class": "unambiguous"
+ },
+ "ho_stu_042": {
+  "class": "unambiguous"
+ },
+ "ho_stu_043": {
+  "class": "ambiguous"
+ },
+ "ho_stu_044": {
+  "class": "unambiguous",
+  "date": "2026-11-27"
+ },
+ "ho_stu_045": {
+  "class": "ambiguous"
+ },
+ "ho_stu_046": {
+  "class": "ambiguous"
+ },
+ "ho_stu_047": {
+  "class": "unambiguous"
+ },
+ "ho_stu_048": {
+  "class": "unambiguous"
+ },
+ "ho_stu_049": {
+  "class": "unambiguous"
+ },
+ "ho_stu_050": {
+  "class": "unambiguous"
+ },
+ "ho_stu_051": {
+  "class": "unambiguous"
+ },
+ "ho_stu_052": {
+  "class": "unambiguous"
+ },
+ "ho_stu_053": {
+  "class": "negative"
+ },
+ "ho_stu_054": {
+  "class": "unambiguous"
+ },
+ "ho_stu_055": {
+  "class": "unambiguous"
+ },
+ "ho_stu_056": {
+  "class": "unambiguous"
+ },
+ "ho_stu_057": {
+  "class": "unambiguous",
+  "amount": "5.75"
+ },
+ "ho_stu_058": {
+  "class": "negative"
+ },
+ "ho_stu_059": {
+  "class": "negative"
+ },
+ "ho_stu_060": {
+  "class": "ambiguous"
+ },
+ "ho_stu_061": {
+  "class": "unambiguous"
+ },
+ "ho_stu_062": {
+  "class": "unambiguous"
+ },
+ "ho_stu_063": {
+  "class": "unambiguous"
+ },
+ "ho_stu_064": {
+  "class": "ambiguous"
+ },
+ "ho_stu_065": {
+  "class": "unambiguous",
+  "budget_period": "year"
+ },
+ "ho_stu_066": {
+  "class": "unambiguous",
+  "budget_period": "month"
+ },
+ "ho_stu_067": {
+  "class": "unambiguous"
+ },
+ "ho_stu_068": {
+  "class": "negative",
+  "budget_period": "month"
+ },
+ "ho_stu_069": {
+  "class": "negative"
+ },
+ "ho_stu_070": {
+  "class": "unambiguous"
+ },
+ "ho_stu_071": {
+  "class": "unambiguous"
+ },
+ "ho_stu_072": {
+  "class": "negative"
+ },
+ "ho_stu_073": {
+  "class": "unambiguous"
+ },
+ "ho_stu_074": {
+  "class": "unambiguous"
+ },
+ "ho_stu_075": {
+  "class": "unambiguous"
+ },
+ "ho_stu_076": {
+  "class": "unambiguous"
+ },
+ "ho_stu_077": {
+  "class": "unambiguous"
+ },
+ "ho_stu_078": {
+  "class": "unambiguous"
+ },
+ "ho_stu_079": {
+  "class": "unambiguous"
+ },
+ "ho_stu_080": {
+  "class": "ambiguous"
+ },
+ "ho_stu_081": {
+  "class": "negative"
+ },
+ "ho_stu_082": {
+  "class": "negative"
+ },
+ "ho_stu_083": {
+  "class": "unambiguous"
+ },
+ "ho_stu_084": {
+  "class": "unambiguous"
+ },
+ "ho_stu_085": {
+  "class": "unambiguous"
+ },
+ "ho_stu_086": {
+  "class": "unambiguous"
+ },
+ "ho_stu_087": {
+  "class": "unambiguous"
+ },
+ "ho_stu_088": {
+  "class": "unambiguous"
+ },
+ "ho_stu_089": {
+  "class": "negative"
+ },
+ "ho_stu_090": {
+  "class": "negative"
+ },
+ "ho_stu_091": {
+  "class": "unambiguous"
+ },
+ "ho_stu_092": {
+  "class": "unambiguous"
+ },
+ "ho_stu_093": {
+  "class": "negative"
+ },
+ "ho_stu_094": {
+  "class": "negative"
+ },
+ "ho_caf_001": {
+  "class": "unambiguous"
+ },
+ "ho_caf_002": {
+  "class": "unambiguous"
+ },
+ "ho_caf_003": {
+  "class": "unambiguous"
+ },
+ "ho_caf_004": {
+  "class": "unambiguous"
+ },
+ "ho_caf_005": {
+  "class": "unambiguous"
+ },
+ "ho_caf_006": {
+  "class": "negative"
+ },
+ "ho_caf_007": {
+  "class": "unambiguous"
+ },
+ "ho_caf_008": {
+  "class": "negative"
+ },
+ "ho_caf_009": {
+  "class": "unambiguous"
+ },
+ "ho_caf_010": {
+  "class": "negative"
+ },
+ "ho_caf_011": {
+  "class": "unambiguous"
+ },
+ "ho_caf_012": {
+  "class": "negative"
+ },
+ "ho_caf_013": {
+  "class": "negative"
+ }
+}

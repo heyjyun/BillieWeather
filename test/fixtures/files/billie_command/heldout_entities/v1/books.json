@@ -1,0 +1,706 @@
+{
+ "ho_book_amber": {
+  "accounts": {
+   "ho_amber_sapphire": {
+    "id": 9101,
+    "name": "Sapphire Preferred",
+    "bank_name": "Chase",
+    "last4": "4417",
+    "currency": "USD",
+    "account_type": "credit_card"
+   },
+   "ho_amber_freedom": {
+    "id": 9102,
+    "name": "Freedom Unlimited",
+    "bank_name": "Chase",
+    "last4": "8820",
+    "currency": "USD",
+    "account_type": "credit_card"
+   },
+   "ho_amber_checking": {
+    "id": 9103,
+    "name": "Total Checking",
+    "bank_name": "Chase",
+    "last4": "3051",
+    "currency": "USD",
+    "account_type": "checking"
+   },
+   "ho_amber_ally": {
+    "id": 9104,
+    "name": "Ally High Yield",
+    "bank_name": "Ally Bank",
+    "last4": "7712",
+    "currency": "USD",
+    "account_type": "savings"
+   },
+   "ho_amber_amex": {
+    "id": 9105,
+    "name": "Gold Card",
+    "bank_name": "American Express",
+    "last4": "1009",
+    "currency": "USD",
+    "account_type": "credit_card"
+   },
+   "ho_amber_brokerage": {
+    "id": 9106,
+    "name": "Fidelity Brokerage",
+    "bank_name": "Fidelity",
+    "last4": "5530",
+    "currency": "USD",
+    "account_type": "investment"
+   },
+   "ho_amber_roth": {
+    "id": 9107,
+    "name": "Roth IRA",
+    "bank_name": "Fidelity",
+    "last4": "5531",
+    "currency": "USD",
+    "account_type": "investment"
+   },
+   "ho_amber_401k": {
+    "id": 9108,
+    "name": "401(k)",
+    "bank_name": "Vanguard",
+    "last4": "2290",
+    "currency": "USD",
+    "account_type": "investment"
+   },
+   "ho_amber_mortgage": {
+    "id": 9109,
+    "name": "Maple St Mortgage",
+    "bank_name": "Wells Fargo",
+    "last4": "6604",
+    "currency": "USD",
+    "account_type": "loan"
+   },
+   "ho_amber_auto": {
+    "id": 9110,
+    "name": "Auto Loan",
+    "bank_name": "Capital One",
+    "last4": "4471",
+    "currency": "USD",
+    "account_type": "loan"
+   },
+   "ho_amber_venmo": {
+    "id": 9111,
+    "name": "Venmo",
+    "bank_name": "Venmo",
+    "last4": "",
+    "currency": "USD",
+    "account_type": "payment_app"
+   },
+   "ho_amber_cash": {
+    "id": 9112,
+    "name": "Wallet Cash",
+    "bank_name": "",
+    "last4": "",
+    "currency": "USD",
+    "account_type": "cash"
+   },
+   "ho_amber_citi_old": {
+    "id": 9113,
+    "name": "Citi Double Cash",
+    "bank_name": "Citi",
+    "last4": "2210",
+    "currency": "USD",
+    "account_type": "credit_card",
+    "archived": true
+   },
+   "ho_amber_student": {
+    "id": 9114,
+    "name": "Student Loan",
+    "bank_name": "Nelnet",
+    "last4": "9033",
+    "currency": "USD",
+    "account_type": "loan"
+   }
+  },
+  "categories": {
+   "ho_cat_groc": "Groceries",
+   "ho_cat_rest": "Restaurants",
+   "ho_cat_coffee": "Coffee & tea",
+   "ho_cat_rent": "Rent",
+   "ho_cat_studio_rent": "Studio rent",
+   "ho_cat_studio_sup": "Studio supplies",
+   "ho_cat_kids_act": "Kids activities",
+   "ho_cat_kids_cloth": "Kids clothing",
+   "ho_cat_vet": "Vet",
+   "ho_cat_pet": "Pet food & supplies",
+   "ho_cat_fuel": "Fuel",
+   "ho_cat_stream": "Streaming & subscriptions",
+   "ho_cat_dog": "Dog walking"
+  }
+ },
+ "ho_book_jade": {
+  "accounts": {
+   "ho_jade_cmb_cc": {
+    "id": 9201,
+    "name": "招商银行信用卡",
+    "bank_name": "招商银行",
+    "last4": "6225",
+    "currency": "CNY",
+    "account_type": "credit_card"
+   },
+   "ho_jade_cmb_debit": {
+    "id": 9202,
+    "name": "招商银行一卡通",
+    "bank_name": "招商银行",
+    "last4": "0918",
+    "currency": "CNY",
+    "account_type": "checking"
+   },
+   "ho_jade_icbc": {
+    "id": 9203,
+    "name": "工商银行工资卡",
+    "bank_name": "中国工商银行",
+    "last4": "3302",
+    "currency": "CNY",
+    "account_type": "checking"
+   },
+   "ho_jade_ccb_cc": {
+    "id": 9204,
+    "name": "建行龙卡信用卡",
+    "bank_name": "中国建设银行",
+    "last4": "7781",
+    "currency": "CNY",
+    "account_type": "credit_card"
+   },
+   "ho_jade_alipay": {
+    "id": 9205,
+    "name": "支付宝",
+    "bank_name": "支付宝",
+    "last4": "",
+    "currency": "CNY",
+    "account_type": "payment_app"
+   },
+   "ho_jade_wechat": {
+    "id": 9206,
+    "name": "微信零钱",
+    "bank_name": "微信支付",
+    "last4": "",
+    "currency": "CNY",
+    "account_type": "payment_app"
+   },
+   "ho_jade_yuebao": {
+    "id": 9207,
+    "name": "余额宝",
+    "bank_name": "支付宝",
+    "last4": "",
+    "currency": "CNY",
+    "account_type": "investment"
+   },
+   "ho_jade_housing": {
+    "id": 9208,
+    "name": "房贷",
+    "bank_name": "中国建设银行",
+    "last4": "5520",
+    "currency": "CNY",
+    "account_type": "loan"
+   },
+   "ho_jade_fund": {
+    "id": 9209,
+    "name": "天天基金",
+    "bank_name": "天天基金",
+    "last4": "",
+    "currency": "CNY",
+    "account_type": "investment"
+   },
+   "ho_jade_hsbc": {
+    "id": 9210,
+    "name": "HSBC One",
+    "bank_name": "汇丰",
+    "last4": "4410",
+    "currency": "HKD",
+    "account_type": "savings"
+   },
+   "ho_jade_boc_usd": {
+    "id": 9211,
+    "name": "中行美元户",
+    "bank_name": "中国银行",
+    "last4": "8806",
+    "currency": "USD",
+    "account_type": "savings"
+   },
+   "ho_jade_boc_cny": {
+    "id": 9212,
+    "name": "中行活期",
+    "bank_name": "中国银行",
+    "last4": "8807",
+    "currency": "CNY",
+    "account_type": "checking"
+   }
+  },
+  "categories": {
+   "ho_cat_j_food": "餐饮",
+   "ho_cat_j_snack": "零食",
+   "ho_cat_j_taxi": "打车",
+   "ho_cat_j_kid_edu": "孩子教育",
+   "ho_cat_j_kid_toy": "孩子玩具",
+   "ho_cat_j_parents": "孝敬父母",
+   "ho_cat_j_redpacket": "红包",
+   "ho_cat_j_phone": "Mobile phone"
+  }
+ },
+ "ho_book_harbor": {
+  "accounts": {
+   "ho_harbor_cube": {
+    "id": 9301,
+    "name": "國泰 CUBE卡",
+    "bank_name": "國泰世華銀行",
+    "last4": "5288",
+    "currency": "TWD",
+    "account_type": "credit_card"
+   },
+   "ho_harbor_gogo": {
+    "id": 9302,
+    "name": "台新 @GoGo卡",
+    "bank_name": "台新銀行",
+    "last4": "3399",
+    "currency": "TWD",
+    "account_type": "credit_card"
+   },
+   "ho_harbor_post": {
+    "id": 9303,
+    "name": "郵局存簿",
+    "bank_name": "中華郵政",
+    "last4": "1120",
+    "currency": "TWD",
+    "account_type": "savings"
+   },
+   "ho_harbor_esun_dig": {
+    "id": 9304,
+    "name": "玉山數位帳戶",
+    "bank_name": "玉山銀行",
+    "last4": "6670",
+    "currency": "TWD",
+    "account_type": "checking"
+   },
+   "ho_harbor_esun_fx": {
+    "id": 9305,
+    "name": "玉山外幣帳戶",
+    "bank_name": "玉山銀行",
+    "last4": "6671",
+    "currency": "USD",
+    "account_type": "savings"
+   },
+   "ho_harbor_mortgage": {
+    "id": 9306,
+    "name": "房屋貸款",
+    "bank_name": "玉山銀行",
+    "last4": "9001",
+    "currency": "TWD",
+    "account_type": "loan"
+   },
+   "ho_harbor_yuanta": {
+    "id": 9307,
+    "name": "元大證券",
+    "bank_name": "元大證券",
+    "last4": "2048",
+    "currency": "TWD",
+    "account_type": "investment"
+   },
+   "ho_harbor_jko": {
+    "id": 9308,
+    "name": "街口支付",
+    "bank_name": "街口",
+    "last4": "",
+    "currency": "TWD",
+    "account_type": "payment_app"
+   },
+   "ho_harbor_linepay": {
+    "id": 9309,
+    "name": "LINE Pay",
+    "bank_name": "LINE Pay",
+    "last4": "",
+    "currency": "TWD",
+    "account_type": "payment_app"
+   },
+   "ho_harbor_jpy": {
+    "id": 9310,
+    "name": "日幣帳戶",
+    "bank_name": "臺灣銀行",
+    "last4": "7300",
+    "currency": "JPY",
+    "account_type": "savings"
+   }
+  },
+  "categories": {
+   "ho_cat_h_bento": "便當",
+   "ho_cat_h_mrt": "捷運",
+   "ho_cat_h_boba": "手搖飲",
+   "ho_cat_h_rest": "Restaurants",
+   "ho_cat_h_insur": "Insurance",
+   "ho_cat_h_insur_car": "汽車保險"
+  }
+ },
+ "ho_book_fjord": {
+  "accounts": {
+   "ho_fjord_rev_eur": {
+    "id": 9401,
+    "name": "Revolut EUR",
+    "bank_name": "Revolut",
+    "last4": "0042",
+    "currency": "EUR",
+    "account_type": "payment_app"
+   },
+   "ho_fjord_rev_gbp": {
+    "id": 9402,
+    "name": "Revolut GBP",
+    "bank_name": "Revolut",
+    "last4": "0043",
+    "currency": "GBP",
+    "account_type": "payment_app"
+   },
+   "ho_fjord_wise_usd": {
+    "id": 9403,
+    "name": "Wise USD",
+    "bank_name": "Wise",
+    "last4": "",
+    "currency": "USD",
+    "account_type": "payment_app"
+   },
+   "ho_fjord_wise_jpy": {
+    "id": 9404,
+    "name": "Wise JPY",
+    "bank_name": "Wise",
+    "last4": "",
+    "currency": "JPY",
+    "account_type": "payment_app"
+   },
+   "ho_fjord_monzo": {
+    "id": 9405,
+    "name": "Monzo Current",
+    "bank_name": "Monzo",
+    "last4": "7765",
+    "currency": "GBP",
+    "account_type": "checking"
+   },
+   "ho_fjord_barclay": {
+    "id": 9406,
+    "name": "Barclaycard Rewards",
+    "bank_name": "Barclays",
+    "last4": "7765",
+    "currency": "GBP",
+    "account_type": "credit_card"
+   },
+   "ho_fjord_joint_gbp": {
+    "id": 9407,
+    "name": "Joint Savings",
+    "bank_name": "Monzo",
+    "last4": "1180",
+    "currency": "GBP",
+    "account_type": "savings"
+   },
+   "ho_fjord_joint_eur": {
+    "id": 9408,
+    "name": "Joint Savings",
+    "bank_name": "N26",
+    "last4": "2290",
+    "currency": "EUR",
+    "account_type": "savings"
+   },
+   "ho_fjord_coinbase": {
+    "id": 9409,
+    "name": "Coinbase",
+    "bank_name": "Coinbase",
+    "last4": "",
+    "currency": "USD",
+    "account_type": "investment"
+   },
+   "ho_fjord_cold": {
+    "id": 9410,
+    "name": "Cold Wallet",
+    "bank_name": "Ledger",
+    "last4": "",
+    "currency": "USD",
+    "account_type": "investment"
+   },
+   "ho_fjord_carfin": {
+    "id": 9411,
+    "name": "Car Finance",
+    "bank_name": "Santander",
+    "last4": "3317",
+    "currency": "GBP",
+    "account_type": "loan"
+   },
+   "ho_fjord_isa": {
+    "id": 9412,
+    "name": "Stocks ISA",
+    "bank_name": "Vanguard",
+    "last4": "5150",
+    "currency": "GBP",
+    "account_type": "investment"
+   }
+  },
+  "categories": {
+   "ho_cat_f_misc": "Miscellaneous"
+  }
+ },
+ "ho_book_studio": {
+  "fixed_asset": {
+   "ho_fa_macbook": {
+    "name": "MacBook Pro 16"
+   },
+   "ho_fa_macmini": {
+    "name": "Mac mini"
+   },
+   "ho_fa_a7": {
+    "name": "Sony A7 IV"
+   },
+   "ho_fa_fx3": {
+    "name": "Sony FX3"
+   },
+   "ho_fa_forklift": {
+    "name": "Toyota Forklift"
+   },
+   "ho_fa_espresso": {
+    "name": "La Marzocco espresso machine"
+   },
+   "ho_fa_printer": {
+    "name": "3D打印机"
+   },
+   "ho_fa_drone": {
+    "name": "DJI Drone",
+    "disposed": true
+   },
+   "ho_fa_desk": {
+    "name": "Standing Desk",
+    "archived": true
+   }
+  },
+  "recurring_rule": {
+   "ho_rr_adobe": {
+    "name": "Creative Cloud",
+    "merchant": "Adobe"
+   },
+   "ho_rr_figma": {
+    "name": "Figma Pro",
+    "merchant": "Figma"
+   },
+   "ho_rr_rent": {
+    "name": "Studio Rent",
+    "merchant": "Brightline Properties"
+   },
+   "ho_rr_insurance": {
+    "name": "Equipment Insurance",
+    "merchant": "Hiscox"
+   },
+   "ho_rr_aws": {
+    "name": "AWS hosting",
+    "merchant": "Amazon Web Services"
+   },
+   "ho_rr_spotify": {
+    "name": "Spotify Family",
+    "merchant": "Spotify"
+   },
+   "ho_rr_gym": {
+    "name": "健身房月卡",
+    "merchant": "乐刻运动"
+   },
+   "ho_rr_icloud": {
+    "name": "iCloud+",
+    "merchant": "Apple"
+   },
+   "ho_rr_applemusic": {
+    "name": "Apple Music",
+    "merchant": "Apple"
+   }
+  },
+  "transactions": {
+   "ho_tx_bluebottle": {
+    "description": "BLUE BOTTLE COFFEE #12",
+    "merchant": "Blue Bottle",
+    "date": "2026-11-25",
+    "amount": "-6.50"
+   },
+   "ho_tx_tj_1": {
+    "description": "TRADER JOE'S #552",
+    "merchant": "Trader Joe's",
+    "date": "2026-11-20",
+    "amount": "-54.10"
+   },
+   "ho_tx_tj_2": {
+    "description": "TRADER JOE'S #552",
+    "merchant": "Trader Joe's",
+    "date": "2026-11-27",
+    "amount": "-38.25"
+   },
+   "ho_tx_uber": {
+    "description": "UBER *TRIP",
+    "merchant": "Uber",
+    "date": "2026-11-22",
+    "amount": "-18.40"
+   },
+   "ho_tx_ubereats": {
+    "description": "UBER *EATS",
+    "merchant": "Uber Eats",
+    "date": "2026-11-23",
+    "amount": "-27.90"
+   },
+   "ho_tx_lyft": {
+    "description": "LYFT RIDE",
+    "merchant": "Lyft",
+    "date": "2026-11-24",
+    "amount": "-14.00"
+   },
+   "ho_tx_costco": {
+    "description": "COSTCO WHSE #0481",
+    "merchant": "Costco",
+    "date": "2026-11-18",
+    "amount": "-212.45"
+   },
+   "ho_tx_meituan": {
+    "description": "美团外卖",
+    "merchant": "美团",
+    "date": "2026-11-26",
+    "amount": "-45.00"
+   },
+   "ho_tx_rei": {
+    "description": "REI #88",
+    "merchant": "REI",
+    "date": "2026-09-10",
+    "amount": "-120.00"
+   },
+   "ho_tx_target": {
+    "description": "TARGET T-1234",
+    "merchant": "Target",
+    "date": "2026-11-21",
+    "amount": "-33.00",
+    "deleted": true
+   },
+   "ho_tx_7eleven": {
+    "description": "7-ELEVEN 39021",
+    "merchant": "7-Eleven",
+    "date": "2026-11-28",
+    "amount": "-4.99"
+   },
+   "ho_tx_starbucks": {
+    "description": "STARBUCKS STORE 1123",
+    "merchant": "Starbucks",
+    "date": "2026-11-29",
+    "amount": "-5.75"
+   }
+  },
+  "budgets": {
+   "categories": [
+    "Groceries",
+    "Dining out",
+    "Studio supplies",
+    "Software"
+   ],
+   "budgets": {
+    "ho_bud_groc": [
+     "Groceries",
+     "month"
+    ],
+    "ho_bud_dining": [
+     "Dining out",
+     "month"
+    ],
+    "ho_bud_sup_month": [
+     "Studio supplies",
+     "month"
+    ],
+    "ho_bud_sup_year": [
+     "Studio supplies",
+     "year"
+    ],
+    "ho_bud_software": [
+     "Software",
+     "year"
+    ]
+   }
+  },
+  "tags": {
+   "tags": {
+    "ho_tag_acme": "Client: Acme",
+    "ho_tag_borealis": "Client: Borealis",
+    "ho_tag_reimb": "Reimbursable",
+    "ho_tag_tax": "Tax deductible",
+    "ho_tag_trip": "出差"
+   },
+   "merchant": "Held-out paper goods"
+  },
+  "receivables": {
+   "customers": {
+    "ho_cust_north": "Northwind Traders",
+    "ho_cust_globex": "Globex"
+   },
+   "invoices": {
+    "ho_inv_nw_open": {
+     "customer": "ho_cust_north",
+     "number": "INV-1001",
+     "issued_days_ago": 10
+    },
+    "ho_inv_nw_paid": {
+     "customer": "ho_cust_north",
+     "number": "INV-1002",
+     "issued_days_ago": 20,
+     "paid": true
+    },
+    "ho_inv_gx_open": {
+     "customer": "ho_cust_globex",
+     "number": "INV-1003",
+     "issued_days_ago": 4
+    }
+   }
+  }
+ },
+ "ho_book_cafe": {
+  "fixed_asset": {
+   "ho_fa_cafe_oven": {
+    "name": "Rational Oven"
+   },
+   "ho_fa_cafe_van": {
+    "name": "Delivery Van"
+   }
+  },
+  "recurring_rule": {
+   "ho_rr_cafe_milk": {
+    "name": "Milk delivery",
+    "merchant": "Oatly"
+   },
+   "ho_rr_cafe_rent": {
+    "name": "Shop Rent",
+    "merchant": "Harbor Realty"
+   }
+  },
+  "transactions": {
+   "ho_tx_cafe_sysco": {
+    "description": "SYSCO FOODS",
+    "merchant": "Sysco",
+    "date": "2026-11-25",
+    "amount": "-310.00"
+   }
+  },
+  "budgets": {
+   "categories": [
+    "Coffee beans"
+   ],
+   "budgets": {
+    "ho_bud_cafe_beans": [
+     "Coffee beans",
+     "month"
+    ]
+   }
+  },
+  "tags": {
+   "tags": {
+    "ho_tag_cafe_catering": "Catering"
+   },
+   "merchant": "Held-out paper goods"
+  },
+  "receivables": {
+   "customers": {
+    "ho_cust_cafe": "Initech"
+   },
+   "invoices": {
+    "ho_inv_cafe_open": {
+     "customer": "ho_cust_cafe",
+     "number": "INV-1001",
+     "issued_days_ago": 6
+    }
+   }
+  }
+ }
+}
