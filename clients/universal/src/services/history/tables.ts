@@ -26,7 +26,8 @@ export interface HistoryTable {
 }
 
 const named = (name: "merchants" | "projects" | "tags", usedBy: string): HistoryTable => ({
-  name, key: ["id"], integer: true, columns: ["id", "uuid", "name", "note", "sort_order", "archived_at", "created_at"], excluded: ["updated_at"], usedBy,
+  // remote_id: migration 0021 (dimension sync identity) — tracked like statements'/transactions' own remote_id above.
+  name, key: ["id"], integer: true, columns: ["id", "uuid", "name", "note", "sort_order", "archived_at", "created_at", "remote_id"], excluded: ["updated_at"], usedBy,
 });
 
 /** Parents before children. */

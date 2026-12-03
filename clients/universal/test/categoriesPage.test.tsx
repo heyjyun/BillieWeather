@@ -158,6 +158,42 @@ it("adds a category, categorizes with AI after consent, and manages the category
   expect([...select.options].map((option) => option.value)).toContain("Pets");
 }, 30_000); // the whole app: sign-in, a database, an import and several pages; 4-10 s when the full suite loads the machine
 
+it("manages tags from the categories dialog, the same tags the Merchants & tags page shows", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith("/finance")) return new Response(JSON.stringify({ currency: null, version: "v0" }), { status: 200 });
+    if (url.endsWith("/statements")) return new Response(JSON.stringify({ statements: [] }), { status: 200 });
+    if (url.endsWith("/rules")) return new Response(JSON.stringify({ rules: [] }), { status: 200 });
+    if (url.endsWith("/categories")) return new Response(JSON.stringify({ categories: [] }), { status: 200 });
+    if (url.includes("/transactions")) return new Response(JSON.stringify({ transactions: [], next_after_id: null }), { status: 200 });
+    return new Response("{}", { status: 404 });
+  });
+  render(<App />);
+  fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "cat@example.com" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "pw" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign in" })));
+  const create = await screen.findByRole("button", { name: "Create database" });
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Database name").value).toBe("Test Mac"));
+  await act(async () => fireEvent.click(create));
+  await screen.findByRole("navigation");
+
+  await nav("Categories");
+  await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Manage Categories & Tags" })));
+  const dialog = within(await screen.findByRole("dialog", { name: "Manage categories & tags" }));
+  // The same DimensionPanel component the Merchants & tags page uses (src/pages/Lists.tsx), not a
+  // second tag admin UI: same "Tags" heading, same "New name" field, same ledger.ts data underneath.
+  await dialog.findByRole("heading", { name: "Tags" });
+  fireEvent.change(dialog.getByLabelText("New name"), { target: { value: "Reimbursable" } });
+  await act(async () => fireEvent.click(within(dialog.getByRole("heading", { name: "Tags" }).closest("section")!).getByRole("button", { name: "Add" })));
+  await dialog.findByText("Reimbursable");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close" })));
+
+  // The Merchants & tags page (src/pages/Lists.tsx) shows that very tag: one data layer, two entry points.
+  await nav("Merchants & tags");
+  await screen.findByRole("heading", { name: "Tags" });
+  expect(screen.getByText("Reimbursable")).toBeTruthy();
+});
+
 it("explains a server without AI and an offline device, and changes nothing", async () => {
   let mode: "not_configured" | "offline" = "not_configured";
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {

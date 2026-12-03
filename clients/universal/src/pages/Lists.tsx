@@ -5,7 +5,9 @@ import { useFinance } from "../hooks/useFinance";
 import { useI18n } from "../i18n";
 import { LedgerError, type Dimension, type DimensionKind } from "../services/ledger";
 
-function DimensionPanel({ kind }: { kind: DimensionKind }) {
+// Exported for src/pages/Categories.tsx's "Manage Categories & Tags" dialog, which embeds the tag
+// panel directly (same component, not a second tag admin UI) alongside merchants/projects here.
+export function DimensionPanel({ kind }: { kind: DimensionKind }) {
   const { m, t } = useI18n();
   const x = m.ledger.lists;
   const { store, refresh, transactions } = useFinance();

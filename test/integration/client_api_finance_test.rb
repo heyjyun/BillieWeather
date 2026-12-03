@@ -46,6 +46,62 @@ class ClientApiFinanceTest < ActionDispatch::IntegrationTest
     assert_equal [{"merchant_key" => "zed bakers", "income" => false, "category" => "Business"}], response.parsed_body["rules"]
   end
 
+  # Merchants, projects and tags (Finance::DimensionsController's own models) are the other
+  # classification dimensions the Categories redesign added; the apps download them piggy-backed on
+  # `/categories` (config/routes.rb was held by another session; see the controller's comment),
+  # by their own stable ids, so a device's copy never re-mints an id a transaction already references.
+  test "categories also carries the person's merchants, projects, and tags by their own ids, archived ones included" do
+    merchant = Finance::Merchant.create!(user: @user, name: "Zed Bakers")
+    project = Finance::Project.create!(user: @user, name: "Kitchen remodel", archived_at: Time.current)
+    tag = Finance::Tag.create!(user: @user, name: "Reimbursable", note: "Ask the office")
+    Finance::Merchant.create!(user: @other, name: "Someone else's merchant") # never leaks across accounts
+
+    get "/api/client/v1/finance/categories", headers: @auth, as: :json
+    assert_response :success
+    body = response.parsed_body
+    assert_equal [{"id" => merchant.id, "name" => "Zed Bakers", "note" => nil, "archived" => false, "updated_at" => merchant.updated_at.utc.iso8601(6)}], body["merchants"]
+    assert_equal [{"id" => project.id, "name" => "Kitchen remodel", "note" => nil, "archived" => true, "updated_at" => project.updated_at.utc.iso8601(6)}], body["projects"]
+    assert_equal [{"id" => tag.id, "name" => "Reimbursable", "note" => "Ask the office", "archived" => false, "updated_at" => tag.updated_at.utc.iso8601(6)}], body["tags"]
+  end
+
+  test "transactions carry their merchant, project, and tag ids, not just names" do
+    row = @user.finance_transactions.order(:id).first
+    merchant = Finance::Merchant.create!(user: @user, name: "Zed Bakers")
+    project = Finance::Project.create!(user: @user, name: "Kitchen remodel")
+    tag = Finance::Tag.create!(user: @user, name: "Reimbursable")
+    row.update!(merchant: merchant, project: project)
+    row.tags << tag
+
+    get "/api/client/v1/finance/transactions", headers: @auth, as: :json
+    download = response.parsed_body.fetch("transactions").find { |t| t["id"] == row.id }
+    assert_equal [merchant.id, project.id, [tag.id]], download.values_at("merchant_id", "project_id", "tag_ids")
+
+    untouched = @user.finance_transactions.order(:id).second
+    other = response.parsed_body.fetch("transactions").find { |t| t["id"] == untouched.id }
+    assert_equal [nil, nil, []], other.values_at("merchant_id", "project_id", "tag_ids")
+  end
+
+  test "the version changes when a merchant, project, or tag is added, renamed, archived, or deleted" do
+    version = -> { get("/api/client/v1/finance", headers: @auth, as: :json) && response.parsed_body["version"] }
+    first = version.call
+
+    merchant = travel_to(1.second.from_now) { Finance::Merchant.create!(user: @user, name: "Zed Bakers") }
+    second = version.call
+    refute_equal first, second
+
+    travel_to(2.seconds.from_now) { merchant.update!(name: "Zed Bakers & Co") }
+    third = version.call
+    refute_equal second, third
+
+    travel_to(3.seconds.from_now) { merchant.destroy! }
+    fourth = version.call
+    refute_equal third, fourth
+
+    # Another person's merchants do not affect this version.
+    travel_to(4.seconds.from_now) { Finance::Merchant.create!(user: @other, name: "Not mine") }
+    assert_equal fourth, version.call
+  end
+
   test "statement downloads carry the original denomination and immutable transaction quotes" do
     row = @user.finance_transactions.order(:id).first
     quote = {from: "USD", to: "EUR", on: row.booked_on.iso8601, rate: "0.801299", source: "Statement settlement"}.stringify_keys

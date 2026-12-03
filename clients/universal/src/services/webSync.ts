@@ -5,7 +5,9 @@ import { expandKnowledge, type KnowledgeSnapshot } from "./knowledge";
 import type { Category, Currency, MerchantRule } from "@billie/shared-types";
 import { decimalToCents, type FxTransactionQuote } from "@billie/finance-core";
 import { API_ORIGIN, AccountError } from "./account";
-import type { FinanceStore, WebCategory, WebData, WebLifecycle, WebSyncResult } from "./store";
+import type { FinanceStore, SqlStatement, WebCategory, WebData, WebLifecycle, WebSyncResult } from "./store";
+import type { DimensionKind } from "./ledger";
+import { randomId } from "./ids";
 
 const FINANCE = `${API_ORIGIN}/api/client/v1/finance`;
 
@@ -111,6 +113,202 @@ export type SyncOutcome =
   | { status: "upToDate" }
   | { status: "updated"; result: WebSyncResult };
 
+// ---------------------------------------------------------------------------------- dimensions
+// Merchants (商家), projects (项目) and tags: the other classification dimensions the Categories
+// redesign added server-side (Finance::Merchant/Project/Tag, Finance::DimensionsController), read-only
+// here like everything else in this file. The device's `merchants`/`projects`/`tags` tables already
+// exist and are fully usable locally (services/ledger.ts's LedgerStore#dimensions and friends — see
+// src/pages/Lists.tsx); migration 0021 added their `remote_id` column so a download can match rows by
+// the website's own Finance::Merchant/Project/Tag id (never re-minting a new id for something that
+// already has one — the same rule statements and transactions already follow, migrations 0002/0007).
+//
+// There is no dedicated route for them yet (config/routes.rb was claimed by another session while this
+// was written): the server piggy-backs the lists on `GET …/categories`'s response (see
+// app/controllers/client_api/v1/finance_controller.rb's `#categories`/`#dimension_wire`), and the
+// per-transaction assignment (`merchant_id`/`project_id`/`tag_ids`) rides on `GET …/transactions`'s rows
+// the same way `fetchWebData` reads other transaction fields. An older server, or one where the
+// `/categories` endpoint is itself absent, answers without these fields; every list is then empty and
+// nothing here changes anything (same "missing means none" rule `fetchWebData` already uses for
+// `tree`).
+
+export interface WebDimensionRecord {
+  remoteId: number;
+  name: string;
+  note: string | null;
+  archived: boolean;
+}
+
+export interface WebDimensionsData {
+  merchants: WebDimensionRecord[];
+  projects: WebDimensionRecord[];
+  tags: WebDimensionRecord[];
+}
+
+export interface DimensionKindSyncResult { added: number; updated: number; removed: number }
+export type DimensionSyncResult = Record<DimensionKind, DimensionKindSyncResult>;
+
+const DIMENSION_TABLE: Record<DimensionKind, string> = { merchant: "merchants", project: "projects", tag: "tags" };
+const DIMENSION_WIRE_KEY: Record<DimensionKind, keyof WebDimensionsData> = { merchant: "merchants", project: "projects", tag: "tags" };
+
+function parseDimensionRows(value: unknown): WebDimensionRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry): WebDimensionRecord[] => {
+    const item = entry as Record<string, unknown> | null;
+    if (!item || typeof item.id !== "number" || typeof item.name !== "string") return [];
+    return [{ remoteId: item.id, name: item.name, note: typeof item.note === "string" ? item.note : null, archived: item.archived === true }];
+  });
+}
+
+/** Downloads the person's merchants, projects and tags (piggy-backed on `/categories`; see above). */
+export async function fetchWebDimensions(token: string, signal?: AbortSignal): Promise<WebDimensionsData> {
+  const empty = { merchants: [] as unknown, projects: [] as unknown, tags: [] as unknown };
+  const body = await get<{ merchants?: unknown; projects?: unknown; tags?: unknown }>("/categories", token, { missing: () => empty, signal }).catch((error: unknown) => {
+    if (error instanceof AccountError && error.code === "unknown") return empty;
+    throw error;
+  });
+  return { merchants: parseDimensionRows(body.merchants), projects: parseDimensionRows(body.projects), tags: parseDimensionRows(body.tags) };
+}
+
+type LocalDimensionRow = { id: number; name: string; note: string | null; archived_at: string | null; remote_id: number | null };
+
+/**
+ * Merges one kind's download into the device's table: a row already matched (by `remote_id`) or not yet
+ * matched but sharing a name (any letter case) is updated in place and gets `remote_id`; a row from the
+ * website this device has never seen is created; a row this device had already matched that is now
+ * absent from the full download was deleted on the website, so it is removed here too (tombstone by
+ * absence — the same rule `applyWebData` already uses for statements and transactions). A row this
+ * device created and has never matched to anything on the website (`remote_id` still NULL) is never
+ * touched or removed just because the website does not have it: same as a statement imported locally.
+ * Website edits always win on a matched row (there is no local "locally_modified" flag for dimensions,
+ * same as categories, whose structural fields the website's download already overwrites unconditionally
+ * — categoryImportStatements above). A rename that would collide with another of this device's rows is
+ * skipped (the row still gets linked by `remote_id`); the next sync tries again once the clash is gone.
+ * Returns the statements to run (inside the caller's one transaction). The remote id → local id map
+ * per-transaction dimension assignment needs is read back by `applyWebDimensions` once the statements
+ * have run (a freshly inserted row's id is not known until then).
+ */
+function dimensionMergeStatements(kind: DimensionKind, local: readonly LocalDimensionRow[], rows: readonly WebDimensionRecord[], stamp: string): { statements: SqlStatement[]; result: DimensionKindSyncResult } {
+  const table = DIMENSION_TABLE[kind];
+  const byRemote = new Map(local.filter((row) => row.remote_id !== null).map((row) => [Number(row.remote_id), row]));
+  const byName = new Map(local.filter((row) => row.remote_id === null).map((row) => [row.name.toLowerCase(), row]));
+  const statements: SqlStatement[] = [];
+  const seen = new Set<number>();
+  let added = 0;
+  let updated = 0;
+  for (const row of rows) {
+    seen.add(row.remoteId);
+    const existing = byRemote.get(row.remoteId) ?? byName.get(row.name.toLowerCase());
+    if (!existing) {
+      const uuid = randomId();
+      statements.push({ sql: `INSERT INTO ${table} (uuid, name, note, archived_at, remote_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $6)`, params: [uuid, row.name, row.note, row.archived ? stamp : null, row.remoteId, stamp] });
+      added += 1;
+      continue;
+    }
+    const taken = local.some((other) => other.id !== existing.id && other.name.toLowerCase() === row.name.toLowerCase());
+    const nextName = taken ? existing.name : row.name;
+    const nextArchivedAt = row.archived ? existing.archived_at ?? stamp : null;
+    const changed = nextName !== existing.name || (existing.note ?? null) !== row.note || (existing.archived_at !== null) !== row.archived || existing.remote_id !== row.remoteId;
+    if (!changed) continue;
+    statements.push({ sql: `UPDATE ${table} SET name = $1, note = $2, archived_at = $3, remote_id = $4, updated_at = $5 WHERE id = $6`, params: [nextName, row.note, nextArchivedAt, row.remoteId, stamp, existing.id] });
+    updated += 1;
+  }
+  const removed: number[] = [];
+  for (const [remoteId, row] of byRemote) {
+    if (seen.has(remoteId)) continue;
+    removed.push(row.id);
+    if (kind === "tag") statements.push({ sql: "DELETE FROM transaction_tags WHERE tag_id = $1", params: [row.id] });
+    else statements.push({ sql: `UPDATE transactions SET ${kind}_id = NULL, updated_at = $1 WHERE ${kind}_id = $2`, params: [stamp, row.id] });
+    if (kind === "project") statements.push({ sql: "DELETE FROM budgets WHERE project_id = $1", params: [row.id] });
+    statements.push({ sql: `DELETE FROM ${table} WHERE id = $1`, params: [row.id] });
+  }
+  return { statements, result: { added, updated, removed: removed.length } };
+}
+
+/** Merges a `fetchWebDimensions` download into the device's merchants/projects/tags tables, one database transaction for all three. */
+export async function applyWebDimensions(store: FinanceStore, data: WebDimensionsData): Promise<{ result: DimensionSyncResult; localIdFor: Record<DimensionKind, Map<number, number>> }> {
+  const sql = store.sql;
+  const stamp = new Date().toISOString();
+  const statements: SqlStatement[] = [];
+  const result = {} as DimensionSyncResult;
+  for (const kind of ["merchant", "project", "tag"] as const) {
+    const local = await sql.select<LocalDimensionRow>(`SELECT id, name, note, archived_at, remote_id FROM ${DIMENSION_TABLE[kind]}`);
+    const merged = dimensionMergeStatements(kind, local, data[DIMENSION_WIRE_KEY[kind]], stamp);
+    statements.push(...merged.statements);
+    result[kind] = merged.result;
+  }
+  if (statements.length > 0) await sql.transaction(statements);
+  const localIdFor = {} as Record<DimensionKind, Map<number, number>>;
+  for (const kind of ["merchant", "project", "tag"] as const) {
+    const rows = await sql.select<{ id: number; remote_id: number }>(`SELECT id, remote_id FROM ${DIMENSION_TABLE[kind]} WHERE remote_id IS NOT NULL`);
+    localIdFor[kind] = new Map(rows.map((row) => [Number(row.remote_id), Number(row.id)]));
+  }
+  return { result, localIdFor };
+}
+
+export interface WebTransactionDimensions { remoteId: number; merchantRemoteId: number | null; projectRemoteId: number | null; tagRemoteIds: number[] }
+
+/**
+ * Every live transaction's merchant/project/tag assignment, by the website's own ids (not names): a
+ * second, narrower pass over `GET …/transactions` (same pagination contract as `fetchWebData`'s own
+ * pass; the two stay independent because `WebData`'s transaction rows do not carry these fields).
+ */
+export async function fetchWebTransactionDimensions(token: string, signal?: AbortSignal): Promise<WebTransactionDimensions[]> {
+  const out: WebTransactionDimensions[] = [];
+  let afterId = 0;
+  for (let page = 0; page < 500; page += 1) {
+    const body = await get<{ transactions: Array<{ id: number; merchant_id?: number | null; project_id?: number | null; tag_ids?: number[] }>; next_after_id: number | null }>(`/transactions?after_id=${afterId}`, token, { signal });
+    for (const row of body.transactions) {
+      if (!Number.isSafeInteger(row.id)) continue;
+      out.push({
+        remoteId: row.id,
+        merchantRemoteId: typeof row.merchant_id === "number" ? row.merchant_id : null,
+        projectRemoteId: typeof row.project_id === "number" ? row.project_id : null,
+        tagRemoteIds: Array.isArray(row.tag_ids) ? row.tag_ids.filter((id): id is number => Number.isSafeInteger(id)) : [],
+      });
+    }
+    if (!body.next_after_id) break;
+    if (page === 499 || !Number.isSafeInteger(body.next_after_id) || body.next_after_id <= afterId) break;
+    afterId = body.next_after_id;
+  }
+  return out;
+}
+
+/**
+ * Applies a `fetchWebTransactionDimensions` download to the local copies of those same website
+ * transactions (matched by `transactions.remote_id`, exactly like `applyWebData` matches them). A row
+ * the person has since edited locally (`locally_modified`) keeps what they set; there is no local
+ * database row for a website transaction `applyWebData` has not copied down yet (it must run first).
+ */
+export async function applyWebTransactionDimensions(store: FinanceStore, rows: readonly WebTransactionDimensions[], localIdFor: Record<DimensionKind, Map<number, number>>): Promise<number> {
+  if (rows.length === 0) return 0;
+  const sql = store.sql;
+  const local = await sql.select<{ id: number; remote_id: number; merchant_id: number | null; project_id: number | null; locally_modified: number }>(
+    "SELECT id, remote_id, merchant_id, project_id, locally_modified FROM transactions WHERE remote_id IS NOT NULL",
+  );
+  const byRemote = new Map(local.map((row) => [Number(row.remote_id), row]));
+  const stamp = new Date().toISOString();
+  const statements: SqlStatement[] = [];
+  let changed = 0;
+  for (const row of rows) {
+    const existing = byRemote.get(row.remoteId);
+    if (!existing || Number(existing.locally_modified) === 1) continue; // not downloaded yet, or the person's own edit wins
+    const merchantId = row.merchantRemoteId === null ? null : localIdFor.merchant.get(row.merchantRemoteId) ?? null;
+    const projectId = row.projectRemoteId === null ? null : localIdFor.project.get(row.projectRemoteId) ?? null;
+    const tagIds = [...new Set(row.tagRemoteIds.flatMap((remoteId) => { const id = localIdFor.tag.get(remoteId); return id === undefined ? [] : [id]; }))].sort((a, b) => a - b);
+    const existingTagIds = (await sql.select<{ tag_id: number }>("SELECT tag_id FROM transaction_tags WHERE transaction_id = $1 ORDER BY tag_id", [existing.id])).map((r) => Number(r.tag_id));
+    const sameTags = existingTagIds.length === tagIds.length && existingTagIds.every((id, index) => id === tagIds[index]);
+    if (existing.merchant_id === merchantId && existing.project_id === projectId && sameTags) continue;
+    statements.push({ sql: "UPDATE transactions SET merchant_id = $1, project_id = $2, updated_at = $3 WHERE id = $4", params: [merchantId, projectId, stamp, existing.id] });
+    if (!sameTags) {
+      statements.push({ sql: "DELETE FROM transaction_tags WHERE transaction_id = $1", params: [existing.id] });
+      for (const tagId of tagIds) statements.push({ sql: "INSERT OR IGNORE INTO transaction_tags (transaction_id, tag_id) VALUES ($1, $2)", params: [existing.id, tagId] });
+    }
+    changed += 1;
+  }
+  if (statements.length > 0) await sql.transaction(statements);
+  return changed;
+}
+
 /** Checks the website version; downloads and merges only when something changed. */
 export async function syncFromWeb(store: FinanceStore, token: string, options: { force?: boolean } = {}): Promise<SyncOutcome> {
   const settings = await store.webSyncSettings();
@@ -122,6 +320,12 @@ export async function syncFromWeb(store: FinanceStore, token: string, options: {
   }
   const data = await fetchWebData(token, summary, await store.cachedKnowledge());
   const result = await store.applyWebData(data);
+  const dimensions = await fetchWebDimensions(token);
+  const { localIdFor } = await applyWebDimensions(store, dimensions);
+  // Transaction-level merchant/project/tag assignments reference transactions that must already be
+  // downloaded (applyWebData, just above) and dimensions that must already have a local id (applyWebDimensions,
+  // just above) — this pass always runs last.
+  await applyWebTransactionDimensions(store, await fetchWebTransactionDimensions(token), localIdFor);
   await store.markWebChecked(data.version);
   return { status: "updated", result };
 }

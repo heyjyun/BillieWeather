@@ -5,6 +5,7 @@ import { CategoryBadge, CategorySelect, indented, InlineDialog, Money, PageHeadi
 import { CategoryInsights, MonthlySpendingChart, SpendingMixChart } from "../components/SpendingCharts";
 import { CategoryTree } from "../components/CategoryTree";
 import { AiCategorizePanel } from "../components/AiCategorizePanel";
+import { DimensionPanel } from "./Lists";
 import { useMode } from "../hooks/useMode";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
@@ -232,6 +233,10 @@ export function Categories({ focus = null }: { focus?: string | null } = {}) {
                 <button type="submit" className="bw-button">{x.add}</button>
               </form>
             </section>
+            {/* Tags are the other classification dimension transactions carry (merchant/project join
+                the same DimensionPanel on src/pages/Lists.tsx, reached from the main nav; tags live here
+                too since this page's own filters and rows already use them). */}
+            <DimensionPanel kind="tag" />
           </div>
         </InlineDialog>
       )}

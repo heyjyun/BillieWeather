@@ -9,7 +9,7 @@ import { deviceName, openDatabase, restoreSnapshot as restoreSnapshotFile } from
 import { queueDelete, reportAll, reportingIdentity, reportingStatus, type ReportingStatus } from "../services/reporting";
 import { recordedStore } from "../services/history/recorded";
 import { FinanceStore, StoreError, type WebSyncResult } from "../services/store";
-import type { Account } from "../services/ledger";
+import type { Account, Dimension } from "../services/ledger";
 import { syncFromWeb } from "../services/webSync";
 import { useAccount } from "./useAccount";
 import { setCategoryKeys, useI18n } from "../i18n";
@@ -25,6 +25,14 @@ interface FinanceData {
   customCategories: string[];
   /** Every category as stored (the tree: parent, key, kind, order, hidden, expanded). */
   categories: CategoryRow[];
+  /**
+   * The other classification dimensions (services/ledger.ts's LedgerStore#dimensions), archived ones
+   * included: a page decides for itself whether to show those. Same model, same ids, as the website's
+   * Finance::Merchant/Project/Tag (synced down by services/webSync.ts's applyWebDimensions).
+   */
+  merchants: Dimension[];
+  projects: Dimension[];
+  tags: Dimension[];
   statements: Statement[];
   rules: MerchantRule[];
   currency: Currency | null;
@@ -78,12 +86,13 @@ interface FinanceContextValue extends FinanceData {
 type Opened = { store: FinanceStore; persistent: boolean };
 
 async function readFinance(store: FinanceStore) {
-  const [transactions, statements, rules, currency, settings, categories, accounts] = await Promise.all([
+  const [transactions, statements, rules, currency, settings, categories, accounts, merchants, projects, tags] = await Promise.all([
     store.transactions(), store.statements(), store.rules(), store.currency(),
     store.webSyncSettings(), store.categoryRows(), store.ledger.accounts({ includeArchived: true }),
+    store.ledger.dimensions("merchant", { includeArchived: true }), store.ledger.dimensions("project", { includeArchived: true }), store.ledger.dimensions("tag", { includeArchived: true }),
   ]);
   const customCategories = categories.map((row) => row.name).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-  return { data: { transactions, accounts, customCategories, categories, statements, rules, currency }, settings };
+  return { data: { transactions, accounts, customCategories, categories, merchants, projects, tags, statements, rules, currency }, settings };
 }
 
 // When this app session started: the "app last opened" time the website may show.
@@ -126,7 +135,7 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
     }
     return opened;
   }, []);
-  const [data, setData] = useState<FinanceData>({ transactions: [], accounts: [], customCategories: [], categories: [], statements: [], rules: [], currency: null });
+  const [data, setData] = useState<FinanceData>({ transactions: [], accounts: [], customCategories: [], categories: [], merchants: [], projects: [], tags: [], statements: [], rules: [], currency: null });
   const [error, setError] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   // Shows why the local database could not be opened (the plugin's or SQLite's own message).

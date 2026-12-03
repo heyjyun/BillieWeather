@@ -1,5 +1,5 @@
 import type { WebData } from "../src/services/store";
-import { syncFromWeb } from "../src/services/webSync";
+import { applyWebDimensions, applyWebTransactionDimensions, fetchWebDimensions, fetchWebTransactionDimensions, syncFromWeb, type WebDimensionsData } from "../src/services/webSync";
 import { API_ORIGIN } from "../src/services/account";
 import { fixtureBytes, migrate, newStore } from "./helpers";
 import { importFile } from "../src/services/importFile";
@@ -216,5 +216,197 @@ describe("syncFromWeb (network)", () => {
     expect(calls).toEqual([]);
     await store.deleteAllData();
     expect((await store.webSyncSettings()).enabled).toBe(false); // the preference survives deleting data
+  });
+});
+
+describe("fetchWebDimensions", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("parses merchants, projects and tags from the categories response", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (!String(input).endsWith("/categories")) return new Response("{}", { status: 404 });
+      return new Response(JSON.stringify({
+        categories: [], tree: [],
+        merchants: [{id: 1, name: "Zed Bakers", note: null, archived: false}],
+        projects: [{id: 5, name: "Kitchen remodel", archived: true}],
+        tags: [{id: 9, name: "Reimbursable", note: "ask the office"}],
+      }), { status: 200 });
+    });
+    expect(await fetchWebDimensions("tok")).toEqual({
+      merchants: [{remoteId: 1, name: "Zed Bakers", note: null, archived: false}],
+      projects: [{remoteId: 5, name: "Kitchen remodel", note: null, archived: true}],
+      tags: [{remoteId: 9, name: "Reimbursable", note: "ask the office", archived: false}],
+    });
+  });
+
+  it("answers empty lists for a server with no categories endpoint at all (older deploy)", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 404 }));
+    expect(await fetchWebDimensions("tok")).toEqual({ merchants: [], projects: [], tags: [] });
+  });
+});
+
+describe("applyWebDimensions", () => {
+  const sample: WebDimensionsData = {
+    merchants: [{ remoteId: 1, name: "Zed Bakers", note: null, archived: false }],
+    projects: [{ remoteId: 5, name: "Kitchen remodel", note: null, archived: false }],
+    tags: [{ remoteId: 9, name: "Reimbursable", note: "ask the office", archived: false }],
+  };
+
+  it("creates merchants, projects and tags with the website's own id; repeating the download changes nothing", async () => {
+    const { store } = await newStore();
+    const first = await applyWebDimensions(store, sample);
+    expect(first.result).toEqual({
+      merchant: { added: 1, updated: 0, removed: 0 }, project: { added: 1, updated: 0, removed: 0 }, tag: { added: 1, updated: 0, removed: 0 },
+    });
+    expect((await store.ledger.dimensions("merchant")).map((m) => m.name)).toEqual(["Zed Bakers"]);
+    expect((await store.ledger.dimensions("project")).map((p) => p.name)).toEqual(["Kitchen remodel"]);
+    const [tag] = await store.ledger.dimensions("tag");
+    expect(tag).toMatchObject({ name: "Reimbursable", note: "ask the office", archived: false });
+
+    const second = await applyWebDimensions(store, sample);
+    expect(second.result).toEqual({
+      merchant: { added: 0, updated: 0, removed: 0 }, project: { added: 0, updated: 0, removed: 0 }, tag: { added: 0, updated: 0, removed: 0 },
+    });
+  });
+
+  it("matches a dimension created locally before any sync by name, and adopts the website's id instead of duplicating it", async () => {
+    const { store } = await newStore();
+    await store.ledger.createDimension("tag", "Reimbursable");
+    const { result, localIdFor } = await applyWebDimensions(store, { merchants: [], projects: [], tags: sample.tags });
+    expect(result.tag).toEqual({ added: 0, updated: 1, removed: 0 });
+    const tags = await store.ledger.dimensions("tag");
+    expect(tags).toHaveLength(1); // never duplicated
+    expect(tags[0].note).toBe("ask the office"); // the website's note won
+    expect(localIdFor.tag.get(9)).toBe(tags[0].id);
+  });
+
+  it("archives and unarchives to match the website, and removes a dimension deleted there, clearing its transactions' reference", async () => {
+    const { store } = await newStore();
+    await applyWebDimensions(store, sample);
+    await store.sql.execute(
+      "INSERT INTO statements (filename, currency, sha256, transaction_count, imported_at, source, remote_id) VALUES ($1, 'USD', $2, 1, '2026-01-01', 'web', 501)",
+      ["w.csv", "a".repeat(64)],
+    );
+    await store.sql.execute(
+      "INSERT INTO transactions (statement_id, booked_on, description, amount_cents, category, updated_at, remote_id, merchant_id) VALUES ((SELECT id FROM statements WHERE remote_id = 501), '2026-01-05', 'ZED BAKERS', -500, 'Shopping', '2026-01-05', 7001, (SELECT id FROM merchants WHERE remote_id = 1))",
+    );
+    const [before] = await store.sql.select<{ merchant_id: number | null }>("SELECT merchant_id FROM transactions WHERE remote_id = 7001");
+    expect(before.merchant_id).not.toBeNull();
+
+    const archived = await applyWebDimensions(store, { ...sample, projects: [{ ...sample.projects[0], archived: true }] });
+    expect(archived.result.project).toEqual({ added: 0, updated: 1, removed: 0 });
+    expect((await store.ledger.dimensions("project", { includeArchived: true }))[0].archived).toBe(true);
+
+    await store.ledger.createDimension("merchant", "Local only"); // never matched to the website
+    const removed = await applyWebDimensions(store, { merchants: [], projects: [], tags: [] });
+    expect(removed.result).toEqual({
+      merchant: { added: 0, updated: 0, removed: 1 }, project: { added: 0, updated: 0, removed: 1 }, tag: { added: 0, updated: 0, removed: 1 },
+    });
+    const remainingMerchants = await store.ledger.dimensions("merchant", { includeArchived: true });
+    expect(remainingMerchants.map((m) => m.name)).toEqual(["Local only"]); // the device's own, unsynced merchant survives
+
+    const [after] = await store.sql.select<{ merchant_id: number | null }>("SELECT merchant_id FROM transactions WHERE remote_id = 7001");
+    expect(after.merchant_id).toBeNull(); // the reference is cleared, not the transaction
+  });
+
+  it("skips a rename that would collide with another of this device's rows, but still links it by id", async () => {
+    const { store } = await newStore();
+    await store.ledger.createDimension("merchant", "Zed Bakers");
+    await store.ledger.createDimension("merchant", "Different Name");
+    // The website now calls remote id 1 "Different Name" too — colliding with an existing local row.
+    const { result } = await applyWebDimensions(store, { merchants: [{ remoteId: 1, name: "Different Name", note: null, archived: false }], projects: [], tags: [] });
+    expect(result.merchant.added).toBe(0);
+    const names = (await store.ledger.dimensions("merchant")).map((m) => m.name).sort();
+    expect(names).toEqual(["Different Name", "Zed Bakers"]); // neither renamed nor duplicated
+  });
+});
+
+describe("applyWebTransactionDimensions", () => {
+  async function webCopyTransaction(store: Awaited<ReturnType<typeof newStore>>["store"]) {
+    await store.applyWebData({
+      currency: "USD",
+      statements: [{ remoteId: 501, filename: "w.csv", currency: "USD", sha256: "b".repeat(64), transactionCount: 1, closingBalanceCents: null, closingBalanceOn: null, importedAt: "2026-01-01T00:00:00Z" }],
+      transactions: [{ remoteId: 7001, remoteStatementId: 501, bookedOn: "2026-01-05", description: "ZED BAKERS", amountCents: -500, category: "Shopping", taxReview: false, excluded: false }],
+      rules: [],
+    });
+  }
+
+  it("assigns a downloaded transaction's merchant, project and tags by the website's ids", async () => {
+    const { store } = await newStore();
+    await webCopyTransaction(store);
+    const { localIdFor } = await applyWebDimensions(store, {
+      merchants: [{ remoteId: 1, name: "Zed Bakers", note: null, archived: false }],
+      projects: [{ remoteId: 5, name: "Kitchen remodel", note: null, archived: false }],
+      tags: [{ remoteId: 9, name: "Reimbursable", note: null, archived: false }, { remoteId: 10, name: "Receipts needed", note: null, archived: false }],
+    });
+    const changed = await applyWebTransactionDimensions(store, [{ remoteId: 7001, merchantRemoteId: 1, projectRemoteId: 5, tagRemoteIds: [9, 10] }], localIdFor);
+    expect(changed).toBe(1);
+    const [row] = await store.transactions();
+    expect(row.merchant).toBe("Zed Bakers");
+    expect(row.project).toBe("Kitchen remodel");
+    expect([...(row.tags ?? [])].sort()).toEqual(["Receipts needed", "Reimbursable"]);
+
+    // Applying the same download again changes nothing.
+    expect(await applyWebTransactionDimensions(store, [{ remoteId: 7001, merchantRemoteId: 1, projectRemoteId: 5, tagRemoteIds: [9, 10] }], localIdFor)).toBe(0);
+  });
+
+  it("never overwrites a transaction the person has since edited locally", async () => {
+    const { store } = await newStore();
+    await webCopyTransaction(store);
+    await store.sql.execute("UPDATE transactions SET locally_modified = 1 WHERE remote_id = 7001");
+    const { localIdFor } = await applyWebDimensions(store, { merchants: [{ remoteId: 1, name: "Zed Bakers", note: null, archived: false }], projects: [], tags: [] });
+    const changed = await applyWebTransactionDimensions(store, [{ remoteId: 7001, merchantRemoteId: 1, projectRemoteId: null, tagRemoteIds: [] }], localIdFor);
+    expect(changed).toBe(0);
+    expect((await store.transactions())[0].merchant).toBeNull();
+  });
+});
+
+describe("fetchWebTransactionDimensions", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("pages through every transaction collecting only its dimension ids", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (!url.includes("/transactions")) return new Response("{}", { status: 404 });
+      const afterId = Number(new URL(url).searchParams.get("after_id") ?? "0");
+      if (afterId === 0) {
+        return new Response(JSON.stringify({ transactions: [{ id: 70, merchant_id: 1, project_id: null, tag_ids: [9] }], next_after_id: 70 }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ transactions: [{ id: 71, merchant_id: null, project_id: 5, tag_ids: [] }], next_after_id: null }), { status: 200 });
+    });
+    expect(await fetchWebTransactionDimensions("tok")).toEqual([
+      { remoteId: 70, merchantRemoteId: 1, projectRemoteId: null, tagRemoteIds: [9] },
+      { remoteId: 71, merchantRemoteId: null, projectRemoteId: 5, tagRemoteIds: [] },
+    ]);
+  });
+});
+
+describe("syncFromWeb merges dimensions end to end", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("downloads merchants, projects and tags, and assigns them on the matching transaction", async () => {
+    const { store } = await newStore();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input).replace(`${API_ORIGIN}/api/client/v1/finance`, "");
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+      if (url === "") return json({ currency: "USD", version: "v1", statement_count: 1, transaction_count: 1 });
+      if (url === "/statements") return json({ statements: [{ id: 501, filename: "w.csv", currency: "USD", sha256: "c".repeat(64), transaction_count: 1, closing_balance: null, closing_balance_on: null, imported_at: "2026-01-01T00:00:00Z" }] });
+      if (url === "/rules") return json({ rules: [] });
+      if (url === "/categories") {
+        return json({
+          categories: [], tree: [],
+          merchants: [{ id: 1, name: "Zed Bakers", note: null, archived: false }],
+          projects: [], tags: [{ id: 9, name: "Reimbursable", note: null, archived: false }],
+        });
+      }
+      if (url.startsWith("/transactions")) {
+        return json({ transactions: [{ id: 7001, statement_id: 501, booked_on: "2026-01-05", description: "ZED BAKERS", amount: "-5.0", category: "Shopping", tax_review: false, excluded: false, merchant_id: 1, project_id: null, tag_ids: [9] }], next_after_id: null });
+      }
+      return new Response("{}", { status: 404 });
+    });
+    expect(await syncFromWeb(store, "tok")).toMatchObject({ status: "updated" });
+    const [row] = await store.transactions();
+    expect(row.merchant).toBe("Zed Bakers");
+    expect(row.tags).toEqual(["Reimbursable"]);
   });
 });

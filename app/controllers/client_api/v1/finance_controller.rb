@@ -21,12 +21,14 @@ module ClientApi
         transactions = Finance::Transaction.where(user_id: current_user.id)
         rules = Finance::MerchantRule.where(user_id: current_user.id)
         categories = Finance::Category.for_user(current_user)
+        dimensions = [Finance::Merchant, Finance::Project, Finance::Tag].map { |model| model.where(user_id: current_user.id) }
         parts = [
           statements.count, statements.maximum(:updated_at)&.utc&.iso8601(6),
           transactions.count, transactions.maximum(:updated_at)&.utc&.iso8601(6),
           rules.count, rules.maximum(:updated_at)&.utc&.iso8601(6),
           profile&.currency,
-          categories.count, categories.maximum(:updated_at)&.utc&.iso8601(6)
+          categories.count, categories.maximum(:updated_at)&.utc&.iso8601(6),
+          *dimensions.flat_map { |scope| [scope.count, scope.maximum(:updated_at)&.utc&.iso8601(6)] }
         ]
         render json: {
           currency: profile&.currency,
@@ -184,7 +186,8 @@ module ClientApi
         limit = PAGE_SIZE if params[:limit].blank?
         # Statement rows used as a web entry's bank settlement (settled_into) are still sent: devices do not receive
         # web manual entries, so the bank row remains their record of that purchase.
-        page = Finance::Transaction.where(user_id: current_user.id, deleted_at: nil, superseded_by_id: nil).where.not(statement_id: nil).where("id > ?", after_id).order(:id).limit(limit).preload(:statement, :bank_account).to_a
+        page = Finance::Transaction.where(user_id: current_user.id, deleted_at: nil, superseded_by_id: nil).where.not(statement_id: nil).where("id > ?", after_id).order(:id).limit(limit)
+          .preload(:statement, :bank_account, :merchant, :project, :tags).to_a
         allocations = Finance::Amounts::Facts.allocations_for(page.map(&:id))
         render json: {
           transactions: page.map do |transaction|
@@ -192,6 +195,9 @@ module ClientApi
              description: transaction.description, original_description: transaction.original_description, amount: decimal(transaction.amount),
              source_currency: transaction.denominated_currency, settlement_fx: transaction.settlement_fx.presence, confirmed_fx: transaction.confirmed_fx.presence,
              category: transaction.category, kind: transaction.kind, tax_review: transaction.tax_review, excluded: transaction.excluded,
+             # The classification dimensions (Finance::Merchant/Project/Tag) by their own stable id, so a
+             # device can match them to the merchants/projects/tags list below without re-minting ids.
+             merchant_id: transaction.merchant_id, project_id: transaction.project_id, tag_ids: transaction.tags.map(&:id),
              **lifecycle_payload(transaction, allocations.fetch(transaction.id, []))}
           end,
           next_after_id: (page.length == limit) ? page.last.id : nil
@@ -206,12 +212,23 @@ module ClientApi
       # The person's categories (docs/architecture/category-hierarchy.md, Sync). `categories` keeps its
       # old meaning for older apps: every name except the ten legacy built-in names. `tree` lists every
       # category, parents before children (never `expanded`: that preference stays per database).
+      #
+      # Also carries the other classification dimensions (merchants, projects, tags — same model as
+      # Finance::DimensionsController, the website's own admin for them): every one of the person's rows,
+      # by its own stable Finance::Merchant/Project/Tag id, archived ones included (an app decides for
+      # itself whether to hide them). There is no dedicated route for these (config/routes.rb is held by
+      # another session while this was written); piggy-backing on `/categories` keeps this a single
+      # "classification dimensions" download instead of a second wire format. See `#transactions`, whose
+      # rows carry `merchant_id`/`project_id`/`tag_ids` referencing these same ids.
       def categories
         tree = Finance::CategoryTree.new(current_user)
         legacy = Finance::DefaultCategories::LEGACY_NAMES
         render json: {
           categories: tree.nodes.map(&:name).reject { |name| legacy.include?(name) }.sort_by { |name| [name.downcase, name] },
-          tree: tree.as_wire
+          tree: tree.as_wire,
+          merchants: dimension_wire(Finance::Merchant),
+          projects: dimension_wire(Finance::Project),
+          tags: dimension_wire(Finance::Tag)
         }
       end
 
@@ -330,6 +347,13 @@ module ClientApi
          settlement: resolution && {confirmed: resolution[:confirmed], estimated: resolution[:estimated],
                                     estimate_incomplete: resolution[:estimate_incomplete], effective_rate: resolution[:effective_rate],
                                     allocation_count: allocations.size}}
+      end
+
+      # Every one of the person's merchants/projects/tags, by their own id (see `#categories`).
+      def dimension_wire(model)
+        model.where(user_id: current_user.id).order(:id).map do |row|
+          {id: row.id, name: row.name, note: row.note, archived: row.archived?, updated_at: row.updated_at.utc.iso8601(6)}
+        end
       end
 
       # Exact decimal as text ("-12.50"), never a float.
