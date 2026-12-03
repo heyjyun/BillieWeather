@@ -43,4 +43,11 @@ class Finance::AskBilliePageContextTest < ActiveSupport::TestCase
     context = Finance::AskBilliePageContext.new(user: @user, page: "accounts", record_id: plain.id)
     refute context.to_h[:record].key?(:crypto)
   end
+
+  test "a budget's context carries its lifecycle status, so a draft is labeled rather than hidden" do
+    draft = Finance::Budget.create!(user: @user, period: "month", amount: 300, alert_percent: 90, status: "draft")
+    record = Finance::AskBilliePageContext.new(user: @user, page: "budgets", record_id: draft.id).to_h[:record]
+    assert_equal "budget", record[:type]
+    assert_equal "draft", record[:status]
+  end
 end

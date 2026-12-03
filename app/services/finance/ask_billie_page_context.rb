@@ -131,7 +131,7 @@ module Finance
     def budget
       budget = @user.finance_budgets.find_by(id: @record_id)
       return unless budget
-      {type: "budget", period: budget.period, amount: budget.amount.to_s("F"), scope: safe(budget.scope_label, 60)}.compact
+      {type: "budget", period: budget.period, amount: budget.amount.to_s("F"), scope: safe(budget.scope_label, 60), status: budget.status}.compact
     end
 
     def recurring
