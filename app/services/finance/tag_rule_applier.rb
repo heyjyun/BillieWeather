@@ -5,24 +5,8 @@ module Finance
   # Finance::Ledger#undo_batch, which already knows how to restore a transaction's `tag_ids` from an
   # audit event — there is no separate undo path to maintain here.
   #
-  # Deliberately outside Finance::Categorizer#categorize (see Finance::TagRule's header comment for why
-  # tags get their own post-categorization step) and outside Finance::Ledger itself (claimed by another
-  # session for this task's entire run; see this task's final report).
-  #
-  # Called:
-  #   - right after a statement import finishes (Finance::StatementImporter.finish_import!, alongside
-  #     the existing Categorizer.recategorize_uncategorized! step), so freshly imported rows pick up
-  #     standing rules the same pass newly learned merchant categories do;
-  #   - immediately when a rule is created, edited, or reactivated (Finance::TagRulesController), so it
-  #     also sweeps every already-booked matching transaction right away — the same way
-  #     Finance::MerchantRule.remember! retroactively re-files other Uncategorized rows from the same
-  #     merchant;
-  #   - from BillieCommand::Handlers::TagApply's "always" path, for the same reason.
-  #
-  # Known gap (see this task's final report): a manual single-entry create/edit
-  # (Finance::Ledger#create / #update) does not sweep rules synchronously, because ledger.rb was
-  # claimed by another session for this task's whole run and editing it was out of bounds. Re-opening
-  # any rule (even toggling it off and on) or the next import picks those up.
+  # Ledger calls this after manual writes. Imports, rule edits and Billie Command also sweep
+  # matching transactions. Explicit removals create a per-rule, per-transaction suppression.
   module TagRuleApplier
     module_function
 

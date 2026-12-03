@@ -81,10 +81,8 @@ module Finance
         return render :edit, status: :unprocessable_entity
       end
       category_before = @transaction.category
-      tag_ids_before = @transaction.tag_ids
       ledger.update(@transaction, attributes, verify_category: params[:verify_category] == "1")
       @transaction.reload
-      suppress_removed_tag_rules(tag_ids_before, @transaction) if attributes.key?(:tag_names)
       redirect_to finance_transactions_path, notice: update_notice(category_before)
     rescue Ledger::Invalid => error
       @transaction.reload
@@ -119,16 +117,6 @@ module Finance
 
     def load_transaction
       @transaction = current_user.finance_transactions.live.find(params[:id])
-    end
-
-    # A full `tag_names` edit replaces the transaction's tags (Finance::Ledger#dimensions), so any id
-    # present before and missing after was explicitly removed. Any standing Finance::TagRule that
-    # currently matches this transaction and produces that tag must not silently re-add it on the next
-    # Finance::TagRuleApplier sweep (Finance::TagRule's "an explicit choice always wins" precedent,
-    # mirrored from Finance::MerchantRule) — this is the one path through this controller that can
-    # remove a tag, so it is where that explicit choice is recorded.
-    def suppress_removed_tag_rules(tag_ids_before, entry)
-      (tag_ids_before - entry.tag_ids).each { |tag_id| Finance::TagRuleApplier.suppress!(user: current_user, transaction: entry, tag_id: tag_id) }
     end
 
     # Recurring rules the person set to post automatically are posted when the list opens.
