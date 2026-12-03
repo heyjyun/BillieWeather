@@ -67,6 +67,7 @@ export const ko: Messages = {
     duplicate: "이미 가져온 명세서입니다.", currencyMismatch: "이 기기의 명세서는 {currency}입니다. 통화를 바꾸려면 로컬 데이터를 삭제하세요.",
   },
   reports: {
+    cloudBusinessAccounting: "웹사이트에서 기업 회계 열기",
     eyebrow: "언제든 가져가세요", title: "보고서", emptyTitle: "아직 내보낼 내용이 없습니다", emptyBody: "먼저 명세서를 가져오세요.",
     csvTitle: "분류된 거래(CSV)", csvBody: "기간 내 모든 거래와 분류를 담아 어떤 스프레드시트에서도 열 수 있습니다. 수식으로 실행될 수 있는 텍스트는 무력화됩니다.",
     csvButton: "CSV 내보내기", xlsxTitle: "재무 보고서(Excel)", xlsxBody: "개요, 월별 현금 흐름, 분류별 지출, 모든 거래를 하나의 .xlsx 통합 문서에 담습니다.",

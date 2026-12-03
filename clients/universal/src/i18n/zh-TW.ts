@@ -67,6 +67,7 @@ export const zhTW: Messages = {
     duplicate: "這個帳單已經匯入過了。", currencyMismatch: "本機帳單使用 {currency}。如需更換幣別，請先刪除本機資料。",
   },
   reports: {
+    cloudBusinessAccounting: "在網站上開啟企業會計",
     eyebrow: "隨時帶走", title: "報表", emptyTitle: "暫無可匯出的內容", emptyBody: "請先匯入帳單。",
     csvTitle: "已分類交易（CSV）", csvBody: "所選時間範圍內的全部交易及其分類，可用任何試算表軟體開啟。可能被試算表當作公式執行的文字已做安全處理。",
     csvButton: "匯出 CSV", xlsxTitle: "財務報告（Excel）", xlsxBody: "概覽、每月現金流、支出分類和全部交易，整合在一個 .xlsx 活頁簿中。",

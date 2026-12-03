@@ -8,12 +8,19 @@ import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
 import translations from "../i18n/fx.json";
 import { useFx } from "../hooks/useFx";
+import { websiteUrl } from "../services/account";
+import { openExternal } from "../services/session";
 import { saveFile } from "../services/platform";
 
 function ReportMoney({minor, currency, signed = false}: {minor: number; currency: string; signed?: boolean}) {
   const units = currencyExponent(currency);
   if (units === 2) return <Money cents={minor} currency={currency} signed={signed}/>;
   return <span>{currency} {signed && minor > 0 ? "+" : ""}{minorToDecimalString(minor, units)}</span>;
+}
+
+export function BusinessAccountingLink({ locale, label }: { locale: string; label: string }) {
+  const url = websiteUrl("/app/reports", locale) + "#business-accounting";
+  return <button type="button" className="bw-link-button" onClick={() => openExternal(url)}>{label} ↗</button>;
 }
 
 export function Reports() {
@@ -69,10 +76,11 @@ export function Reports() {
     finally { op.end(); }
   }
 
-  if (transactions.length === 0) return <><PageHeading eyebrow={x.eyebrow} title={x.title} /><Empty title={x.emptyTitle} body={x.emptyBody} /></>;
+  const businessAccounting = <BusinessAccountingLink locale={locale} label={x.cloudBusinessAccounting} />;
+  if (transactions.length === 0) return <><PageHeading eyebrow={x.eyebrow} title={x.title}>{businessAccounting}</PageHeading><Empty title={x.emptyTitle} body={x.emptyBody} /></>;
   return (
     <>
-      <PageHeading eyebrow={x.eyebrow} title={x.title}><PeriodPicker value={preset} onChange={setPreset} /></PageHeading>
+      <PageHeading eyebrow={x.eyebrow} title={x.title}>{businessAccounting}<PeriodPicker value={preset} onChange={setPreset} /></PageHeading>
       <div className="bw-two-column">
         <section className="bw-panel bw-export">
           <h2>{x.csvTitle}</h2>

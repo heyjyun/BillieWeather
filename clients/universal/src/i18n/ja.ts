@@ -67,6 +67,7 @@ export const ja: Messages = {
     duplicate: "この明細はすでに取り込まれています。", currencyMismatch: "この端末の明細は {currency} です。通貨を変えるにはローカルデータを削除してください。",
   },
   reports: {
+    cloudBusinessAccounting: "ウェブサイトで事業会計を開く",
     eyebrow: "持ち出しも自由に", title: "レポート", emptyTitle: "書き出せるものがまだありません", emptyBody: "先に明細を取り込んでください。",
     csvTitle: "分類済みの取引（CSV）", csvBody: "期間内のすべての取引とカテゴリ。どの表計算ソフトでも開けます。数式として実行されうる文字列は無害化されます。",
     csvButton: "CSV を書き出す", xlsxTitle: "家計レポート（Excel）", xlsxBody: "概要、月別キャッシュフロー、カテゴリ別支出、全取引を 1 つの .xlsx ブックにまとめます。",
