@@ -62,7 +62,10 @@ describe("data isolation", () => {
   const TAG_RULES = join(ROOT, "src/services/cloudTagRules.ts");
   const CLASSIFICATION = join(ROOT, "src/services/cloudAccountClassification.ts");
   const LOAN_ALLOCATIONS = join(ROOT, "src/services/cloudLoanAllocations.ts");
-  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
+  // ocr/onnx/worker.ts: the on-device PP-OCR Worker reads the app's OWN bundled model files (ocr/onnx/, same
+  // origin; the engine refuses any other asset origin). GET only, no credentials, no redirects, no document data.
+  const OCR_ONNX_WORKER = join(ROOT, "src/services/ocr/onnx/worker.ts");
+  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
@@ -180,6 +183,18 @@ describe("data isolation", () => {
     ["tauri http plugin", /plugin-http|tauri_plugin_http|reqwest/],
   ])("no network API outside the reviewed services: %s", (_name, pattern) => {
     expect(all.filter((file) => !NETWORK_FILES.includes(file) && !isDeveloperAiNative(file) && pattern.test(readFileSync(file, "utf8")))).toEqual([]);
+  });
+
+  it("the PP-OCR Worker only reads the app's own OCR assets: one GET, no credentials, no redirects, no URL of its own", async () => {
+    const worker = readFileSync(OCR_ONNX_WORKER, "utf8");
+    expect(worker.match(/fetch\(/g)?.length).toBe(1);
+    expect(worker).toMatch(/fetch\(url, \{ credentials: "omit", redirect: "error" \}\)/);
+    expect(worker).not.toMatch(/https?:\/\/|\bbody\s*:|method\s*:/);
+    for (const file of ["onnxEngine.ts", "workerCore.ts", "ortRuntime.ts", "pipeline.ts", "assetNames.ts"]) {
+      expect(readFileSync(join(ROOT, "src/services/ocr/onnx", file), "utf8")).not.toMatch(/https?:\/\//);
+    }
+    const { ppocrV6SmallEngineV2 } = await import("../src/services/ocr/onnx/onnxEngine");
+    for (const assetBase of ["https://cdn.example.com/", "//cdn.example.com/"]) expect(() => ppocrV6SmallEngineV2({ assetBase })).toThrow(/local path/);
   });
 
   it("the website download can only read: GET requests, no body, finance endpoints only", () => {
