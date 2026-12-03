@@ -89,18 +89,21 @@ consistent. Recommended integration order (version order, destructive change las
 | 8 | `20261202246000_add_balance_source_to_finance_bank_accounts.rb` | claude-acctredesign | `finance_bank_accounts` | verified in scratch PG | Backfills existing rows to `"manual"` by default |
 | 9 | `20261203140000_remove_two_factor_authentication_columns_from_users.rb` | claude-42b2d0 | `users` (7 columns dropped) | 109 tests green, up/down/up verified | Destructive (column drop); run on a clean working tree per its author's own note, not hunk-merged, to avoid conflicting with any other concurrent `users`-table change |
 
-## Drafted but not yet filed (waiting on this same blocker before adding a migration file)
+## Drafted but not yet filed
 
-| Owner | Migration | Tables | Status |
-|---|---|---|---|
-| claude-1b37c565 (Fixed Assets / Financing) | `finance_loan_servicing_profiles`, `finance_loan_rate_periods` | not yet filed | Scoped by `user_id`, FK to `finance_bank_accounts` with cascade delete, included in "Delete my financial data". Currently running on existing storage via `Finance::Financing::LoanServicing` as a no-schema-change fallback; will move to these tables once filed and applied. |
+None currently. Both rows formerly here have landed:
 
-Budget Engine (`claude-ca67ea63`'s drafted `finance_budgets` lifecycle columns +
-`finance_budget_{templates,allocations,goals,revisions}`) landed as `db/migrate/20261203151000_budget_methods_lifecycle_and_templates.rb`
-in `ae07b6fd` — removed from this table 2026-12-03 (`claude-7d7a1895`, correcting this table and
-`docs/handoff/budget-engine/README.md` after both the drafting and coordinating sessions went idle
-without updating either). See the "Codex integration checkpoint" table above, which already listed
-version `20261203151000` correctly; only this lower table was stale.
+- Budget Engine (`claude-ca67ea63`'s drafted `finance_budgets` lifecycle columns +
+  `finance_budget_{templates,allocations,goals,revisions}`) landed as
+  `db/migrate/20261203151000_budget_methods_lifecycle_and_templates.rb` in `ae07b6fd`.
+- Fixed Assets / Financing (`claude-1b37c565`'s drafted `finance_loan_servicing_profiles`,
+  `finance_loan_rate_periods`) landed as
+  `db/migrate/20261203153000_create_finance_loan_servicing_profiles.rb` in `a29e2074`.
+
+Both rows removed from this table 2026-12-03 (`claude-7d7a1895`, correcting this table and
+`docs/handoff/budget-engine/README.md` after sessions went idle without updating either). See the
+"Codex integration checkpoint" table above, which already listed version `20261203151000` correctly;
+only this lower table was stale.
 
 No other active session reported an additional pending migration as of this consolidation
 (Account Sync, Tax, Recurring & Bills, Categories UI, OCR, and Demo Studio sessions are not carrying
