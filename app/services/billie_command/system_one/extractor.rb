@@ -15,7 +15,9 @@ module BillieCommand
         def signals = [(:negation if negation), (:question if question), (:hypothetical if hypothetical), (:correction if correction), (:quoted_only if quoted_only)].compact
       end
 
-      NUMBER = /(?<![\d.])(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?:\s*(万|萬|k|K))?(?!\.?\d)/
+      REGISTERED_CODES = Regexp.union(Finance::Fx::Registry::SELECTABLE)
+      REGISTERED_SUFFIX = /\A(#{REGISTERED_CODES})(?![a-zA-Z])/
+      NUMBER = /(?<![\d.])(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?:\s*(万|萬|[kK](?![a-zA-Z])|[kK](?=#{REGISTERED_CODES}(?![a-zA-Z]))))?(?!\.?\d)/
       CURRENCY_SUFFIXES = Lexicon::CURRENCY_WORDS.keys.sort_by { |word| -word.length }.freeze
       DAYS_BY_LENGTH = Lexicon::DAYS.sort_by { |word, _| -word.length }.each(&:freeze).freeze
       PERIODS_BY_LENGTH = Lexicon::PERIODS.sort_by { |word, _| -word.length }.each(&:freeze).freeze
@@ -23,7 +25,7 @@ module BillieCommand
       RECATEGORIZE_BY_LENGTH = Lexicon::RECATEGORIZE_VERBS.sort_by { |w| -w.length }.freeze
       PAGES_BY_LENGTH = Lexicon::PAGES.sort_by { |word, _| -word.length }.each(&:freeze).freeze
       ISO_PREFIXES = (Lexicon::CURRENCY_WORDS.values.compact.uniq + %w[RMB NTD]).freeze
-      PREFIX_CURRENCY = /((?<![a-z])(?:#{Regexp.union(ISO_PREFIXES)})|US\$|HK\$|NT\$|\$|¥|￥|€|£|人民币)\s*\z/i
+      PREFIX_CURRENCY = /((?<![a-z])(?:(?i:#{Regexp.union(ISO_PREFIXES).source})|#{REGISTERED_CODES})|US\$|HK\$|NT\$|\$|¥|￥|€|£|人民币)\s*\z/i
       # Numbers that are not money: day/month/year counts, dates, times, percentages, card tails, quantities of days.
       NOT_MONEY_AFTER = /\A(\s*(天|日|号|號|月|年|周|週|个月|個月|点|點|:|%|％|days?\b|weeks?\b|months?\b|years?\b|am\b|pm\b|次|个|個|号码|位)|[-\/]\d)/i
       NOT_MONEY_BEFORE = /(#{Execution::EntityResolver::ACCOUNT_ENDING_PREFIX}|•+|\d+[-\/]|过去|過去|最近|未来|未來|next|past|last|前)\s*\z/i
@@ -95,8 +97,10 @@ module BillieCommand
           prefix_match = before.match(PREFIX_CURRENCY)
           prefix = prefix_match&.[](1)
           suffix_word = suffix_currency(after)
-          word = (prefix || suffix_word)&.downcase
+          token = prefix || suffix_word
+          word = token&.downcase
           currency = word ? Lexicon::CURRENCY_WORDS.fetch(word.sub(/\A[¥￥]\z/, "¥"), nil) : nil
+          currency ||= token if token && Finance::Fx::Registry::UNITS.key?(token)
           currency ||= "CNY" if %w[元 ¥ 块].include?(word) && Lexicon.includes_word?(lowered, Lexicon::CNY_CONTEXT)
           next if value.zero?
           span_from = prefix_match ? prefix_match.begin(0) : from
@@ -107,7 +111,10 @@ module BillieCommand
       end
 
       def suffix_currency(after)
-        head = after.lstrip.downcase
+        tail = after.lstrip
+        code = REGISTERED_SUFFIX.match(tail)
+        return code[1] if code
+        head = tail.downcase
         CURRENCY_SUFFIXES.find do |word|
           head.start_with?(word) && (word.match?(/[a-z]\z/) ? !head[word.length].to_s.match?(/[a-z]/) : true)
         end&.then { |word| after.lstrip[0, word.length] }

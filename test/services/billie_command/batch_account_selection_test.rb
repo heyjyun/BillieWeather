@@ -81,6 +81,31 @@ class BillieCommandBatchAccountSelectionTest < ActiveSupport::TestCase
     assert_empty @user.finance_transactions
   end
 
+  test "registered Swiss francs never silently become dollars on an incompatible transfer" do
+    from = account("Alpine Checking", "8331", currency: "CHF")
+    to = account("Alpine Savings", "8332", currency: "CHF")
+    ["Transfer CHF 25.75 from Alpine Checking to Alpine Savings", "Transfer from Alpine Checking to Alpine Savings 25.75 CHF"].each do |input|
+      card = interpret(input, locale: "en").fetch(:payload).fetch("cards").sole
+      assert_equal [from.display_name, to.display_name, "25.75", "CHF"], card.values_at("from", "to", "amount", "currency")
+    end
+    assert_equal "command.clarification_required", interpret("Transfer CHF 25.75 from Chase to BofA", locale: "en")[:event]
+    assert_empty @user.finance_transactions
+  end
+
+  test "registered currency codes retain their quantity and ordinary lowercase words keep their meaning" do
+    parser = BillieCommand::SystemOne::Extractor.new
+    Finance::Fx::Registry::SELECTABLE.each do |code|
+      ["#{code} 12", "12 #{code}"].each do |input|
+        amount = parser.call(input).amount
+        assert_equal [BigDecimal(12), code], [amount.value, amount.currency], input
+      end
+    end
+    assert_nil parser.call("try 12").amount.currency
+    assert_nil parser.call("spent 12 on a pen").amount.currency
+    assert_equal BigDecimal(12_000), parser.call("12k").amount.value
+    assert_equal BigDecimal(12_000), parser.call("12kUSD").amount.value
+  end
+
   private
 
   def account(name, last4, currency: "USD")
