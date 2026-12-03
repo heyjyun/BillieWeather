@@ -13,7 +13,8 @@ import type { Account } from "../services/ledger";
 import { syncFromWeb } from "../services/webSync";
 import { useAccount } from "./useAccount";
 import { setCategoryKeys, useI18n } from "../i18n";
-import { CategoryTree, type CategoryRow } from "@billie/finance-core";
+import { postDueSafely } from "../recurring/loanRepayment";
+import { CategoryTree, localToday, type CategoryRow } from "@billie/finance-core";
 import { NameDatabase } from "../components/NameDatabase";
 
 interface FinanceData {
@@ -310,7 +311,9 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
     if (isCancelled()) return;
     // Schedules the person set to post automatically (周期记账) are posted when the book opens.
     const opened = await openById(id);
-    if ((await opened.store.ledger.postDue(undefined, { onlyAuto: true }).catch(() => 0)) > 0) await load(opened.store);
+    // Loan repayment schedules go through postDueSafely: recorded as "allocation pending", never as all principal.
+    const host = { ledger: opened.store.ledger, recurringOccurrenceEntries: (ids: readonly number[]) => opened.store.recurringOccurrenceEntries(ids) };
+    if ((await postDueSafely(host, localToday(), { onlyAuto: true }).catch(() => 0)) > 0) await load(opened.store);
     if (!isCancelled()) void reportMetadata(); // the app opened and the person is signed in
   }, [resolveDatabase, activate, openById, load, reportMetadata]);
 

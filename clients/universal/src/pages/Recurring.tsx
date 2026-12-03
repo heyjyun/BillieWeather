@@ -8,6 +8,9 @@ import { useFinance } from "../hooks/useFinance";
 import { useAccount } from "../hooks/useAccount";
 import { useI18n } from "../i18n";
 import { localBackend } from "../recurring/localBackend";
+import { withLoanRepayments } from "../recurring/loanRepayment";
+import { websiteUrl } from "../services/account";
+import { openExternal } from "../services/session";
 import { RecurringPage, type PageData } from "../recurring/RecurringPage";
 import type { AccountOption } from "../recurring/QuickAddRecurring";
 
@@ -24,9 +27,15 @@ export function Recurring({ focus = null }: { focus?: string | null } = {}) {
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
 
-  const [backend] = useState(() => localBackend({
-    ledger: store.ledger, accounts: () => accountsRef.current, today: () => localToday(), getToken: () => getTokenRef.current?.() ?? null,
-  }));
+  // Loan repayment schedules never post a payment as all principal on this device (no loan terms here): the
+  // wrapper records them as "allocation pending" first (src/recurring/loanRepayment.ts).
+  const [backend] = useState(() => {
+    const financingUrl = (() => { const url = new URL(websiteUrl("/app/financing", locale)); url.searchParams.set("tool", "loans"); return url.toString(); })();
+    return withLoanRepayments(localBackend({
+      ledger: store.ledger, accounts: () => accountsRef.current, today: () => localToday(), getToken: () => getTokenRef.current?.() ?? null,
+    }), { ledger: store.ledger, recurringOccurrenceEntries: (ids) => store.recurringOccurrenceEntries(ids) }, () => localToday(),
+    { financingUrl, openFinancing: () => void openExternal(financingUrl) });
+  });
 
   const [initial, setInitial] = useState<PageData | null>(null);
   useEffect(() => {

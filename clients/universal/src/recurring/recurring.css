@@ -82,3 +82,15 @@
 .rb-detail-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-start: 0.5rem; }
 
 [data-theme="dark"] .rb-calendar-cell { background: var(--bw-panel-bg-dark, #1c1c1c); }
+
+/* Loan repayment schedules (LoanPaymentPanel): the Financing Engine's split, or the desktop's pending allocation. */
+.rb-badge-loan { margin-left: 6px; }
+.rb-badge-attention { background: var(--bw-warning-soft, #fff4d6); color: var(--bw-warning-ink, #7a4b00); }
+.rb-loan-panel { border-top: 1px solid var(--bw-border, #e5e5e5); margin-top: 12px; padding-top: 12px; display: grid; gap: 8px; }
+.rb-loan-panel h3 { font-size: 0.95rem; margin: 0; }
+.rb-loan-panel h4 { font-size: 0.9rem; margin: 0; }
+.rb-loan-warning { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bw-warning-soft, #fff4d6); }
+.rb-loan-pending ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rb-loan-pending-item { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; align-items: end; }
+.rb-loan-pending-item > span, .rb-loan-pending-item > small { grid-column: 1 / -1; }
+@media (max-width: 640px) { .rb-loan-pending-item { grid-template-columns: 1fr; } }

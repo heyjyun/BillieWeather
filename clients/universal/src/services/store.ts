@@ -146,6 +146,18 @@ export interface WebSyncResult {
 }
 
 /** One statement with all its transactions, as it travels between databases. */
+/** One entry created by a recurring schedule (FinanceStore#recurringOccurrenceEntries). */
+export interface RecurringOccurrenceEntry {
+  id: number;
+  ruleId: number;
+  on: string;
+  kind: string;
+  accountId: number | null;
+  amountCents: number;
+  bookedOn: string;
+  deleted: boolean;
+}
+
 export interface TransferStatement {
   filename: string;
   currency: Currency;
@@ -290,6 +302,23 @@ export class FinanceStore {
   /** Every live entry (imported and manual). Entries in the trash are left out. */
   async transactions(): Promise<Transaction[]> {
     return (await this.db.select<Row>(TRANSACTIONS_SQL)).map(toTransaction);
+  }
+
+  /**
+   * Entries a recurring schedule created for the given schedules, trashed ones included (a trashed
+   * occurrence still counts as recorded, same as LedgerStore#postDue's existence check). Read-only;
+   * used by src/recurring/loanRepayment.ts to find loan payments whose allocation is pending.
+   */
+  async recurringOccurrenceEntries(ruleIds: readonly number[]): Promise<RecurringOccurrenceEntry[]> {
+    if (ruleIds.length === 0) return [];
+    const rows = await this.db.select<Row>(
+      `SELECT id, recurring_rule_id, recurring_on, kind, account_id, amount_cents, booked_on, deleted_at FROM transactions
+        WHERE recurring_rule_id IN (${ruleIds.map(() => "?").join(", ")}) ORDER BY recurring_on, id`, [...ruleIds]);
+    return rows.map((row) => ({
+      id: Number(row.id), ruleId: Number(row.recurring_rule_id), on: String(row.recurring_on), kind: String(row.kind),
+      accountId: row.account_id === null ? null : Number(row.account_id), amountCents: Number(row.amount_cents),
+      bookedOn: String(row.booked_on), deleted: row.deleted_at !== null,
+    }));
   }
 
   async rules(): Promise<MerchantRule[]> {

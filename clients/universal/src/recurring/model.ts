@@ -48,6 +48,31 @@ export interface RuleRow {
   /** Next few scheduled ISO dates, as computed server-side. */
   upcoming: string[];
   fixedAssetCashFlowId: string | null;
+  /**
+   * A loan repayment schedule's next payment as the Financing Engine allocates it (website: Rails
+   * `loan_payment`, Finance::Financing::LoanPayments), or the desktop's pending-allocation state
+   * (src/recurring/loanRepayment.ts). Absent for every other schedule. Clients display it; they never split.
+   */
+  loanPayment?: LoanPaymentInfo | null;
+}
+
+/**
+ * ok: split known (website) · incomplete: interest unknown, "Mark as paid" is refused, record it on Financing ·
+ * pending_allocation: desktop payments recorded without touching the loan, waiting for their interest ·
+ * local: desktop schedule with nothing pending (occurrences will be recorded as pending, never as principal).
+ */
+export interface LoanPaymentInfo {
+  loanAccountId: string;
+  date: string | null;
+  status: "ok" | "incomplete" | "unsupported" | "pending_allocation" | "local";
+  basis: string | null;
+  principal: string | null;
+  interest: string | null;
+  fees: string | null;
+  escrow: string | null;
+  dayCount: string | null;
+  financingUrl: string | null;
+  pendingCount?: number;
 }
 
 export interface SummaryBucket { total: string | null; estimated: boolean }

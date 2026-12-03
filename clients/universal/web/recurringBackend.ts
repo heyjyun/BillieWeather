@@ -14,7 +14,7 @@
 // degrades to Q&A-only, by design.
 import { BackendError, type CommandPreview, type RecurringBackend, type RuleDraft } from "../src/recurring/backend";
 import type { AccountOption } from "../src/recurring/QuickAddRecurring";
-import type { Filters, MatchSuggestion, Period, RuleRow, Suggestion, Summary } from "../src/recurring/model";
+import type { Filters, LoanPaymentInfo, MatchSuggestion, Period, RuleRow, Suggestion, Summary } from "../src/recurring/model";
 
 export interface RecurringEndpoints {
   list: string; // GET (rules+summary+suggestions), POST (create)
@@ -94,6 +94,18 @@ function ruleFromJson(j: any): RuleRow {
     occurrencesLimit: j.occurrences_limit ?? null, occurrencesPosted: j.occurrences_posted ?? null, nextOn: j.next_on ?? null, paused: !!j.paused, scheduleStatus: j.schedule_status ?? "active",
     recordingMethod: j.recording_method ?? "smart_match", personalOrBusiness: j.personal_or_business ?? null, note: j.note ?? null,
     description: j.description ?? null, upcoming: j.upcoming ?? [], fixedAssetCashFlowId: j.fixed_asset_cash_flow_id ? String(j.fixed_asset_cash_flow_id) : null,
+    loanPayment: loanPaymentFromJson(j.loan_payment),
+  };
+}
+
+/** Rails `loan_payment` (Finance::Financing::LoanPayments, 34cc63bc) as given: amounts are the server's, never recomputed. */
+export function loanPaymentFromJson(j: any): LoanPaymentInfo | null {
+  if (!j || typeof j !== "object" || j.loan_account_id == null) return null;
+  const text = (value: unknown) => (value == null || value === "" ? null : String(value));
+  const status = ["ok", "incomplete", "unsupported"].includes(j.status) ? j.status : "incomplete";
+  return {
+    loanAccountId: String(j.loan_account_id), date: text(j.date), status, basis: text(j.basis), principal: text(j.principal),
+    interest: text(j.interest), fees: text(j.fees), escrow: text(j.escrow), dayCount: text(j.day_count), financingUrl: text(j.financing_url),
   };
 }
 
