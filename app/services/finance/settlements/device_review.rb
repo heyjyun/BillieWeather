@@ -127,7 +127,7 @@ module Finance
             portion = decimal(item[:original_portion])
             unpaid = BigDecimal(outstanding[:amount])
             original_places = Fx::Registry::UNITS.fetch(outstanding[:currency]) { raise Invalid }
-            raise Invalid unless portion == portion.round([original_places,4].min)
+            raise Invalid unless portion == portion.round([original_places, 4].min)
             raise Invalid unless !portion.zero? && portion.negative? == unpaid.negative? && portion.abs < unpaid.abs
           else
             portion = outstanding && BigDecimal(outstanding[:amount])
