@@ -22,6 +22,10 @@ export const RECORDED_LEDGER: Recorded<LedgerStore> = {
   createEntry: "create", updateEntry: "edit", duplicateEntry: "duplicate", deleteEntries: "delete", restoreEntries: "restore",
   batchUpdate: "batch_edit", setTags: "edit", setKind: "kind", linkRefund: "link", linkTransfer: "link", markDuplicate: "link", undoBatch: "organize_undo",
   saveBudget: "budget", deleteBudget: "budget", saveRecurringRule: "schedule", setRecurringPaused: "schedule", deleteRecurringRule: "schedule", skipOccurrence: "schedule", confirmOccurrence: "schedule",
+  // Smart-match reconciliation (Finance::RecurringMatcher's desktop-local counterpart): linking/unlinking
+  // a transaction to a recurring occurrence, same category as the other transfer/refund links above;
+  // confirming a pending match advances the schedule, same category as confirmOccurrence.
+  linkRecurringOccurrence: "link", unlinkRecurringOccurrence: "link", confirmMatch: "schedule",
   // Posting by schedule when the book opens is not an edit of the person.
   postDue: (_today?: string, options?: { onlyAuto?: boolean }) => (options?.onlyAuto ? null : "post_schedule"),
   setBookCurrency: "settings", setMonthStartDay: "settings",
@@ -31,7 +35,7 @@ export const RECORDED_LEDGER: Recorded<LedgerStore> = {
 export const NOT_RECORDED: Readonly<Record<string, string>> = {
   purgeEntries: "permanent by design", emptyTrash: "permanent by design", removeStatement: "permanent by design", deleteAllData: "permanent by design",
   applyWebData: "the website's change, not the person's", detachWebCopies: "follows a permanent cloud deletion", allowDownload: "download preference", mergeData: "copies another database; the copy is removed as statements",
-  audit: "append-only log", accountForImport: "part of an import", unassignedAccountId: "part of an import", dimensionId: "part of an edit",
+  audit: "append-only log", dismissMatch: "append-only log (hides a match suggestion; the transaction itself is untouched)", accountForImport: "part of an import", unassignedAccountId: "part of an import", dimensionId: "part of an edit",
   bookUuid: "identity of the book", reportId: "identity of the book", setOwner: "identity of the book", setDatabaseName: "name of the database",
   setCategoryExpanded: "view preference (expanded or collapsed in the tree), never part of an edit", ensureCategorySeed: "first-open setup of the default categories",
   markSynced: "sync state", markWebChecked: "sync state", setWebSyncEnabled: "preference", saveTemplate: "import template", deleteTemplate: "import template",

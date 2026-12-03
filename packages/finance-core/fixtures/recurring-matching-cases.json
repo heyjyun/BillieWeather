@@ -1,0 +1,71 @@
+{
+  "_comment": "Shared parity cases for Finance::RecurringMatcher#evaluate (Rails, app/services/finance/recurring_matcher.rb) and recurring/matching.ts's evaluate() (desktop/web TS) — the deterministic scoring core only (BAIE learned-evidence boost and rejected-transaction memory are Rails-only; see matching.ts's file header). template amounts are unsigned, like RecurringTemplate/Finance::RecurringRule's own template; pool amountCents are signed, like a real transaction row.",
+  "cases": [
+    {
+      "name": "a fixed-amount rule links a confident, unambiguous candidate on the due date",
+      "template": { "kind": "expense", "accountId": 1, "amountCents": 6000, "amountKind": "fixed" },
+      "date": "2026-01-01",
+      "pool": [{ "id": 1, "accountId": 1, "kind": "expense", "amountCents": -6000, "occurredOn": "2026-01-01" }],
+      "expectedOutcome": "linked",
+      "expectedTransactionId": 1
+    },
+    {
+      "name": "a candidate just outside the fixed tolerance is not a candidate at all (none, post normally)",
+      "template": { "kind": "expense", "accountId": 1, "amountCents": 6000, "amountKind": "fixed" },
+      "date": "2026-01-01",
+      "pool": [{ "id": 1, "accountId": 1, "kind": "expense", "amountCents": -6500, "occurredOn": "2026-01-01" }],
+      "expectedOutcome": "none"
+    },
+    {
+      "name": "two similarly plausible candidates are left pending, never auto-linked",
+      "template": { "kind": "expense", "accountId": 1, "amountCents": 6000, "amountKind": "fixed" },
+      "date": "2026-01-01",
+      "pool": [
+        { "id": 1, "accountId": 1, "kind": "expense", "amountCents": -6000, "occurredOn": "2026-01-01" },
+        { "id": 2, "accountId": 1, "kind": "expense", "amountCents": -6050, "occurredOn": "2026-01-02" }
+      ],
+      "expectedOutcome": "pending"
+    },
+    {
+      "name": "a variable-amount rule matches a candidate outside the fixed tolerance but inside its estimated range",
+      "template": { "kind": "expense", "accountId": 1, "amountCents": 6000, "amountKind": "variable", "estimatedMinCents": 7000, "estimatedMaxCents": 11000 },
+      "date": "2026-01-01",
+      "pool": [{ "id": 1, "accountId": 1, "kind": "expense", "amountCents": -9500, "occurredOn": "2026-01-01" }],
+      "expectedOutcome": "linked",
+      "expectedTransactionId": 1
+    },
+    {
+      "name": "a transfer rule matches its FROM leg (same currency axis as the template regardless of the TO account's currency)",
+      "template": { "kind": "transfer", "accountId": 1, "amountCents": 20000, "amountKind": "fixed" },
+      "date": "2026-01-01",
+      "pool": [{ "id": 1, "accountId": 1, "kind": "transfer", "amountCents": -20000, "occurredOn": "2026-01-01" }],
+      "expectedOutcome": "linked",
+      "expectedTransactionId": 1
+    },
+    {
+      "name": "two unlinked transactions whose sum matches the expected amount surface as a partial-payment candidate, never auto-linked",
+      "template": { "kind": "expense", "accountId": 1, "amountCents": 10000, "amountKind": "fixed" },
+      "date": "2026-01-01",
+      "pool": [
+        { "id": 1, "accountId": 1, "kind": "expense", "amountCents": -6000, "occurredOn": "2026-01-01" },
+        { "id": 2, "accountId": 1, "kind": "expense", "amountCents": -4000, "occurredOn": "2026-01-01" }
+      ],
+      "expectedOutcome": "pending",
+      "expectedPartialWith": [1, 2]
+    },
+    {
+      "name": "a different account's candidate is never considered, however well it scores",
+      "template": { "kind": "expense", "accountId": 1, "amountCents": 6000, "amountKind": "fixed" },
+      "date": "2026-01-01",
+      "pool": [{ "id": 1, "accountId": 2, "kind": "expense", "amountCents": -6000, "occurredOn": "2026-01-01" }],
+      "expectedOutcome": "none"
+    },
+    {
+      "name": "no candidate at all is none (post normally, exactly like auto_record)",
+      "template": { "kind": "expense", "accountId": 1, "amountCents": 6000, "amountKind": "fixed" },
+      "date": "2026-01-01",
+      "pool": [],
+      "expectedOutcome": "none"
+    }
+  ]
+}
