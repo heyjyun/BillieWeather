@@ -28,4 +28,19 @@ class Finance::InsightActionTrackingTest < ActiveSupport::TestCase
     Finance::InsightActionTracking.around(@insight, metadata: {"action_type" => "create_budget"}) { true }
     Finance::InsightEvent.where(insight: @insight).each { |event| assert_equal "create_budget", event.metadata["action_type"] }
   end
+
+  test "split lifecycle: mark_initiated! then mark_completed! records the same two events as around" do
+    Finance::InsightActionTracking.mark_initiated!(@insight, metadata: {"execution_id" => "exec-1"})
+    assert_equal "action_initiated", @insight.reload.action_state
+    Finance::InsightActionTracking.mark_completed!(@insight, metadata: {"execution_id" => "exec-1"})
+    assert_equal "action_completed", @insight.reload.action_state
+    assert_equal %w[action_initiated action_completed], Finance::InsightEvent.where(insight: @insight).order(:id).pluck(:kind)
+  end
+
+  test "split lifecycle: mark_initiated! then mark_failed! records failure, never completion" do
+    Finance::InsightActionTracking.mark_initiated!(@insight)
+    Finance::InsightActionTracking.mark_failed!(@insight, metadata: {"reason" => "stale_preview"})
+    assert_equal "action_failed", @insight.reload.action_state
+    assert_equal %w[action_initiated action_failed], Finance::InsightEvent.where(insight: @insight).order(:id).pluck(:kind)
+  end
 end

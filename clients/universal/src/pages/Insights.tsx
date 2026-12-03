@@ -70,6 +70,10 @@ export function Insights() {
     setCards((current) => current?.map((c) => (c.id === card.id ? {...c, feedback: null} : c)) ?? current);
   }
 
+  function handleActionCardUpdated(updated: InsightCardData) {
+    setCards((current) => current?.map((c) => (c.id === updated.id ? updated : c)) ?? current);
+  }
+
   return (
     <section className="bw-panel fic-page" aria-labelledby="insights-title">
       <div className="bw-panel-heading"><h1 id="insights-title">{copy.forYou}</h1></div>
@@ -96,10 +100,14 @@ export function Insights() {
               key={card.id}
               card={card}
               copy={copy}
+              locale={locale}
               formatMoney={(cents, currency) => formatMoney(cents, currency, locale)}
               onEvent={(kind) => handleEvent(card, kind)}
               onRate={(rating, reasons, note) => handleRate(card, rating, reasons, note)}
               onWithdrawRating={() => handleWithdraw(card)}
+              onProposeAction={resolvedClient ? () => resolvedClient.proposeAction(card.id) : undefined}
+              onConfirmAction={resolvedClient ? (executionId, token, acknowledged) => resolvedClient.confirmAction(card.id, executionId, token, acknowledged) : undefined}
+              onActionCardUpdated={handleActionCardUpdated}
             />
           ))}
         </div>

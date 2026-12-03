@@ -1026,6 +1026,9 @@ button.bw-subtab.is-active { color: var(--bw-color-sidebar-active-text); border-
 .fic-evidence { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; }
 .fic-evidence dt { font-weight: var(--bw-font-weight-semibold); }
 .fic-evidence dd { margin: 0; }
+.fic-action-confirm { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--bw-color-border, var(--border)); }
+.fic-action-ok { margin-top: 8px; color: var(--bw-color-positive-text, var(--positive)); }
+.fic-action-failed { margin-top: 8px; color: var(--bw-color-negative-text, var(--danger)); }
 .fic-badge-high { background: var(--bw-color-danger, var(--danger)); color: var(--bw-color-text-on-accent); }
 .fic-badge-medium { background: var(--bw-color-warning, var(--warning)); color: var(--bw-color-text-on-accent); }
 .fic-badge-low { background: var(--bw-color-surface-muted, var(--muted)); }

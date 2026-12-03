@@ -22,6 +22,7 @@ function client(data: LearningOverview, rejectResult?: LearningOverview): Insigh
     listCards: vi.fn(), recordEvent: vi.fn(), rate: vi.fn(), withdrawRating: vi.fn(),
     getLearning: vi.fn().mockResolvedValue(data),
     rejectCandidate: vi.fn().mockResolvedValue(rejectResult ?? data),
+    proposeAction: vi.fn(), confirmAction: vi.fn(),
   };
 }
 

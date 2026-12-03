@@ -1,4 +1,5 @@
 import {useEffect, useState} from "react";
+import {CardView, INITIAL, PANEL_STRINGS, reduce, type CommandEvent, type PanelState} from "@billie/commands";
 import type {InsightCardData, InsightRating} from "./types";
 import type {InsightsCopy} from "../i18n/insights";
 import {FeedbackControls} from "./FeedbackControls";
@@ -6,19 +7,30 @@ import {FeedbackControls} from "./FeedbackControls";
 interface Props {
   card: InsightCardData;
   copy: InsightsCopy;
+  locale: string;
   onEvent: (kind: "opened" | "evidence_reviewed" | "deferred" | "dismissed") => Promise<void>;
   onRate: (rating: InsightRating, reasons: string[], note: string) => Promise<void>;
   onWithdrawRating: () => Promise<void>;
   formatMoney: (amountCents: number, currency: string) => string;
+  /** Only called when card.recommended_action.steps is present — see revealWhy()/the button below for
+   * the advisory-only (no steps) case, which is unchanged. */
+  onProposeAction?: () => Promise<{events: CommandEvent[]; card: InsightCardData}>;
+  onConfirmAction?: (executionId: string, token: string, acknowledged: boolean) => Promise<{events: CommandEvent[]; card: InsightCardData}>;
+  onActionCardUpdated?: (card: InsightCardData) => void;
 }
 
 /** One persistent, individually identifiable insight — never an unstructured text blob. Compact by
  * design: evidence and the "why am I seeing this" explanation are disclosed, not always-open panels. */
-export function InsightCard({card, copy, onEvent, onRate, onWithdrawRating, formatMoney}: Props) {
+export function InsightCard({card, copy, locale, onEvent, onRate, onWithdrawRating, formatMoney, onProposeAction, onConfirmAction, onActionCardUpdated}: Props) {
   const [expanded, setExpanded] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
   const [reviewedEvidence, setReviewedEvidence] = useState(false);
+  const [commandState, setCommandState] = useState<PanelState | null>(null);
+  const [commandBusy, setCommandBusy] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const p = PANEL_STRINGS[locale] ?? PANEL_STRINGS.en;
   const dismissed = card.action_state === "dismissed";
+  const hasExecutableAction = Boolean(card.recommended_action?.steps?.length);
 
   useEffect(() => {
     if (!dismissed) void onEvent("opened");
@@ -31,6 +43,38 @@ export function InsightCard({card, copy, onEvent, onRate, onWithdrawRating, form
   function revealWhy() {
     setShowWhy(true);
     if (!reviewedEvidence) { setReviewedEvidence(true); void onEvent("evidence_reviewed"); }
+  }
+
+  // Proposes this card's steps through BillieCommand::Gateway#propose — the exact same preview/
+  // confirmation pipeline the command bar runs, reduced with the same `reduce` function (never a
+  // second, parallel state machine). Nothing executes until the person confirms below.
+  async function proposeForExecution() {
+    if (!onProposeAction || commandBusy) return;
+    setCommandBusy(true);
+    try {
+      const {events, card: updated} = await onProposeAction();
+      let state = INITIAL;
+      for (const event of events) state = reduce(state, {type: "event", event});
+      setCommandState(state);
+      setAcknowledged(false);
+      onActionCardUpdated?.(updated);
+    } finally {
+      setCommandBusy(false);
+    }
+  }
+
+  async function confirmExecution() {
+    if (!onConfirmAction || !commandState?.executionId || !commandState.confirmation || commandBusy) return;
+    setCommandBusy(true);
+    try {
+      const {events, card: updated} = await onConfirmAction(commandState.executionId, commandState.confirmation.token, acknowledged);
+      let state = commandState;
+      for (const event of events) state = reduce(state, {type: "event", event});
+      setCommandState(state);
+      onActionCardUpdated?.(updated);
+    } finally {
+      setCommandBusy(false);
+    }
   }
 
   return (
@@ -47,16 +91,22 @@ export function InsightCard({card, copy, onEvent, onRate, onWithdrawRating, form
 
       <div className="fic-card-actions">
         {card.recommended_action ? (
-          // Today's recommended_action is advisory text (Finance::InsightGenerator produces a
-          // {title, body} suggestion, not a structured, executable command) — there is nothing server-
-          // side to actually initiate yet. Expanding the detail panel is honest about what this button
-          // does; claiming "action_initiated" here would be an unverified self-report of progress that
-          // never happened, exactly what the owner's instructions warn against. Once the generator (or
-          // whatever replaces it) emits a real executable action, wire this through BillieCommand's
-          // confirmation flow and Finance::InsightActionTracking instead.
-          <button type="button" className="bw-button bw-button-dark" onClick={revealWhy}>
-            {card.recommended_action.label}
-          </button>
+          hasExecutableAction ? (
+            // A real BillieCommand step (Finance::CategorizationInsights today). Proposes it through
+            // the same pipeline the command bar uses; the confirm step below is what actually executes
+            // it, and only after the person confirms.
+            <button type="button" className="bw-button bw-button-dark" disabled={commandBusy || commandState?.phase === "confirm"} onClick={() => void proposeForExecution()}>
+              {card.recommended_action.label}
+            </button>
+          ) : (
+            // Advisory text only (Finance::InsightGenerator produces a {title, body} suggestion, not a
+            // structured, executable command) — there is nothing server-side to actually initiate yet.
+            // Expanding the detail panel is honest about what this button does; claiming
+            // "action_initiated" here would be an unverified self-report of progress that never happened.
+            <button type="button" className="bw-button bw-button-dark" onClick={revealWhy}>
+              {card.recommended_action.label}
+            </button>
+          )
         ) : null}
         <button type="button" className="bw-chat-clear" onClick={() => (showWhy ? setShowWhy(false) : revealWhy())}>
           {copy.whyAmISeeingThis}
@@ -64,6 +114,33 @@ export function InsightCard({card, copy, onEvent, onRate, onWithdrawRating, form
         <button type="button" className="bw-chat-clear" onClick={() => void onEvent("deferred")}>{copy.later}</button>
         <button type="button" className="bw-chat-clear" onClick={() => void onEvent("dismissed")}>{copy.dismiss}</button>
       </div>
+
+      {commandState && commandState.phase === "confirm" && commandState.confirmation ? (
+        <div className="fic-action-confirm" data-confirm>
+          <div className="bwc-cards">{commandState.cards.map((c, i) => <CardView key={i} card={c} p={p} locale={locale} />)}</div>
+          {commandState.confirmation.risk === "high" ? <p className="bwc-danger-text">{p.confirm.high}</p> : null}
+          {commandState.confirmation.level === "explicit" ? (
+            <label className="bwc-ack">
+              <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} /> {p.confirm.acknowledge}
+            </label>
+          ) : null}
+          <div className="fic-card-actions">
+            <button type="button" className={`bw-button bw-button-small ${commandState.confirmation.risk === "high" ? "bw-button-danger" : "bw-button-dark"}`}
+              disabled={commandBusy || (commandState.confirmation.level === "explicit" && !acknowledged)} onClick={() => void confirmExecution()}>
+              {commandBusy ? p.confirm.saving : p.confirm.confirm}
+            </button>
+            <button type="button" className="bw-button bw-button-small bw-button-outline" disabled={commandBusy} onClick={() => setCommandState(null)}>
+              {p.confirm.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {commandState && commandState.phase === "done" ? <p className="fic-action-ok">{p.done.saved}</p> : null}
+      {commandState && commandState.phase === "failed" ? (
+        <p className="fic-action-failed" role="alert">
+          {(commandState.code && (p.failed.codes as Record<string, string>)[commandState.code]) || p.failed.title}
+        </p>
+      ) : null}
 
       {showWhy ? (
         <div className="fic-why" role="region" aria-label={copy.whyAmISeeingThis}>

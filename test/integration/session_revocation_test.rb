@@ -20,6 +20,7 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
     [:get, "/api/client/v1/insights"], [:get, "/api/client/v1/insights/1"], [:post, "/api/client/v1/insights/1/events"],
     [:put, "/api/client/v1/insights/1/rating"], [:delete, "/api/client/v1/insights/1/rating"],
     [:get, "/api/client/v1/insights/learning"], [:post, "/api/client/v1/insights/learning/candidates/reject"],
+    [:post, "/api/client/v1/insights/1/propose_action"], [:post, "/api/client/v1/insights/1/confirm_action"],
     [:get, "/api/client/v1/assistant_preferences"], [:patch, "/api/client/v1/assistant_preferences"], [:put, "/api/client/v1/assistant_preferences"],
     [:get, "/api/client/v1/commands/registry"], [:post, "/api/client/v1/commands/interpret"],
     [:delete, "/api/client/v1/sessions"],

@@ -44,4 +44,19 @@ class Finance::InsightCardPresentationTest < ActiveSupport::TestCase
     assert_equal "Insight", card[:title]
     assert_equal "", card[:description]
   end
+
+  test "a categorization_suggestion gets a real executable transaction.recategorize step" do
+    content = {"categorization_suggestion" => {"match_key" => "zorblax atelier", "category" => "Shopping", "evidence_count" => 1}}
+    card = Finance::InsightCardPresentation.card_json(insight(content), feedback: nil)
+    action = card[:recommended_action]
+    assert_equal "categorize_merchant", action[:type]
+    assert action[:requires_confirmation]
+    assert_equal [{"intent" => "transaction.recategorize", "parameters" => {"query" => "zorblax atelier", "category" => "Shopping"}}], action[:steps]
+  end
+
+  test "an ordinary generated_suggestion action has no steps, so it stays advisory-only" do
+    content = {"actions" => [{"title" => "Review your subscriptions", "body" => "..."}]}
+    card = Finance::InsightCardPresentation.card_json(insight(content), feedback: nil)
+    assert_nil card[:recommended_action][:steps]
+  end
 end
