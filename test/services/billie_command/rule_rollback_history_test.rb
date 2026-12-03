@@ -24,6 +24,27 @@ class BillieCommandRuleRollbackHistoryTest < ActiveSupport::TestCase
     assert_equal "rolled_back", rejected.events.order(:id).last.action
   end
 
+  test "seed fallback initializes a pristine registry but cannot undo explicit deactivation of every seed" do
+    registry = BillieCommand::Learning::RuleRegistry
+    assert_empty BillieCommand::Rule.all
+    registry.invalidate!
+    expected_keys = registry.seed_definitions.pluck("rule_key").sort
+    assert_predicate expected_keys, :present?
+    assert_equal expected_keys, registry.active.map { |rule| rule.definition.fetch("rule_key") }.sort
+
+    assert_equal expected_keys.size, registry.sync_seed!
+    assert_equal expected_keys.size, registry.active.size
+    BillieCommand::Rule.active.each do |rule|
+      BillieCommand::Learning::RuleLifecycle.transition!(rule, "disabled", reason: "withdraw seed")
+    end
+
+    assert_equal expected_keys.size, BillieCommand::Rule.where(status: "disabled").count
+    assert_empty registry.active
+    registry.invalidate!
+    assert_empty registry.active
+    assert_empty registry.shadow
+  end
+
   private
 
   def active_rule(key)
