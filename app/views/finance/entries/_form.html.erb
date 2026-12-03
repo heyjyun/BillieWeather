@@ -26,6 +26,22 @@
       <div class="bw-field"><%= form.label :fee, t("billie.fx.fee") %><%= form.text_field :fee, value: form_data[:fee], inputmode: "decimal" %></div>
       <div class="bw-field"><%= form.label :to_account_id, t("billie.ledger.fields.to_account") %><%= form.select :to_account_id, accounts.map { |a| [a.display_name, a.id] }, {selected: form_data[:to_account_id], include_blank: t("billie.ledger.fields.choose_account")}, required: true %><small><%= t("billie.ledger.entries.card_payment_help") %></small></div>
     <% end %>
+    <% if transfer && !editing && accounts.any? { |a| a.account_type == "loan" } %>
+      <% lp = "billie.financing_engine.repayments.entry" %>
+      <fieldset class="bw-field bw-loan-payment" id="entry-loan-payment" data-loan-accounts="<%= accounts.select { |a| a.account_type == "loan" }.map(&:id).join(",") %>">
+        <legend><%= t("#{lp}.legend") %></legend>
+        <small class="bw-caption"><%= t("#{lp}.help") %></small>
+        <%= hidden_field_tag "entry[client_key]", params.dig(:entry, :client_key).presence || SecureRandom.uuid, id: nil %>
+        <% %w[split principal_only deferred].each do |choice| %>
+          <label class="bw-checkbox-inline"><%= radio_button_tag "entry[loan_payment]", choice, params.dig(:entry, :loan_payment) == choice, id: "entry-loan-payment-#{choice}" %> <%= t("#{lp}.choices.#{choice}") %></label>
+        <% end %>
+        <div class="bw-form-grid">
+          <div class="bw-field"><%= label_tag "entry-loan-interest", t("billie.financing_engine.repayments.interest") %><%= text_field_tag "entry[loan_interest]", params.dig(:entry, :loan_interest), id: "entry-loan-interest", inputmode: "decimal", autocomplete: "off" %></div>
+          <div class="bw-field"><%= label_tag "entry-loan-fees", t("billie.financing_engine.repayments.fees") %><%= text_field_tag "entry[loan_fees]", params.dig(:entry, :loan_fees), id: "entry-loan-fees", inputmode: "decimal", autocomplete: "off" %></div>
+          <div class="bw-field"><%= label_tag "entry-loan-escrow", t("billie.financing_engine.repayments.escrow") %><%= text_field_tag "entry[loan_escrow]", params.dig(:entry, :loan_escrow), id: "entry-loan-escrow", inputmode: "decimal", autocomplete: "off" %></div>
+        </div>
+      </fieldset>
+    <% end %>
     <% if category_kind %>
       <div class="bw-field"><%= form.label :category, t("billie.ledger.fields.category") %><%= form.select :category, tree.options(category_kind, include: form_data[:category], label: method(:finance_label)), {selected: form_data[:category].presence || Finance::Transaction::UNCATEGORIZED} %></div>
     <% end %>

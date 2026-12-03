@@ -76,7 +76,7 @@ class Finance::Financing::LoanServicingTest < ActiveSupport::TestCase
     rule = Finance::Financing::LoanRecurringSync.new(@user).create!(@loan, @terms, @checking, confirmed: true)
     servicing.add_rate!(@loan, effective_on: @today - 45, annual_rate: "9")
     loans = Finance::Financing::LoanPayments.new(@user, today: @today)
-    old = Finance::Ledger.new(@user).create({kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "800", booked_on: (@today - 60).iso8601})
+    old = Finance::Ledger.new(@user).create({kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "800", booked_on: (@today - 60).iso8601}, loan_payment: "restore")
     candidate = loans.unallocated_payments(loan: @loan).find { |c| c.transfer.id == old.id }
     assert_equal BigDecimal("500.00"), candidate.estimate, "6% on 100,000 for the month before the reset"
     rule.update!(start_on: @today - 1, next_on: @today - 1)
@@ -84,6 +84,18 @@ class Finance::Financing::LoanServicingTest < ActiveSupport::TestCase
     # 99,200 owed after the earlier (unsplit) payment; 15 days at 6% then 44 days at 9%, periodic, prorated by days.
     expected = (BigDecimal(99_200) * (BigDecimal("0.06") / 12 * 15 + BigDecimal("0.09") / 12 * 44) / 59).round(2)
     assert_equal expected, split.value.interest
+  end
+
+  test "an existing insight document survives upgrade and a newer rollback-era write wins" do
+    doc = {"schema" => 1, "bank_account_id" => @loan.id, "version" => 3, "day_count" => "periodic",
+      "fees" => "4.25", "escrow" => nil, "rate_periods" => []}
+    old = Finance::Insight.create!(user: @user, kind: "loan_servicing", source: "rules", generated_at: Time.current, content: doc)
+    assert_equal 4.25.to_d, servicing.for(@loan).fees
+    servicing.update!(@loan, escrow: "10")
+    profile = Finance::LoanServicingProfile.find_by!(bank_account_id: @loan.id)
+    assert_equal [4, 4.25.to_d, 10.to_d], [profile.version, profile.fees, profile.escrow]
+    old.reload.update!(content: old.content.merge("version" => 5, "fees" => "7.50"))
+    assert_equal 7.50.to_d, servicing.for(@loan).fees
   end
 
   test "stored per person: another person cannot read or change it; the store is not an insight" do
@@ -94,6 +106,7 @@ class Finance::Financing::LoanServicingTest < ActiveSupport::TestCase
     assert_equal 0, @user.finance_insights.general.count
     assert_equal 0, @user.finance_insights.tax.count
     assert_equal 1, @user.finance_insights.where(kind: "loan_servicing").count
+    assert_equal 200.to_d, Finance::LoanServicingProfile.find_by!(user_id: @user.id, bank_account_id: @loan.id).escrow
   end
 
   test "a repayment recorded on the Financing page uses the loan's escrow and day count" do

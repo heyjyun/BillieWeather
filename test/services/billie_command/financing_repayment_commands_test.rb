@@ -81,7 +81,7 @@ class BillieCommandFinancingRepaymentCommandsTest < ActiveSupport::TestCase
   test "review lists recorded interest this year and payments still counted as all principal" do
     Finance::Financing::RepaymentRecorder.new(@user).record(loan_account_id: @loan.id, from_account_id: @checking.id, booked_on: @today,
       payment: "300", interest: "60", client_key: "r-1")
-    Finance::Ledger.new(@user).create({kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "300", booked_on: (@today - 3).iso8601})
+    Finance::Ledger.new(@user).create({kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "300", booked_on: (@today - 3).iso8601}, loan_payment: "restore")
     g = BillieCommand::Gateway.new(user: @user, urls: URLS)
     g.propose([{"intent" => "financing.repayment.review", "parameters" => {}}], label: "review", current_page: "fixed_assets")
     event = g.events.log.last

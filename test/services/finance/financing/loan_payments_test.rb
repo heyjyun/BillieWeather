@@ -50,14 +50,14 @@ class Finance::Financing::LoanPaymentsTest < ActiveSupport::TestCase
     assert_equal 1, Finance::AuditEvent.where(user_id: @user.id, subject_type: "LoanRepayment").count
   end
 
-  test "unknown interest refuses the occurrence instead of posting principal or a guessed 0" do
+  test "unknown interest records cash pending allocation exactly once and leaves principal unchanged" do
     @terms.update!(contractual_rate: nil)
     rule = rule!
     result = Finance::RecurringPoster.call(user: @user, today: @today, rules: [rule], only_on: @today - 1)
-    assert_equal 0, result[:posted]
-    assert_equal [[rule.name, ["loan_interest_unknown"]]], result[:failed]
+    assert_equal 1, result[:posted]
+    assert_empty result[:failed]
     assert_equal BigDecimal(12_000), owed
-    assert_equal 0, live_entries.where(recurring_rule_id: rule.id).count
+    assert_equal ["adjustment"], live_entries.where(recurring_rule_id: rule.id).pluck(:kind)
     assert_match(/Financing/, I18n.t("billie.ledger.errors.loan_interest_unknown", locale: :en))
   end
 
@@ -146,9 +146,9 @@ class Finance::Financing::LoanPaymentsTest < ActiveSupport::TestCase
     rule = rule!
     ledger = Finance::Ledger.new(@user)
     # A payment posted by a recurring rule before loan rules were allocated (one full transfer), and a manual one.
-    old = ledger.create({kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "300", booked_on: (@today - 31).iso8601},
+    old = ledger.create({kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "300", booked_on: (@today - 31).iso8601}, loan_payment: "restore",
       actor: "recurring", origin: "recurring", recurring: [rule, @today - 31])
-    ledger.create({kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "300", booked_on: (@today - 10).iso8601})
+    ledger.create({kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "300", booked_on: (@today - 10).iso8601}, loan_payment: "restore")
     loans = LoanPayments.new(@user, today: @today)
     candidates = loans.unallocated_payments(loan: @loan)
     assert_equal 2, candidates.size

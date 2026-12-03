@@ -63,6 +63,25 @@ class Finance::Financing::RepaymentRecorderTest < ActiveSupport::TestCase
     assert_equal 0, Finance::Transaction.where(user_id: @user.id).count
   end
 
+  test "defer, allocate and retry book cash once and reduce only principal" do
+    recorder = Recorder.new(@user)
+    deferred = recorder.defer(loan_account_id: @loan.id, from_account_id: @checking.id,
+      booked_on: @today, payment: "850", client_key: "pending-1")
+    assert_equal 4150.to_d, balance(@checking)
+    assert_equal(-200_000.to_d, balance(@loan))
+    allocation = {event_id: deferred.event.id, interest: "50", confirmed: true, client_key: "allocation-1"}
+    posted = recorder.allocate_deferred(**allocation)
+    again = recorder.allocate_deferred(**allocation)
+    assert_equal posted.event.id, again.event.id
+    assert_equal 4150.to_d, balance(@checking)
+    assert_equal(-199_200.to_d, balance(@loan))
+    assert_empty recorder.pending(loan: @loan)
+    recorder.undo(posted.event.id)
+    assert_equal 4150.to_d, balance(@checking)
+    assert_equal(-200_000.to_d, balance(@loan))
+    assert_equal [deferred.event.id], recorder.pending(loan: @loan).map(&:id)
+  end
+
   test "idempotent on the client key" do
     first = record
     second = record
@@ -109,7 +128,7 @@ class Finance::Financing::RepaymentRecorderTest < ActiveSupport::TestCase
   test "split an existing full-payment transfer, keep its date and account, then undo" do
     ledger = Finance::Ledger.new(@user)
     paid_on = @today - 3
-    transfer = ledger.create(kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "1199.10", booked_on: paid_on.iso8601)
+    transfer = ledger.create(loan_payment: "restore", kind: "transfer", account_id: @checking.id, to_account_id: @loan.id, amount: "1199.10", booked_on: paid_on.iso8601)
     recorder = Recorder.new(@user)
     assert_equal [transfer.id], recorder.splittable_transfers(@loan).map { |from, _| from.id }
 

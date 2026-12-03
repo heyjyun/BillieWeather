@@ -54,13 +54,33 @@ module Finance
     end
 
     # Creates one manual entry (two legs for a transfer). Returns the entry (the outflow leg for transfers).
-    def create(params = {}, actor: "user", batch_id: nil, origin: "manual", recurring: nil, **attributes)
+    # Every transfer into a `loan` account states how the payment is allocated (financial invariant, docs/handoff/
+    # fixed-assets/REPAYMENTS.md § Ledger invariant). An ordinary loan repayment is never silently all principal:
+    #   allocated       the principal part of a repayment Financing::RepaymentRecorder split (interest / fees / escrow are
+    #                   separate expenses written in the same transaction)
+    #   principal_only  the person explicitly designated the whole payment as principal (an extra / early repayment)
+    #   gross           the loan account records its own interest and fee charges (statement-style or synthetic data),
+    #                   so the full payment reduces a balance that already includes them
+    #   restore         an undo puts back exactly what was recorded before (Financing::RepaymentRecorder#undo of a split)
+    # Without one of these the transfer is refused ("loan_allocation_required"); the person records it through the
+    # Financing Engine (split now, principal-only, or a pending repayment allocated later).
+    LOAN_PAYMENT_MODES = %w[allocated principal_only gross restore].freeze
+
+    def create(params = {}, actor: "user", batch_id: nil, origin: "manual", recurring: nil, loan_payment: nil, **attributes)
       p = normalize(params.to_h.merge(attributes))
       locked do
         account = find_account(p[:account_id])
         case p[:kind]
         when "transfer"
-          create_transfer(p, account, find_account(p[:to_account_id]), actor, batch_id, origin, recurring)
+          to = find_account(p[:to_account_id])
+          guard_loan_payment!(to, loan_payment)
+          # The chosen mode is recorded in the legs' audit ("loan_payment"), so it stays explicit and reviewable.
+          @loan_mode = (to&.account_type == "loan") ? {"loan_payment" => loan_payment.to_s} : {}
+          begin
+            create_transfer(p, account, to, actor, batch_id, origin, recurring)
+          ensure
+            @loan_mode = nil
+          end
         when "adjustment"
           create_adjustment(p, account, actor, batch_id)
         else
@@ -70,8 +90,9 @@ module Finance
     end
 
     # Edits an entry. Manual entries: every field. Imported entries: display fields only.
-    def update(entry, params = {}, actor: "user", verify_category: false, **attributes)
+    def update(entry, params = {}, actor: "user", verify_category: false, loan_payment: nil, **attributes)
       p = normalize(params.to_h.merge(attributes), partial: true)
+      @loan_payment = loan_payment
       locked do
         entry = own(entry.id).lock!
         before = snapshot(entry)
@@ -300,6 +321,11 @@ module Finance
 
     private
 
+    def guard_loan_payment!(to_account, mode)
+      return unless to_account&.account_type == "loan"
+      raise Invalid, "loan_allocation_required" unless LOAN_PAYMENT_MODES.include?(mode.to_s)
+    end
+
     def locked(&block)
       @bulk ? yield : User.find(@user.id).with_lock(&block)
     rescue ActiveRecord::RecordInvalid => error
@@ -439,10 +465,11 @@ module Finance
         link.validate!
         @bulk[:links] << link
         legs.each { |leg| defer(leg, actor: actor, batch_id: batch_id) }
+        @bulk[:audits].last(2).each { |audit_row| audit_row[1].merge!(@loan_mode) } if @loan_mode.present?
         return legs[0]
       end
       TransactionLink.create!(user: @user, link_type: kind, from_transaction: legs[0], to_transaction: legs[1], status: "confirmed", decided_by: "user", fx_details: details)
-      legs.each { |leg| audit("create", leg, {}, snapshot(leg), actor: actor, batch_id: batch_id) }
+      legs.each { |leg| audit("create", leg, {}, snapshot(leg).merge(@loan_mode || {}), actor: actor, batch_id: batch_id) }
       touch
       legs[0]
     end
@@ -509,6 +536,9 @@ module Finance
       from_account = p[:account_id].present? ? find_account(p[:account_id]) : from.bank_account
       to_account = p[:to_account_id].present? ? find_account(p[:to_account_id]) : to.bank_account
       raise Invalid, "accounts_same" if from_account == to_account
+      # Changing what a transfer pays into a loan (amount, accounts) is a loan-payment allocation decision too.
+      changes_loan = (amount != from.amount.abs || from_account != from.bank_account || to_account != to.bank_account)
+      guard_loan_payment!(to_account, @loan_payment) if changes_loan && (to_account.account_type == "loan" || to.bank_account&.account_type == "loan")
       link = TransactionLink.find_by!(user_id: @user.id, from_transaction_id: from.id, to_transaction_id: to.id, link_type: %w[transfer card_payment])
       raise Invalid, "invalid_entry" if [from, to].zip([from_account, to_account]).any? { |record, account| record.source_currency && record.source_currency != account.currency }
       existing = (link.fx_details || {}).symbolize_keys.slice(:destination_amount, :fee)
@@ -521,7 +551,7 @@ module Finance
       leg.save!
       link.assign_attributes(link_type: kind, fx_details: details, from_transaction: from, to_transaction: to)
       link.save!
-      audit("update", leg, leg_before, snapshot(leg))
+      audit("update", leg, leg_before, snapshot(leg).merge(changes_loan && @loan_payment ? {"loan_payment" => @loan_payment.to_s} : {}))
     end
 
     def apply_display(entry, p)

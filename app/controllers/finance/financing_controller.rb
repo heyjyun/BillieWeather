@@ -171,6 +171,43 @@ module Finance
       render_engine(status: :unprocessable_entity)
     end
 
+    # Allocates a pending repayment (split now / principal-only), atomically (RepaymentRecorder#allocate_deferred).
+    def allocate_pending
+      prepare_loan_action
+      raw = params[:allocation].respond_to?(:to_unsafe_h) ? params[:allocation].to_unsafe_h : {}
+      principal_only = raw["payment_type"] == "principal_only"
+      Financing::RepaymentRecorder.new(current_user).allocate_deferred(event_id: params[:event_id], confirmed: params[:confirm] == "1",
+        interest: (principal_only ? nil : amount_param(raw["interest"].to_s.first(40))), fees: amount_param(raw["fees"].to_s.first(40)),
+        escrow: amount_param(raw["escrow"].to_s.first(40)), payment_type: (principal_only ? "principal_only" : "regular"),
+        client_key: raw["client_key"].to_s.first(80))
+      flash[:notice] = t("billie.financing_engine.pending.allocated", name: @account.display_name)
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id, anchor: "repayment-history-#{@account.id}"))
+    rescue Ledger::Invalid => error
+      @repayment_errors = {@account.id => repayment_error(error.codes)}
+      render_engine(status: :unprocessable_entity)
+    end
+
+    # Confirms a recorded repayment's figures as actual or verified against the lender's statement; or restates them
+    # with the actual figures (restate=1), which replaces an estimate atomically.
+    def confirm_repayment
+      prepare_loan_action
+      recorder = Financing::RepaymentRecorder.new(current_user)
+      raw = params[:confirmation].respond_to?(:to_unsafe_h) ? params[:confirmation].to_unsafe_h : {}
+      if params[:restate] == "1"
+        recorder.restate(event_id: params[:event_id], confirmed: params[:confirm] == "1", interest: amount_param(raw["interest"].to_s.first(40)),
+          fees: amount_param(raw["fees"].to_s.first(40)).presence, escrow: amount_param(raw["escrow"].to_s.first(40)).presence,
+          client_key: raw["client_key"].to_s.first(80))
+      else
+        recorder.confirm!(event_id: params[:event_id], level: raw["level"].to_s, statement_on: raw["statement_on"].to_s.first(10).presence,
+          reference: raw["reference"].to_s.first(100))
+      end
+      flash[:notice] = t("billie.financing_engine.certainty.saved")
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id, anchor: "repayment-history-#{@account.id}"))
+    rescue Ledger::Invalid => error
+      @repayment_errors = {@account.id => repayment_error(error.codes)}
+      render_engine(status: :unprocessable_entity)
+    end
+
     # Reconciles a recorded repayment with the one bank statement row showing the whole payment (confirm=1), or reverses
     # that reconciliation (undo=1). Financing::RepaymentReconciliation over the ledger's settlement mechanism.
     def reconcile_repayment
@@ -546,9 +583,11 @@ module Finance
       end
       reconciliation = Financing::RepaymentReconciliation.new(current_user)
       matches = reconciliation.candidates(account).index_by { |candidate| candidate.event.id }
+      history = recorder.history(account, limit: 5)
+      certainty = history.to_h { |item| [item[:event].id, recorder.certainty(item[:event])] }
       reconciled = recorder.history(account, limit: 5).to_h { |item| [item[:event].id, reconciliation.reconciled?(reconciliation.paying_entries(item[:event]))] }
       {repayment: repayment_form(account, terms, owed), paying_accounts: paying_accounts(account), history: recorder.history(account, limit: 5),
-       bank_matches: matches, reconciled: reconciled,
+       bank_matches: matches, reconciled: reconciled, certainty: certainty, pending: recorder.pending(loan: account),
        servicing: (account.account_type == "loan" ? loan_payments.profile_for(account) : nil),
        servicing_history: (account.account_type == "loan" ? Financing::LoanServicing.new(current_user).history(account, limit: 5) : []),
        servicing_error: (@servicing_errors || {})[account.id],

@@ -29,12 +29,10 @@ module Finance
 
     def create
       @form = entry_params
+      loan = %w[transfer card_payment].include?(@form[:kind].to_s) && current_user.finance_bank_accounts.find_by(id: @form[:to_account_id], account_type: "loan")
+      return create_loan_payment(loan) if loan
       entry = ledger.create(@form)
-      notice = I18n.t("billie.ledger.entries.created", kind: I18n.t("billie.ledger.kinds.#{entry.kind}"))
-      # A transfer into a loan account counts entirely as principal: say so now, not only later on the Financing page.
-      loan = %w[transfer card_payment].include?(entry.kind) && current_user.finance_bank_accounts.find_by(id: @form[:to_account_id], account_type: "loan")
-      notice = "#{notice} #{I18n.t("billie.financing_engine.repayments.manual_transfer_notice", loan: loan.display_name)}" if loan
-      redirect_to after_save_path, notice: notice
+      redirect_to after_save_path, notice: I18n.t("billie.ledger.entries.created", kind: I18n.t("billie.ledger.kinds.#{entry.kind}"))
     rescue Ledger::Invalid => error
       flash.now[:alert] = ledger_errors(error.codes)
       render :new, status: :unprocessable_entity
@@ -81,6 +79,34 @@ module Finance
     end
 
     private
+
+    # A payment into a loan account is a loan repayment, recorded through the Financing Engine as the person chose:
+    # split now (interest required, never 0 by default), all principal (explicit), or pending (allocated later). The
+    # ledger itself refuses a plain transfer into a loan (Finance::Ledger::LOAN_PAYMENT_MODES).
+    def create_loan_payment(loan)
+      recorder = Financing::RepaymentRecorder.new(current_user)
+      key = params[:entry][:client_key].to_s.first(80).presence || SecureRandom.uuid
+      base = {loan_account_id: loan.id, from_account_id: @form[:account_id], booked_on: @form[:booked_on], client_key: key, note: @form[:note]}
+      case params[:entry][:loan_payment].to_s
+      when "split"
+        recorder.record(**base, payment: @form[:amount], interest: loan_amount(:loan_interest), fees: loan_amount(:loan_fees), escrow: loan_amount(:loan_escrow))
+      when "principal_only"
+        recorder.record(**base, payment: @form[:amount], interest: nil, payment_type: "principal_only")
+      when "deferred"
+        recorder.defer(**base, payment: @form[:amount])
+      else
+        raise Ledger::Invalid, "loan_allocation_required"
+      end
+      redirect_to after_save_path, notice: I18n.t("billie.financing_engine.repayments.entry_saved.#{params[:entry][:loan_payment]}", loan: loan.display_name)
+    rescue Ledger::Invalid => error
+      flash.now[:alert] = ledger_errors(error.codes)
+      render :new, status: :unprocessable_entity
+    end
+
+    def loan_amount(key)
+      value = FixedAssets::Input.money(params[:entry][key].to_s.first(40))
+      value.is_a?(BigDecimal) ? value : params[:entry][key].to_s.strip.presence
+    end
 
     def entry_params
       params.require(:entry).permit(*PERMITTED).to_h.symbolize_keys

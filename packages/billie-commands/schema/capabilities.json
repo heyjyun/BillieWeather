@@ -964,7 +964,7 @@
       "type": "action",
       "module": "transactions",
       "kind": "write",
-      "description": "Add a tag to the transactions matching a merchant/description text (and optional period). Only a bounded, concrete request (a tag, a match, and when relevant a period) qualifies; a bare preference statement about future transactions is not this command.",
+      "description": "Add a tag to the transactions matching a merchant/description text (and optional period). Only a bounded, concrete request (a tag, a match, and when relevant a period) qualifies; a bare preference statement about future transactions is not this command. Set `always` to yes only when the person explicitly asked for this to also apply automatically to future matching transactions, not just now — never infer it from phrasing alone.",
       "risk": "medium",
       "confirmation": "confirm",
       "undo": "reversible",
@@ -994,11 +994,22 @@
             "yes",
             "no"
           ]
+        },
+        {
+          "name": "always",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "yes",
+            "no"
+          ]
         }
       ],
       "examples": [
         "把Study标签加到这个月所有星巴克的交易上",
-        "Add the Study tag to all my Starbucks transactions this month"
+        "Add the Study tag to all my Starbucks transactions this month",
+        "以后星巴克的交易都加上Study标签",
+        "Always tag my Starbucks transactions as Study from now on"
       ],
       "platforms": {
         "web": "server",
@@ -2051,7 +2062,7 @@
       "type": "action",
       "module": "fixed_assets",
       "kind": "write",
-      "description": "Record ONE loan payment the person already made. The Financing Engine splits it into principal (reduces the loan) and interest / fees / escrow (expenses). Pass interest only when the person stated it (e.g. from the lender's statement); otherwise the engine estimates it from the loan terms or asks. Never invent an interest amount.",
+      "description": "Record ONE loan payment the person already made. The Financing Engine splits it into principal (reduces the loan) and interest / fees / escrow (expenses). Pass interest only when the person stated it (e.g. from the lender's statement); otherwise the engine estimates it from the loan terms or asks. Never invent an interest amount. Use this, never transfer.create, for any payment into a loan account.",
       "risk": "medium",
       "confirmation": "confirm",
       "undo": "reversible",
@@ -2100,7 +2111,8 @@
           "values": [
             "regular",
             "principal_only",
-            "partial"
+            "partial",
+            "deferred"
           ]
         }
       ],

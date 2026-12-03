@@ -24,11 +24,15 @@ module BillieCommand
         if loans.loan_rule?(rule)
           # A loan payment is shown (and posted) with the Financing Engine's allocation; unknown interest is refused.
           split = loans.scheduled_split(rule, date)
-          raise Refused, (split.incomplete? ? "loan_interest_unknown" : "loan_payment_unsupported") unless split.ok?
-          parts = split.value
-          changes += %i[principal interest fees escrow].filter_map do |part|
-            value = parts.public_send(part)
-            {field: part.to_s, before: nil, after: money(value)} if value.positive? || part == :interest
+          if split.ok?
+            parts = split.value
+            changes += %i[principal interest fees escrow].filter_map do |part|
+              value = parts.public_send(part)
+              {field: part.to_s, before: nil, after: money(value)} if value.positive? || part == :interest
+            end
+          else
+            # Recorded as a pending repayment: cash leaves the paying account, the loan is reduced only once allocated.
+            changes << {field: "allocation", before: nil, after: "pending"}
           end
         end
         Outcome.new(card: {type: "change", entity: "recurring_rule", label: rule.name, changes: changes},

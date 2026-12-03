@@ -140,12 +140,10 @@ Behaviour:
   amount (scheduled + fees + escrow). The change is audited.
 - **Audit and undo.** Every servicing change is an audited `LoanServicing` update and can be undone until something
   changes after it.
-- **Storage.** Interim storage is one versioned JSON document per loan in `finance_insights` (kind `loan_servicing`;
-  every reader of that table is kind-scoped; deleted with the person's data). The dedicated tables
-  (`finance_loan_servicing_profiles`, `finance_loan_rate_periods`) wait for the `db/schema.rb` handoff requested from
-  codex-account-sync in billie-coordination/DEMO_MASTER.md. Only the adapter methods `read_document` and
-  `write_document` change then. Rules created by f3f35bab that carried a `"loan"` servicing hash are still read as
-  the profile's defaults until the profile is first saved.
+- **Storage.** `finance_loan_servicing_profiles` records the owner, account, day count, fees, escrow and version.
+  `finance_loan_rate_periods` stores dated rates. Existing insight documents remain readable, and the next edit
+  copies the profile into these tables. The same transaction updates the legacy document for application rollback.
+  If an older application writes a higher document version, the next read uses that version.
 
 ## Known limitations / financial-correctness risks
 

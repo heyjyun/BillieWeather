@@ -333,7 +333,7 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
 
   test "split an existing full payment and undo it from My Loans" do
     account, checking = repayment_setup
-    transfer = Finance::Ledger.new(@user).create(kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "1199.10", booked_on: (@user.finance_today - 1).iso8601)
+    transfer = Finance::Ledger.new(@user).create(loan_payment: "restore", kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "1199.10", booked_on: (@user.finance_today - 1).iso8601)
     get finance_financing_path(account_id: account.id)
     assert_select "#split-#{account.id} [data-transaction-id='#{transfer.id}'] input[name='split[interest]'][value='1000.0']" # estimated on 200,000 owed before it
     post finance_financing_loan_repayment_split_path(account.id), params: {split: {transaction_id: transfer.id, interest: "1000", client_key: "s1"}}
@@ -439,29 +439,30 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
     assert_equal recorded.entry_ids.first, row.reload.settled_into_id
   end
 
-  test "a manual transfer into a loan says at once that it counts entirely as principal" do
+  test "a manual transfer into a loan requires an explicit allocation decision" do
     account, checking = repayment_setup
     post finance_entries_path, params: {entry: {kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "500", booked_on: @user.finance_today.iso8601}}
-    assert_match(/counts entirely as principal/, flash[:notice])
+    assert_response :unprocessable_entity
+    assert_empty Finance::Transaction.where(bank_account_id: account.id)
   end
 
-  test "mark as paid without a known rate is refused with a reason and records nothing" do
+  test "mark as paid without a known rate records only a pending cash adjustment" do
     account, checking = repayment_setup
     Finance::LoanTerms.find_by!(bank_account_id: account.id).update!(contractual_rate: nil)
     rule = Finance::Financing::LoanRecurringSync.new(@user).create!(account, Finance::LoanTerms.find_by!(bank_account_id: account.id), checking, confirmed: true)
     rule.update!(start_on: @user.finance_today - 1, next_on: @user.finance_today - 1)
-    assert_no_difference -> { Finance::Transaction.count } do
+    assert_difference -> { Finance::Transaction.count }, 1 do
       patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
     end
-    assert_response :unprocessable_entity
-    assert_equal ["loan_interest_unknown"], response.parsed_body["errors"]
+    assert_response :success
+    assert_equal ["adjustment"], Finance::Transaction.where(recurring_rule_id: rule.id).pluck(:kind)
   end
 
   test "a full payment posted by a recurring rule is flagged for review with an as-of-date estimate" do
     account, checking = repayment_setup
     rule = Finance::Financing::LoanRecurringSync.new(@user).create!(account, Finance::LoanTerms.find_by!(bank_account_id: account.id), checking, confirmed: true)
     Finance::Ledger.new(@user).create({kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "1199.10",
-      booked_on: (@user.finance_today - 2).iso8601}, actor: "recurring", origin: "recurring", recurring: [rule, @user.finance_today - 2])
+      booked_on: (@user.finance_today - 2).iso8601}, loan_payment: "restore", actor: "recurring", origin: "recurring", recurring: [rule, @user.finance_today - 2])
     get finance_financing_path(account_id: account.id)
     assert_select "#split-#{account.id} [data-from-recurring]", /recurring payment as all principal/
     assert_select "#split-#{account.id} input[name='split[interest]'][value='1000.0']"
@@ -469,7 +470,7 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
 
   test "repayment, split, history and recurring UI render in every interface language" do
     account, checking = repayment_setup
-    Finance::Ledger.new(@user).create(kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "1199.10", booked_on: @user.finance_today.iso8601)
+    Finance::Ledger.new(@user).create(loan_payment: "restore", kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "1199.10", booked_on: @user.finance_today.iso8601)
     Finance::Financing::RepaymentRecorder.new(@user).record(loan_account_id: account.id, from_account_id: checking.id, booked_on: @user.finance_today,
       payment: "1199.10", interest: "1000", client_key: "lang")
     I18n.available_locales.map(&:to_s).each do |locale|

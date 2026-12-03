@@ -2,6 +2,7 @@ zh-CN:
   billie:
     ledger:
       errors:
+        loan_allocation_required: "这是一笔转入贷款的款项。请选择分配方式：拆分为本金和利息、标记为全部本金，或在知道明细前先挂起待分配。"
         loan_interest_unknown: "无法根据贷款条款确定这笔贷款还款的利息，因此没有记录（否则会全部算作本金）。请在融资页面用贷款方对账单上的利息记录。"
         loan_payment_unsupported: "无法根据贷款条款拆分这笔贷款还款。请在融资页面记录。"
         not_a_loan_rule: "无法根据贷款条款拆分这笔贷款还款。请在融资页面记录。"
@@ -19,6 +20,28 @@ zh-CN:
         FinancingScenario: 融资方案
         LoanRepayment: "贷款还款"
     financing_engine:
+      pending:
+        title: "分配"
+        card: "待分配：分配后才减少贷款"
+        history: "待分配 · %{amount}"
+        list_title: "待分配还款（%{count}）"
+        list_help: "这些款项已经从账户付出，但本金和利息的拆分还不知道，所以贷款余额暂不包含它们。拿到数字后请逐笔分配。"
+        confirm_label: "我确认这次分配。"
+        allocate: "分配"
+        allocated: "已为 %{name} 分配待分配还款。"
+      certainty:
+        levels:
+          estimated: "估算"
+          actual: "实际"
+          statement_verified: "已与对账单核对"
+        confirm_title: "确认或更正数字"
+        statement_on: "对账单日期"
+        reference: "对账单编号"
+        confirm: "确认"
+        restate_help: "请输入实际数字（例如贷款方对账单上的）。会一次性替换估算值；日期、账户和总额不变。"
+        restate_confirm: "我确认这些是实际数字。"
+        restate: "替换为实际数字"
+        saved: "还款数字已更新。"
       reconciliation:
         match: "%{date} 的银行流水 %{amount} 与这笔还款一致。"
         confirm_label: "我确认这条银行流水就是这笔还款。"
@@ -343,6 +366,17 @@ zh-CN:
         in_term: 期限内
         past_maturity: 已过到期日
       repayments:
+        entry:
+          legend: "贷款还款"
+          help: "请选择这笔款项的分配方式。转入账户是贷款账户时必须选择。"
+          choices:
+            split: "现在拆分（本金、利息、费用、托管款）"
+            principal_only: "全部为本金（额外或提前还款）"
+            deferred: "稍后分配（先挂起）"
+        entry_saved:
+          split: "已记录 %{loan} 的还款及其拆分。"
+          principal_only: "已记录 %{loan} 的仅本金还款。"
+          deferred: "已将转入 %{loan} 的款项记为待分配：在 融资 → 我的贷款 中分配后，贷款余额才会变化。"
         manual_transfer_notice: "这笔转入 %{loan} 的款项会全部算作本金。如果其中有利息、费用或托管款，请在 融资 → 我的贷款 中拆分。"
         payment_type: "还款类型"
         payment_types:
@@ -398,12 +432,18 @@ zh-CN:
         undone: 已撤销
         undone_notice: 还款已撤销。
         entries:
+          pending: "贷款还款 · 待分配 · %{loan}"
           principal: 贷款本金 · %{loan}
           interest: 贷款利息 · %{loan}
           fees: 贷款手续费 · %{loan}
           escrow: 贷款代管款 · %{loan}
           summary: 贷款还款 · %{loan}
         errors:
+          not_pending: "找不到这笔待分配还款，或它已经分配。"
+          already_allocated: "这笔待分配还款已经分配，请先撤销分配。"
+          confirmation_invalid: "请选择“实际”或“已与对账单核对”。"
+          not_allocated: "待分配还款还没有可确认的数字。"
+          loan_allocation_required: "这是一笔转入贷款的款项。请选择分配方式：拆分为本金和利息、标记为全部本金，或在知道明细前先挂起待分配。"
           reconciled: "这笔还款已与银行流水对账，请先取消对账。"
           already_reconciled: "这笔还款已经对账。"
           bank_row_invalid: "那条银行流水与这笔还款不再一致。"
