@@ -46,6 +46,25 @@ my files on top, against a separate local test database `untitled_application_te
 Disk: free space was 3.2–3.6 GB during this task, below the 4 GB stop line. This task downloads and
 builds nothing; the snapshot (~70 MB) and the test database are removed at the end.
 
+## Stage B task (2026-12-02): OCR third-party notices
+
+Done (replacement session, same label). Before this, neither the app nor the website had any third-party
+licence presentation (no About › licences screen, no NOTICE / THIRD_PARTY file, no Tauri bundle resource).
+
+- `clients/universal/public/ocr/THIRD_PARTY_NOTICES.txt` (ships at `/ocr/THIRD_PARTY_NOTICES.txt` in every
+  client build): components (PP-OCRv6 small det/rec + `ch_ppocr_mobile_v2.0_cls` + dictionary, onnxruntime-web
+  1.31.1, tesseract.js 7.0.0, tesseract.js-core 7.0.0 and everything it compiles in, eng/chi_sim/chi_tra
+  traineddata, pdf.js 4.10.38), the Apache-2.0 text once, the other licence texts at pinned commits, and ONNX
+  Runtime 1.31.1 `ThirdPartyNotices.txt` in full, taken from the official PyPI wheel because the npm package
+  has no copy and GitHub `microsoft/onnxruntime` answers 404 from here.
+- `docs/legal/OCR_THIRD_PARTY_NOTICES.md`: summary, evidence, UNVERIFIED list, maintenance rule, and the
+  suggested UI link.
+- Not fetched: none. UNVERIFIED items are listed in the MD file.
+- Lead request: add the "Open-source licences" link in `AboutSection.tsx` and `_about.html.erb` (wording in
+  the MD file). Re-check the hashes of the model files when the ONNX assets are bundled.
+- Finding for Agent 6: tesseract.js-core 7.0.0 embeds Tesseract `5.1.0-288-g2a9c1`, which predates the
+  5.5.4 and 5.5.5 security fixes.
+
 ## Files claimed
 
 `docs/research/ocr/`, `docs/handoff/ocr/agent-2-research.md`. Released at the end of this work.
