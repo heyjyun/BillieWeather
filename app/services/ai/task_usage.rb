@@ -3,7 +3,7 @@ module Ai
   module TaskUsage
     module_function
 
-    def summary(user, event_ids)
+    def summary(user, event_ids, token_breakdown: false)
       ids = event_ids.uniq
       rows = user.ai_usage_events.where(id: ids).to_a
       settled = rows.size == ids.size && rows.none? { |row| row.status == "reserved" }
@@ -25,8 +25,13 @@ module Ai
       else
         "estimated"
       end
-      {usage_events: rows.size, provider_attempts: (rows.sum(&:provider_attempts) if attempts_known),
+      report = {usage_events: rows.size, provider_attempts: (rows.sum(&:provider_attempts) if attempts_known),
        tokens: (rows.sum(&:tokens) if tokens_known), cost_micros: amount, cost_kind: kind}
+      if token_breakdown
+        report[:input_tokens] = rows.sum(&:input_tokens) if tokens_known
+        report[:output_tokens] = rows.sum(&:output_tokens) if tokens_known
+      end
+      report
     end
   end
 end

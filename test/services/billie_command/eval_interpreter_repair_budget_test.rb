@@ -12,7 +12,8 @@ class BillieCommandEvalInterpreterRepairBudgetTest < ActiveSupport::TestCase
     attr_accessor :use_ssl, :open_timeout, :read_timeout, :write_timeout, :max_retries, :ipaddr
     attr_reader :requests
 
-    def initialize(*contents)
+    def initialize(*contents, unreported_calls: [])
+      @unreported_calls = unreported_calls
       @contents = contents
       @requests = []
     end
@@ -20,13 +21,31 @@ class BillieCommandEvalInterpreterRepairBudgetTest < ActiveSupport::TestCase
     def request(request)
       @requests << request
       text = @contents.shift || raise("unexpected provider request")
-      body = JSON.generate(model: ManagedAiHelpers::MODELS.fetch("S2"), usage: {prompt_tokens: 7, completion_tokens: 3},
-        choices: [{message: {role: "assistant", content: text}, finish_reason: "stop"}])
+      data = {model: ManagedAiHelpers::MODELS.fetch("S2"), choices: [{message: {role: "assistant", content: text}, finish_reason: "stop"}]}
+      data[:usage] = {prompt_tokens: 7, completion_tokens: 3} unless @unreported_calls.include?(@requests.size)
+      body = JSON.generate(data)
       response = Net::HTTPOK.new("1.1", "200", "OK")
       response.define_singleton_method(:body) { body }
       response.define_singleton_method(:read_body) { |&reader| reader.call(body) }
       yield response if block_given?
       response
+    end
+  end
+
+  test "a successful repair does not turn missing first-round usage into a measured total" do
+    user = create(:onboarded_user, :with_managed_ai_consent)
+    context = BillieCommand::Evals::FixtureContext.context(locale: "en")
+    interpreter = BillieCommand::SystemTwo::Interpreter.new(user: user, context: context)
+    plan = JSON.generate(kind: "unsupported", steps: [], question: "", reason: "synthetic")
+    transport = SyntheticHttp.new("malformed", plan, unreported_calls: [1])
+    with_managed do
+      result = stub_method(Net::HTTP, :new, transport) { interpreter.interpret("Synthetic repair", cache: false) }
+      assert result.repaired
+      assert_equal 2, result.usage_event_ids.size
+      assert_nil result.input_tokens
+      assert_nil result.output_tokens
+      assert_equal "estimated", result.cost_kind
+      assert_operator result.cost_micros, :>, 0
     end
   end
 
