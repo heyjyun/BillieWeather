@@ -70,7 +70,7 @@ module Finance
       p = normalize(params.to_h.merge(attributes))
       locked do
         account = find_account(p[:account_id])
-        case p[:kind]
+        created = case p[:kind]
         when "transfer"
           to = find_account(p[:to_account_id])
           guard_loan_payment!(to, loan_payment)
@@ -86,6 +86,11 @@ module Finance
         else
           create_single(p, account, actor, batch_id, origin, recurring)
         end
+        if created.persisted?
+          apply_standing_tags(group(created).map(&:id))
+          created.association(:tags).reset
+        end
+        created
       end
     end
 
@@ -120,7 +125,14 @@ module Finance
           Knowledge.review(@user, entry, tree)
         end
         Knowledge.invalidate_evidence(@user, entry) if entry.saved_change_to_amount? || entry.saved_change_to_booked_on?
+        if actor == "user" && (p.key?(:tag_ids) || p.key?(:tag_names))
+          (before.fetch("tag_ids") - entry.tag_ids).each do |id|
+            TagRuleApplier.suppress!(user: @user, transaction: entry, tag_id: id)
+          end
+        end
         audit("update", entry, before, snapshot(entry), actor: actor)
+        apply_standing_tags([entry.id, leg&.id].compact)
+        entry.association(:tags).reset
         entry
       end
     end
@@ -682,6 +694,10 @@ module Finance
       entry
     end
 
+    def apply_standing_tags(ids)
+      TagRuleApplier.apply!(user: @user, scope: Transaction.live.where(user_id: @user.id, id: ids))
+    end
+
     def flush_bulk!
       BulkInsert.insert!(@bulk[:entries])
       @bulk[:links].each do |link|
@@ -695,6 +711,7 @@ module Finance
           changes_data: {"before" => {}, "after" => after}, summary: entry.description&.to_s&.first(300), batch_id: batch_id, created_at: now).tap(&:validate!)
       end
       BulkInsert.insert!(events)
+      apply_standing_tags(@bulk[:entries].map(&:id)) if @bulk[:entries].any?
       Profile.where(user_id: @user.id).touch_all if @bulk[:touch]
     end
   end

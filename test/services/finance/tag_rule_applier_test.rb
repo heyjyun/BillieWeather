@@ -11,6 +11,21 @@ class Finance::TagRuleApplierTest < ActiveSupport::TestCase
       amount: amount, category: category, entry_origin: "manual", **attrs)
   end
 
+  test "manual create and edit apply standing rules while explicit removals survive later writes" do
+    bank = Finance::BankAccount.create!(user: @user, manual: true, name: "Operating", currency: "USD", account_type: "checking")
+    rule = Finance::TagRule.create!(user: @user, tag: @tag, category: "Food & dining")
+    ledger = Finance::Ledger.new(@user)
+    facts = {kind: "expense", account_id: bank.id, booked_on: Date.current, amount: 5}
+    first = ledger.create(**facts, description: "Starbucks", category: "Food & dining")
+    assert_equal [@tag.id], first.tag_ids
+    other = ledger.create(**facts, description: "Grocer")
+    assert_empty other.tag_ids
+    assert_equal [@tag.id], ledger.update(other, category: "Food & dining").tag_ids
+    assert_empty ledger.update(first, tag_ids: []).tag_ids
+    assert Finance::TagRuleSuppression.exists?(transaction_id: first.id, tag_rule_id: rule.id)
+    assert_empty ledger.update(first, note: "Reviewed").tag_ids
+  end
+
   test "applies a merchant rule to matching transactions and audits one undoable batch" do
     a = transaction("Starbucks", "-6.50")
     b = transaction("STARBUCKS #4821", "-4.25")
