@@ -13,6 +13,7 @@ Rails.application.routes.draw do
       get "categories/transactions", action: :transactions, as: :categories_transactions
       get "categories/review", action: :review_queue, as: :categories_review
       post "categories/review/:id/accept", action: :accept_review, as: :accept_categories_review
+      post "categories/review/:id/feedback", action: :review_feedback, as: :categories_review_feedback
       post "categories/ai_preview", action: :ai_preview, as: :categories_ai_preview
       post "categories/ai_apply", action: :ai_apply, as: :categories_ai_apply
       get "categories/tags", action: :tags_index, as: :categories_tags_list

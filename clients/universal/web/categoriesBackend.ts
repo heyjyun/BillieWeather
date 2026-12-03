@@ -2,10 +2,13 @@
 // endpoints Finance::CategoriesController exposes (config/routes/categories.rb's additive routes for
 // the new JSON-only actions, plus the existing resources :categories member/collection routes for
 // create/rename/move/merge/delete — config/routes.rb stayed claimed by another session throughout this
-// build, same workaround web/recurringBackend.ts documents for its own routes). `command` stays
-// undefined (see CategoriesAssistant.tsx's header comment) until BillieCommand's interpret→confirm
-// protocol is wired into this generic contract.
-import { BackendError, type AiApplyResult, type AiPreviewResult, type CategoriesBackend, type CommandPreview, type TreeData } from "../src/categories/backend";
+// build, same workaround web/recurringBackend.ts documents for its own routes). `command` is the real
+// BillieCommand client (`@billie/commands`'s `createCommandClient`), pointed at the same site-wide
+// `/app/command/v1/...` endpoints (Finance::BillieCommandsController) the global command bar
+// (`billie-command.js`) already talks to — those endpoints are not page-specific, so Categories needs
+// no server-side wiring of its own for this (see CategoriesAssistant.tsx).
+import { commandEndpoints, createCommandClient } from "@billie/commands";
+import { BackendError, type AiApplyResult, type AiPreviewResult, type CategoriesBackend, type TreeData } from "../src/categories/backend";
 import type { CategoryNode, CategoryRow, Filters, Proposal, ReviewRow, SuggestionRow, TagRow, TransactionRow } from "../src/categories/model";
 
 export interface CategoriesEndpoints {
@@ -13,13 +16,12 @@ export interface CategoriesEndpoints {
   update: string; destroy: string; // "__ID__"
   move: string; reorder: string; merge: string; // "__ID__"
   arrange: string; add_suggested: string; expand: string; // "__ID__"
-  transactions: string; review: string; accept_review: string; // "__ID__"
+  transactions: string; review: string; accept_review: string; review_feedback: string; // "__ID__"
   ai_preview: string; ai_apply: string;
   tags: string; create_tag: string; rename_tag: string; destroy_tag: string; apply_tag: string; // "__ID__" for the last three
   approve_proposal: string; dismiss_proposal: string; // "__ID__"
   undo: string; assistant_stream: string;
   open_in_transactions: string; // "__CATEGORY__"
-  command_preview?: string; command_confirm?: string; // "__ID__"
 }
 
 const csrf = () => document.querySelector<HTMLMetaElement>("meta[name=csrf-token]")?.content ?? "";
@@ -88,7 +90,7 @@ function reviewRowFromJson(j: any): ReviewRow {
   return {
     id: String(j.id), description: j.description, originalDescription: j.original_description ?? null,
     amount: j.amount, currency: j.currency ?? null, bookedOn: j.booked_on ?? null, direction: j.direction,
-    accountName: j.account_name ?? null, note: j.note ?? null, kind: j.kind,
+    accountName: j.account_name ?? null, note: j.note ?? null, kind: j.kind, suggestedCategory: j.suggested_category ?? null,
   };
 }
 
@@ -166,6 +168,15 @@ export function webCategoriesBackend(endpoints: CategoriesEndpoints): Categories
     async acceptReview(id, category) {
       await jsonCallOrThrowMessage<void>(withToken(endpoints.accept_review, id, "__ID__"), { method: "POST", body: JSON.stringify({ category }) });
     },
+    async dismissReview(id) {
+      await jsonCallOrThrowMessage<void>(withToken(endpoints.review_feedback, id, "__ID__"), { method: "POST", body: JSON.stringify({ outcome: "dismiss" }) });
+    },
+    async laterReview(id) {
+      await jsonCallOrThrowMessage<void>(withToken(endpoints.review_feedback, id, "__ID__"), { method: "POST", body: JSON.stringify({ outcome: "later" }) });
+    },
+    async rejectReview(id) {
+      await jsonCallOrThrowMessage<void>(withToken(endpoints.review_feedback, id, "__ID__"), { method: "POST", body: JSON.stringify({ outcome: "reject" }) });
+    },
 
     async aiPreview(consent): Promise<AiPreviewResult> {
       const j = await jsonCallOrThrowMessage<any>(endpoints.ai_preview, { method: "POST", body: JSON.stringify({ consent: consent ? "1" : "0" }) });
@@ -189,15 +200,11 @@ export function webCategoriesBackend(endpoints: CategoriesEndpoints): Categories
       return withToken(endpoints.open_in_transactions, category, "__CATEGORY__");
     },
 
-    command: endpoints.command_preview && endpoints.command_confirm ? {
-      async preview(text: string): Promise<CommandPreview> {
-        const result = await jsonCall<any>(endpoints.command_preview!, { method: "POST", body: JSON.stringify({ text, page: "categories" }) });
-        return { executionId: result.execution_id, card: result.card ?? null, requiresConfirmation: !!result.requires_confirmation };
-      },
-      async confirm(executionId: string) {
-        await jsonCall<void>(withToken(endpoints.command_confirm!, executionId, "__ID__"), { method: "POST" });
-      },
-    } : undefined,
+    // The real BillieCommand client, not page-specific endpoints: `/app/command/v1/...` is the same
+    // fixed, site-wide surface for every page (Finance::BillieCommandsController's URLS allowlist
+    // already includes `finance_categories`), so there is nothing for `categories_endpoints` to hand
+    // this backend beyond what `commandEndpoints()` already knows.
+    command: createCommandClient({ endpoints: commandEndpoints(), csrfToken: csrf }),
 
     async ask(text, onToken, signal) {
       let response: Response;

@@ -35,10 +35,14 @@ const en = {
     empty: "Nothing left to review.",
     accept: "Save",
     dismiss: "Skip",
+    later: "Later",
     chooseCategory: "Choose a category",
     direction: { in: "Money in", out: "Money out" },
     noDetail: "Nothing more specific than Uncategorized is known about this transaction.",
     close: "Close",
+    suggested: "Billie suggests: {category}",
+    useSuggestion: "Use this",
+    rejectSuggestion: "Not this",
   },
   suggestions: {
     title: "AI Suggestions",
@@ -125,9 +129,10 @@ const es: PageMessages = build({
   },
   reviewBar: { label: "{count} transacciones necesitan categoría", review: "Revisar", aiSuggestions: "Sugerencias de IA" },
   review: {
-    title: "Revisar transacciones sin categoría", empty: "No queda nada por revisar.", accept: "Guardar", dismiss: "Omitir",
+    title: "Revisar transacciones sin categoría", empty: "No queda nada por revisar.", accept: "Guardar", dismiss: "Omitir", later: "Más tarde",
     chooseCategory: "Elige una categoría", direction: { in: "Entrada", out: "Salida" },
     noDetail: "No se sabe nada más específico que Sin categoría sobre esta transacción.", close: "Cerrar",
+    suggested: "Billie sugiere: {category}", useSuggestion: "Usar esta", rejectSuggestion: "No es esta",
   },
   suggestions: {
     title: "Sugerencias de IA",
@@ -175,9 +180,10 @@ const ja: PageMessages = build({
   },
   reviewBar: { label: "{count} 件の取引にカテゴリが必要です", review: "確認する", aiSuggestions: "AI の提案" },
   review: {
-    title: "未分類の取引を確認", empty: "確認するものはありません。", accept: "保存", dismiss: "スキップ",
+    title: "未分類の取引を確認", empty: "確認するものはありません。", accept: "保存", dismiss: "スキップ", later: "あとで",
     chooseCategory: "カテゴリを選択", direction: { in: "入金", out: "出金" },
     noDetail: "この取引については「未分類」以上の詳細はわかりません。", close: "閉じる",
+    suggested: "Billie の提案: {category}", useSuggestion: "これを使う", rejectSuggestion: "違う",
   },
   suggestions: {
     title: "AI の提案",
@@ -225,9 +231,10 @@ const ko: PageMessages = build({
   },
   reviewBar: { label: "{count}건의 거래에 카테고리가 필요합니다", review: "검토", aiSuggestions: "AI 제안" },
   review: {
-    title: "미분류 거래 검토", empty: "검토할 항목이 없습니다.", accept: "저장", dismiss: "건너뛰기",
+    title: "미분류 거래 검토", empty: "검토할 항목이 없습니다.", accept: "저장", dismiss: "건너뛰기", later: "나중에",
     chooseCategory: "카테고리 선택", direction: { in: "입금", out: "출금" },
     noDetail: "이 거래에 대해 '미분류' 이상의 구체적인 정보는 없습니다.", close: "닫기",
+    suggested: "Billie의 제안: {category}", useSuggestion: "이걸 사용", rejectSuggestion: "아니오",
   },
   suggestions: {
     title: "AI 제안",
@@ -275,9 +282,10 @@ const zhCN: PageMessages = build({
   },
   reviewBar: { label: "{count} 笔交易需要分类", review: "审核", aiSuggestions: "AI 建议" },
   review: {
-    title: "审核未分类交易", empty: "没有需要审核的内容了。", accept: "保存", dismiss: "跳过",
+    title: "审核未分类交易", empty: "没有需要审核的内容了。", accept: "保存", dismiss: "跳过", later: "稍后",
     chooseCategory: "选择类别", direction: { in: "收入", out: "支出" },
     noDetail: "关于这笔交易，除了“未分类”之外没有更具体的信息。", close: "关闭",
+    suggested: "Billie 建议：{category}", useSuggestion: "使用此项", rejectSuggestion: "不是这个",
   },
   suggestions: {
     title: "AI 建议",
@@ -325,9 +333,10 @@ const zhTW: PageMessages = build({
   },
   reviewBar: { label: "{count} 筆交易需要分類", review: "審閱", aiSuggestions: "AI 建議" },
   review: {
-    title: "審閱未分類交易", empty: "沒有需要審閱的項目了。", accept: "儲存", dismiss: "略過",
+    title: "審閱未分類交易", empty: "沒有需要審閱的項目了。", accept: "儲存", dismiss: "略過", later: "稍後",
     chooseCategory: "選擇類別", direction: { in: "收入", out: "支出" },
     noDetail: "關於這筆交易，除了「未分類」之外沒有更具體的資訊。", close: "關閉",
+    suggested: "Billie 建議：{category}", useSuggestion: "使用此項", rejectSuggestion: "不是這個",
   },
   suggestions: {
     title: "AI 建議",

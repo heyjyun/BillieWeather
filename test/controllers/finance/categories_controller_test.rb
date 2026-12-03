@@ -82,6 +82,106 @@ class Finance::CategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Uncategorized", row.reload.category
   end
 
+  test "review_feedback dismiss hides a row durably (across the same session, not just one visit) with no learning signal" do
+    sign_in @user
+    row = @user.finance_transactions.find_by!(description: "Flibberjab Odd Item")
+
+    post finance_categories_review_feedback_path(row), params: {outcome: "dismiss"}
+    assert_response :success
+    assert_equal "dismissed", response.parsed_body["state"]["categories_review:#{row.id}"]["status"]
+
+    get finance_categories_review_path
+    assert_empty response.parsed_body["rows"]
+    assert_equal 0, response.parsed_body["total_count"]
+    assert_equal "Uncategorized", row.reload.category, "Dismiss never writes a category"
+  end
+
+  test "review_feedback later hides a row only until it elapses, and is not a learning signal either" do
+    sign_in @user
+    row = @user.finance_transactions.find_by!(description: "Flibberjab Odd Item")
+
+    travel_to Time.zone.local(2026, 2, 1, 12) do
+      post finance_categories_review_feedback_path(row), params: {outcome: "later"}
+      assert_response :success
+      assert_equal "deferred", response.parsed_body["state"]["categories_review:#{row.id}"]["status"]
+
+      get finance_categories_review_path
+      assert_empty response.parsed_body["rows"]
+    end
+
+    travel_to Time.zone.local(2026, 2, 3, 12) do
+      get finance_categories_review_path
+      assert_equal [row.id.to_s], response.parsed_body["rows"].map { |r| r["id"] }
+      assert_equal 1, response.parsed_body["total_count"]
+    end
+  end
+
+  test "review_feedback refuses an outcome other than dismiss/later/reject" do
+    sign_in @user
+    row = @user.finance_transactions.find_by!(description: "Flibberjab Odd Item")
+    post finance_categories_review_feedback_path(row), params: {outcome: "nonsense"}
+    assert_response :unprocessable_entity
+    assert_nil Finance::Profile.find_by(user: @user)&.assistant_state&.dig("categories_review:#{row.id}")
+  end
+
+  test "the header badge (page_json's review_count) matches what the review queue actually shows once rows are dismissed" do
+    sign_in @user
+    row = @user.finance_transactions.find_by!(description: "Flibberjab Odd Item")
+    get finance_categories_path(format: :json)
+    assert_equal 1, response.parsed_body["review_count"]
+
+    post finance_categories_review_feedback_path(row), params: {outcome: "dismiss"}
+    assert_response :success
+
+    get finance_categories_path(format: :json)
+    assert_equal 0, response.parsed_body["review_count"]
+  end
+
+  test "review_queue surfaces a live, deterministic suggested_category once a rule exists for the merchant (no AI call), and reject deletes that rule, a real negative learning signal, and hides the row" do
+    sign_in @user
+    import(@user, <<~CSV, currency: "USD")
+      Date,Description,Amount,Category
+      2026-01-05,Zorblax Atelier,-12.00,
+    CSV
+    zorblax = @user.finance_transactions.find_by!(description: "Zorblax Atelier")
+    assert_equal "Uncategorized", zorblax.category
+
+    get finance_categories_review_path
+    before = response.parsed_body["rows"].find { |r| r["id"] == zorblax.id.to_s }
+    assert_nil before["suggested_category"], "no rule exists yet, so no suggestion is fabricated"
+
+    # Simulating "the person corrected a different Zorblax Atelier transaction, with remember checked"
+    # earlier — without using MerchantRule.remember! here, which would also backfill (and thus
+    # immediately categorize) this very transaction, defeating the review-queue scenario being tested.
+    Finance::MerchantRule.create!(user: @user, merchant_key: Finance::Categorizer.merchant_key("Zorblax Atelier"), income: false, category: "Pets")
+
+    get finance_categories_review_path
+    row = response.parsed_body["rows"].find { |r| r["id"] == zorblax.id.to_s }
+    assert_equal "Pets", row["suggested_category"]
+    assert_equal "Uncategorized", zorblax.reload.category, "a suggestion is never silently applied"
+
+    post finance_categories_review_feedback_path(zorblax), params: {outcome: "reject"}
+    assert_response :success
+    refute Finance::MerchantRule.exists?(user_id: @user.id, merchant_key: "zorblax atelier"), "Reject is a real negative signal: the rule behind the wrong suggestion is gone"
+
+    get finance_categories_review_path
+    assert_nil response.parsed_body["rows"].find { |r| r["id"] == zorblax.id.to_s }
+  end
+
+  test "reject never treats a Dismiss as a negative learning signal: dismissing the same row leaves its merchant rule untouched" do
+    sign_in @user
+    import(@user, <<~CSV, currency: "USD")
+      Date,Description,Amount,Category
+      2026-01-06,Quuxling Supply,-8.00,
+    CSV
+    quuxling = @user.finance_transactions.find_by!(description: "Quuxling Supply")
+    Finance::MerchantRule.create!(user: @user, merchant_key: Finance::Categorizer.merchant_key("Quuxling Supply"), income: false, category: "Pets")
+
+    post finance_categories_review_feedback_path(quuxling), params: {outcome: "dismiss"}
+    assert_response :success
+    assert Finance::MerchantRule.exists?(user_id: @user.id, merchant_key: "quuxling supply"), "Dismiss must never delete or revoke anything"
+  end
+
   test "tag create, rename, destroy and bulk apply_tag" do
     sign_in @user
     pet = @user.finance_transactions.find_by!(description: "Paws Place")
