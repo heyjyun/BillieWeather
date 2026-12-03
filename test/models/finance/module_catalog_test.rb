@@ -126,7 +126,7 @@ class Finance::ModuleCatalogTest < ActiveSupport::TestCase
     end
     assert_equal %w[ledgers goals household multi_currency], Finance::ModuleCatalog::MODULES.select(&:coming_soon?).map(&:id)
     assert Finance::ModuleCatalog.find("fixed_assets").available?, "Fixed Assets is built on the website"
-    assert Finance::ModuleCatalog.find("fixed_assets").unsupported?("app"), "the app opens it on the website"
+    assert Finance::ModuleCatalog.find("fixed_assets").available?("app"), "the native app opens its private asset register"
   end
 
   test "platform status: built modules are usable everywhere they are built; Forecast is website-only" do

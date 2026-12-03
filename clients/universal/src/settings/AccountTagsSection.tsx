@@ -1,3 +1,4 @@
+import { SharedAccountClassification } from "./SharedAccountClassification";
 // Settings → Transactions & Classification Rules → Account Tags (spec §10/§18). Tags are the same
 // Finance::Tag-equivalent `tags` rows used on transactions (store.ledger.renameDimension/deleteDimension,
 // already shared with src/pages/Lists.tsx) — renaming or removing here affects both, by design: one tag
@@ -65,6 +66,7 @@ export function AccountTagsSection() {
           ))}
         </ul>
       )}
+      <SharedAccountClassification kind="account_tags" />
     </section>
   );
 }

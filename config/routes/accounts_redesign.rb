@@ -43,7 +43,7 @@ Rails.application.routes.draw do
     get "institutions/search", to: "institutions#search", as: :institution_search
     get "market_data/prices", to: "market_data#prices", as: :market_data_prices
 
-    resources :user_institutions, only: [:index, :update, :destroy] do
+    resources :user_institutions, only: [:index, :create, :update, :destroy] do
       member { post :merge }
     end
     resources :account_categories, only: [:index, :create, :update, :destroy] do

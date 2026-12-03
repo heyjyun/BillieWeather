@@ -1,3 +1,4 @@
+import { SharedAccountClassification } from "./SharedAccountClassification";
 // Settings → Transactions & Classification Rules → Account Categories (spec §10/§18). Two levels,
 // built-ins carry a built_in_key (display name comes from pageCopy().categoryNames, not the stored row —
 // renaming a built-in clears its key, per Finance::AccountCategory#rename!). Mirrors
@@ -81,6 +82,7 @@ export function AccountCategoriesSection() {
         </ul>
       )}
       <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => void act(() => store.ledger.restoreAccountCategoryDefaults())}>{x.restoreDefaults}</button>
+      <SharedAccountClassification kind="account_categories" />
     </section>
   );
 }

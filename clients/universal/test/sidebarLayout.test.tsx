@@ -108,7 +108,7 @@ describe("shared category rules", () => {
     const order = moveModuleInCategory([], "budgets", 0);
     expect(arrangeCategories(order).find((group) => group.id === "financial")!.modules.map((module) => module.id))
       .toEqual(["budgets", "transactions", "accounts", "fixed_assets", "categories", "recurring"]);
-    // Counted among the app's entries only: Fixed Assets (website-only) keeps its slot.
+    // A feature excluded from this custom move keeps its slot.
     const app = moveModuleInCategory([], "categories", 0, ["transactions", "accounts", "categories", "budgets", "recurring"]);
     expect(arrangeCategories(app).find((group) => group.id === "financial")!.modules.map((module) => module.id))
       .toEqual(["categories", "transactions", "fixed_assets", "accounts", "budgets", "recurring"]);
@@ -195,10 +195,9 @@ describe("the app sidebar", () => {
     expect(box("Financial Management").getAttribute("aria-checked")).toBe("mixed");
     await click(box("Financial Management"));
     expect(box("Financial Management").getAttribute("aria-checked")).toBe("true");
-    // Fixed Assets is website-only: the app's checkbox covers the app's features.
-    expect(entries()).toEqual(["overview", "ai_assistant", "transactions", "accounts", "categories", "budgets", "recurring"]);
+    expect(entries()).toEqual(["overview", "ai_assistant", "transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring"]);
     await click(box("Overview & Intelligence"));
-    expect(entries()).toEqual(["transactions", "accounts", "categories", "budgets", "recurring"]);
+    expect(entries()).toEqual(["transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring"]);
     expect(headings()).toEqual(["Financial Management"]);
     await click(box("Financial Management"));
     expect(entries()).toEqual([]);
