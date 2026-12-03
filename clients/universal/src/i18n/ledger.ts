@@ -20,6 +20,7 @@ export const ledgerEn = {
     amount_required: "Enter an amount.", amount_zero: "The amount can't be zero.", amount_too_large: "That amount is too large.", amount_precision: "Use at most two decimal places.",
     date_invalid: "Choose a valid date.", account_required: "Choose an account.", accounts_same: "Choose two different accounts.", category_kind: "That category belongs to the other tree (income vs. expense).",
     refund_target_required: "Choose the expense this refund belongs to.", refund_too_large: "The refunds would be more than the original expense.", kind_invalid: "Choose a type.",
+    destination_amount_required: "Enter the amount received, since the accounts use different currencies or there's a fee.",
   },
   errors: {
     not_found: "It no longer exists.", invalid_name: "Enter a name.", name_taken: "That name is already used.", account_in_use: "This account has entries, so it can't be deleted. Archive it instead.",

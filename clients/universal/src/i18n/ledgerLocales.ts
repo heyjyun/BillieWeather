@@ -17,6 +17,7 @@ export const ledgerZhCN: LedgerMessages = {
     amount_required: "请输入金额。", amount_zero: "金额不能为零。", amount_too_large: "金额太大了。", amount_precision: "最多保留两位小数。",
     date_invalid: "请选择有效的日期。", account_required: "请选择账户。", accounts_same: "请选择两个不同的账户。", category_kind: "该分类属于另一棵分类树（收入或支出）。",
     refund_target_required: "请选择这笔退款对应的支出。", refund_too_large: "退款总额超过了原支出。", kind_invalid: "请选择类型。",
+    destination_amount_required: "请输入到账金额——因为两个账户币种不同，或者有手续费。",
   },
   errors: {
     not_found: "它已经不存在了。", invalid_name: "请输入名称。", name_taken: "这个名称已被使用。", account_in_use: "该账户下有流水，无法删除。请改为归档。",
@@ -137,6 +138,7 @@ export const ledgerZhTW: LedgerMessages = {
     amount_required: "請輸入金額。", amount_zero: "金額不能為零。", amount_too_large: "金額太大了。", amount_precision: "最多輸入兩位小數。",
     date_invalid: "請選擇有效的日期。", account_required: "請選擇帳戶。", accounts_same: "請選擇兩個不同的帳戶。", category_kind: "該分類屬於另一棵分類樹（收入或支出）。",
     refund_target_required: "請選擇這筆退款對應的支出。", refund_too_large: "退款總額超過了原本的支出。", kind_invalid: "請選擇類型。",
+    destination_amount_required: "請輸入到帳金額——因為兩個帳戶幣別不同，或是有手續費。",
   },
   errors: {
     not_found: "它已經不存在了。", invalid_name: "請輸入名稱。", name_taken: "這個名稱已經有人使用。", account_in_use: "這個帳戶底下有紀錄，無法刪除。請改為封存。",
@@ -257,6 +259,7 @@ export const ledgerJa: LedgerMessages = {
     amount_required: "金額を入力してください。", amount_zero: "金額を 0 にはできません。", amount_too_large: "金額が大きすぎます。", amount_precision: "小数点以下は 2 桁までです。",
     date_invalid: "正しい日付を選んでください。", account_required: "口座を選んでください。", accounts_same: "異なる 2 つの口座を選んでください。", category_kind: "そのカテゴリは、もう一方のツリー（収入または支出）のものです。",
     refund_target_required: "この返金に対応する支出を選んでください。", refund_too_large: "返金の合計が元の支出を超えています。", kind_invalid: "種類を選んでください。",
+    destination_amount_required: "受取金額を入力してください。口座の通貨が異なるか、手数料があります。",
   },
   errors: {
     not_found: "すでに存在しません。", invalid_name: "名前を入力してください。", name_taken: "その名前はすでに使われています。", account_in_use: "この口座には記録があるため削除できません。代わりにアーカイブしてください。",
@@ -377,6 +380,7 @@ export const ledgerKo: LedgerMessages = {
     amount_required: "금액을 입력하세요.", amount_zero: "금액은 0이 될 수 없습니다.", amount_too_large: "금액이 너무 큽니다.", amount_precision: "소수점 이하는 두 자리까지 가능합니다.",
     date_invalid: "올바른 날짜를 선택하세요.", account_required: "계좌를 선택하세요.", accounts_same: "서로 다른 계좌 두 개를 선택하세요.", category_kind: "그 카테고리는 다른 트리(수입 또는 지출)에 속합니다.",
     refund_target_required: "이 환불에 해당하는 지출을 선택하세요.", refund_too_large: "환불 합계가 원래 지출보다 큽니다.", kind_invalid: "유형을 선택하세요.",
+    destination_amount_required: "입금될 금액을 입력하세요. 두 계좌의 통화가 다르거나 수수료가 있습니다.",
   },
   errors: {
     not_found: "더 이상 존재하지 않습니다.", invalid_name: "이름을 입력하세요.", name_taken: "이미 사용 중인 이름입니다.", account_in_use: "이 계좌에는 내역이 있어서 삭제할 수 없습니다. 대신 보관하세요.",
@@ -497,6 +501,7 @@ export const ledgerEs: LedgerMessages = {
     amount_required: "Introduce un importe.", amount_zero: "El importe no puede ser cero.", amount_too_large: "Ese importe es demasiado grande.", amount_precision: "Usa como máximo dos decimales.",
     date_invalid: "Elige una fecha válida.", account_required: "Elige una cuenta.", accounts_same: "Elige dos cuentas distintas.", category_kind: "Esa categoría pertenece al otro árbol (ingresos o gastos).",
     refund_target_required: "Elige el gasto al que corresponde este reembolso.", refund_too_large: "Los reembolsos superarían el gasto original.", kind_invalid: "Elige un tipo.",
+    destination_amount_required: "Indica el importe recibido: las cuentas usan monedas distintas o hay una comisión.",
   },
   errors: {
     not_found: "Ya no existe.", invalid_name: "Introduce un nombre.", name_taken: "Ese nombre ya está en uso.", account_in_use: "Esta cuenta tiene movimientos, así que no se puede eliminar. Archívala en su lugar.",

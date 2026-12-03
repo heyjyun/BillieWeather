@@ -22,6 +22,7 @@ import type { SqlDriver, SqlStatement } from "./store";
 
 import { decimalToStorageCents, liveSql, nativeBalanceEntries, postedMovements, valueEntries, valueLocalPosition, type DenominatedEntry } from "./fxLedger";
 import { FxCache } from "./fxCache";
+import { evaluate as evaluateMatchCandidates, type Evaluation as MatchEvaluation, type MatchCandidateInput, type MatchKind, MATCH_WINDOW_DAYS } from "../recurring/matching";
 // Global institution and crypto-asset registries (docs/architecture/accounts-redesign.md). Not yet
 // re-exported from @billie/finance-core's barrel (packages/finance-core/src/index.ts is claimed by
 // another session), so these reach the specific module directly — the same pattern already used by
@@ -44,7 +45,7 @@ export type LedgerErrorCode =
   | "category_cycle" | "invalid_budget" | "invalid_schedule" | "currency_unknown" | "not_in_trash";
 
 export class LedgerError extends Error {
-  constructor(public code: LedgerErrorCode, message: string, public problems: EntryProblem[] = []) {
+  constructor(public code: LedgerErrorCode, message: string, public problems: LedgerEntryProblem[] = []) {
     super(message);
     this.name = "LedgerError";
   }
@@ -143,6 +144,14 @@ export interface UserInstitutionRow { id: number; uuid: string; name: string; ac
 export interface AccountCategoryRow { id: number; uuid: string; name: string | null; builtInKey: BuiltInCategoryKey | null; parentId: number | null; sortOrder: number; accountCount: number }
 export interface CryptoHoldingRow { id: number; cryptoAssetId: string; quantity: string; costBasis: string | null }
 
+/**
+ * `EntryProblem` (packages/finance-core) plus a client-local code for a cross-currency/fee-bearing
+ * transfer with no explicit destination amount — not added to the shared `EntryProblem` union itself,
+ * since that package is owned by another active session; this is purely local to this file's own
+ * `validate()`/`createEntry()`.
+ */
+export type LedgerEntryProblem = EntryProblem | "destination_amount_required";
+
 export interface EntryInput {
   kind: TransactionKind;
   /** The amount as typed: positive. For `adjustment`, the signed change (use `adjustBalance` for a target balance). */
@@ -152,6 +161,19 @@ export interface EntryInput {
   accountId: number;
   /** Destination account of a transfer / card payment. */
   toAccountId?: number | null;
+  /**
+   * The amount the destination account actually receives, when it differs from `amountCents` (a
+   * cross-currency transfer, or a same-currency one with a fee taken out of the source leg). Required
+   * whenever `accountId` and `toAccountId` have different currencies — see `validate()` — because
+   * there is no exchange rate to fall back on here the way `transferLegs` assumes (same-currency,
+   * equal-magnitude legs). Mirrors Finance::Ledger#transfer_amounts' `destination_amount` on the Rails
+   * side; same field name as RecurringTemplate's own `destinationAmountCents`, so a recurring transfer
+   * rule's template already carries exactly what this needs when it posts.
+   */
+  destinationAmountCents?: number | null;
+  /** Taken out of the source leg (so the source leg is `-(amountCents)`, unaffected by the fee — the
+   * fee only changes how much of that amount the destination receives, same as the Rails side). */
+  feeCents?: number | null;
   category?: string | null;
   description?: string | null;
   note?: string | null;
@@ -265,10 +287,11 @@ export interface RecurringTemplate {
   recordingMethod?: RecurringRecordingMethod;
   personalOrBusiness?: "personal" | "business" | null;
   /**
-   * Cross-currency transfer support. NOT YET WIRED into createEntry/postDue on desktop — the local
-   * ledger's createEntry has no destination-amount/fee path at all today (a larger, pre-existing gap
-   * affecting every transfer, not specific to recurring rules). Stored for forward-compatibility only;
-   * see docs/architecture/recurring-bills-redesign.md's Phase 4 status for why this isn't posted yet.
+   * Cross-currency transfer support. createEntry() (postDue/confirmOccurrence spread `template` into
+   * its EntryInput) now uses this for the destination leg when the two accounts' currencies differ or
+   * a fee is set; see docs/architecture/recurring-bills-redesign.md's Final Closure phase status.
+   * updateEntry() still has the old same-amount-both-legs bug for an already-posted transfer's edits —
+   * documented there, not fixed this phase.
    */
   destinationAmountCents?: number | null;
   feeCents?: number | null;
@@ -297,6 +320,13 @@ export interface RecurringSummary {
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+/** `on` plus `days` (negative allowed) — for the matcher's candidate-pool window. */
+function shiftIsoDate(on: string, days: number): string {
+  const [y, m, d] = on.split("-").map(Number);
+  const shifted = new Date(Date.UTC(y, m - 1, d) + days * 86_400_000);
+  return `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`;
+}
 
 /** `on` plus `months` (negative allowed), clamping the day to the target month's length. */
 function addMonths(on: string, months: number): string {
@@ -342,6 +372,13 @@ export interface RecurringRule {
   nextOn: string | null;
   autoPost: boolean;
   paused: boolean;
+}
+
+/** One `pendingMatches()` entry: a `smart_match` rule's occurrence with a plausible-but-ambiguous
+ * candidate transaction, for `localBackend.ts` to shape into a `recurring/model.ts` `MatchSuggestion`. */
+export interface PendingMatch {
+  ruleId: number; ruleName: string; date: string; transactionId: number; transactionLabel: string;
+  transactionAmountCents: number; currency: string; confidence: number; alternativeCount: number; partialWithIds: number[];
 }
 
 export interface AuditEvent {
@@ -1323,7 +1360,7 @@ export class LedgerStore {
   }
 
   /** Validates a manual entry and returns the problems found (empty when it can be saved). */
-  async validate(input: EntryInput, editingId?: number): Promise<EntryProblem[]> {
+  async validate(input: EntryInput, editingId?: number): Promise<LedgerEntryProblem[]> {
     const category = await this.knownCategory(input.category);
     let refundOf: { amountMinor: number; refundedMinor: number } | null | undefined;
     if (input.kind === "refund" && input.refundOf !== undefined) {
@@ -1334,13 +1371,27 @@ export class LedgerStore {
         refundOf = target ? { amountMinor: Number(target.amount_cents), refundedMinor: refunded } : null;
       }
     }
-    const problems = entryProblems({
+    const problems: LedgerEntryProblem[] = entryProblems({
       kind: input.kind, amountMinor: Number.isFinite(input.amountCents) ? input.amountCents : null, occurredOn: input.occurredOn, accountId: input.accountId, toAccountId: input.toAccountId,
       categoryKind: category ? await this.categoryKindOf(category) : null, refundOf,
     });
     const accountIds = [input.accountId, ...(input.toAccountId ? [input.toAccountId] : [])];
     for (const id of accountIds) {
       if ((await this.db.select<Row>("SELECT 1 FROM accounts WHERE id = ?", [id])).length === 0 && !problems.includes("account_required")) problems.push("account_required");
+    }
+    if ((input.kind === "transfer" || input.kind === "card_payment") && input.toAccountId && !problems.includes("account_required")) {
+      const [from, to] = await Promise.all([this.account(input.accountId), this.account(input.toAccountId)]);
+      // Same currency, no fee: the two legs are equal and opposite (transferLegs) — nothing new to
+      // validate. Otherwise (a different currency, or a same-currency transfer with a fee) there is no
+      // exchange rate to derive the destination leg from here, so it must be given explicitly.
+      if (from.currency !== to.currency || input.feeCents) {
+        const fee = input.feeCents ?? 0;
+        const amount = Math.abs(input.amountCents);
+        const destination = input.destinationAmountCents;
+        if (!Number.isInteger(fee) || fee < 0 || fee >= amount || destination == null || !Number.isInteger(destination) || destination <= 0) {
+          problems.push("destination_amount_required");
+        }
+      }
     }
     return problems;
   }
@@ -1382,7 +1433,13 @@ export class LedgerStore {
     if (input.kind === "transfer" || input.kind === "card_payment") {
       const to = await this.account(input.toAccountId!);
       const kind = transferKind(to.type);
-      const legs = transferLegs(input.amountCents);
+      // Cross-currency (or fee-bearing) transfers have no rate to derive the destination leg from
+      // here, so validate() already required an explicit destinationAmountCents; the source leg
+      // always moves the full amount (the fee is absorbed out of that account), mirroring
+      // Finance::Ledger#transfer_amounts (app/services/finance/ledger.rb).
+      const legs = account.currency !== to.currency || input.feeCents
+        ? { from: -Math.abs(input.amountCents), to: Math.abs(input.destinationAmountCents!) }
+        : transferLegs(input.amountCents);
       const description = input.description?.trim() || `${account.name} → ${to.name}`;
       uuids.push(randomId());
       const transfers = await this.transferCategory(input.category);
@@ -1494,6 +1551,11 @@ export class LedgerStore {
       const toId = before.amountCents < 0 ? before.counterpart?.id ?? null : before.id;
       const to = await this.account(input.toAccountId!);
       const kind = transferKind(to.type);
+      // KNOWN GAP (docs/architecture/recurring-bills-redesign.md, Final Closure phase): editing an
+      // existing cross-currency/fee transfer still recomputes both legs as if same-currency,
+      // same-amount (createEntry's equivalent branch above is fixed). Left as-is here because this
+      // statement already spans both legs' CASE-based UPDATE plus undo-stack/transaction_links
+      // interactions; a safe fix needs its own dedicated change, not a quick patch.
       const legs = transferLegs(input.amountCents);
       const from = await this.account(input.accountId);
       const description = input.description?.trim() || `${from.name} → ${to.name}`;
@@ -1818,6 +1880,7 @@ export class LedgerStore {
   async ledgerEntries(): Promise<DenominatedEntry[]> {
     const rows = await this.db.select<Row>(`SELECT t.id, t.account_id, t.booked_on, t.amount_cents, t.kind, t.category, t.excluded, t.deleted_at,
         t.settled_into_id, t.bank_posting_status, t.settlement_status, t.settled_amount, t.settled_currency, CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END AS source_currency, e.settlement, e.confirmed, m.name AS merchant, p.name AS project,
+        t.recurring_rule_id, t.description,
         (SELECT group_concat(g.name, char(31)) FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.transaction_id = t.id) AS tag_names
       FROM transactions t LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id LEFT JOIN statements s ON s.id=t.statement_id LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id`);
     return rows.map((row) => {
@@ -1835,6 +1898,7 @@ export class LedgerStore {
       kind: (isTransactionKind(row.kind) ? row.kind : "expense") as TransactionKind, category: String(row.category),
       excluded: Number(row.excluded) === 1 || posting === "cancelled", deleted: row.deleted_at !== null || row.settled_into_id != null,
       merchant: str(row.merchant), project: str(row.project), tags: row.tag_names ? String(row.tag_names).split("\u001f") : [],
+      recurringRuleId: row.recurring_rule_id === null ? null : Number(row.recurring_rule_id), description: str(row.description),
       };
     });
   }
@@ -2053,9 +2117,36 @@ export class LedgerStore {
   }
 
   /**
+   * Finds an existing, not-yet-linked transaction that plausibly already is this rule's occurrence on
+   * `on` (the desktop-local counterpart of `Finance::RecurringMatcher#evaluate`, scoring via
+   * `recurring/matching.ts`'s deterministic, cross-platform core). `smart_match` rules only — callers
+   * check `recordingMethod` first.
+   */
+  private async evaluateMatch(rule: Pick<RecurringRule, "template">, on: string): Promise<MatchEvaluation> {
+    const kind = rule.template.kind;
+    if (kind !== "expense" && kind !== "income" && kind !== "transfer") return { outcome: "none", candidates: [] };
+    const from = shiftIsoDate(on, -MATCH_WINDOW_DAYS);
+    const to = shiftIsoDate(on, MATCH_WINDOW_DAYS);
+    const rows = await this.db.select<Row>(
+      `SELECT id, account_id, kind, amount_cents, booked_on FROM transactions
+       WHERE account_id = ? AND recurring_rule_id IS NULL AND booked_on BETWEEN ? AND ? AND ${liveSql("transactions")}`,
+      [rule.template.accountId, from, to]);
+    const pool: MatchCandidateInput[] = rows.map((row) => ({
+      id: Number(row.id), accountId: Number(row.account_id), kind: (row.kind === "card_payment" ? "transfer" : row.kind) as MatchKind,
+      amountCents: Number(row.amount_cents), occurredOn: String(row.booked_on),
+    }));
+    return evaluateMatchCandidates({ kind, accountId: rule.template.accountId, amountCents: rule.template.amountCents,
+      amountKind: rule.template.amountKind, estimatedMinCents: rule.template.estimatedMinCents, estimatedMaxCents: rule.template.estimatedMaxCents }, on, pool);
+  }
+
+  /**
    * Posts due occurrences as entries (actor "recurring"). Idempotent: an occurrence already posted
-   * (unique recurring_rule_id + recurring_on + account) is skipped. `onlyAuto` posts only schedules
-   * the person set to post automatically. Returns how many entries were created.
+   * (unique recurring_rule_id + recurring_on + account) is skipped. `smart_match` rules first look for
+   * a real transaction that already is this occurrence (`evaluateMatch`): a confident, unambiguous one
+   * is linked instead of posted as a duplicate; an ambiguous/partial one is left due (not posted, not
+   * advanced) for the person to resolve via `matchSuggestions`/`confirmMatchSuggestion`, same as
+   * Finance::RecurringPoster. `onlyAuto` posts only schedules the person set to post automatically.
+   * Returns how many occurrences were posted or linked.
    */
   async postDue(today = localToday(), options: { onlyAuto?: boolean; ruleIds?: number[] } = {}): Promise<number> {
     let posted = 0;
@@ -2065,6 +2156,17 @@ export class LedgerStore {
       if (options.ruleIds && !options.ruleIds.includes(rule.id)) continue;
       const exists = await this.db.select<Row>("SELECT 1 FROM transactions WHERE recurring_rule_id = ? AND recurring_on = ?", [rule.id, on]);
       if (exists.length === 0) {
+        if (recurringRecordingMethod(rule) === "smart_match") {
+          const evaluation = await this.evaluateMatch(rule, on);
+          if (evaluation.outcome === "pending") continue;
+          if (evaluation.outcome === "linked" && evaluation.linkTransaction) {
+            await this.linkRecurringOccurrence(evaluation.linkTransaction.id, rule.id, on);
+            posted += 1;
+            const next = nextOccurrence(rule.startOn, on, rule.frequency, rule.interval);
+            await this.db.execute("UPDATE recurring_rules SET next_on = ?, updated_at = ? WHERE id = ?", [rule.endOn && next > rule.endOn ? null : next, now(), rule.id]);
+            continue;
+          }
+        }
         try {
           await this.createEntry({ ...rule.template, occurredOn: on, refundOf: undefined }, "recurring", "recurring", { ruleId: rule.id, on });
           posted += 1;
@@ -2120,6 +2222,103 @@ export class LedgerStore {
       this.auditStatement({ action: "update", subjectType: "recurring_rule", subjectId: id, summary: `confirmed ${on}` }),
     ]);
     return true;
+  }
+
+  /**
+   * Links an existing transaction to a recurring occurrence instead of posting a duplicate — the
+   * desktop-local counterpart of `Finance::RecurringMatcher#link!`. `recurring/matching.ts`'s
+   * `evaluate()` decides which transaction and whether to ask first; this just records the link
+   * (and, like the Ruby side, is itself reversible). Only ever touches `recurring_rule_id`/
+   * `recurring_on` — never category, kind, tags, or any other field this transaction already has.
+   */
+  async linkRecurringOccurrence(transactionId: number, ruleId: number, on: string): Promise<void> {
+    const rule = (await this.recurringRules()).find((item) => item.id === ruleId);
+    if (!rule) throw new LedgerError("not_found", "That schedule no longer exists.");
+    await this.db.transaction([
+      { sql: `UPDATE transactions SET recurring_rule_id = ?, recurring_on = ?, updated_at = ? WHERE id = ? AND ${liveSql("transactions")}`, params: [ruleId, on, now(), transactionId] },
+      this.auditStatement({ action: "link", subjectType: "transaction", subjectId: transactionId, summary: rule.name,
+        changes: { recurringRuleId: [null, ruleId], recurringOn: [null, on] } }),
+    ]);
+  }
+
+  /** Reverses `linkRecurringOccurrence` — `Finance::RecurringMatcher#unlink!`'s desktop-local counterpart. */
+  async unlinkRecurringOccurrence(transactionId: number): Promise<void> {
+    const [row] = await this.db.select<Row>("SELECT recurring_rule_id, recurring_on FROM transactions WHERE id = ?", [transactionId]);
+    if (!row || row.recurring_rule_id === null) return;
+    await this.db.transaction([
+      { sql: "UPDATE transactions SET recurring_rule_id = NULL, recurring_on = NULL, updated_at = ? WHERE id = ?", params: [now(), transactionId] },
+      this.auditStatement({ action: "unlink", subjectType: "transaction", subjectId: transactionId, summary: "",
+        changes: { recurringRuleId: [Number(row.recurring_rule_id), null], recurringOn: [row.recurring_on, null] } }),
+    ]);
+  }
+
+  /** Whether `dismissMatch` was called for this rule's occurrence on `date` (and never relinked since). */
+  private async matchDismissed(ruleId: number, date: string): Promise<boolean> {
+    const rows = await this.db.select<Row>(
+      "SELECT 1 FROM audit_events WHERE action = 'dismiss' AND subject_type = 'recurring_rule' AND subject_id = ? AND summary = ?", [String(ruleId), date]);
+    return rows.length > 0;
+  }
+
+  /**
+   * Hides a plausible-but-ambiguous match from `pendingMatches()` for this rule's occurrence (the
+   * desktop-local counterpart of dismissing a `Finance::RecurringMatcher` suggestion via
+   * `Finance::AssistantFeedback`, which has no local-SQLite equivalent — recorded as an audit event
+   * instead, the one mechanism this device already has for "a decision was made about this"). Does not
+   * touch the transaction: it stays unlinked and ordinary, exactly like `post_due` then posting a
+   * fresh entry rather than guessing.
+   */
+  async dismissMatch(ruleId: number, date: string): Promise<void> {
+    if (await this.matchDismissed(ruleId, date)) return;
+    await this.audit({ action: "dismiss", subjectType: "recurring_rule", subjectId: ruleId, summary: date });
+  }
+
+  /**
+   * Every smart_match rule's unresolved due occurrence that has a plausible-but-ambiguous candidate
+   * (never a confident unambiguous one — `postDue`/`confirmOccurrence` already link or post those on
+   * their own), for the review bar — the desktop-local counterpart of `Finance::RecurringMatcher#suggestions`.
+   * Unlike `dueOccurrences`, this does not exclude confirm_before_recording/forecast_only rules: a
+   * suggestion is informational, not itself an auto-post.
+   */
+  async pendingMatches(today = localToday()): Promise<PendingMatch[]> {
+    const out: PendingMatch[] = [];
+    for (const rule of await this.recurringRules()) {
+      if (rule.paused || recurringRecordingMethod(rule) !== "smart_match") continue;
+      for (const on of this.dueDatesForRule(rule, today)) {
+        const exists = await this.db.select<Row>("SELECT 1 FROM transactions WHERE recurring_rule_id = ? AND recurring_on = ?", [rule.id, on]);
+        if (exists.length > 0 || (await this.matchDismissed(rule.id, on))) continue;
+        const evaluation = await this.evaluateMatch(rule, on);
+        if (evaluation.outcome !== "pending") continue;
+        const sorted = [...evaluation.candidates].sort((a, b) => b.confidence - a.confidence);
+        const best = sorted[0];
+        const [detail] = await this.db.select<Row>(
+          "SELECT t.description, a.currency AS account_currency, m.name AS merchant FROM transactions t LEFT JOIN accounts a ON a.id = t.account_id LEFT JOIN merchants m ON m.id = t.merchant_id WHERE t.id = ?",
+          [best.transaction.id]);
+        out.push({
+          ruleId: rule.id, ruleName: rule.name, date: on, transactionId: best.transaction.id,
+          transactionLabel: str(detail?.merchant) ?? String(detail?.description ?? "").slice(0, 60),
+          transactionAmountCents: Math.abs(best.transaction.amountCents), currency: str(detail?.account_currency) ?? "USD",
+          confidence: best.confidence, alternativeCount: sorted.length - 1, partialWithIds: best.partialWith ?? [],
+        });
+      }
+    }
+    return out.sort((a, b) => b.confidence - a.confidence);
+  }
+
+  /**
+   * Confirms one of `pendingMatches()`'s candidates: links it and advances the schedule, exactly like
+   * `postDue` would have if the match had been unambiguous on its own. Re-evaluates here rather than
+   * trusting the caller's chosen transaction id blindly, mirroring `confirm_match`'s re-evaluation in
+   * `app/controllers/finance/recurring_rules_controller.rb`: if the occurrence is no longer pending
+   * (already resolved, or the candidate no longer exists), this is a no-op.
+   */
+  async confirmMatch(ruleId: number, date: string, transactionId: number): Promise<void> {
+    const rule = (await this.recurringRules()).find((item) => item.id === ruleId);
+    if (!rule) return;
+    const evaluation = await this.evaluateMatch(rule, date);
+    if (!evaluation.candidates.some((c) => c.transaction.id === transactionId)) return;
+    await this.linkRecurringOccurrence(transactionId, ruleId, date);
+    const next = nextOccurrence(rule.startOn, date, rule.frequency, rule.interval);
+    await this.db.execute("UPDATE recurring_rules SET next_on = ?, updated_at = ? WHERE id = ?", [rule.endOn && next > rule.endOn ? null : next, now(), ruleId]);
   }
 
   /**
