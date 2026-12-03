@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mac mini only. Install with: ops/install-insight-outcomes-agent.sh  (a per-user LaunchAgent; no root, no
+     daemon). Runs the AI Insight outcome sweep (finance:insight_outcomes_sweep, docs/architecture/
+     ai-insight-2-phase2-contract.md) against the currently-deployed Development runtime every hour, whether or
+     not BillieWeather Dev.app is open, so the behavioral/outcome feedback loop keeps advancing action_state ->
+     outcome_state even when nobody is at the keyboard. __BIN__ is a copy outside ~/Documents (like
+     ops/dev-update.sh's own agent) because macOS privacy protection does not let launchd jobs read
+     ~/Documents — confirmed empirically: invoking the in-repo script directly here failed with
+     "Operation not permitted". -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.billieweather.insight-outcomes</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>__BIN__</string></array>
+  <key>StartInterval</key><integer>3600</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>__HOME__/.billieweather-dev/logs/insight-outcomes.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/.billieweather-dev/logs/insight-outcomes.log</string>
+  <key>ProcessType</key><string>Background</string>
+</dict>
+</plist>
