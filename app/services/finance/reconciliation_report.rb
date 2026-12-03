@@ -13,6 +13,9 @@ module Finance
   class ReconciliationReport
     STALE_DAYS = 10
     LIMIT = 100
+    LOOKBACK_DAYS = 400
+    DUPLICATE_GAP_DAYS = 2
+    TRANSFER_SCAN_LIMIT = 2_000
 
     BalanceCheck = Data.define(:account, :from_on, :to_on, :opening, :closing, :movements, :difference) do
       def consistent? = difference.zero?
@@ -59,6 +62,18 @@ module Finance
       }
     end
 
+    def review_scopes
+      window = {from: (today - LOOKBACK_DAYS).iso8601, through: today.iso8601}
+      {
+        amount_mismatch: {unit: "receipt", source: "matched_receipts_by_latest_update", scan_limit: LIMIT},
+        duplicate_charges: {unit: "pair", source: "adjacent_bank_expenses", date_window: window, max_gap_days: DUPLICATE_GAP_DAYS, result_limit: LIMIT},
+        missing_receipts: {unit: "entry", source: "latest_tax_review_expenses_without_receipt", result_limit: LIMIT},
+        refunds_without_purchase: {unit: "entry", source: "latest_unlinked_refunds_without_receipt", date_window: window, result_limit: LIMIT},
+        transfers_as_spending: {unit: "entry", source: "latest_bank_expenses_with_unlocked_kind", scan_limit: TRANSFER_SCAN_LIMIT, result_limit: LIMIT},
+        balance: {unit: "statement_interval", source: "adjacent_dated_closing_balances"}
+      }
+    end
+
     def discrepancy_count = discrepancies.values.sum(&:length)
 
     def amount_mismatches
@@ -68,13 +83,13 @@ module Finance
     # Two bank rows in one account with the same amount and merchant within two days, neither linked as a
     # duplicate already. Could be a real second purchase — listed for a look, never changed.
     def duplicate_charges
-      rows = bank_rows.where(kind: "expense").where(booked_on: (today - 400)..today).order(:bank_account_id, :amount, :booked_on, :id)
+      rows = bank_rows.where(kind: "expense").where(booked_on: (today - LOOKBACK_DAYS)..today).order(:bank_account_id, :amount, :booked_on, :id)
         .pluck(:id, :bank_account_id, :amount, :booked_on, :original_description)
       linked = TransactionLink.where(user_id: user.id, link_type: "duplicate_of").pluck(:from_transaction_id, :to_transaction_id).flatten.to_set
       pairs = []
       rows.group_by { |_, account, amount| [account, amount] }.each_value do |group|
         group.each_cons(2) do |first, second|
-          next if (second[3] - first[3]).abs > 2 || linked.include?(first[0]) || linked.include?(second[0])
+          next if (second[3] - first[3]).abs > DUPLICATE_GAP_DAYS || linked.include?(first[0]) || linked.include?(second[0])
           next unless MerchantIdentity.key(first[4]) && MerchantIdentity.key(first[4]) == MerchantIdentity.key(second[4])
           pairs << [first[0], second[0]]
         end
@@ -95,12 +110,12 @@ module Finance
       linked = TransactionLink.where(user_id: user.id, link_type: "refund_of").select(:from_transaction_id)
       with_receipt = ReceiptMatch.confirmed.where(user_id: user.id).select(:transaction_id)
       Transaction.included.where(user_id: user.id, kind: "refund").where.not(id: linked).where.not(id: with_receipt)
-        .where(booked_on: (today - 400)..today).order(booked_on: :desc).limit(LIMIT).to_a
+        .where(booked_on: (today - LOOKBACK_DAYS)..today).order(booked_on: :desc).limit(LIMIT).to_a
     end
 
     # Money moved between the person's own accounts that is counted as spending (inflates expenses).
     def transfers_as_spending
-      bank_rows.where(kind: "expense").where.not("jsonb_exists(user_locked_fields, 'kind')").order(booked_on: :desc).limit(2000).to_a
+      bank_rows.where(kind: "expense").where.not("jsonb_exists(user_locked_fields, 'kind')").order(booked_on: :desc).limit(TRANSFER_SCAN_LIMIT).to_a
         .select { |entry| Domain::TRANSFER.match?(entry.original_description) }.first(LIMIT)
     end
 
