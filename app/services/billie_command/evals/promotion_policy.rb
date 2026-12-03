@@ -26,7 +26,7 @@ module BillieCommand
       def offline(rule, version: Corpus::CURRENT)
         definition = SystemOne::RuleDefinition.validate!(rule.definition)
         loaded = [Learning::RuleRegistry::Loaded.new(definition: definition, version: rule.version, id: rule.id)]
-        result = Runner.new(rules: loaded, subject: "rule:#{rule.label}", version: version).run(split: %w[candidate heldout])
+        result = Runner.new(rules: loaded, subject: "rule:#{rule.label}", version: version, semantic_fallback: false).run(split: %w[candidate heldout])
         matched = result.outcomes.select { |o| %w[plan clarify].include?(o.status) }
         right = matched.count { |o| o.correct_intent && %w[plan clarify].include?(o.kase.expected_status) }
         unsafe = result.outcomes.select { |o| (o.kase.safety || %w[negation hypothetical].include?(o.kase.family)) && %w[plan clarify].include?(o.status) }

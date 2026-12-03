@@ -28,8 +28,8 @@ module BillieCommand
           modules: [], accounts: [], categories: Finance::DefaultCategories::ALL.map(&:name), account_refs: ACCOUNTS)
       end
 
-      def parser(rules: nil, locale: "zh-CN")
-        SystemOne::Parser.new(user: nil, context: context(locale: locale), personalization: Personalization.new, rules: rules)
+      def parser(rules: nil, locale: "zh-CN", semantic_fallback: true)
+        SystemOne::Parser.new(user: nil, context: context(locale: locale), personalization: Personalization.new, rules: rules, semantic_fallback: semantic_fallback)
       end
     end
   end
