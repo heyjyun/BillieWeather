@@ -15,7 +15,7 @@ The targeted tag, budget-action and recurring-matcher checks passed (39 tests, 1
 Loan servicing (153000), journal source fingerprints (154000) and budget method inputs (155000)
 subsequently landed. On December 2 the owner deferred the original OTP cleanup in both environments.
 The original 140000 file is preserved byte-for-byte under db/deferred. The active 160000 compatibility
-migration only supplies missing columns and preserves populated rows. The owner authorized a data-preserving replacement on December 3. Version 20261203200000 passed backup, restore and data-preservation checks on Development. See OTP_PRODUCTION_MIGRATION_REVIEW.md for the current rollback and data evidence.
+migration only supplies missing columns and preserves populated rows. The owner authorized a data-preserving replacement on December 3. Version 20261203200000 passed backup, restore and data-preservation checks on both environments. Production also applied 20261203201000, with all pre-existing table counts preserved. See OTP_PRODUCTION_MIGRATION_REVIEW.md for the current rollback and data evidence.
 
 Durable, version-controlled record of pending Rails migrations and their integration status,
 consolidated from scattered notes in `.git/billie-coordination/DEMO_MASTER.md` (which is not

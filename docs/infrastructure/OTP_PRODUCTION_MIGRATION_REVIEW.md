@@ -6,6 +6,8 @@ The owner authorized data-preserving cleanup in both environments. The original 
 
 Development passed an encrypted backup, a PostgreSQL 18 restore, and an up/down data comparison. The replacement migration then completed on the pinned synthetic branch, retaining four metadata rows. The private Cloud Run service passed startup and access checks on revision billie-dev-rails-00009-88q. Production Rails revision billie-prod-rails-00018-bgx on source 00fe4904 is compatible with the retired columns. The older 00017 revision requires a database restore or a compatible forward fix.
 
+Production passed the release preflight, fresh encrypted backup, full PostgreSQL 18 restore and committed migration rehearsal. A8 executed the two rehearsed migrations on the pinned Production branch using the existing release safeguard. The pre-migration Neon restore point and backup digest are recorded in the Production migration receipt for f9f34143fc15. Read-only verification found 14 users, zero retired columns, zero archived metadata rows, real receipts for 20261203200000 and 20261203201000, and no receipt for the deferred version. The Rails and Identity health endpoints each returned 200, and the protected account endpoint returned 401 without a token.
+
 ## December 2 historical deferral
 
 Reviewed December 2, 2026 (America/Chicago). A8 has not executed this migration or deployed a replacement revision.
