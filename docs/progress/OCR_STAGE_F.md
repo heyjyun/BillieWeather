@@ -1,0 +1,66 @@
+# OCR program — Stage F master task list
+
+Lead: `claude-fc3986bc`. Started 2026-12-03 14:06 CST. Owner instruction: `~/.billieweather-dev/ocr-20261203/spec.md`
+(local, verbatim). Earlier stages: [OCR_PROGRAM.md](OCR_PROGRAM.md). Agent rules: [COMMON_RULES.md](../handoff/ocr/COMMON_RULES.md).
+Defect register: [DEFECTS.md](../qa/ocr/DEFECTS.md).
+
+## 0. Recovered starting state (2026-12-03 14:06 CST)
+
+- **Repository:** main is at `3e6c3f75` (build 1150). That is 235 commits after the OCR tracker commit `c269171b`, and none of them touch OCR paths. No OCR files are claimed or modified.
+- **Development deployment:**
+  - deployed: `6566d7b6`, contains `ee8a17d3`, so Dev OCR (Apple Vision + PP-OCRv6) is on.
+  - Dev.app: build 938, staged install `6566d7b6` (1147) waiting.
+  - Web :3000 and identity :8100: healthy.
+- **Disk: 10 GiB free, below the 15 GiB stop line.** Load average 50. Heavy steps (cargo builds, an emscripten toolchain, new model downloads, large exports) wait until there is room. Cleanup of caches the OCR program doesn't own needs the owner (see §4).
+- **Obsolete scheduled job** `com.billieweather.ocr-20261203`:
+  - At 14:01 it logged BLOCKED (placeholder spec) and unloaded itself; nothing was launched.
+  - Retired at 14:06: plist removed, `done` marker written.
+  - The owner's Stage F instruction is saved as its `spec.md`.
+
+## 1. Workstreams
+
+| Agent | Label | Scope | Status |
+| --- | --- | --- | --- |
+| F1 | `claude-fc3986bc-f1` | Tesseract security remediation; D-24; disabled engines excluded from packages; no alternative entry points | running |
+| F2 | `claude-fc3986bc-f2` | Performance: session reuse, workers, prewarm, resolution, ORT options, quantization, WASM vs native, memory | running |
+| F3 | `claude-fc3986bc-f3` | Recognition quality: degraded rows (66 %), thermal receipts, rotation, Korean, tables, reading order, reconciliation | running |
+| F4 | `claude-fc3986bc-f4` | Cross-platform reliability: D-05, D-06, D-20, fallback, offline, platform matrix, model integrity | running |
+| F5 | `claude-fc3986bc-f5` | Product integration and UX: Data Hub import, progress/cancel/retry, field review, FX integer amounts, About licences, web bundle parity | running |
+| F6 | `claude-fc3986bc-f6` | Independent QA, security and release acceptance; D-01..D-24 re-verification; full regression; verdict | running (verification follows the others' commits) |
+
+## 2. Open requirements carried into Stage F
+
+| # | Item | Owner | Acceptance |
+| --- | --- | --- | --- |
+| 1 | D-15 Tesseract 5.1.0: 5 advisories open and reachable (TESSERACT_ADVISORY_REVIEW.md) | F1 | Rebuilt core on ≥5.5.5 with webp/tiff/gif removed, or a documented removal decision; independently verified by F6 |
+| 2 | Tesseract assets ship even when the engine list excludes tesseract (dormant) | F1 | `vite build` with engines without tesseract emits no `ocr/core` or `ocr/lang`; the installed Dev.app binary contains none |
+| 3 | D-24 IndexedDB model copy not re-hashed | F1 | Tampered cached model rejected; test |
+| 4 | Latency: about 4.9 s/receipt and 10.7 s/statement page (quiet machine estimate), target 2 s warm | F2 | Measured cold/warm/median/P95, memory and size, under recorded load; no accuracy regression |
+| 5 | Degraded statement rows 66.0 %; Korean and sideways pages unsupported; thermal receipts | F3 | Measured improvement on the 121-doc set plus new fixtures; no silent value correction |
+| 6 | D-05 mobile cancel, D-06 ML Kit telemetry, D-20 comment | F4 | Fixed in code with tests; device runs BLOCKED where no SDK or device exists |
+| 7 | Platform matrix: Windows, Linux, iOS, Android, browser | F4 | Evidence or a named blocker per platform |
+| 8 | Progress and fallback UI; recordCorrection; field-level review | F5 | Component tests; no ledger write before confirm |
+| 9 | Foreign-currency manual and text accounts: own currency, exact integer minor units | F5 | Tests for JPY/KRW (0 dp), USD (2 dp), BHD (3 dp) |
+| 10 | Settings → About "Open-source licences" link, localized | F5 | Link to `/ocr/THIRD_PARTY_NOTICES.txt`, all locales |
+| 11 | `public/accounts-table.js` parity with 61c4b4e0 (claim holder `codex-release-artifacts`) | F5 + lead | Bundle rebuilt from committed source by its owner; Rails system test run |
+| 12 | Full-client-suite failures: privacy.test ×2, welcome.test, timeouts | F6 | Re-checked on latest main; owners named |
+| 13 | Production release recommendation and rollback plan | Lead | Section 5 below |
+
+## 3. Decisions log
+
+- 2026-12-03 14:06: Stage F runs live in session fc3986bc; the launchd job is retired.
+- 2026-12-03 14:06: disk 10 GiB < 15 GiB stop line. Disk-heavy steps are deferred and the owner is asked about cleanup; everything else proceeds.
+
+## 4. Blockers needing the owner
+
+- **Disk:** 10 GiB free. The largest reclaimable items are not OCR-owned:
+  - `~/.billieweather-dev/dev-update/cache/universal-node_modules-*`: 4 stale lockfile hashes, about 2 GiB;
+  - the shared `clients/universal/src-tauri/target`: 14 GiB.
+
+## 5. Production release recommendation and rollback plan
+
+(Filled in at the end of Stage F.)
+
+## 6. Evidence log
+
+(Each agent appends its commits and test runs here through the lead.)

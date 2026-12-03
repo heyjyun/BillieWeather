@@ -78,3 +78,16 @@ Six agents share this Mac with the owner. Stay inside your share:
   the lead or other agents. Update it as you go so another agent can resume if you are interrupted.
 - Your final message to the lead is a short structured report: what you verified or built, measured
   numbers, commit hashes, defects, blockers, and the decisions you need from the lead.
+
+### Update 2026-12-03 14:06 (Stage F)
+
+- The lead is still `claude-fc3986bc`. The Stage F task list is [docs/progress/OCR_STAGE_F.md](../../progress/OCR_STAGE_F.md). Labels are `claude-fc3986bc-f1` … `-f6`.
+- **Disk: 10 GiB free, below the 15 GiB stop line.** Until the lead says otherwise:
+  - no cargo builds;
+  - no new toolchains (emsdk);
+  - no model downloads;
+  - no `git archive` exports larger than the few directories a test needs;
+  - no `vite build` without `--outDir` in `$TMPDIR`, deleted right after.
+  - If free space drops below 8 GiB, stop the disk-consuming step at once and report.
+- Load average is about 50 from other sessions: Vitest `--maxWorkers=2`, `OMP_NUM_THREADS=2`. Record the load average next to every latency number.
+- Other sessions release main to Production. Every commit ships to Production builds. OCR stays off by default there, and Stable refuses OCR (tauri.mjs).
