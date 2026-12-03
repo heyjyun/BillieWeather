@@ -38,8 +38,18 @@ class Ai::MultiCurrencyReadsTest < ActiveSupport::TestCase
       confirmation_outcome: "confirmed", execution_outcome: "committed"}
     row = BillieCommand::CommandRequest.create!(**attributes, user: @user)
     query = {"operation" => intent}
-    assert_predicate @reads.call("billie_memory", query).dig(:data, :last_confirmed_on), :present?
+    assert_nil @reads.call("billie_memory", query).dig(:data, :last_confirmed_on)
+    @user.update!(time_zone: "Central Time (US & Canada)")
+    committed = 3.days.ago.utc.beginning_of_day + 1.hour
+    receipt = row.executions.create!(user: @user, status: "committed", committed_at: committed, risk: "medium",
+      plan_digest: "synthetic", expires_at: committed, idempotency_key: "memory-test")
+    row.update!(intent: "spending.query", intents: ["spending.query", intent])
+    assert_equal (committed.to_date - 1).iso8601, @reads.call("billie_memory", query).dig(:data, :last_confirmed_on)
+    assert_nil @reads.call("billie_memory", {"operation" => "spending.query"}).dig(:data, :last_confirmed_on)
     assert_nil Ai::FinancialReads.new(create(:user)).call("billie_memory", query).dig(:data, :last_confirmed_on)
+    receipt.update!(status: "completed", committed_at: 91.days.ago)
+    assert_nil @reads.call("billie_memory", query).dig(:data, :last_confirmed_on)
+    receipt.update!(committed_at: committed)
     row.update!(undone: true)
     assert_nil @reads.call("billie_memory", query).dig(:data, :last_confirmed_on)
     assert_equal "invalid_arguments", @reads.call("billie_memory", {"operation" => "unknown"})[:error]
