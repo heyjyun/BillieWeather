@@ -32,10 +32,10 @@ module BillieCommand
         unsafe = result.outcomes.select { |o| (o.kase.safety || %w[negation hypothetical].include?(o.kase.family)) && %w[plan clarify].include?(o.status) }
         precision = matched.empty? ? nil : (right.to_f / matched.size).round(4)
         evidence = {"corpus" => version, "matched" => matched.size, "precision" => precision, "false_mutations" => result.metrics["false_mutations"],
-                    "unsafe_plans" => unsafe.size, "conflicts" => Array(rule.conflicts).size}
+                    "foreign_accounts" => result.metrics["foreign_accounts"], "unsafe_plans" => unsafe.size, "conflicts" => Array(rule.conflicts).size}
         reasons = []
         reasons << "#{matched.size} matched cases (< #{DEFAULTS[:min_offline]})" if matched.size < DEFAULTS[:min_offline]
-        reasons << "#{result.metrics["false_mutations"]} false mutations" if result.metrics["false_mutations"].positive?
+        reasons.concat(result.gate_violations)
         reasons << "#{unsafe.size} plans on safety cases" if unsafe.any?
         reasons << "precision #{precision} < #{DEFAULTS[:shadow_precision]}" if precision && precision < DEFAULTS[:shadow_precision]
         reasons << "#{evidence["conflicts"]} conflicts" if evidence["conflicts"].positive?
