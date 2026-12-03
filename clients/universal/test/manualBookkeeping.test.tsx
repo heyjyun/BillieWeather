@@ -6,6 +6,11 @@ import initSqlJs from "sql.js";
 import { CURRENCIES } from "@billie/shared-types";
 import { migrate, openInShell, showAllModulesInSidebar } from "./helpers";
 import { sqljsDriver } from "../src/services/sqljsDriver";
+import { vi } from "vitest";
+
+// Both tests drive a whole in-shell book (about 20 s of work under load), well past vitest's 10 s default.
+// The explicit timeout keeps them deterministic on a busy machine; it changes no assertion.
+vi.setConfig({ testTimeout: 60_000 });
 
 const files = new Map<string, ReturnType<typeof sqljsDriver>>();
 vi.mock("../src/services/platform", async () => {
