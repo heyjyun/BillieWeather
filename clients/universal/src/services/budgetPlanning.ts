@@ -13,7 +13,6 @@ import {
   PERCENTAGE_GROUPS, REVENUE_EXPENSE_FIELDS, ZERO_BASED_KINDS, type GoalFrequency, type GoalPlanInput, type HybridComponent, type HybridPlanInput,
   type LimitWindow, type MethodIssue, type PercentageGroup, type PeriodProgress, type RevenueExpenseLines, type ZeroBasedKind,
 } from "../../../../packages/finance-core/src/budget/methods";
-import { valueEntries } from "./fxLedger";
 import type { FinanceStore } from "./store";
 
 export type PlanningMethod = BudgetMethod;
@@ -121,6 +120,9 @@ export async function loadBudgetActuals(store: FinanceStore, id: number, on = lo
   const { from, to } = periodBounds(on, row.period as BudgetPeriod, monthStart);
   const scope = row.category === null ? null : tree.has(row.category) ? tree.subtreeSet(row.category) : new Set([row.category.toLowerCase()]);
   const scoped = entries.filter((entry) => (row.project_name === null || entry.project === row.project_name) && entry.occurredOn >= from && entry.occurredOn <= to);
+  // Loaded lazily: fxLedger pulls in the FX cache and network code, which the Web bundle (it imports this
+  // module for PLANNING_METHODS and the plan types) must never load.
+  const { valueEntries } = await import("./fxLedger");
   const { valued, missing } = await valueEntries(store.sql, scoped, code);
   const exponent = currencyExponent(code);
   const cents = (minor: number) => toStorageCents(minor, exponent) ?? 0;
