@@ -54,6 +54,12 @@ export function webBackend(endpoints: WebEndpoints, ai: { available: boolean; co
         key, source, confirmed: true,
         rows: rows.map((r) => ({
           name: r.name, type: r.type, currency: r.currency, institution: r.institution, last4: r.last4, amount: r.amount, date: r.date,
+          ...(source === "manual" ? { classification: {
+            global_institution_id: r.globalInstitutionId, institution_name: r.institutionPick,
+            account_category_id: r.accountCategoryId, new_category_name: r.newCategoryName,
+            tag_ids: r.tagIds, new_tag_name: r.newTagName, crypto_kind: r.cryptoKind,
+            holdings: r.cryptoHoldings?.map((holding) => ({ asset: holding.cryptoAssetId, quantity: holding.quantity, cost_basis: holding.costBasis })),
+          } } : {}),
           ...(r.creditLimit ? { credit_limit: r.creditLimit } : {}), ...(r.include === false ? { include: "false" } : {}),
           ...(r.availableCredit ? { available_credit: r.availableCredit } : {}), ...(r.sharedCredit ? { shared_credit: "true" } : {}),
           ...(r.installments ? { installments: "true" } : {}), ...(r.cards?.length ? { cards: r.cards } : {}), origins: {},
