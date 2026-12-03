@@ -17,6 +17,11 @@ import type { AccountOption } from "../recurring/QuickAddRecurring";
 /** `focus: "schedules"` is the old Planning deep link; this page has nothing else to scroll to. */
 export function Recurring({ focus = null }: { focus?: string | null } = {}) {
   void focus;
+  const { ownerKey, activeDatabaseId } = useFinance();
+  return <BookRecurring key={JSON.stringify([ownerKey, activeDatabaseId])} />;
+}
+
+function BookRecurring() {
   const { locale } = useI18n();
   const { store, accounts, customCategories, transactions } = useFinance();
   const { getToken } = useAccount();
@@ -32,7 +37,7 @@ export function Recurring({ focus = null }: { focus?: string | null } = {}) {
   const [backend] = useState(() => {
     const financingUrl = (() => { const url = new URL(websiteUrl("/app/financing", locale)); url.searchParams.set("tool", "loans"); return url.toString(); })();
     return withLoanRepayments(localBackend({
-      ledger: store.ledger, accounts: () => accountsRef.current, today: () => localToday(), getToken: () => getTokenRef.current?.() ?? null,
+      store, ledger: store.ledger, accounts: () => accountsRef.current, today: () => localToday(), getToken: () => getTokenRef.current?.() ?? null,
     }), { ledger: store.ledger, recurringOccurrenceEntries: (ids) => store.recurringOccurrenceEntries(ids) }, () => localToday(),
     { financingUrl, openFinancing: () => void openExternal(financingUrl) });
   });
@@ -43,7 +48,7 @@ export function Recurring({ focus = null }: { focus?: string | null } = {}) {
     void Promise.all([backend.list({ direction: "all" }), backend.summary("this_month")]).then(([list, summary]) => {
       if (!live) return;
       setInitial({
-        rules: list.rules, summary, suggestionsCount: list.suggestionsCount, accounts: accountOptions,
+        rules: list.rules, summary, suggestionsCount: list.suggestionsCount, matchSuggestionsCount: list.matchSuggestionsCount, accounts: accountOptions,
         categories: customCategories, locale, today: localToday(), hasTransactionHistory: transactions.length > 0,
       });
     });

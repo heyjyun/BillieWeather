@@ -1,3 +1,5 @@
+import { assistantState, saveAssistantChoice } from "../services/assistantPreferences";
+import type { FinanceStore } from "../services/store";
 // The desktop client's RecurringBackend (macOS / Windows): the same RecurringPage component as the
 // website, backed by the device's local SQLite ledger (services/ledger.ts) instead of Rails JSON.
 // Field-for-field parity with web/recurringBackend.ts's contract — see
@@ -223,7 +225,7 @@ function draftTemplate(draft: Partial<RuleDraft>, base: RecurringTemplate | null
   };
 }
 
-export function localBackend(options: { ledger: Ledger; accounts: () => AccountOption[]; today: () => string; getToken: () => string | null }): RecurringBackend {
+export function localBackend(options: { store: FinanceStore; ledger: Ledger; accounts: () => AccountOption[]; today: () => string; getToken: () => string | null }): RecurringBackend {
   const currencyOf = (accountId: number) => options.accounts().find((a) => a.id === String(accountId))?.currency ?? options.accounts()[0]?.currency ?? "USD";
   const rowFor = async (id: string): Promise<RuleRow> => {
     const rule = (await options.ledger.recurringRules()).find((r) => String(r.id) === id);
@@ -231,10 +233,18 @@ export function localBackend(options: { ledger: Ledger; accounts: () => AccountO
     return ruleRowFromLocal(rule, currencyOf, options.today());
   };
 
+  const discover = async (rules: RecurringRule[]) => {
+    const [entries, feedback] = await Promise.all([options.ledger.ledgerEntries(), assistantState(options.store)]);
+    return detectSuggestions(entries, rules, options.today()).filter(suggestion => {
+      const choice = feedback["discover:" + suggestion.dismissKey];
+      return choice?.status !== "dismissed" && !(choice?.status === "deferred" && Number(choice.until) > Date.now());
+    });
+  };
   return {
     async list(filters: Filters) {
       const today = options.today();
-      let rows = (await options.ledger.recurringRules()).map((rule) => ruleRowFromLocal(rule, currencyOf, today));
+      const rules = await options.ledger.recurringRules();
+      let rows = rules.map((rule) => ruleRowFromLocal(rule, currencyOf, today));
       if (filters.direction !== "all") rows = rows.filter((r) => r.kind === filters.direction);
       if (filters.category) rows = rows.filter((r) => r.category === filters.category);
       if (filters.accountId) rows = rows.filter((r) => r.accountId === filters.accountId);
@@ -245,7 +255,8 @@ export function localBackend(options: { ledger: Ledger; accounts: () => AccountO
       if (filters.tag) rows = rows.filter((r) => r.tags.some((tag) => tag.toLowerCase().includes(filters.tag!.toLowerCase())));
       // date_from/date_to/amount_min/amount_max: deferred, same as web/recurringBackend.ts's `query()`.
       rows.sort((a, b) => Number(a.paused) - Number(b.paused) || (a.nextOn ?? "9999-99-99").localeCompare(b.nextOn ?? "9999-99-99") || a.name.localeCompare(b.name));
-      return { rules: rows, suggestionsCount: 0 };
+      const [discoveries, matches] = await Promise.all([discover(rules), options.ledger.pendingMatches(today)]);
+      return { rules: rows, suggestionsCount: discoveries.length, matchSuggestionsCount: matches.length };
     },
     async summary(period: Period, from?: string, to?: string): Promise<Summary> {
       return options.ledger.recurringSummary(period, from ?? null, to ?? null, options.today());
@@ -290,8 +301,7 @@ export function localBackend(options: { ledger: Ledger; accounts: () => AccountO
       await options.ledger.postDue(options.today());
     },
     async suggestions(): Promise<Suggestion[]> {
-      const [entries, rules] = await Promise.all([options.ledger.ledgerEntries(), options.ledger.recurringRules()]);
-      return detectSuggestions(entries, rules, options.today());
+      return discover(await options.ledger.recurringRules());
     },
     async confirmSuggestion(suggestion: Suggestion) {
       const accounts = options.accounts();
@@ -309,9 +319,9 @@ export function localBackend(options: { ledger: Ledger; accounts: () => AccountO
       });
       return rowFor(String(id));
     },
-    // No local dismissal store exists yet: a dismissed suggestion is offered again next time
-    // suggestions() runs (same scope cut as before, now that detection itself is real).
-    async dismissSuggestion() {},
+    async dismissSuggestion(suggestion) {
+      await saveAssistantChoice(options.store, "discover:" + suggestion.dismissKey, {status:"dismissed"});
+    },
     // Smart-match reconciliation (Finance::RecurringMatcher's desktop-local counterpart): pendingMatches()
     // does the actual scoring (recurring/matching.ts) and self-exclusion of already-dismissed occurrences;
     // this just shapes its output into the same MatchSuggestion contract web/recurringBackend.ts uses.
