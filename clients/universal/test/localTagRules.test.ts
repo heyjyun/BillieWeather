@@ -174,3 +174,28 @@ it("protects only newly rule-tagged downloaded entries from being overwritten by
     db.close();
   }
 });
+
+it("returns a committed edit when tag processing loses its connection and drains the persisted queue on recovery", async () => {
+  const {store, fields, api, db} = await setup();
+  try {
+    await api.save(null, fields);
+    const driver = store.sql;
+    const select = driver.select;
+    let interrupted = false;
+    driver.select = async (query, params) => {
+      if (interrupted && query.includes("FROM tag_rule_pending p")) throw new Error("database is locked");
+      return select(query, params);
+    };
+    const [id] = await store.record("create", async scoped => {
+      const ids = await scoped.ledger.createEntry({kind:"expense", amountCents:90, accountId:Number(fields.bank_account_id),
+        occurredOn:"2026-04-12", description:"North Books", category:"Shopping"});
+      interrupted = true;
+      return ids;
+    });
+    expect(await driver.select("SELECT transaction_id FROM tag_rule_pending")).toEqual([{transaction_id:id}]);
+    interrupted = false;
+    expect(await drainTagRules(driver)).toBe(1);
+    expect(await driver.select("SELECT transaction_id FROM transaction_tags")).toEqual([{transaction_id:id}]);
+    expect(await driver.select("SELECT transaction_id FROM tag_rule_pending")).toEqual([]);
+  } finally { db.close(); }
+});
