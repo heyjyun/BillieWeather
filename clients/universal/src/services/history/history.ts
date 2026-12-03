@@ -77,8 +77,7 @@ const closeStatements: readonly SqlStatement[] = [
 ];
 
 /** A driver whose every write belongs to one history group. Reads go straight through. */
-export function recordingDriver(db: SqlDriver, action: HistoryAction): SqlDriver {
-  const uuid = randomId();
+export function recordingDriver(db: SqlDriver, action: HistoryAction, uuid = randomId()): SqlDriver {
   const transaction: SqlDriver["transaction"] = async (statements) => {
     const open = openStatements(uuid, action);
     const results = await db.transaction([...open, ...statements, ...closeStatements]);
