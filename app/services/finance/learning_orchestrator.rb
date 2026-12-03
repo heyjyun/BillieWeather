@@ -200,8 +200,7 @@ module Finance
           raise Conflict unless version < scope.knowledge_version
           # A rule restored from an older version is re-assessed against today's System 0: rules it now covers or
           # contradicts are not republished (they would only shadow or fight the built-in rules).
-          allowed = ReviewedKnowledge.validated_rules(ReviewedKnowledge::CATALOG.keys)
-          restored &= allowed
+          restored &= ReviewedKnowledge.validated_rules(ReviewedKnowledge::CATALOG.keys) if restored.any?
           scope.update!(published_rules: restored, published_until: now + 1.year, knowledge_version: scope.knowledge_version + 1)
         else
           Knowledge.restore_through!(user, version)
