@@ -79,6 +79,21 @@ flag, or whose feature routes answer 404. After an in-place rollout, run
 `python3 -B ops/production_features.py check https://api.billieweather.com`. Details and the flag audit:
 [PRODUCTION_FEATURE_FLAGS.md](PRODUCTION_FEATURE_FLAGS.md).
 
+## Bundle freshness
+
+`public/financial-overview.js`, `public/accounts-table.js`, `public/recurring-bills.js`, `public/categories.js`,
+and `public/insights.js` are hand-built artifacts (`clients/universal/scripts/build-overview.mjs`), not part of
+the Rails asset pipeline: nothing rebuilds them automatically when their `clients/universal` or `packages/`
+source changes. A source fix can land on `main`, pass every test against source, and still ship a stale bundle
+to Production, because Production serves the committed bytes directly (root cause of `8a12e2c0` and `1928c840`).
+
+The preflight gate runs `ops/check_bundle_freshness.py <commit>` to catch this before it reaches Production: it
+rebuilds every committed bundle from that commit's source in an isolated `git archive` scratch copy (never the
+shared working tree another session may be editing) and fails the gate on any byte mismatch. The same check runs
+in CI (`.github/workflows/_bundle_freshness.yml`) on every PR and push to `main`, so drift surfaces at merge time
+rather than at release time. Fix: rebuild the flagged bundle(s) with
+`node clients/universal/scripts/build-overview.mjs <path>` and commit the result.
+
 ## Concurrency
 
 One Production release at a time. Before preflight, check `ls -t ~/BillieWeather-Releases/audit` for another
