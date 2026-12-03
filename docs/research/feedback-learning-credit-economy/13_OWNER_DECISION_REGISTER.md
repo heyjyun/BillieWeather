@@ -2,6 +2,27 @@
 
 Scope is the BAIE expansion from Development build 935 and its feedback, learning and credit research. A waiting item blocks only the listed dependent operation. Continue all other permitted work. Revisit an item when new evidence or an owner decision changes it; do not repeat requests.
 
+## Owner decisions of 2026-12-03 (final; supersede the rows below)
+
+The owner's "Owner Decisions, Full Implementation and Production Deployment Directive" resolved all six items. Do not ask again.
+
+| ID | Decision | Binding constraints |
+|---|---|---|
+| D01 · DECIDED | Feedback & Rewards is approved in full, **including Production deployment**. | Ordinary error reporting and reward eligibility are separate permissions. Answer & Earn is exclusive to Founding Members, enforced on the server. Production deploys once functional, security, privacy, migration and regression checks pass. No per-feature approval is needed unless an operation involves a separate business decision, unauthorized spending or material destructive risk. |
+| D02 · DECIDED | The credit infrastructure is approved in full (wallets, balances, issuance, earned, promotional and future purchased credits, consumption, refunds and reversals, adjustments, history, settlement, idempotency, reconciliation, configurable pricing and expiration). It may deploy to Production. | Earned reward credits **do not expire by default**. No hardcoded prices and no fixed monetary conversion. **Real-money purchases or charges stay disabled** until the owner separately approves commercial terms. |
+| D03 · DECIDED (spending not authorized) | Build the offline, deterministic, mocked, routing, security and cross-module evaluation, plus a small cost-controlled real-model smoke suite. | Do not consume commercial API credits without a spending authorization. Prepare the smoke suite for execution and keep offline accuracy separate from real-model performance. No new credentials or credit purchases, no model training. |
+| D04 · DECIDED | All reward amounts and limits are configurable through administrative controls. | Use clearly labeled provisional values. Test fixtures and seeds must never issue rewards to real Production users. Final economics come later and do not block deployment. |
+| D05 · DECIDED | There are two separate learning scopes. Personal learning is tenant-isolated and applies immediately. Global learning uses generalized, sanitized and consented patterns only. | Raw statements, receipts, screenshots, account identifiers and balances never enter the global corpus automatically. Requires consent, sanitization, de-identification, privacy validation, configurable retention with privacy-preserving defaults, withdrawal and deletion. The raw-attachment retention period is not fixed. Learning runs in the cloud independent of the desktop app, keeps the weekly cycle, and unvalidated feedback never rewrites Production instructions. |
+| D06 · DECIDED | Persistent Ask Billie history across restarts and devices, plus **AI-mediated** personal memory. | No browsable memory database and no generic memory endpoint for clients. Memory is reached only through Billie via internal, authorized APIs, with provenance, update, forget, a retrieval audit, cross-device sync and retention. No hidden reasoning or secrets are persisted. Users can access, export, correct and delete their data. |
+
+Remaining genuine owner items:
+- authorization of real-model smoke-test spending (amount ceiling);
+- final commercial terms and real-money purchases;
+- final reward economics;
+- the final raw-attachment retention period.
+
+## Historical register (before 2026-12-03 decisions)
+
 | ID / status | Decision and affected files | Options and recommendation | Risk and dependency |
 |---|---|---|---|
 | D01 · RESOLVED FOR DEVELOPMENT (2026-12-03) | The owner's takeover instruction directs implementation of contribution-reward settlement, the credit dashboard and all BAIE workstreams. Staged **Development** implementation proceeds. New systems stay behind feature flags that are off in Production, and Production activation still needs an owner instruction. The original request follows: Approve integrated design before new feedback/rewards implementation. Research directory, BAIE master program, future Rails migrations. | The integrated proposal and independent review were delivered. Recommended: approve the staged Development implementation in the roadmap. Alternatives: authorize selected waves or request design revisions. | Premature implementation can split reward and consent contracts. Research, review and existing regression work proceed. |
