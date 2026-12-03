@@ -44,7 +44,24 @@ export const HISTORY_TABLES: readonly HistoryTable[] = [
       "global_institution_id", "user_institution_id", "account_category_id", "category_auto_assigned", "crypto_kind"],
     excluded: ["updated_at"],
     usedBy: `EXISTS (SELECT 1 FROM transactions u WHERE u.account_id = ROW.id) OR EXISTS (SELECT 1 FROM tag_rules u WHERE u.account_id = ROW.id) OR EXISTS (SELECT 1 FROM statements u WHERE u.account_id = ROW.id)
+      OR EXISTS (SELECT 1 FROM local_asset_loans u WHERE u.account_id = ROW.id) OR EXISTS (SELECT 1 FROM local_loan_terms u WHERE u.account_id = ROW.id)
       OR EXISTS (SELECT 1 FROM recurring_rules u WHERE json_extract(u.template, '$.accountId') = ROW.id OR json_extract(u.template, '$.toAccountId') = ROW.id)`,
+  },
+  {
+    name: "local_fixed_assets", key: ["uuid"], integer: false,
+    columns: ["uuid", "name", "category", "asset_use", "currency", "ownership_bps", "financing_status", "acquired_on", "purchase_minor", "costs_minor", "include_in_net_worth", "disposed_on", "disposal_method", "proceeds_minor", "disposal_costs_minor", "version"], excluded: [],
+  },
+  {
+    name: "local_asset_valuations", key: ["uuid"], integer: false,
+    columns: ["uuid", "asset_uuid", "valued_on", "value_minor", "basis", "note"], excluded: [],
+  },
+  {
+    name: "local_asset_loans", key: ["asset_uuid", "account_id"], integer: false,
+    columns: ["asset_uuid", "account_id", "debt_share_bps"], excluded: [],
+  },
+  {
+    name: "local_loan_terms", key: ["account_id", "effective_on"], integer: false,
+    columns: ["account_id", "effective_on", "principal_minor", "annual_percent", "frequency", "periods", "first_payment_on", "payment_minor", "version"], excluded: [],
   },
   named("merchants", "EXISTS (SELECT 1 FROM transactions u WHERE u.merchant_id = ROW.id)"),
   named("projects", "EXISTS (SELECT 1 FROM transactions u WHERE u.project_id = ROW.id) OR EXISTS (SELECT 1 FROM tag_rules u WHERE u.project_id = ROW.id) OR EXISTS (SELECT 1 FROM budgets u WHERE u.project_id = ROW.id)"),

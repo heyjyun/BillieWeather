@@ -242,6 +242,7 @@ export interface WebSyncSettings {
 
 // Children precede their parents. The append-only journals honor the existing audit_purge guard.
 const financialTables = [
+  "local_loan_terms", "local_asset_loans", "local_asset_valuations", "local_fixed_assets",
   "local_journal_entries", "local_business_book", "tag_rule_pending", "tag_rule_suppressions", "tag_rules",
   "credit_facility_instruments", "credit_facility_profiles", "settlement_allocations", "settlements", "recurring_match_members",
   "fx_transaction_evidence", "fx_currency_balances", "fx_snapshots", "transaction_tags", "transaction_links", "transactions",
