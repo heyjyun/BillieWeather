@@ -60,3 +60,16 @@ Send routine engineering questions (ambiguity, dependency conflict, claim confli
 SendMessage (same account) or as a `## <label> → Director: <question>` section at the bottom of
 `DEMO_MASTER.md`. Keep working on independent parts while you wait. The Director records each answer in
 the decision log in `DIRECTOR.md`.
+
+## Usage limits and automatic continuation
+
+The census marks a Claude session `LIMITED` when its transcript ends in a usage-limit error, and `events` reports it
+with the reset time (for example `limited claude-xxxx: hit your 5-hour limit · resets 1:50pm`). The session's
+transcript and its own checkpoint (progress doc or handoff file) are what preserve its state. Nothing else is
+copied or moved.
+
+| Session kind | How it continues after the reset |
+| --- | --- |
+| Director, same account | its own Cron heartbeat fires again after the reset; launchd `com.billieweather.director-resume` runs headless passes in the meantime |
+| Other sessions on the Director's account | after the reset time, the Director sends a SendMessage ("limit has reset, continue from your checkpoint"). An incoming message starts a new turn |
+| Sessions on another account | their own scheduler if they have one (for example `com.billieweather.tax-intelligence-resume`). Otherwise the Director posts a note in DEMO_MASTER.md and lists the session under owner follow-up. The Director never drives another account's session headlessly, and never resumes another session's ID, because two writers on one session are unsafe |

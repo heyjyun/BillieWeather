@@ -47,6 +47,27 @@ def alive(pid):
         return False
 
 
+LIMIT_RE = re.compile(r"hit your [\w. -]*limit[^\"]*|usage limit[^\"]*", re.I)
+
+
+def limit_state(cfg, sid):
+    """Return the usage-limit message if the session's transcript currently ends in one, else None."""
+    for tr in glob.glob(os.path.join(cfg, "projects", "*", sid + ".jsonl")):
+        try:
+            with open(tr, "rb") as fh:
+                fh.seek(max(0, os.path.getsize(tr) - 65536))
+                tail = fh.read().decode("utf-8", "ignore").splitlines()[-4:]
+        except Exception:
+            continue
+        for line in reversed(tail):
+            if '"isApiErrorMessage":true' in line:
+                m = LIMIT_RE.search(line)
+                return m.group(0)[:80] if m else "api error"
+            if '"type":"assistant"' in line or '"type":"user"' in line:
+                return None
+    return None
+
+
 def claude_sessions():
     out = []
     for cfg in sorted(glob.glob(os.path.join(HOME, ".claude*"))):
@@ -62,7 +83,8 @@ def claude_sessions():
             sid = d.get("sessionId", "")
             out.append({"account": os.path.basename(cfg), "name": d.get("name", "?"),
                         "label": "claude-" + sid[:8], "sid": sid, "status": d.get("status", "?"),
-                        "pid": d.get("pid"), "started": int(d.get("startedAt", 0) / 1000)})
+                        "pid": d.get("pid"), "started": int(d.get("startedAt", 0) / 1000),
+                        "limit": limit_state(cfg, sid)})
     return sorted(out, key=lambda s: s["started"])
 
 
@@ -169,7 +191,8 @@ def snapshot():
     print("dev :", "  ".join("%s=%s" % kv for kv in c["dev"].items()))
     print("\nClaude sessions (live):")
     for s in c["claude"]:
-        print("  %-14s %-34s %-17s %-5s started %s" % (s["account"], s["name"], s["label"], s["status"], fmt_t(s["started"])))
+        print("  %-16s %-20s %-17s %-7s started %s%s" % (s["account"], s["name"], s["label"], s["status"], fmt_t(s["started"]),
+                                                     ("  LIMITED: " + s["limit"]) if s["limit"] else ""))
     print("\nCodex sessions (BillieWeather, last 36h):")
     for s in c["codex"]:
         print("  %-16s last write %s %s" % (s["id"], fmt_t(s["mtime"]), "ACTIVE" if s["active"] else "quiet"))
@@ -188,6 +211,8 @@ def keys(c):
     k = {}
     for s in c["claude"]:
         k["session " + s["label"]] = "%s %s (%s)" % (s["name"], s["account"], s["label"])
+        if s["limit"]:
+            k["limited " + s["label"]] = "%s: %s" % (s["name"], s["limit"])
     for s in c["codex"]:
         k["codex-active " + s["id"]] = "active" if s["active"] else None
     for o, v in c["claims"].items():
