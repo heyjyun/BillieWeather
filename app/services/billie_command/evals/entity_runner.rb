@@ -18,17 +18,10 @@ module BillieCommand
       module_function
 
       def run
-        rows = Enumerator.new do |cases|
-          ROOT.glob("*.jsonl").sort.each do |path|
-            split = path.basename(".jsonl").to_s
-            path.each_line do |line|
-              record = JSON.parse(line)
-              raise ArgumentError, "split differs from file" unless record["split"] == split
-              cases << record
-            end
-          end
+        rows = ROOT.join("candidate.jsonl").each_line.lazy.map do |line|
+          JSON.parse(line)
         end
-        cases = EntityCorpus.validate!(rows)
+        cases = EntityCorpus.validate!(rows, expected_split: "candidate")
         books = JSON.parse(ROOT.join("books.json").read)
         directories = books.transform_values { |book| directory(book) }
         outcomes = cases.map do |kase|
