@@ -141,15 +141,30 @@ See `git log --oneline` for what has actually landed on `main` — nothing has l
 
 ## Remaining / not yet done
 
-- **Universal client (clients/universal)**: `InstitutionSelect.tsx`, `AccountCategorySelect.tsx`,
-  `AccountTagsInput.tsx`, `CryptoHoldings.tsx` are claimed but not yet written. Blocked on
-  `clients/universal/src/services/ledger.ts` and `clients/universal/src/accounts/localBackend.ts`
-  (local SQLite write path + its undo/history trigger system), both claimed throughout this session
-  by `claude-e7c99098`. The 4 new Settings sections are deliberately `surfaces: ["web"]` only for the
-  same reason — there is no local-SQLite-backed CRUD to wire an app-side panel to yet. Recheck claims
-  periodically; the moment `ledger.ts`/`localBackend.ts` free up, build the local SQLite migration
-  (new tables mirroring the Rails ones), the 4 React components, and flip these sections to
-  `surfaces: ["web", "app"]` with renderers in `clients/universal/src/settings/registry.tsx`.
+- ~~Universal client QuickAdd picker (InstitutionSelect/AccountCategorySelect/AccountTagsInput/
+  CryptoHoldings, local SQLite migration 0018, ledger.ts resolution logic)~~ — built and independently
+  verified (commit `2d7c5899`): 64+4 `cargo test`, 130/130 `vitest`, clean `tsc --noEmit` (one
+  unrelated pre-existing error in another session's uncommitted file). Reviewed the migration,
+  `ledger.ts`'s institution/category/tag/crypto-holding resolution logic, the history-trigger and
+  backup-order updates myself line-by-line; faithfully mirrors the Rails semantics.
+- **Native Settings *management* UI** (rename/merge/remove for institutions/categories/tags — the
+  counterpart to `app/views/finance/settings/sections/_financial_institutions.html.erb` etc., distinct
+  from the QuickAdd picker above): in progress by a fork. `market_data` section done (schema flip,
+  fixture, `MarketDataSection.tsx`, registry wiring, i18n in all 6 locales) and independently reviewed —
+  clean. Institutions/categories/tags sections still need their `ledger.ts` write methods
+  (`renameUserInstitution`/`mergeUserInstitution`/`removeUserInstitution`/`renameAccountCategory`/
+  `removeAccountCategory`/`renameAccountTag`/`removeAccountTag` — none exist yet) plus their 3
+  components; blocked intermittently on `ledger.ts`'s claim, which `billieweather-f7`
+  (`claude-c3d3766f`) also holds for an unrelated cross-currency-transfer fix. Recheck
+  `ops/main-commit.sh claims`.
+- **Crypto price *display* UI**: scope-checked, not a native-specific gap — grepped
+  `app/views/finance/accounts/`, `accounts_controller.rb` and `bank_account.rb` for
+  `MarketData`/`Valuation` and found no integration on the **website** either. The Market Data Engine
+  (provider failover, freshness, staleness) is built and tested on the Rails side, and exposed over
+  JSON on both `finance/market_data` and `client_api/v1/market_data` — but nothing on either platform
+  yet renders a live price/valuation on an account. Equally unbuilt on both sides, so not something
+  this phase's "parity" requirement is blocked on; flagging rather than quietly building a one-sided
+  UI component that wasn't asked for.
 - **GLEIF/FDIC/NCUA bulk-import pipeline**: not built. Only the curated JSON seed + a pipeline-ready
   shape (stable id, `source` field) exist. FDIC/NCUA public-domain status was researched but not
   confirmed by the owner; GLEIF (confirmed CC0) lacks consumer brand names so is lower priority than
