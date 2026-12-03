@@ -21,4 +21,9 @@ if [ -f runners/onnx.ts ]; then
     --external:onnxruntime-node --external:onnxruntime-web --external:pngjs --external:jpeg-js \
     --outfile=onnx/onnx-runner.mjs --log-level=warning
 fi
+if [ -f runners/product.ts ]; then
+  "$ESBUILD" runners/product.ts --bundle --platform=node --format=esm --target=node22 \
+    --external:onnxruntime-node --external:onnxruntime-web --external:pngjs --external:jpeg-js \
+    --outfile=onnx/product-runner.mjs --log-level=warning
+fi
 echo "built: $(ls build/*.mjs onnx/*.mjs 2>/dev/null | tr '\n' ' ')"

@@ -35,6 +35,13 @@ def engine_cmd(engine, jobs_path, files):
         return [os.path.join(HERE, "bin/billie-vision-cli"), VISION_APP if engine == "vision-app" else VISION_ALL, *files], "files"
     if engine.startswith("rapid-"):
         return [PY, "-I", os.path.join(HERE, "runners/rapid.py"), jobs_path, engine[len("rapid-"):]], "jobs"
+    if engine.startswith("product-"):
+        # product-<backend>[-s<max side>][-t<threads>]: the shipped pipeline from clients/universal
+        _, backend, *extra = engine.split("-")
+        flags = []
+        for x in extra:
+            flags += ["--max-side", x[1:]] if x.startswith("s") else ["--threads", x[1:]]
+        return ["node", os.path.join(HERE, "onnx/product-runner.mjs"), jobs_path, "--backend", backend, *flags], "jobs"
     if engine.startswith("onnx-"):
         # onnx-<backend>-<config>[-t<threads>]
         _, backend, config, *extra = engine.split("-")

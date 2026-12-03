@@ -401,3 +401,33 @@ Rules the engine choice implies for the financial layer:
 - Not measured at all: page-orientation model, word-level boxes for column reconstruction, static
   INT8 quantisation, tiling of very large pages, energy use, 12 MP photos, HEIC, multi-page PDFs
   beyond two pages, memory on a phone.
+
+## 11. The shipped engine `ppocr-v6-small` (2026-12-03)
+
+Engine `product-wasm` = the product code itself: `clients/universal/src/services/ocr/onnx/pipeline.ts` (bicubic
+crops, long side 1536) on `ortRuntime.ts` (onnxruntime-web 1.31.1 extern-wasm build, **1 thread**, no proxy),
+FP32 models from `models.lock.json`, run in Node by `runners/product.ts` over all 121 documents
+(`bench/run.py product-wasm`; metrics `results/metrics/product-wasm.json`, `summary.json`).
+
+| Tier | docs | amounts exact % | CER % | critical fields % | statement rows exact % |
+| --- | --- | --- | --- | --- | --- |
+| clean | 18 | 100.0 (= spike) | 0.12 | 100.0 | 100.0 |
+| multilingual | 35 | 99.8 (= spike) | 3.87 | 90.5 | 98.2 (spike 99.1) |
+| degraded | 54 | 99.2 (spike 99.0) | 21.04 | 92.2 | 66.0 (spike 65.3) |
+| complex | 14 | 100.0 (= spike) | 0.19 | 97.2 | 100.0 |
+
+121/121 documents returned; peak RSS 839 MB (full run), 562 MB on the latency subset (spike WASM: 749–1,032 MB).
+
+Latency: the machine was at **load average 17–33** (10 cores) during these runs, so absolute times are not
+comparable with section 5 (taken at 8–10). Full run: warm receipt/screenshot median 12.0 s (P95 33.7 s), statement
+page 20.7 s, cold first result 8.3 s, CPU 0.55 of a core. To separate the pipeline from the load, the 18-document
+latency subset was run back to back for both 1-thread WASM routes (`results/raw/*@paired.*`, gitignored):
+
+| 18-doc subset, back to back | warm receipt median | P95 | statement page median | peak RSS | load before |
+| --- | --- | --- | --- | --- | --- |
+| product-wasm (shipped) | 9.6 s | 18.2 s | 19.8 s | 562 MB | 26.2 |
+| onnx-wasm-v6small-t1 (spike) | 8.4 s | 16.2 s | 23.5 s | 749 MB | 21.5 |
+
+The shipped pipeline costs about the same as the spike (it ran under the higher load); no regression. On a quiet
+machine expect the section 5 figure for 1 WASM thread (about 4.9 s per receipt, 10.7 s per statement page):
+**FAIL** against the 2 s target, as accepted in the Stage B selection (correctness over speed).
