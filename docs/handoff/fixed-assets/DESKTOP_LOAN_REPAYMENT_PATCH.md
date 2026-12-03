@@ -18,9 +18,10 @@ SQLite transaction. A duplicate operation key protects direct postings, and an a
 protects each pending item from being allocated twice. The allocation can be reversed while its
 financial lines remain unchanged. Local editing history and backup include the loan records.
 
-The device still has no lender amortization schedule. It cannot estimate a missing rate or split,
-and offline allocation requires both accounts to share a currency. The web Financing Engine owns
-contract estimates. Device-only manual postings stay in the local book under the existing sync policy.
+The private register stores dated lender terms. It projects an estimated principal and interest split locally
+when the loan, currency, date and contractual payment match the recurring occurrence. Actual allocation
+uses the entered lender figures and has precedence over estimates. Offline allocation currently requires
+both accounts to share a currency. Private-book manual postings stay in their selected local file.
 
 ## Historical handoff
 

@@ -1,7 +1,7 @@
 // Loan repayments on the desktop's local ledger (docs/handoff/fixed-assets/DESKTOP_LOAN_REPAYMENT_PATCH.md).
 //
 // The website splits every loan payment through the Financing Engine (Finance::Financing::LoanPayments). The
-// desktop has no loan terms, so it cannot know the interest of a payment. Posting a recurring transfer into a
+// actual interest requires lender evidence even when a contractual estimate exists. Posting a recurring transfer into a
 // loan account as one transfer would reduce the loan by the WHOLE payment, i.e. book the interest as principal.
 // That is never done here. Instead, an occurrence of a loan repayment schedule (a transfer / card payment
 // schedule into an account of type "loan") is recorded as a PENDING REPAYMENT:

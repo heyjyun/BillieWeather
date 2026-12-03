@@ -26,7 +26,7 @@
 // needed; `verify()` checks the invariants of every record (used by tests and available for diagnostics).
 //
 // SOURCES of the figures: "stated" (the person typed them) or "statement_verified" (the person confirms they match the
-// lender's servicing statement). The desktop has no loan terms, so it never produces "estimated" figures. Linking the
+// lender's servicing statement). Contract estimates are shown separately from the amounts actually allocated here. Linking the
 // bank row of a payment never changes the source: a bank row proves the cash, not the principal / interest split.
 import { LedgerError, LedgerStore, type Account, type EntryInput } from "../services/ledger";
 import type { SqlDriver, SqlStatement } from "../services/store";

@@ -383,6 +383,15 @@ function installmentDate(anchor: string, freq: Frequency, i: number) {
 }
 // Fixed nominal annual interest and a level installment. All intermediates are exact rationals;
 // the scheduled payment and each lender-period interest are rounded half-up to native minor units.
+function safeMinor(value: bigint) {
+  if (
+    value > BigInt(Number.MAX_SAFE_INTEGER) ||
+    value < BigInt(Number.MIN_SAFE_INTEGER)
+  )
+    throw new Error("loan_projection_out_of_range");
+  return Number(value);
+}
+
 export function projectLoan(terms: LoanTerms) {
   const rate = parseRate(terms.annual_percent),
     n = BigInt(terms.periods),
@@ -412,13 +421,13 @@ export function projectLoan(terms: LoanTerms) {
     balance -= repaid;
     rows.push({
       on: installmentDate(terms.first_payment_on, terms.frequency, i),
-      principal: Number(repaid),
-      interest: Number(interest),
-      payment: Number(repaid + interest),
-      balance: Number(balance),
+      principal: safeMinor(repaid),
+      interest: safeMinor(interest),
+      payment: safeMinor(repaid + interest),
+      balance: safeMinor(balance),
     });
   }
-  return { payment: Number(payment), remaining: Number(balance), rows };
+  return { payment: safeMinor(payment), remaining: safeMinor(balance), rows };
 }
 
 export async function assetRecords(db: SqlDriver) {
