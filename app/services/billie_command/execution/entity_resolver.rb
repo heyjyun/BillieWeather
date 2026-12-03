@@ -136,11 +136,20 @@ module BillieCommand
         @categorizer ||= Finance::Categorizer.new(user: @user)
       end
 
+      ACCOUNT_ENDING = /(?:尾[号码號碼]|ending(?: in)?|•{2,}|x{2,})\s*(\d{4})(?!\d)/i
+
       def match_accounts(text, eligible)
+        text = text.unicode_normalize(:nfkc)
+        if (ending = ACCOUNT_ENDING.match(text))
+          eligible = eligible.select { |a| a.last4.to_s == ending[1] }
+          text = text.sub(ACCOUNT_ENDING, "").strip
+          return [] if ACCOUNT_ENDING.match?(text)
+          # A tail narrows the directory. Any additional institution or name has
+          # to match within that subset as well, even when only one suffix matches.
+          return eligible if normalize(text.gsub(ACCOUNT_NOISE, "").delete_suffix("的")).empty?
+        end
         wanted = normalize(text)
-        stripped = normalize(text.gsub(ACCOUNT_NOISE, " "))
-        last4 = text[/(?:尾号|ending(?: in)?|••|x{2,})\s*(\d{4})/i, 1]
-        return eligible.select { |a| a.last4.to_s == last4 } if last4
+        stripped = normalize(text.gsub(ACCOUNT_NOISE, " ").strip.delete_suffix("的"))
         exact = eligible.select { |a| normalize(a.display_name) == wanted || normalize(a.custom_name) == wanted }
         return exact if exact.any?
         return [] if stripped.length < 2

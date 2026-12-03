@@ -33,7 +33,7 @@ module Ai
           error.provider_name = target.name
           UsageMeter.blocked!(user: user, target: target, task: request.task, error: error)
           last_error = error
-          next if index < targets.length - 1
+          next if index < targets.length - 1 && %i[unsupported unavailable].include?(error.code)
           raise
         end
         emitted = false
@@ -53,7 +53,7 @@ module Ai
           error.provider_name = target.name
           UsageMeter.finish!(user: user, reservation: reservation, target: target, error: error, duration_ms: elapsed(started), attempts: adapter.attempts)
           last_error = error
-          raise unless !emitted && error.transient? && index < targets.length - 1
+          raise unless !emitted && %i[unavailable timeout].include?(error.code) && index < targets.length - 1
         end
       end
       raise last_error || Error.new(:not_configured)

@@ -73,6 +73,31 @@ class Ai::GatewayCircuitTest < ActiveSupport::TestCase
     end
   end
 
+  test "conversation can recover from S2 unavailability with a separately metered S3 call" do
+    with_managed do
+      conversation = request.with(task: Ai::Tasks::CONVERSATION)
+      http = Http.new(Net::ReadTimeout.new("synthetic"), answer)
+      result = stub_method(Net::HTTP, :new, http) { Ai::Gateway.complete(user: @user, request: conversation) }
+      assert_equal "S3", result.target.tier
+      assert_equal 2, result.usage_event_ids.size
+      assert_equal %w[S2 S3].map { |tier| ManagedAiHelpers::MODELS[tier] }, http.requests.map { |r| JSON.parse(r.body)["model"] }
+      pinned = Ai::LayerConfig.target("S2")
+      stub_method(Net::HTTP, :new, Http.new) do
+        assert_equal :unavailable, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: conversation, target: pinned) }.code
+      end
+    end
+  end
+
+  test "conversation does not spend a second tier after a quota refusal" do
+    with_managed do
+      http = Http.new(response(Net::HTTPTooManyRequests, "429", {error: {message: "synthetic quota"}}))
+      stub_method(Net::HTTP, :new, http) do
+        assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request.with(task: Ai::Tasks::CONVERSATION)) }
+      end
+      assert_equal 1, http.requests.size
+    end
+  end
+
   test "authentication and policy failures never open the circuit" do
     with_managed do
       denied = Http.new(response(Net::HTTPUnauthorized, "401", {error: {message: "synthetic"}}))
