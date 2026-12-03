@@ -68,6 +68,10 @@ it("recognizes a private settlement once, books its disclosed fee, carries prior
     await enableLocalBusiness(store.sql);
     expect((await localBusinessReport(store.sql,null,null)).entries).toHaveLength(0);
     await confirmLocalSettlement(store.sql,id,{amount:"-12",currency:"USD",on:"2026-03-03",fee:"1"});
+    // A restored historical file can contain a projection alongside a confirmed local receipt.
+    // The receipt owns cash recognition; do not book its downloaded copy again.
+    await store.sql.execute("INSERT INTO fx_transaction_evidence(transaction_id,currency,settlement_allocations) VALUES (?,?,?)",
+      [id,"EUR",JSON.stringify([{settled_amount:"-12",settled_currency:"USD",settlement_date:"2026-03-03"}])]);
     const report=await localBusinessReport(store.sql,null,null);
     expect(report.entries).toHaveLength(1);
     expect(Object.fromEntries(report.totals)).toMatchObject({fees:100,"expense:shopping":1100});
@@ -76,6 +80,7 @@ it("recognizes a private settlement once, books its disclosed fee, carries prior
     expect(later.totals).toEqual(report.totals);
     await restoreInto(restored.store.sql,await createBackup(store.sql));
     expect(await localBusinessReport(restored.store.sql,null,null)).toEqual(report);
+    await store.sql.execute("DELETE FROM fx_transaction_evidence WHERE transaction_id=?",[id]);
     const sid=(await settlementReview(store.sql,id)).settlementId!;
     await reverseLocalSettlement(store.sql,id,sid);
     const reversed=await localBusinessReport(store.sql,null,null);
