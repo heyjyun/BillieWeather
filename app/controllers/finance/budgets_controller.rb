@@ -34,12 +34,15 @@ module Finance
 
     def update
       values = params.require(:budget).permit(:operation, :period, :amount, :alert_percent, :label, :from_label,
-        :to_label, :target_amount, :target_date, :frequency, :status, :reason)
+        :to_label, :target_amount, :target_date, :frequency, :status, :reason, :percent, forecast: Budget::FORECAST_FIELDS)
       id = params[:id]
       result = case values[:operation]
       when "allocate" then budget_actions.allocate(id, label: values[:label], amount: values[:amount])
       when "transfer" then budget_actions.transfer(id, from_label: values[:from_label], to_label: values[:to_label], amount: values[:amount])
       when "goal" then budget_actions.set_goal(id, target_amount: values[:target_amount], target_date: values[:target_date], frequency: values[:frequency])
+      when "percentage" then budget_actions.percentage(id, label: values[:label], percent: values[:percent])
+      when "forecast" then budget_actions.forecast(id, inputs: values.require(:forecast).to_h)
+      when "contributed" then budget_actions.goal_contribution(id, amount: values[:amount])
       when "transition" then budget_actions.transition_status(id, status: values[:status], reason: values[:reason])
       when nil then budget_actions.update(id, period: values[:period], amount: values[:amount], alert_percent: values[:alert_percent])
       else raise ActionController::BadRequest

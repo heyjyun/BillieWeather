@@ -169,8 +169,8 @@ export interface GoalStatus {
 }
 
 function daysBetween(fromIso: string, toIso: string): number {
-  const from = Date.UTC(...(fromIso.split("-").map(Number) as [number, number, number]));
-  const to = Date.UTC(...(toIso.split("-").map(Number) as [number, number, number]));
+  const from = Date.parse(`${fromIso}T00:00:00Z`);
+  const to = Date.parse(`${toIso}T00:00:00Z`);
   return Math.round((to - from) / 86_400_000);
 }
 

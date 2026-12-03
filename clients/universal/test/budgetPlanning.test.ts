@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { editBudgetPlan, loadBudgetPlan } from "../src/services/budgetPlanning";
+import { editBudgetPlan, loadBudgetPlan, FORECAST_FIELDS, type ForecastInputs } from "../src/services/budgetPlanning";
 import { newStore } from "./helpers";
 
 it("persists a template method, atomically transfers whole cents and refuses stale or over-limit edits", async () => {
@@ -36,4 +36,22 @@ it("keeps legacy budgets usable, rejects invalid goals and restores plan childre
   const history = await store.history.state();
   await store.history.step("undo", history.undo!.id);
   expect((await loadBudgetPlan(store, id)).plan).toEqual(paused.plan);
+});
+
+
+it("retains percentage shares, forecast inputs and a manually supplied contribution", async () => {
+  const { store } = await newStore();
+  await store.ledger.saveBudget({ period: "year", amountCents: 11000, planningMethod: "hybrid" });
+  const id = (await store.ledger.budgets())[0].id;
+  let current = await loadBudgetPlan(store, id);
+  current = await editBudgetPlan(store, id, current, { operation: "percentage", label: "Food", basisPoints: 1225 });
+  await expect(editBudgetPlan(store, id, current, { operation: "percentage", label: "Rent", basisPoints: 9000 })).rejects.toThrow("over_percent");
+  const inputs = Object.fromEntries(FORECAST_FIELDS.map((key) => [key, key === "expected_revenue" ? 25000 : 0])) as ForecastInputs;
+  current = await editBudgetPlan(store, id, current, { operation: "forecast", inputs });
+  current = await editBudgetPlan(store, id, current, { operation: "goal", goal: { amountCents: 10000, date: "2026-03-01", frequency: "weekly" } });
+  current = await editBudgetPlan(store, id, current, { operation: "contributed", amountCents: 2400 });
+  const { goalStatus } = await import("../../../packages/finance-core/src/budget/engine");
+  const goal = goalStatus({ targetMinor: current.plan.goal!.amountCents, currentMinor: current.plan.contributedCents!, asOf: "2026-02-01", targetDate: "2026-03-01", frequency: "weekly" });
+  expect(goal.requiredContributionMinor).toBe(1900);
+  expect((await loadBudgetPlan(store, id)).plan.forecast).toEqual(inputs);
 });

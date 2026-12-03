@@ -31,6 +31,7 @@
     <div><%= f.label :frequency, t("budget_planning.frequency") %><%= f.select :frequency, %w[weekly monthly].map { |key| [t("budget_planning.#{key}"), key] }, include_blank: true, selected: budget.goal&.frequency %></div>
     <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
   <% end %>
+  <%= render "method_plan", budget: budget, url: url %>
   <% transitions = Finance::Budget::TRANSITIONS.fetch(budget.status) %>
   <% if transitions.any? %>
     <%= form_with url: url, method: :patch, scope: :budget, namespace: :lifecycle, class: "bw-form bw-form-grid" do |f| %>

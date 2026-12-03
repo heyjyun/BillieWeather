@@ -1,0 +1,39 @@
+<% if %w[percentage hybrid].include?(budget[:method]) %>
+  <h3><%= t("budget_planning.percentage") %></h3>
+  <% summary = budget.percentage_plan %>
+  <ul><% summary[:allocations].each do |row| %><li><%= row[:label] %> · <%= number_to_percentage(row[:percent], strip_insignificant_zeros: true) %> · <%= finance_money(row[:planned], @profile.currency) %></li><% end %></ul>
+  <p><%= t("budget_planning.unallocated") %> · <%= finance_money(summary[:unallocated], @profile.currency) %></p>
+  <%= form_with url: url, method: :patch, scope: :budget, namespace: :percentage, class: "bw-form bw-form-grid" do |f| %>
+    <%= f.hidden_field :operation, value: "percentage" %>
+    <div><%= f.label :label, t("budget_planning.envelope") %><%= f.text_field :label, required: true, maxlength: 100 %></div>
+    <div><%= f.label :percent, t("budget_planning.share") %><%= f.number_field :percent, min: 0, max: 100, step: "0.01", required: true %></div>
+    <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+  <% end %>
+<% end %>
+<% if %w[revenue_expense hybrid].include?(budget[:method]) %>
+  <h3><%= t("budget_planning.forecast") %></h3>
+  <%= form_with url: url, method: :patch, scope: :budget, namespace: :forecast, class: "bw-form bw-form-grid" do |f| %>
+    <%= f.hidden_field :operation, value: "forecast" %>
+    <%= f.fields_for :forecast do |fields| %>
+      <% Finance::Budget::FORECAST_FIELDS.each do |key| %>
+        <div><%= fields.label key, t("budget_planning.#{key}") %><%= fields.number_field key, min: 0, step: "0.01", value: budget.method_inputs.dig("forecast", key) %></div>
+      <% end %>
+    <% end %>
+    <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+  <% end %>
+  <% if forecast = budget.revenue_forecast %>
+    <dl><% %i[gross_profit operating_profit net_cash_impact].each do |key| %><dt><%= t("budget_planning.#{key}") %></dt><dd><%= finance_money(forecast[key], @profile.currency) %></dd><% end %></dl>
+  <% end %>
+<% end %>
+<% if budget[:method] == "zero_based" %><p><%= t("budget_planning.unallocated") %> · <%= finance_money(budget.amount - budget.allocations.sum(:planned_amount), @profile.currency) %></p><% end %>
+<% if budget.goal %>
+  <%= form_with url: url, method: :patch, scope: :budget, namespace: :progress, class: "bw-form bw-form-grid" do |f| %>
+    <%= f.hidden_field :operation, value: "contributed" %>
+    <div><%= f.label :amount, t("budget_planning.contributed") %><%= f.number_field :amount, min: 0, step: "0.01", required: true, value: budget.method_inputs["contributed"] %></div>
+    <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+  <% end %>
+  <% if projection = budget.goal_projection(@on) %>
+    <p><%= t("budget_planning.remaining") %> · <%= finance_money(projection[:remaining], @profile.currency) %></p>
+    <% if projection[:required_contribution] %><p><%= t("budget_planning.periodic") %> · <%= finance_money(projection[:required_contribution], @profile.currency) %></p><% end %>
+  <% end %>
+<% end %>

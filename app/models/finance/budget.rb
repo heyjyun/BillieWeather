@@ -22,6 +22,25 @@ module Finance
     validate :one_scope
     validate :same_owner
 
+    FORECAST_FIELDS = %w[expected_revenue cost_of_goods fixed_operating_expenses variable_operating_expenses
+      tax_reserve capital_expenditures financing_obligations owner_distributions].freeze
+
+    def percentage_plan
+      rows = method_inputs.fetch("percentages", {}).map { |label, value| {label: label, percent: BigDecimal(value)} }
+      BudgetEngine.percentage_plan(amount, rows)
+    end
+
+    def revenue_forecast
+      return unless method_inputs["forecast"]
+      BudgetEngine.revenue_expense_summary(FORECAST_FIELDS.to_h { |key| [key.to_sym, method_inputs.fetch("forecast").fetch(key).to_d] })
+    end
+
+    def goal_projection(as_of)
+      return unless goal && method_inputs.key?("contributed")
+      BudgetEngine.goal_status(target: goal.target_amount, current: method_inputs.fetch("contributed").to_d,
+        as_of: as_of, target_date: goal.target_date, frequency: goal.frequency)
+    end
+
     def scope_label
       return project.name if project
       category.presence

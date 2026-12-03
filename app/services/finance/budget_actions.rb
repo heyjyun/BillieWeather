@@ -94,6 +94,46 @@ module Finance
       invalid
     end
 
+    def percentage(id, label:, percent:)
+      value = planning_amount(percent)
+      return invalid unless value && value <= 100 && label.is_a?(String) && label.strip.length.between?(1, 100)
+
+      change(id, "percentage") do |budget|
+        splits = budget.method_inputs.fetch("percentages", {}).dup
+        if value.zero?
+          splits.delete(label.strip)
+        else
+          splits[label.strip] = value.to_s("F")
+        end
+        budget.method_inputs = budget.method_inputs.merge("percentages" => splits)
+        unless budget.percentage_plan[:valid]
+          budget.errors.add(:base, I18n.t("budget_planning.over_percent"))
+          raise ActiveRecord::RecordInvalid, budget
+        end
+        budget.save!
+      end
+    end
+
+    def forecast(id, inputs:)
+      values = Budget::FORECAST_FIELDS.to_h { |key| [key, planning_amount(inputs[key].presence || "0")] }
+      return invalid unless values.values.all?
+      change(id, "forecast") do |budget|
+        budget.update!(method_inputs: budget.method_inputs.merge("forecast" => values.transform_values { |v| v.to_s("F") }))
+      end
+    end
+
+    def goal_contribution(id, amount:)
+      value = planning_amount(amount)
+      return invalid unless value
+      change(id, "contributed") do |budget|
+        unless budget.goal
+          budget.errors.add(:base, I18n.t("budget_planning.invalid"))
+          raise ActiveRecord::RecordInvalid, budget
+        end
+        budget.update!(method_inputs: budget.method_inputs.merge("contributed" => value.to_s("F")))
+      end
+    end
+
     def transition_status(id, status:, reason: nil)
       change(id, "transition", reason: reason) do |budget|
         unless Budget::TRANSITIONS.fetch(budget.status).include?(status)
@@ -188,7 +228,7 @@ module Finance
     end
 
     def plan_snapshot(budget)
-      audit_values(budget).merge("status" => budget.status, "method" => budget[:method],
+      audit_values(budget).merge("status" => budget.status, "method" => budget[:method], "method_inputs" => budget.method_inputs.deep_dup,
         "allocations" => budget.allocations.reorder(:id).pluck(:label, :planned_amount).to_h.transform_values { |v| v.to_s("F") },
         "goal" => budget.reload_goal&.attributes&.slice("target_amount", "target_date", "frequency")&.as_json)
     end

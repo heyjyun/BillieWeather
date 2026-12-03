@@ -12,9 +12,15 @@ export const TRANSITIONS = {
 type Status = keyof typeof TRANSITIONS;
 type Allocation = { label: string; amountCents: number };
 type Goal = { amountCents: number; date: string | null; frequency: "weekly" | "monthly" | null };
+export const FORECAST_FIELDS = ["expected_revenue", "cost_of_goods", "fixed_operating_expenses", "variable_operating_expenses",
+  "tax_reserve", "capital_expenditures", "financing_obligations", "owner_distributions"] as const;
+export type ForecastInputs = Record<(typeof FORECAST_FIELDS)[number], number>;
 export type PlanEdit =
   | { operation: "allocate"; allocation: Allocation }
   | { operation: "transfer"; from: string; to: string; amountCents: number }
+  | { operation: "percentage"; label: string; basisPoints: number }
+  | { operation: "forecast"; inputs: ForecastInputs }
+  | { operation: "contributed"; amountCents: number }
   | { operation: "goal"; goal: Goal }
   | { operation: "transition"; status: Status; reason: string };
 export type BudgetPlan = {
@@ -22,6 +28,9 @@ export type BudgetPlan = {
   status: Status;
   allocations: Allocation[];
   goal: Goal | null;
+  percentages?: { label: string; basisPoints: number }[];
+  forecast?: ForecastInputs;
+  contributedCents?: number;
   revisions: { at: string; edit: PlanEdit }[];
 };
 export type StoredPlan = { plan: BudgetPlan; document: string | null; limit: number };
@@ -64,6 +73,22 @@ function applyEdit(before: BudgetPlan, edit: PlanEdit, limit: number): BudgetPla
       target.amountCents += edit.amountCents;
       break;
     }
+    case "percentage": {
+      if (!edit.label.trim() || edit.label !== edit.label.trim() || edit.label.length > 100 || !Number.isInteger(edit.basisPoints) || edit.basisPoints < 0 || edit.basisPoints > 10000) throw new Error("invalid");
+      const splits = (next.percentages ?? []).filter((split) => split.label !== edit.label);
+      if (edit.basisPoints > 0) splits.push({ label: edit.label, basisPoints: edit.basisPoints });
+      if (splits.reduce((total, split) => total + split.basisPoints, 0) > 10000) throw new Error("over_percent");
+      next.percentages = splits;
+      break;
+    }
+    case "forecast":
+      if (!FORECAST_FIELDS.every((key) => validCents(edit.inputs[key]))) throw new Error("invalid");
+      next.forecast = { ...edit.inputs };
+      break;
+    case "contributed":
+      if (!next.goal || !validCents(edit.amountCents)) throw new Error("invalid");
+      next.contributedCents = edit.amountCents;
+      break;
     case "goal": {
       const { amountCents, date, frequency } = edit.goal;
       if (!validCents(amountCents) || amountCents === 0 || (frequency !== null && !["weekly", "monthly"].includes(frequency))) throw new Error("invalid");

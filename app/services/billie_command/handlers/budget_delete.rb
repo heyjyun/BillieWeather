@@ -27,7 +27,7 @@ module BillieCommand
       def execute(prepared)
         budget = user.finance_budgets.find(prepared.data[:budget_id])
         snapshot = {"period" => budget.period, "category" => budget.category, "amount" => money(budget.amount), "alert_percent" => budget.alert_percent}
-        snapshot["plan"] = budget.attributes.slice("method", "name", "purpose", "status", "currency", "view_preference")
+        snapshot["plan"] = budget.attributes.slice("method", "name", "purpose", "status", "currency", "view_preference", "method_inputs")
         snapshot["lines"] = budget.allocations.map { |row| row.attributes.slice("label", "kind", "category", "position", "planned_amount") }
         snapshot["goal"] = budget.goal&.attributes&.slice("target_amount", "target_date", "frequency")
         snapshot["history"] = budget.revisions.reorder(:id).map { |row| row.attributes.slice("snapshot", "reason", "created_at") }
@@ -41,7 +41,7 @@ module BillieCommand
         result = Finance::BudgetActions.new(user).create(scope: scope, period: payload["period"], amount: payload["amount"], alert_percent: payload["alert_percent"])
         raise Conflict unless result.ok
         budget = result.budget
-        budget.update!(payload.fetch("plan", {}).slice("method", "name", "purpose", "status", "currency", "view_preference"))
+        budget.update!(payload.fetch("plan", {}).slice("method", "name", "purpose", "status", "currency", "view_preference", "method_inputs"))
         payload.fetch("lines", []).each { |line| budget.allocations.create!(line.slice("label", "kind", "category", "position", "planned_amount")) }
         budget.create_goal!(payload["goal"].slice("target_amount", "target_date", "frequency")) if payload["goal"]
         payload.fetch("history", []).each do |revision|
