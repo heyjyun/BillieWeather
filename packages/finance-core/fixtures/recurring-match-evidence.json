@@ -1,0 +1,12 @@
+{
+  "merchant": "isp",
+  "events": [
+    {"transaction": 1, "source": "user_confirmed", "trusted": 1, "rejected": []},
+    {"transaction": 1, "source": "user_confirmed", "trusted": 1, "rejected": []},
+    {"transaction": 2, "source": "user_confirmed", "trusted": 2, "rejected": []},
+    {"transaction": 3, "source": "auto", "trusted": 2, "rejected": []},
+    {"transaction": 2, "source": "user_correction", "trusted": 1, "rejected": [2]},
+    {"transaction": 1, "source": "auto_reversal", "trusted": 0, "rejected": [2]},
+    {"transaction": 2, "source": "user_confirmed", "trusted": 1, "rejected": []}
+  ]
+}
