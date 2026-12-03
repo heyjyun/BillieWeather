@@ -48,13 +48,28 @@ class Ai::LayerMetricsTest < ActiveSupport::TestCase
     report = Ai::LayerMetrics.for(@user, "S1").deep_symbolize_keys
     sim = report[:simulated]
     assert_equal [2, 1, 1, 1, 0.5, 10.0], [sim[:requests], sim[:successes], sim[:failures], sim[:quota_exhausted], sim[:success_rate], sim.dig(:latency_ms, :p50)]
-    assert_equal [13, 0, 18, 2, 3, 0.9], sim.values_at(:input_tokens, :output_tokens, :estimated_tokens, :actual_cost_micros, :estimated_cost_micros, :mean_confidence)
+    assert_equal [nil, nil, nil, nil, nil, 0.9], sim.values_at(:input_tokens, :output_tokens, :estimated_tokens, :actual_cost_micros, :estimated_cost_micros, :mean_confidence)
     assert_equal({decisions: 2}, sim[:billing_units])
     assert_equal({decisions: 3}, sim[:estimated_billing_units])
     assert_nil sim[:classification_accuracy]
     assert_equal [0, 1, 1, nil, nil], report[:live].values_at(:requests, :rate_limited, :blocked, :actual_cost_micros, :success_rate)
     assert_equal 2, report[:history].sum { |day| day[:requests] }
-    assert_equal [2, 3, 13], report[:history].find { |day| day[:simulated] }.values_at(:actual_cost_micros, :estimated_cost_micros, :input_tokens)
+    assert_equal [nil, nil, nil], report[:history].find { |day| day[:simulated] }.values_at(:actual_cost_micros, :estimated_cost_micros, :input_tokens)
+  end
+
+  test "daily and tier totals distinguish a reported zero, a retried estimate and an unconfirmed attempt" do
+    exact = {usage_reported: true, input_tokens: 0, output_tokens: 0, actual_cost_micros: 0, estimated_cost_micros: 2}
+    usage("S2", false, **exact)
+    usage("S2", false, status: "blocked", provider_attempts: 0)
+    totals = -> {
+      report = Ai::LayerMetrics.for(@user, "S2").deep_symbolize_keys
+      [report[:live], report[:history].sole].map { |row| row.values_at(:input_tokens, :output_tokens, :actual_cost_micros, :estimated_cost_micros) }
+    }
+    assert_equal [[0, 0, 0, 2]] * 2, totals.call
+    usage("S2", false, **exact.merge(provider_attempts: 2, actual_cost_micros: 1))
+    assert_equal [[nil, nil, nil, 4]] * 2, totals.call
+    usage("S2", false, status: "error", provider_attempts: nil)
+    assert_equal [[nil, nil, nil, nil]] * 2, totals.call
   end
 
   test "only the originating layer receives a promotion when a later holdout succeeds" do
