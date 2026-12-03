@@ -1,0 +1,52 @@
+ko:
+  billie:
+    admin:
+      insight_metrics:
+        title: AI 인사이트 지표
+        intro: Financial Intelligence Center에 대한 내부 관측용 데이터입니다. 집계만 표시하며 개인의 실제 내용은 표시하지 않습니다. 제어 루프가 아니며, 여기의 어떤 내용도 생성·순위·후보 승격에 반영되지 않습니다.
+        window: "기간:"
+        days:
+          one: 최근 %{count}일
+          other: 최근 %{count}일
+        apply: 적용
+        none: 이 기간에는 데이터가 없습니다.
+        helpfulness_title: 도움 여부
+        helpful: 도움됨
+        not_helpful: 도움 안 됨
+        helpful_ratio: 도움됨 비율
+        lifetime_note: 누적 합계이며 기간별이 아닙니다 — 평가에는 저장된 시간이 없습니다.
+        accuracy_proxy: "정확성 지표(자가 응답 사유: \"정보가 틀림\")"
+        relevance_gap: "관련성 격차(자가 응답 사유: \"나와 관련 없음\")"
+        repetition: "반복(자가 응답 사유: \"너무 반복적임\")"
+        accuracy_caveat: 이는 자가 응답한 '도움 안 됨' 사유의 비율이며 실제 정확성을 검증한 것이 아닙니다 — 분석 내용을 대조할 객관적 기준이 없습니다.
+        positive_reasons: 긍정적 사유
+        negative_reasons: 부정적 사유
+        action_completion_title: 작업 완료 현황
+        initiated: 시작됨
+        completed: 완료됨
+        failed: 실패함
+        completion_rate: 완료율
+        verified_outcomes_title: 검증된 결과
+        pending: 대기 중
+        observed: 관찰됨
+        verified: 검증됨
+        eligible: 대상 건수
+        verified_rate: 검증율
+        candidate_learning_title: 후보 학습
+        candidates_created: 생성된 후보
+        accepted: 승인됨
+        acceptance_rate: 승인율
+        rollbacks: 롤백
+        corrections: 수정
+        sync_title: 오프라인 동기화
+        sync_unavailable: 사용 불가 — Finance::AssistantFeedback는 현재 동기화나 충돌 관련 데이터를 기록하지 않습니다.
+        ai_usage_title: AI 사용량(인사이트 작업)
+        requests: 요청 수
+        ok: 성공
+        errors: 오류
+        cost: 비용(추정)
+        tokens: 토큰(입력 / 출력)
+        latency: "지연 시간(ms, p50 / p95 / 평균)"
+        key: 키
+        count: 건수
+        share: 비율

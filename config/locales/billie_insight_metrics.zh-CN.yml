@@ -1,0 +1,52 @@
+zh-CN:
+  billie:
+    admin:
+      insight_metrics:
+        title: AI 洞察指标
+        intro: 面向内部的 Financial Intelligence Center 可观测数据。仅显示汇总结果，绝不显示个人的实际内容。这不是控制回路——此处的任何内容都不会反馈到生成、排序或候选项的提升中。
+        window: "时间范围："
+        days:
+          one: 最近 %{count} 天
+          other: 最近 %{count} 天
+        apply: 应用
+        none: 此时间范围内没有数据。
+        helpfulness_title: 有用性
+        helpful: 有用
+        not_helpful: 无用
+        helpful_ratio: 有用比例
+        lifetime_note: 这是累计总数，不按时间范围统计——评分未保存时间戳。
+        accuracy_proxy: "准确性指标（自报原因“信息有误”）"
+        relevance_gap: "相关性差距（自报原因“与我无关”）"
+        repetition: "重复（自报原因“过于重复”）"
+        accuracy_caveat: 这些只是用户自报“无用”原因的占比，并非对准确性的验证——没有客观依据可以核实分析内容的说法。
+        positive_reasons: 正面原因
+        negative_reasons: 负面原因
+        action_completion_title: 操作完成情况
+        initiated: 已发起
+        completed: 已完成
+        failed: 失败
+        completion_rate: 完成率
+        verified_outcomes_title: 已验证结果
+        pending: 待处理
+        observed: 已观察
+        verified: 已验证
+        eligible: 符合条件
+        verified_rate: 验证率
+        candidate_learning_title: 候选项学习
+        candidates_created: 已创建候选项
+        accepted: 已采纳
+        acceptance_rate: 采纳率
+        rollbacks: 回滚次数
+        corrections: 更正次数
+        sync_title: 离线同步
+        sync_unavailable: 暂不可用——Finance::AssistantFeedback 目前不记录同步或冲突相关数据。
+        ai_usage_title: AI 使用情况（洞察任务）
+        requests: 请求数
+        ok: 成功
+        errors: 出错
+        cost: 费用（估算）
+        tokens: 令牌数（输入 / 输出）
+        latency: "延迟（毫秒，p50 / p95 / 平均值）"
+        key: 键
+        count: 数量
+        share: 占比

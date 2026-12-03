@@ -1,0 +1,52 @@
+ja:
+  billie:
+    admin:
+      insight_metrics:
+        title: AI インサイト指標
+        intro: Financial Intelligence Center の内部向け可観測性です。集計のみを表示し、個人の内容は表示しません。制御ループではなく、ここでの内容が生成・順位付け・候補の昇格に反映されることはありません。
+        window: "期間:"
+        days:
+          one: 過去 %{count} 日間
+          other: 過去 %{count} 日間
+        apply: 適用
+        none: この期間のデータはありません。
+        helpfulness_title: 有用性
+        helpful: 役に立った
+        not_helpful: 役に立たなかった
+        helpful_ratio: 役に立った割合
+        lifetime_note: 累計値であり、期間指定の対象外です — 評価にはタイムスタンプが保存されません。
+        accuracy_proxy: "正確性の目安（自己申告の理由「情報が誤っている」）"
+        relevance_gap: "関連性のギャップ（自己申告の理由「自分に関係ない」）"
+        repetition: "繰り返し（自己申告の理由「繰り返しが多い」）"
+        accuracy_caveat: これらは自己申告された「役に立たなかった」理由の割合であり、正確性を検証したものではありません — 分析内容を照合する客観的な基準はありません。
+        positive_reasons: 肯定的な理由
+        negative_reasons: 否定的な理由
+        action_completion_title: アクションの完了状況
+        initiated: 開始済み
+        completed: 完了
+        failed: 失敗
+        completion_rate: 完了率
+        verified_outcomes_title: 検証済みの結果
+        pending: 保留中
+        observed: 観測済み
+        verified: 検証済み
+        eligible: 対象件数
+        verified_rate: 検証率
+        candidate_learning_title: 候補の学習
+        candidates_created: 作成された候補
+        accepted: 承認済み
+        acceptance_rate: 承認率
+        rollbacks: ロールバック
+        corrections: 修正
+        sync_title: オフライン同期
+        sync_unavailable: 利用不可 — Finance::AssistantFeedback は同期や競合のテレメトリを記録していません。
+        ai_usage_title: AI 利用状況（インサイトタスク）
+        requests: リクエスト数
+        ok: 成功
+        errors: エラー
+        cost: コスト（推定）
+        tokens: トークン数（入力 / 出力）
+        latency: "レイテンシ（ms、p50 / p95 / 平均）"
+        key: キー
+        count: 件数
+        share: 割合
