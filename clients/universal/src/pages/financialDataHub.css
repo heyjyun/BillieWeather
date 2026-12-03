@@ -5,3 +5,10 @@
 .bw-hub-tabs .bw-tab { display: inline-flex; align-items: center; gap: 6px; }
 .bw-hub-panel { min-width: 0; }
 .bw-hub-paste-area { width: 100%; resize: vertical; font-family: inherit; }
+.bw-hub-overview { margin-top: var(--bw-space-2, 8px); }
+.bw-hub-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--bw-space-3, 12px); }
+.bw-hub-metric { border: 1px solid var(--bw-border, #e2e2e2); border-radius: 8px; padding: var(--bw-space-3, 12px); text-align: center; }
+.bw-hub-metric-value { font-size: 1.4rem; font-weight: 600; margin: 0 0 4px; }
+.bw-hub-history-filter { display: flex; align-items: center; gap: 8px; margin: var(--bw-space-2, 8px) 0; }
+.bw-hub-history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bw-hub-history-row { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--bw-border, #e2e2e2); }
