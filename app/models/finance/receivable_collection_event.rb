@@ -38,16 +38,35 @@ module Finance
     scope :latest_first, -> { order(occurred_at: :desc, id: :desc) }
     scope :of_kind, ->(*kinds) { where(kind: kinds.flatten) }
 
+    # Outcome kinds that confirm a prediction/recommendation/match was right, or correct it (spec §12:
+    # feed the existing BAIE learning worker, same mechanism Finance::RecurringMatcher already uses --
+    # not a competing learning system, and no LLM call is made here). NEUTRAL_KINDS and purely
+    # informational kinds (a plain payment, a write-off) send no signal: a dismissed recommendation
+    # proves nothing, and settling money changing hands is not itself a verdict on any estimate.
+    LEARNING_CONFIRMATIONS = %w[payment_match_confirmed payment_promise_fulfilled recommendation_accepted recommendation_rated_helpful].freeze
+    LEARNING_CORRECTIONS = %w[payment_match_rejected payment_promise_missed invoice_disputed recommendation_rated_not_helpful
+      outcome_corrected customer_information_corrected].freeze
+
     def self.record!(invoice, kind, metadata: {}, occurred_at: Time.current, effective_on: occurred_at.to_date,
       source: "user", idempotency_key: nil, prediction_snapshot: nil)
-      create!(user_id: invoice.user_id, invoice: invoice, customer_id: invoice.customer_id, kind: kind, metadata: metadata,
+      event = create!(user_id: invoice.user_id, invoice: invoice, customer_id: invoice.customer_id, kind: kind, metadata: metadata,
         occurred_at: occurred_at, effective_on: effective_on, source: source, idempotency_key: idempotency_key,
         prediction_snapshot: prediction_snapshot)
+      event.feed_learning_signal
+      event
     rescue ActiveRecord::RecordNotUnique
       find_by!(user_id: invoice.user_id, idempotency_key: idempotency_key)
     end
 
     def neutral? = NEUTRAL_KINDS.include?(kind)
+
+    def feed_learning_signal
+      if LEARNING_CONFIRMATIONS.include?(kind)
+        Finance::LearningScope.for_user(user).record!("user_review")
+      elsif LEARNING_CORRECTIONS.include?(kind)
+        Finance::LearningScope.for_user(user).record!("correction")
+      end
+    end
 
     private
 

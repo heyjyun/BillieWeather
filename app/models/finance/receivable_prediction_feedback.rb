@@ -25,6 +25,10 @@ module Finance
     validate :same_owner
 
     before_validation { self.reasons = Array(reasons).map(&:to_s) }
+    # Feeds the existing BAIE learning worker (spec §12), same mechanism Finance::RecurringMatcher
+    # already uses for its own confirm/correct signals: agreement confirms the current model,
+    # disagreement is a correction. No LLM call is made here.
+    after_create { Finance::LearningScope.for_user(user).record!((verdict == "looks_right") ? "user_review" : "correction") }
 
     scope :for_user, ->(user) { where(user_id: user.id) }
 

@@ -39,4 +39,20 @@ class FinanceReceivableCollectionEventTest < ActiveSupport::TestCase
       occurred_at: Time.current, effective_on: Date.current)
     refute event.valid?
   end
+
+  test "a confirming outcome feeds the BAIE learning worker as a confirmation, a correcting one as a correction" do
+    assert_difference -> { Finance::LearningEvent.where(kind: "user_review").count } => 1 do
+      Finance::ReceivableCollectionEvent.record!(@invoice, "payment_match_confirmed")
+    end
+    assert_difference -> { Finance::LearningEvent.where(kind: "correction").count } => 1 do
+      Finance::ReceivableCollectionEvent.record!(@invoice, "payment_promise_missed")
+    end
+  end
+
+  test "a neutral or purely informational outcome sends no learning signal" do
+    assert_no_difference -> { Finance::LearningEvent.count } do
+      Finance::ReceivableCollectionEvent.record!(@invoice, "recommendation_dismissed")
+      Finance::ReceivableCollectionEvent.record!(@invoice, "full_payment_recorded")
+    end
+  end
 end
