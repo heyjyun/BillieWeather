@@ -88,7 +88,12 @@ module Finance
                          ["billie.receivables.tabs.scenarios", "finance_forecast_scenarios", %w[forecast_scenarios]]]
                      end)
     }.compact.freeze
-    SYSTEM_CONTROLLERS = %w[base fx settings ai_settings feature_library profiles financial_data local_devices modes commands bank_accounts capture_tokens next_steps].freeze
+    # institutions/user_institutions/account_categories/account_tags/market_data back the Accounts &
+    # Assets page (institution picker, category/tag assignment, crypto pricing) and the Settings
+    # management sections the same way bank_accounts already does -- JSON/API support, not a page of
+    # their own, so no dedicated module entry.
+    SYSTEM_CONTROLLERS = %w[base fx settings ai_settings feature_library profiles financial_data local_devices modes commands bank_accounts capture_tokens next_steps
+      institutions user_institutions account_categories account_tags market_data].freeze
 
     module_function
 
