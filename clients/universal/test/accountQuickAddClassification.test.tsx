@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-// Quick Add Account's institution/category/tags/crypto-holdings UI (accounts-redesign spec §4/§8/§9/
-// §10/§13): shown only when the backend exposes `classification` (local SQLite backend only — the
-// website backend does not read these NewAccount fields yet, see backend.ts/localBackend.ts).
+// Shared account classification controls for Web and device Quick Add.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QuickAdd } from "../src/accounts/QuickAdd";
 import { pageCopy } from "../src/accounts/pageMessages";
