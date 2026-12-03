@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { formatMoney } from "@billie/finance-core";
+import { BudgetMethodPlan } from "./BudgetMethodPlan";
 import { useI18n } from "../i18n";
 import copy from "../i18n/budgetPlanning.json";
 import { parseAmount } from "../components/EntryForm";
 import { useFinance } from "../hooks/useFinance";
-import { editBudgetPlan, loadBudgetPlan, TRANSITIONS, type PlanEdit, type StoredPlan } from "../services/budgetPlanning";
+import { editBudgetPlan, loadBudgetPlan, FORECAST_FIELDS, type ForecastInputs, TRANSITIONS, type PlanEdit, type StoredPlan } from "../services/budgetPlanning";
 
 export function BudgetPlanPanel({ id, currency }: { id: number; currency: string }) {
   const { store } = useFinance();
@@ -30,6 +31,9 @@ export function BudgetPlanPanel({ id, currency }: { id: number; currency: string
     switch (field("operation")) {
       case "allocate": edit = { operation: "allocate", allocation: { label: field("label"), amountCents: cents } }; break;
       case "transfer": edit = { operation: "transfer", from: field("from"), to: field("to"), amountCents: cents }; break;
+      case "percentage": edit = { operation: "percentage", label: field("label"), basisPoints: parseAmount(field("percent")) ?? -1 }; break;
+      case "forecast": edit = { operation: "forecast", inputs: Object.fromEntries(FORECAST_FIELDS.map((key) => [key, parseAmount(field(key) || "0") ?? -1])) as ForecastInputs }; break;
+      case "contributed": edit = { operation: "contributed", amountCents: cents }; break;
       case "goal": edit = { operation: "goal", goal: { amountCents: cents, date: field("date") || null, frequency: (field("frequency") || null) as "weekly" | "monthly" | null } }; break;
       case "transition": edit = { operation: "transition", status: field("status") as keyof typeof TRANSITIONS, reason: field("reason") }; break;
       default: return;
@@ -40,7 +44,7 @@ export function BudgetPlanPanel({ id, currency }: { id: number; currency: string
       setCurrent(await editBudgetPlan(store, id, current, edit));
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : "";
-      setError(code === "over_limit" || code === "invalid_transfer" || code === "conflict" ? x[code] : x.invalid);
+      setError(code === "over_percent" || code === "over_limit" || code === "invalid_transfer" || code === "conflict" ? x[code] : x.invalid);
       if (code === "conflict") {
         try { setCurrent(await loadBudgetPlan(store, id)); } catch { setCurrent(undefined); }
       }
@@ -84,6 +88,7 @@ export function BudgetPlanPanel({ id, currency }: { id: number; currency: string
         </select></label>
         {submit(m.ledger.common.save)}
       </form>
+      <BudgetMethodPlan current={current!} currency={currency} onSubmit={save} busy={busy} />
       {TRANSITIONS[plan.status].length > 0 && <form onSubmit={save} className="bw-form bw-form-grid">
         <input type="hidden" name="operation" value="transition" />
         <label className="bw-field">{x.status}<select name="status">{TRANSITIONS[plan.status].map((value) => <option key={value} value={value}>{x[value]}</option>)}</select></label>

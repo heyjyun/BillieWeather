@@ -49,4 +49,23 @@ class FinanceBudgetPlanningTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_empty @budget.allocations
   end
+  test "percentage and business projections preserve explicit assumptions, including a zero contribution" do
+    @budget.update_column(:method, "hybrid")
+    change("percentage", label: "Food", percent: "12.25")
+    change("percentage", label: "Other", percent: "90")
+    assert_equal({"Food" => "12.25"}, @budget.reload.method_inputs.fetch("percentages"))
+    assert_equal 13.48.to_d, @budget.percentage_plan[:allocations].first[:planned]
+    change("forecast", forecast: {expected_revenue: "125", cost_of_goods: "25", fixed_operating_expenses: "10", tax_reserve: "5"})
+    assert_equal 85.to_d, @budget.reload.revenue_forecast[:net_cash_impact]
+    change("goal", target_amount: "100", target_date: "2026-03-01", frequency: "weekly")
+    assert_nil @budget.reload.goal_projection(Date.new(2026, 2, 1))
+    change("contributed", amount: "24.00")
+    projection = @budget.reload.goal_projection(Date.new(2026, 2, 1))
+    assert_equal 76.to_d, projection[:remaining]
+    assert_equal 19.to_d, projection[:required_contribution]
+    get finance_budgets_path(plan: @budget.id)
+    assert_response :success
+    assert_select "input[name='budget[forecast][cost_of_goods]']"
+  end
+
 end
