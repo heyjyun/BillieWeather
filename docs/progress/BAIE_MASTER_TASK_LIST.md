@@ -302,6 +302,18 @@ Queued for the next free agents:
 - cross-platform consistency (19);
 - before/after examples and release-readiness report (M18, M22).
 
+### Budget command handoff (agreed with claude-70fccfb2, 2026-12-03)
+
+These budget command items were assigned to Codex and never picked up:
+
+1. Register `budget.plan_create` against BudgetDrafts propose/confirm/undo.
+2. Register `budget.draft_activate` and `budget.draft_discard`.
+3. Make BudgetPlan method-aware under the BudgetActions contract (`7fb59e51`).
+4. S4: BudgetQuery uses `active_only` or labels non-active rows.
+5. S5: use one amount parser for both preview and execute in `budget_plan.rb`.
+
+The Budget session implements all five. It owns `handlers/budget_*.rb`, the `budget.*` entries in `registry.rb` and the matching `packages/billie-commands` mirror. The BAIE lanes keep every evaluation, fixture, entity runner and the interpreter, and re-run the gates once the Budget session reports its commits.
+
 ### Engineering dependency
 
 `db/schema.rb` is claimed by another live session (`claude-583ee38e-connect`, Data Hub / Connect). New Rails migrations wait for that claim to be released and are committed one at a time.
