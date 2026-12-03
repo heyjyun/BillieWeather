@@ -83,7 +83,7 @@ export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "fixed
  * AI Connections (Mac Dev App only) is not a module: its page checks the device-local switch itself.
  */
 export const PAGE_MODULES: Record<Page, readonly ModuleId[]> = {
-  dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["import"], receipt: ["receipts"], addSync: ["transactions"],
+  dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["financial_data_hub"], receipt: ["financial_data_hub"], addSync: ["transactions"],
   assistant: ["ai_assistant"], insights: ["ai_assistant"], accounts: ["accounts"], fixedAssets: ["fixed_assets"], categories: ["categories"], lists: ["categories"], recurring: ["recurring"], budgets: ["budgets"], reports: ["reports"],
   data: ["data_management"], settings: [], features: [], "ai-connections": [], receivables: ["reports"],
   taxOverview: ["tax_overview"], taxProfile: ["tax_profile"], taxPlanning: ["tax_planning"], taxPreparation: ["tax_preparation"], taxAdvisor: ["tax_advisor"], taxFiling: ["tax_filing"],
