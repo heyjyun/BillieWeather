@@ -8,7 +8,7 @@ module Finance
 
     RISK_LEVELS = %w[low medium high].freeze
     RISK_BASES = %w[model aging_only].freeze
-    CONFIDENCE_LEVELS = %w[low medium high].freeze
+    CONFIDENCE_LEVELS = %w[insufficient_data low medium high].freeze
 
     belongs_to :user
     belongs_to :invoice, class_name: "Finance::ReceivableInvoice"

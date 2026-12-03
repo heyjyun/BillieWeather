@@ -1095,7 +1095,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
     t.index ["user_id", "forecast_snapshot_id"], name: "index_finance_forecast_feedbacks_owner_snapshot", unique: true
     t.check_constraint "jsonb_typeof(reasons) = 'array'::text", name: "finance_forecast_feedbacks_reasons_shape"
     t.check_constraint "rating::text = 'looks_right'::text AND reasons = '[]'::jsonb OR rating::text <> 'looks_right'::text", name: "finance_forecast_feedbacks_reasons_only_on_disagreement"
-    t.check_constraint "rating::text = ANY (ARRAY['looks_right'::character varying, 'too_optimistic'::character varying, 'too_conservative'::character varying, 'missing_something'::character varying]::text[])", name: "finance_forecast_feedbacks_rating"
+    t.check_constraint "rating::text = ANY (ARRAY['looks_right'::character varying::text, 'too_optimistic'::character varying::text, 'too_conservative'::character varying::text, 'missing_something'::character varying::text])", name: "finance_forecast_feedbacks_rating"
   end
 
   create_table "finance_forecast_outcomes", force: :cascade do |t|
@@ -1125,7 +1125,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
     t.check_constraint "error_causes <@ '[\"missing_account_data\", \"unexpected_income\", \"unexpected_expense\", \"payment_delay\", \"payment_amount_difference\", \"incorrect_recurring_pattern\", \"one_time_transaction_distortion\", \"seasonal_variation\", \"currency_movement\", \"model_estimation_error\", \"unknown_cause\"]'::jsonb", name: "finance_forecast_outcomes_error_causes_taxonomy"
     t.check_constraint "horizon_days >= 1 AND horizon_days <= 90", name: "finance_forecast_outcomes_horizon_days"
     t.check_constraint "jsonb_typeof(error_causes) = 'array'::text", name: "finance_forecast_outcomes_error_causes_shape"
-    t.check_constraint "state::text = ANY (ARRAY['pending'::character varying, 'partially_observed'::character varying, 'verified'::character varying, 'ambiguous'::character varying, 'insufficient_data'::character varying]::text[])", name: "finance_forecast_outcomes_state"
+    t.check_constraint "state::text = ANY (ARRAY['pending'::character varying::text, 'partially_observed'::character varying::text, 'verified'::character varying::text, 'ambiguous'::character varying::text, 'insufficient_data'::character varying::text])", name: "finance_forecast_outcomes_state"
   end
 
   create_table "finance_forecast_snapshots", force: :cascade do |t|
@@ -1157,11 +1157,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
     t.index ["user_id", "generated_at"], name: "index_finance_forecast_snapshots_owner_generated"
     t.index ["user_id", "generated_on", "days", "requested_engine", "income_adjustment", "expense_adjustment"], name: "index_finance_forecast_snapshots_owner_shape_day", unique: true
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "finance_forecast_snapshots_currency"
-    t.check_constraint "data_readiness::text = ANY (ARRAY['ready'::character varying, 'partial'::character varying, 'outdated'::character varying, 'insufficient'::character varying]::text[])", name: "finance_forecast_snapshots_data_readiness"
+    t.check_constraint "data_readiness::text = ANY (ARRAY['ready'::character varying::text, 'partial'::character varying::text, 'outdated'::character varying::text, 'insufficient'::character varying::text])", name: "finance_forecast_snapshots_data_readiness"
     t.check_constraint "days >= 1 AND days <= 90", name: "finance_forecast_snapshots_days"
     t.check_constraint "jsonb_typeof(points) = 'array'::text AND jsonb_typeof(assumptions) = 'array'::text", name: "finance_forecast_snapshots_shape"
-    t.check_constraint "method::text = ANY (ARRAY['prophet'::character varying, 'chronos'::character varying, 'linear'::character varying]::text[])", name: "finance_forecast_snapshots_method"
-    t.check_constraint "requested_engine::text = ANY (ARRAY['prophet'::character varying, 'chronos'::character varying, 'linear'::character varying]::text[])", name: "finance_forecast_snapshots_requested_engine"
+    t.check_constraint "method::text = ANY (ARRAY['prophet'::character varying::text, 'chronos'::character varying::text, 'linear'::character varying::text])", name: "finance_forecast_snapshots_method"
+    t.check_constraint "requested_engine::text = ANY (ARRAY['prophet'::character varying::text, 'chronos'::character varying::text, 'linear'::character varying::text])", name: "finance_forecast_snapshots_requested_engine"
     t.check_constraint "starting_balance IS NULL OR starting_balance > '-10000000000000'::bigint::numeric AND starting_balance < '10000000000000'::bigint::numeric", name: "finance_forecast_snapshots_starting_balance"
   end
 
@@ -1854,14 +1854,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
     t.decimal "estimated_loss_amount", precision: 15, scale: 2
     t.string "risk_level", limit: 10, null: false
     t.string "risk_basis", limit: 20, null: false
-    t.string "confidence", limit: 10, null: false
+    t.string "confidence", limit: 20, null: false
     t.boolean "calibrated", default: false, null: false
     t.jsonb "evidence", default: {}, null: false
     t.datetime "created_at", null: false
     t.index ["id", "user_id"], name: "index_finance_receivable_prediction_snapshots_on_id_and_owner", unique: true
     t.index ["user_id", "generated_at"], name: "index_finance_receivable_snapshots_owner_generated"
     t.index ["user_id", "invoice_id", "generated_on"], name: "index_finance_receivable_snapshots_owner_invoice_day", unique: true
-    t.check_constraint "confidence::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text])", name: "finance_receivable_prediction_snapshots_confidence"
+    t.check_constraint "confidence::text = ANY (ARRAY['insufficient_data'::character varying::text, 'low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text])", name: "finance_receivable_prediction_snapshots_confidence"
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "finance_receivable_prediction_snapshots_currency"
     t.check_constraint "outstanding_amount > 0::numeric AND outstanding_amount < '10000000000000'::bigint::numeric", name: "finance_receivable_prediction_snapshots_amount"
     t.check_constraint "probability_30 IS NULL OR probability_30 >= 0::numeric AND probability_30 <= 1::numeric", name: "finance_receivable_prediction_snapshots_probability_30_range"
