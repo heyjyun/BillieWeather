@@ -70,6 +70,27 @@ class Ai::MultiCurrencyReadsTest < ActiveSupport::TestCase
     assert_equal "invalid_arguments", @reads.call("billie_account_currencies", {"surprise" => 1})[:error]
   end
 
+  test "invalid selectors cannot silently widen the advertised read" do
+    [["billie_transaction_amounts", {pending_only: "true"}], ["billie_transaction_amounts", {transaction_id: nil}],
+     ["billie_receivables_risk", {invoice_id: nil}], ["billie_forecast", {days: 30.0}],
+     ["billie_command_capabilities", {text: "x" * 501}], ["billie_fx_convert", {from: "USD", to: "CNY"}],
+     ["billie_project_report", {start_date: @today.iso8601}]].each do |name, invalid|
+      assert_equal({error: "invalid_arguments"}, @reads.call(name, invalid))
+    end
+    assert_equal @pending.id, @reads.call("billie_transaction_amounts", {pending_only: false}).dig(:data, :transactions).sole[:id]
+  end
+
+  test "sensitive labels are withheld without removing the financial evidence from a tool result" do
+    @card.update!(custom_name: "Card 4111 1111 1111 1111")
+    @pending.update!(description: "secret: synthetic-fixture")
+    account = @reads.call("billie_account_currencies", {}).dig(:data, :accounts).sole
+    assert_equal "[redacted]", account[:name]
+    assert_equal "CNY", account[:currencies].sole[:currency]
+    row = @reads.call("billie_transaction_amounts", {transaction_id: @pending.id}).dig(:data, :transactions).sole
+    assert_equal "[redacted]", row[:description]
+    assert_equal "-100.00", row.dig(:original, :amount)
+  end
+
   test "a crypto account's consolidated value includes its live holding value, never silently zero" do
     crypto_account = Finance::BankAccount.create!(user: @user, manual: true, name: "Exchange", account_type: "investment", crypto_kind: "exchange", currency: "USD")
     Finance::CryptoHolding.create!(bank_account: crypto_account, crypto_asset_id: "btc", quantity: "1")
