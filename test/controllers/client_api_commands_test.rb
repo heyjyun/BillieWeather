@@ -82,8 +82,12 @@ class ClientApiCommandsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "system2", response.parsed_body["route"]
     assert_equal "spending.query", response.parsed_body.dig("plan", "steps", 0, "intent")
-    assert_includes seen.instructions, "Chase Sapphire", "the app's own account names are prompt context"
+    # Since e5ea8072/92e0368c the instructions are the cache-stable A+B+C prefix (no per-person data), and the
+    # message carries only the entities the input names (minimal entities). This input names no account.
+    refute_includes seen.instructions, "Chase Sapphire", "per-person data stays out of the cache-stable instructions"
     refute_includes seen.instructions, "dev-acct-7x"
+    sent = seen.messages.map { |m| (m[:content] || m["content"]).to_s }.join("\n")
+    refute_includes sent, "Chase Sapphire", "accounts the input does not name are not sent to the provider"
   end
 
   test "without the BillieWeather AI permission System 2 is refused as ai_not_allowed; without AI, ai_unavailable" do
