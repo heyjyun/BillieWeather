@@ -12,7 +12,7 @@ module BillieCommand
         category = nil
         if params["category"]
           category = resolver.category(params["category"])
-          return Outcome.new(clarifications: [clarification("category", "category_unknown", options: resolver.category_options)]) unless category
+          return Outcome.new(clarifications: [clarification("category", "category_unknown", options: resolver.category_options(params["category"]))]) unless category
         end
         rows = scope(params["query"], category, from, to)
         values = Finance::Fx::LedgerValues.new(currency: base_currency)

@@ -12,7 +12,7 @@ module BillieCommand
         changes[:note] = step.params["new_note"] if step.params["new_note"]
         if step.params["new_category"]
           category = resolver.category(step.params["new_category"])
-          return Outcome.new(clarifications: [clarification("new_category", "category_unknown", options: resolver.category_options)]) unless category
+          return Outcome.new(clarifications: [clarification("new_category", "category_unknown", options: resolver.category_options(step.params["new_category"]))]) unless category
           changes[:category] = category
         end
         return Outcome.new(clarifications: [clarification("new_amount", "nothing_to_change")]) if changes.empty?

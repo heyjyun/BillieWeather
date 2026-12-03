@@ -10,7 +10,7 @@ module BillieCommand
 
       def legacy_args(step)
         category = resolver.category(step.params["category"])
-        @questions << clarification("category", "category_unknown", options: resolver.category_options) unless category
+        @questions << clarification("category", "category_unknown", options: resolver.category_options(step.params["category"])) unless category
         {"query" => step.params["query"], "category" => category, "period" => legacy_period(step.params["period"])}.compact
       end
 

@@ -1,0 +1,11 @@
+{
+  "candidate_coastal": {
+    "accounts": {
+      "account_travel": {"id":101,"name":"Coastal Travel","bank_name":"Coastal","last4":"3146","currency":"USD","account_type":"credit_card"},
+      "account_household": {"id":102,"name":"Harbor Household","bank_name":"Harbor","last4":"3146","currency":"USD","account_type":"checking"},
+      "account_reserve": {"id":103,"name":"Coastal Reserve","bank_name":"Coastal","last4":"8832","currency":"EUR","account_type":"savings"},
+      "account_retired": {"id":104,"name":"Old Allowance","bank_name":"Harbor","last4":"4291","currency":"USD","account_type":"checking","archived":true}
+    },
+    "categories": {"category_lessons":"Language lessons","category_labs":"Language labs","category_commute":"Daily commute"}
+  }
+}

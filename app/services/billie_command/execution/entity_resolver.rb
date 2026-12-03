@@ -84,24 +84,36 @@ module BillieCommand
       # Exact (case-insensitive) name, localized label of a default category, or a category the
       # categorizer derives from the hint. Returns nil when nothing safe matches.
       def category(hint, allow_categorizer: false, amount: nil)
-        return nil if hint.blank?
-        text = hint.to_s.strip
-        names = @context.categories
-        exact = names.find { |name| name.casecmp?(text) }
-        return exact if exact
-        labelled = names.find { |name| Finance::DefaultCategories.names_in_all_locales(name).any? { |label| label.casecmp?(text) } }
-        return labelled if labelled
-        # Parent/child names typed partially ("Transport" for "Transportation") with a single match only.
-        partial = names.select { |name| name.downcase.start_with?(text.downcase) && text.length >= 4 }
-        return partial.first if partial.one?
-        if allow_categorizer
-          guess = categorizer.categorize(text, -(amount || 1).to_d)
-          return guess if guess.present? && guess != Finance::Transaction::UNCATEGORIZED && names.include?(guess)
+        result = category_resolution(hint)
+        return result.value if result.found?
+        if allow_categorizer && hint.present? && result.status == :missing
+          guess = categorizer.categorize(hint.to_s.strip, -(amount || 1).to_d)
+          return guess if guess.present? && guess != Finance::Transaction::UNCATEGORIZED && @context.categories.include?(guess)
         end
         nil
       end
 
-      def category_options
+      def category_resolution(hint)
+        return Resolution.missing if hint.blank?
+        text = hint.to_s.strip.unicode_normalize(:nfkc)
+        names = @context.categories
+        matches = names.select { |name| name.unicode_normalize(:nfkc).casecmp?(text) }
+        if matches.empty?
+          matches = names.select { |name| Finance::DefaultCategories.names_in_all_locales(name).any? { |label| label.casecmp?(text) } }
+        end
+        if matches.empty? && text.length >= 4
+          matches = names.select { |name| name.downcase.start_with?(text.downcase) }
+        end
+        return Resolution.found(matches.first) if matches.one?
+        return Resolution.missing if matches.empty?
+        Resolution.ambiguous(matches.map { |name| {value: name, label: Finance::DefaultCategories.label(name)} })
+      end
+
+      def category_options(hint = nil)
+        if hint.present?
+          result = category_resolution(hint)
+          return result.options if result.status == :ambiguous
+        end
         @context.categories.map { |name| {value: name, label: Finance::DefaultCategories.label(name)} }
       end
 
