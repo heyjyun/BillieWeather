@@ -23,9 +23,9 @@ rows.sort_by { |row| Integer(row.fetch("CERT")) }.each do |row|
   existing = by_id[id]
   abort "Conflicting registry ID #{id}" if existing && existing.fetch("source") != source
   entry = {"id" => id, "display_name" => {"en" => name},
-    "aliases" => ["#{name}, #{row.fetch("CITY")}, #{row.fetch("STALP")}"],
-    "country" => "US", "type" => "bank", "default_account_type_hint" => nil,
-    "recommended_currency" => "USD", "category_hint" => nil, "source" => source}
+           "aliases" => ["#{name}, #{row.fetch("CITY")}, #{row.fetch("STALP")}"],
+           "country" => "US", "type" => "bank", "default_account_type_hint" => nil,
+           "recommended_currency" => "USD", "category_hint" => nil, "source" => source}
   existing ? existing.replace(entry) : institutions << entry
 end
 Tempfile.create(["institutions-", ".json"], File.dirname(schema)) do |file|

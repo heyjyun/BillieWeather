@@ -35,8 +35,8 @@ module Finance
 
       def reconcile
         dates = {Finance::BankAccount => :opening_balance_on, Finance::ReceivableInvoice => :issued_on,
-          Finance::Transaction => :booked_on, Finance::Settlement => :settlement_date,
-          Finance::TransactionLink => :created_at, Finance::ReceivablePayment => :received_on}
+                 Finance::Transaction => :booked_on, Finance::Settlement => :settlement_date,
+                 Finance::TransactionLink => :created_at, Finance::ReceivablePayment => :received_on}
         sources = dates.flat_map.with_index do |(model, field), order|
           model.where(user_id: @book.user_id).pluck(:id, field, :created_at).map do |id, date, created|
             [date&.to_date || created.to_date, order, id, model.name]
@@ -69,7 +69,7 @@ module Finance
           [source.slice(:status, :link_type, :fx_details), transaction_facts(source.from_transaction), transaction_facts(source.to_transaction)]
         when Settlement
           [source.slice(:status, :settled_amount, :settled_currency, :settlement_date, :fee_amount),
-           source.allocations.includes(:finance_transaction).order(:id).map { |a| [a.transaction_id, a.settled_amount, a.finance_transaction.kind, a.finance_transaction.category] }]
+            source.allocations.includes(:finance_transaction).order(:id).map { |a| [a.transaction_id, a.settled_amount, a.finance_transaction.kind, a.finance_transaction.category] }]
         when ReceivableInvoice
           write_off ? source.slice(:status, :written_off_amount, :written_off_on, :currency, :write_off_reason) : source.slice(:amount, :issued_on, :currency)
         when ReceivablePayment
