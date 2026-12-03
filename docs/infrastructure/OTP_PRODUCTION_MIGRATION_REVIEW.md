@@ -1,4 +1,12 @@
-# Production review of migration 20261203140000
+# Legacy OTP migration review
+
+## December 3 cleanup
+
+The owner authorized data-preserving cleanup in both environments. The original version 20261203140000 stays outside the migration path. Its replacement, 20261203200000 (03144d37), refuses populated secrets and preserves nonsecret metadata before retiring the columns.
+
+Development passed an encrypted backup, a PostgreSQL 18 restore, and an up/down data comparison. The replacement migration then completed on the pinned synthetic branch, retaining four metadata rows. The private Cloud Run service passed startup and access checks on revision billie-dev-rails-00009-88q. Production Rails revision billie-prod-rails-00018-bgx on source 00fe4904 is compatible with the retired columns. The older 00017 revision requires a database restore or a compatible forward fix.
+
+## December 2 historical deferral
 
 Reviewed December 2, 2026 (America/Chicago). A8 has not executed this migration or deployed a replacement revision.
 
