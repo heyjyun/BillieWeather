@@ -1,0 +1,645 @@
+{
+ "name": "basic",
+ "description": "Transfer, card payment, refund, missing FX rate, multiple tags, uncategorized, excluded, unknown balance, credit card (liability = amount owed, never the limit), budgets, recurring.",
+ "today": "2026-03-15",
+ "definition": {
+  "schema": "billie-report/1",
+  "title": "Parity \u2014 February",
+  "period": {
+   "preset": "last_month"
+  },
+  "comparison": "previous_period",
+  "currency": "base",
+  "filters": [],
+  "blocks": [
+   {
+    "id": "kpis",
+    "type": "metric",
+    "metrics": [
+     "total_income",
+     "total_spending",
+     "surplus",
+     "savings_rate",
+     "cash_inflows",
+     "cash_outflows"
+    ],
+    "comparison": true
+   },
+   {
+    "id": "by_category",
+    "type": "table",
+    "query": {
+     "metrics": [
+      "total_spending"
+     ],
+     "dimensions": [
+      {
+       "id": "category"
+      }
+     ],
+     "comparison": true
+    }
+   },
+   {
+    "id": "by_tag",
+    "type": "table",
+    "query": {
+     "metrics": [
+      "total_spending"
+     ],
+     "dimensions": [
+      {
+       "id": "tag"
+      }
+     ]
+    }
+   },
+   {
+    "id": "counts",
+    "type": "metric",
+    "metrics": [
+     "transaction_count",
+     "average_transaction",
+     "recurring_spending",
+     "project_expenses"
+    ]
+   },
+   {
+    "id": "balances",
+    "type": "metric",
+    "metrics": [
+     "assets",
+     "liabilities",
+     "net_worth"
+    ]
+   },
+   {
+    "id": "budget",
+    "type": "table",
+    "query": {
+     "metrics": [
+      "budget_amount",
+      "budget_actual",
+      "budget_variance"
+     ],
+     "dimensions": [
+      {
+       "id": "category"
+      }
+     ]
+    }
+   },
+   {
+    "id": "summary",
+    "type": "section",
+    "section": "executive_summary"
+   },
+   {
+    "id": "quality",
+    "type": "section",
+    "section": "data_quality"
+   }
+  ]
+ },
+ "facts": {
+  "schema": "billie-report-facts/1",
+  "provider": "local",
+  "policyVersion": "parity-fixture",
+  "currency": "USD",
+  "exponent": 2,
+  "generatedAt": "2026-03-15T12:00:00Z",
+  "coverage": {
+   "start": "2026-01-01",
+   "end": "2026-02-28"
+  },
+  "transactions": [
+   {
+    "id": "t1",
+    "date": "2026-02-01",
+    "flow": "income",
+    "amount": 500000,
+    "originalAmount": 500000,
+    "originalCurrency": "USD",
+    "category": [
+     "Income",
+     "Salary"
+    ],
+    "account": {
+     "id": "acc-checking",
+     "name": "Everyday Checking",
+     "institution": "Test Bank"
+    },
+    "merchant": "Acme Corp",
+    "project": null,
+    "tags": [],
+    "recurring": false,
+    "description": "Salary",
+    "workspace": null
+   },
+   {
+    "id": "t2",
+    "date": "2026-02-03",
+    "flow": "expense",
+    "amount": 12000,
+    "originalAmount": -12000,
+    "originalCurrency": "USD",
+    "category": [
+     "Food",
+     "Groceries"
+    ],
+    "account": {
+     "id": "acc-card",
+     "name": "Rewards Card",
+     "institution": "Test Bank"
+    },
+    "merchant": "Market",
+    "project": null,
+    "tags": [
+     {
+      "id": "tag-home",
+      "name": "Home"
+     },
+     {
+      "id": "tag-family",
+      "name": "Family"
+     }
+    ],
+    "recurring": false,
+    "description": "Groceries",
+    "workspace": null
+   },
+   {
+    "id": "t3",
+    "date": "2026-02-10",
+    "flow": "expense",
+    "amount": -2000,
+    "originalAmount": 2000,
+    "originalCurrency": "USD",
+    "category": [
+     "Food",
+     "Groceries"
+    ],
+    "account": {
+     "id": "acc-card",
+     "name": "Rewards Card",
+     "institution": "Test Bank"
+    },
+    "merchant": "Market",
+    "project": null,
+    "tags": [
+     {
+      "id": "tag-home",
+      "name": "Home"
+     }
+    ],
+    "recurring": false,
+    "description": "Groceries refund",
+    "workspace": null
+   },
+   {
+    "id": "t4",
+    "date": "2026-02-12",
+    "flow": "transfer",
+    "amount": 100000,
+    "originalAmount": -100000,
+    "originalCurrency": "USD",
+    "category": [
+     "Transfers"
+    ],
+    "account": {
+     "id": "acc-checking",
+     "name": "Everyday Checking",
+     "institution": "Test Bank"
+    },
+    "merchant": null,
+    "project": null,
+    "tags": [],
+    "recurring": false,
+    "description": "To savings",
+    "workspace": null
+   },
+   {
+    "id": "t5",
+    "date": "2026-02-15",
+    "flow": "transfer",
+    "amount": 30000,
+    "originalAmount": -30000,
+    "originalCurrency": "USD",
+    "category": [
+     "Transfers"
+    ],
+    "account": {
+     "id": "acc-checking",
+     "name": "Everyday Checking",
+     "institution": "Test Bank"
+    },
+    "merchant": null,
+    "project": null,
+    "tags": [],
+    "recurring": false,
+    "description": "Card payment",
+    "workspace": null
+   },
+   {
+    "id": "t6",
+    "date": "2026-02-20",
+    "flow": "expense",
+    "amount": null,
+    "originalAmount": -5000,
+    "originalCurrency": "EUR",
+    "category": [
+     "Travel"
+    ],
+    "account": {
+     "id": "acc-eur",
+     "name": "Euro Account",
+     "institution": null
+    },
+    "merchant": "Hotel",
+    "project": null,
+    "tags": [],
+    "recurring": false,
+    "description": "Hotel (no EUR rate)",
+    "workspace": null
+   },
+   {
+    "id": "t7",
+    "date": "2026-02-25",
+    "flow": "expense",
+    "amount": 8000,
+    "originalAmount": -8000,
+    "originalCurrency": "USD",
+    "category": [
+     "Food",
+     "Restaurants"
+    ],
+    "account": {
+     "id": "acc-card",
+     "name": "Rewards Card",
+     "institution": "Test Bank"
+    },
+    "merchant": "Bistro",
+    "project": null,
+    "tags": [
+     {
+      "id": "tag-family",
+      "name": "Family"
+     }
+    ],
+    "recurring": false,
+    "description": "Dinner",
+    "workspace": null
+   },
+   {
+    "id": "t8",
+    "date": "2026-02-28",
+    "flow": "expense",
+    "amount": 15000,
+    "originalAmount": -15000,
+    "originalCurrency": "USD",
+    "category": [
+     "Housing"
+    ],
+    "account": {
+     "id": "acc-checking",
+     "name": "Everyday Checking",
+     "institution": "Test Bank"
+    },
+    "merchant": "Landlord",
+    "project": {
+     "id": "proj-1",
+     "name": "Flat"
+    },
+    "tags": [],
+    "recurring": true,
+    "description": "Rent",
+    "workspace": null
+   },
+   {
+    "id": "t9",
+    "date": "2026-02-05",
+    "flow": "excluded",
+    "amount": 9999,
+    "originalAmount": -9999,
+    "originalCurrency": "USD",
+    "category": [],
+    "account": {
+     "id": "acc-checking",
+     "name": "Everyday Checking",
+     "institution": "Test Bank"
+    },
+    "merchant": null,
+    "project": null,
+    "tags": [],
+    "recurring": false,
+    "description": "Excluded",
+    "workspace": null
+   },
+   {
+    "id": "t10",
+    "date": "2026-02-06",
+    "flow": "expense",
+    "amount": 3000,
+    "originalAmount": -3000,
+    "originalCurrency": "USD",
+    "category": [],
+    "account": {
+     "id": "acc-card",
+     "name": "Rewards Card",
+     "institution": "Test Bank"
+    },
+    "merchant": null,
+    "project": null,
+    "tags": [],
+    "recurring": false,
+    "description": "Unknown purchase",
+    "workspace": null
+   },
+   {
+    "id": "c1",
+    "date": "2026-01-02",
+    "flow": "income",
+    "amount": 480000,
+    "originalAmount": 480000,
+    "originalCurrency": "USD",
+    "category": [
+     "Income",
+     "Salary"
+    ],
+    "account": {
+     "id": "acc-checking",
+     "name": "Everyday Checking",
+     "institution": "Test Bank"
+    },
+    "merchant": "Acme Corp",
+    "project": null,
+    "tags": [],
+    "recurring": false,
+    "description": "Salary",
+    "workspace": null
+   },
+   {
+    "id": "c2",
+    "date": "2026-01-10",
+    "flow": "expense",
+    "amount": 20000,
+    "originalAmount": -20000,
+    "originalCurrency": "USD",
+    "category": [
+     "Food",
+     "Groceries"
+    ],
+    "account": {
+     "id": "acc-card",
+     "name": "Rewards Card",
+     "institution": "Test Bank"
+    },
+    "merchant": "Market",
+    "project": null,
+    "tags": [],
+    "recurring": false,
+    "description": "Groceries",
+    "workspace": null
+   },
+   {
+    "id": "c3",
+    "date": "2026-01-28",
+    "flow": "expense",
+    "amount": 15000,
+    "originalAmount": -15000,
+    "originalCurrency": "USD",
+    "category": [
+     "Housing"
+    ],
+    "account": {
+     "id": "acc-checking",
+     "name": "Everyday Checking",
+     "institution": "Test Bank"
+    },
+    "merchant": "Landlord",
+    "project": {
+     "id": "proj-1",
+     "name": "Flat"
+    },
+    "tags": [],
+    "recurring": true,
+    "description": "Rent",
+    "workspace": null
+   }
+  ],
+  "balances": [
+   {
+    "on": "2026-01-31",
+    "assets": 1000000,
+    "liabilities": 50000,
+    "netWorth": 950000,
+    "missing": 0
+   },
+   {
+    "on": "2026-02-28",
+    "assets": 1000000,
+    "liabilities": 40000,
+    "netWorth": 960000,
+    "missing": 1
+   }
+  ],
+  "accounts": [
+   {
+    "id": "acc-checking",
+    "name": "Everyday Checking",
+    "institution": "Test Bank",
+    "side": "asset",
+    "type": "checking",
+    "balance": 1000000,
+    "originalCurrency": "USD"
+   },
+   {
+    "id": "acc-card",
+    "name": "Rewards Card",
+    "institution": "Test Bank",
+    "side": "liability",
+    "type": "credit_card",
+    "balance": 40000,
+    "originalCurrency": "USD"
+   },
+   {
+    "id": "acc-eur",
+    "name": "Euro Account",
+    "institution": null,
+    "side": "asset",
+    "type": "savings",
+    "balance": null,
+    "originalCurrency": "EUR"
+   }
+  ],
+  "budgets": [
+   {
+    "periodStart": "2026-01-01",
+    "periodEnd": "2026-01-31",
+    "category": [
+     "Food"
+    ],
+    "budgeted": 20000,
+    "actual": 20000
+   },
+   {
+    "periodStart": "2026-02-01",
+    "periodEnd": "2026-02-28",
+    "category": [
+     "Food"
+    ],
+    "budgeted": 20000,
+    "actual": 18000
+   },
+   {
+    "periodStart": "2026-02-01",
+    "periodEnd": "2026-02-28",
+    "category": [
+     "Housing"
+    ],
+    "budgeted": 15000,
+    "actual": 15000
+   }
+  ],
+  "recurring": [
+   {
+    "name": "Rent",
+    "category": [
+     "Housing"
+    ],
+    "cadence": "monthly",
+    "monthlyAmount": 15000,
+    "nextDue": "2026-03-28",
+    "kind": "expense"
+   },
+   {
+    "name": "Gym",
+    "category": [
+     "Health"
+    ],
+    "cadence": "monthly",
+    "monthlyAmount": null,
+    "nextDue": null,
+    "kind": "expense"
+   },
+   {
+    "name": "Salary",
+    "category": [
+     "Income",
+     "Salary"
+    ],
+    "cadence": "monthly",
+    "monthlyAmount": 500000,
+    "nextDue": "2026-03-01",
+    "kind": "income"
+   }
+  ],
+  "exchangeRates": [],
+  "quality": {
+   "missingRates": 1,
+   "uncategorized": 1,
+   "truncated": false,
+   "earliestData": "2026-01-02",
+   "notes": []
+  },
+  "features": [
+   "budgets",
+   "recurring",
+   "projects"
+  ]
+ },
+ "expected": {
+  "period": {
+   "start": "2026-02-01",
+   "end": "2026-02-28"
+  },
+  "comparisonPeriod": {
+   "start": "2026-01-01",
+   "end": "2026-01-31"
+  },
+  "flowTotals": {
+   "income": 500000,
+   "expense": 36000,
+   "transfer": 130000,
+   "excluded": 9999,
+   "nullAmounts": 1
+  },
+  "blocks": {
+   "kpis": {
+    "totals": {
+     "total_income": 500000,
+     "total_spending": 36000,
+     "surplus": 464000,
+     "savings_rate": 0.928,
+     "cash_inflows": 502000,
+     "cash_outflows": 38000,
+     "total_income__comparison": 480000,
+     "total_spending__comparison": 35000,
+     "total_spending__change": 1000
+    },
+    "complete": false
+   },
+   "by_category": {
+    "rowKeys": [
+     "Food",
+     "Housing",
+     "Uncategorized",
+     "Travel"
+    ],
+    "values": {
+     "Food": 18000,
+     "Housing": 15000,
+     "Uncategorized": 3000,
+     "Travel": null
+    },
+    "comparison": {
+     "Food": 20000,
+     "Housing": 15000,
+     "Uncategorized": 0,
+     "Travel": 0
+    }
+   },
+   "by_tag": {
+    "overlapping": true,
+    "totals": {
+     "total_spending": 36000
+    },
+    "values": {
+     "tag-home": 10000,
+     "tag-family": 20000,
+     "__none__": 18000
+    }
+   },
+   "counts": {
+    "totals": {
+     "transaction_count": 7,
+     "average_transaction": 89333,
+     "recurring_spending": 15000,
+     "project_expenses": 15000
+    }
+   },
+   "balances": {
+    "totals": {
+     "assets": 1000000,
+     "liabilities": 40000,
+     "net_worth": 960000
+    },
+    "complete": false
+   },
+   "budget": {
+    "values": {
+     "Food": [
+      20000,
+      18000,
+      2000
+     ],
+     "Housing": [
+      15000,
+      15000,
+      0
+     ]
+    }
+   }
+  }
+ }
+}
