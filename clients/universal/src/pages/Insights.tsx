@@ -16,7 +16,7 @@ function formatMoney(amountCents: number, currency: string, locale: string): str
 /** Financial Intelligence Center: For You / History / Learning. Desktop (Tauri) page — the Web
  * equivalent is clients/universal/web/insights.tsx, sharing the InsightCard/FeedbackControls
  * components but talking to the Rails session-based /app/insights/* routes instead of the bearer-token
- * api/client/v1 ones used here. */
+ * ones used here (see insights/api.ts). */
 export function Insights() {
   const {locale} = useI18n();
   const copy = useInsightsCopy();
