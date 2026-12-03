@@ -314,6 +314,42 @@ Queued for the next free agents:
   - Stable desktop apps are never silently replaced, and Development clients never point at Production.
   - No GUI-driven acceptance; the owner does visual acceptance.
 
+### Lane results
+
+**heldout (done, `d0d53e7d`).** An independent sealed held-out entity set now exists, and the gate is measured for the first time.
+
+- **Corpus:** 339 cases across 14 kinds (en 209, zh-CN 72, zh-TW 42, mixed 16) and 6 new synthetic books.
+- **Code:** `HeldoutEntityRunner` reuses the existing runners without editing them. AcceptanceReport now measures `heldout_entity_accuracy` and `ambiguous_entity_clarification`, and prints aggregate counts only.
+- **Measured** with `RAILS_ENV=test`, no provider calls:
+
+  | Measure | Result |
+  |---|---|
+  | Unambiguous accuracy | **173/247 (70.0%)**, target 99%, 1 wrong commit |
+  | Exact ambiguous clarification | 17/33, 0 wrong commits |
+  | Negative cases | 55/59 |
+  | Overall | 245/339 |
+
+- **Failure categories:**
+
+  | Category | Cases |
+  |---|---|
+  | found→missing | 66 |
+  | clarify→missing | 12 |
+  | found→clarify | 7 |
+  | clarify→wrong candidates | 4 |
+  | missing→clarify | 4 |
+  | found→wrong ref | 1 |
+
+- **Root causes:**
+  - the canonical institution aliases are unused by the account resolver;
+  - currency words in a mention are ignored;
+  - typos are not tolerated;
+  - cross-locale and short category labels, and informal asset mentions, fail to match;
+  - a fixed-asset lookup that finds nothing falls back to offering the whole list as a clarification.
+- **Hand-off:** these categories, without case texts, went to the entity lane for general resolver fixes.
+- **Engineering default:** the safe-clarification target is 100% exact candidate sets with zero wrong commits.
+- **Test run:** 19 tests, 191 assertions, all passing.
+
 **Release handshake** (agreed with the Budget session `claude-70fccfb2`):
 - Before a push or preflight, send "releasing <sha>" and wait for "ok".
 - After the deploy gate, send "released <sha> / rev <name>", or "abandoned".
