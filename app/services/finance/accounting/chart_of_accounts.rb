@@ -12,6 +12,7 @@ module Finance
     # Codes are a pure function of stable ids, so the same records always get the same codes.
     class ChartOfAccounts
       SYSTEM = {
+        "undeposited_funds" => {code: "1050", name: "Undeposited funds", account_class: "asset"},
         "accounts_receivable" => {code: "1200", name: "Accounts receivable", account_class: "asset"},
         "opening_balance_equity" => {code: "3000", name: "Opening balance equity", account_class: "equity"},
         "uncategorized_income" => {code: "4000", name: "Uncategorized income", account_class: "income"},

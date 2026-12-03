@@ -37,7 +37,7 @@ class FinanceAutomaticPostingTest < ActiveSupport::TestCase
     invoice = customer.invoices.create!(user: @user, amount: 100, currency: "USD", issued_on: day, due_on: day + 5)
     tx = Finance::Transaction.create!(user: @user, bank_account: @bank, amount: 30, kind: "income", entry_origin: "manual",
       source_currency: "USD", description: "Payment", booked_on: day + 1)
-    payment = invoice.record_payment!(amount: 30, received_on: day + 1, ledger_transaction_id: tx.id)
+    payment = invoice.record_payment!(amount: 30, received_on: day + 1)
     invoice.write_off!(on: day + 2)
     2.times { Finance::ReconcileBookJob.perform_now(@book.id) }
     scope = Finance::JournalEntry.posted.where(book: @book)
@@ -46,6 +46,12 @@ class FinanceAutomaticPostingTest < ActiveSupport::TestCase
     assert_equal 70, write_off.lines.joins(:ledger_account).where(finance_ledger_accounts: {system_key: "bad_debt"}).sum(:functional_amount)
     assert_equal 0, Finance::JournalLine.joins(:ledger_account).where(finance_ledger_accounts: {book_id: @book.id, system_key: "accounts_receivable"}).sum(:functional_amount)
     assert scope.find_by!(source_key: "payment:#{payment.id}").balanced?
+    undeposited = Finance::JournalLine.joins(:ledger_account).where(finance_ledger_accounts: {book_id: @book.id, system_key: "undeposited_funds"})
+    assert_equal 30, undeposited.sum(:functional_amount)
+    payment.update!(ledger_transaction_id: tx.id)
+    2.times { Finance::ReconcileBookJob.perform_now(@book.id) }
+    assert_equal 0, undeposited.sum(:functional_amount)
+    assert scope.where(source_type: payment.class.name, source_id: payment.id, entry_type: "receipt").sole.balanced?
     assert_equal 3, scope.where.not(entry_type: "reversal").count
   end
 
