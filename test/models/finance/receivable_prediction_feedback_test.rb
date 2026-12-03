@@ -50,4 +50,14 @@ class FinanceReceivablePredictionFeedbackTest < ActiveSupport::TestCase
     feedback = Finance::ReceivablePredictionFeedback.new(user: other, invoice: @invoice, prediction_snapshot: @snapshot, verdict: "looks_right")
     refute feedback.valid?
   end
+
+  test "agreement feeds the BAIE learning worker as a confirmation, disagreement as a correction" do
+    assert_difference -> { Finance::LearningEvent.where(kind: "user_review").count } => 1 do
+      Finance::ReceivablePredictionFeedback.create!(user: @user, invoice: @invoice, prediction_snapshot: @snapshot, verdict: "looks_right")
+    end
+    assert_difference -> { Finance::LearningEvent.where(kind: "correction").count } => 1 do
+      Finance::ReceivablePredictionFeedback.create!(user: @user, invoice: @invoice, prediction_snapshot: @snapshot,
+        verdict: "too_high", reasons: ["customer_usually_late"])
+    end
+  end
 end
