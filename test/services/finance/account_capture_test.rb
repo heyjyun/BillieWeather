@@ -36,8 +36,10 @@ class Finance::AccountCaptureTest < ActiveSupport::TestCase
   test "manual classification is tenant-scoped, atomic, and replayed once" do
     category = Finance::AccountCategory.find_or_create_for(user: @user, name: "Portfolio")
     tag = Finance::Tag.find_or_create_for(user: @user, name: "Joint")
-    details = {"institution_name" => "Member Cooperative", "account_category_id" => category.id, "tag_ids" => [tag.id],
-      "crypto_kind" => "exchange", "holdings" => [{"asset" => "btc", "quantity" => "0.0000000001", "cost_basis" => "42.31"}]}
+    details = {
+      "institution_name" => "Member Cooperative", "account_category_id" => category.id, "tag_ids" => [tag.id],
+      "crypto_kind" => "exchange", "holdings" => [{"asset" => "btc", "quantity" => "0.0000000001", "cost_basis" => "42.31"}]
+    }
     key = SecureRandom.uuid
     input = row(type: "investment", classification: details)
     call = -> { @capture.call(key: key, rows: [input], source: "manual", confirmed: true) }

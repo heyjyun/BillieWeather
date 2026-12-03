@@ -25,7 +25,8 @@ module Finance
 
         parts = %i[interest fees escrow].to_h do |part|
           value = params[part]
-          raise Invalid unless (value.nil? && part != :interest) || (value.is_a?(String) && value.match?(/\A\d{1,13}(?:\.\d{1,4})?\z/))
+          next [part, nil] if value.nil? && part != :interest
+          raise Invalid unless value.is_a?(String) && value.match?(/\A\d{1,13}(?:\.\d{1,4})?\z/)
           [part, value]
         end
 
@@ -69,7 +70,7 @@ module Finance
           entry.bank_account_id == payer.id && entry.booked_on.iso8601 == after["booked_on"] &&
           entry.amount.to_d == -BigDecimal(after.fetch("payment")) && entry.kind == "adjustment"
         facts = [@user.id, event.id, payer.id, loan.id, payer.currency, payer.archived_at, loan.archived_at,
-                 entry.id, entry.booked_on, entry.amount.to_s("F"), entry.updated_at.utc.iso8601(6), entry.recurring_rule_id, entry.recurring_on]
+          entry.id, entry.booked_on, entry.amount.to_s("F"), entry.updated_at.utc.iso8601(6), entry.recurring_rule_id, entry.recurring_on]
         return if payer.archived_at || loan.archived_at
         {event_id: event.id, loan: loan.display_name, payer: payer.display_name, day: entry.booked_on.iso8601,
          payment: after.fetch("payment"), currency: loan.currency, revision: Digest::SHA256.hexdigest(JSON.generate(facts))}
