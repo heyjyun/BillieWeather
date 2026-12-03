@@ -69,6 +69,10 @@ const LEGACY_CATEGORY_STATEMENTS: readonly SqlStatement[] = [
 const DEVICE_SETTINGS = new Set(["baie_knowledge", "report_id", "owner_account_id", "web_sync_version", "web_sync_checked_at", "website_tag_rule_book",
   "website_account_categories", "website_account_tags", "website_user_institutions", "last_synced_at", "audit_purge", "web_sync_skip"]);
 
+// A copied pending online command could post twice or execute for a different book.
+const CLOUD_LOAN_INTENT = "cloud_loan_allocation:";
+const portableSettings = `key NOT IN (${[...DEVICE_SETTINGS].map(key => `'${key}'`).join(", ")}) AND key NOT GLOB '${CLOUD_LOAN_INTENT}*'`;
+
 export interface BackupManifest {
   rows: Record<string, number>;
   /** Σ transactions.amount_cents (live and trashed) and Σ accounts.opening_balance_cents. */
@@ -158,7 +162,7 @@ export async function manifestOf(db: SqlDriver): Promise<BackupManifest> {
   const rows: Record<string, number> = {};
   for (const table of BACKUP_TABLES) {
     if (!existing.has(table)) continue;
-    const [count] = await db.select<Row>(`SELECT COUNT(*) AS n FROM ${table}${table === "settings" ? ` WHERE key NOT IN (${[...DEVICE_SETTINGS].map((k) => `'${k}'`).join(", ")})` : ""}`);
+    const [count] = await db.select<Row>(`SELECT COUNT(*) AS n FROM ${table}${table === "settings" ? ` WHERE ${portableSettings}` : ""}`);
     rows[table] = Number(count.n);
   }
   const [sums] = await db.select<Row>(`SELECT (SELECT COALESCE(SUM(amount_cents), 0) FROM transactions) AS tx${existing.has("accounts") ? ", (SELECT COALESCE(SUM(opening_balance_cents), 0) FROM accounts) AS opening" : ""}`);
@@ -176,7 +180,7 @@ export async function createBackup(db: SqlDriver): Promise<BackupContent> {
   const names = BACKUP_TABLES.filter((table) => existing.has(table));
   const columns = await Promise.all(names.map((table) => columnsOf(db, table)));
   const captured = await db.snapshot<Row>(names.map((table) => ({
-    sql: `SELECT * FROM ${table}${table === "settings" ? ` WHERE key NOT IN (${[...DEVICE_SETTINGS].map((k) => `'${k}'`).join(", ")})` : ""} ORDER BY rowid`,
+    sql: `SELECT * FROM ${table}${table === "settings" ? ` WHERE ${portableSettings}` : ""} ORDER BY rowid`,
   })));
   const tables: BackupContent["tables"] = {};
   names.forEach((table, index) => {
@@ -295,7 +299,10 @@ export async function restoreInto(db: SqlDriver, content: BackupContent, options
     const target = new Set(await columnsOf(db, table));
     const keep = data.columns.map((column, index) => ({ column, index })).filter(({ column }) => target.has(column));
     let rows = data.rows;
-    if (table === "settings") rows = rows.filter((row) => !DEVICE_SETTINGS.has(String(row[data.columns.indexOf("key")])));
+    if (table === "settings") rows = rows.filter(row => {
+      const key = String(row[data.columns.indexOf("key")]);
+      return !DEVICE_SETTINGS.has(key) && !key.startsWith(CLOUD_LOAN_INTENT);
+    });
     const perBatch = Math.max(1, Math.floor(900 / Math.max(1, keep.length)));
     for (let start = 0; start < rows.length; start += perBatch) {
       const batch = rows.slice(start, start + perBatch);

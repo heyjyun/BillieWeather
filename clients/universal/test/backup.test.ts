@@ -85,6 +85,18 @@ describe("local backup and restore", () => {
     expect(await copy.driver.select("SELECT value FROM settings WHERE key LIKE 'website_%'")).toEqual([]);
   });
 
+  it("keeps an unsent cloud loan action on its original device and protects the occupied slot", async () => {
+    const source = await emptyDatabase();
+    await source.driver.execute("INSERT INTO settings(key,value) VALUES ('cloud_loan_allocation:fixture','unsent')");
+    expect(await source.store.hasContent()).toBe(true);
+    const backup = await createBackup(source.driver);
+    expect(backup.tables.settings.rows.flat()).not.toContain("unsent");
+    const restored = await emptyDatabase();
+    await restoreInto(restored.driver, backup);
+    expect(await restored.driver.select("SELECT key FROM settings WHERE key GLOB 'cloud_loan_allocation:*'")).toEqual([]);
+    await expect(restoreInto(source.driver, backup)).rejects.toMatchObject({ code: "target_not_empty" });
+  });
+
   it("restores asset valuations, linked debt shares and dated lender terms before clearing the restored book", async () => {
     const { store, driver } = await emptyDatabase();
     const loan = await store.ledger.createAccount({ name: "Fixture loan", type: "loan", currency: "USD" });

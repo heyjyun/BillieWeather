@@ -1229,7 +1229,7 @@ export class FinanceStore {
       if (table === "account_categories") return "SELECT 1 FROM account_categories WHERE built_in_key IS NULL";
       return `SELECT 1 FROM ${table}`;
     });
-    const rows = await this.db.select<Row>(`${queries.join(" UNION ALL ")} UNION ALL SELECT 1 FROM settings WHERE key IN ('database_name', 'currency', 'book_uuid') LIMIT 1`);
+    const rows = await this.db.select<Row>(`${queries.join(" UNION ALL ")} UNION ALL SELECT 1 FROM settings WHERE key IN ('database_name', 'currency', 'book_uuid') OR key GLOB 'cloud_loan_allocation:*' LIMIT 1`);
     return rows.length > 0;
   }
 
