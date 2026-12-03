@@ -103,7 +103,9 @@ describe("platform registration", () => {
   it("the app's ONNX loader is inert without the module (this build) and builds the engine from the module's factory when present", async () => {
     const { onnxEngineLoader } = await import("../../src/services/ocrEngine");
     expect(onnxEngineLoader({})).toBeUndefined();
-    expect(onnxEngineLoader()).toBeUndefined(); // no build ships the module yet (ONNX build gate pending)
+    // The real build gate (virtual:billie-ocr-onnx from the ocrAssets() plugin): a loader exactly when this build ships the engine.
+    const { ppocrEngineShipped } = await import("../../ocrAssets");
+    expect(onnxEngineLoader() !== undefined).toBe(ppocrEngineShipped());
     const options: unknown[] = [];
     const engine = fakeEngine("ppocr-v6-small", new ManualClock()).engine;
     const load = onnxEngineLoader({ "./ocr/onnx/onnxEngine.ts": async () => ({ ppocrV6SmallEngineV2: (value: { assetBase: string }) => { options.push(value); return engine; } }) }, "./");
