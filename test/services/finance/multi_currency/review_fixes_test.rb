@@ -212,7 +212,8 @@ class FinanceMultiCurrencyReviewFixesTest < ActiveSupport::TestCase
     Recorder.attach!(transaction: receipt.reload, amount: 730, currency: "CNY", on: @day + 6)
     payment = invoice.payments.sole
     result = poster.post_payment(payment)
-    assert_equal :posted, result.status
+    assert_equal :already_posted, result.status
+    assert result.entry.balanced?
     lines = result.entry.lines.includes(:ledger_account).map { |l| [l.ledger_account.system_key, l.functional_amount.to_s("F"), l.native_amount.to_s("F"), l.native_currency] }
     bank_line = lines.find { |l| l[3] == "CNY" && l[1] == "730.0" }
     assert bank_line, "the bank leg is the CNY the bank credited: #{lines.inspect}"

@@ -245,7 +245,7 @@ class BillieCommandSystemOneTest < ActiveSupport::TestCase
 
   test "a concurrent retention run is skipped, not doubled" do
     # Hold the lock from a genuinely separate database session (test threads share one connection).
-    info = ActiveRecord::Base.connection.raw_connection.conninfo_hash.slice(:dbname, :host, :port, :user).reject { |_k, v| v.to_s.empty? }
+    info = ActiveRecord::Base.connection.raw_connection.conninfo_hash.slice(:dbname, :host, :port, :user, :password, :sslmode).reject { |_k, v| v.to_s.empty? }
     holder = PG.connect(**info)
     holder.exec("SELECT pg_advisory_lock(#{BillieCommand::Observability::Retention::LOCK_KEY})")
     assert_equal "skipped", BillieCommand::Observability::Retention.call[:status]
