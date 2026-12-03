@@ -70,7 +70,7 @@ module Finance
     def budget
       return if @account || @currency != @profile.currency
       # Category/project budgets can overlap. Only an unambiguous ledger-wide monthly limit applies.
-      limits = @user.finance_budgets.where(category: [nil, ""], project_id: nil, period: "month").limit(2).to_a
+      limits = @user.finance_budgets.where(status: "active", category: [nil, ""], project_id: nil, period: "month").limit(2).to_a
       return unless limits.one?
       from, to = Domain.period_bounds(@today, "month", @user.finance_books.find_by(default_book: true)&.month_start_day || 1)
       cents(limits.first.amount + rows.included.expense_kind.where(booked_on: from..to).sum(Amounts::Sql.basis_amount))

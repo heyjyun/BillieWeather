@@ -19,6 +19,10 @@ class BillieCommandBudgetDeleteTest < ActiveSupport::TestCase
   end
 
   test "previews the deletion, needs explicit acknowledgement, deletes through BudgetActions with an audit event, and undo restores it" do
+    actions = Finance::BudgetActions.new(@user)
+    assert actions.allocate(@dining.id, label: "Groceries", amount: "12.34").ok
+    assert actions.set_goal(@dining.id, target_amount: "120", frequency: "weekly").ok
+
     preview = propose({"category" => "Food & dining"})
     assert_equal "command.confirmation_required", preview[:event], preview.inspect
     assert_equal ["explicit", "500.00"], [preview[:payload]["confirmation"], preview[:payload]["cards"].first["changes"].first["before"]]
@@ -27,10 +31,13 @@ class BillieCommandBudgetDeleteTest < ActiveSupport::TestCase
     done = confirm(preview, acknowledged: true)
     assert_equal "command.completed", done[:event]
     refute @user.finance_budgets.exists?(@dining.id)
-    assert_equal ["delete"], Finance::AuditEvent.where(user: @user, subject_type: "Budget").pluck(:action)
+    assert_equal 1, Finance::AuditEvent.where(user: @user, subject_type: "Budget", action: "delete").count
     undone = BillieCommand::Gateway.new(user: @user, urls: URLS).tap { |g| g.undo(done.dig(:payload, :undo, :token)) }.events.log.last
     assert_equal "command.undone", undone[:event]
     restored = @user.finance_budgets.sole
+    assert_equal 12.34.to_d, restored.allocations.sole.planned_amount
+    assert_equal "weekly", restored.goal.frequency
+    assert_equal 2, restored.revisions.count
     assert_equal ["month", "Food & dining", BigDecimal("500"), 75], [restored.period, restored.category, restored.amount, restored.alert_percent]
   end
 

@@ -6,6 +6,7 @@ module Finance
       @tree = CategoryTree.new(current_user)
       @projects = current_user.finance_projects.active.ordered.to_a
       @budgets = current_user.finance_budgets.includes(:project).order(:period, :category, :id).to_a
+      @plan = current_user.finance_budgets.find(params[:plan]) if params[:plan].present?
       @month_start = Book.default_for(current_user).month_start_day
       @on = if params[:on].present?
         begin
@@ -20,8 +21,8 @@ module Finance
     end
 
     def create
-      permitted = params.require(:budget).permit(:period, :scope, :amount, :alert_percent)
-      result = budget_actions.create(scope: permitted[:scope], period: permitted[:period], amount: permitted[:amount], alert_percent: permitted[:alert_percent])
+      permitted = params.require(:budget).permit(:period, :scope, :amount, :alert_percent, :planning_method)
+      result = budget_actions.create(scope: permitted[:scope], period: permitted[:period], amount: permitted[:amount], alert_percent: permitted[:alert_percent], planning_method: permitted[:planning_method] || "simple")
       if result.ok
         redirect_to finance_budgets_path, notice: I18n.t("billie.ledger.budgets.saved")
       else
@@ -30,12 +31,22 @@ module Finance
     end
 
     def update
-      permitted = params.require(:budget).permit(:period, :amount, :alert_percent)
-      result = budget_actions.update(params[:id], period: permitted[:period], amount: permitted[:amount], alert_percent: permitted[:alert_percent])
+      values = params.require(:budget).permit(:operation, :period, :amount, :alert_percent, :label, :from_label,
+        :to_label, :target_amount, :target_date, :frequency, :status, :reason)
+      id = params[:id]
+      result = case values[:operation]
+      when "allocate" then budget_actions.allocate(id, label: values[:label], amount: values[:amount])
+      when "transfer" then budget_actions.transfer(id, from_label: values[:from_label], to_label: values[:to_label], amount: values[:amount])
+      when "goal" then budget_actions.set_goal(id, target_amount: values[:target_amount], target_date: values[:target_date], frequency: values[:frequency])
+      when "transition" then budget_actions.transition_status(id, status: values[:status], reason: values[:reason])
+      when nil then budget_actions.update(id, period: values[:period], amount: values[:amount], alert_percent: values[:alert_percent])
+      else raise ActionController::BadRequest
+      end
+      destination = values[:operation] ? finance_budgets_path(plan: id, anchor: "budget-plan") : finance_budgets_path
       if result.ok
-        redirect_to finance_budgets_path, notice: I18n.t("billie.ledger.budgets.saved")
+        redirect_to destination, notice: I18n.t("billie.ledger.budgets.saved")
       else
-        redirect_to finance_budgets_path, alert: result.errors.to_sentence
+        redirect_to destination, alert: result.errors.to_sentence
       end
     end
 
