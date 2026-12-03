@@ -3,7 +3,8 @@ import {useI18n} from "../i18n";
 import {useInsightsCopy} from "../i18n/insights";
 import {InsightCard} from "../insights/InsightCard";
 import {createInsightsClient, InsightsApiError} from "../insights/api";
-import type {InsightCardData, InsightRating} from "../insights/types";
+import type {InsightCardData, InsightEventKind, InsightRating} from "../insights/types";
+import {LearningPanel} from "../insights/LearningPanel";
 import {loadToken} from "../services/session";
 
 type View = "for_you" | "history" | "learning";
@@ -51,7 +52,7 @@ export function Insights() {
 
   useEffect(() => { void refresh(view); }, [view, refresh]);
 
-  async function handleEvent(card: InsightCardData, kind: "opened" | "evidence_reviewed" | "action_initiated" | "deferred" | "dismissed") {
+  async function handleEvent(card: InsightCardData, kind: Exclude<InsightEventKind, "displayed" | "restored">) {
     if (!resolvedClient) return;
     await resolvedClient.recordEvent(card.id, kind);
     if (kind === "dismissed" || kind === "deferred") setCards((current) => current?.filter((c) => c.id !== card.id) ?? current);
@@ -81,7 +82,7 @@ export function Insights() {
       </nav>
 
       {view === "learning" ? (
-        <p className="bw-caption">{copy.empty}</p>
+        <LearningPanel client={resolvedClient} copy={copy} />
       ) : unavailable ? (
         <p className="bw-caption">{copy.empty}</p>
       ) : cards === null ? (

@@ -6,8 +6,9 @@
 import {createRoot} from "react-dom/client";
 import {useCallback, useEffect, useState} from "react";
 import {InsightCard} from "../src/insights/InsightCard";
-import type {InsightCardData, InsightRating} from "../src/insights/types";
+import type {InsightCardData, InsightEventKind, InsightRating} from "../src/insights/types";
 import type {InsightsCopy} from "../src/i18n/insights";
+import {LearningPanel} from "../src/insights/LearningPanel";
 import {webInsightsClient} from "./insightsBackend";
 
 type View = "for_you" | "history" | "learning";
@@ -28,7 +29,7 @@ function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: strin
 
   const formatMoney = (cents: number, currency: string) => new Intl.NumberFormat(currencyLocale, {style: "currency", currency}).format(cents / 100);
 
-  async function handleEvent(card: InsightCardData, kind: "opened" | "evidence_reviewed" | "action_initiated" | "deferred" | "dismissed") {
+  async function handleEvent(card: InsightCardData, kind: Exclude<InsightEventKind, "displayed" | "restored">) {
     await client.recordEvent(card.id, kind);
     if (kind === "dismissed" || kind === "deferred") setCards((current) => current?.filter((c) => c.id !== card.id) ?? current);
   }
@@ -50,7 +51,9 @@ function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: strin
           </button>
         ))}
       </nav>
-      {view === "learning" || cards === null || cards.length === 0 ? (
+      {view === "learning" ? (
+        <LearningPanel client={client} copy={copy} />
+      ) : cards === null || cards.length === 0 ? (
         <p className="bw-caption">{copy.empty}</p>
       ) : (
         <div className="fic-card-list">

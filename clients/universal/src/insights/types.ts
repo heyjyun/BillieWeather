@@ -5,7 +5,10 @@
 export type InsightPriority = "high" | "medium" | "low";
 export type InsightActionState = "new" | "reviewed" | "action_initiated" | "action_completed" | "action_failed" | "deferred" | "dismissed" | "restored";
 export type InsightOutcomeState = "pending" | "observed" | "verified";
-export type InsightEventKind = "displayed" | "opened" | "evidence_reviewed" | "action_initiated" | "action_completed" | "action_failed" | "deferred" | "dismissed" | "restored";
+// Client-reported UI events only. action_initiated/action_completed/action_failed/outcome_observed/
+// outcome_verified are server-only (Finance::InsightActionTracking / Finance::InsightOutcomes) and are
+// rejected by the API if a client sends them — see CLIENT_EVENT_KINDS in insight_cards_controller.rb.
+export type InsightEventKind = "displayed" | "opened" | "evidence_reviewed" | "deferred" | "dismissed" | "restored";
 export type InsightRating = "helpful" | "not_helpful";
 
 export const POSITIVE_REASONS = ["accurate_information", "relevant_to_my_goals", "actionable_advice", "new_information", "clear_explanation", "other"] as const;
@@ -61,9 +64,50 @@ export interface InsightCardData {
   outcome_state: InsightOutcomeState;
 }
 
+// Mirrors Finance::LearningCenter.overview (app/services/finance/learning_center.rb). Confirmed and
+// pending are disjoint buckets on purpose — a pending candidate must never render as confirmed.
+export interface LearningKnowledgeItem {
+  match_key: string;
+  category: string;
+  state: string;
+  evidence_count: number;
+  source: string;
+  version: number;
+  since: string;
+  expires_at: string | null;
+  provenance: string;
+}
+
+export interface LearningPatternItem {
+  match_key: string;
+  label: string;
+  state: string;
+  since: string;
+  expires_at: string | null;
+}
+
+export interface LearningHistoryItem {
+  version: number;
+  match_key: string;
+  category: string | null;
+  state: string;
+  source: string;
+  occurred_at: string;
+}
+
+export interface LearningOverview {
+  confirmed_knowledge: LearningKnowledgeItem[];
+  pending_candidates: LearningKnowledgeItem[];
+  standing_observations: LearningPatternItem[];
+  learning_history: LearningHistoryItem[];
+  insight_feedback_summary: {helpful: number; not_helpful: number};
+}
+
 export interface InsightsClient {
   listCards(view: "for_you" | "history", filters?: Record<string, string>): Promise<InsightCardData[]>;
   recordEvent(id: string, kind: InsightEventKind): Promise<void>;
   rate(id: string, rating: InsightRating, reasons: string[], note: string): Promise<InsightFeedback>;
   withdrawRating(id: string): Promise<void>;
+  getLearning(): Promise<LearningOverview>;
+  rejectCandidate(matchKey: string): Promise<LearningOverview>;
 }

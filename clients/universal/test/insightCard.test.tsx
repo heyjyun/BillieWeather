@@ -53,6 +53,18 @@ it("'Why am I seeing this?' discloses the explanation and evidence, and records 
   expect(onEvent.mock.calls.filter((call) => call[0] === "evidence_reviewed")).toHaveLength(1);
 });
 
+it("the recommended-action button reveals the why panel instead of fabricating an action_initiated event", () => {
+  const onEvent = vi.fn().mockResolvedValue(undefined);
+  render(<InsightCard card={card()} copy={copy} onEvent={onEvent} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);
+  fireEvent.click(screen.getByText("Review budget"));
+  expect(screen.getByText("Based on your last 2 statements.")).toBeTruthy();
+  expect(onEvent).toHaveBeenCalledWith("evidence_reviewed");
+  expect(onEvent).not.toHaveBeenCalledWith("action_initiated");
+  // Clicking "Why am I seeing this?" afterwards doesn't double-count the evidence review.
+  fireEvent.click(screen.getByText(copy.whyAmISeeingThis));
+  expect(onEvent.mock.calls.filter((call) => call[0] === "evidence_reviewed")).toHaveLength(1);
+});
+
 it("Later and Dismiss record deferred/dismissed events, and Dismiss removes the card", () => {
   const onEvent = vi.fn().mockResolvedValue(undefined);
   const {rerender, container} = render(<InsightCard card={card()} copy={copy} onEvent={onEvent} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);

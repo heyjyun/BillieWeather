@@ -23,6 +23,12 @@ export interface InsightsCopy {
   confidenceUnavailable: string;
   freshnessAsOf: string;
   priority: {high: string; medium: string; low: string};
+  learningConfirmedTitle: string;
+  learningPendingTitle: string;
+  learningHistoryTitle: string;
+  learningEmpty: string;
+  learningReject: string;
+  learningFeedbackSummary: string;
   positiveReasons: Record<string, string>;
   negativeReasons: Record<string, string>;
 }
@@ -47,6 +53,12 @@ const en: InsightsCopy = {
   confidenceUnavailable: "",
   freshnessAsOf: "As of",
   priority: {high: "High priority", medium: "Medium priority", low: "Low priority"},
+  learningConfirmedTitle: "What Billie has confirmed",
+  learningPendingTitle: "Still learning",
+  learningHistoryTitle: "Learning history",
+  learningEmpty: "Billie hasn't learned anything from your transactions yet.",
+  learningReject: "This isn't right",
+  learningFeedbackSummary: "Insight feedback",
   positiveReasons: {
     accurate_information: "Accurate information",
     relevant_to_my_goals: "Relevant to my goals",
