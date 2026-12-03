@@ -64,7 +64,8 @@ Tracked in full in `docs/progress/BUDGET_ENGINE.md`; summarized here so this pac
   (`draft`/`scheduled`/`active`/`paused`/`completed`/`archived`) — all backed by the already-built and
   already-tested `Finance::BudgetEngine` (`app/services/finance/budget_engine.rb`) pure-calculation
   methods (`reallocate_envelopes`, `goal_status`, `estimated_completion_date`, etc.), which need no
-  changes themselves.
+  changes themselves. An unverified sketch of these methods (cannot be tested until the migration
+  lands, since it needs the new model classes) is in `budget_actions_extension_draft.md`.
 - **Billie Command registrations** (`app/services/billie_command/registry.rb`, not claimed by this
   session per the owner's Architecture Correction — see `proposed_registry_entries.md`): new
   `budget.allocate`/`budget.transfer`/`budget.set_goal` commands, plus a `project` param on the
