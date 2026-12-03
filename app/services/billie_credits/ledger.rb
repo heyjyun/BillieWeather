@@ -27,7 +27,7 @@ module BillieCredits
       fields = FIELDS[kind]
       raise Invalid, "invalid event shape" unless fields && event.keys.sort == (fields + %w[id type]).sort
       if @entries.key?(id)
-        raise Invalid, "conflicting replay" unless @entries[id] == event
+        raise Invalid, "conflicting replay" unless @entries[id].eql?(event)
         return self
       end
       units = event["units"]
