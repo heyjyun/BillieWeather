@@ -90,3 +90,9 @@ Worker tests exercised a delayed response after lease replacement and fair admis
 ### Phases 07, 10, 12, 14 and 19
 
 The Web history persistence dependency closed on local main with `5e698dee`. Authorized monthly tables restore after another request, while revocation removes comparison data and clearing deletes the stored rows. The latest Web widget suite passed six tests, including reopen after revocation. Native restart remains D06. Rule rollback, registry unavailability, isolated candidate evidence and authenticated Web replay passed 20 tests with 159 assertions. Missing booking-date FX evidence clears an existing comparison and valuation recovery restores it with exact values; the financial/Web suite passed 33 tests with 211 assertions.
+
+### Account aliases, optional invitations and transport accounting
+
+`f653392b` prevents a deleted or archived alias from becoming a different account or an aggregate balance. `da000c1c` evaluates tag ownership at the normal read-only preview boundary. The combined tag and alias suite passed 18 tests and 110 assertions. Candidate coverage now totals 71 record-resolution cases across 9 synthetic books and 53 incidents. In the distinct held-out command suite the reported intent and first-pass plan accuracies remain 97.30%.
+
+`e61788e2` stops delivery when cancellation occurs within a coalesced SSE chunk. The mocked retry/cancellation and runtime run passed 43 tests and 307 assertions. `8ba22dc9` distinguishes intentional guard outcomes and cancelled mandatory questions from optional reward opportunities; the founder/ordinary feedback suite passed 9 tests and 50 assertions. The research economics scenarios are illustrative and decision-gated. See the master register for current latency variability, research gates and client scope.
