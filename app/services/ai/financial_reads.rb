@@ -18,6 +18,7 @@ module Ai
       "billie_audit" => ["review counts for duplicate candidates and uncategorized entries", :audit],
       "billie_inbox" => ["counts of statement drafts and receipts awaiting review, optionally imported statements awaiting account assignment", :inbox],
       "billie_reconcile" => ["counts and category-specific review scopes from the reconciliation center", :reconcile],
+      "billie_project_report" => ["period income and spending by project from the ledger report, with booking-date valuation coverage", :project_report],
       "billie_tax_records" => ["flagged ledger records for a specified filing period and the user-provided tax profile; record preparation only", :tax_records],
       "billie_settings" => ["AI permissions and configured monthly limits", :settings],
       "billie_memory" => ["confirmed classification counts, verified rules for a named merchant, or the latest confirmed use of one registered operation", :memory],
@@ -36,6 +37,11 @@ module Ai
 
     FX_PAIR = {from: {type: "string"}, to: {type: "string"}, on: {type: "string", format: "date"},
                snapshot_id: {type: "string", pattern: "^[0-9a-f]{64}$"}}.freeze
+    PROJECT_REPORT_LIMIT = 25
+    PERIOD_PARAMETERS = {
+      properties: {start_date: {type: "string", format: "date"}, end_date: {type: "string", format: "date"}},
+      required: %w[start_date end_date]
+    }.freeze
     PARAMETERS = {
       "billie_inbox" => {properties: {include_statement_assignments: {type: "boolean"}}},
       "billie_fx_rate" => {properties: FX_PAIR, required: %w[from to]},
@@ -47,10 +53,8 @@ module Ai
       "billie_transaction_amounts" => {properties: {to: {type: "string"}, pending_only: {type: "boolean"}, transaction_id: {type: "integer"}}},
       "billie_receivables_risk" => {properties: {invoice_id: {type: "integer"}, customer_id: {type: "integer"}}},
       "billie_command_capabilities" => {properties: {text: {type: "string", maxLength: 500}}},
-      "billie_tax_records" => {
-        properties: {start_date: {type: "string", format: "date"}, end_date: {type: "string", format: "date"}},
-        required: %w[start_date end_date]
-      }
+      "billie_tax_records" => PERIOD_PARAMETERS,
+      "billie_project_report" => PERIOD_PARAMETERS
     }.freeze
     EMPTY_PARAMETERS = {properties: {}}.freeze
 
@@ -254,6 +258,23 @@ module Ai
     def reconcile(_arguments)
       report = Finance::ReconciliationReport.new(@user, today: @today)
       {review_counts: report.discrepancies.transform_values(&:size), as_of: @today, count_basis: "review_list", review_scopes: report.review_scopes}
+    end
+
+    def project_report(arguments)
+      period = Finance::DashboardPeriod.new(preset: "custom", start_date: arguments["start_date"], end_date: arguments["end_date"])
+      report = Finance::LedgerReport.new(user: @user, start_date: period.start_date, end_date: period.end_date)
+      groups = report.by("project")
+      missing = report.valuation.missing_ids.size
+      rows = groups.first(PROJECT_REPORT_LIMIT).map do |label, totals|
+        {project: redact(label), income: totals[:income].to_s("F"), spending: totals[:expense].to_s("F")}
+      end
+      known = if groups.any? || missing.zero?
+        {income: groups.values.sum(BigDecimal(0)) { |row| row[:income] }.to_s("F"),
+         spending: groups.values.sum(BigDecimal(0)) { |row| row[:expense] }.to_s("F")}
+      end
+      {source: "ledger_report", dimension: "project", period_start: period.start_date.iso8601, period_end: period.end_date.iso8601,
+       currency: report.currency, valuation_basis: "booking_date", valuation_complete: missing.zero?, missing_valuations: missing,
+       known_totals: known, groups: rows, omitted_valued_groups: groups.size - rows.size}
     end
 
     def tax_records(arguments)
