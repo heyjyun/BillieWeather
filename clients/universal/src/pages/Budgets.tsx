@@ -1,9 +1,6 @@
-// Budgets (预算): discover, plan and monitor budgets — spec §2-§5, §11-§14. Replaces the old
-// spending-limit form embedded in Planning.tsx. The underlying data model is still today's
-// Finance::Budget (period + single category-or-project scope + amount + alert%, see
-// docs/architecture/budget-engine.md §1) — richer budgeting methods, templates-as-rows and lifecycle
-// states are designed in that doc but queued behind the db/schema.rb claim. This page does not pretend
-// those are live; it builds the discovery/creation/monitoring experience on what the model has today.
+import { BudgetPlanPanel } from "./BudgetPlanPanel";
+import { PLANNING_METHODS, type PlanningMethod } from "../services/budgetPlanning";
+import planningCopy from "../i18n/budgetPlanning.json";
 import { formatMoney, allCategories } from "@billie/finance-core";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useDraftState } from "../hooks/useMode";
@@ -32,11 +29,12 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
   const [projects, setProjects] = useState<Dimension[]>([]);
   const [monthStart, setMonthStart] = useState(1);
   const [status, setStatus] = useState("");
+  const [planId, setPlanId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<TemplateCategory | null>(null);
   const [showAllTemplates, setShowAllTemplates] = useState(false);
-  const [budgetForm, setBudgetForm] = useDraftState("budgets-page", "budget", { period: "month" as "month" | "year", scope: "", amount: focus?.startsWith("budget-") && /^\d+$/.test(focus.slice(7)) ? (Number(focus.slice(7)) / 100).toFixed(2) : "", alert: "90" });
+  const [budgetForm, setBudgetForm] = useDraftState("budgets-page", "budget", { method: "simple" as PlanningMethod, period: "month" as "month" | "year", scope: "", amount: focus?.startsWith("budget-") && /^\d+$/.test(focus.slice(7)) ? (Number(focus.slice(7)) / 100).toFixed(2) : "", alert: "90" });
   const categories = allCategories(customCategories).filter((c) => categoryTree.kindOf(c) !== "transfer" && categoryTree.kindOf(c) !== "income");
   const choices = (names: readonly string[], value?: string | null) => categoryChoices(categoryTree, names, value);
 
@@ -56,8 +54,10 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
       await refresh();
       await reload();
       setStatus(message);
+      return true;
     } catch (caught) {
       setStatus(caught instanceof LedgerError ? m.ledger.errors[caught.code] ?? m.ledger.errors.unknown : m.ledger.errors.unknown);
+      return false;
     }
   }
 
@@ -66,15 +66,14 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
     const cents = parseAmount(budgetForm.amount);
     if (!cents) return setStatus(m.ledger.problems.amount_required);
     const [kind, value] = budgetForm.scope.split(":");
-    await act(() => store.ledger.saveBudget({ period: budgetForm.period, category: kind === "c" ? value : null, projectId: kind === "p" ? Number(value) : null, amountCents: cents, alertPercent: Number(budgetForm.alert) || 90 }));
+    const saved = await act(() => store.ledger.saveBudget({ period: budgetForm.period, category: kind === "c" ? value : null, projectId: kind === "p" ? Number(value) : null, amountCents: cents, alertPercent: Number(budgetForm.alert) || 90, ...(budgetForm.method && budgetForm.method !== "simple" ? { planningMethod: budgetForm.method } : {}) }));
+    if (!saved) return;
     setBudgetForm({ ...budgetForm, amount: "" });
     setCreating(false);
   }
 
   function useTemplate(template: BudgetTemplate) {
-    // The template only recommends a period and a budgeting method today's model can't yet store
-    // (see the file header); it pre-fills what the current Quick Creation form actually supports.
-    setBudgetForm({ ...budgetForm, period: template.recommendedPeriod === "year" ? "year" : "month", scope: "" });
+    setBudgetForm({ ...budgetForm, method: template.recommendedMethod, period: template.recommendedPeriod === "year" ? "year" : "month", scope: "" });
     setCreating(true);
     document.getElementById("budget-create-form")?.scrollIntoView?.({ block: "center" });
   }
@@ -120,6 +119,11 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
             <small>{x.monthStartHelp}</small>
           </label>
           <form id="budget-create-form" className="bw-form-grid" aria-label={x.addBudget} onSubmit={addBudget}>
+            <label className="bw-field"><span>{planningCopy[locale].method}</span>
+              <select value={budgetForm.method ?? "simple"} onChange={(e) => setBudgetForm({ ...budgetForm, method: e.target.value as PlanningMethod })}>
+                {PLANNING_METHODS.map((key) => <option key={key} value={key}>{x.templates.methods[key]}</option>)}
+              </select>
+            </label>
             <label className="bw-field"><span>{x.period}</span>
               <select value={budgetForm.period} onChange={(e) => setBudgetForm({ ...budgetForm, period: e.target.value as "month" | "year" })}><option value="month">{x.month}</option><option value="year">{x.year}</option></select>
             </label>
@@ -154,6 +158,8 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
                     {t("ledger.budgets.spent", { spent: formatMoney(budget.status.spentMinor, cur), limit: formatMoney(budget.amountCents, cur) })} · {budget.status.remainingMinor >= 0 ? t("ledger.budgets.left", { amount: formatMoney(budget.status.remainingMinor, cur) }) : t("ledger.budgets.over", { amount: formatMoney(-budget.status.remainingMinor, cur) })}
                   </small>
                 </div>
+                <button type="button" className="bw-link-button" aria-expanded={planId === budget.id} onClick={() => setPlanId(planId === budget.id ? null : budget.id)}>{planningCopy[locale].plan}</button>
+                {planId === budget.id && <BudgetPlanPanel key={budget.id} id={budget.id} currency={cur} />}
                 <button type="button" className="bw-link-button bw-danger" onClick={() => act(() => store.ledger.deleteBudget(budget.id))}>{m.ledger.common.delete}</button>
               </li>
             ))}
@@ -193,7 +199,6 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
         {!query.trim() && !category && results.length > INITIAL_TEMPLATE_COUNT && (
           <button type="button" className="bw-link-button" onClick={() => setShowAllTemplates((was) => !was)}>{showAllTemplates ? x.templates.showLess : x.templates.viewAll}</button>
         )}
-        <p className="bw-caption">{x.templates.methodPending}</p>
       </section>
     </>
   );
