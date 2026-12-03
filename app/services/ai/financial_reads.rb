@@ -359,21 +359,30 @@ module Ai
       open = invoices.reject { |row| %w[paid bad_debt].include?(row[:classification]) }
       open = open.sort_by { |row| [RISK_ORDER.index(row[:risk_level]) || RISK_ORDER.size, -row[:days_overdue].to_i] }
       customers = Array(analysis[:customers])
+      # Customer aggregates describe all their invoices. An invoice lookup
+      # already includes its customer identity and must not imply those totals.
+      customers = [] if invoice_id
       customers = customers.select { |row| row[:id] == customer_id } if customer_id
+      scope = invoice_id ? "invoice" : (customer_id ? "customer" : "book")
       schedule = analysis[:risk_adjusted_forecast].to_h
       points = Array(schedule[:points]).values_at(30, 60, 90).compact
-      {
-        status: analysis[:status], as_of: analysis[:as_of], currency: analysis[:currency], missing_valuations: analysis[:missing_valuations],
+      data = {
+        scope: scope, status: analysis[:status], as_of: analysis[:as_of], currency: analysis[:currency],
         probability_label: calibrated ? "calibrated" : "uncalibrated_estimate",
         instructions: "Probabilities are uncalibrated heuristic estimates unless probability_label is calibrated. Call them estimates; " \
           "never present them as calibrated or guaranteed. Where a value is null or labelled insufficient_data, say there is not enough data.",
-        totals: analysis[:totals], aging: analysis[:aging], risk_levels: analysis[:risk_levels],
         invoices: open.first(RECEIVABLES_LIMIT).map { |row| redact(row.slice(*RECEIVABLE_INVOICE_FIELDS).merge(explanation_factors: Array(row[:explanation_factors]).first(5))) },
         open_invoice_count: open.size, matched: ((invoice_id || customer_id) ? invoices.any? : nil),
         customers: customers.first(RECEIVABLES_LIMIT).map { |row| redact(row.slice(*RECEIVABLE_CUSTOMER_FIELDS)) },
-        risk_adjusted_forecast: schedule.slice(:horizon_days, :label, :excludes_unscored).merge(points: points),
         model: model.slice(:name, :calibrated, :note, :minimum_settled_invoices)
       }
+      if scope == "book"
+        data.merge!(analysis.slice(:totals, :aging, :risk_levels, :missing_valuations))
+        data[:risk_adjusted_forecast] = schedule.slice(:horizon_days, :label, :excludes_unscored).merge(points: points)
+      elsif invoice_id && invoices.one?
+        data[:matched_invoice] = redact(invoices.first.slice(*RECEIVABLE_INVOICE_FIELDS))
+      end
+      data
     end
 
     def redact(value)
