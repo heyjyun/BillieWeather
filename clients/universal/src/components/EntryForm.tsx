@@ -3,7 +3,7 @@ import { AsyncButton, useOperation } from "./Interaction";
 // balance adjustment. The same form edits imported rows (category, description, merchant, project,
 // tags, note); their amount and date stay as the bank printed them.
 import { decimalToCents, centsToDecimalString, formatMoney, isLiability, localToday, UNCATEGORIZED, type TransactionKind } from "@billie/finance-core";
-import { useEffect, useLayoutEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useState, type FormEvent } from "react";
 import { radioGroupKeys, useOpenedPanel } from "../hooks/useFocus";
 import { useFinance } from "../hooks/useFinance";
 import { indented } from "./common";
@@ -56,6 +56,7 @@ export function EntryForm(props: EntryFormProps) {
 
 function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccountId, onDone, onCancel, draftKey }: EntryFormProps & { draftKey: string }) {
   const { m, t, locale } = useI18n();
+  const amountId = useId();
   const transferCopy = multiCurrencyCopy(locale).review;
   const x = m.ledger.entry;
   const { store, accounts, categoryTree, currency, refresh } = useFinance();
@@ -179,10 +180,13 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
       <div className="bw-form-grid">
         {!imported && (
           <label className="bw-field">
-            <span>{x.amount} {fromAccount?.currency}</span>
-            <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={problems.some((p) => p.startsWith("amount"))} required />
-            {problem("amount_required")}{problem("amount_zero")}{problem("amount_precision")}{problem("amount_too_large")}
-            {kind === "adjustment" && <small>{x.adjustmentHelp}</small>}
+            <span><span id={amountId}>{x.amount}</span> <span id={amountId + "-currency"}>{fromAccount?.currency}</span></span>
+            <input inputMode="decimal" aria-labelledby={amountId} aria-describedby={amountId + "-currency " + amountId + "-help"}
+              value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={problems.some((p) => p.startsWith("amount"))} required />
+            <span id={amountId + "-help"}>
+              {problem("amount_required")}{problem("amount_zero")}{problem("amount_precision")}{problem("amount_too_large")}
+              {kind === "adjustment" && <small>{x.adjustmentHelp}</small>}
+            </span>
           </label>
         )}
         {!imported && (
