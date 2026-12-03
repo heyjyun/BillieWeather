@@ -295,3 +295,90 @@ Vitest (targeted, working tree): 14 files, 211 tests passed. The full suite was 
 stage (the lead has Agent 4's full-suite count).
 Reproduce: `TEST_ENV_NUMBER=_x RAILS_ENV=test bin/rails db:create db:schema:load && bin/rails test <files>`
 from an export, then `bin/rails db:drop`.
+
+## 9. On-device OCR for account screenshots in the apps (2026-12-02, replacement session)
+
+Agent 4 found that `account_screenshot` had no client call site: `AccountBackend.recognize` existed only on the
+website backend (server OCR). Now wired for the desktop/mobile apps:
+
+- `clients/universal/src/accounts/screenshotOcr.ts` (new). `recognizeAccountScreenshot(file, signal?, options?)`
+  reads the file with `readLocalDocument(bytes, name, () => ocrEngine("account_screenshot") ?? initOcrEngine("account_screenshot"),
+  5, signal, onPage, onEvent, "account_screenshot")` (note: `onEvent` is the 7th parameter, the document type the 8th),
+  and returns every recognised row as text, whatever its confidence. The assistant's existing
+  `screenshotProposals` (finance-core `readAccountScreenshot`: never a limit or available credit as balance)
+  makes the proposals, and the existing review → `createAccounts` step confirms. The module never touches the
+  ledger. Errors map to `BackendError`: cancel → `aborted`, no on-device engine (or a non-device one) →
+  `unavailable`, too large / unsupported / unreadable PDF → `invalid`, anything else → `failed`; a screen
+  without text → `""` (the assistant says it did not understand).
+- `accountScreenshotRecognizer()` returns `undefined` unless `ocrWorkflowEnabled("account_screenshot")`. With
+  OCR off (Production default) the local backend therefore has no `recognize`, the assistant and
+  `AccountsPage` show no screenshot affordance, and the OCR layer is never touched: behaviour unchanged.
+- `backend.ts`: `recognize?(file, signal?)` — additive optional parameter; the web backend ignores it.
+- Hook (`claude-e7c99098` released and then explicitly handed over AccountAssistant.tsx, localBackend.ts and
+  backend.ts to this session, so applied here; the desktop page uses `bookAccountBackend`, which spreads
+  `localBackend`, so `recognize` reaches it):
+  `localBackend.ts` sets `recognize: accountScreenshotRecognizer()`; `AccountAssistant.tsx` passes
+  `controller.signal` (the assistant's Cancel now stops a local read) and offers Try again with the same
+  `File` after a failure (no re-pick). The exact patch was kept as
+  `Patch for claude-e7c99098` below for the record.
+
+Tests: `test/financial/accountScreenshotOcr.test.ts` (16, fake device engine: label-beside and stacked layouts,
+limit / available credit / 可透支余额 / 授信余额 never a balance, empty screen, engine failure then retry with the
+same file, page error = failure, cancel during and before a read, no/cloud engine, oversized/unsupported file
+refused before engine lookup, ledger untouched by recognition + proposals, availability) and
+`test/financial/accountScreenshotOcrOff.test.ts` (1: OCR off → recognizer undefined, direct call `unavailable`,
+`ocrEngine`/`initOcrEngine` never touched). `ocrDeferral.test.ts` unchanged and passing.
+
+Not done / NOT TESTED: real engines on a screenshot (no GUI, no installed app run); progress (`onPage`/`onEvent`)
+is not yet shown by the assistant — it only has its own "ocr"/"identify" steps; `ocrStatistics()?.recordCorrection`
+is not called from the review step. `test/receiptCapture.test.tsx` "reads a receipt on the device…" fails on a
+pristine `git archive HEAD` too ('Coffee & tea' vs 'Food & dining', categories work) — not caused by this.
+
+### Patch for claude-e7c99098
+
+```diff
+--- a/clients/universal/src/accounts/localBackend.ts
++++ b/clients/universal/src/accounts/localBackend.ts
+@@ -9,6 +9,7 @@
+ import { INSTITUTIONS, institutionDisplayName } from "../../../../packages/finance-core/src/institutions";
+ import type { Account, AccountInput, UserInstitutionRow } from "../services/ledger";
+ import type { CreditFacilityStore } from "../services/creditFacilities";
++import { accountScreenshotRecognizer } from "./screenshotOcr";
+ 
+@@ -191,6 +192,8 @@
+     },
++    // On-device OCR for account screenshots; undefined (no screenshot button) when OCR is off in this build.
++    recognize: accountScreenshotRecognizer(),
+     refresh: options.refresh,
+--- a/clients/universal/src/accounts/AccountAssistant.tsx
++++ b/clients/universal/src/accounts/AccountAssistant.tsx
+-      const lines = await backend.recognize(selected);
++      const lines = await backend.recognize(selected, controller.signal);
+-    } catch (error) { fail(error); } finally { end(); if (file.current) file.current.value = ""; }
++    } catch (error) { fail(error, () => void screenshot(selected)); } finally { end(); if (file.current) file.current.value = ""; }
+```
+
+## 10. Account origins handover (2026-12-03)
+
+Commit `61c4b4e0` (its own commit, before the OCR commit):
+`NewAccount.origins?: Record<string,string>`; `fromCaptureRow` forwards `row.origins`; `localBackend.createAccounts`
+passes `batchOrigins(rows, source)` in the ledger batch context (only when a row has origins; a stated `"text"`
+origin becomes `"screenshot"` for a screenshot batch, as `ledger.createAccounts` and Rails `AccountCapture`
+accept only the source itself, `suggested`, `edited`, `unknown`). `bookAccountBackend.ts` (unclaimed) already
+forwarded origins for its text path and delegates screenshots to `localBackend`. Billie Command review
+(`9a89aab2`) and `followUp()` (`c9b1b84e`) are untouched; `test/accountIntelligence.test.tsx` passes.
+Test: `test/accountOrigins.test.tsx` (5): assistant → createAccounts carries `edited/text/text` for name/currency/amount
+after a name edit (the scenario of `test/system/finance_assistant_test.rb`), batchOrigins translation, origins stored
+in the SQLite batch receipt for text and screenshot, unchanged receipt without origins.
+
+**Regression at `10077120`, cause:** `d3da1978` made `web/accountsBackend.ts` send `r.origins`, but
+`fromCaptureRow` dropped `CaptureRow.origins`, so the rebuilt `public/accounts-table.js` always sent `origins: {}`
+and the audit event lost the reviewed provenance; `test/system/finance_assistant_test.rb` asserts
+`["edited","text","text"]`. Fixed in source by `61c4b4e0`. **Still needed (not mine):** rebuild
+`public/accounts-table.js` (claimed by `codex-release-artifacts`) from committed source and run the Rails system
+test; not run here (NOT TESTED in Rails).
+
+Note for the base-ledger integration (A4's native batch adapter): native manual and text foreign-currency accounts
+need each account's own currency and exact integer minor-unit conversion (as `bookAccountBackend.legacyCents` does
+with `decimalToMinor`/`toStorageCents`); `localBackend.createAccounts` still refuses non-book currencies and uses
+`Math.round(Number(amount) * 100)`, which is only correct for the book currency at scale 2.

@@ -9,6 +9,7 @@ import { groupOf, shown, statusOf, daysBetween, type AccountRow } from "./model"
 import { INSTITUTIONS, institutionDisplayName } from "../../../../packages/finance-core/src/institutions";
 import type { Account, AccountInput, UserInstitutionRow } from "../services/ledger";
 import type { CreditFacilityStore } from "../services/creditFacilities";
+import { accountScreenshotRecognizer } from "./screenshotOcr";
 
 type Ledger = {
   createAccounts(inputs: AccountInput[], actor?: string, batch?: { key: string; source: "text" | "screenshot"; origins?: Record<string, string>[] }): Promise<Account[]>;
@@ -201,6 +202,8 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
         throw new BackendError((error as { code?: string }).code === "name_taken" ? "duplicate" : "invalid");
       }
     },
+    // On-device OCR for account screenshots; undefined (no screenshot button) when OCR is off in this build.
+    recognize: accountScreenshotRecognizer(),
     refresh: options.refresh,
     classification: {
       async institutionNames() {
