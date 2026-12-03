@@ -1,0 +1,17 @@
+# Official account business data transfers
+
+A signed-in operator with an active two-factor grant in each environment opens **Support Admin → Account Data Sync** in the source, selects one of the four official emails and the datasets, downloads the encrypted archive, then uploads it to the destination. The administrator signs in independently to each site. The export, preview, application and rollback all use the current environment's database and release marker. No service opens a connection to the other environment.
+
+The destination displays field-level differences including destination-only deletions. Merge preserves destination-only records. Replace operates only on the selected datasets. A preview expires after 30 minutes and only its author can apply it. New previews are required after any selected destination data changes. Archives expire after 24 hours.
+
+The ledger catalog covers profiles, books, bank accounts, currency balances, merchants, projects, tags, categories, rules, budgets, statements, transactions, their tags and links, receivables, and receipt metadata and matches. Select all datasets for the complete portable server ledger. References are remapped using account-scoped business keys. Include related datasets when the referenced records do not already exist at the destination. Private receipt attachments block the receipt dataset. Device-only books, transient drafts, local workflow state, AI interactions, private files, account identity and authentication, and historic operational records are outside the portable ledger. A referential conflict aborts the entire transaction.
+
+## Independent environment keys
+
+Use separately generated RSA keys of at least 3072 bits. Configure the current environment's PEM private key in its secret store as `BILLIE_SYNC_PRIVATE_KEY` and the other environment's PEM public key as `BILLIE_SYNC_PEER_PUBLIC_KEY`. Only the public keys are exchanged. Each archive has a fresh AES-256-GCM data key wrapped for its destination and is signed by its source. Missing keys disable transfer.
+
+Production additionally requires `BILLIE_SYNC_SYNTHETIC_DIGESTS`, a comma-separated allowlist of exact synthetic dataset SHA-256 fingerprints. Under independent review, generate the fingerprint **from the known synthetic fixture in Development**, using `OfficialAccountSync::Archive.digest([email, OfficialAccountSync::Dataset.new(user).snapshot(groups)])`. A digest derived from live Production or supplied by a transfer request is unsuitable as evidence of synthetic provenance. Reviewers must verify every source fixture field, including free text. The Production export recomputes the fingerprint over the official email and entire selected portable dataset before producing any archive. Changing any field requires separate review. An empty allowlist disables Production exports.
+
+## Audit and recovery
+
+The destination encrypts a backup of every selected dataset under its own environment's Rails secret before modifying records, in the transaction that records the transfer. The activity list records timestamps, operator IDs, direction, account, mode, per-dataset counts and status. Data values and backups stay encrypted at rest in the transfer history. Standard database backups and the corresponding Rails secret must be retained together for disaster recovery. A currently authorized destination administrator can roll back once, provided the selected destination records still match the applied snapshot. Concurrent updates and stale backups are rejected.

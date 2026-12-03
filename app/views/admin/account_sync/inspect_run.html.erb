@@ -1,0 +1,22 @@
+<% content_for :title, "Account transfer" %>
+<h1>Account transfer</h1>
+<p><strong><%= @run.account_email %></strong> · <%= @run.source %> → <%= @run.destination %> · <%= @run.mode %> · <%= @run.status.humanize %></p>
+<p>Administrator <%= @run.actor_id %> · <%= @run.created_at.iso8601 %></p>
+<% if @run.applied_at %><p>Applied <%= @run.applied_at.iso8601 %></p><% end %>
+<% if @run.rolled_back_at %><p>Rolled back <%= @run.rolled_back_at.iso8601 %> by administrator <%= @run.rollback_actor_id %></p><% end %>
+<ul><% @run.summary.each do |group, counts| %><li><strong><%= group.humanize %></strong> · <%= counts.is_a?(Hash) ? counts.map { |action, count| "#{action} #{count}" }.join(" · ") : counts %></li><% end %></ul>
+<% if @details %>
+  <h2>Record differences</h2>
+  <% @details.each do |item| %>
+    <details><summary><%= item.fetch("group").humanize %> · <%= item.fetch("action") %> · <%= item.fetch("key").to_json %></summary>
+    <table><thead><tr><th>Field</th><th>Current</th><th>After transfer</th></tr></thead><tbody>
+      <% item.fetch("fields").each do |field, values| %><tr><th><%= field %></th><td><%= values.first.to_json %></td><td><%= values.last.to_json %></td></tr><% end %>
+    </tbody></table></details>
+  <% end %>
+  <% if @page > 1 %><%= link_to "Previous differences", run_admin_account_sync_path(@run, page: @page - 1) %><% end %>
+  <% if @page < @pages %><%= link_to "More differences", run_admin_account_sync_path(@run, page: @page + 1) %><% end %>
+  <% if @run.actor_id == current_user.id %><%= button_to "Back up destination and apply", apply_admin_account_sync_path(@run) %><% end %>
+<% elsif @run.status == "applied" %>
+  <%= button_to "Roll back this transfer", rollback_admin_account_sync_path(@run), form: { data: { turbo_confirm: "Restore the selected datasets to their state before this transfer?" } } %>
+<% end %>
+<%= link_to "Account Data Sync", admin_account_sync_path %>

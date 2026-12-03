@@ -20,6 +20,13 @@ Rails.application.routes.draw do
   # everyone else gets a 404. /admin itself is left free for other tools.
   scope "supportadmin", module: :admin, as: :admin do
     get "/", to: "home#index", as: :root
+    resource :account_sync, only: :show, controller: "account_sync", path: "account-sync" do
+      post :export
+      post :preview
+      get "runs/:id", action: :inspect_run, as: :run
+      post "runs/:id/apply", action: :apply, as: :apply
+      post "runs/:id/rollback", action: :rollback, as: :rollback
+    end
     # Membership: people, honor badges, and who may see the payment QR codes.
     get "community", to: "community#index", as: :community
     scope "community", as: "community" do

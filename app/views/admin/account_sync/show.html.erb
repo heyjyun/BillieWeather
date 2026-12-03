@@ -1,0 +1,31 @@
+<% content_for :title, "Account Data Sync" %>
+<h1>Account Data Sync</h1>
+<p>Current environment <strong><%= @environment %></strong>. Transfers cover server-side ledger records. Device-only books, private attachments, authentication and session data stay in their own environment.</p>
+<section class="bw-panel">
+  <h2>Export from <%= @environment %> to <%= @peer %></h2>
+  <%= form_with url: export_admin_account_sync_path do |f| %>
+    <%= f.label :account, "Official account" %> <%= f.select :account, OfficialAccountSync::Archive::EMAILS %>
+    <fieldset><legend>Business datasets</legend>
+    <% OfficialAccountSync::Catalog::TABLES.each_key do |group| %>
+      <label><%= check_box_tag "groups[]", group, true, id: "sync-#{group}" %> <%= group.humanize %></label>
+    <% end %></fieldset>
+    <%= f.submit "Download encrypted transfer" %>
+  <% end %>
+</section>
+<section class="bw-panel">
+  <h2>Import from <%= @peer %> into <%= @environment %></h2>
+  <%= form_with url: preview_admin_account_sync_path, multipart: true do |f| %>
+    <%= f.label :archive, "Source archive" %> <%= f.file_field :archive, required: true, accept: ".bwsync" %>
+    <%= f.label :mode, "Transfer mode" %>
+    <%= f.select :mode, [["Merge incoming records and retain destination-only records", "merge"], ["Replace selected datasets including destination-only records", "replace"]] %>
+    <%= f.submit "Preview differences" %>
+  <% end %>
+</section>
+<section class="bw-panel">
+  <h2>Recent activity</h2>
+  <ul>
+    <% @recent.each do |run| %>
+      <li><%= link_to "#{run.created_at.iso8601} · #{run.account_email} · #{run.status.humanize}", run_admin_account_sync_path(run) %></li>
+    <% end %>
+  </ul>
+</section>
