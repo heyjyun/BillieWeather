@@ -219,7 +219,9 @@ module Finance
       time = now
       eligible = LearningScope.where(cloud_fallback_enabled: true, next_cloud_learning_due_at: ..time)
         .where("evidence_cursor > last_processed_evidence_cursor AND (learning_lease_expires_at IS NULL OR learning_lease_expires_at <= ?)", time)
-        .where("retry_at IS NULL OR retry_at <= ?", time).order(:next_cloud_learning_due_at, :id)
+        .where("retry_at IS NULL OR retry_at <= ?", time)
+        # A failed book goes behind books already eligible when its backoff ends.
+        .order(Arel.sql("GREATEST(next_cloud_learning_due_at, retry_at)"), :id)
       eligible.limit(Integer(limit).clamp(1, LIMIT)).count { |scope| cloud_run(scope) }
     end
 
