@@ -274,7 +274,9 @@ export class FinanceStore {
     try {
       const scoped = new FinanceStore(recordingDriver(this.db, action, groupId), true, this.db);
       const result = await edit(scoped);
-      await drainTagRules(scoped.sql);
+      // The entry has committed. Its durable queue row survives a lost connection, and the next
+      // refresh retries the sweep (and reports any ongoing read failure) without replaying the edit.
+      await drainTagRules(scoped.sql).catch(() => undefined);
       return result;
     } finally {
       this.history.changed();

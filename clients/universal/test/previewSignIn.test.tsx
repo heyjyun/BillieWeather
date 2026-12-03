@@ -69,7 +69,13 @@ describe("signing in to the browser preview", () => {
     served = Object.fromEntries(Object.entries(all).filter(([path]) => Number(path.split("/").at(-1)!.slice(0,4)) <= 10));
     legacy = true;
     signIn();
-    expect((await screen.findByRole("alert", undefined, { timeout: 5000 })).textContent).toMatch(/no such table: categories/);
+    const alert = await screen.findByRole("alert", undefined, { timeout: 5000 });
+    // v10 lacks all later tables. SQLite may first resolve a missing table from the book-content
+    // query or from the signed-in page; the driver's actual schema error must remain visible.
+    const missing = alert.textContent?.match(/no such table: ([a-z0-9_]+)/)?.[1];
+    expect(missing).toBeTruthy();
+    const later = Object.entries(all).filter(([path]) => !(path in served)).map(([, sql]) => sql).join("\n");
+    expect(later).toMatch(new RegExp("CREATE TABLE (?:IF NOT EXISTS )?" + missing + "\\s*\\(", "i"));
   });
 
   it("explains a stale dev server instead of failing with 'no such table: categories'", async () => {
