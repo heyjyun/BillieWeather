@@ -201,6 +201,23 @@ export function CategoriesPage({ initial, backend }: { initial: PageData; backen
       setReviewBusy(false);
     }
   };
+  // Dismiss/Later/Reject (model spec's other three review outcomes — see backend.ts): none of them
+  // change the transaction's own category, so unlike Apply above, `uncategorizedCount` is left alone —
+  // only which rows this person still has to look at today changes, durably (server-backed) now instead
+  // of resetting on reload.
+  const leaveReviewQueue = async (id: string, send: () => Promise<void>) => {
+    setReviewBusy(true);
+    try {
+      await send();
+      setReviewRows((list) => list?.filter((row) => row.id !== id) ?? null);
+      setReviewCount((n) => Math.max(0, n - 1));
+    } finally {
+      setReviewBusy(false);
+    }
+  };
+  const dismissReview = (id: string) => leaveReviewQueue(id, () => backend.dismissReview(id));
+  const laterReview = (id: string) => leaveReviewQueue(id, () => backend.laterReview(id));
+  const rejectReview = (id: string) => leaveReviewQueue(id, () => backend.rejectReview(id));
 
   const openSuggestions = () => { setSuggestOpen(true); setReviewOpen(false); setSuggestError(null); };
   const runAiPreview = async () => {
@@ -269,7 +286,7 @@ export function CategoriesPage({ initial, backend }: { initial: PageData; backen
         </div>
       </header>
 
-      <CategoriesAssistant c={c} backend={backend} onActionCommitted={() => void refreshTree()} />
+      <CategoriesAssistant c={c} backend={backend} locale={initial.locale} onActionCommitted={() => void refreshTree()} />
 
       {reviewCount > 0 && (
         <div className="bw-panel cat-context-bar">
@@ -283,7 +300,11 @@ export function CategoriesPage({ initial, backend }: { initial: PageData; backen
 
       {reviewOpen && (
         <ReviewPanel rows={reviewRows} tree={tree} c={c} money={money} busy={reviewBusy}
-          onAccept={(id, category) => void acceptReview(id, category)} onDismiss={() => {}} onClose={() => setReviewOpen(false)} />
+          onAccept={(id, category) => void acceptReview(id, category)}
+          onDismiss={(id) => void dismissReview(id)}
+          onLater={(id) => void laterReview(id)}
+          onReject={(id) => void rejectReview(id)}
+          onClose={() => setReviewOpen(false)} />
       )}
 
       {suggestOpen && (

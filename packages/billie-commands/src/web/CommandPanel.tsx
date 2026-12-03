@@ -121,8 +121,10 @@ export function reduce(state: PanelState, action: Action): PanelState {
   }
 }
 
-/** Failures where a conversation can still help (the command itself could not be understood or run). */
-const ASK_BILLIE_CODES = new Set(["unsupported", "unsupported_command", "ai_invalid_result", "no_match", "not_found", "module_unavailable"]);
+/** Failures where a conversation can still help (the command itself could not be understood or run).
+ * Exported so another BillieCommand-aware surface with its own Q&A fallback (CategoriesAssistant.tsx)
+ * can reuse the same classification instead of inventing its own. */
+export const ASK_BILLIE_CODES = new Set(["unsupported", "unsupported_command", "ai_invalid_result", "no_match", "not_found", "module_unavailable"]);
 const READ_CARDS = new Set(["query", "list", "forecast"]);
 
 /**
@@ -475,7 +477,9 @@ function fieldName(field: string, p: PanelMessages): string {
   return (p.fields as Record<string, string>)[base] ?? base;
 }
 
-function Clarification(props: { state: PanelState; p: PanelMessages; answers: Record<string, string>; setAnswers: (a: Record<string, string>) => void; busy: boolean; onContinue: () => void }) {
+/** Exported so another BillieCommand-aware surface (CategoriesAssistant.tsx) can render the same
+ * clarification question/fields this panel does, instead of a second implementation. */
+export function Clarification(props: { state: PanelState; p: PanelMessages; answers: Record<string, string>; setAnswers: (a: Record<string, string>) => void; busy: boolean; onContinue: () => void }) {
   const { state, p, answers } = props;
   if (!state.executionId || state.fields.length === 0) {
     return (

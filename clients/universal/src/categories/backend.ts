@@ -2,6 +2,7 @@
 // Rails JSON endpoints; same split as clients/universal/src/recurring/backend.ts vs
 // web/recurringBackend.ts. A desktop implementation is not part of this pass (clients/universal/src/
 // pages/Categories.tsx keeps its own Tauri-local implementation; see docs note in CategoriesPage.tsx).
+import type { CommandClient } from "@billie/commands";
 import type { CategoryNode, CategoryRow, Filters, Proposal, ReviewRow, SuggestionRow, TagRow, TransactionRow } from "./model";
 
 export class BackendError extends Error {
@@ -9,14 +10,6 @@ export class BackendError extends Error {
     super(code);
     this.name = "BackendError";
   }
-}
-
-/** A generic, not-yet-committed action preview from the Billie Command engine (see RecurringAssistant /
- * CategoriesAssistant for why this stays optional and undefined for now). */
-export interface CommandPreview {
-  executionId: string;
-  card: { type: string; label?: string; changes?: Array<{ field: string; before?: unknown; after?: unknown }>; [key: string]: unknown } | null;
-  requiresConfirmation: boolean;
 }
 
 export interface TreeData { tree: CategoryNode[]; categoryRows: CategoryRow[]; uncategorizedCount: number; proposals: Proposal[] }
@@ -52,7 +45,18 @@ export interface CategoriesBackend {
   /** Uncategorized transactions nobody has reviewed yet — the manual review queue (distinct from AI
    * Suggestions below: no AI call, no invented confidence or counterparty). */
   reviewQueue(): Promise<ReviewRow[]>;
+  /** Apply: saves the chosen (or `suggestedCategory`-agreed) category. The only review outcome that is
+   * a Ledger write, and the only one with a positive learning signal (already true server-side). */
   acceptReview(id: string, category: string): Promise<void>;
+  /** Dismiss: "I saw this, don't ask again for this one." Durable (server-backed), no learning signal. */
+  dismissReview(id: string): Promise<void>;
+  /** Later: hidden from today's queue, resurfaces on its own — not a permanent dismissal, and not a
+   * learning signal either. */
+  laterReview(id: string): Promise<void>;
+  /** Reject: "that `suggestedCategory` is wrong." A real negative signal, fed into the same
+   * correction-evidence Finance::Knowledge / Finance::MerchantRule pipeline a manual recategorization
+   * already uses — never confused with Dismiss. */
+  rejectReview(id: string): Promise<void>;
 
   /** Computes AI suggestions without writing anything (the preview-before-apply panel's data). */
   aiPreview(consent: boolean): Promise<AiPreviewResult>;
@@ -67,17 +71,17 @@ export interface CategoriesBackend {
   openInTransactionsUrl(category: string): string;
 
   /**
-   * Natural-language action preview/execute, through the same Billie Command engine as the global
-   * assistant. `undefined` for this page: BillieCommand::Registry already has category.create/rename/
-   * move registered and committed, but wiring the full interpret→confirm protocol (events, clarification,
-   * confirmation tokens) into this generic {executionId, card, requiresConfirmation} contract was not
-   * completed this pass — see CategoriesAssistant.tsx's header comment for the full reasoning. Matches
-   * RecurringAssistant's own degrade-to-Q&A-only default.
+   * The real, centralized BillieCommand protocol (billie-command/1.0: interpret → clarify →
+   * confirm → execute → audit → undo) — the same `@billie/commands` client and the same
+   * `/app/command/v1/...` endpoints (Finance::BillieCommandsController) the site-wide command bar
+   * (`billie-command.js`) and Ask Billie's command proposals already use. `tag.create`/`tag.apply`/
+   * `category.move` (BillieCommand::Registry) reach a person through this, exactly like every other
+   * registered command — no second, page-specific command engine. Optional in the type (a future
+   * non-web CategoriesBackend might not have a live HTTP command surface to wire); the website
+   * implementation always provides it. See CategoriesAssistant.tsx for how it drives interpret/clarify/
+   * confirm/undo through the shared `reduce`/`INITIAL` state machine instead of a second one.
    */
-  command?: {
-    preview(text: string): Promise<CommandPreview>;
-    confirm(executionId: string): Promise<void>;
-  };
+  command?: CommandClient;
   /** Plain-language Q&A (Ask Billie), always available. */
   ask(text: string, onToken: (chunk: string) => void, signal?: AbortSignal): Promise<void>;
 }

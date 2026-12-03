@@ -12,7 +12,10 @@ module Finance
     LEGACY_PREFERENCES = %w[enabled organization planning].freeze
     LEGACY_VALUES = LEGACY_PREFERENCES.index_with(true).freeze
     PORTABLE = %w[account import classify duplicates matches budget forecast report].freeze
-    SUBJECT = /\A(?:reconcile|discover|recurring):[1-9]\d{0,18}\z/
+    # "categories_review:<transaction id>" — the Categories page's manual review queue (Dismiss/Later/
+    # Reject outcomes; see Finance::CategoriesController#review_feedback). Same reuse-not-a-new-table
+    # convention as discover/recurring: no migration, just one more allowlisted namespace.
+    SUBJECT = /\A(?:reconcile|discover|recurring|categories_review):[1-9]\d{0,18}\z/
     STATUS = %w[accepted deferred dismissed completed invalidated].freeze
 
     def self.without_legacy(state) = state.except(*LEGACY_PREFERENCES)

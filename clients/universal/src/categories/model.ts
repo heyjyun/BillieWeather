@@ -87,6 +87,9 @@ export interface ReviewRow {
   accountName: string | null;
   note: string | null;
   kind: string;
+  /** A live, deterministic (no AI call) re-run of the same rules/knowledge the importer used — null
+   * unless something learned since import now has an answer. See ReviewPanel's "suggested" row. */
+  suggestedCategory: string | null;
 }
 
 export interface SuggestionRow {

@@ -6,6 +6,15 @@ module Finance
   # Uncategorized transactions (with the AI's proposed subcategories to approve or dismiss).
   class CategoriesController < BaseController
     DETAIL_LIMIT = 100
+    # Review-queue outcomes other than Apply (#accept_review, unchanged): Dismiss ("I saw this, don't
+    # ask again for this one" — no learning), Later (hidden until it elapses, not a learning signal
+    # either) and Reject ("that category guess is wrong" — a real negative signal; see
+    # #reject_suggestion!). Persisted through Finance::AssistantFeedback's existing per-profile jsonb
+    # (namespace "categories_review:<id>"), the same reuse-not-a-new-table convention as
+    # Finance::RecurringDetector's "discover:<id>" and Finance::RecurringMatcher's "recurring:<id>".
+    REVIEW_OUTCOMES = %w[dismiss later reject].freeze
+    REVIEW_OUTCOME_STATUS = {"dismiss" => "dismissed", "later" => "deferred", "reject" => "invalidated"}.freeze
+    REVIEW_LATER_FOR = 1.day
 
     before_action :load_category, only: [:update, :destroy, :move, :reorder, :expand, :merge]
     helper_method :category_tree_json, :category_row_json, :proposal_json, :categories_endpoints, :page_json
@@ -213,16 +222,25 @@ module Finance
     end
 
     # Uncategorized transactions nobody has reviewed yet (Categorizer.automatic: never a person's own
-    # choice). A separate, manual, per-row flow from "AI Suggestions" below — no AI call, no fabricated
-    # confidence or counterparty: only what the transaction itself carries.
+    # choice), minus whatever this person already dismissed/deferred/rejected (#review_feedback) —
+    # those decisions persist across reloads and devices now, not just for one visit. A separate,
+    # manual, per-row flow from "AI Suggestions" below — no AI call, no fabricated confidence or
+    # counterparty: `suggested_category` is only ever a deterministic rule/knowledge match the same
+    # Finance::Categorizer the importer itself uses would make right now (rules learned since import
+    # catch up live; never an invented guess).
     def review_queue
-      scope = Categorizer.automatic(current_user).order(booked_on: :desc, id: :desc)
-      rows = scope.includes(:bank_account, statement: :bank_account).limit(200).to_a
-      render json: {rows: rows.map { |entry| review_row_json(entry) }, total_count: Categorizer.automatic(current_user).count}
+      categorizer = Categorizer.new(user: current_user)
+      visible_ids = review_queue_ids
+      scope = Categorizer.automatic(current_user).where(id: visible_ids.first(200)).order(booked_on: :desc, id: :desc)
+      rows = scope.includes(:bank_account, statement: :bank_account).to_a
+      render json: {rows: rows.map { |entry| review_row_json(entry, categorizer) }, total_count: visible_ids.length}
     end
 
-    # One row of the review queue, accepted with a category the person picked (not AI). Reuses
-    # Finance::Ledger#update so this is audited and tracked exactly like an edit from the Transactions page.
+    # One row of the review queue, accepted with a category the person picked (their own choice, or a
+    # `suggested_category` they agreed with — the request looks the same either way). Reuses
+    # Finance::Ledger#update so this is audited and tracked exactly like an edit from the Transactions
+    # page, including its existing Finance::Knowledge.review correction-evidence hook (actor "user",
+    # verify_category: true) — Apply's positive learning signal already works and is unchanged here.
     def accept_review
       entry = current_user.finance_transactions.live.find(params[:id])
       category = params[:category].to_s
@@ -232,6 +250,23 @@ module Finance
       render json: {id: entry.id.to_s, category: entry.reload.category}
     rescue Ledger::Invalid => error
       render json: {error: ledger_errors(error.codes)}, status: :unprocessable_entity
+    end
+
+    # Dismiss, Later or Reject (see REVIEW_OUTCOMES above) — everything a review-queue row can become
+    # other than Apply. Never writes a category, so nothing here is a Ledger edit; Reject is the only
+    # outcome with a learning effect, and it goes through the same correction-evidence ingestion a
+    # manual recategorization already uses (#reject_suggestion!), not a new, parallel path.
+    def review_feedback
+      outcome = params[:outcome].to_s
+      return render json: {error: category_error(:invalid_outcome)}, status: :unprocessable_entity unless REVIEW_OUTCOMES.include?(outcome)
+      entry = current_user.finance_transactions.live.find(params[:id])
+      reject_suggestion!(entry) if outcome == "reject"
+      value = {"status" => REVIEW_OUTCOME_STATUS.fetch(outcome)}
+      value["until"] = (Time.current + REVIEW_LATER_FOR).to_i * 1000 if outcome == "later"
+      state = AssistantFeedback.apply(@profile, "categories_review:#{entry.id}", value)
+      render json: {id: entry.id.to_s, outcome: outcome, state: AssistantFeedback.without_legacy(state)}
+    rescue AssistantFeedback::Invalid
+      render json: {error: category_error(:invalid_outcome)}, status: :unprocessable_entity
     end
 
     # Computes AI category suggestions (a real, audited, rate-limited request to the person's chosen
@@ -380,12 +415,55 @@ module Finance
     # No fabricated confidence, counterparty or "likely a transfer" guess: only the transaction's real
     # fields. A P2P-style entry (Venmo/Zelle text in the description) shows exactly what it shows anyone
     # else — if that is only "Uncategorized", the panel says so instead of inventing detail.
-    def review_row_json(entry)
+    # `suggested_category`: a live, deterministic (no AI) re-run of the same categorizer the importer
+    # used — null unless rules/knowledge learned since this row was imported now have an answer.
+    def review_row_json(entry, categorizer)
       account = effective_account(entry)
+      guess = categorizer.categorize(entry.original_description, entry.amount, account_type: account&.account_type)
       {id: entry.id.to_s, description: entry.description, original_description: entry.original_description,
        amount: entry.amount.to_s, currency: account&.currency, booked_on: entry.booked_on&.iso8601,
        direction: entry.amount.positive? ? "in" : "out", account_name: account&.name, note: entry.note,
-       kind: entry.kind}
+       kind: entry.kind, suggested_category: (guess == Transaction::UNCATEGORIZED) ? nil : guess}
+    end
+
+    # This person's own prior Dismiss/Later/Reject decisions for review-queue rows (Finance::
+    # AssistantFeedback's per-profile jsonb; see REVIEW_OUTCOMES above). Loaded once per request.
+    def review_state
+      @review_state ||= AssistantFeedback.without_legacy(@profile.assistant_state)
+    end
+
+    def review_hidden?(id)
+      entry = review_state["categories_review:#{id}"]
+      return false unless entry.is_a?(Hash)
+      return true if %w[dismissed invalidated].include?(entry["status"])
+      entry["status"] == "deferred" && entry["until"].to_i > Time.current.to_i * 1000
+    end
+
+    # Automatic (Uncategorized) rows minus whatever this person already dismissed/deferred/rejected —
+    # the actual count behind both the review queue itself and the header's "N need a category" badge
+    # (#page_json's review_count), so the two never disagree.
+    def review_queue_ids
+      Categorizer.automatic(current_user).order(booked_on: :desc, id: :desc).pluck(:id).reject { |id| review_hidden?(id) }
+    end
+
+    # Reject's negative learning signal: the person is saying `suggested_category` (or whatever a
+    # merchant rule/personal knowledge currently implies for this merchant) is wrong. Hooks into the
+    # exact correction-evidence machinery a manual recategorization already feeds — Finance::
+    # MerchantRule (deleted, same as Settings' own "forget this rule" action) and Finance::Knowledge
+    # (Finance::Knowledge.review, the same call Finance::Ledger#update makes after a person edits a
+    # category — here with the entry's category left at Uncategorized, so it only revokes the personal
+    # knowledge candidate for this merchant and proposes nothing new). No new table, no new learning path.
+    def reject_suggestion!(entry)
+      tree = CategoryTree.new(current_user)
+      key = Categorizer.merchant_key(entry.original_description)
+      if key
+        rule = MerchantRule.where(user_id: current_user.id, merchant_key: key, income: entry.amount.positive?).first
+        if rule
+          audit!("delete", rule, {"merchant_key" => rule.merchant_key, "category" => rule.category}, {}, summary: rule.merchant_key)
+          rule.destroy!
+        end
+      end
+      current_user.with_lock { Knowledge.review(current_user, entry, tree) }
     end
 
     def category_tree_json(tree)
@@ -426,6 +504,7 @@ module Finance
         transactions: finance_categories_transactions_path,
         review: finance_categories_review_path,
         accept_review: finance_accept_categories_review_path("__ID__"),
+        review_feedback: finance_categories_review_feedback_path("__ID__"),
         ai_preview: finance_categories_ai_preview_path,
         ai_apply: finance_categories_ai_apply_path,
         tags: finance_categories_tags_list_path,
@@ -450,7 +529,7 @@ module Finance
         uncategorized_count: @uncategorized_count, proposals: @proposals.map { |proposal| proposal_json(proposal) },
         missing_suggestions: @missing_suggestions, ai_available: @ai_available, report_currency: @report_currency,
         spending_mix: @spending_mix, spending_monthly: @spending_monthly,
-        review_count: Categorizer.automatic(current_user).count, locale: I18n.locale, today: finance_today.iso8601,
+        review_count: review_queue_ids.length, locale: I18n.locale, today: finance_today.iso8601,
         accounts: @accounts.map { |a| {id: a.id.to_s, name: a.name, currency: a.currency} },
         merchants: @merchants.map { |m| {id: m.id.to_s, name: m.name} },
         projects: @projects.map { |p| {id: p.id.to_s, name: p.name} },
