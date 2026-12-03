@@ -226,6 +226,17 @@ module Finance
       end
     end
 
+    # User-initiated rejection of a pending candidate (Learning Center "Reject"). Immediately revokes it,
+    # unlike the automatic revocation in `review`'s correction path which requires a category change. A
+    # rejected key can start a new candidate later from new evidence (`discover`); it just isn't
+    # reconsidered until something the person actually does starts it again. No-op outside candidate/shadow
+    # (an active rule needs its own correction flow; an already-revoked/expired one has nothing to reject).
+    def reject_candidate(user, match_key)
+      row = head(user, match_key)
+      return unless row && %w[candidate shadow].include?(row.state)
+      append(user, match_key, row.category_id, "revoked", "user_review", row.evidence, origin_id: row.origin_usage_event_id)
+    end
+
     def rollback!(user, version)
       user.with_lock do
         old = history(user).find_by!(version: version, state: "active")
