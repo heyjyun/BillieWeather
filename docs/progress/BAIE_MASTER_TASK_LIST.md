@@ -314,6 +314,19 @@ Queued for the next free agents:
   - Stable desktop apps are never silently replaced, and Development clients never point at Production.
   - No GUI-driven acceptance; the owner does visual acceptance.
 
+**Release handshake** (agreed with the Budget session `claude-70fccfb2`):
+- Before a push or preflight, send "releasing <sha>" and wait for "ok".
+- After the deploy gate, send "released <sha> / rev <name>", or "abandoned".
+- Always record the deploy gate line.
+
+A release ships all of `main`, so every BAIE release needs all of the following on the exact SHA:
+- the full Rails, vitest and tsc suites green;
+- the three BAIE evaluation gates green;
+- Receivables 2.0 and Forecast 2.0 confirmed Production-safe or isolated;
+- Report Studio off.
+
+As of 14:40 CST, no Budget release has started.
+
 New lanes:
 
 | Lane | Scope |
