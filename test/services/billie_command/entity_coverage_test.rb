@@ -27,6 +27,25 @@ class BillieCommandEntityCoverageTest < ActiveSupport::TestCase
     refute result[:case_count_target_met]
   end
 
+  test "sealed inventory cannot share a book, incident or variant family with a different split" do
+    candidate = metadata
+    sealed = candidate.except("expected_status").merge("id" => "unlabeled", "split" => "heldout",
+      "book_id" => "sealed-book", "incident_id" => "sealed-incident", "variant_family" => "sealed-family")
+
+    %w[book_id incident_id variant_family].each do |field|
+      overlap = sealed.merge(field => candidate.fetch(field))
+      assert_raises(ArgumentError, "overlap in #{field}") { Coverage.summarize([candidate, overlap]) }
+      assert_raises(ArgumentError, "reverse overlap in #{field}") { Coverage.summarize([overlap, candidate]) }
+    end
+
+    same_family = sealed.merge("id" => "unlabeled-variant", "incident_id" => "second-sealed-incident")
+    report = Coverage.summarize([candidate, sealed, same_family])
+    assert_equal 3, report[:distinct_cases]
+    assert_equal 2, report.fetch(:distinct_lineage).fetch("variant_family")
+    assert_equal 2, report[:withheld_expected_statuses]
+    assert_equal({"found" => 1}, report.fetch(:counts_by).fetch("expected_status"))
+  end
+
   test "800 individual cases in one family establish only the numerical target" do
     result = Coverage.summarize(800.times.lazy.map { |i| metadata.merge("id" => "case-#{i}") })
     assert result[:case_count_target_met]
