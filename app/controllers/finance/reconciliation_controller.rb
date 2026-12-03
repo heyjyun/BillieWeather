@@ -31,8 +31,8 @@ module Finance
     def decide_review
       input = params.require(:settlement_review)
       if input[:bank_row].present?
-        source, revision = input[:bank_row].to_s.split(":",2)
-        input = input.merge(source:source,source_revision:revision)
+        source, revision = input[:bank_row].to_s.split(":", 2)
+        input = input.merge(source: source, source_revision: revision)
       end
       if input[:decision] == "group"
         parts = input.require(:parts).values.select { |part| part[:amount].present? }
@@ -41,7 +41,7 @@ module Finance
       Settlements::DeviceReview.new(current_user).apply!(input)
       redirect_to finance_reconciliation_path(anchor: "bank-settlements"), notice: t("billie.multi_currency.settlements.saved")
     rescue Settlements::DeviceReview::Stale, Settlements::DeviceReview::Invalid, Settlements::Recorder::Error,
-        ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound, ArgumentError
+      ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound, ArgumentError
       redirect_to finance_reconciliation_path(anchor: "bank-settlements"), alert: t("billie.multi_currency.settlements.errors.generic")
     end
 
