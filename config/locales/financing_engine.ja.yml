@@ -2,6 +2,7 @@ ja:
   billie:
     ledger:
       errors:
+        loan_allocation_required: "ローンへの支払いです。配分方法を選んでください：元金と利息に分割、全額元金、または内訳が分かるまで保留。"
         loan_interest_unknown: "ローン条件からこのローン返済の利息を決められないため、記録しませんでした（記録すると全額が元金になります）。貸し手の明細の利息を使って「資金調達」ページで記録してください。"
         loan_payment_unsupported: "このローン返済はローン条件から分割できません。「資金調達」ページで記録してください。"
         not_a_loan_rule: "このローン返済はローン条件から分割できません。「資金調達」ページで記録してください。"
@@ -19,6 +20,28 @@ ja:
         FinancingScenario: 資金計画シナリオ
         LoanRepayment: "ローン返済"
     financing_engine:
+      pending:
+        title: "配分"
+        card: "保留：配分するとローンが減ります"
+        history: "配分保留・%{amount}"
+        list_title: "保留中の返済（%{count}）"
+        list_help: "これらの支払いは口座から出ていますが、元金と利息の内訳がまだ不明なため、ローン残高には含まれていません。数字が分かったら配分してください。"
+        confirm_label: "この配分を確認しました。"
+        allocate: "配分"
+        allocated: "%{name} の保留中の返済を配分しました。"
+      certainty:
+        levels:
+          estimated: "推定"
+          actual: "実績"
+          statement_verified: "明細で確認済み"
+        confirm_title: "数字を確認または修正"
+        statement_on: "明細の日付"
+        reference: "明細の参照番号"
+        confirm: "確認"
+        restate_help: "実際の数字（貸し手の明細など）を入力してください。推定値を一度に置き換えます。日付・口座・合計は変わりません。"
+        restate_confirm: "これが実際の数字であることを確認しました。"
+        restate: "実際の数字に置き換え"
+        saved: "返済の数字を更新しました。"
       reconciliation:
         match: "%{date} の銀行明細 %{amount} がこの返済と一致します。"
         confirm_label: "この銀行明細がこの返済であることを確認しました。"
@@ -343,6 +366,17 @@ ja:
         in_term: 期間中
         past_maturity: 満期経過
       repayments:
+        entry:
+          legend: "ローンへの支払い"
+          help: "この支払いの配分方法を選んでください。振替先がローン口座の場合は必須です。"
+          choices:
+            split: "今すぐ分割（元金・利息・手数料・エスクロー）"
+            principal_only: "全額元金（追加・繰上げ返済）"
+            deferred: "後で配分（保留）"
+        entry_saved:
+          split: "%{loan} の返済を内訳付きで記録しました。"
+          principal_only: "%{loan} の元金のみの返済を記録しました。"
+          deferred: "%{loan} への支払いを保留として記録しました。ローン残高は「資金調達」→「マイローン」で配分したときに変わります。"
         manual_transfer_notice: "%{loan} へのこの支払いは全額が元金として計上されます。利息・手数料・エスクローが含まれる場合は「資金調達」→「マイローン」で分割してください。"
         payment_type: "支払いの種類"
         payment_types:
@@ -398,12 +432,18 @@ ja:
         undone: 取り消し済み
         undone_notice: 返済を取り消しました。
         entries:
+          pending: "ローン返済・配分保留・%{loan}"
           principal: ローン元金 · %{loan}
           interest: ローン利息 · %{loan}
           fees: ローン手数料 · %{loan}
           escrow: ローンエスクロー · %{loan}
           summary: ローン返済 · %{loan}
         errors:
+          not_pending: "その保留中の返済が見つからないか、すでに配分済みです。"
+          already_allocated: "この保留中の返済はすでに配分済みです。先に配分を取り消してください。"
+          confirmation_invalid: "実績または明細で確認済みを選んでください。"
+          not_allocated: "保留中の返済にはまだ確認する数字がありません。"
+          loan_allocation_required: "ローンへの支払いです。配分方法を選んでください：元金と利息に分割、全額元金、または内訳が分かるまで保留。"
           reconciled: "この返済は銀行明細と照合済みです。先に照合を解除してください。"
           already_reconciled: "この返済はすでに照合済みです。"
           bank_row_invalid: "その銀行明細はこの返済と一致しなくなりました。"

@@ -2,6 +2,7 @@ zh-TW:
   billie:
     ledger:
       errors:
+        loan_allocation_required: "這是一筆轉入貸款的款項。請選擇分配方式：拆分為本金和利息、標記為全部本金，或在知道明細前先掛起待分配。"
         loan_interest_unknown: "無法根據貸款條款確定這筆貸款還款的利息，因此沒有記錄（否則會全部算作本金）。請在融資頁面用貸款方對帳單上的利息記錄。"
         loan_payment_unsupported: "無法根據貸款條款拆分這筆貸款還款。請在融資頁面記錄。"
         not_a_loan_rule: "無法根據貸款條款拆分這筆貸款還款。請在融資頁面記錄。"
@@ -19,6 +20,28 @@ zh-TW:
         FinancingScenario: 融資方案
         LoanRepayment: "貸款還款"
     financing_engine:
+      pending:
+        title: "分配"
+        card: "待分配：分配後才減少貸款"
+        history: "待分配 · %{amount}"
+        list_title: "待分配還款（%{count}）"
+        list_help: "這些款項已經從帳戶付出，但本金和利息的拆分還不知道，所以貸款餘額暫不包含它們。拿到數字後請逐筆分配。"
+        confirm_label: "我確認這次分配。"
+        allocate: "分配"
+        allocated: "已為 %{name} 分配待分配還款。"
+      certainty:
+        levels:
+          estimated: "估算"
+          actual: "實際"
+          statement_verified: "已與對帳單核對"
+        confirm_title: "確認或更正數字"
+        statement_on: "對帳單日期"
+        reference: "對帳單編號"
+        confirm: "確認"
+        restate_help: "請輸入實際數字（例如貸款方對帳單上的）。會一次性替換估算值；日期、帳戶和總額不變。"
+        restate_confirm: "我確認這些是實際數字。"
+        restate: "替換為實際數字"
+        saved: "還款數字已更新。"
       reconciliation:
         match: "%{date} 的銀行明細 %{amount} 與這筆還款一致。"
         confirm_label: "我確認這條銀行明細就是這筆還款。"
@@ -343,6 +366,17 @@ zh-TW:
         in_term: 期限內
         past_maturity: 已過到期日
       repayments:
+        entry:
+          legend: "貸款還款"
+          help: "請選擇這筆款項的分配方式。轉入帳戶是貸款帳戶時必須選擇。"
+          choices:
+            split: "現在拆分（本金、利息、費用、託管款）"
+            principal_only: "全部為本金（額外或提前還款）"
+            deferred: "稍後分配（先掛起）"
+        entry_saved:
+          split: "已記錄 %{loan} 的還款及其拆分。"
+          principal_only: "已記錄 %{loan} 的僅本金還款。"
+          deferred: "已將轉入 %{loan} 的款項記為待分配：在 融資 → 我的貸款 中分配後，貸款餘額才會變化。"
         manual_transfer_notice: "這筆轉入 %{loan} 的款項會全部算作本金。如果其中有利息、費用或託管款，請在 融資 → 我的貸款 中拆分。"
         payment_type: "還款類型"
         payment_types:
@@ -398,12 +432,18 @@ zh-TW:
         undone: 已復原
         undone_notice: 還款已復原。
         entries:
+          pending: "貸款還款 · 待分配 · %{loan}"
           principal: 貸款本金 · %{loan}
           interest: 貸款利息 · %{loan}
           fees: 貸款手續費 · %{loan}
           escrow: 貸款代管款 · %{loan}
           summary: 貸款還款 · %{loan}
         errors:
+          not_pending: "找不到這筆待分配還款，或它已經分配。"
+          already_allocated: "這筆待分配還款已經分配，請先復原分配。"
+          confirmation_invalid: "請選擇「實際」或「已與對帳單核對」。"
+          not_allocated: "待分配還款還沒有可確認的數字。"
+          loan_allocation_required: "這是一筆轉入貸款的款項。請選擇分配方式：拆分為本金和利息、標記為全部本金，或在知道明細前先掛起待分配。"
           reconciled: "這筆還款已與銀行明細對帳，請先取消對帳。"
           already_reconciled: "這筆還款已經對帳。"
           bank_row_invalid: "那條銀行明細與這筆還款不再一致。"

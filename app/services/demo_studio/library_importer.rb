@@ -301,7 +301,8 @@ module DemoStudio
           from, to = @accounts.fetch(row["account_key"]), @accounts.fetch(row["to_account_key"])
           params = base.merge(kind: "transfer", amount: row["amount"], account_id: from.id, to_account_id: to.id)
           params[:destination_amount] = row["destination_amount"] if from.currency != to.currency || row["destination_amount"].present? && row["destination_amount"] != row["amount"]
-          ledger.create(params, actor: "user", origin: "manual")
+          # Library rows are the dataset's own facts; a loan account there carries its own charges (statement-style).
+          ledger.create(params, actor: "user", origin: "manual", loan_payment: "gross")
           2
         else
           legs.sum do |key, delta|

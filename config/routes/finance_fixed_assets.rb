@@ -24,6 +24,8 @@ Rails.application.routes.draw do
     post "financing/loans/:account_id/repayments/split", to: "financing#split_repayment", as: :financing_loan_repayment_split
     post "financing/loans/:account_id/repayments/:event_id/undo", to: "financing#undo_repayment", as: :financing_loan_repayment_undo
     post "financing/loans/:account_id/repayments/:event_id/reconcile", to: "financing#reconcile_repayment", as: :financing_loan_repayment_reconcile
+    post "financing/loans/:account_id/repayments/:event_id/allocate", to: "financing#allocate_pending", as: :financing_loan_repayment_allocate
+    post "financing/loans/:account_id/repayments/:event_id/confirm", to: "financing#confirm_repayment", as: :financing_loan_repayment_confirm
     post "financing/loans/:account_id/recurring", to: "financing#create_recurring", as: :financing_loan_recurring
     patch "financing/loans/:account_id/servicing", to: "financing#update_servicing", as: :financing_loan_servicing
     post "financing/loans/:account_id/servicing/rates", to: "financing#update_rate", as: :financing_loan_servicing_rates

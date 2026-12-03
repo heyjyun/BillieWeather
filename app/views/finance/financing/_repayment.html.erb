@@ -103,6 +103,29 @@
   <% end %>
 </details>
 
+<% if loan[:pending].any? %>
+  <section class="bw-financing-pending" id="pending-<%= account.id %>" data-pending-count="<%= loan[:pending].size %>">
+    <h4><%= t("#{fe}.pending.list_title", count: loan[:pending].size) %></h4>
+    <p class="bw-caption"><%= t("#{fe}.pending.list_help") %></p>
+    <% loan[:pending].each do |event| %>
+      <% after = event.changes_data["after"] %>
+      <%= form_with url: finance_financing_loan_repayment_allocate_path(account.id, event.id), class: "bw-form", data: {turbo: false, financing_form: true, pending_event: event.id} do %>
+        <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %><%= hidden_field_tag :frame, 1, id: nil if framed? %>
+        <%= hidden_field_tag "allocation[client_key]", "allocate-#{event.id}-#{SecureRandom.uuid}", id: nil %>
+        <p><strong><%= finance_date(Date.iso8601(after["booked_on"])) %></strong> · <%= asset_money(BigDecimal(after["payment"].to_s), currency) %></p>
+        <div class="bw-form-grid bw-financing-grid">
+          <div class="bw-field"><%= label_tag "allocate-#{event.id}-type", t("#{rp}.payment_type") %><%= select_tag "allocation[payment_type]", options_for_select([[t("#{rp}.payment_types.regular"), "regular"], [t("#{rp}.payment_types.principal_only"), "principal_only"]]), id: "allocate-#{event.id}-type" %></div>
+          <div class="bw-field"><%= label_tag "allocate-#{event.id}-interest", t("#{rp}.interest") %><%= text_field_tag "allocation[interest]", nil, id: "allocate-#{event.id}-interest", inputmode: "decimal", autocomplete: "off" %></div>
+          <div class="bw-field"><%= label_tag "allocate-#{event.id}-fees", t("#{rp}.fees") %><%= text_field_tag "allocation[fees]", nil, id: "allocate-#{event.id}-fees", inputmode: "decimal", autocomplete: "off" %></div>
+          <div class="bw-field"><%= label_tag "allocate-#{event.id}-escrow", t("#{rp}.escrow") %><%= text_field_tag "allocation[escrow]", nil, id: "allocate-#{event.id}-escrow", inputmode: "decimal", autocomplete: "off" %></div>
+        </div>
+        <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: "allocate-#{event.id}-confirm" %> <%= t("#{fe}.pending.confirm_label") %></label>
+        <%= submit_tag t("#{fe}.pending.allocate"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+      <% end %>
+    <% end %>
+  </section>
+<% end %>
+
 <% if loan[:history].any? %>
   <details class="bw-financing-terms bw-financing-history" id="repayment-history-<%= account.id %>">
     <summary><%= t("#{rp}.history_title") %></summary>
@@ -113,7 +136,13 @@
           <span><%= finance_date(Date.iso8601(after["booked_on"])) if after["booked_on"] %></span>
           <span><%= t("#{rp}.history_#{event.action == "update" ? "split" : "record"}") %></span>
           <% if after["payment_type"].present? && after["payment_type"] != "regular" %><span class="bw-tag"><%= t("#{rp}.payment_types.#{after["payment_type"]}", default: after["payment_type"]) %></span><% end %>
-          <span><%= t("#{rp}.principal") %> <%= asset_money(BigDecimal(after["principal"].to_s), currency) %> · <%= t("#{rp}.interest") %> <%= asset_money(BigDecimal(after["interest"].to_s), currency) %><% if after["basis"] == "schedule" %> (<%= t("#{rp}.estimated") %>)<% end %></span>
+          <% if after["allocation"] == "pending" %>
+            <span data-pending-repayment><%= t("#{fe}.pending.history", amount: asset_money(BigDecimal(after["payment"].to_s), currency)) %></span>
+          <% else %>
+            <span><%= t("#{rp}.principal") %> <%= asset_money(BigDecimal(after["principal"].to_s), currency) %> · <%= t("#{rp}.interest") %> <%= asset_money(BigDecimal(after["interest"].to_s), currency) %></span>
+            <% level = loan[:certainty][event.id] %>
+            <span class="bw-tag" data-certainty="<%= level %>"><%= t("#{fe}.certainty.levels.#{level}") %></span>
+          <% end %>
           <% if !item[:undone] && loan[:reconciled][event.id] %>
             <span class="bw-tag" data-reconciled><%= t("#{fe}.reconciliation.reconciled") %></span>
             <%= form_with url: finance_financing_loan_repayment_reconcile_path(account.id, event.id), class: "bw-inline-form", data: {turbo: false, financing_form: true} do %>
@@ -127,6 +156,28 @@
               <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: "reconcile-#{event.id}-confirm" %> <%= t("#{fe}.reconciliation.confirm_label") %></label>
               <%= submit_tag t("#{fe}.reconciliation.reconcile"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
             <% end %>
+          <% end %>
+          <% if !item[:undone] && event.action == "create" && event.undo_data.is_a?(Hash) && event.undo_data["mode"] == "record" && loan[:certainty][event.id] != "statement_verified" %>
+            <details class="bw-financing-confirm" id="confirm-<%= event.id %>">
+              <summary><%= t("#{fe}.certainty.confirm_title") %></summary>
+              <%= form_with url: finance_financing_loan_repayment_confirm_path(account.id, event.id), class: "bw-form", data: {turbo: false, financing_form: true} do %>
+                <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %><%= hidden_field_tag :frame, 1, id: nil if framed? %>
+                <%= select_tag "confirmation[level]", options_for_select(%w[actual statement_verified].map { |key| [t("#{fe}.certainty.levels.#{key}"), key] }), id: "confirm-#{event.id}-level" %>
+                <%= date_field_tag "confirmation[statement_on]", nil, id: "confirm-#{event.id}-statement-on", aria: {label: t("#{fe}.certainty.statement_on")} %>
+                <%= text_field_tag "confirmation[reference]", nil, id: "confirm-#{event.id}-reference", maxlength: 100, placeholder: t("#{fe}.certainty.reference") %>
+                <%= submit_tag t("#{fe}.certainty.confirm"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+              <% end %>
+              <%= form_with url: finance_financing_loan_repayment_confirm_path(account.id, event.id), class: "bw-form", data: {turbo: false, financing_form: true} do %>
+                <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %><%= hidden_field_tag :frame, 1, id: nil if framed? %><%= hidden_field_tag :restate, 1, id: nil %>
+                <%= hidden_field_tag "confirmation[client_key]", SecureRandom.uuid, id: nil %>
+                <p class="bw-caption"><%= t("#{fe}.certainty.restate_help") %></p>
+                <%= text_field_tag "confirmation[interest]", after["interest"], id: "restate-#{event.id}-interest", inputmode: "decimal", required: true, aria: {label: t("#{rp}.interest")} %>
+                <%= text_field_tag "confirmation[fees]", after["fees"], id: "restate-#{event.id}-fees", inputmode: "decimal", aria: {label: t("#{rp}.fees")} %>
+                <%= text_field_tag "confirmation[escrow]", after["escrow"], id: "restate-#{event.id}-escrow", inputmode: "decimal", aria: {label: t("#{rp}.escrow")} %>
+                <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: "restate-#{event.id}-confirm" %> <%= t("#{fe}.certainty.restate_confirm") %></label>
+                <%= submit_tag t("#{fe}.certainty.restate"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+              <% end %>
+            </details>
           <% end %>
           <% if item[:undone] %>
             <span class="bw-tag"><%= t("#{rp}.undone") %></span>

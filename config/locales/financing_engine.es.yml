@@ -2,6 +2,7 @@ es:
   billie:
     ledger:
       errors:
+        loan_allocation_required: "Es un pago a un préstamo. Elige cómo se asigna: dividirlo en capital e intereses, marcarlo como todo capital o dejarlo pendiente hasta conocer el desglose."
         loan_interest_unknown: "El interés de este pago de préstamo no se puede determinar con las condiciones del préstamo, así que no se registró (si no, contaría todo como capital). Regístralo en Financiación con el interés del estado de cuenta del prestamista."
         loan_payment_unsupported: "Este pago de préstamo no se puede dividir con las condiciones del préstamo. Regístralo en Financiación."
         not_a_loan_rule: "Este pago de préstamo no se puede dividir con las condiciones del préstamo. Regístralo en Financiación."
@@ -19,6 +20,28 @@ es:
         FinancingScenario: Escenario de financiación
         LoanRepayment: "Pago de préstamo"
     financing_engine:
+      pending:
+        title: "Asignación"
+        card: "Pendiente: el préstamo se reduce al asignarlo"
+        history: "Asignación pendiente · %{amount}"
+        list_title: "Pagos pendientes (%{count})"
+        list_help: "Estos pagos salieron de tu cuenta pero aún no se conoce su desglose de capital e intereses, así que el saldo del préstamo no los incluye. Asigna cada uno cuando tengas las cifras."
+        confirm_label: "Confirmo esta asignación."
+        allocate: "Asignar"
+        allocated: "Pago pendiente asignado para %{name}."
+      certainty:
+        levels:
+          estimated: "Estimado"
+          actual: "Real"
+          statement_verified: "Verificado con el extracto"
+        confirm_title: "Confirmar o corregir las cifras"
+        statement_on: "Fecha del extracto"
+        reference: "Referencia del extracto"
+        confirm: "Confirmar"
+        restate_help: "Indica las cifras reales (p. ej. del extracto del prestamista). Sustituyen la estimación en un solo paso; la fecha, la cuenta y el total no cambian."
+        restate_confirm: "Confirmo que son las cifras reales."
+        restate: "Sustituir por cifras reales"
+        saved: "Cifras del pago actualizadas."
       reconciliation:
         match: "La fila bancaria del %{date} · %{amount} coincide con este pago."
         confirm_label: "Confirmo que esta fila bancaria es este pago."
@@ -343,6 +366,17 @@ es:
         in_term: en plazo
         past_maturity: vencido
       repayments:
+        entry:
+          legend: "Pago a un préstamo"
+          help: "Elige cómo se asigna este pago. Obligatorio cuando el destino es una cuenta de préstamo."
+          choices:
+            split: "Dividir ahora (capital, intereses, comisiones, depósito)"
+            principal_only: "Todo capital (pago adicional o anticipado)"
+            deferred: "Asignar después (dejar pendiente)"
+        entry_saved:
+          split: "Pago del préstamo %{loan} registrado con su desglose."
+          principal_only: "Pago solo de capital para %{loan} registrado."
+          deferred: "Pago a %{loan} registrado como pendiente: el saldo del préstamo cambia cuando lo asignes en Financiación → Mis préstamos."
         manual_transfer_notice: "Este pago a %{loan} cuenta entero como capital. Si una parte fue interés, comisiones o depósito, divídelo en Financiación → Mis préstamos."
         payment_type: "Tipo de pago"
         payment_types:
@@ -398,12 +432,18 @@ es:
         undone: Deshecho
         undone_notice: Pago deshecho.
         entries:
+          pending: "Pago de préstamo · asignación pendiente · %{loan}"
           principal: Capital del préstamo · %{loan}
           interest: Intereses del préstamo · %{loan}
           fees: Comisiones del préstamo · %{loan}
           escrow: Depósito en garantía del préstamo · %{loan}
           summary: Pago de préstamo · %{loan}
         errors:
+          not_pending: "No se encontró ese pago pendiente o ya está asignado."
+          already_allocated: "Este pago pendiente ya está asignado. Deshaz la asignación primero."
+          confirmation_invalid: "Elige real o verificado con el extracto."
+          not_allocated: "Un pago pendiente aún no tiene cifras que confirmar."
+          loan_allocation_required: "Es un pago a un préstamo. Elige cómo se asigna: dividirlo en capital e intereses, marcarlo como todo capital o dejarlo pendiente hasta conocer el desglose."
           reconciled: "Este pago está conciliado con una fila bancaria. Deshaz la conciliación primero."
           already_reconciled: "Este pago ya está conciliado."
           bank_row_invalid: "Esa fila bancaria ya no coincide con este pago."

@@ -15,11 +15,8 @@ module Finance
     # since. Changing fees / escrow re-syncs the loan's repayment rule amount (the forecast's only source of the
     # payment); adding a rate that is already in force updates LoanTerms#contractual_rate (the "current rate").
     #
-    # Storage: dedicated tables need a migration, and db/schema.rb is claimed by another session (handoff requested in
-    # billie-coordination/DEMO_MASTER.md). Until then the profile is ONE versioned JSON document per loan in
-    # finance_insights (kind "loan_servicing", source "rules"; every reader of that table is kind-scoped; "Delete my
-    # financial data" and account deletion already remove the person's insights). Only #read_document / #write_document
-    # know that; moving to tables changes those two methods and a copy task, not the contract.
+    # The profile and its rate periods are saved together under the user's existing write lock. Keep
+    # the versioned legacy document in sync so the previous application can still serve a rollback.
     class LoanServicing
       class Invalid < Ledger::Invalid; end
 
@@ -182,7 +179,7 @@ module Finance
         (rule && rule.template.is_a?(Hash) && rule.template["loan"].is_a?(Hash)) ? rule.template["loan"] : {}
       end
 
-      # --- storage adapter (finance_insights until the dedicated tables exist) ---
+      # --- versioned storage, including upgrades from existing insight documents ---
 
       def scope = Insight.where(user_id: @user.id, kind: KIND)
 
@@ -190,10 +187,25 @@ module Finance
 
       def read_document(loan)
         content = row(loan)&.content
-        content.is_a?(Hash) ? content : nil
+        legacy = content if content.is_a?(Hash)
+        profile = LoanServicingProfile.find_by(bank_account_id: loan.id, user_id: @user.id)
+        return legacy unless profile
+        return legacy if legacy && legacy["version"].to_i > profile.version
+
+        blank_document(loan).merge("version" => profile.version, "day_count" => profile.day_count,
+          "fees" => profile.fees&.to_s("F"), "escrow" => profile.escrow&.to_s("F"),
+          "rate_periods" => profile.rate_periods.order(Arel.sql("effective_on ASC NULLS FIRST")).map do |period|
+            {"effective_on" => period.effective_on&.iso8601, "annual_rate" => period.annual_rate.to_s("F"),
+             "source" => period.source, "note" => period.note}
+          end)
       end
 
       def write_document(loan, doc)
+        profile = LoanServicingProfile.find_or_initialize_by(user_id: @user.id, bank_account_id: loan.id)
+        profile.update!(doc.slice("version", "day_count", "fees", "escrow"))
+        profile.rate_periods.delete_all
+        Array(doc["rate_periods"]).each { |period| profile.rate_periods.create!(period) }
+
         record = row(loan) || Insight.new(user_id: @user.id, kind: KIND, source: "rules")
         record.content = doc
         record.generated_at = Time.current

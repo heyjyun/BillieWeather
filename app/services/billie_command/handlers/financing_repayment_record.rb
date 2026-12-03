@@ -20,6 +20,16 @@ module BillieCommand
 
         date = step.params["date"] || today
         payment_type = step.params["payment_type"].presence || "regular"
+        if payment_type == "deferred"
+          amount = step.params["amount"]
+          rows = [{label: fe("repayments.payment"), before: nil, after: money_label(BigDecimal(amount.to_s), loan.currency)},
+            {label: fe("pending.title"), before: nil, after: fe("pending.card")}]
+          return Outcome.new(card: {type: "change", entity: "loan_repayment", label: loan.display_name.to_s.first(60), changes: rows},
+            operations: [{op: "create", target: {kind: "loan_repayment", id: "new", label: loan.display_name.to_s.first(60)}, before: {},
+              after: {date: date.iso8601, payment: money(BigDecimal(amount.to_s)), allocation: "pending"}}],
+            versions: {"account:#{loan.id}" => version_of(loan), "account:#{from.id}" => version_of(from)},
+            data: {loan_id: loan.id, from_id: from.id, date: date, payment: BigDecimal(amount.to_s).to_s("F"), payment_type: "deferred"})
+        end
         # Unstated fees / escrow are the loan's per-payment amounts (LoanServicing); the split is the engine's.
         split = loan_payments.split(loan: loan, payment: step.params["amount"], on: date, interest: step.params["interest"],
           fees: step.params["fees"] || :servicing, escrow: step.params["escrow"] || :servicing, payment_type: payment_type)
@@ -47,6 +57,12 @@ module BillieCommand
 
       def execute(prepared)
         data = prepared.data
+        if data[:payment_type] == "deferred"
+          recorded = Finance::Financing::RepaymentRecorder.new(user).defer(loan_account_id: data[:loan_id], from_account_id: data[:from_id],
+            booked_on: data[:date], payment: data[:payment], client_key: "billie:#{SecureRandom.uuid}", actor: "user")
+          return Outcome.new(card: prepared.card.merge(saved: true, url: own_path(:finance_financing, tool: "loans", account_id: data[:loan_id])),
+            undo: {"event_id" => recorded.event.id})
+        end
         # A partial payment is recorded with the interest that was due (the engine applies the waterfall again).
         interest = (data[:payment_type] == "partial" && data[:stated_interest].present?) ? data[:stated_interest] : data[:interest]
         recorded = Finance::Financing::RepaymentRecorder.new(user).record(loan_account_id: data[:loan_id], from_account_id: data[:from_id],

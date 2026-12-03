@@ -114,16 +114,20 @@ module Finance
         split(loan: loan, payment: amount, on: date)
       end
 
-      # Posts one occurrence of a loan repayment rule through RepaymentRecorder with its allocation. Raises
-      # RepaymentRecorder::Invalid ("loan_interest_unknown" when the interest cannot be determined from the terms --
-      # the person records that payment with the lender's figure on the Financing page instead; never posted as
-      # principal). Idempotent per (rule, date).
+      # Posts one occurrence of a loan repayment rule through RepaymentRecorder with its allocation (labelled estimated:
+      # basis schedule). When the split cannot be determined it is recorded as a pending repayment instead (never as
+      # principal, never with a guessed interest). Idempotent per (rule, date) across every surface.
       def post_occurrence!(rule, date, actor: "recurring")
         loan = loan_for_rule(rule)
         raise RepaymentRecorder::Invalid, "not_a_loan_rule" unless loan
         split = scheduled_split(rule, date)
         unless split.ok?
-          raise RepaymentRecorder::Invalid, (split.incomplete? ? "loan_interest_unknown" : split.reason.to_s)
+          raise RepaymentRecorder::Invalid, "nothing_owed" if split.reason == :nothing_owed
+          # The split cannot be determined (no rate, a payment below what is due, ...): the payment is kept as a PENDING
+          # repayment -- cash leaves the paying account, the loan is not reduced -- to be allocated by the person.
+          amount = money(rule.template["amount"]) or raise(RepaymentRecorder::Invalid, "amount_required")
+          return RepaymentRecorder.new(@user).defer(loan_account_id: loan.id, from_account_id: rule.template["account_id"], booked_on: date,
+            payment: amount, client_key: self.class.event_key(rule, date), actor: actor, occurrence: [rule, date])
         end
         parts = split.value
         RepaymentRecorder.new(@user).record(loan_account_id: loan.id, from_account_id: rule.template["account_id"], booked_on: date,
@@ -173,19 +177,42 @@ module Finance
         scope = AuditEvent.where(user_id: @user.id, subject_type: RepaymentRecorder::SUBJECT, action: %w[create update])
         scope = scope.where(subject_id: loan_ids.map(&:to_s)) if loan_ids
         undone = undone_event_ids
-        result = Hash.new { |hash, key| hash[key] = {"principal" => BigDecimal(0), "interest" => BigDecimal(0), "fees" => BigDecimal(0), "escrow" => BigDecimal(0), "payments" => 0, "estimated_interest" => BigDecimal(0)} }
-        scope.find_each do |event|
-          next if undone.include?(event.id)
+        recorder = RepaymentRecorder.new(@user)
+        events = scope.to_a.reject { |event| undone.include?(event.id) }
+        confirmations = recorder.confirmations_for(events.map(&:id))
+        pending_ids = recorder.pending.map(&:id).to_set
+        zero = BigDecimal(0)
+        result = Hash.new do |hash, key|
+          hash[key] = {"principal" => zero, "interest" => zero, "fees" => zero, "escrow" => zero, "payments" => 0, "pending_payments" => 0,
+                       "pending_amount" => zero, "estimated_interest" => zero, "actual_interest" => zero, "verified_interest" => zero}
+        end
+        events.each do |event|
           after = event.changes_data.is_a?(Hash) ? (event.changes_data["after"] || {}) : {}
           on = Date.iso8601(after["booked_on"].to_s) rescue nil
           next unless on && on >= from && on <= to
           row = result[event.subject_id.to_i]
-          %w[principal interest fees escrow].each { |part| row[part] += (money(after[part]) || 0) }
-          row["estimated_interest"] += (money(after["interest"]) || 0) if after["basis"] == "schedule"
+          if after["allocation"] == "pending"
+            # A pending repayment (cash paid, split unknown). Once allocated its allocation record counts instead.
+            next unless pending_ids.include?(event.id)
+            row["pending_payments"] += 1
+            row["pending_amount"] += money(after["payment"]) || zero
+            next
+          end
+          %w[principal interest fees escrow].each { |part| row[part] += (money(after[part]) || zero) }
+          interest = money(after["interest"]) || zero
+          levels = confirmations[event.id] || []
+          certainty = if levels.include?("statement_verified") then "verified"
+          elsif levels.include?("actual") || after["basis"] != "schedule" then "actual"
+          else "estimated"
+          end
+          row["#{certainty}_interest"] += interest
           row["payments"] += 1
         end
         result.to_h { |key, value| [key, value] }
       end
+
+      # Pending repayments (cash paid, allocation unknown) of the person's loans, oldest first.
+      def pending_repayments(loan: nil) = RepaymentRecorder.new(@user).pending(loan: loan)
 
       private
 

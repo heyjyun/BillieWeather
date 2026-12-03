@@ -2,6 +2,7 @@ en:
   billie:
     ledger:
       errors:
+        loan_allocation_required: "This is a payment into a loan. Choose how it is allocated: split it into principal and interest, mark it as all principal, or keep it pending until you know the split."
         loan_interest_unknown: "The interest of this loan payment cannot be determined from the loan terms, so it was not recorded (it would otherwise count entirely as principal). Record it on the Financing page with the interest from your lender's statement."
         loan_payment_unsupported: "This loan payment cannot be split from the loan terms. Record it on the Financing page."
         not_a_loan_rule: "This loan payment cannot be split from the loan terms. Record it on the Financing page."
@@ -19,6 +20,28 @@ en:
         FinancingScenario: Financing scenario
         LoanRepayment: "Loan repayment"
     financing_engine:
+      pending:
+        title: "Allocation"
+        card: "Pending: the loan is reduced once you allocate it"
+        history: "Pending allocation · %{amount}"
+        list_title: "Pending repayments (%{count})"
+        list_help: "These payments left your account but their principal / interest split is not known yet, so the loan balance does not include them. Allocate each one when you have the figures."
+        confirm_label: "I confirm this allocation."
+        allocate: "Allocate"
+        allocated: "Pending repayment allocated for %{name}."
+      certainty:
+        levels:
+          estimated: "Estimated"
+          actual: "Actual"
+          statement_verified: "Statement verified"
+        confirm_title: "Confirm or correct the figures"
+        statement_on: "Statement date"
+        reference: "Statement reference"
+        confirm: "Confirm"
+        restate_help: "Enter the actual figures (e.g. from the lender's statement). They replace the estimate in one step; the date, account and total stay the same."
+        restate_confirm: "I confirm these are the actual figures."
+        restate: "Replace with actual figures"
+        saved: "Repayment figures updated."
       reconciliation:
         match: "Bank row %{date} · %{amount} matches this payment."
         confirm_label: "I confirm this bank row is this payment."
@@ -343,6 +366,17 @@ en:
         in_term: in term
         past_maturity: past maturity
       repayments:
+        entry:
+          legend: "Payment into a loan"
+          help: "Choose how this payment is allocated. Required when the destination is a loan account."
+          choices:
+            split: "Split now (principal, interest, fees, escrow)"
+            principal_only: "All principal (an extra or early repayment)"
+            deferred: "Allocate later (keep it pending)"
+        entry_saved:
+          split: "Loan repayment for %{loan} recorded with its split."
+          principal_only: "Principal-only repayment for %{loan} recorded."
+          deferred: "Payment to %{loan} recorded as pending: the loan balance changes once you allocate it on Financing → My Loans."
         manual_transfer_notice: "This payment to %{loan} counts entirely as principal. If part of it was interest, fees or escrow, split it on Financing → My Loans."
         payment_type: "Payment type"
         payment_types:
@@ -398,12 +432,18 @@ en:
         undone: Undone
         undone_notice: Repayment undone.
         entries:
+          pending: "Loan payment · allocation pending · %{loan}"
           principal: Loan principal · %{loan}
           interest: Loan interest · %{loan}
           fees: Loan fees · %{loan}
           escrow: Loan escrow · %{loan}
           summary: Loan repayment · %{loan}
         errors:
+          not_pending: "That pending repayment was not found or is already allocated."
+          already_allocated: "This pending repayment has already been allocated. Undo the allocation first."
+          confirmation_invalid: "Choose actual or statement verified."
+          not_allocated: "A pending repayment has no figures to confirm yet."
+          loan_allocation_required: "This is a payment into a loan. Choose how it is allocated: split it into principal and interest, mark it as all principal, or keep it pending until you know the split."
           reconciled: "This repayment is reconciled with a bank row. Unreconcile it first."
           already_reconciled: "This repayment is already reconciled."
           bank_row_invalid: "That bank row no longer matches this payment."

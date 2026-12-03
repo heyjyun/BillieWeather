@@ -76,6 +76,13 @@ module Finance
         true
       end
 
+      # Id of the bank row a reconciled repayment is settled against, or nil.
+      def bank_row_for(event)
+        ids = paying_entries(event).map(&:id)
+        Settlement.confirmed.where(user_id: @user.id, id: SettlementAllocation.where(transaction_id: ids).select(:settlement_id))
+          .where.not(source_transaction_id: nil).pick(:source_transaction_id)
+      end
+
       # The repayment's live entries on the paying account (the principal transfer's outflow leg and the expenses).
       def paying_entries(event)
         data = event.changes_data.is_a?(Hash) ? (event.changes_data["after"] || {}) : {}

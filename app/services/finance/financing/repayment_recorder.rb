@@ -80,7 +80,7 @@ module Finance
       # occurrence: [rule, date] when the caller already knows which recurring occurrence this payment is (a
       # recurring loan occurrence posted through LoanPayments); otherwise the closest unpaid one is matched.
       def record(loan_account_id:, from_account_id:, booked_on:, payment:, interest:, client_key:, fees: nil, escrow: nil,
-        estimated_interest: nil, note: nil, actor: "user", payment_type: "regular", day_count: nil, occurrence: nil)
+        estimated_interest: nil, note: nil, actor: "user", payment_type: "regular", day_count: nil, occurrence: nil, allocates: nil, restates: nil)
         raise Invalid, "client_key_missing" if client_key.blank?
         batch_id = self.class.batch_id_for(@user, client_key)
         date = parse_date!(booked_on)
@@ -130,7 +130,8 @@ module Finance
           if parts.principal.positive?
             entries << @ledger.create({kind: "transfer", account_id: from.id, to_account_id: loan.id, amount: parts.principal.to_s("F"),
               booked_on: date.iso8601, description: label(:principal, loan), note: note.presence},
-              actor: actor, batch_id: batch_id, recurring: ((tagged_part == :principal) ? tag : nil))
+              actor: actor, batch_id: batch_id, recurring: ((tagged_part == :principal) ? tag : nil),
+              loan_payment: ((parts.basis == :principal_only) ? "principal_only" : "allocated"))
           end
           PARTS.each do |part|
             amount = parts.public_send(part)
@@ -147,7 +148,8 @@ module Finance
               "unpaid" => (parts.partial? ? parts.unpaid.transform_keys(&:to_s).transform_values { |v| v.to_s("F") } : nil),
               "from_account_id" => from.id, "loan_account_id" => loan.id, "recurring_rule_id" => (occurrence ? rule.id : nil),
               "recurring_on" => occurrence&.iso8601).compact},
-            undo: {"mode" => "record", "entry_ids" => entry_ids, "amounts" => entries.to_h { |entry| [entry.id.to_s, entry.amount.to_d.to_s("F")] }})
+            undo: {"mode" => "record", "entry_ids" => entry_ids, "amounts" => entries.to_h { |entry| [entry.id.to_s, entry.amount.to_d.to_s("F")] },
+                   "allocates" => allocates, "restates" => restates}.compact)
           result = Recorded.new(event: event, batch_id: batch_id, entry_ids: entry_ids, split: split, replayed: false)
         end
         result
@@ -160,7 +162,7 @@ module Finance
         Transaction.live.where(user_id: @user.id, bank_account_id: loan.id, kind: %w[card_payment transfer]).where("amount > 0")
           .order(booked_on: :desc, id: :desc).limit(limit * 3).to_a
           .filter_map { |leg| (pair = transfer_pair(leg)) && pair }
-          .reject { |from, to| handled.include?(from.id) || handled.include?(to.id) || !from.manual? || !to.manual? }
+          .reject { |from, to| handled.include?(from.id) || handled.include?(to.id) || !from.manual? || !to.manual? || designated?(from, to) }
           .first(limit)
       end
 
@@ -190,7 +192,7 @@ module Finance
           original = from.amount.to_d.abs
           principal = original - interest_value - fees_value
           raise Invalid, "parts_exceed_payment" unless principal.positive?
-          @ledger.update(from, {amount: principal.to_s("F")}, actor: actor)
+          @ledger.update(from, {amount: principal.to_s("F")}, actor: actor, loan_payment: "allocated")
           created = []
           {interest: interest_value, fees: fees_value}.each do |part, amount|
             next unless amount.positive?
@@ -221,6 +223,7 @@ module Finance
           # A repayment reconciled with its bank statement row is unreconciled first (explicitly), never silently.
           raise Invalid, "reconciled" if event.action == "create" && RepaymentReconciliation.new(@user).reconciled?(RepaymentReconciliation.new(@user).paying_entries(event))
           data = event.undo_data
+          raise Invalid, "already_allocated" if data["mode"] == "defer" && allocated_pending_ids.include?(event.id)
           amounts = data["amounts"] || {}
           created = Transaction.live.where(user_id: @user.id, id: data["entry_ids"]).index_by(&:id)
           intact = Array(data["entry_ids"]).all? { |id| (entry = created[id]) && entry.amount.to_d.to_s("F") == amounts[id.to_s] }
@@ -231,12 +234,156 @@ module Finance
           raise Invalid, "changed_since" unless intact
           undo_batch = SecureRandom.uuid
           Array(data["entry_ids"]).each { |id| created[id] && Transaction.live.exists?(id: id) && @ledger.delete(created[id], actor: actor, batch_id: undo_batch) }
-          @ledger.update(transfer, {amount: data["original_amount"]}, actor: actor) if data["mode"] == "split"
+          @ledger.update(transfer, {amount: data["original_amount"]}, actor: actor, loan_payment: "restore") if data["mode"] == "split"
+          # Undoing the allocation of a pending repayment puts the pending repayment back (with its occurrence tag).
+          if (pending = data["allocates"]).is_a?(Hash)
+            entry = Transaction.trashed.where(user_id: @user.id).find_by(id: pending["entry_id"])
+            raise Invalid, "changed_since" unless entry
+            @ledger.restore(entry, actor: actor)
+            entry.reload.update_columns(recurring_rule_id: pending["recurring_rule_id"], recurring_on: pending["recurring_on"], updated_at: Time.current) if pending["recurring_rule_id"]
+          end
           AuditEvent.record!(user: @user, action: "delete", subject: [SUBJECT, event.subject_id], actor: actor, batch_id: undo_batch,
             summary: event.summary, changes: {"before" => event.changes_data["after"] || {}, "after" => {}},
             undo: {"mode" => "undo", "undone_event_id" => event.id})
         end
         true
+      end
+
+      # A PENDING repayment: the payment left the paying account but its principal / interest / fees / escrow are not
+      # known yet. One `adjustment` on the paying account (cash goes down; neither income nor expense; the loan balance is
+      # NOT reduced), tagged with the rule occurrence when it pays one (so it is not posted or forecast twice), audited as
+      # a LoanRepayment with allocation "pending". Allocated later with #allocate_deferred. Idempotent on client_key.
+      def defer(loan_account_id:, from_account_id:, booked_on:, payment:, client_key:, note: nil, actor: "user", occurrence: nil)
+        raise Invalid, "client_key_missing" if client_key.blank?
+        batch_id = self.class.batch_id_for(@user, client_key)
+        date = parse_date!(booked_on)
+        amount = money!(payment, :payment)
+        raise Invalid, "amount_required" unless amount&.positive?
+        result = nil
+        User.find(@user.id).with_lock do
+          if (existing = recorded_event(batch_id))
+            result = replay(existing)
+            next
+          end
+          loan = loan!(loan_account_id)
+          from = paying_account!(from_account_id, loan)
+          entry = @ledger.create({kind: "adjustment", account_id: from.id, amount: (-amount).to_s("F"), booked_on: date.iso8601,
+            description: label(:pending, loan), note: note.presence}, actor: actor, batch_id: batch_id)
+          rule, on = occurrence || begin
+            sync = LoanRecurringSync.new(@user)
+            r = sync.rule_for(loan)
+            [r, sync.occurrence_for(r, date)]
+          end
+          entry.update_columns(recurring_rule_id: rule.id, recurring_on: on, updated_at: Time.current) if rule && on
+          event = AuditEvent.record!(user: @user, action: "create", subject: [SUBJECT, loan.id], actor: actor, batch_id: batch_id,
+            summary: label(:summary, loan),
+            changes: {"before" => {}, "after" => {"allocation" => "pending", "payment" => amount.to_s("F"), "booked_on" => date.iso8601,
+              "from_account_id" => from.id, "loan_account_id" => loan.id, "recurring_rule_id" => (on ? rule.id : nil), "recurring_on" => on&.iso8601}.compact},
+            undo: {"mode" => "defer", "entry_ids" => [entry.id], "amounts" => {entry.id.to_s => entry.amount.to_d.to_s("F")}})
+          result = Recorded.new(event: event, batch_id: batch_id, entry_ids: [entry.id], split: nil, replayed: false)
+        end
+        result
+      end
+
+      # Pending repayments of a loan (or all loans): created, not undone, not yet allocated. Oldest first.
+      def pending(loan: nil)
+        scope = AuditEvent.where(user_id: @user.id, subject_type: SUBJECT, action: "create")
+        scope = scope.where(subject_id: loan.id.to_s) if loan
+        undone = undone_ids
+        allocated = allocated_pending_ids
+        scope.order(:created_at, :id).select { |event| event.undo_data.is_a?(Hash) && event.undo_data["mode"] == "defer" }
+          .reject { |event| undone.include?(event.id) || allocated.include?(event.id) }
+      end
+
+      # Allocates a pending repayment in ONE database transaction: the pending adjustment goes to the trash and the
+      # repayment is recorded with its split (same date, paying account, total and rule occurrence). When the pending
+      # repayment was reconciled with a bank row, the new entries take over that reconciliation in the same transaction,
+      # so the bank row is never counted twice. Any failure rolls everything back. Idempotent on client_key; undo puts the
+      # pending repayment back.
+      def allocate_deferred(event_id:, interest:, client_key:, confirmed:, fees: nil, escrow: nil, payment_type: "regular", actor: "user")
+        raise Invalid, "confirm_required" unless confirmed
+        raise Invalid, "client_key_missing" if client_key.blank?
+        result = nil
+        User.find(@user.id).with_lock do
+          if (existing = recorded_event(self.class.batch_id_for(@user, client_key)))
+            result = replay(existing)
+            next
+          end
+          event = pending.find { |candidate| candidate.id.to_s == event_id.to_s }
+          raise Invalid, "not_pending" unless event
+          after = event.changes_data["after"]
+          entry = Transaction.live.where(user_id: @user.id).find_by(id: event.undo_data["entry_ids"].first)
+          raise Invalid, "changed_since" unless entry && entry.amount.to_d.to_s("F") == event.undo_data["amounts"][entry.id.to_s]
+          reconciliation = RepaymentReconciliation.new(@user)
+          row_id = reconciliation.reconciled?([entry]) ? reconciliation.bank_row_for(event) : nil
+          reconciliation.unreconcile!(event_id: event.id, actor: actor) if row_id
+          tag = (entry.recurring_rule_id && entry.recurring_on) ? [entry.recurring_rule, entry.recurring_on] : nil
+          entry.update_columns(recurring_rule_id: nil, recurring_on: nil, updated_at: Time.current) if tag
+          @ledger.delete(entry, actor: actor)
+          result = record(loan_account_id: after["loan_account_id"], from_account_id: after["from_account_id"], booked_on: after["booked_on"],
+            payment: after["payment"], interest: interest, fees: fees, escrow: escrow, payment_type: payment_type, client_key: client_key,
+            actor: actor, occurrence: tag, allocates: {"event_id" => event.id, "entry_id" => entry.id,
+              "recurring_rule_id" => tag&.first&.id, "recurring_on" => tag&.last&.iso8601})
+          reconciliation.reconcile!(event_id: result.event.id, row_id: row_id, confirmed: true, actor: actor) if row_id
+        end
+        result
+      end
+
+      # Replaces a repayment's figures with the person's actual ones (e.g. an estimate posted from the schedule, now known
+      # from the lender's statement) in ONE transaction: undo + record with the same date, account, total and occurrence.
+      # Actual figures take precedence over estimates; refused when anything changed since (as undo).
+      def restate(event_id:, interest:, client_key:, confirmed:, fees: nil, escrow: nil, actor: "user")
+        raise Invalid, "confirm_required" unless confirmed
+        result = nil
+        User.find(@user.id).with_lock do
+          if (existing = recorded_event(self.class.batch_id_for(@user, client_key)))
+            result = replay(existing)
+            next
+          end
+          event = AuditEvent.where(user_id: @user.id, subject_type: SUBJECT, action: "create").find_by(id: event_id)
+          raise Invalid, "not_found" unless event && event.undo_data.is_a?(Hash) && event.undo_data["mode"] == "record"
+          after = event.changes_data["after"]
+          tag = after["recurring_rule_id"] && [RecurringRule.find_by(user_id: @user.id, id: after["recurring_rule_id"]), Date.iso8601(after["recurring_on"])]
+          undo(event.id, actor: actor)
+          result = record(loan_account_id: after["loan_account_id"], from_account_id: after["from_account_id"], booked_on: after["booked_on"],
+            payment: after["payment"], interest: interest, fees: fees || after["fees"], escrow: escrow || after["escrow"],
+            payment_type: after["payment_type"].presence || "regular", client_key: client_key, actor: actor,
+            occurrence: (tag&.first ? tag : nil), restates: event.id)
+        end
+        result
+      end
+
+      # The person confirms a recorded repayment's figures: "actual" (they are the real figures) or "statement_verified"
+      # (they match the lender's servicing statement; optional statement date / reference). A bank-row reconciliation is
+      # never a verification of the principal / interest breakdown. Audited (LoanRepayment link, kind "confirmation").
+      def confirm!(event_id:, level:, statement_on: nil, reference: nil, actor: "user")
+        raise Invalid, "confirmation_invalid" unless %w[actual statement_verified].include?(level.to_s)
+        User.find(@user.id).with_lock do
+          event = AuditEvent.where(user_id: @user.id, subject_type: SUBJECT, action: %w[create update]).find_by(id: event_id)
+          raise Invalid, "not_found" unless event
+          raise Invalid, "already_undone" if undone?(event)
+          raise Invalid, "not_allocated" if event.undo_data.is_a?(Hash) && event.undo_data["mode"] == "defer"
+          date = statement_on.present? ? parse_date!(statement_on) : nil
+          AuditEvent.record!(user: @user, action: "link", subject: [SUBJECT, event.subject_id], actor: actor, batch_id: event.batch_id,
+            summary: event.summary, changes: {"confirmation" => level.to_s, "repayment_event_id" => event.id,
+              "statement_on" => date&.iso8601, "reference" => reference.to_s.strip.first(100).presence}.compact)
+        end
+        true
+      end
+
+      # "estimated" (interest from the loan terms, not confirmed), "actual" (the person's figures or confirmation), or
+      # "statement_verified" -- the strongest confirmation wins; a reconciliation does not count.
+      def certainty(event)
+        confirmations = confirmations_for([event.id])[event.id] || []
+        return "statement_verified" if confirmations.include?("statement_verified")
+        return "actual" if confirmations.include?("actual")
+        (event.changes_data.dig("after", "basis") == "schedule") ? "estimated" : "actual"
+      end
+
+      def confirmations_for(event_ids)
+        AuditEvent.where(user_id: @user.id, subject_type: SUBJECT, action: "link").pluck(:changes_data)
+          .select { |data| data.is_a?(Hash) && data["confirmation"] && event_ids.map(&:to_s).include?(data["repayment_event_id"].to_s) }
+          .group_by { |data| data["repayment_event_id"].to_i }.transform_values { |rows| rows.map { |row| row["confirmation"] } }
       end
 
       # The person's repayment events for one loan (newest first), each with whether it was undone.
@@ -248,6 +395,20 @@ module Finance
       end
 
       private
+
+      # A transfer the person (or a statement-style data source) explicitly designated as all principal or gross: recorded
+      # in its legs' audit by Finance::Ledger, so it is not offered as "needs a split".
+      def designated?(*legs)
+        AuditEvent.where(user_id: @user.id, subject_type: "Transaction", subject_id: legs.map { |leg| leg.id.to_s }, action: %w[create update])
+          .where("changes_data -> 'after' ->> 'loan_payment' IN ('principal_only', 'gross')").exists?
+      end
+
+      # Pending-repayment events allocated by a later, not-undone record.
+      def allocated_pending_ids
+        undone = undone_ids
+        AuditEvent.where(user_id: @user.id, subject_type: SUBJECT, action: "create").where("undo_data ->> 'allocates' IS NOT NULL")
+          .reject { |event| undone.include?(event.id) }.map { |event| event.undo_data.dig("allocates", "event_id").to_i }.to_set
+      end
 
       def recorded_event(batch_id)
         AuditEvent.where(user_id: @user.id, subject_type: SUBJECT, batch_id: batch_id, action: %w[create update]).first

@@ -15,6 +15,9 @@ module BillieCommand
           clarifications << clarification("from_account", "currency_mismatch", options: account_options(params["currency"], :transfer_from), value: params["currency"])
         end
         return Outcome.new(clarifications: clarifications) if clarifications.any?
+        # A payment into a loan is a loan repayment: it goes through financing.repayment.record (split now, principal-only
+        # or pending), never as a plain transfer that would count entirely as principal (Finance::Ledger invariant).
+        raise Refused, "loan_allocation_required" if to&.account_type == "loan"
         date = params["date"] || today
         card = {type: "transfer", internal: true, from: account_label(from), to: account_label(to), amount: money(params["amount"]), currency: from.currency, date: date.iso8601}
         Outcome.new(card: card, operations: [{op: "create", target: {kind: "transfer", id: "new", label: "#{card[:from]} → #{card[:to]}"}, after: card}],

@@ -134,7 +134,9 @@ module DemoStudio
       plan.rows.select { |row| row[:kind] == "transfer" }.count do |row|
         ledger.create({kind: "transfer", amount: row[:amount].to_s("F"), booked_on: row[:date].iso8601,
           account_id: accounts.fetch(row[:from]).id, to_account_id: accounts.fetch(row[:to]).id, description: row[:description]},
-          actor: "user", origin: "manual")
+          # Synthetic loans post their interest onto the loan account itself (PersonalSeed "Mortgage Interest"), so the
+          # full payment reduces a balance that already includes it: an explicit "gross" loan payment (Ledger invariant).
+          actor: "user", origin: "manual", loan_payment: "gross")
         true
       end
     end
