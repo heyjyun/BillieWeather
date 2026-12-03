@@ -42,6 +42,7 @@ function sources(accounts: Account[], txs: Tx[], pairs: Pair[], allocations: All
     result.push({key:"opening:" + a.uuid, day:a.day, memo:a.name, legs:[bank, opposite(bank,"opening_balance_equity")]});
   }
   const grouped = new Map<string, Source>();
+  const allocated = new Set(allocations.map(a=>a.transaction_id));
   for (const a of allocations) {
     const t = entries.get(a.transaction_id);
     if (!t || !countsAs(t.kind)) continue;
@@ -57,7 +58,7 @@ function sources(accounts: Account[], txs: Tx[], pairs: Pair[], allocations: All
   for (const t of txs) {
     if (["ignored","transfer","card_payment"].includes(t.kind)) continue;
     if (t.settlement_status !== "not_required") {
-      if (t.downloaded && countsAs(t.kind)) {
+      if (t.downloaded && !allocated.has(t.id) && countsAs(t.kind)) {
         const allocations: Array<{settled_amount:string;settled_currency:string;settlement_date:string}> = JSON.parse(t.downloaded);
         allocations.forEach((a,i) => {
           const bank = leg(t.account_id,a.settled_amount,a.settled_currency);
@@ -81,7 +82,9 @@ function sources(accounts: Account[], txs: Tx[], pairs: Pair[], allocations: All
       pending: from.settlement_status !== "not_required" || to.settlement_status !== "not_required" ||
         (from.currency===to.currency && from.amount_cents+to.amount_cents+(p.transfer_fee_cents ?? 0)!==0)});
   }
-  return result.sort((a,b) => a.day.localeCompare(b.day) || Number(!a.key.startsWith("opening:")) - Number(!b.key.startsWith("opening:")) || a.key.localeCompare(b.key));
+  // An opening or same-day bank receipt establishes carrying value before transfers clear that position.
+  const priority = (s: Source) => s.key.startsWith("opening:") ? 0 : s.key.startsWith("link:") ? 2 : 1;
+  return result.sort((a,b) => a.day.localeCompare(b.day) || priority(a)-priority(b) || a.key.localeCompare(b.key));
 }
 
 function proportional(n: number, v: number, d: number) {
