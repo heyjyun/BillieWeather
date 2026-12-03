@@ -332,6 +332,7 @@ module Finance
     def self.rewrite_name!(user_id, old_name, new_name)
       now = Time.current
       Transaction.where(user_id: user_id, category: old_name).update_all(category: new_name, updated_at: now)
+      TagRuleBook.move_category(user_id, old_name, new_name)
       MerchantRule.where(user_id: user_id, category: old_name).update_all(category: new_name, updated_at: now)
       Budget.where(user_id: user_id, category: old_name).update_all(category: new_name, updated_at: now)
       Receipt.where(user_id: user_id, category: old_name).update_all(category: new_name, updated_at: now)
@@ -401,6 +402,7 @@ module Finance
         scope = Transaction.where(user_id: user_id, category: name)
         Transaction.sync_kinds_for_category!(scope, target, user_id) unless target == UNCATEGORIZED
         moved = scope.update_all(category: target, updated_at: now)
+        TagRuleBook.move_category(user_id, name, target == UNCATEGORIZED ? nil : target)
         rules = MerchantRule.where(user_id: user_id, category: name)
         if target == UNCATEGORIZED
           rules.delete_all

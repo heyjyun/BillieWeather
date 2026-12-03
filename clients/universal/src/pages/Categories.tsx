@@ -9,6 +9,10 @@ import { DimensionPanel } from "./Lists";
 import { useMode } from "../hooks/useMode";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
+import { StandingRules } from "../categories/StandingRules";
+import { localTagRules, cacheTagRuleBook, cachedTagRuleBook } from "../services/localTagRules";
+import { cloudTagRules } from "../services/cloudTagRules";
+import { useAccount } from "../hooks/useAccount";
 import { StoreError } from "../services/store";
 
 interface CategoryRow {
@@ -53,8 +57,9 @@ function categoryRows(transactions: readonly Transaction[], categories: readonly
 
 export function Categories({ focus = null }: { focus?: string | null } = {}) {
   const { manual } = useMode();
-  const { m, t } = useI18n();
-  const { transactions, customCategories, categoryTree: tree, currency, store, refresh } = useFinance();
+  const { m, t, locale } = useI18n();
+  const { getToken } = useAccount();
+  const { transactions, customCategories, categoryTree: tree, currency, store, refresh, activeDatabaseId } = useFinance();
   const x = m.categoryPage;
   const cur = currency ?? "USD";
   const categories = useMemo(() => allCategories(customCategories), [customCategories]);
@@ -216,6 +221,8 @@ export function Categories({ focus = null }: { focus?: string | null } = {}) {
         <button type="button" className="bw-button bw-button-outline" onClick={() => setManaging(true)}>{x.manage}</button>
       </PageHeading>
       <p className="bw-muted">{x.intro}</p>
+      <StandingRules key={"local-" + activeDatabaseId} backend={localTagRules(store)} locale={locale} book="local" changed={() => void refresh()} />
+      <StandingRules key={"cloud-" + activeDatabaseId} backend={cloudTagRules(getToken, book => cacheTagRuleBook(store,book))} locale={locale} book="cloud" offline={() => cachedTagRuleBook(store)} />
       {messages}
       {managing && (
         <InlineDialog label={x.manageTitle} className="bw-panel bw-cat-manage-dialog" onCancel={() => setManaging(false)}>

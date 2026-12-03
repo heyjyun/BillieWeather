@@ -69,7 +69,7 @@ module Finance
       "tax_advisor" => "tax_advisor", "tax_filing" => "tax_filing", "tax_assistant" => "tax_overview",
       "accounts" => "accounts", "account_captures" => "accounts",
       "fixed_assets" => "fixed_assets", "fixed_asset_records" => "fixed_assets", "financing" => "fixed_assets",
-      "categories" => "categories", "category_proposals" => "categories", "dimensions" => "categories",
+      "categories" => "categories", "category_proposals" => "categories", "dimensions" => "categories", "tag_rules" => "categories",
       "budgets" => "budgets",
       "budget_templates" => "budgets",
       "ledger_reports" => "reports", "reports" => "reports",
