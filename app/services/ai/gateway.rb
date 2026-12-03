@@ -14,6 +14,9 @@ module Ai
     module_function
 
     def complete(user:, request:, cancel: nil, target: nil, require_tools: false, authorize: nil, &on_delta)
+      request_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      first_delta_ms = nil
+      completed = false
       raise Error, :sensitive_content if request.texts.any? { |text| Finance::ProviderPrivacy.sensitive?(text.to_s) } || LayerConfig.credential_in?(request.texts)
       targets = Router.execution_targets(user, request.task, target)
       raise Error, :not_configured if targets.empty?
@@ -40,6 +43,7 @@ module Ai
         begin
           stream = if on_delta
             ->(delta) {
+              first_delta_ms ||= elapsed(request_started) if delta.present?
               emitted = true
               on_delta.call(delta)
             }
@@ -47,6 +51,7 @@ module Ai
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           response = adapter.complete(routed, cancel: cancel, &stream)
           UsageMeter.finish!(user: user, reservation: reservation, target: target, response: response, duration_ms: elapsed(started), attempts: adapter.attempts)
+          completed = true
           return Result.new(response: response, target: target, usage_event_ids: usage_event_ids)
         rescue Error => error
           Rails.cache.write(circuit_key(target), true, expires_in: 15.seconds) if %i[unavailable timeout].include?(error.code)
@@ -57,6 +62,13 @@ module Ai
         end
       end
       raise last_error || Error.new(:not_configured)
+    ensure
+      # Monotonic gateway latency includes admission, retries, fallback and
+      # accounting. A non-streamed or refused request has no first text delta.
+      if request_started
+        ActiveSupport::Notifications.instrument("ai.gateway_timing", streamed: !on_delta.nil?, completed: completed,
+          first_text_delta_ms: first_delta_ms, duration_ms: elapsed(request_started))
+      end
     end
 
     def circuit_key(target)
