@@ -1,0 +1,26 @@
+{
+  "registry": "billie-report-metrics",
+  "version": 1,
+  "notes": "kind: flow = sums entries in a period; balance = point-in-time value; ratio = derived from flows. unit drives formatting and chart compatibility. source names the fact list a metric reads. nonnegative = can never be < 0 by construction (pie/donut composition requires it).",
+  "metrics": [
+    {"id": "total_income", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": false, "additive": true, "requires": []},
+    {"id": "total_spending", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": false, "additive": true, "requires": []},
+    {"id": "surplus", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": false, "additive": true, "requires": []},
+    {"id": "cash_inflows", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": true, "additive": true, "requires": []},
+    {"id": "cash_outflows", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": true, "additive": true, "requires": []},
+    {"id": "net_cash_flow", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": false, "additive": true, "requires": []},
+    {"id": "savings_rate", "version": 1, "kind": "ratio", "unit": "percent", "source": "transactions", "nonnegative": false, "additive": false, "requires": []},
+    {"id": "transaction_count", "version": 1, "kind": "flow", "unit": "count", "source": "transactions", "nonnegative": true, "additive": true, "requires": []},
+    {"id": "average_transaction", "version": 1, "kind": "ratio", "unit": "money", "source": "transactions", "nonnegative": false, "additive": false, "requires": []},
+    {"id": "recurring_spending", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": false, "additive": true, "requires": []},
+    {"id": "budget_amount", "version": 1, "kind": "flow", "unit": "money", "source": "budgets", "nonnegative": true, "additive": true, "requires": ["budgets"]},
+    {"id": "budget_actual", "version": 1, "kind": "flow", "unit": "money", "source": "budgets", "nonnegative": false, "additive": true, "requires": ["budgets"]},
+    {"id": "budget_variance", "version": 1, "kind": "flow", "unit": "money", "source": "budgets", "nonnegative": false, "additive": true, "requires": ["budgets"]},
+    {"id": "assets", "version": 1, "kind": "balance", "unit": "money", "source": "balances", "nonnegative": true, "additive": true, "requires": ["balances"]},
+    {"id": "liabilities", "version": 1, "kind": "balance", "unit": "money", "source": "balances", "nonnegative": true, "additive": true, "requires": ["balances"]},
+    {"id": "net_worth", "version": 1, "kind": "balance", "unit": "money", "source": "balances", "nonnegative": false, "additive": true, "requires": ["balances"]},
+    {"id": "project_revenue", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": false, "additive": true, "requires": ["projects"]},
+    {"id": "project_expenses", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": false, "additive": true, "requires": ["projects"]},
+    {"id": "project_profit", "version": 1, "kind": "flow", "unit": "money", "source": "transactions", "nonnegative": false, "additive": true, "requires": ["projects"]}
+  ]
+}
