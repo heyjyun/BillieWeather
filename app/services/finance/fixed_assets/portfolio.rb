@@ -118,8 +118,11 @@ module Finance
       # Added to the accounts' net worth: {amount:, unknown:} in the reporting currency.
       def net_worth_addition
         unknown = 0
-        amount = held.select(&:include_in_net_worth).sum(0.to_d) do |asset|
-          value = metrics_for(asset)[:current_value]
+        amount = assets.sum(0.to_d) do |asset|
+          next 0 unless asset.include_in_net_worth && !asset.archived?
+          next 0 if (asset.acquired_on && asset.acquired_on > today) || (asset.disposed_on && asset.disposed_on <= today)
+          valuation = Values.latest_market(asset, on: today)
+          value = (valuation.amount * asset.share).round(Fx::Registry::UNITS.fetch(asset.currency)) if valuation
           converted = value && converter.convert(value, asset.currency, currency)
           unknown += 1 if converted.nil?
           converted || 0
