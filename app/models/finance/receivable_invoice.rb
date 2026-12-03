@@ -85,7 +85,7 @@ module Finance
           ledger_transaction_id: ledger_transaction_id)
         payments.reset
         refresh_status!
-        Finance::ReceivableCollectionEvent.record!(self, status == "paid" ? "full_payment_recorded" : "partial_payment_recorded",
+        Finance::ReceivableCollectionEvent.record!(self, (status == "paid") ? "full_payment_recorded" : "partial_payment_recorded",
           metadata: {payment_id: payment.id, amount: value.to_s}, effective_on: date, source: "user")
         if had_promise
           update!(promised_payment_on: nil, promised_payment_amount: nil, promise_recorded_on: nil)
@@ -169,6 +169,17 @@ module Finance
     def release_hold!
       raise InvalidOperation, "no_active_hold" unless collection_hold_until.present?
       update!(hold_reason: nil, collection_hold_until: nil)
+    end
+
+    # Marks every promise whose date has passed with no payment as missed (the daily outcome sweep;
+    # see finance:receivables_sweep). Never inferred before the promised date arrives.
+    def self.sweep_missed_promises!(user, as_of: user.finance_today)
+      missed = 0
+      for_user(user).where(status: "open").where.not(promised_payment_on: nil).where(promised_payment_on: ...as_of).find_each do |invoice|
+        invoice.payment_promise_missed!
+        missed += 1
+      end
+      missed
     end
 
     # A recorded history (an import of past invoices, Demo Data Studio's library) replayed on new, unsaved

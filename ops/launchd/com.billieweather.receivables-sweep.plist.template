@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mac mini only. Install with: ops/install-receivables-sweep-agent.sh  (a per-user LaunchAgent; no
+     root, no daemon). Runs the Receivables Intelligence 2.0 daily sweep (finance:receivables_sweep,
+     docs/architecture/receivables-risk.md) against the currently-deployed Development runtime once a
+     day, whether or not BillieWeather Dev.app is open, so prediction snapshots, payment-match
+     suggestions and missed-promise detection keep advancing even when nobody is at the keyboard.
+     __BIN__ is a copy outside ~/Documents (like ops/insight-outcomes-sweep.sh's own agent) because
+     macOS privacy protection does not let launchd jobs read ~/Documents. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.billieweather.receivables-sweep</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>__BIN__</string></array>
+  <key>StartInterval</key><integer>86400</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>__HOME__/.billieweather-dev/logs/receivables-sweep.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/.billieweather-dev/logs/receivables-sweep.log</string>
+  <key>ProcessType</key><string>Background</string>
+</dict>
+</plist>

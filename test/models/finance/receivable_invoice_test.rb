@@ -101,4 +101,16 @@ class FinanceReceivableInvoiceTest < ActiveSupport::TestCase
   test "hold reason must be a known value" do
     assert_raises(Finance::ReceivableInvoice::InvalidOperation) { @invoice.place_on_hold!(reason: "bogus", until_date: Date.current) }
   end
+
+  test "the daily sweep marks only promises whose date has already passed, and only once" do
+    @invoice.record_payment_promise!(on: Date.new(2026, 11, 20))
+    future = Finance::ReceivableInvoice.create!(user: @user, customer: @customer, amount: "50.00", currency: "USD",
+      issued_on: Date.new(2026, 10, 1), due_on: Date.new(2026, 12, 31))
+    future.record_payment_promise!(on: Date.new(2026, 12, 15))
+
+    assert_equal 1, Finance::ReceivableInvoice.sweep_missed_promises!(@user, as_of: Date.new(2026, 11, 21))
+    refute @invoice.reload.promise_active?
+    assert future.reload.promise_active?, "a promise not yet due is never inferred as missed"
+    assert_equal 0, Finance::ReceivableInvoice.sweep_missed_promises!(@user, as_of: Date.new(2026, 11, 22)), "already-missed promises are not reprocessed"
+  end
 end
