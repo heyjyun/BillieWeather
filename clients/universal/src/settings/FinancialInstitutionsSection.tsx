@@ -10,6 +10,10 @@ import { interpolate } from "../i18n";
 import { LedgerError, type UserInstitutionRow } from "../services/ledger";
 
 export function FinancialInstitutionsSection() {
+  const { activeDatabaseId, ownerKey } = useFinance();
+  return <PrivateSettings key={JSON.stringify([ownerKey, activeDatabaseId])} />;
+}
+function PrivateSettings() {
   const { m } = useI18n();
   const x = m.settings.classification;
   const { store, refresh } = useFinance();
@@ -17,6 +21,7 @@ export function FinancialInstitutionsSection() {
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
   const [mergeTarget, setMergeTarget] = useState<Record<number, number | "">>({});
   const [status, setStatus] = useState("");
+  const [newName, setNewName] = useState("");
 
   async function reload() {
     setInstitutions(await store.ledger.userInstitutions());
@@ -37,6 +42,10 @@ export function FinancialInstitutionsSection() {
   return (
     <section className="bw-panel" id="settings-financial-institutions" aria-labelledby="settings-financial-institutions-heading">
       <h2 id="settings-financial-institutions-heading">{x.institutionsTitle}</h2>
+      <form onSubmit={event => { event.preventDefault(); void act(async () => { await store.ledger.createUserInstitution(newName); setNewName(""); }); }}>
+        <label>{m.ledger.lists.newName}<input value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} /></label>
+        <button type="submit" disabled={!newName.trim()}>{m.ledger.common.add}</button>
+      </form>
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
       {institutions.length === 0 ? <p className="bw-caption">{x.noPersonalInstitutions}</p> : (
         <ul className="bw-settings-capabilities">
@@ -80,7 +89,7 @@ export function FinancialInstitutionsSection() {
           })}
         </ul>
       )}
-      <SharedAccountClassification kind="user_institutions" />
+      <SharedAccountClassification onCopied={async () => { await refresh(); await reload(); }} kind="user_institutions" />
     </section>
   );
 }

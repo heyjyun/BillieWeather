@@ -32,6 +32,9 @@ export const RECORDED_LEDGER: Recorded<LedgerStore> = {
   linkRecurringOccurrence: "link", unlinkRecurringOccurrence: "link", unlinkMatch: "link", confirmMatch: "schedule",
   // Posting by schedule when the book opens is not an edit of the person.
   postDue: (_today?: string, options?: { onlyAuto?: boolean }) => (options?.onlyAuto ? null : "post_schedule"),
+  createUserInstitution: "account", renameUserInstitution: "account", mergeUserInstitution: "account", removeUserInstitution: "account",
+  createAccountCategory: "category_list", renameAccountCategory: "category_list", moveAccountCategory: "category_list", setAccountCategoryHidden: "category_list",
+  removeAccountCategory: "category_list", restoreAccountCategoryDefaults: "category_list", setAccountTags: "account", setCryptoHoldings: "account",
   setBookCurrency: "settings", setMonthStartDay: "settings",
 };
 
@@ -43,10 +46,4 @@ export const NOT_RECORDED: Readonly<Record<string, string>> = {
   bookUuid: "identity of the book", reportId: "identity of the book", setOwner: "identity of the book", setDatabaseName: "name of the database",
   setCategoryExpanded: "view preference (expanded or collapsed in the tree), never part of an edit", ensureCategorySeed: "first-open setup of the default categories",
   markSynced: "sync state", markWebChecked: "sync state", setWebSyncEnabled: "preference", saveTemplate: "import template", deleteTemplate: "import template",
-  // Accounts-redesign (user_institutions, account_categories, account_tags, crypto_holdings): these tables have
-  // no capture triggers yet (migration 0018 is additive-only), so they are not part of undo/redo.
-  setAccountTags: "account tags are not yet wired into undo/redo", setCryptoHoldings: "crypto holdings are not yet wired into undo/redo",
-  restoreAccountCategoryDefaults: "recreates built-in categories; not yet wired into undo/redo",
-  renameUserInstitution: "personal institutions have no capture trigger yet", mergeUserInstitution: "personal institutions have no capture trigger yet", removeUserInstitution: "personal institutions have no capture trigger yet",
-  renameAccountCategory: "account categories have no capture trigger yet", removeAccountCategory: "account categories have no capture trigger yet",
 };

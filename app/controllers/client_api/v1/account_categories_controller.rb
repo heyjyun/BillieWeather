@@ -62,7 +62,7 @@ module ClientApi
       end
 
       def category_json(category)
-        {revision: classification_revision(category), id: category.id, name: category.display_name, built_in: category.built_in_key.present?, parent_id: category.parent_id,
+        {revision: classification_revision(category), id: category.id, name: category.display_name, built_in: category.built_in_key.present?, built_in_key: category.built_in_key, parent_id: category.parent_id,
          sort_order: category.sort_order, hidden: category.hidden, account_count: category.bank_accounts.size}
       end
     end

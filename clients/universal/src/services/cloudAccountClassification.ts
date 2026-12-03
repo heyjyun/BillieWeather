@@ -2,7 +2,7 @@ import { API_ORIGIN } from "./account";
 
 export const classificationKinds = ["account_categories", "account_tags", "user_institutions"] as const;
 export type ClassificationKind = typeof classificationKinds[number];
-export type SharedRow = { id: number; revision: string; name: string; parent_id?: number | null; hidden?: boolean };
+export type SharedRow = { id: number; revision: string; name: string; parent_id?: number | null; built_in_key?: string | null; hidden?: boolean };
 export type SharedChange =
   | { action: "create"; uuid: string; name: string; parent_id?: number | null }
   | { action: "rename"; id: number; revision: string; name: string }

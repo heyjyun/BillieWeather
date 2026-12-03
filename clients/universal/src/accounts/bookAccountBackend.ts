@@ -2,7 +2,7 @@ import { currencyExponent, decimalToMinor, toStorageCents, isLiability, splitTyp
 import { CURRENCIES, type Currency } from "@billie/shared-types";
 import { BackendError, type AccountBackend, type NewAccount } from "./backend";
 import { localBackend } from "./localBackend";
-import type { AccountInput } from "../services/ledger";
+import type { AccountInput, AccountCategoryRow } from "../services/ledger";
 
 function legacyCents(value: string | undefined, currency: string): number | null {
   if (!value?.trim()) return null;
@@ -17,7 +17,16 @@ function legacyCents(value: string | undefined, currency: string): number | null
 /** Manual entries and reviewed text can hold different native currencies in one private book. */
 export function bookAccountBackend(options: Parameters<typeof localBackend>[0]): AccountBackend {
   const backend = localBackend(options);
-  return { ...backend, async createAccounts(rows, source, key) {
+  const classification = backend.classification && { ...backend.classification, async categories() {
+    let rows = await options.ledger.accountCategories();
+    if (!rows.length) {
+      await options.ledger.restoreAccountCategoryDefaults();
+      rows = await options.ledger.accountCategories();
+    }
+    const hidden = new Set(rows.filter(row => (row as AccountCategoryRow).hidden).map(row => row.id));
+    return rows.filter(row => !hidden.has(row.id) && (row.parentId == null || !hidden.has(row.parentId)));
+  } };
+  return { ...backend, classification, async createAccounts(rows, source, key) {
     if (source === "screenshot") return backend.createAccounts(rows, source, key);
     const inputs: AccountInput[] = rows.map(row => {
       if (!CURRENCIES.includes(row.currency as Currency)) throw new BackendError("invalid");
