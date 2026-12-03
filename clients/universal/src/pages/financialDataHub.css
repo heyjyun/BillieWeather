@@ -1,0 +1,7 @@
+/* Financial Data Hub (FinancialDataHub.tsx): shared bw-tabs/bw-tab/bw-panel building blocks, plus the
+   few classes unique to this page. */
+.bw-financial-data-hub { display: grid; gap: var(--bw-space-4, 16px); min-width: 0; }
+.bw-hub-tabs { margin-top: 4px; }
+.bw-hub-tabs .bw-tab { display: inline-flex; align-items: center; gap: 6px; }
+.bw-hub-panel { min-width: 0; }
+.bw-hub-paste-area { width: 100%; resize: vertical; font-family: inherit; }

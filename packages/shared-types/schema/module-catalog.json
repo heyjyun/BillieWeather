@@ -113,7 +113,7 @@
     {
       "id": "financial_data_hub", "group": "add_sync", "default_sidebar_visible": false, "order": 110, "icon": "upload",
       "availability": { "web": "available", "app": "available" },
-      "destination": { "web": "finance_data_hub", "app": "import" },
+      "destination": { "web": "finance_data_hub", "app": "dataHub" },
       "depends_on": []
     },
     {
