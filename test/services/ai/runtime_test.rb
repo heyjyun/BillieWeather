@@ -696,6 +696,42 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_includes last["messages"].last["content"], "47.5"
   end
 
+  test "oversized tool data cannot authorize an unsupported answer" do
+    tools = tools_for(@user)
+    reply = chat_answer("", calls: [{id: "big", name: "billie_inbox", arguments: {}}])
+    http = Http.new(reply, chat_answer("An unsupported amount."))
+    with_managed do
+      stub_method(tools, :call, {status: "succeeded", data: "x" * 20_001}) do
+        stub_method(Net::HTTP, :new, http) do
+          result = Ai::Agent.new(user: @user, tools: tools, messages: [{role: "user", content: "Check the inbox"}]).run
+          assert_equal I18n.t("billie.ai.ask.no_verified_result"), result.text
+        end
+      end
+    end
+    record = http.bodies.last.fetch("messages").find { |message| message["role"] == "tool" }
+    assert_equal "result_exceeds_context_limit", JSON.parse(record.fetch("content")).fetch("reason")
+  end
+
+  test "the forced final round preserves a late small result and emits only complete JSON records" do
+    tools = tools_for(@user)
+    calls = Array.new(8) { |i| {id: "r#{i}", name: "billie_inbox", arguments: {}} }
+    http = Http.new(chat_answer("", calls: calls), chat_answer("Reviewed."))
+    outputs = Array.new(7) { {data: "x" * 19_980} } + [{data: {late_review_count: 3}}]
+    with_managed do
+      stub_method(tools, :call, ->(*) { outputs.shift }) do
+        stub_method(Net::HTTP, :new, http) do
+          Ai::Agent.new(user: @user, tools: tools, messages: [{role: "user", content: "Review"}]).run
+        end
+      end
+    end
+    payload = http.bodies.last.fetch("messages").last.fetch("content").split("\n", 2).last
+    assert_operator payload.size, :<=, Ai::Agent::FINAL_RESULT_LIMIT
+    records = payload.lines.map { |line| JSON.parse(line) }
+    assert_equal 8, records.size
+    assert_equal 3, records.last.dig("data", "late_review_count")
+    assert records.any? { |record| record["reason"] == "result_exceeds_context_limit" }
+  end
+
   test "the AI response language is independent of the interface language" do
     preference = Ai::Preference.for(@user)
     assert_equal "zh-CN", preference.response_language("zh-CN")
