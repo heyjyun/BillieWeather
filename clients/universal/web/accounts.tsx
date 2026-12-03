@@ -1,7 +1,11 @@
 // Rails serves the same Accounts & Assets page as the local client (built by scripts/build-overview.mjs).
-// The server renders a plain page first, so it works without JavaScript; this replaces it.
+// The server renders a plain page first, so it works without JavaScript; this replaces it. Mount
+// keeps that server-rendered content in place until React actually commits (useLayoutEffect below),
+// and restores it on any mount error, so a thrown error never leaves the page blank (same convention
+// as web/recurring.tsx's mountRecurring, after a production incident where accounts.tsx had no such
+// guard and a mount failure here would have cleared the fallback with nothing to replace it).
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { AccountsPage, type PageData } from "../src/accounts/AccountsPage";
 import type { TableActions } from "../src/accounts/AccountTable";
 import type { ClassificationCategory, ClassificationTag } from "../src/accounts/backend";
@@ -96,10 +100,37 @@ function WebAccounts({ initial }: { initial: Data }) {
   );
 }
 
-const node = document.getElementById("accounts-table");
-if (node?.dataset.table) {
-  const data: Data = JSON.parse(node.dataset.table);
-  document.querySelectorAll("[data-accounts-fallback]").forEach((el) => el.remove());
-  node.replaceChildren();
-  createRoot(node).render(<WebAccounts initial={data} />);
+/** Wraps WebAccounts so `onMounted` (hide the fallback) only fires after React actually commits. */
+function MountedWebAccounts({ initial, onMounted }: { initial: Data; onMounted: () => void }) {
+  useLayoutEffect(onMounted, [onMounted]);
+  return <WebAccounts initial={initial} />;
 }
+
+/** Exported for tests. Mirrors web/recurring.tsx's mountRecurring: `[data-accounts-fallback]` (the
+ * plain, server-rendered page) and `[data-accounts-root]` (where React mounts) are siblings inside
+ * `host`, both already in the document, so a thrown mount error can restore the fallback verbatim
+ * instead of leaving `host` blank. */
+export function mountAccounts(host: HTMLElement) {
+  const fallback = host.querySelector<HTMLElement>("[data-accounts-fallback]");
+  const mount = host.querySelector<HTMLElement>("[data-accounts-root]");
+  if (!host.dataset.table || !fallback || !mount) return;
+  let data: Data;
+  try {
+    data = JSON.parse(host.dataset.table);
+  } catch {
+    return; // malformed data: leave the server-rendered fallback exactly as it was, untouched
+  }
+  const restoreFallback = () => {
+    mount.replaceChildren();
+    fallback.hidden = false;
+  };
+  const root = createRoot(mount, { onUncaughtError: restoreFallback });
+  try {
+    root.render(<MountedWebAccounts initial={data} onMounted={() => { fallback.hidden = true; }} />);
+  } catch {
+    restoreFallback();
+  }
+}
+
+const node = document.getElementById("accounts-table");
+if (node) mountAccounts(node);

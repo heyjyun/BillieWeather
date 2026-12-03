@@ -32,7 +32,11 @@
     unarchive: unarchive_finance_account_path("__ID__"), destroy: finance_account_path("__ID__"), reorder: reorder_finance_accounts_path, manual: new_finance_account_path,
     fx: finance_fx_path, profile: finance_profile_path}
 } %>
+<%# data-accounts-fallback / data-accounts-root: kept as siblings (not one replacing the other) so a
+    thrown mount error in /accounts-table.js can restore this fallback verbatim instead of leaving a
+    blank page — see mountAccounts in clients/universal/web/accounts.tsx. %>
 <%= tag.div id: "accounts-table", class: "at-host", data: {table: table.to_json} do %>
+<div data-accounts-fallback>
   <div class="bw-page-heading bw-page-heading-compact">
     <div><h1><%= t("billie.accounts_page.title") %></h1><p><%= t("billie.accounts_page.subtitle") %></p></div>
     <div class="bw-heading-actions"><%= link_to "+ #{t("billie.accounts_page.add")}", new_finance_account_path, class: "bw-button bw-button-dark" %></div>
@@ -64,6 +68,8 @@
     <p class="bw-muted"><%= t("billie.accounts_page.empty") %> <%= link_to t("billie.ledger.accounts.new"), new_finance_account_path, class: "bw-text-link" %> · <%= link_to t("billie.layout.statements"), finance_statements_path(account_review: 1), class: "bw-text-link" %></p>
   <% end %>
   <% if fixed %><p><%= link_to t("billie.fixed_assets.summary.open"), finance_fixed_assets_path, class: "bw-text-link" %></p><% end %>
+</div>
+<div data-accounts-root></div>
 <% end %>
 <script src="/accounts-table.js" defer></script>
 <%# Loan accounts → the Financing Engine for that loan (terms, repayment split, schedule). Outside #accounts-table, so

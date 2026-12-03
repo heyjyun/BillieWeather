@@ -41,6 +41,9 @@ function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: strin
     await client.withdrawRating(card.id);
     setCards((current) => current?.map((c) => (c.id === card.id ? {...c, feedback: null} : c)) ?? current);
   }
+  function handleActionCardUpdated(updated: InsightCardData) {
+    setCards((current) => current?.map((c) => (c.id === updated.id ? updated : c)) ?? current);
+  }
 
   return (
     <div className="fic-page">
@@ -58,10 +61,13 @@ function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: strin
       ) : (
         <div className="fic-card-list">
           {cards.map((card) => (
-            <InsightCard key={card.id} card={card} copy={copy} formatMoney={formatMoney}
+            <InsightCard key={card.id} card={card} copy={copy} locale={currencyLocale} formatMoney={formatMoney}
               onEvent={(kind) => handleEvent(card, kind)}
               onRate={(rating, reasons, note) => handleRate(card, rating, reasons, note)}
-              onWithdrawRating={() => handleWithdraw(card)} />
+              onWithdrawRating={() => handleWithdraw(card)}
+              onProposeAction={() => client.proposeAction(card.id)}
+              onConfirmAction={(executionId, token, acknowledged) => client.confirmAction(card.id, executionId, token, acknowledged)}
+              onActionCardUpdated={handleActionCardUpdated} />
           ))}
         </div>
       )}
@@ -69,9 +75,27 @@ function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: strin
   );
 }
 
-const root = document.getElementById("insight-cards");
-if (root) {
-  const copy = JSON.parse(root.dataset.copy || "{}") as InsightsCopy;
-  const currencyLocale = root.dataset.locale || "en";
-  createRoot(root).render(<Root copy={copy} currencyLocale={currencyLocale} />);
+/** Exported for tests. `#insight-cards` has no meaningful server-rendered fallback of its own (the
+ * real no-JS fallback is the separate analysis_summary/chat sections elsewhere on the page — see the
+ * comment above), so on any mount failure this leaves the container showing the same localized empty
+ * copy a signed-in person with no insights yet would see, rather than a half-rendered tree or a
+ * JS-throws-and-everything-stops failure that could take the rest of the page down with it. */
+export function mountInsights(host: HTMLElement) {
+  let copy: InsightsCopy | undefined;
+  try {
+    copy = JSON.parse(host.dataset.copy || "{}") as InsightsCopy;
+  } catch {
+    copy = undefined;
+  }
+  if (!copy) return;
+  const showSafeEmpty = () => { host.textContent = copy!.empty ?? ""; };
+  const currencyLocale = host.dataset.locale || "en";
+  try {
+    createRoot(host, { onUncaughtError: showSafeEmpty }).render(<Root copy={copy} currencyLocale={currencyLocale} />);
+  } catch {
+    showSafeEmpty();
+  }
 }
+
+const root = document.getElementById("insight-cards");
+if (root) mountInsights(root);
