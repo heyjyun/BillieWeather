@@ -1,0 +1,16 @@
+ko:
+  billie:
+    contribution:
+      heading: "질문에 답하고 크레딧 받기"
+      invitation: "BillieWeather의 미래를 함께 만들어 주세요."
+      exclusive: "창립 회원 전용"
+      member_message: "당신은 단순히 Billie를 사용하는 것이 아니라, 그것을 만들어가고 있습니다."
+      questions:
+        intent: "무엇을 하려고 하셨나요?"
+        entity: "어떤 계좌 또는 재무 항목을 의미하셨나요?"
+        classification: "Billie가 어떤 카테고리를 사용했어야 했나요?"
+        context: "Billie가 놓친 대화 내용은 무엇인가요?"
+        financial_reasoning: "Billie가 확인해야 할 수치나 결론은 무엇인가요?"
+        extraction: "어떤 필드가 잘못 읽혔나요?"
+        suggested_action: "Billie가 어떤 변경을 제안하기를 기대하셨나요?"
+        unhelpful: "이 답변이 더 도움이 되려면 무엇이 필요했을까요?"

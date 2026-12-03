@@ -1,0 +1,16 @@
+ja:
+  billie:
+    contribution:
+      heading: "質問に答えてクレジットを獲得"
+      invitation: "BillieWeatherの未来づくりにご協力ください。"
+      exclusive: "創設メンバー限定"
+      member_message: "あなたはBillieを使っているだけでなく、その開発にも貢献しています。"
+      questions:
+        intent: "何をしようとしていましたか？"
+        entity: "どの口座または財務項目のことでしたか？"
+        classification: "Billieはどのカテゴリーを使うべきでしたか？"
+        context: "Billieが見逃した会話の詳細は何ですか？"
+        financial_reasoning: "Billieが確認すべき数値または結論はどれですか？"
+        extraction: "どのフィールドの読み取りが間違っていましたか？"
+        suggested_action: "Billieにどのような変更を提案してほしかったですか？"
+        unhelpful: "この回答をより役立つものにするには何が必要でしたか？"

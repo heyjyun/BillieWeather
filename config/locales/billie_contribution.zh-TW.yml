@@ -1,0 +1,16 @@
+zh-TW:
+  billie:
+    contribution:
+      heading: "回答問題，賺取積分"
+      invitation: "幫助塑造 BillieWeather 的未來。"
+      exclusive: "創始會員專屬"
+      member_message: "你不只是在使用 Billie，更是在幫助打造它。"
+      questions:
+        intent: "你當時想做什麼？"
+        entity: "你指的是哪個帳戶或財務項目？"
+        classification: "Billie 本應使用哪個分類？"
+        context: "Billie 遺漏了對話中的哪個細節？"
+        financial_reasoning: "Billie 應該核對哪個數字或結論？"
+        extraction: "哪個欄位讀取有誤？"
+        suggested_action: "你期望 Billie 提出什麼樣的改動？"
+        unhelpful: "怎樣才能讓這個回答更有幫助？"
