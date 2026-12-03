@@ -1,0 +1,7 @@
+# Integrated proposal for owner review
+
+Give every user a lightweight way to correct an AI answer. An optional founding-member contribution can become a pending claim only after a user intentionally chooses the rewarded path. A verified contribution may generate a private correction, a de-identified regression case, an engineering defect, or a candidate instruction revision. Only independent evaluation and controlled promotion can change production behavior.
+
+Use existing Rails authentication, the current Founding Member designation, PostgreSQL, the learning worker pattern and the tiered AI gateway. Introduce dedicated consent, contribution and credit records once schema coordination permits. Reusing a mutable profile field for an available credit balance would lose grant provenance, concurrency control and auditability. The zero-write simulator and existing private ratings are useful integration baselines.
+
+The three highest-risk handoffs are withdrawal while an async artifact is being published, reward approval racing membership revocation, and contaminating a held-out evaluation family with derived examples. Require an explicit acceptance test at each boundary. Launch ordinary feedback separately from rewarded issuance; gate paid usage, pricing and commercial expiry behind independent owner decisions. See the roadmap and consolidated decision register for scope and sequencing.
