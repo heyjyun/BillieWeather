@@ -165,7 +165,7 @@ ko:
         already_submitted: 이미 이 예측에 대한 피드백을 제출했습니다.
       promise:
         title: 결제 약속 기록
-        on: 약속한 결제일
+        "on": 약속한 결제일
         amount: 약속한 금액(선택 사항)
         note: 메모
         save: 약속 저장
@@ -198,6 +198,10 @@ ko:
           improving: 이 고객의 최근 결제가 평소보다 빨라지고 있습니다
           stable: 이 고객의 결제 시점이 안정적입니다
           insufficient_data: 판단할 만큼 최근 이력이 충분하지 않습니다
+      observations:
+        typical_delay: "보통 %{low}~%{high}일 늦게 결제"
+        deteriorating_behavior: 이 고객의 최근 결제가 평소 평균보다 늦어지고 있습니다 — 확인해 볼 가치가 있습니다.
+        improving_behavior: 이 고객의 최근 결제가 평소 평균보다 빨라지고 있습니다.
       performance:
         title: 예측 성능 및 학습
         intro: 최근 예측이 실제 결과와 얼마나 일치했는지, 본인의 청구서만으로 계산한 값입니다.
@@ -205,8 +209,10 @@ ko:
         coverage: "%{generated}건 중 %{scored}건이 점수화되었습니다"
         horizon_days: "%{days}일 전망"
         brier_score: "Brier 점수: %{score}"
+        collection_rate_label: 회수율
         collection_rate: "예측 %{predicted}, 실제 %{observed}"
         collection_amount: "예상 %{expected}, 실제 회수 %{actual}"
+        loss_label: 손실
         loss: "예상 손실 %{estimated}, 실현 손실 %{realized}"
         payment_date_error: "청구서 %{count}건 기준, 예상 결제일과 평균 %{days}일 차이"
         model_version: "모델: %{version}"

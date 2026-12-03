@@ -217,6 +217,50 @@ class FinanceReceivablesTest < ActionDispatch::IntegrationTest
     assert_equal "template", response.parsed_body["source"]
   end
 
+  test "the page renders and drives the full Receivables Intelligence 2.0 loop: match review, prediction feedback, promise and hold" do
+    sign_in @user
+    income = income_entry(@user, 500)
+    candidate = Finance::ReceivableMatchCandidate.create!(user: @user, ledger_transaction: income, invoice: @invoice, score: "0.9")
+    snapshot = Finance::ReceivablePredictionSnapshot.create!(user: @user, invoice: @invoice, customer: @customer,
+      generated_at: Time.current, generated_on: Date.current, outstanding_amount: @invoice.amount, currency: "USD",
+      due_on: @invoice.due_on, features_version: "receivables-features-v1", scorer_version: "baseline-heuristic-v1",
+      probability_30: "0.5", risk_level: "medium", risk_basis: "model", confidence: "medium")
+
+    get finance_receivables_path
+    assert_response :success
+    assert_select "#receivables-pending-matches li#receivable-match-candidate-#{candidate.id}"
+    assert_select "#receivable-invoice-#{@invoice.id} details summary", text: I18n.t("billie.receivables.feedback.prompt")
+    assert_select "#receivables-customers td", text: /#{Regexp.escape(I18n.t("billie.receivables.customer_intelligence.recent_behavior.insufficient_data"))}/
+    assert_select "#receivables-performance", text: /#{Regexp.escape(I18n.t("billie.receivables.performance.insufficient_data"))}/
+
+    assert_difference -> { Finance::ReceivablePredictionFeedback.count } => 1, -> { Finance::LearningEvent.where(kind: "user_review").count } => 1 do
+      post finance_receivable_prediction_feedbacks_path, params: {prediction_snapshot_id: snapshot.id,
+                                                                  receivable_prediction_feedback: {verdict: "looks_right"}}
+    end
+    assert_redirected_to finance_receivables_path
+
+    assert_difference -> { Finance::LearningEvent.where(kind: "correction").count } => 1 do
+      post reject_finance_receivable_match_candidate_path(candidate)
+    end
+    assert_equal "rejected", candidate.reload.status
+    get finance_receivables_path
+    assert_select "#receivables-pending-matches", count: 0
+
+    post promise_finance_receivable_invoice_path(@invoice), params: {promise: {on: (Date.current + 5).iso8601, amount: "200"}}
+    get finance_receivables_path
+    assert_select "#receivable-invoice-#{@invoice.id} button", text: I18n.t("billie.receivables.promise.mark_missed")
+    post promise_missed_finance_receivable_invoice_path(@invoice)
+    get finance_receivables_path
+    assert_select "#receivable-invoice-#{@invoice.id} summary", text: I18n.t("billie.receivables.promise.title")
+
+    post hold_finance_receivable_invoice_path(@invoice), params: {hold: {reason: "dispute", until: (Date.current + 14).iso8601}}
+    get finance_receivables_path
+    assert_select "#receivable-invoice-#{@invoice.id} button", text: I18n.t("billie.receivables.hold.release")
+    delete hold_finance_receivable_invoice_path(@invoice)
+    get finance_receivables_path
+    assert_select "#receivable-invoice-#{@invoice.id} summary", text: I18n.t("billie.receivables.hold.title")
+  end
+
   test "client API returns the same read-only contract for the bearer's own data" do
     get "/api/client/v1/finance/receivables"
     assert_response :unauthorized

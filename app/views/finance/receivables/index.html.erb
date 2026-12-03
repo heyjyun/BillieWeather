@@ -19,6 +19,22 @@
 <% if a[:missing_valuations].to_i.positive? %>
   <div class="bw-balance-notice" role="status"><%= t("billie.receivables.missing_valuations", count: a[:missing_valuations]) %></div>
 <% end %>
+<% if a[:pending_payment_matches].any? %>
+  <div class="bw-balance-notice" role="status" id="receivables-pending-matches">
+    <strong><%= t("billie.receivables.matches.title") %></strong>
+    <p><%= t("billie.receivables.matches.intro") %></p>
+    <ul class="bw-plain-list">
+      <% a[:pending_payment_matches].each do |candidate| %>
+        <li id="receivable-match-candidate-<%= candidate[:id] %>">
+          <span><%= candidate[:customer_name] %> · <%= candidate[:transaction_description] %> · <%= candidate[:transaction_amount] %> <%= cur %> · <%= finance_date(Date.iso8601(candidate[:transaction_booked_on])) %></span>
+          <%= button_to t("billie.receivables.matches.confirm"), confirm_finance_receivable_match_candidate_path(candidate[:id]), method: :post, class: "bw-button bw-button-small bw-button-dark", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+          <%= button_to t("billie.receivables.matches.defer"), defer_finance_receivable_match_candidate_path(candidate[:id]), method: :post, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+          <%= button_to t("billie.receivables.matches.reject"), reject_finance_receivable_match_candidate_path(candidate[:id]), method: :post, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
 
 <div class="bw-metrics bw-metrics-three" id="receivables-kpis">
   <article class="bw-metric"><span><%= t("billie.receivables.kpi.total") %></span><strong><%= receivable_money(a[:totals][:total_receivables], cur) %></strong><small><%= t("billie.receivables.kpi.open_count", count: a[:totals][:open_count]) %></small></article>
@@ -80,6 +96,17 @@
               <% if %w[paid bad_debt].include?(inv[:classification]) %>—<% else %>
                 <%= t("billie.receivables.invoices.p_line", p30: receivable_percent(inv[:probability_collect_30]), p60: receivable_percent(inv[:probability_collect_60]), p90: receivable_percent(inv[:probability_collect_90])) %>
                 <small class="bw-muted"><%= inv[:estimated_collection_date] ? t("billie.receivables.invoices.expected_on", date: finance_date(Date.iso8601(inv[:estimated_collection_date]))) : t("billie.receivables.invoices.no_date") %></small>
+                <% if inv[:prediction_snapshot_id] %>
+                  <details class="bw-balance-edit"><summary class="bw-text-link"><%= t("billie.receivables.feedback.prompt") %></summary>
+                    <div class="bw-form">
+                      <% %w[looks_right too_high too_low].each do |verdict| %>
+                        <%= button_to t("billie.receivables.feedback.#{verdict}"), finance_receivable_prediction_feedbacks_path,
+                              params: {prediction_snapshot_id: inv[:prediction_snapshot_id], receivable_prediction_feedback: {verdict: verdict}},
+                              method: :post, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+                      <% end %>
+                    </div>
+                  </details>
+                <% end %>
               <% end %>
             </td>
             <td><%= receivable_label(:risk_levels, inv[:risk_level]) %><% if inv[:confidence] %><small class="bw-muted"><%= t("billie.receivables.invoices.confidence", level: receivable_label(:confidence, inv[:confidence])) %><%= " · #{t("billie.receivables.invoices.aging_only")}" if inv[:risk_basis] == "aging_only" %></small><% end %><% if inv.dig(:long_term_bad_debt_risk, :status) == "assessed" %><small class="bw-muted"><%= t("billie.receivables.invoices.long_term", level: receivable_label(:bad_debt_levels, inv[:long_term_bad_debt_risk][:level])) %></small><% end %></td>
@@ -109,6 +136,33 @@
                     <%= form.submit t("billie.receivables.invoices.write_off"), class: "bw-button bw-button-small bw-button-danger-outline" %>
                   <% end %>
                 </details>
+                <% if inv[:promised_payment_on] %>
+                  <p class="bw-muted"><%= t("billie.receivables.promise.active", date: finance_date(Date.iso8601(inv[:promised_payment_on]))) %></p>
+                  <%= button_to t("billie.receivables.promise.mark_missed"), promise_missed_finance_receivable_invoice_path(inv[:id]), method: :post,
+                        class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false, confirm: t("billie.receivables.promise.mark_missed_confirm")}} %>
+                <% else %>
+                  <details class="bw-balance-edit"><summary class="bw-text-link"><%= t("billie.receivables.promise.title") %></summary>
+                    <%= form_with url: promise_finance_receivable_invoice_path(inv[:id]), scope: :promise, method: :post, data: {turbo: false}, class: "bw-form" do |form| %>
+                      <div class="bw-field"><%= form.label :on, t("billie.receivables.promise.on") %><%= form.date_field :on, required: true %></div>
+                      <div class="bw-field"><%= form.label :amount, t("billie.receivables.promise.amount") %><%= form.text_field :amount, inputmode: "decimal" %></div>
+                      <div class="bw-field"><%= form.label :note, t("billie.receivables.promise.note") %><%= form.text_field :note, maxlength: 200 %></div>
+                      <%= form.submit t("billie.receivables.promise.save"), class: "bw-button bw-button-small bw-button-dark" %>
+                    <% end %>
+                  </details>
+                <% end %>
+                <% if inv[:collection_hold_until] %>
+                  <%= button_to t("billie.receivables.hold.release"), hold_finance_receivable_invoice_path(inv[:id]), method: :delete,
+                        class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+                <% else %>
+                  <details class="bw-balance-edit"><summary class="bw-text-link"><%= t("billie.receivables.hold.title") %></summary>
+                    <%= form_with url: hold_finance_receivable_invoice_path(inv[:id]), scope: :hold, method: :post, data: {turbo: false}, class: "bw-form" do |form| %>
+                      <div class="bw-field"><%= form.label :reason, t("billie.receivables.hold.reason") %>
+                        <%= form.select :reason, Finance::ReceivableInvoice::HOLD_REASONS.map { |reason| [receivable_label(:hold_reasons, reason), reason] } %></div>
+                      <div class="bw-field"><%= form.label :until, t("billie.receivables.hold.until") %><%= form.date_field :until, required: true %></div>
+                      <%= form.submit t("billie.receivables.hold.save"), class: "bw-button bw-button-small bw-button-outline" %>
+                    <% end %>
+                  </details>
+                <% end %>
               <% end %>
               <%= link_to t("billie.receivables.invoices.edit"), edit_finance_receivable_invoice_path(inv[:id]), class: "bw-table-link" %>
             </td>
@@ -125,10 +179,11 @@
   <div class="bw-panel-heading"><div><h2><%= t("billie.receivables.customers.title") %></h2><p><%= t("billie.receivables.customers.intro", minimum: a.dig(:model, :minimum_settled_invoices)) %></p></div></div>
   <% if a[:customers].any? %>
     <div class="bw-table-scroll"><table class="bw-table">
-      <thead><tr><th scope="col"><%= t("billie.receivables.customers.name") %></th><th scope="col" class="bw-text-right"><%= t("billie.receivables.customers.outstanding") %></th><th scope="col" class="bw-text-right"><%= t("billie.receivables.customers.overdue") %></th><th scope="col"><%= t("billie.receivables.customers.history") %></th><th scope="col"><%= t("billie.receivables.invoices.risk") %></th><th scope="col" class="bw-text-right"><%= t("billie.receivables.customers.expected_loss") %></th></tr></thead>
+      <thead><tr><th scope="col"><%= t("billie.receivables.customers.name") %></th><th scope="col" class="bw-text-right"><%= t("billie.receivables.customers.outstanding") %></th><th scope="col" class="bw-text-right"><%= t("billie.receivables.customers.overdue") %></th><th scope="col"><%= t("billie.receivables.customers.history") %></th><th scope="col"><%= t("billie.receivables.invoices.risk") %></th><th scope="col" class="bw-text-right"><%= t("billie.receivables.customers.expected_loss") %></th><th scope="col"><%= t("billie.receivables.customer_intelligence.title") %></th></tr></thead>
       <tbody>
         <% a[:customers].each do |customer| %>
           <% h = customer[:history] %>
+          <% intel = customer[:intelligence] %>
           <tr data-customer-id="<%= customer[:id] %>">
             <td><strong><%= customer[:name] %></strong><small class="bw-muted"><%= t("billie.receivables.customers.invoices", count: customer[:invoice_count]) %></small></td>
             <td class="bw-text-right bw-nowrap"><%= receivable_money(customer[:outstanding], cur) %></td>
@@ -136,10 +191,46 @@
             <td><% if h[:status] == "sufficient" %><%= t("billie.receivables.customers.history_line", settled: h[:settled_count], on_time: receivable_percent(h[:on_time_ratio]), late: h[:average_days_late]) %><% else %><%= t("billie.receivables.customers.history_insufficient", settled: h[:settled_count], minimum: h[:minimum_required]) %><% end %></td>
             <td><%= receivable_label(:risk_levels, customer[:risk_level]) %><small class="bw-muted"><%= t("billie.receivables.invoices.confidence", level: receivable_label(:confidence, customer[:confidence])) %></small></td>
             <td class="bw-text-right bw-nowrap"><%= receivable_money(customer[:expected_uncollected], cur) %></td>
+            <td>
+              <% if intel[:recent_behavior] != "insufficient_data" %>
+                <%= t("billie.receivables.customer_intelligence.recent_behavior.#{intel[:recent_behavior]}") %>
+                <% if intel[:promise_fulfillment_rate] %><small class="bw-muted"><%= t("billie.receivables.customer_intelligence.promise_fulfillment", percent: receivable_percent(intel[:promise_fulfillment_rate])) %></small><% end %>
+                <% intel[:observations].each do |observation| %>
+                  <small class="bw-muted"><%= t("billie.receivables.observations.#{observation[:key]}", **observation.fetch(:params, {})) %></small>
+                <% end %>
+              <% else %>
+                <small class="bw-muted"><%= t("billie.receivables.customer_intelligence.recent_behavior.insufficient_data") %></small>
+              <% end %>
+            </td>
           </tr>
         <% end %>
       </tbody>
     </table></div>
+  <% end %>
+</section>
+
+<section class="bw-panel bw-panel-flush bw-section-gap" id="receivables-performance">
+  <div class="bw-panel-heading"><div><h2><%= t("billie.receivables.performance.title") %></h2><p><%= t("billie.receivables.performance.intro") %></p></div></div>
+  <% ev = a[:evaluation] %>
+  <p class="bw-muted"><%= t("billie.receivables.performance.coverage", scored: ev[:scored_predictions], generated: ev[:generated_predictions]) %>
+    <% if ev[:prediction_coverage] %> · <%= receivable_percent(ev[:prediction_coverage]) %><% end %> · <%= t("billie.receivables.performance.model_version", version: ev[:model_version]) %></p>
+  <div class="bw-table-scroll"><table class="bw-table">
+    <thead><tr><th scope="col"></th><% [30, 60, 90].each do |horizon| %><th scope="col" class="bw-text-right"><%= t("billie.receivables.performance.horizon_days", days: horizon) %></th><% end %></tr></thead>
+    <tbody>
+      <% if ev.dig(:by_horizon, 30, :status) == "insufficient_data" %>
+        <tr><td colspan="4"><%= t("billie.receivables.performance.insufficient_data") %></td></tr>
+      <% else %>
+        <tr><th scope="row"><%= t("billie.receivables.performance.brier_score") %></th>
+          <% [30, 60, 90].each do |horizon| %><td class="bw-text-right"><%= number_with_precision(ev.dig(:by_horizon, horizon, :brier_score), precision: 3) %></td><% end %></tr>
+        <tr><th scope="row"><%= t("billie.receivables.performance.collection_rate_label") %></th>
+          <% [30, 60, 90].each do |horizon| %><td class="bw-text-right"><%= t("billie.receivables.performance.collection_rate", predicted: receivable_percent(ev.dig(:by_horizon, horizon, :predicted_collection_rate)), observed: receivable_percent(ev.dig(:by_horizon, horizon, :observed_collection_rate))) %></td><% end %></tr>
+        <tr><th scope="row"><%= t("billie.receivables.performance.loss_label") %></th>
+          <% [30, 60, 90].each do |horizon| %><td class="bw-text-right"><%= t("billie.receivables.performance.loss", estimated: receivable_money(ev.dig(:by_horizon, horizon, :estimated_loss), cur), realized: receivable_money(ev.dig(:by_horizon, horizon, :realized_loss), cur)) %></td><% end %></tr>
+      <% end %>
+    </tbody>
+  </table></div>
+  <% if ev.dig(:payment_date_error, :status) == "ok" %>
+    <p class="bw-muted"><%= t("billie.receivables.performance.payment_date_error", days: ev.dig(:payment_date_error, :mean_absolute_error_days), count: ev.dig(:payment_date_error, :sample_size)) %></p>
   <% end %>
 </section>
 

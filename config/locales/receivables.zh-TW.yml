@@ -165,7 +165,7 @@ zh-TW:
         already_submitted: 你已經對這個預測送出過意見。
       promise:
         title: 記錄付款承諾
-        on: 承諾付款日期
+        "on": 承諾付款日期
         amount: 承諾金額（選填）
         note: 備註
         save: 儲存承諾
@@ -198,6 +198,10 @@ zh-TW:
           improving: 這位客戶近期的付款比以往更早
           stable: 這位客戶的付款節奏保持穩定
           insufficient_data: 近期歷史資料不足，無法判斷
+      observations:
+        typical_delay: "通常延遲 %{low}–%{high} 天付款"
+        deteriorating_behavior: 這位客戶近期的付款比自身平均水準更晚——值得留意。
+        improving_behavior: 這位客戶近期的付款比自身平均水準更早。
       performance:
         title: 預測表現與學習
         intro: 近期預測與實際結果的吻合程度，僅根據你自己的發票計算。
@@ -205,8 +209,10 @@ zh-TW:
         coverage: "%{generated} 個預測中有 %{scored} 個已評分"
         horizon_days: "%{days} 天展望"
         brier_score: "Brier 分數：%{score}"
+        collection_rate_label: 回收率
         collection_rate: "預測 %{predicted}，實際 %{observed}"
         collection_amount: "預期 %{expected}，實際收款 %{actual}"
+        loss_label: 損失
         loss: "預估損失 %{estimated}，實際損失 %{realized}"
         payment_date_error: "在 %{count} 張發票中，預計付款日期平均偏差 %{days} 天"
         model_version: "模型：%{version}"
