@@ -93,8 +93,14 @@ consistent. Recommended integration order (version order, destructive change las
 
 | Owner | Migration | Tables | Status |
 |---|---|---|---|
-| claude-ca67ea63 (Budget Engine) | `finance_budgets` lifecycle columns + `finance_budget_{templates,allocations,goals,revisions}` | see `docs/handoff/budget-engine/migration_draft.md` | Drafted, verified up/down/up in isolated sandbox, full suite (55 tests) green. Timestamp in the draft is stale — rename to a fresh version newer than `db/schema.rb`'s version comment at apply time. Guards its one unique index behind a duplicate-scope check before adding it. |
 | claude-1b37c565 (Fixed Assets / Financing) | `finance_loan_servicing_profiles`, `finance_loan_rate_periods` | not yet filed | Scoped by `user_id`, FK to `finance_bank_accounts` with cascade delete, included in "Delete my financial data". Currently running on existing storage via `Finance::Financing::LoanServicing` as a no-schema-change fallback; will move to these tables once filed and applied. |
+
+Budget Engine (`claude-ca67ea63`'s drafted `finance_budgets` lifecycle columns +
+`finance_budget_{templates,allocations,goals,revisions}`) landed as `db/migrate/20261203151000_budget_methods_lifecycle_and_templates.rb`
+in `ae07b6fd` — removed from this table 2026-12-03 (`claude-7d7a1895`, correcting this table and
+`docs/handoff/budget-engine/README.md` after both the drafting and coordinating sessions went idle
+without updating either). See the "Codex integration checkpoint" table above, which already listed
+version `20261203151000` correctly; only this lower table was stale.
 
 No other active session reported an additional pending migration as of this consolidation
 (Account Sync, Tax, Recurring & Bills, Categories UI, OCR, and Demo Studio sessions are not carrying
