@@ -157,7 +157,7 @@ module Finance
     # of the rule's own kind is already linked to it. A linked transaction that was later refunded,
     # reversed, or deleted elsewhere self-heals here: its stale link is released (as an "auto_reversal",
     # not a learning signal) and the occurrence reopens for a fresh match or a normal post.
-    def pending_dates(rule, repair_stale:)
+    def pending_dates(rule, repair_stale: true)
       rule.due_dates(@user.finance_today).reject { |date| resolved?(rule, date, repair_stale: repair_stale) }
     end
 
