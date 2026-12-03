@@ -19,17 +19,18 @@ module Finance
       kind = params.require(:preference)[:kind].to_s
       key = BillieCommand::Preference.normalize_key(params[:preference][:key])
       value = params[:preference][:value].to_s
-      return back(alert: t("billie_command_preferences.invalid")) unless valid?(kind, key, value)
-      record = scope.find_or_initialize_by(kind: kind, key: key)
-      record.update!(value: value, status: "confirmed", provenance: "explicit")
-      back(notice: t("billie_command_preferences.saved"))
+      save_shortcut do
+        next false unless valid?(kind, key, value)
+        scope.find_or_initialize_by(kind: kind, key: key).update!(value: value, status: "confirmed", provenance: "explicit")
+      end
     end
 
     def confirm
-      record = scope.find(params[:id])
-      return back(alert: t("billie_command_preferences.invalid")) unless valid?(record.kind, record.key, record.value)
-      record.update!(status: "confirmed", provenance: "confirmation")
-      back(notice: t("billie_command_preferences.saved"))
+      save_shortcut do
+        record = scope.lock.find(params[:id])
+        next false unless valid?(record.kind, record.key, record.value)
+        record.update!(status: "confirmed", provenance: "confirmation")
+      end
     end
 
     def destroy
@@ -46,12 +47,24 @@ module Finance
 
     def scope = BillieCommand::Preference.where(user_id: current_user.id)
 
+    def save_shortcut(&block)
+      if current_user.with_lock(&block)
+        back(notice: t("billie_command_preferences.saved"))
+      else
+        back(alert: t("billie_command_preferences.invalid"))
+      end
+    end
+
+    def active_account?(value)
+      value.match?(/\A[1-9]\d{0,18}\z/) && current_user.finance_bank_accounts.active.lock.find_by(id: value).present?
+    end
+
     # Values must point at this person's own records.
     def valid?(kind, key, value)
       return false if key.blank? || key.length > 80
       case kind
-      when "account_alias" then current_user.finance_bank_accounts.exists?(id: value.to_i)
-      when "default_account" then %w[expense income].include?(key) && current_user.finance_bank_accounts.exists?(id: value.to_i)
+      when "account_alias" then active_account?(value)
+      when "default_account" then %w[expense income].include?(key) && active_account?(value)
       when "category_alias", "merchant_category" then Finance::Category.names_for(current_user).include?(value)
       when "default_currency" then Finance::Fx::Registry::UNITS.key?(value)
       else false

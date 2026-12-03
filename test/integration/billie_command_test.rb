@@ -121,6 +121,25 @@ class BillieCommandTest < ActionDispatch::IntegrationTest
     assert_select "[data-smart-command]", 0
   end
 
+  test "archiving a suggested account prevents confirming or creating a shortcut to it" do
+    sign_in @user
+    account = @user.finance_bank_accounts.create!(manual: true, name: "Travel", account_type: "checking", currency: "USD")
+    suggestion = BillieCommand::Preference.create!(user: @user, kind: "default_account", key: "expense", value: account.id.to_s,
+      status: "suggested", provenance: "inferred")
+    account.update!(archived_at: Time.current)
+    patch finance_billie_command_preferences_confirm_path(suggestion)
+    assert_response :see_other
+    assert flash[:alert]
+    assert_equal "suggested", suggestion.reload.status
+    post finance_billie_command_preferences_path, params: {preference: {kind: "account_alias", key: "travel", value: account.id.to_s}}
+    refute BillieCommand::Preference.exists?(user: @user, kind: "account_alias", key: "travel")
+    account.update!(archived_at: nil)
+    post finance_billie_command_preferences_path, params: {preference: {kind: "account_alias", key: "travel", value: "#{account.id}-old"}}
+    refute BillieCommand::Preference.exists?(user: @user, kind: "account_alias", key: "travel")
+    patch finance_billie_command_preferences_confirm_path(suggestion)
+    assert_equal "confirmed", suggestion.reload.status
+  end
+
   test "command shortcuts: only my own, validated against my records, confirm/delete/reset" do
     mine = @user.finance_bank_accounts.create!(manual: true, name: "Blue card", account_type: "credit_card", currency: "USD")
     theirs = @other.finance_bank_accounts.create!(manual: true, name: "Their card", account_type: "credit_card", currency: "USD")
