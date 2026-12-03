@@ -145,11 +145,6 @@
         <%= hidden_field_tag :frame, 1, id: nil if framed? %>
         <div class="bw-field"><%= label_tag "recurring-#{account.id}-from", t("#{rp}.from_account") %><%= select_tag :from_account_id, options_for_select(loan[:paying_accounts].map { |a| [a.display_name, a.id] }), id: "recurring-#{account.id}-from" %></div>
         <p class="bw-caption"><%= t("#{rc}.summary", amount: asset_money(plan.amount, currency), frequency: t("#{fe}.frequencies.#{loan[:saved_terms].payment_frequency}"), date: finance_date(plan.start_on)) %></p>
-        <div class="bw-form-grid bw-financing-grid">
-          <div class="bw-field"><%= label_tag "recurring-#{account.id}-escrow", t("#{rp}.escrow") %><%= text_field_tag "servicing[escrow]", nil, id: "recurring-#{account.id}-escrow", inputmode: "decimal", autocomplete: "off" %></div>
-          <div class="bw-field"><%= label_tag "recurring-#{account.id}-fees", t("#{rp}.fees") %><%= text_field_tag "servicing[fees]", nil, id: "recurring-#{account.id}-fees", inputmode: "decimal", autocomplete: "off" %></div>
-          <div class="bw-field"><%= label_tag "recurring-#{account.id}-day-count", t("#{rp}.day_count") %><%= select_tag "servicing[day_count]", options_for_select(Finance::Financing::RepaymentSplit::DAY_COUNTS.map { |key| [t("#{rp}.day_counts.#{key}"), key] }, "periodic"), id: "recurring-#{account.id}-day-count" %></div>
-        </div>
         <p class="bw-caption"><%= t("#{rc}.servicing_help") %></p>
         <p class="bw-caption"><%= t("#{rc}.hint") %></p>
         <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: "recurring-#{account.id}-confirm" %> <%= t("#{rc}.confirm_label", amount: asset_money(plan.amount, currency), name: account.display_name) %></label>

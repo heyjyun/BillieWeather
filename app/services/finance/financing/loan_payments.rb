@@ -43,11 +43,43 @@ module Finance
 
       def loan_rule?(rule) = !loan_for_rule(rule).nil?
 
-      # {"day_count" => ..., "escrow" => BigDecimal|nil, "fees" => BigDecimal|nil} from the rule template.
+      # {"day_count" => ..., "escrow" => BigDecimal|nil, "fees" => BigDecimal|nil} of the rule's loan (LoanServicing).
       def servicing(rule)
-        raw = (rule.template.is_a?(Hash) && rule.template["loan"].is_a?(Hash)) ? rule.template["loan"] : {}
-        day_count = raw["day_count"].presence_in(RepaymentSplit::DAY_COUNTS) || "periodic"
-        {"day_count" => day_count, "escrow" => money(raw["escrow"]), "fees" => money(raw["fees"])}
+        loan = loan_for_rule(rule)
+        profile = loan ? profile_for(loan) : nil
+        {"day_count" => profile&.day_count || "periodic", "escrow" => profile&.escrow, "fees" => profile&.fees}
+      end
+
+      # The loan's LoanServicing::Profile (memoized per instance).
+      def profile_for(loan) = ((@profiles ||= {})[loan.id] ||= LoanServicing.new(@user).for(loan))
+
+      # THE split of one payment on a loan, from the authoritative data: the loan terms, the servicing profile (day count,
+      # dated rates; fees / escrow per payment when the caller does not state them), the balance owed on `on` and the
+      # interest period that ends on `on`. Every surface (form, Billie, recorder, recurring) calls this.
+      def split(loan:, payment:, on:, interest: nil, fees: :servicing, escrow: :servicing, payment_type: "regular", day_count: nil, excluding_ids: [])
+        terms = terms_for(loan)
+        profile = profile_for(loan)
+        fees = profile.fees if fees == :servicing
+        escrow = profile.escrow if escrow == :servicing
+        RepaymentSplit.call(terms: terms, owed: owed_before(loan, on, excluding_ids: excluding_ids), payment: payment, on: on, interest: interest,
+          fees: fees, escrow: escrow, payment_type: payment_type, day_count: day_count.presence || profile.day_count,
+          period_start: period_start(loan, on, terms: terms, excluding_ids: excluding_ids), servicing: profile)
+      end
+
+      # Keeps the loan's repayment rule amount = scheduled payment + fees + escrow per payment (the forecast's only source
+      # of the payment). Audited when it changes; nothing else about the rule is touched.
+      def sync_rule_amount!(loan)
+        rule = LoanRecurringSync.new(@user).rule_for(loan)
+        terms = terms_for(loan)
+        return nil unless rule && terms&.scheduled_payment&.positive?
+        profile = LoanServicing.new(@user).for(loan)
+        amount = terms.scheduled_payment.to_d + (profile.fees || 0) + (profile.escrow || 0)
+        before = rule.template["amount"]
+        return rule if money(before) == amount
+        rule.update!(template: rule.template.merge("amount" => amount.to_s("F")))
+        AuditEvent.record!(user: @user, action: "update", subject: rule, actor: "user", summary: rule.name,
+          changes: {"before" => {"amount" => before}, "after" => {"amount" => amount.to_s("F"), "reason" => "loan_servicing"}})
+        rule
       end
 
       def terms_for(loan) = LoanTerms.find_by(user_id: @user.id, bank_account_id: loan.id)
@@ -77,12 +109,9 @@ module Finance
       def scheduled_split(rule, date)
         loan = loan_for_rule(rule)
         return Result.unsupported(:not_a_loan_rule) unless loan
-        terms = terms_for(loan)
-        settings = servicing(rule)
         amount = money(rule.template["amount"])
         return Result.incomplete([:payment]) unless amount
-        RepaymentSplit.call(terms: terms, owed: owed_before(loan, date), payment: amount, on: date, fees: settings["fees"],
-          escrow: settings["escrow"], day_count: settings["day_count"], period_start: period_start(loan, date, terms: terms))
+        split(loan: loan, payment: amount, on: date)
       end
 
       # Posts one occurrence of a loan repayment rule through RepaymentRecorder with its allocation. Raises
@@ -97,11 +126,9 @@ module Finance
           raise RepaymentRecorder::Invalid, (split.incomplete? ? "loan_interest_unknown" : split.reason.to_s)
         end
         parts = split.value
-        settings = servicing(rule)
         RepaymentRecorder.new(@user).record(loan_account_id: loan.id, from_account_id: rule.template["account_id"], booked_on: date,
           payment: parts.payment, interest: parts.interest, estimated_interest: parts.interest.to_s("F"), fees: parts.fees,
-          escrow: parts.escrow, client_key: self.class.event_key(rule, date), actor: actor, day_count: settings["day_count"],
-          period_start: period_start(loan, date), occurrence: [rule, date])
+          escrow: parts.escrow, client_key: self.class.event_key(rule, date), actor: actor, occurrence: [rule, date])
       end
 
       # Earlier payments into the person's loans that were booked as one full-principal transfer (manual or posted by
@@ -113,11 +140,12 @@ module Finance
         loans = loan ? [loan] : @user.finance_bank_accounts.where(account_type: "loan").to_a
         loans.flat_map do |account|
           terms = terms_for(account)
-          settings = (rule = LoanRecurringSync.new(@user).rule_for(account)) ? servicing(rule) : {"day_count" => "periodic"}
+          profile = profile_for(account)
           recorder.splittable_transfers(account, limit: limit).map do |from_leg, to_leg|
             amount = from_leg.amount.to_d.abs
             owed = owed_before(account, to_leg.booked_on, excluding_ids: [to_leg.id])
-            estimate = RepaymentSplit.estimated_interest(terms: terms, owed: owed, day_count: settings["day_count"],
+            # The rate(s) in force over THAT payment's own interest period (historical rate changes included).
+            estimate = RepaymentSplit.estimated_interest(terms: terms, owed: owed, day_count: profile.day_count, servicing: profile,
               period_start: period_start(account, to_leg.booked_on, terms: terms, excluding_ids: [to_leg.id]), on: to_leg.booked_on)
             Candidate.new(transfer: from_leg, loan_leg: to_leg, loan: account, amount: amount, owed_before: owed,
               estimate: (estimate.ok? ? estimate.value : nil), origin: from_leg.entry_origin, recurring_rule_id: from_leg.recurring_rule_id)

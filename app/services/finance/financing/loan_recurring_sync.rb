@@ -15,7 +15,7 @@ module Finance
     #   recording), RecurringPoster hands it to LoanPayments#post_occurrence!, which allocates it (principal transfer +
     #   interest / fees / escrow expenses) through RepaymentRecorder; a loan rule occurrence is never posted as one
     #   full-principal transfer, and one whose interest cannot be determined is refused instead.
-    # - The rule template's "loan" hash holds the servicing parameters (day_count, escrow, fees per payment); the
+    # - Servicing parameters (day count, escrow, fees per payment) belong to the loan (LoanServicing); the
     #   rule amount is the whole cash payment = scheduled payment (principal + interest) + escrow + fees.
     # - Loan terms are never projected anywhere themselves: the rule is the forecast's only source of the payment.
     class LoanRecurringSync
@@ -49,7 +49,8 @@ module Finance
       end
 
       # What would be created, or raises Refused (missing terms, unsupported frequency, an existing rule).
-      # servicing: {"day_count", "escrow", "fees"} (strings; blank = none / periodic).
+      # servicing: {"day_count", "escrow", "fees"} given with the rule (strings; blank = keep the loan's). The plan's amount
+      # uses them over the loan's LoanServicing profile; create! saves them to the profile first.
       def plan(loan, terms, from_account, servicing: {})
         raise Refused, "loan_invalid" unless loan&.user_id == @user.id && loan.liability?
         raise Refused, "rule_exists" if rule_for(loan)
@@ -62,14 +63,18 @@ module Finance
         raise Refused, "from_account_invalid" unless from_account && from_account.user_id == @user.id && from_account.id != loan.id && !from_account.archived?
         raise Refused, "currency_mismatch" if from_account.currency != loan.currency
         settings = normalized_servicing(servicing)
+        if loan.account_type == "loan"
+          profile = LoanServicing.new(@user).for(loan)
+          settings = {"day_count" => profile.day_count, "escrow" => profile.escrow, "fees" => profile.fees}
+            .merge(settings.reject { |key, value| value.nil? || (key == "day_count" && !(servicing || {}).to_h.transform_keys(&:to_s)["day_count"].present?) })
+        end
         amount = terms.scheduled_payment.to_d + (settings["escrow"] || 0) + (settings["fees"] || 0)
         codes = Domain.entry_problems(kind: "transfer", amount: amount.to_s("F"), occurred_on: terms.next_payment_on,
           account_id: from_account.id, to_account_id: loan.id, category_kind: nil)
         raise Refused, codes.first if codes.any?
         name = I18n.t("billie.financing_engine.recurring.rule_name", loan: loan.display_name).first(60)
         template = {"kind" => "transfer", "amount" => amount.to_s("F"), "account_id" => from_account.id, "to_account_id" => loan.id,
-                    "amount_kind" => "fixed", "recording_method" => RECORDING_METHOD, "description" => name,
-                    "loan" => {"day_count" => settings["day_count"], "escrow" => settings["escrow"]&.to_s("F"), "fees" => settings["fees"]&.to_s("F")}.compact}
+                    "amount_kind" => "fixed", "recording_method" => RECORDING_METHOD, "description" => name}
         end_on = (terms.maturity_on if terms.maturity_on && terms.maturity_on >= terms.next_payment_on)
         Plan.new(name: name, amount: amount, frequency: frequency, interval: interval, start_on: terms.next_payment_on, end_on: end_on, template: template)
       end
@@ -80,6 +85,8 @@ module Finance
         raise Refused, "confirm_required" unless confirmed
         User.find(@user.id).with_lock do
           plan = plan(loan, terms, from_account, servicing: servicing)
+          given = normalized_servicing(servicing).select { |key, value| value && (key != "day_count" || (servicing || {}).to_h.transform_keys(&:to_s)["day_count"].present?) }
+          LoanServicing.new(@user).update!(loan, **given.transform_keys(&:to_sym)) if given.any? && loan.account_type == "loan"
           rule = @user.finance_recurring_rules.create!(name: plan.name, frequency: plan.frequency, interval: plan.interval,
             start_on: plan.start_on, end_on: plan.end_on, auto_post: false, template: plan.template)
           rule.reload

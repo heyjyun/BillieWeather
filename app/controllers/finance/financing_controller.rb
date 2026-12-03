@@ -120,6 +120,7 @@ module Finance
 
       terms.save!
       audit!(creating ? "create" : "update", terms, before, audit_values(terms, TERM_FIELDS), summary: @account.display_name)
+      loan_payments.sync_rule_amount!(@account)
       flash[:notice] = t("billie.financing_engine.loans.saved", name: @account.display_name)
       redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id))
     end
@@ -135,12 +136,10 @@ module Finance
         @repayment_errors = {@account.id => t("billie.financing_engine.repayments.errors.confirm_required")} if params[:commit] == "record"
         return render_engine(status: (params[:commit] == "record") ? :unprocessable_entity : :ok)
       end
-      booked_on = date_or_nil(draft["booked_on"])
       result = recorder.record(loan_account_id: @account.id, from_account_id: draft["from_account_id"], booked_on: draft["booked_on"],
         payment: amount_param(draft["payment"]), interest: amount_param(draft["interest"]), fees: amount_param(draft["fees"]),
         escrow: amount_param(draft["escrow"]), estimated_interest: draft["estimated_interest"], client_key: draft["client_key"], note: draft["note"],
-        payment_type: draft["payment_type"].presence || "regular", day_count: draft["day_count"].presence,
-        period_start: (booked_on && loan_payments.period_start(@account, booked_on, terms: @terms)))
+        payment_type: draft["payment_type"].presence || "regular", day_count: draft["day_count"].presence)
       flash[:notice] = result.replayed ? t("billie.financing_engine.repayments.replayed") : t("billie.financing_engine.repayments.saved", name: @account.display_name)
       redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id))
     rescue Ledger::Invalid => error
@@ -187,7 +186,53 @@ module Finance
       render_engine(status: :unprocessable_entity)
     end
 
+    # Loan servicing (LoanServicing): day count, fees / escrow per payment. Needs confirm=1; audited; undoable.
+    def update_servicing
+      prepare_loan_action
+      raise Ledger::Invalid, "confirm_required" unless params[:confirm] == "1"
+      raw = params[:servicing].respond_to?(:to_unsafe_h) ? params[:servicing].to_unsafe_h : {}
+      Financing::LoanServicing.new(current_user).update!(@account, day_count: raw["day_count"].to_s.first(20),
+        fees: amount_param(raw["fees"].to_s.first(40)), escrow: amount_param(raw["escrow"].to_s.first(40)))
+      flash[:notice] = t("billie.financing_engine.servicing.saved", name: @account.display_name)
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id, anchor: "servicing-#{@account.id}"))
+    rescue Ledger::Invalid => error
+      @servicing_errors = {@account.id => servicing_error(error.codes)}
+      render_engine(status: :unprocessable_entity)
+    end
+
+    # Adds (effective_on + annual_rate) or removes (remove=1) one dated rate period. Needs confirm=1.
+    def update_rate
+      prepare_loan_action
+      raise Ledger::Invalid, "confirm_required" unless params[:confirm] == "1"
+      raw = params[:rate].respond_to?(:to_unsafe_h) ? params[:rate].to_unsafe_h : {}
+      servicing = Financing::LoanServicing.new(current_user)
+      if params[:remove] == "1"
+        servicing.remove_rate!(@account, effective_on: raw["effective_on"].to_s.first(10))
+      else
+        servicing.add_rate!(@account, effective_on: raw["effective_on"].to_s.first(10), annual_rate: raw["annual_rate"].to_s.first(12), note: raw["note"].to_s.first(200))
+      end
+      flash[:notice] = t("billie.financing_engine.servicing.rate_saved", name: @account.display_name)
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id, anchor: "servicing-#{@account.id}"))
+    rescue Ledger::Invalid => error
+      @servicing_errors = {@account.id => servicing_error(error.codes)}
+      render_engine(status: :unprocessable_entity)
+    end
+
+    def undo_servicing
+      prepare_loan_action
+      Financing::LoanServicing.new(current_user).undo!(params[:event_id])
+      flash[:notice] = t("billie.financing_engine.servicing.undone")
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id, anchor: "servicing-#{@account.id}"))
+    rescue Ledger::Invalid => error
+      @servicing_errors = {@account.id => servicing_error(error.codes)}
+      render_engine(status: :unprocessable_entity)
+    end
+
     private
+
+    def servicing_error(codes)
+      Array(codes).map { |code| t("billie.financing_engine.servicing.errors.#{code}", default: :"billie.financing_engine.servicing.errors.generic") }.uniq.to_sentence
+    end
 
     def prepare_loan_action
       @account = loan_account!(params[:account_id])
@@ -217,15 +262,19 @@ module Finance
       inputs = draft || {"booked_on" => finance_today.iso8601, "payment" => terms&.scheduled_payment&.then { |v| v.to_s("F").sub(/\.0\z/, "") },
                          "from_account_id" => paying_accounts(account).first&.id&.to_s}
       inputs = inputs.merge("client_key" => SecureRandom.uuid) if inputs["client_key"].blank?
-      rule = Financing::LoanRecurringSync.new(current_user).rule_for(account)
-      inputs = inputs.merge("day_count" => (rule && account.account_type == "loan") ? loan_payments.servicing(rule)["day_count"] : "periodic") if inputs["day_count"].blank?
+      # Defaults from the loan's servicing profile (day count; fees / escrow collected with every payment).
+      profile = loan_payments.profile_for(account)
+      inputs = inputs.merge("day_count" => profile.day_count) if inputs["day_count"].blank?
+      unless draft
+        inputs = inputs.merge("fees" => profile.fees&.to_s("F"), "escrow" => profile.escrow&.to_s("F"))
+      end
       inputs = inputs.merge("payment_type" => "regular") if inputs["payment_type"].blank?
-      on = date_or_nil(inputs["booked_on"])
-      period_start = on && loan_payments.period_start(account, on, terms: terms)
+      on = date_or_nil(inputs["booked_on"]) || finance_today
       principal_only = inputs["payment_type"] == "principal_only"
       # A principal-only payment has no interest to estimate: a blank interest stays blank (none is booked).
       estimate = if principal_only then Financing::Result.incomplete([:interest])
-      else Financing::RepaymentSplit.estimated_interest(terms: terms, owed: owed, day_count: inputs["day_count"], period_start: period_start, on: on)
+      else Financing::RepaymentSplit.estimated_interest(terms: terms, owed: loan_payments.owed_before(account, on), day_count: inputs["day_count"],
+        period_start: loan_payments.period_start(account, on, terms: terms), on: on, servicing: profile)
       end
       estimated_interest = estimate.ok? ? estimate.value : nil
       # A blank interest field takes the estimate (shown as Estimated); a typed one is the person's.
@@ -236,9 +285,8 @@ module Finance
       end
       inputs = inputs.merge("estimated_interest" => estimated_interest&.to_s("F"))
       split = if inputs["payment"].present?
-        Financing::RepaymentSplit.call(terms: terms, owed: owed, payment: money_or_nil(inputs["payment"]), interest: money_or_nil(interest),
-          fees: money_or_nil(inputs["fees"]), escrow: money_or_nil(inputs["escrow"]), on: on, payment_type: inputs["payment_type"],
-          day_count: inputs["day_count"], period_start: period_start)
+        loan_payments.split(loan: account, payment: money_or_nil(inputs["payment"]), on: on, interest: money_or_nil(interest),
+          fees: money_or_nil(inputs["fees"]), escrow: money_or_nil(inputs["escrow"]), payment_type: inputs["payment_type"], day_count: inputs["day_count"])
       end
       basis = if interest.nil? && principal_only then :principal_only
       elsif interest.nil? then :incomplete
@@ -479,6 +527,9 @@ module Finance
          from_recurring: candidate.recurring_rule_id.present?}
       end
       {repayment: repayment_form(account, terms, owed), paying_accounts: paying_accounts(account), history: recorder.history(account, limit: 5),
+       servicing: (account.account_type == "loan" ? loan_payments.profile_for(account) : nil),
+       servicing_history: (account.account_type == "loan" ? Financing::LoanServicing.new(current_user).history(account, limit: 5) : []),
+       servicing_error: (@servicing_errors || {})[account.id],
        splits: splits, split_error: (@split_errors || {})[account.id], recurring_rule: rule, recurring_plan: recurring_plan,
        recurring_error: (@recurring_errors || {})[account.id]}
     end

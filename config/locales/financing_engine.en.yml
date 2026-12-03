@@ -19,6 +19,46 @@ en:
         FinancingScenario: Financing scenario
         LoanRepayment: "Loan repayment"
     financing_engine:
+      servicing:
+        title: "Loan servicing"
+        variable: "variable rate"
+        intro: "How your lender charges this loan. Every payment split (Financing page, Recurring & Bills, Billie) uses these settings."
+        fees: "Fees per payment"
+        escrow: "Escrow per payment"
+        per_payment_help: "Collected with every scheduled payment and recorded as expenses, never as principal. The recurring payment amount is updated to match."
+        confirm_label: "I confirm these servicing settings for %{name}."
+        save: "Save servicing"
+        saved: "Loan servicing saved for %{name}."
+        rates_title: "Interest rate history"
+        rates_none: "No rate changes recorded. %{rate} applies to every payment."
+        unknown: "unknown"
+        from_date: "from %{date}"
+        from_start: "from the start of the loan"
+        remove_rate: "Remove"
+        effective_on: "Effective date"
+        annual_rate: "Annual rate (%)"
+        note: "Note"
+        rate_help: "Each rate applies from its date until the next change. Interest of a payment period that spans a change uses each rate for the days it applied. Past payments keep the figures they were recorded with."
+        rate_confirm_label: "I confirm this rate change."
+        add_rate: "Add rate change"
+        rate_saved: "Rate history updated for %{name}."
+        undone: "Servicing change undone."
+        history_title: "Recent changes"
+        history_update: "Changed"
+        history_delete: "Undone"
+        errors:
+          generic: "The servicing settings could not be saved."
+          confirm_required: "Tick the confirmation box to save."
+          day_count_invalid: "Choose a supported interest day count."
+          fees_invalid: "Fees must be an amount of 0 or more, in cents."
+          escrow_invalid: "Escrow must be an amount of 0 or more, in cents."
+          rate_invalid: "Enter an annual rate from 0 to less than 100."
+          date_invalid: "Enter a valid date."
+          rate_before_origination: "The rate change is before the loan started."
+          rate_not_found: "That rate change was not found."
+          changed_since: "The settings changed since, so this cannot be undone automatically."
+          not_found: "That change was not found."
+          loan_invalid: "This loan account is not available."
       review:
         title: "Loan payments in %{year}"
         paid_line: "Principal %{principal} · fees and escrow %{fees} · %{count} payments (interest shown)"
@@ -387,12 +427,12 @@ en:
           already_undone: This repayment was already undone.
           not_found: That repayment was not found.
       recurring:
-        servicing_help: "Escrow and fees you enter are part of every scheduled payment: they are added to the recurring amount and recorded as expenses, never as principal."
+        servicing_help: "The recurring amount includes the fees and escrow set in Loan servicing."
         rule_name: "%{loan} repayment"
         create: Create recurring payment
         summary: "%{amount} %{frequency}, starting %{date}, until the maturity date when one is recorded."
         hint: "The recurring payment feeds the cash-flow forecast (counted once). When an occurrence is marked as paid, it is split into principal, interest, fees and escrow from the loan terms; if the interest cannot be determined, it is not recorded and you record that payment here instead."
-        confirm_label: "I confirm: create one recurring payment of %{amount} (plus any escrow and fees entered above) to %{name}."
+        confirm_label: "I confirm: create one recurring payment of %{amount} to %{name}."
         created: Recurring payment “%{name}” created.
         existing: 'Recurring payment: %{name} (%{status}).'
         open_recurring: Open Recurring & Bills

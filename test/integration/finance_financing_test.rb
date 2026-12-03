@@ -375,7 +375,9 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
       servicing: {escrow: "250", fees: "", day_count: "periodic"}}
     rule = Finance::RecurringRule.find_by!(user_id: @user.id)
     assert_equal "1449.1", rule.template["amount"]
-    assert_equal({"day_count" => "periodic", "escrow" => "250.0"}, rule.template["loan"])
+    refute rule.template.key?("loan"), "servicing belongs to the loan, not the rule"
+    profile = Finance::Financing::LoanServicing.new(@user).for(account)
+    assert_equal ["periodic", BigDecimal(250), nil], [profile.day_count, profile.escrow, profile.fees]
     rule.update!(start_on: @user.finance_today - 1, next_on: @user.finance_today - 1)
     patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
     assert_response :success
@@ -395,6 +397,29 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
     Finance::LoanTerms.find_by!(bank_account_id: account.id).update!(contractual_rate: nil)
     get finance_recurring_rules_path, as: :json
     assert_equal ["incomplete", nil], response.parsed_body["rules"].find { |row| row["id"] == rule.id }["loan_payment"].values_at("status", "interest")
+  end
+
+  test "loan servicing panel: confirmation required, settings and dated rates saved with audit, undo, every language" do
+    account, _checking = repayment_setup
+    patch finance_financing_loan_servicing_path(account.id), params: {servicing: {day_count: "actual_365", escrow: "250", fees: ""}}
+    assert_response :unprocessable_entity
+    assert_select "#financing-servicing-error", /confirmation/
+    patch finance_financing_loan_servicing_path(account.id), params: {confirm: "1", servicing: {day_count: "actual_365", escrow: "250", fees: ""}}
+    assert_redirected_to finance_financing_path(account_id: account.id, tool: "loans", anchor: "servicing-#{account.id}")
+    profile = Finance::Financing::LoanServicing.new(@user).for(account)
+    assert_equal ["actual_365", BigDecimal(250)], [profile.day_count, profile.escrow]
+    post finance_financing_loan_servicing_rates_path(account.id), params: {confirm: "1", rate: {effective_on: (@user.finance_today - 3).iso8601, annual_rate: "6.75"}}
+    assert_equal BigDecimal("6.75"), Finance::LoanTerms.find_by!(bank_account_id: account.id).contractual_rate
+    event = Finance::AuditEvent.where(user_id: @user.id, subject_type: "LoanServicing").newest_first.first
+    post finance_financing_loan_servicing_undo_path(account.id, event.id)
+    assert_equal [], Finance::Financing::LoanServicing.new(@user).for(account).periods
+    %w[en es ja ko zh-CN zh-TW].each do |locale|
+      @user.update!(locale: locale) if @user.respond_to?(:locale=)
+      get finance_financing_path(account_id: account.id, locale: locale)
+      assert_response :success
+      assert_select "#servicing-#{account.id} select[name='servicing[day_count]']"
+      refute_match(/translation missing/i, response.body)
+    end
   end
 
   test "mark as paid without a known rate is refused with a reason and records nothing" do
