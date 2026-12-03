@@ -6,6 +6,10 @@ class Finance::BillieResponseTest < ActiveSupport::TestCase
     assert_equal "billie-response/1", layout[:version]
     assert_equal ["Month", "Income", "Expenses"], layout[:blocks].last[:labels]
     assert_equal "monthly_summary", layout[:blocks].last[:ref]
-    assert_equal ["markdown"], Finance::BillieResponse.layout[:blocks].pluck(:type)
+    reloaded = JSON.parse(JSON.generate({monthly: [{income: "1.20"}]}))
+    assert_equal layout, Finance::BillieResponse.layout(monthly_summary: reloaded)
+    [nil, {}, {"monthly" => "invalid"}, {monthly: Array.new(13, {})}].each do |summary|
+      assert_equal ["markdown"], Finance::BillieResponse.layout(monthly_summary: summary)[:blocks].pluck(:type)
+    end
   end
 end

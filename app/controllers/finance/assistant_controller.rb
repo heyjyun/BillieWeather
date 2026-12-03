@@ -34,13 +34,14 @@ module Finance
       context = AskBilliePageContext.new(user: current_user, page: params[:page], record_id: params[:record_id])
       assistant = AskBillieGlobal.new(current_user)
       availability = assistant.availability
+      financial_access = assistant.financial_access?
       ratings = MessageRating.history(current_user)
       render json: {
         available: availability[:available], reason: availability[:reason], provider: availability[:provider],
-        permission: AskBilliePermission.as_json(current_user), financial_access: assistant.financial_access?, read_only: true,
+        permission: AskBilliePermission.as_json(current_user), financial_access: financial_access, read_only: true,
         context: {page: context.page, label: context.label}, suggestions: context.suggestions,
         jurisdiction: assistant.jurisdiction[:country],
-        messages: current_user.finance_assistant_messages.recent(40).map { |m| m.as_json.merge(rating: ratings[m.id.to_s]) }
+        messages: current_user.finance_assistant_messages.recent(40).map { |m| m.history_json(financial_access: financial_access).merge(rating: ratings[m.id.to_s]) }
       }
     end
 
