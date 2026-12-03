@@ -116,6 +116,8 @@ Suggestions depend on the page. Receivables suggestions appear only while Receiv
 when `defined?(Finance::Receivables::Analysis) && Finance::Receivables.enabled?`. It returns a minimized
 projection of `Analysis#to_h`: open invoices sorted by risk (at most 15), customers, aging, totals, and the 30/60/90-day
 points of the risk-adjusted forecast. It drops model features and hold reasons and redacts sensitive-looking strings.
+The tool declares its scope as `book`, `customer`, or `invoice`. Aging, portfolio totals, missing valuations and the portfolio forecast are returned for book scope only. A customer filter restricts the customer list and open invoices. An invoice filter returns the matching invoice classification, including paid invoices, and omits customer aggregates. An unmatched invoice/customer pair has `matched: false`.
+
 It always carries `probability_label` (`uncalibrated_estimate` unless the model says `calibrated: true`) and an instruction
 never to present the estimates as calibrated. The tool records notices (`receivables_uncalibrated`,
 `receivables_insufficient_data`). The answer returns them, and the panel shows them as fixed text under the
@@ -146,6 +148,10 @@ of `done`.
   as one `delta` just before `done`, and the panel shows a typing indicator until then.
 - **JSON fallback.** A browser without `ReadableStream` uses `POST /app/assistant/messages` and gets a single
   response.
+
+The financial tool dispatcher rechecks the account decision on each call. Provider admission checks it again before a financial round can send previously collected tool evidence. A revocation from another client therefore applies during a multi-round answer. General questions continue under the separate question-processing permission.
+
+The Rails notification `ai.gateway_timing` records monotonic `duration_ms`, `streamed`, `completed` and `first_text_delta_ms` per gateway request. First text is absent for nonstreamed requests and requests that fail before emitting text. Multi-round assistant and device rendering times require separate measurements.
 
 ## History, deletion and logging
 
