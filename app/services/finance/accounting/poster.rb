@@ -192,8 +192,7 @@ module Finance
         own!(payment)
         invoice = payment.invoice
         account ||= payment.ledger_transaction&.bank_account
-        return result(:not_applicable, reason: :no_account) unless account
-        own!(account)
+        own!(account) if account
         accrual = post_invoice(invoice)
         return accrual unless accrual.posted?
         amount = dec(payment.amount)
@@ -208,7 +207,7 @@ module Finance
         return result(:unbalanced, reason: :amount_difference) if bank_currency == invoice.currency && bank_amount != amount
         versioned(payment, "payment:#{payment.id}") do |key|
           write(key, entry_type: "receipt", on: payment.received_on, source: payment, memo: invoice.display_name.presence) do
-            ledger, sub = chart.subledger_for(account, bank_currency)
+            ledger, sub = account ? chart.subledger_for(account, bank_currency) : [nil, chart.system("undeposited_funds")]
             lines = [market_line(sub, ledger, bank_amount, bank_currency, payment.received_on)]
             lines += clearing_lines(chart.system("accounts_receivable"), nil, -amount, invoice.currency, payment.received_on)
             [lines, :fx]
