@@ -33,6 +33,30 @@ class Finance::LearningWorkerFairnessTest < ActiveSupport::TestCase
     assert_empty oldest.ai_usage_events
   end
 
+  test "two failed batches retain their evidence until a single successful recovery clears the backoff" do
+    owner = create(:onboarded_user)
+    scope = overdue_scope(owner, 10.minutes.ago)
+    worker = Finance::LearningOrchestrator
+    stub_method(worker, :evaluate_book, ->(*) { raise ActiveRecord::Deadlocked }) do
+      2.times do |index|
+        assert_equal 1, worker.tick_report(limit: 1)[:failed_batches]
+        scope.reload
+        assert_equal scope.retry_at, worker.report(scope)[:cloud_retry_after]
+        assert_equal 0, worker.tick_report(limit: 1).values.sum
+        assert_equal index + 1, scope.runs.where(status: "failed").count
+        assert_equal 0, scope.last_processed_evidence_cursor
+        scope.update!(retry_at: 1.second.ago)
+      end
+    end
+    assert_nil worker.report(scope)[:cloud_retry_after]
+    assert_equal 1, worker.tick(limit: 1)
+    assert_nil scope.reload.retry_at
+    assert_equal 0, scope.learning_queue.reload.failures
+    assert_equal scope.evidence_cursor, scope.last_processed_evidence_cursor
+    assert_equal 0, worker.tick(limit: 1)
+    assert_empty owner.ai_usage_events
+  end
+
   private
 
   def overdue_scope(owner, deadline)

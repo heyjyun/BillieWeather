@@ -123,7 +123,9 @@ function ScopePanel({ token, scope }: { token: string; scope: LearningScope }) {
   const fields = state && [
     ["Mode", state.mode], ["Last successful local run", date(state.last_successful_local_learning_at)],
     ["Last successful cloud run", date(state.last_successful_cloud_learning_at)], ["Last successful run", date(state.last_successful_learning_at)],
-    ["Next cloud run due", date(state.next_cloud_learning_due_at)], ["Active run", state.active_learning_run_id ?? "—"],
+    ["Next cloud run due", date(state.next_cloud_learning_due_at)],
+    ...(state.cloud_retry_after ? [["Cloud retry after", date(state.cloud_retry_after)]] : []),
+    ["Active run", state.active_learning_run_id ?? "—"],
     ["Active source", state.active_learning_source ?? "—"], ["Lease expires", date(state.learning_lease_expires_at)],
     ["Knowledge version", state.knowledge_version], ["Processed evidence cursor", state.last_processed_evidence_cursor],
     ["Pending evidence", state.pending_evidence], ["S0 coverage change (percentage points)", number(state.metrics.s0_coverage_delta == null ? null : 100 * state.metrics.s0_coverage_delta)],
