@@ -10,6 +10,13 @@ module Finance
     validates :book_type, inclusion: {in: %w[personal business]}
     validates :month_start_day, numericality: {only_integer: true, in: 1..28}
 
+    after_save_commit :reconcile_existing_sources, if: -> { saved_change_to_book_type? && book_type == "business" && default_book? }
+
+    def reconcile_existing_sources
+      ReconcileBookJob.perform_later(id)
+    end
+    private :reconcile_existing_sources
+
     def self.default_for(user)
       find_by(user_id: user.id, default_book: true) || create!(user: user, default_book: true,
         name: user.try(:cloud_database_name).presence || "Personal",

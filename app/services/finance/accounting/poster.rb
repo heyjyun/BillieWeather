@@ -172,6 +172,21 @@ module Finance
         end
       end
 
+      # A write-off recognizes the loss on its own date and leaves the original accrual intact.
+      def post_write_off(invoice)
+        own!(invoice)
+        return result(:not_applicable) unless invoice.written_off?
+        versioned(invoice, "write_off:#{invoice.id}") do |key|
+          write(key, entry_type: "adjustment", on: invoice.written_off_on, source: invoice, memo: invoice.write_off_reason) do
+            credits = clearing_lines(chart.system("accounts_receivable"), nil, -dec(invoice.written_off_amount),
+              invoice.currency, invoice.written_off_on)
+            expense = Line.new(ledger_account: chart.system("bad_debt"), native: -credits.sum(&:functional),
+              currency: functional, functional: -credits.sum(&:functional))
+            [credits + [expense], nil]
+          end
+        end
+      end
+
       # The bank account is the matched income row's account unless given.
       def post_payment(payment, account: nil)
         own!(payment)
@@ -277,9 +292,11 @@ module Finance
 
       # The first post uses `base` (or base:v1); after its entry was reversed the next post is version n+1.
       def versioned(source, base, versioned_first: false)
-        latest = latest_entry(source)
-        return result(:already_posted, entries: [latest]) if latest&.status == "posted"
-        version = latest ? JournalEntry.where(book_id: book.id, source_type: source.class.name, source_id: source.id).where.not(entry_type: "reversal").count + 1 : 1
+        history = JournalEntry.where(book_id: book.id, source_type: source.class.name, source_id: source.id)
+          .where("source_key = ? OR source_key LIKE ?", base, "#{ActiveRecord::Base.sanitize_sql_like(base)}:v%")
+        active = history.posted.first
+        return result(:already_posted, entries: [active]) if active
+        version = history.count + 1
         key = (version == 1 && !versioned_first) ? base : "#{base}:v#{version}"
         yield key
       end
@@ -300,9 +317,9 @@ module Finance
           end
         end
         result(posted ? :posted : :already_posted, entries: [entry])
-      rescue MissingRate
+      rescue MissingRate => error
         @chart = nil # accounts created inside the rolled-back savepoint are gone
-        result(:missing_rate)
+        result(:missing_rate, reason: Date.iso8601(error.message))
       rescue ActiveRecord::RecordNotUnique
         @chart = nil
         result(:already_posted, entries: [JournalEntry.find_by!(book_id: book.id, source_key: key)])
@@ -329,7 +346,7 @@ module Finance
         raise Unbalanced if lines.size < 2 || !lines.sum(0.to_d) { |l| l.functional }.zero?
         entry = JournalEntry.new(user_id: book.user_id, book: book, functional_currency: functional, recognition_date: on,
           posting_date: Date.current, entry_type: entry_type, source_type: source&.class&.name, source_id: source&.id,
-          source_key: key, source_fingerprint: AutomaticPosting.fingerprint(source), reverses_entry: reverses, memo: memo&.to_s&.first(300))
+          source_key: key, source_fingerprint: AutomaticPosting.fingerprint(source, write_off: key.start_with?("write_off:")), reverses_entry: reverses, memo: memo&.to_s&.first(300))
         lines.each do |l|
           own!(l.ledger_account)
           entry.lines.build(user_id: book.user_id, ledger_account: l.ledger_account, account_currency_ledger: l.currency_ledger,
@@ -372,7 +389,7 @@ module Finance
         sheet = @sheets[on].first
         sheet = nil if sheet && on - sheet.effective_on > MAX_STALENESS
         converted = Fx::Valuation.new(snapshot: sheet, on: on).convert(amount: native.to_s("F"), from: currency, to: functional)
-        raise MissingRate unless converted[:converted_amount] && converted[:snapshot_id]
+        raise MissingRate, on.iso8601 unless converted[:converted_amount] && converted[:snapshot_id]
         converted
       end
 

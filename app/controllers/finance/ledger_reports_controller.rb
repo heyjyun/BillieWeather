@@ -27,6 +27,7 @@ module Finance
       return unless book
 
       as_of = @period.end_date || finance_today
+      @pending_rate_count = PendingAccountingPost.where(book: book, rate_on: ..as_of).count
       @trial_balance = Accounting::Reports.trial_balance(book, as_of: as_of)
       return if params[:ledger_account_id].blank?
 
