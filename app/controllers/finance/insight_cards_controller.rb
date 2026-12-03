@@ -77,13 +77,7 @@ module Finance
 
     def card_json(insight, feedback: :unset)
       feedback_value = (feedback == :unset) ? AssistantFeedback.without_legacy(@profile.assistant_state)["insight_rating:#{insight.id}"] : feedback
-      {
-        id: insight.id.to_s, kind: insight.kind, category: insight.category, priority: insight.priority,
-        content: insight.content, evidence: insight.evidence, impact: insight.impact,
-        data_freshness: insight.data_freshness, generated_at: insight.generated_at,
-        generation_meta: insight.generation_meta, confidence: insight.confidence_meaningful? ? insight.confidence : nil,
-        action_state: insight.action_state, outcome_state: insight.outcome_state, feedback: feedback_value
-      }
+      InsightCardPresentation.card_json(insight, feedback: feedback_value)
     end
   end
 end
