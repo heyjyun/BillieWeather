@@ -214,7 +214,9 @@ module Finance
       end
     end
 
-    def tick(limit: LIMIT)
+    def tick(limit: LIMIT) = tick_report(limit: limit).fetch(:completed_batches)
+
+    def tick_report(limit: LIMIT)
       ReviewedKnowledge.refresh!
       time = now
       eligible = LearningScope.where(cloud_fallback_enabled: true, next_cloud_learning_due_at: ..time)
@@ -222,10 +224,12 @@ module Finance
         .where("retry_at IS NULL OR retry_at <= ?", time)
         # A failed book goes behind books already eligible when its backoff ends.
         .order(Arel.sql("GREATEST(next_cloud_learning_due_at, retry_at)"), :id)
-      eligible.limit(Integer(limit).clamp(1, LIMIT)).count { |scope| cloud_run(scope) }
+      counts = {completed_batches: 0, skipped_batches: 0, failed_batches: 0}
+      eligible.limit(Integer(limit).clamp(1, LIMIT)).each { |scope| counts[cloud_run_outcome(scope)] += 1 }
+      counts
     end
 
-    def cloud_run(scope)
+    def cloud_run_outcome(scope)
       run = claim(scope, source: "cloud", actor: nil, request_id: SecureRandom.uuid)
       nomination = nil
       if !scope.global? && scope.learning_queue.authorization.present?
@@ -237,14 +241,14 @@ module Finance
         LearningRun::Context.set(run: run) { nomination = CloudLearning.nominate(user, now, valid_lease) }
       end
       complete(scope, run.id, source: "cloud", actor: nil, proposal: proposal_for(run)) { nomination&.call }
-      true
+      :completed_batches
     rescue Conflict, ActiveRecord::RecordNotFound
       fail_run(scope, run) if run
-      false
+      :skipped_batches
     rescue => error
       fail_run(scope, run) if run
       Rails.logger.warn("BAIE fallback failed (#{error.class.name})")
-      false
+      :failed_batches
     end
 
     def fail_run(scope, run)
