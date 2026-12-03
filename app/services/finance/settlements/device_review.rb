@@ -110,8 +110,12 @@ module Finance
         currency = input[:currency].to_s.upcase
         places = Fx::Registry::UNITS.fetch(currency) { raise Invalid }
         on = Date.iso8601(input[:on].to_s)
-        final = input[:partial] != true && input[:partial] != "1"
-        raise Invalid if group && !final
+        final = case input[:partial]
+        when nil, false, "0" then true
+        when true, "1" then false
+        else raise Invalid
+        end
+        raise Invalid if (group && (!final || input[:fee].present? || input[:rate].present?)) || (final && input[:original_portion].present?)
         parts = items.map do |item|
           entry = entries.fetch(item[:id].to_i) { raise ActiveRecord::RecordNotFound }
           check!(entry, item)
@@ -122,6 +126,8 @@ module Finance
             raise Invalid unless outstanding && item[:original_portion].present?
             portion = decimal(item[:original_portion])
             unpaid = BigDecimal(outstanding[:amount])
+            original_places = Fx::Registry::UNITS.fetch(outstanding[:currency]) { raise Invalid }
+            raise Invalid unless portion == portion.round([original_places,4].min)
             raise Invalid unless !portion.zero? && portion.negative? == unpaid.negative? && portion.abs < unpaid.abs
           else
             portion = outstanding && BigDecimal(outstanding[:amount])
