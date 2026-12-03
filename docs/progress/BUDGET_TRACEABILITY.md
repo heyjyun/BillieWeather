@@ -32,6 +32,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | 2026-12-03 06:55 | 66fd7a08 | Rows updated for BudgetDrafts (C), the draft workspace (C, unmounted), budget methods calc (B, unwired) and platform parity (E). |
 | 2026-12-03 11:05 | d7a477cd | No Budget-agent commit since 06:24 (agents paused at the usage limit), so statuses are unchanged. Added run 2 results and the Milestone 1 interim section. |
 | 2026-12-03 11:15 | 97c396c7 | Rows refreshed for B 7fb59e51 (server-side method persistence, validation and monitoring) and D e742c275/376d2a1c/97c396c7 (periods, scopes, lifecycle, rollover, notifications and history services; template library API). D's period, notification and rollover tables are still a pending handoff migration, so those rows stay partial. Template API reviewed: scoped, bounded, no finding. |
+| 2026-12-03 11:20 | b86ec283 | Milestone 1 verification of 609cb1b2 (pass; database release class; bundle hazard after dae8c171). |
 
 ## 1. Objective
 
@@ -593,28 +594,46 @@ Pre-existing failures (not Budget work; not fixed here):
 
 ## Milestone 1 (Web /app/budgets homepage): interim verification for the orchestrator
 
-Status at 2026-12-03 11:05 CST: **not yet verifiable, because Agent A has not committed the Web homepage.** `git log` since 06:25 shows no commit touching
-app/views/finance/budgets, app/controllers/finance/budgets_controller.rb, clients/universal/web/budgets* or public/budgets*. Agent A's work is
-uncommitted in the shared tree (claimed by `claude-70fccfb2-budget-A`): the controller and index.html.erb modified; web/budgets.tsx, web/budgetsBackend.ts,
-src/pages/BudgetsHome.tsx, public/budgets.{js,css}, budgets_home locales and test/integration/finance_budgets_homepage_test.rb untracked.
+**Verdict at 11:20 CST: 609cb1b2 ("Budgets: mount the approved Universal homepage on Web /app/budgets") passes Milestone 1 security
+and regression checks. No Budget test fails, and no new security finding was introduced.** It is a **database** release, though, and main after
+609cb1b2 has a Budget bundle hazard (point 4).
 
-Pre-review of that uncommitted work (read-only; it may still change before commit):
-* data-page embedding is `data-page="<%= @payload.to_json %>"` (ERB-escaped, no `raw`/`html_safe`). Good. budget_security_test.rb now parses it after
-  injecting hostile names.
-* The new JSON responses (`index.json`, create/update/destroy JSON) stay in `Finance::BudgetsController < BaseController` (CSRF + auth), and every
-  write still goes through `BA`. `recent_history` is scoped with `where(finance_budgets: {user_id: current_user.id})`. `?suggestion=` is regex-guarded.
-* web/budgetsBackend.ts sends `X-CSRF-Token` and `credentials: "same-origin"` on non-GET. No `innerHTML`/`dangerouslySetInnerHTML` in web/budgets.tsx,
-  web/budgetsBackend.ts or src/pages/BudgetsHome.tsx.
-* build-overview.mjs gains `["clients/universal/web/budgets.tsx", "public/budgets.js", …]`. ops/check_bundle_freshness.py `BUNDLES` still lacks
-  `public/budgets.js` (release checklist "Bundle gate"). The runner now checks budgets.js freshness itself.
-* S2 (no replay protection on plan writes) still applies to the new JSON writes. The JSON responses expose `updated_at`, which could serve as the version token.
+1. **Regression on an export of 609cb1b2** (scratch runner `run_m1.sh`; local Postgres test DB `_budgetF_m1`, dropped afterwards):
+   * Rails: 14 files (finance_budgets_homepage, finance_budgets_controller, budget_security, finance_budget_templates, finance_budget_planning,
+     controllers/budget_templates, controllers/budget_drafts, page_structure, billie_localization, finance_feature_library, finance_manual_bookkeeping,
+     finance_manual_mode, models/budget, services/budget_actions): **161 tests, 22024 assertions, 3 failures, 0 errors, 4 skips.**
+     Failure 1: BillieLocalizationTest `zh-CN.billie.admin.insight_metrics.days` interpolation (AI Insight 448b33e6, pre-existing, not Budget).
+     Failure 2: PageStructureTest duplicate id `forecast_feedback_reasons_` (Cash Flow Forecast 2.0, 3a421bc2 10:54, not Budget).
+     Failure 3: my own test `budget_security_test.rb` "percentage splits…". It assumed percentage shares on a simple budget; B's 7fb59e51 now
+     correctly refuses that (`not_for_method`). I fixed the test (it now asserts the refusal too); this is not a product defect.
+     The 4 skips are the open findings S1, S2, S4, S6 (unchanged by 609cb1b2).
+   * Vitest: 11 budget files plus dashboardOverview/featureLibrary: **129 tests, 128 passed, 1 skipped (S3), 0 failed**, including A's budgetsWeb.test.tsx.
+   * tsc: **0 errors.**
+   * Bundle: the committed `public/budgets.js`/`budgets.css` at 609cb1b2 are **byte-identical to a fresh build** of 609cb1b2.
+2. **Security review of 609cb1b2** (committed code, reviewed beyond the earlier pre-review):
+   * `data-page="<%= @payload.to_json %>"` is ERB-escaped. budget_security_test.rb's escaping test now parses the real homepage JSON with hostile
+     project, allocation, reason and template names and passes. The payload contains only current-user data (budgets, own templates, history joined
+     on `finance_budgets.user_id`, own projects).
+   * The new JSON index/create/update/destroy responses stay in `Finance::BudgetsController < BaseController` (auth + CSRF). Cross-user writes are 404
+     (finance_budgets_homepage_test.rb and budget_security_test.rb IDOR test pass). web/budgetsBackend.ts sends `X-CSRF-Token` on every non-GET,
+     and the mount has no `innerHTML` (it moves the server-rendered plan node with `appendChild`).
+   * Still open and not introduced by 609cb1b2: S2 (no replay protection on plan writes, now also the JSON path) and S4 (draft/archived budgets
+     listed as live on the homepage). Neither blocks a Milestone 1 release on security grounds (S2 is medium, needs a double-submit, and only
+     moves plan amounts, never ledger money), but both should be fixed before Billie drafts are widely used.
+3. **Release class** (`python3 -B ops/release_policy.py classify 609cb1b2 --base 1928c840fb62`, read-only): **database** (8 reasons, all from other
+   sessions' migrations between the Production base and 609cb1b2: Receivables 2.0, Cash Flow Forecast, assistant comparison artifacts, Report Studio,
+   plus db/schema.rb). 609cb1b2 itself adds no migration. Any release ≥ 609cb1b2 therefore needs the full database path (backup → full rehearsal →
+   migrate). D's Budget migration `20261204010000` (26275ee8, additive, reversible `change`) comes after 609cb1b2, so it is not included if 609cb1b2 is
+   the release commit.
+4. **Bundle hazard on main after 609cb1b2 (blocking for any later release commit):** dae8c171 (11:06, device method dashboards) makes
+   budgetPlanning.ts import `./fxLedger`, which pulls account.ts (`import.meta.env`) into the Web bundle. A fresh build of public/budgets.js then
+   throws at load (diagnosed in ae336ce0). ae336ce0 restored the 609cb1b2 bytes, while 2ca6dc5a added public/budgets.js to
+   ops/check_bundle_freshness.py. So on current main the committed bundle no longer equals a fresh build, `ops/release.sh preflight` will
+   fail on freshness, and rebuilding would ship a broken bundle. Fix at source (owner of dae8c171, Agent E or B): keep `fxLedger`/`account.ts` out of the
+   Web import graph of budgetPlanning.ts, for example with a lazy import or by moving the FX helper into finance-core. Then rebuild public/budgets.js from an export.
+   Until then, **609cb1b2 is the last commit whose Budgets bundle is both fresh and working.**
 
-What I run as soon as A's commit lands (procedure ready; results are added here at once):
-1. `run_budget_regression.sh m1` on the export of that commit: every Rails budget suite, including finance_budgets_homepage_test.rb and budget_security_test.rb
-   (the XSS test then exercises the real data-page JSON), the Vitest budget suites including budgetsWeb.test.tsx, tsc, and a freshness check that the committed
-   public/budgets.js equals a fresh build of that commit.
-2. `python3 -B ops/release_policy.py classify <sha>` (read-only) to confirm the release class (see the release checklist: current main is a database release
-   because of other sessions' migrations).
+Recommendation: release candidate for Milestone 1 = 609cb1b2 or a later commit after the point 4 fix; class = database in both cases.
 
 ## Release checklist (Agent F, read-only analysis; no release, deploy or migration command was run)
 
