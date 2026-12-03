@@ -27,7 +27,7 @@ type Cell = string | number | null;
 export const BACKUP_TABLES = [
   "settings", "user_institutions", "account_categories", "accounts", "merchants", "projects", "tags", "account_tags", "crypto_holdings",
   "recurring_rules", "statements", "transactions", "recurring_match_members", "transaction_tags", "transaction_links",
-  "custom_categories", "category_meta", "categories", "merchant_rules", "budgets", "import_templates", "organize_runs", "audit_events", "fx_snapshots", "fx_currency_balances", "fx_transaction_evidence",
+  "custom_categories", "category_meta", "categories", "merchant_rules", "budgets", "budget_plans", "import_templates", "organize_runs", "audit_events", "fx_snapshots", "fx_currency_balances", "fx_transaction_evidence",
 ] as const;
 
 /**
