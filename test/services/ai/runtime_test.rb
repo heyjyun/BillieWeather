@@ -457,6 +457,27 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
 
   # ── Financial tools and agents ───────────────────────────────────────────────────────────────
 
+  test "revoking financial access blocks an already-built tool and another provider round" do
+    Finance::AskBilliePermission.update!(@user, "allowed")
+    http = Http.new
+    with_managed do
+      Finance::AskBillieGlobal.scope do
+        tools = tools_for(@user)
+        assert tools.call("billie_budgets", {}).key?(:data)
+        # A different client changes the decision while this instance stays in memory.
+        Finance::AskBilliePermission.update!(User.find(@user.id), "denied")
+        assert_equal :consent_required, assert_raises(Ai::Error) { tools.call("billie_budgets", {}) }.code
+        stub_method(Net::HTTP, :new, http) do
+          assert_equal :consent_required, assert_raises(Ai::Error) {
+            Ai::Gateway.complete(user: @user, request: request(Ai::Tasks::AGENT), require_tools: true)
+          }.code
+        end
+        assert_empty http.requests
+        assert_equal 0, @user.ai_usage_events.where("provider_attempts > 0").count
+      end
+    end
+  end
+
   def tools_for(user, skill: nil)
     executor = Finance::SmartCommand::Executor.new(user: user, urls: {pages: Hash.new("/app"), transactions: ->(_params) { "/app/transactions" }},
       money: ->(amount) { "$#{format("%.2f", amount)}" }, category_label: ->(name) { name })

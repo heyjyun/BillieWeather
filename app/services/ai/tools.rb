@@ -38,6 +38,8 @@ module Ai
     # knows the URLs and money format).
     def initialize(user:, executor:, skill: nil, read_only: false, manifest: Finance::SmartCommand::Manifest.current, urls: nil, locale: nil, conversation_id: nil)
       @user = user
+      @ask_billie = Current.purpose == :ask_billie
+      verify_access!
       @executor = executor
       @manifest = manifest
       @proposals = []
@@ -60,9 +62,6 @@ module Ai
       commands = writable ? CommandTools.writes_for(allowed_actions, capabilities: capabilities) : []
       @command_tools = CommandTools.new(user: user, commands: commands, urls: urls || CommandTools.default_urls, locale: locale, conversation_id: conversation_id,
         text_tool: writable && commands.any?)
-      # Ask Billie may read records only with the person's account-level permission (checked on every request,
-      # so a revocation applies to the next question; docs/architecture/ask-billie-global.md).
-      raise Error, :consent_required if Current.purpose == :ask_billie && !Finance::AskBilliePermission.allowed?(user)
       @financial_reads = FinancialReads.new(user)
     end
 
@@ -85,6 +84,7 @@ module Ai
 
     # Runs one tool call; returns a JSON-able Hash for the model.
     def call(name, arguments)
+      verify_access!
       return @command_tools.call(name, arguments) if @command_tools.handles?(name)
       return {error: "unknown_tool"} unless @allowed_reads.include?(name) || @actions.key?(name)
       if name == SUMMARY_TOOL
@@ -115,6 +115,10 @@ module Ai
     end
 
     private
+
+    def verify_access!
+      raise Error, :consent_required if @ask_billie && !Finance::AskBilliePermission.currently_allowed?(@user)
+    end
 
     def plan_for(action, arguments)
       {"protocol" => Finance::SmartCommand::Manifest::PROTOCOL, "planId" => "agent-#{SecureRandom.hex(8)}", "input" => "agent:#{action["id"]}",
