@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1972,6 +1972,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
     t.index ["team_id"], name: "index_invitations_on_team_id"
   end
 
+  create_table "legacy_authentication_states", primary_key: "user_id", id: :serial, force: :cascade do |t|
+    t.integer "consumed_timestep"
+    t.boolean "otp_required_for_login"
+  end
+
   create_table "login_events", force: :cascade do |t|
     t.uuid "event_uuid", default: -> { "gen_random_uuid()" }, null: false
     t.integer "user_id"
@@ -2266,13 +2271,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
     t.datetime "managed_ai_consented_at"
     t.string "ask_billie_financial_access", limit: 10
     t.datetime "ask_billie_financial_access_at"
-    t.string "encrypted_otp_secret"
-    t.string "encrypted_otp_secret_iv"
-    t.string "encrypted_otp_secret_salt"
-    t.integer "consumed_timestep"
-    t.boolean "otp_required_for_login"
-    t.string "otp_backup_codes", array: true
-    t.string "otp_secret"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["finance_owner_uid"], name: "index_users_on_finance_owner_uid", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true, where: "(google_uid IS NOT NULL)"
@@ -2525,6 +2523,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
   add_foreign_key "integrations_stripe_installations", "teams"
   add_foreign_key "invitations", "account_onboarding_invitation_lists", column: "invitation_list_id"
   add_foreign_key "invitations", "teams"
+  add_foreign_key "legacy_authentication_states", "users", on_delete: :cascade
   add_foreign_key "login_events", "users", on_delete: :cascade
   add_foreign_key "login_history_access_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "memberships", "invitations"
