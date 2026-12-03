@@ -168,18 +168,25 @@ module BillieCommand
         params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "period", type: "period")]),
       # Tags (Finance::Tag, shared between transactions and accounts). A command never silently
       # creates a tag: create_tag must be "yes" only when the person explicitly asked for a new tag.
-      # Always a one-off edit of the transactions matching right now, same as transaction.recategorize;
-      # there is no standing "always tag future X as Y" rule to persist (see tag_apply.rb).
+      # tag.apply is a one-off edit of the transactions matching right now, same as
+      # transaction.recategorize — UNLESS `always` is "yes", which also creates a persistent
+      # Finance::TagRule (never inferred from a bare preference statement; see tag_apply.rb's header
+      # comment for exactly what "always" does and does not do).
       Command.new(id: "tag.create", type: "action", risk: "low", undo: "reversible", handler: "TagCreate", module_id: "transactions",
         description: "Create a new tag (shared between transactions and accounts).",
         params: [P.new(name: "name", type: "text", required: true, max: 60)], examples: ["新建标签 MBA", "Create a tag called MBA"]),
       Command.new(id: "tag.apply", type: "action", risk: "medium", undo: "reversible", handler: "TagApply", module_id: "transactions",
         description: "Add a tag to the transactions matching a merchant/description text (and optional period). Only a bounded, concrete request " \
-          "(a tag, a match, and when relevant a period) qualifies; a bare preference statement about future transactions is not this command.",
+          "(a tag, a match, and when relevant a period) qualifies; a bare preference statement about future transactions is not this command. " \
+          "Set `always` to yes only when the person explicitly asked for this to also apply automatically to future matching transactions, not " \
+          "just now — never infer it from phrasing alone.",
         params: [P.new(name: "tag", type: "text", required: true, max: 60), P.new(name: "query", type: "text", required: true, max: 80),
           P.new(name: "period", type: "period"),
-          P.new(name: "create_tag", type: "enum", values: %w[yes no], description: "yes only when the person explicitly asked to create this tag")],
-        examples: ["把Study标签加到这个月所有星巴克的交易上", "Add the Study tag to all my Starbucks transactions this month"]),
+          P.new(name: "create_tag", type: "enum", values: %w[yes no], description: "yes only when the person explicitly asked to create this tag"),
+          P.new(name: "always", type: "enum", values: %w[yes no],
+            description: "yes only when the person explicitly asked for this to become a standing rule for future matching transactions too")],
+        examples: ["把Study标签加到这个月所有星巴克的交易上", "Add the Study tag to all my Starbucks transactions this month",
+          "以后星巴克的交易都加上Study标签", "Always tag my Starbucks transactions as Study from now on"]),
       Command.new(id: "account.create", type: "action", risk: "low", undo: "reversible", handler: "AccountCreate", module_id: "accounts",
         description: "Add a manual account (bank, card, cash, loan...).",
         params: [P.new(name: "name", type: "text", required: true, max: 60), P.new(name: "account_type", type: "enum", values: ACCOUNT_TYPES),

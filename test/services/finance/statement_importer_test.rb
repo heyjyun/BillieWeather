@@ -164,6 +164,15 @@ class Finance::StatementImporterTest < ActiveSupport::TestCase
     io
   end
 
+  test "a standing tag rule applies to freshly imported transactions in the same import" do
+    tag = Finance::Tag.create!(user: @user, name: "Study")
+    Finance::TagRule.create!(user: @user, tag: tag, merchant_key: "starbucks")
+    statement = import("Date,Description,Amount\n2026-11-05,Starbucks,-6.50\n2026-11-06,Whole Foods,-32.00\n")
+    starbucks, whole_foods = statement.transactions.order(:id).to_a
+    assert Finance::TransactionTag.exists?(tag_id: tag.id, transaction_id: starbucks.id)
+    refute Finance::TransactionTag.exists?(tag_id: tag.id, transaction_id: whole_foods.id)
+  end
+
   def import(csv, **options)
     Finance::StatementImporter.new(user: @user, file: upload(csv), currency: "USD", **options).call
   end
