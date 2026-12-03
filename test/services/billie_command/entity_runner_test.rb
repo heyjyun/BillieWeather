@@ -3,7 +3,7 @@ require "test_helper"
 class BillieCommandEntityRunnerTest < ActiveSupport::TestCase
   test "book, incident and phrase lineage are checked across domain files" do
     base = Rails.root.join("test/fixtures/files/billie_command")
-    files = %w[entities entity_domains transaction_entities].map { |dir| base.join(dir, "v1", "candidate.jsonl") }
+    files = %w[entities entity_domains transaction_entities budget_entities].map { |dir| base.join(dir, "v1", "candidate.jsonl") }
     records = files.flat_map { |path| path.readlines.map { |line| JSON.parse(line) } }
     assert_equal ["candidate"], records.pluck("split").uniq
     assert_equal records.size, BillieCommand::Evals::EntityCorpus.validate!(records).size
