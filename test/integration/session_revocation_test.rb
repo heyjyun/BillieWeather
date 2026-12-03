@@ -8,6 +8,8 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
 
   # Every bearer-token endpoint the apps call.
   PROTECTED = [
+    [:get, "/api/client/v1/reports/sync"], [:post, "/api/client/v1/reports/sync"], [:post, "/api/client/v1/reports/resolve"],
+    [:post, "/api/client/v1/reports/commentary"], [:post, "/api/client/v1/reports/signals"],
     [:get, "/api/client/v1/account"], [:patch, "/api/client/v1/account"], [:get, "/api/client/v1/about"],
     [:get, "/api/client/v1/finance"], [:patch, "/api/client/v1/finance"], [:delete, "/api/client/v1/finance"],
     [:get, "/api/client/v1/finance/fx"],
