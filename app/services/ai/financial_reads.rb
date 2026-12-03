@@ -17,7 +17,7 @@ module Ai
       "billie_recurring" => ["next dates and amounts of upcoming configured recurring entries", :recurring],
       "billie_audit" => ["review counts for duplicate candidates and uncategorized entries", :audit],
       "billie_inbox" => ["counts of statement drafts and receipts awaiting review, optionally imported statements awaiting account assignment", :inbox],
-      "billie_reconcile" => ["counts by discrepancy type in the reconciliation center, within its review window", :reconcile],
+      "billie_reconcile" => ["counts and category-specific review scopes from the reconciliation center", :reconcile],
       "billie_tax_records" => ["flagged ledger records for a specified filing period and the user-provided tax profile; record preparation only", :tax_records],
       "billie_settings" => ["AI permissions and configured monthly limits", :settings],
       "billie_memory" => ["confirmed classification counts, verified rules for a named merchant, or the latest confirmed use of one registered operation", :memory],
@@ -212,7 +212,7 @@ module Ai
       result = Finance::CashFlowForecast.new(user: @user, days: days, engine: "linear").to_h(sync_balance: false)
       first_shortfall = result[:points].find { |point| point[:balance].negative? }
       result.slice(:currency, :current_balance, :projected_balance, :balance_available, :balance_complete, :daily_income, :daily_expenses,
-        :history_days, :days, :has_history, :method, :assumptions).merge(first_shortfall: first_shortfall)
+        :history_days, :days, :has_history, :method, :missing_valuations, :unvalued_recurring_rules, :evidence_warnings, :assumptions).merge(first_shortfall: first_shortfall)
     end
 
     def budgets(_arguments)
@@ -253,7 +253,7 @@ module Ai
 
     def reconcile(_arguments)
       report = Finance::ReconciliationReport.new(@user, today: @today)
-      {review_counts: report.discrepancies.transform_values(&:size), as_of: @today}
+      {review_counts: report.discrepancies.transform_values(&:size), as_of: @today, count_basis: "review_list", review_scopes: report.review_scopes}
     end
 
     def tax_records(arguments)
