@@ -8,9 +8,9 @@ import { useFinance } from "../hooks/useFinance";
 import { useAccount } from "../hooks/useAccount";
 import { useI18n } from "../i18n";
 import { localBackend } from "../recurring/localBackend";
+import { LocalAssetsAndLoans } from "../components/LocalAssetsAndLoans";
+import { localLoanEstimate } from "../services/localAssetsAndLoans";
 import { withLoanRepayments } from "../recurring/loanRepayment";
-import { websiteUrl } from "../services/account";
-import { openExternal } from "../services/session";
 import { RecurringPage, type PageData } from "../recurring/RecurringPage";
 import type { AccountOption } from "../recurring/QuickAddRecurring";
 
@@ -34,12 +34,12 @@ function BookRecurring() {
 
   // Loan repayment schedules never post a payment as all principal on this device (no loan terms here): the
   // wrapper records them as "allocation pending" first (src/recurring/loanRepayment.ts).
+  const [showTerms,setShowTerms]=useState(false);
   const [backend] = useState(() => {
-    const financingUrl = (() => { const url = new URL(websiteUrl("/app/financing", locale)); url.searchParams.set("tool", "loans"); return url.toString(); })();
     return withLoanRepayments(localBackend({
       store, ledger: store.ledger, accounts: () => accountsRef.current, today: () => localToday(), getToken: () => getTokenRef.current?.() ?? null,
-    }), { ledger: store.ledger, recurringOccurrenceEntries: (ids) => store.recurringOccurrenceEntries(ids) }, () => localToday(),
-    { financingUrl, openFinancing: () => void openExternal(financingUrl) });
+    }), { ledger: store.ledger, estimate:(id,on,amount,currency)=>localLoanEstimate(store.sql,id,on,amount,currency), recurringOccurrenceEntries: (ids) => store.recurringOccurrenceEntries(ids) }, () => localToday(),
+    { financingUrl:"#local-assets-and-loans", openFinancing: () => setShowTerms(true) });
   });
 
   const [initial, setInitial] = useState<PageData | null>(null);
@@ -58,5 +58,5 @@ function BookRecurring() {
   }, [backend]);
 
   if (!initial) return null;
-  return <RecurringPage initial={initial} backend={backend} />;
+  return <>{showTerms && <LocalAssetsAndLoans/>}<RecurringPage initial={initial} backend={backend} /></>;
 }
