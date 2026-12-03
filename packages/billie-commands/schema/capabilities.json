@@ -2045,6 +2045,94 @@
         "web": "server",
         "desktop": null
       }
+    },
+    {
+      "id": "financing.repayment.record",
+      "type": "action",
+      "module": "fixed_assets",
+      "kind": "write",
+      "description": "Record ONE loan payment the person already made. The Financing Engine splits it into principal (reduces the loan) and interest / fees / escrow (expenses). Pass interest only when the person stated it (e.g. from the lender's statement); otherwise the engine estimates it from the loan terms or asks. Never invent an interest amount.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "loan",
+          "type": "account",
+          "required": true,
+          "max": 80
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": true
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "interest",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "fees",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "escrow",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "from_account",
+          "type": "account",
+          "required": false,
+          "max": 80
+        },
+        {
+          "name": "payment_type",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "regular",
+            "principal_only",
+            "partial"
+          ]
+        }
+      ],
+      "examples": [
+        "我这个月还了房贷1500，其中利息900",
+        "I paid $450 on my car loan today",
+        "Extra $2,000 principal payment on the mortgage"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "financing.repayment.review",
+      "type": "query",
+      "module": "fixed_assets",
+      "kind": "read",
+      "description": "What the person actually paid on their loans this year (principal, interest, fees, escrow) from recorded repayments, and earlier payments that still count entirely as principal and need a split.",
+      "risk": "read",
+      "confirmation": "none",
+      "undo": "none",
+      "params": [],
+      "examples": [
+        "今年房贷利息付了多少",
+        "How much loan interest have I paid this year?",
+        "Which loan payments need to be split?"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     }
   ],
   "entities": [
@@ -2170,7 +2258,8 @@
         "fixed_asset.valuation.record",
         "fixed_asset.valuation.estimate",
         "fixed_asset.loan.link",
-        "fixed_asset.dispose"
+        "fixed_asset.dispose",
+        "financing.repayment.record"
       ],
       "desktop_writes": []
     },

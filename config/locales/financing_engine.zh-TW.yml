@@ -19,6 +19,11 @@ zh-TW:
         FinancingScenario: 融資方案
         LoanRepayment: "貸款還款"
     financing_engine:
+      review:
+        title: "%{year} 年貸款還款"
+        paid_line: "本金 %{principal} · 費用和託管款 %{fees} · %{count} 筆（金額為利息）"
+        unallocated: "有 %{count} 筆以前的還款仍全部算作本金"
+        unallocated_help: "開啟融資 → 拆分已有還款進行核對。"
       title: 融資引擎
       back_to_assets: 固定資產
       close: 關閉
