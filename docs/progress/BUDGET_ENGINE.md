@@ -198,6 +198,19 @@ and `edb283ff` in this session.
     the permission restriction, overwrite `codex-account-sync`'s active changes, or force a claim
     release. That decision is what this update executes (durable handoff + formal coordination request),
     not a new attempt at the blocked technique.
+  - **Owner instruction, 2026-12-02 ~21:00 local: centralize migration coordination under a dedicated
+    Database Migration Coordinator.** `claude-52f85f` has taken that role and consolidated the
+    repo-wide queue in `docs/infrastructure/DATABASE_MIGRATION_QUEUE.md` (not committed by this
+    session, not edited by this session — maintained by the coordinator). This session's own handoff
+    package at `docs/handoff/budget-engine/` was expanded to be fully self-contained (migration
+    source, schema changes, dependencies, timestamp requirements, data constraints, rollback behavior,
+    verification instructions — one per the owner's checklist — plus an unverified sketch of the
+    app-level `Finance::BudgetActions` extension for whoever resumes after integration) and
+    acknowledged in `.git/billie-coordination/DEMO_MASTER.md` (~21:16 local): this session defers
+    `db/schema.rb` claim/release coordination and migration-execution sequencing to the coordinator
+    instead of sending further direct pings to `codex-account-sync`, and will resume Budget Engine
+    functional verification (all 8 methods end-to-end) and a properly-windowed full-repo regression
+    once the coordinator confirms this migration is actually integrated and applied to `main`.
   - Blocks: the full budgeting-methods/lifecycle data model (§3), `finance_budget_templates` for
     user-saved templates, the Postgres unique-index fix noted in §6, and in turn `Finance::BudgetActions`
     `allocate`/`transfer`/`set_goal`/lifecycle methods and their Billie Command registrations.
