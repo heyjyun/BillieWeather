@@ -42,6 +42,7 @@ module Finance
         @missing_valuations = 0
         by_customer = invoices.group_by(&:customer_id)
         histories = by_customer.transform_values { |list| History.new(list, as_of: @as_of) }
+        @latest_snapshot_ids = latest_snapshot_ids_by_invoice(invoices)
         @rows = invoices.filter_map { |invoice| row_for(invoice, histories.fetch(invoice.customer_id)) }
         open_rows = @rows.select { |row| row[:open] }
         scored = open_rows.select { |row| row[:score]&.scored }
@@ -58,10 +59,32 @@ module Finance
           invoices: @rows.map { |row| row[:json] },
           customers: customers(by_customer, histories),
           risk_adjusted_forecast: collection_schedule(open_rows, scored),
+          pending_payment_matches: pending_payment_matches,
+          evaluation: Evaluation.for(@user, as_of: @as_of),
           model: {name: @scorer.name, calibrated: false, feature_version: Features::VERSION,
                   minimum_settled_invoices: History::MIN_SETTLED, note: MODEL_NOTE,
                   confidence_levels: %w[insufficient_data low medium]}
         }
+      end
+
+      # The most recent persisted Finance::ReceivablePredictionSnapshot per invoice (one query, not
+      # N+1), so the web/app UI can attach "Does this prediction look right?" to a concrete snapshot
+      # id. Snapshots are a separate, append-only history (Snapshotter); this analysis itself always
+      # recomputes a live score and never reads or writes them otherwise.
+      def latest_snapshot_ids_by_invoice(invoices)
+        return {} if invoices.empty?
+        ReceivablePredictionSnapshot.for_user(@user).where(invoice_id: invoices.map(&:id))
+          .select("DISTINCT ON (invoice_id) invoice_id, id").order(:invoice_id, generated_on: :desc, id: :desc)
+          .each_with_object({}) { |row, memo| memo[row.invoice_id] = row.id }
+      end
+
+      def pending_payment_matches
+        ReceivableMatchCandidate.for_user(@user).pending_review.includes(:ledger_transaction, invoice: :customer).order(:id).map do |candidate|
+          {id: candidate.id, invoice_id: candidate.invoice_id, customer_name: candidate.invoice.customer.name, status: candidate.status,
+           score: candidate.score.to_f.round(2), transaction_id: candidate.transaction_id,
+           transaction_description: candidate.ledger_transaction.description, transaction_amount: money(candidate.ledger_transaction.amount),
+           transaction_booked_on: candidate.ledger_transaction.booked_on.iso8601}
+        end
       end
 
       def row_for(invoice, history)
@@ -97,6 +120,8 @@ module Finance
         end
         json = {
           id: invoice.id, uuid: invoice.uuid, number: invoice.number, customer_id: invoice.customer_id, customer_name: invoice.customer.name,
+          prediction_snapshot_id: @latest_snapshot_ids[invoice.id],
+          promised_payment_on: invoice.promised_payment_on&.iso8601, promised_payment_amount: (money(invoice.promised_payment_amount) if invoice.promised_payment_amount),
           currency: invoice.currency, amount: money(invoice.amount), amount_paid: money(paid), amount_due: money(outstanding),
           amount_due_base: money(base_outstanding), issued_on: invoice.issued_on.iso8601, due_on: invoice.due_on.iso8601, due_date: invoice.due_on.iso8601,
           days_overdue: open ? days_overdue : 0, aging_bucket: (Features.bucket_for(days_overdue) if open), classification: classification,
@@ -171,7 +196,10 @@ module Finance
                           (history.settled_count >= 6) ? "medium" : "low"
                         else
                           "insufficient_data"
-                        end
+                        end,
+            intelligence: CustomerProfile.for(invoices.first.customer, as_of: @as_of).slice(
+              :promise_fulfillment_rate, :write_off_rate, :recent_behavior, :observations
+            )
           }
         end.sort_by { |row| [-BigDecimal(row[:outstanding]), row[:name].downcase] }
       end

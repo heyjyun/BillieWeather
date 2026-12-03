@@ -160,4 +160,45 @@ class FinanceReceivablesAnalysisTest < ActiveSupport::TestCase
     assert_equal 1, result[:missing_valuations]
     assert_empty result[:invoices]
   end
+
+  test "an invoice's row carries its own most recent prediction snapshot id, for feedback submission" do
+    record = invoice(amount: 250, due: @today - 10)
+    assert_nil row(analysis, record)[:prediction_snapshot_id]
+    older = Finance::ReceivablePredictionSnapshot.create!(user: @user, invoice: record, customer: @acme,
+      generated_at: (@today - 2).to_time, generated_on: @today - 2, outstanding_amount: record.amount, currency: "USD",
+      due_on: record.due_on, features_version: "receivables-features-v1", scorer_version: "baseline-heuristic-v1",
+      risk_level: "medium", risk_basis: "model", confidence: "medium")
+    newer = Finance::ReceivablePredictionSnapshot.create!(user: @user, invoice: record, customer: @acme,
+      generated_at: (@today - 1).to_time, generated_on: @today - 1, outstanding_amount: record.amount, currency: "USD",
+      due_on: record.due_on, features_version: "receivables-features-v1", scorer_version: "baseline-heuristic-v1",
+      risk_level: "medium", risk_basis: "model", confidence: "medium")
+    assert_equal newer.id, row(analysis, record)[:prediction_snapshot_id]
+    refute_equal older.id, row(analysis, record)[:prediction_snapshot_id]
+  end
+
+  test "a suggested payment match is surfaced for review, but a decided one is not" do
+    record = invoice(amount: 100, due: @today - 5)
+    transaction_record = Finance::Transaction.create!(user: @user, booked_on: @today, description: "Acme payment", amount: "100.00",
+      kind: "income", source_currency: "USD", entry_origin: "manual")
+    candidate = Finance::ReceivableMatchCandidate.create!(user: @user, invoice: record, ledger_transaction: transaction_record, score: "0.9")
+    result = analysis
+    assert_equal [candidate.id], result[:pending_payment_matches].map { |item| item[:id] }
+    assert_equal "Acme Synthetic", result[:pending_payment_matches].first[:customer_name]
+    candidate.reject!(decided_by: @user)
+    assert_empty analysis[:pending_payment_matches]
+  end
+
+  test "the analysis carries real evaluation metrics, never fabricated" do
+    assert_equal "insufficient_data", analysis[:evaluation][:by_horizon][30][:status]
+  end
+
+  test "each customer row carries real payment-behavior intelligence, from Receivables::CustomerProfile" do
+    3.times { |i| paid_invoice(days_late: 10, due: @today - 300 + i * 90) }
+    result = analysis
+    customer_row = result[:customers].find { |item| item[:id] == @acme.id }
+    expected = Finance::Receivables::CustomerProfile.for(@acme, as_of: @today)
+    assert_equal expected[:recent_behavior], customer_row[:intelligence][:recent_behavior]
+    assert_equal expected[:write_off_rate], customer_row[:intelligence][:write_off_rate]
+    JSON.generate(result) # JSON-safe
+  end
 end

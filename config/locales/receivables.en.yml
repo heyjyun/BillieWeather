@@ -148,6 +148,69 @@ en:
           other: "%{count} invoices"
         history_line: "%{settled} paid · %{on_time} on time · %{late} days late on average"
         history_insufficient: "Insufficient data (%{settled} of %{minimum} paid invoices)"
+      feedback:
+        prompt: Does this prediction look right?
+        looks_right: Looks right
+        too_high: Too high
+        too_low: Too low
+        reasons:
+          customer_usually_late: This customer is usually late
+          payment_promised: Payment already promised
+          financial_difficulty: Customer is having financial difficulty
+          disputed: This invoice is disputed
+          customer_info_incorrect: Customer information is incorrect
+          already_paid: Already paid
+          other: Other
+        note: Note (optional)
+        submit: Submit feedback
+        already_submitted: You already gave feedback on this prediction.
+      promise:
+        title: Record a payment promise
+        on: Promised payment date
+        amount: Promised amount (optional)
+        note: Note
+        save: Save promise
+        active: "Promised %{date}"
+        mark_missed: Mark as missed
+        mark_missed_confirm: Mark this payment promise as missed?
+      hold:
+        title: Place on collection hold
+        reason: Reason
+        until: Until
+        save: Place on hold
+        release: Release hold
+      matches:
+        title: Payment matches to review
+        intro: Possible matches between incoming payments and open invoices, for you to confirm. Nothing is recorded until you decide.
+        confirm: Confirm match
+        reject: Not a match
+        defer: Review later
+        reverse: Undo match
+        reverse_confirm: Undo this confirmed match? The payment will be removed from the invoice.
+        score: "Match confidence: %{percent}"
+        empty: No payment matches waiting for review.
+      customer_intelligence:
+        title: Customer Intelligence
+        on_time_rate: "%{percent} on time"
+        promise_fulfillment: "%{percent} of payment promises kept"
+        write_off_rate: "%{percent} of invoices written off"
+        recent_behavior:
+          deteriorating: Recent payments have been later than usual for this customer
+          improving: Recent payments have been earlier than usual for this customer
+          stable: Payment timing is steady for this customer
+          insufficient_data: Not enough recent history to tell
+      performance:
+        title: Prediction Performance & Learning
+        intro: How well recent predictions matched what actually happened, computed only from your own invoices.
+        insufficient_data: Not enough resolved predictions yet to measure performance.
+        coverage: "%{scored} of %{generated} predictions were scored"
+        horizon_days: "%{days}-day outlook"
+        brier_score: "Brier score: %{score}"
+        collection_rate: "Predicted %{predicted}, observed %{observed}"
+        collection_amount: "Expected %{expected}, actually collected %{actual}"
+        loss: "Estimated loss %{estimated}, realized loss %{realized}"
+        payment_date_error: "On average %{days} days off on the expected payment date, across %{count} invoices"
+        model_version: "Model: %{version}"
       method:
         title: How these estimates work
         uncalibrated: "The model (baseline-heuristic-v1) uses fixed, documented rules. It has not been trained or checked against outcomes, so its numbers are uncalibrated estimates."
@@ -182,6 +245,15 @@ en:
         payment_recorded: Payment recorded.
         written_off: Invoice written off as bad debt.
         deleted: Invoice deleted.
+        promise_recorded: Payment promise recorded.
+        promise_missed: Payment promise marked as missed.
+        on_hold: Invoice placed on a collection hold.
+        hold_released: Collection hold released.
+        feedback_submitted: "Thanks — this helps improve future estimates."
+        match_confirmed: Match confirmed; payment recorded.
+        match_rejected: Match rejected.
+        match_deferred: Match moved to review later.
+        match_reversed: Match undone; payment removed.
       errors:
         not_open: This invoice is already paid or written off.
         invalid_amount: Enter an amount greater than zero and no more than what is still owed.
@@ -189,6 +261,9 @@ en:
         before_issue: The date cannot be before the invoice date.
         nothing_owed: Nothing is left to write off.
         invalid_date: Enter a valid date.
+        invalid_reason: Choose a valid hold reason.
+        no_active_promise: There is no active payment promise to mark as missed.
+        no_active_hold: There is no active collection hold to release.
         confirm_write_off: Tick the confirmation box to write off an invoice.
         generic: That change could not be saved.
       layer:
