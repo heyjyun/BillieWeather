@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_232000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -688,6 +688,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_232000) do
     t.index ["budget_id"], name: "index_finance_budget_goals_on_budget_id", unique: true
   end
 
+  create_table "finance_budget_notifications", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "budget_id", null: false
+    t.string "kind", null: false
+    t.string "dedupe_key", limit: 200, null: false
+    t.date "period_starts_on"
+    t.jsonb "payload", default: {}, null: false
+    t.datetime "read_at"
+    t.datetime "dismissed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["budget_id", "created_at"], name: "index_finance_budget_notifications_on_budget_id_and_created_at"
+    t.index ["user_id", "dedupe_key"], name: "index_finance_budget_notifications_on_user_id_and_dedupe_key", unique: true
+    t.check_constraint "kind::text = ANY (ARRAY['approaching_limit'::text, 'over_limit'::text, 'forecast_over'::text, 'deadline_upcoming'::text, 'recurring_upcoming'::text, 'savings_milestone'::text, 'funding_shortfall'::text, 'period_review'::text])", name: "finance_budget_notifications_kind"
+  end
+
+  create_table "finance_budget_periods", force: :cascade do |t|
+    t.bigint "budget_id", null: false
+    t.bigint "user_id", null: false
+    t.date "starts_on", null: false
+    t.date "ends_on"
+    t.decimal "planned_amount", precision: 15, scale: 2, null: false
+    t.decimal "carried_in", precision: 15, scale: 2, default: "0.0", null: false
+    t.decimal "spent", precision: 15, scale: 2
+    t.decimal "carry_out", precision: 15, scale: 2
+    t.string "currency", limit: 3
+    t.jsonb "lines", default: [], null: false
+    t.jsonb "overrides", default: {}, null: false
+    t.integer "unconverted_count", default: 0, null: false
+    t.string "status", default: "open", null: false
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["budget_id", "starts_on"], name: "index_finance_budget_periods_on_budget_id_and_starts_on", unique: true
+    t.index ["user_id"], name: "index_finance_budget_periods_on_user_id"
+    t.check_constraint "ends_on IS NULL OR ends_on >= starts_on", name: "finance_budget_periods_dates"
+    t.check_constraint "status::text = ANY (ARRAY['open'::text, 'closed'::text])", name: "finance_budget_periods_status"
+  end
+
   create_table "finance_budget_revisions", force: :cascade do |t|
     t.bigint "budget_id", null: false
     t.bigint "changed_by_id", null: false
@@ -730,13 +769,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_232000) do
     t.bigint "parent_budget_id"
     t.string "view_preference"
     t.jsonb "method_inputs", default: {}, null: false
+    t.jsonb "period_config", default: {}, null: false
+    t.date "starts_on"
+    t.date "ends_on"
+    t.jsonb "scope_rules", default: {}, null: false
+    t.jsonb "rollover_policy", default: {}, null: false
+    t.jsonb "notification_preferences", default: {}, null: false
+    t.jsonb "automation", default: {}, null: false
+    t.string "source_template", limit: 120
     t.index "user_id, period, COALESCE(category, ''::character varying), COALESCE(project_id, (0)::bigint)", name: "index_finance_budgets_on_scope", unique: true
     t.index ["parent_budget_id"], name: "index_finance_budgets_on_parent_budget_id"
     t.index ["project_id"], name: "index_finance_budgets_on_project_id"
+    t.index ["user_id", "status", "ends_on"], name: "index_finance_budgets_on_owner_status_end"
     t.index ["user_id"], name: "index_finance_budgets_on_user_id"
     t.index ["uuid"], name: "index_finance_budgets_on_uuid", unique: true
     t.check_constraint "alert_percent >= 1 AND alert_percent <= 100", name: "finance_budgets_alert"
     t.check_constraint "amount > 0::numeric", name: "finance_budgets_amount"
+    t.check_constraint "ends_on IS NULL OR starts_on IS NULL OR ends_on >= starts_on", name: "finance_budgets_dates"
     t.check_constraint "method::text = ANY (ARRAY['simple'::text, 'category'::text, 'envelope'::text, 'percentage'::text, 'zero_based'::text, 'goal'::text, 'revenue_expense'::text, 'hybrid'::text])", name: "finance_budgets_method"
     t.check_constraint "period::text = ANY (ARRAY['month'::character varying::text, 'year'::character varying::text])", name: "finance_budgets_period"
     t.check_constraint "status::text = ANY (ARRAY['draft'::text, 'scheduled'::text, 'active'::text, 'paused'::text, 'completed'::text, 'archived'::text])", name: "finance_budgets_status"
@@ -2686,6 +2735,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_232000) do
   add_foreign_key "finance_books", "users", on_delete: :cascade
   add_foreign_key "finance_budget_allocations", "finance_budgets", column: "budget_id", on_delete: :cascade
   add_foreign_key "finance_budget_goals", "finance_budgets", column: "budget_id", on_delete: :cascade
+  add_foreign_key "finance_budget_notifications", "finance_budgets", column: "budget_id", on_delete: :cascade
+  add_foreign_key "finance_budget_notifications", "users", on_delete: :cascade
+  add_foreign_key "finance_budget_periods", "finance_budgets", column: "budget_id", on_delete: :cascade
+  add_foreign_key "finance_budget_periods", "users", on_delete: :cascade
   add_foreign_key "finance_budget_revisions", "finance_budgets", column: "budget_id", on_delete: :cascade
   add_foreign_key "finance_budget_revisions", "users", column: "changed_by_id", on_delete: :cascade
   add_foreign_key "finance_budget_templates", "users", on_delete: :cascade
