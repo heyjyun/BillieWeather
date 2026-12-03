@@ -212,8 +212,10 @@ module BillieCommand
         chosen.reject { |op| op["entity"] == "payment_instrument" }.map do |op|
           row = {"name" => value.(op, "name"), "type" => value.(op, "account_type").presence || ((op["entity"] == "credit_facility") ? "credit_card" : "other"),
                  "currency" => value.(op, "currency"), "institution" => value.(op, "institution"), "last4" => value.(op, "last4"), "amount" => "", "date" => ""}
-          evidence_fields = {"name" => "name", "type" => "account_type", "currency" => "currency", "institution" => "institution", "last4" => "last4",
-            "amount" => (op["entity"] == "credit_facility" ? "outstanding_balance" : "balance"), "date" => "balance_date"}
+          evidence_fields = {
+            "name" => "name", "type" => "account_type", "currency" => "currency", "institution" => "institution", "last4" => "last4",
+            "amount" => (op["entity"] == "credit_facility") ? "outstanding_balance" : "balance", "date" => "balance_date"
+          }
           row["origins"] = evidence_fields.transform_values do |field|
             case op.dig("fields", field, "state")
             when "stated" then "text"
