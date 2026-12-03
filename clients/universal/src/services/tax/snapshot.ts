@@ -51,7 +51,8 @@ export interface TaxEngineInputs {
 export interface ReviewTransaction {
   id: number; date: string; description: string; amount: string; currency: string | null; category: string | null;
   tax_class: string; tax_class_label: string; suggested_treatment: string; treatment_label: string;
-  review_status: "suggested" | "needs_review"; status_label: string; confidence: number | null; business_pct: number | null;
+  review_status: "suggested" | "needs_review"; status_label: string; confidence: number | null;
+  confidence_tier: "learned" | "matched" | "weak" | null; confidence_tier_label: string | null; business_pct: number | null;
 }
 
 export interface TaxScenario {

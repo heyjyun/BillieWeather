@@ -41,8 +41,17 @@ module Tax
     }.freeze
     # Rough prior confidence of each suggestion rule (System 1). Shown, never used to auto-confirm.
     CONFIDENCE = {category: 0.7, root: 0.6, kind: 0.4}.freeze
+    # A numeric percentage here would claim a precision the rule does not have: every transaction a given
+    # rule matches gets the exact same CONFIDENCE value, so "70%" on one row and "70%" on an unrelated row
+    # look like a calibrated per-transaction statistic when they are really the same constant. Shown instead
+    # as one of three tiers; :learned is the only one backed by the person's own repeated confirmations.
+    CONFIDENCE_TIERS = {0.85 => "learned", 0.55 => "matched", 0.0 => "weak"}.freeze
 
     module_function
+
+    def confidence_tier(confidence)
+      CONFIDENCE_TIERS.find { |floor, _| confidence.to_f >= floor }&.last || "weak"
+    end
 
     def treatment(tax_class) = CLASSES.dig(tax_class, 0)
 
@@ -112,7 +121,8 @@ module Tax
         return stored.merge("review_status" => status)
       end
       tax_class, confidence, rule = suggest(entry, learned: learned || learned_rules(workspace))
-      {"tax_class" => tax_class, "review_status" => "suggested", "confidence" => confidence, "rule" => rule, "business_pct" => default_pct(tax_class), "source" => "system_1"}
+      {"tax_class" => tax_class, "review_status" => "suggested", "confidence" => confidence, "confidence_tier" => confidence_tier(confidence),
+       "rule" => rule, "business_pct" => default_pct(tax_class), "source" => "system_1"}
     end
   end
 end

@@ -525,7 +525,10 @@ ko:
         status: "상태"
         business_pct: "사업 비율"
         confirm: "확인"
-        confidence: "제안 신뢰도 %{value}%"
+        confidence_tiers:
+          learned: "이전 선택과 일치"
+          matched: "카테고리 규칙 기반"
+          weak: "신뢰도가 낮은 추정"
         reset: "실행 취소"
         ledger_note: "세금 처리는 거래와 별도로 저장됩니다. 거래를 편집하면 세금 처리가 다시 검토 대상으로 표시됩니다."
         deductions_title: "기록에서 찾은 공제 및 세액공제"

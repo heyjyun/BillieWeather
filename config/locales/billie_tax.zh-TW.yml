@@ -525,7 +525,10 @@ zh-TW:
         status: "狀態"
         business_pct: "營業比例"
         confirm: "確認"
-        confidence: "建議可信度 %{value}%"
+        confidence_tiers:
+          learned: "與您過往的選擇一致"
+          matched: "根據類別規則"
+          weak: "低可信度的猜測"
         reset: "復原"
         ledger_note: "稅務處理與您的交易分開儲存。編輯交易後，其稅務處理會重新標示為待審閱。"
         deductions_title: "來自您紀錄的扣除額與抵減"

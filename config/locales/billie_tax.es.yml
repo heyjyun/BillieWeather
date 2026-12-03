@@ -525,7 +525,10 @@ es:
         status: "Estado"
         business_pct: "Parte de negocio"
         confirm: "Confirmar"
-        confidence: "Confianza de la sugerencia %{value}%"
+        confidence_tiers:
+          learned: "Coincide con tus elecciones anteriores"
+          matched: "Basado en reglas de categoría"
+          weak: "Suposición de baja confianza"
         reset: "Deshacer"
         ledger_note: "El tratamiento fiscal se guarda por separado de tus transacciones. Editar una transacción marca su tratamiento fiscal para revisarlo de nuevo."
         deductions_title: "Deducciones y créditos de tus registros"

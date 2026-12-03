@@ -525,7 +525,10 @@ zh-CN:
         status: "状态"
         business_pct: "经营占比"
         confirm: "确认"
-        confidence: "建议置信度 %{value}%"
+        confidence_tiers:
+          learned: "与您以往的选择一致"
+          matched: "基于类别规则"
+          weak: "低置信度的猜测"
         reset: "撤销"
         ledger_note: "税务处理与交易分开存储。编辑交易后，其税务处理会被标记为需重新审阅。"
         deductions_title: "来自你记录的扣除与抵免"
