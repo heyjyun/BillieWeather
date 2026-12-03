@@ -202,7 +202,19 @@ exec /usr/bin/git "$@"
 SH
   chmod +x "$shim/git"
   export CARGO_TARGET_DIR="$CACHE/cargo-target-dev"
-  (cd "$rt/clients/universal" && PATH="$shim:$PATH" BILLIE_BUILD_NUMBER="$3" BILLIE_SOURCE_REVISION="$2" \
+  # On-device OCR for the Dev app only, from the committed ops/dev-ocr.env (absent → OCR off). Only the three
+  # BILLIE_OCR_* keys are accepted; tauri.mjs then fetches and verifies the ONNX models or fails the build.
+  local ocr=(BILLIE_OCR_ENABLED=0) line
+  if [[ -f "$rt/ops/dev-ocr.env" ]]; then
+    ocr=()
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      [[ -z "$line" || "$line" == \#* ]] && continue
+      [[ "$line" =~ ^BILLIE_OCR_(ENABLED|WORKFLOWS|ENGINES)=[a-z0-9,_-]*$ ]] || fail build "ops/dev-ocr.env: unexpected line: $line"
+      ocr+=("$line")
+    done <"$rt/ops/dev-ocr.env"
+    say "Dev OCR settings: ${ocr[*]}" >&2  # stdout carries the bundle path
+  fi
+  (cd "$rt/clients/universal" && env "${ocr[@]}" PATH="$shim:$PATH" BILLIE_BUILD_NUMBER="$3" BILLIE_SOURCE_REVISION="$2" \
     BILLIE_VARIANT=dev BILLIE_API_URL=http://localhost:3000 BILLIE_IDENTITY_URL=http://localhost:8100 \
     node scripts/tauri.mjs build --bundles app) >&2 || fail build "tauri build failed (typecheck, bundle or Rust)"
   local b="$CARGO_TARGET_DIR/release/bundle/macos/BillieWeather Dev.app"

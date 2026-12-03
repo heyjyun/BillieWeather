@@ -44,7 +44,9 @@ for (const candidate of candidates) {
 }
 const browserAvailable = launch !== null;
 
-describe.runIf(!browserAvailable)("Tesseract WebAssembly in Chromium (real engine)", () => {
+// Registered only when no browser started: with `describe.runIf` it showed up as a skipped test on every
+// successful run, and ops/doctor.sh (OCR on) counts any skipped real-engine test as a failure.
+if (!browserAvailable) describe("Tesseract WebAssembly in Chromium (real engine)", () => {
   it("BLOCKED: no Chromium could be started, so the browser OCR path is NOT TESTED", () => {
     throw new Error(`BLOCKED: install Playwright's Chromium (npx playwright-core install chromium-headless-shell) or Google Chrome. Tried:\n${failures.join("\n")}`);
   });
