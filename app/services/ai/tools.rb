@@ -24,7 +24,7 @@ module Ai
       "deduplication" => {status: "tool", tools: %w[billie_audit]}, "statement_import" => {status: "tool", tools: %w[billie_inbox]}, "receipts" => {status: "tool", tools: %w[billie_inbox]},
       "reconciliation" => {status: "tool", tools: %w[billie_reconcile]}, "audit" => {status: "tool", tools: %w[billie_audit]},
       "forecast" => {status: "tool", tools: %w[billie_forecast]}, "budgets" => {status: "tool", tools: %w[billie_budgets]},
-      "recurring" => {status: "tool", tools: %w[billie_recurring]}, "reporting" => {status: "tool", tools: [SUMMARY_TOOL]}, "tax" => {status: "tool", tools: %w[billie_tax_records]},
+      "recurring" => {status: "tool", tools: %w[billie_recurring]}, "reporting" => {status: "tool", tools: [SUMMARY_TOOL, "billie_project_report"]}, "tax" => {status: "tool", tools: %w[billie_tax_records]},
       "memory" => {status: "tool", tools: %w[billie_memory]}, "settings" => {status: "tool", tools: %w[billie_settings]},
       # Accounts & Assets: reads run; changes (including new accounts) are previews the person confirms.
       "accounts" => {status: "tool", tools: Finance::SmartCommand::AccountHandlers::ACTIONS + %w[finance.balance billie_command_capabilities]}
