@@ -72,7 +72,8 @@ describe("local backup and restore", () => {
       { sql: "INSERT INTO local_business_book(id,functional_currency) VALUES (1,'USD')" },
       { sql: "INSERT INTO local_journal_entries(source_key,version,entry_kind,recognition_date,memo,facts,lines) VALUES ('opening',1,'posting','2026-12-01','','{}',?)",
         params: [JSON.stringify([{account:"cash",native:"12.34",currency:"USD",functional:1234},{account:"equity",native:"-12.34",currency:"USD",functional:-1234}])] },
-      { sql: "INSERT INTO settings(key,value) VALUES ('website_tag_rule_book','private cached snapshot')" },
+      ...["website_tag_rule_book", "website_account_categories", "website_account_tags", "website_user_institutions"].map(key =>
+        ({ sql: "INSERT INTO settings(key,value) VALUES (?,?)", params: [key, "private cached snapshot"] })),
     ]);
     const copy = await emptyDatabase();
     await restoreInto(copy.driver, await createBackup(driver));
@@ -81,7 +82,7 @@ describe("local backup and restore", () => {
       expect(original).toHaveLength(1);
       expect(await copy.driver.select(`SELECT * FROM ${table}`)).toEqual(original);
     }
-    expect(await copy.driver.select("SELECT value FROM settings WHERE key='website_tag_rule_book'")).toEqual([]);
+    expect(await copy.driver.select("SELECT value FROM settings WHERE key LIKE 'website_%'")).toEqual([]);
   });
 
   it("restores asset valuations, linked debt shares and dated lender terms before clearing the restored book", async () => {
