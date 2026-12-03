@@ -27,6 +27,26 @@ const env = (patch: Partial<AssistantEnv> = {}): AssistantEnv => ({ rows, typeNa
   product: WEB_PRODUCT, tenant: "web-test", today, newKey: () => "k", ...patch });
 
 describe("local interpretation", () => {
+  const declaration = "我有一个招商银行银行，余额为338950.46人民币。";
+  it.each([
+    [declaration, "招商银行", "338950.46", "CNY"],
+    ["I have a Chase account, balance is 48.05 USD.", "大通银行", "48.05", "USD"],
+  ])("prepares an editable institution-only declaration: %s", async (text, institution, amount, currency) => {
+    const result = await interpret(text, env({ rows: [], locale: "zh-CN" }));
+    expect(result.kind).toBe("create");
+    if (result.kind === "create") expect(result.proposals[0]).toMatchObject({ institution, amount, currency, last4: "", type: "" });
+  });
+
+  it.each([1, 2])("resolves a declared balance against %i eligible matches", async count => {
+    const matches = Array.from({ length: count }, (_, i) => row({ id: String(20 + i), institution: "CMB", currency: "CNY" }));
+    const result = await interpret(declaration, env({ rows: [...matches, row({ institution: "CMB", currency: "USD" })] }));
+    expect(result.kind).toBe("plan");
+    if (result.kind !== "plan") return;
+    expect(result.plan.arguments.balance?.value).toMatchObject({ amountMinor: 33895046, currency: "CNY" });
+    if (count === 1) expect(result.plan.arguments.account?.value).toBe(matches[0].id);
+    else expect(result.plan.clarification?.options.map(o => o.value)).toEqual(matches.map(r => r.id));
+  });
+
   it("routes a balance update to the named account with the amount, without AI", async () => {
     const result = await interpret("My BoA balance is now $8,000", env());
     expect(result.kind).toBe("plan");
