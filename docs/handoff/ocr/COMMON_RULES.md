@@ -91,3 +91,11 @@ Six agents share this Mac with the owner. Stay inside your share:
   - If free space drops below 8 GiB, stop the disk-consuming step at once and report.
 - Load average is about 50 from other sessions: Vitest `--maxWorkers=2`, `OMP_NUM_THREADS=2`. Record the load average next to every latency number.
 - Other sessions release main to Production. Every commit ships to Production builds. OCR stays off by default there, and Stable refuses OCR (tauri.mjs).
+
+### Update 2026-12-03 ~14:30 (owner-approved cleanup done)
+
+- Deleted with the owner's approval and safeguards:
+  - 4 stale Dev-updater `universal-node_modules-*` caches. The current lockfile hash `2ba47927…` was kept.
+  - The checkout's `clients/universal/src-tauri/target`, after checking it was not in use. The Dev updater builds in its own cargo-target-dev.
+- Free space is now about 17 GiB. **The 15 GiB threshold stays.** A disk-heavy step (cargo build, emsdk, model download, full `vite build`) runs only after asking the lead, one at a time, and only if it can finish with ≥15 GiB free.
+- The checkout's cargo target starts cold, so the first `cargo test` there rebuilds everything (about 4–6 GiB). Ask first.
