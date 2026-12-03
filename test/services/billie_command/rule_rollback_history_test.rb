@@ -1,6 +1,9 @@
 require "test_helper"
+require_relative "../../support/billie_method_stub"
 
 class BillieCommandRuleRollbackHistoryTest < ActiveSupport::TestCase
+  include BillieMethodStub
+
   teardown { BillieCommand::Learning::RuleRegistry.invalidate! }
 
   test "a later rollback skips a previously rejected version in the live registry" do
@@ -45,7 +48,44 @@ class BillieCommandRuleRollbackHistoryTest < ActiveSupport::TestCase
     assert_empty registry.shadow
   end
 
+  test "a registry outage suppresses rules until the next successful refresh without reviving a withdrawn seed" do
+    registry = BillieCommand::Learning::RuleRegistry
+    registry.sync_seed!
+    withdrawn = BillieCommand::Rule.active.order(:id).first!
+    BillieCommand::Learning::RuleLifecycle.transition!(withdrawn, "disabled", reason: "emergency withdrawal")
+    approved = registry.active.map(&:id).sort
+    assert_predicate approved, :present?
+    refute_includes approved, withdrawn.id
+
+    expire_cache(registry)
+    stub_method(BillieCommand::Rule, :pick, ->(*) { raise ActiveRecord::StatementInvalid, "synthetic registry outage" }) do
+      assert_empty registry.active
+      assert_empty registry.shadow
+    end
+    expire_cache(registry)
+    assert_equal approved, registry.active.map(&:id).sort
+  end
+
+  test "rollback leaves a manually retired rule out of the registry" do
+    key = "learned_history_#{SecureRandom.hex(4)}"
+    first = build_eligible(key, 1, "portfolio")
+    second = build_eligible(key, 2, "assets")
+    lifecycle = BillieCommand::Learning::RuleLifecycle
+    lifecycle.transition!(first, "active", reason: "initial acceptance")
+    lifecycle.transition!(first, "retired", reason: "manual withdrawal")
+    lifecycle.transition!(second, "active", reason: "replacement approved")
+    assert_nil lifecycle.rollback!(second, reason: "replacement withdrawn")
+    assert_equal "retired", first.reload.status
+    assert_empty BillieCommand::Learning::RuleRegistry.active.select { |rule| rule.definition.fetch("rule_key") == key }
+  end
+
   private
+
+  # Advance only the cache deadline. Keeping its revision reproduces a real
+  # periodic refresh against an unchanged table after connectivity returns.
+  def expire_cache(registry)
+    registry.instance_variable_set(:@checked_at, registry.monotonic - registry::REFRESH - 1)
+  end
 
   def active_rule(key)
     BillieCommand::Learning::RuleRegistry.active.select { |rule| rule.definition.fetch("rule_key") == key }.sole
