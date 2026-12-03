@@ -37,6 +37,14 @@ class ClientApiInsightCardsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "refuses client-claimed action/outcome states — those are server-only" do
+    headers = auth
+    %w[action_initiated action_completed action_failed outcome_observed outcome_verified].each do |kind|
+      post "/api/client/v1/insights/#{@insight.id}/events", params: {kind: kind}, headers: headers, as: :json
+      assert_response :unprocessable_entity, "expected #{kind} to be rejected from a client request"
+    end
+  end
+
   test "without a bearer token the request is rejected" do
     get "/api/client/v1/insights"
     assert_response :unauthorized
