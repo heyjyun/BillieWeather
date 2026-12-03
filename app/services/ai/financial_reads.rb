@@ -271,10 +271,8 @@ module Ai
         operation = arguments["operation"]
         raise InvalidFxInput unless arguments.size == 1 && operation.is_a?(String) &&
           BillieCommand::Registry.available_for(@user).any? { |command| command.id == operation }
-        date = BillieCommand::CommandRequest.where(user_id: @user.id, intent: operation, status: "completed",
-          confirmation_outcome: "confirmed", execution_outcome: "committed", undone: false, corrected: false)
-          .where(created_at: 90.days.ago..Time.current).order(updated_at: :desc).pick(:updated_at)
-        return {source: "confirmed_execution", operation: operation, last_confirmed_on: date&.to_date&.iso8601}
+        date = last_committed_at(operation) if BillieCommand::Registry.fetch(operation).mutation?
+        return {source: "confirmed_execution", operation: operation, last_confirmed_on: (@user.finance_today(date).iso8601 if date)}
       end
       if arguments.key?("merchant")
         merchant = arguments["merchant"]
@@ -288,6 +286,16 @@ module Ai
         return reviewed_merchant(merchant)
       end
       {confirmed_rules: scope.count, by_category: scope.group(:category).order(:category).limit(LIMIT).count}
+    end
+
+    def last_committed_at(operation)
+      # Request metadata survives plan scrubbing. The receipt supplies the time
+      # of the write, even when housekeeping later touches the request.
+      requests = BillieCommand::CommandRequest.where(user_id: @user.id, status: "completed", confirmation_outcome: "confirmed",
+        execution_outcome: "committed", undone: false, corrected: false)
+        .where("intent = ? OR intents @> ?::jsonb", operation, [operation].to_json)
+      BillieCommand::CommandExecution.owned_by(@user).where(command_request_id: requests.select(:id),
+        status: %w[committed completed], undone_at: nil, committed_at: 90.days.ago..Time.current).maximum(:committed_at)
     end
 
     def reviewed_merchant(merchant)
