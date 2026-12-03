@@ -1106,7 +1106,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210100) do
     t.index ["insight_id"], name: "index_finance_insight_events_on_insight_id"
     t.index ["user_id", "insight_id", "occurred_at"], name: "index_finance_insight_events_on_user_and_insight"
     t.index ["user_id"], name: "index_finance_insight_events_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['displayed'::character varying, 'opened'::character varying, 'evidence_reviewed'::character varying, 'action_initiated'::character varying, 'action_completed'::character varying, 'action_failed'::character varying, 'deferred'::character varying, 'dismissed'::character varying, 'restored'::character varying, 'outcome_observed'::character varying, 'outcome_verified'::character varying]::text[])", name: "finance_insight_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['displayed'::character varying::text, 'opened'::character varying::text, 'evidence_reviewed'::character varying::text, 'action_initiated'::character varying::text, 'action_completed'::character varying::text, 'action_failed'::character varying::text, 'deferred'::character varying::text, 'dismissed'::character varying::text, 'restored'::character varying::text, 'outcome_observed'::character varying::text, 'outcome_verified'::character varying::text])", name: "finance_insight_events_kind"
   end
 
   create_table "finance_insights", force: :cascade do |t|
