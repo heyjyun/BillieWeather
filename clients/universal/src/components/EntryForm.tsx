@@ -93,16 +93,16 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
   const [error, setError] = useState("");
   const op = useOperation();
   const busy = op.active !== null;
-  const cur = currency ?? accounts[0]?.currency ?? "USD";
+  const cur = accounts.find(a=>a.id===accountId)?.currency ?? currency ?? "USD";
 
   useEffect(() => {
     void store.ledger.dimensions("merchant").then((items) => setMerchants(items.map((item) => item.name)));
     void store.ledger.dimensions("project").then((items) => setProjects(items.map((item) => item.name)));
   }, [store]);
   useEffect(() => {
-    if (kind === "refund") void store.ledger.refundCandidates({ limit: 200 }).then((items) => setCandidates(entry?.refundOf && !items.some((item) => item.id === entry.refundOf!.id)
+    if (kind === "refund") void store.ledger.refundCandidates({ limit: 200, currency: cur }).then((items) => setCandidates(entry?.refundOf && !items.some((item) => item.id === entry.refundOf!.id)
       ? [{ id: entry.refundOf.id, occurredOn: "", description: entry.refundOf.description, amountCents: entry.refundOf.amountCents, refundableCents: Math.abs(entry.refundOf.amountCents), accountName: "", category: entry.category }, ...items] : items));
-  }, [kind, store, entry]);
+  }, [kind, store, entry, cur]);
 
   // Categories offered for this kind: the matching tree at every depth, indented, hidden ones left out
   // (unless already chosen), then Uncategorized.
@@ -179,7 +179,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
       <div className="bw-form-grid">
         {!imported && (
           <label className="bw-field">
-            <span>{x.amount}</span>
+            <span>{x.amount} {fromAccount?.currency}</span>
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={problems.some((p) => p.startsWith("amount"))} required />
             {problem("amount_required")}{problem("amount_zero")}{problem("amount_precision")}{problem("amount_too_large")}
             {kind === "adjustment" && <small>{x.adjustmentHelp}</small>}

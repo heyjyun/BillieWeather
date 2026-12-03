@@ -11,7 +11,9 @@ export function currencyLookup(
 ) {
   const accountCodes = new Map(accounts.map((a) => [a.id, a.currency]));
   const statementCodes = new Map(statements.map((s) => [s.id, s.currency]));
-  return (tx: Transaction) => statementCodes.get(tx.statementId) ?? accountCodes.get(tx.accountId ?? -1) ?? base;
+  return (tx: Transaction) => tx.sourceCurrency === undefined
+    ? statementCodes.get(tx.statementId) ?? accountCodes.get(tx.accountId ?? -1) ?? base
+    : tx.sourceCurrency ?? "";
 }
 
 export function localSources(

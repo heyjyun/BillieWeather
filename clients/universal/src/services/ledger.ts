@@ -630,7 +630,8 @@ export class LedgerStore {
   async createAccounts(inputs: AccountInput[], actor = "user", batch?: { key: string; source: "text" | "screenshot"; origins?: Record<string,string>[] }): Promise<Account[]> {
     const book = await this.bookCurrency();
     const currency = book || inputs[0]?.currency;
-    if (!currency || inputs.some(input => input.currency && input.currency !== currency)) throw new LedgerError("currency_unknown", "Confirm the book currency.");
+    if (!currency) throw new LedgerError("currency_unknown", "Confirm the book currency.");
+    if (batch?.source === "screenshot" && inputs.some(input => input.currency && input.currency !== currency)) throw new LedgerError("currency_unknown", "Confirm the book currency.");
     if (batch && (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(batch.key) || !["text","screenshot"].includes(batch.source))) throw new LedgerError("invalid_entry","Review the account batch.");
     if (inputs.length < 1 || inputs.length > 20) throw new LedgerError("invalid_entry", "Review up to twenty accounts.");
     const stamp = now();
@@ -658,6 +659,9 @@ export class LedgerStore {
     if (receiptKey) plan.push({ sql: "INSERT INTO settings (key,value) VALUES (?,?)", params: [receiptKey, JSON.stringify({ signature, uuids })] });
     const names = new Set<string>();
     for (const [i, input] of inputs.entries()) {
+      const accountCurrency = input.currency ?? currency;
+      if (!(CURRENCIES as readonly string[]).includes(accountCurrency)) throw new LedgerError("currency_unknown", "Choose a supported account currency.");
+      for (const value of [input.openingBalanceCents, input.creditLimitCents]) this.checkNativeCents(value, accountCurrency);
       const name = cleanName(input.name);
       if (!name || input.name.trim().length > 60) throw new LedgerError("invalid_name", "Give this account a name.");
       if (!isDisplayType(input.type)) throw new LedgerError("invalid_account_type", "Unknown account type.");
@@ -686,7 +690,7 @@ export class LedgerStore {
         global_institution_id,user_institution_id,account_category_id,category_auto_assigned,crypto_kind)
         VALUES (?,CASE WHEN EXISTS(SELECT 1 FROM accounts WHERE lower(name)=lower(?)${activeName}) THEN NULL ELSE ? END,?,?,?,?,?,?,?,?,?,?,?,?,?,
         (SELECT COALESCE(MAX(sort_order),0)+1 FROM accounts),?,?,?,?,?,?,?,?,?)`,
-        params: [uuids[i], name, name, baseType, currency, input.institution?.trim() || null, input.last4 || null, identity, input.openingBalanceCents ?? 0,
+        params: [uuids[i], name, name, baseType, accountCurrency, input.institution?.trim() || null, input.last4 || null, identity, input.openingBalanceCents ?? 0,
           input.openingBalanceOn || null, (input.openingBalanceCents === null || (batch && input.openingBalanceCents === undefined)) ? "unknown" : "user", input.creditLimitCents ?? null, input.statementDay ?? null,
           input.dueDay ?? null, input.includeInNetWorth === false ? 0 : 1, input.note?.trim() || null, stamp, stamp, input.openingBalanceOn && (batch || input.balanceSnapshot) && input.openingBalanceCents != null ? 1 : 0, subtype,
           globalInstitutionId, userInstitutionId, accountCategoryId, categoryAutoAssigned ? 1 : 0, input.cryptoKind ?? null] },
@@ -697,11 +701,11 @@ export class LedgerStore {
         // The account's own currency subledger, then one per card currency, then each card as a payment instrument.
         const ledger = (code: string, origin: string): SqlStatement => ({ sql: `INSERT INTO account_currency_ledgers (account_id,currency_code,origin,created_at,updated_at)
           SELECT id,?,?,?,? FROM accounts WHERE uuid=? ON CONFLICT(account_id,currency_code) DO NOTHING`, params: [code, origin, stamp, stamp, uuids[i]] });
-        plan.push(ledger(currency, "primary"));
+        plan.push(ledger(accountCurrency, "primary"));
         for (const card of input.cards) {
           const label = card.label.trim();
           if (!(CURRENCIES as readonly string[]).includes(card.currency) || !label || label.length > 60 || (card.last4 && !/^\d{4}$/.test(card.last4))) throw new LedgerError("invalid_entry", "Check the card.");
-          if (card.currency !== currency) plan.push(ledger(card.currency, "user"));
+          if (card.currency !== accountCurrency) plan.push(ledger(card.currency, "user"));
           plan.push({ sql: `INSERT INTO payment_instruments (uuid,account_id,instrument_type,label,last4,created_at,updated_at)
             SELECT ?,id,'physical_card',?,?,?,? FROM accounts WHERE uuid=?`, params: [randomId(), label, card.last4 || null, stamp, stamp, uuids[i]] });
         }
@@ -731,8 +735,16 @@ export class LedgerStore {
     if (rows.some((row) => Number(row.id) !== except)) throw new LedgerError("name_taken", "Another account has this name.");
   }
 
+  private checkNativeCents(value: number | null | undefined, currency: string): void {
+    if (value == null) return;
+    if (!Number.isSafeInteger(value) || value % (10 ** Math.max(0, 2 - currencyExponent(currency))) !== 0)
+      throw new LedgerError("invalid_entry", "Amount exceeds this currency's precision.", ["amount_precision"]);
+  }
+
   async updateAccount(id: number, patch: Partial<AccountInput>, actor = "user"): Promise<Account> {
     const before = await this.account(id);
+    for (const value of [patch.openingBalanceCents, patch.creditLimitCents]) this.checkNativeCents(value, before.currency);
+    if (patch.currency && patch.currency !== before.currency) throw new LedgerError("currency_unknown", "An existing account keeps its currency.");
     const fields: Record<string, unknown> = {};
     if (patch.name !== undefined) {
       const name = cleanName(patch.name);
@@ -1020,6 +1032,7 @@ export class LedgerStore {
   /** Records a balance check (余额): one adjustment entry so the computed balance equals what the person sees. Returns the entry id, or null when nothing changes. */
   async adjustBalance(accountId: number, targetCents: number, occurredOn: string, note: string | null = null, actor = "user"): Promise<number | null> {
     const account = await this.account(accountId);
+    this.checkNativeCents(targetCents, account.currency);
     if (!isIsoDate(occurredOn) || (account.balanceSnapshot && account.openingBalanceOn && occurredOn < account.openingBalanceOn)) throw new LedgerError("invalid_entry","Choose a valid balance date.",["date_invalid"]);
     if (account.openingBalanceSource === "unknown" || (account.balanceSnapshot && account.openingBalanceOn === occurredOn)) {
       await this.updateAccount(accountId, {openingBalanceCents: targetCents, openingBalanceOn: occurredOn, balanceSnapshot: true}, actor);
@@ -1450,6 +1463,13 @@ export class LedgerStore {
     };
   }
 
+  private async entryCurrency(id: number): Promise<string | null> {
+    const [row]=await this.db.select<Row>(`SELECT CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END AS code
+      FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN statements s ON s.id=t.statement_id
+      LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id WHERE t.id=?`,[id]);
+    return row ? str(row.code) : null;
+  }
+
   /** Validates a manual entry and returns the problems found (empty when it can be saved). */
   async validate(input: EntryInput, editingId?: number): Promise<LedgerEntryProblem[]> {
     const editingTransfer = editingId && (input.kind === "transfer" || input.kind === "card_payment") ? await this.entry(editingId) : null;
@@ -1459,7 +1479,10 @@ export class LedgerStore {
     if (input.kind === "refund" && input.refundOf !== undefined) {
       if (input.refundOf === null) refundOf = null;
       else {
-        const [target] = await this.db.select<Row>("SELECT amount_cents FROM transactions WHERE id = ? AND deleted_at IS NULL AND amount_cents < 0", [input.refundOf]);
+        const [target] = await this.db.select<Row>(`SELECT t.amount_cents FROM transactions t JOIN accounts a ON a.id=t.account_id
+          LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id LEFT JOIN statements s ON s.id=t.statement_id
+          WHERE t.id=? AND t.deleted_at IS NULL AND t.amount_cents<0 AND (CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END)
+          =(SELECT currency FROM accounts WHERE id=?)`, [input.refundOf,input.accountId]);
         const refunded = await this.refundedCents(input.refundOf, editingId);
         refundOf = target ? { amountMinor: Number(target.amount_cents), refundedMinor: refunded } : null;
       }
@@ -1470,7 +1493,10 @@ export class LedgerStore {
     });
     const accountIds = [input.accountId, ...(input.toAccountId ? [input.toAccountId] : [])];
     for (const id of accountIds) {
-      if ((await this.db.select<Row>("SELECT 1 FROM accounts WHERE id = ?", [id])).length === 0 && !problems.includes("account_required")) problems.push("account_required");
+      const [a] = await this.db.select<Row>("SELECT currency FROM accounts WHERE id=?", [id]);
+      if (!a && !problems.includes("account_required")) problems.push("account_required");
+      if (a && id===input.accountId && Number.isFinite(input.amountCents) && input.amountCents % (10 ** Math.max(0,2-currencyExponent(String(a.currency)))) !== 0) problems.push("amount_precision");
+
     }
     if ((input.kind === "transfer" || input.kind === "card_payment") && input.toAccountId && !problems.includes("account_required")) {
       const [from, to] = await Promise.all([this.account(input.accountId), this.account(input.toAccountId)]);
@@ -1634,6 +1660,8 @@ export class LedgerStore {
   async updateEntry(id: number, input: EntryInput, actor = "user"): Promise<void> {
     const before = await this.entry(id);
     input = this.existingTransferInput(input, before);
+    if (input.kind!=="transfer" && input.kind!=="card_payment" && before.accountId!==input.accountId &&
+        (await this.entryCurrency(id))!==(await this.account(input.accountId)).currency) throw new LedgerError("currency_unknown","Moving an entry must preserve its currency.");
     if (before.deletedAt) throw new LedgerError("not_found", "Restore the entry from the trash first.");
     const refundTarget = input.kind === "refund" ? input.refundOf === undefined ? before.refundOf?.id : input.refundOf : undefined;
     const problems = await this.validate({ ...input, refundOf: refundTarget }, id);
@@ -1858,7 +1886,9 @@ export class LedgerStore {
       }
       if (merchantId !== undefined && !(respect && locked.has("merchant"))) { sets.push("merchant_id = ?"); params.push(merchantId); undoFields.merchant_id = row.merchant_id; written.merchant_id = merchantId; if (!respect) locked.add("merchant"); }
       if (projectId !== undefined && !(respect && locked.has("project"))) { sets.push("project_id = ?"); params.push(projectId); undoFields.project_id = row.project_id; written.project_id = projectId; if (!respect) locked.add("project"); }
-      if (patch.accountId !== undefined && kind !== "transfer" && kind !== "card_payment") { sets.push("account_id = ?"); params.push(patch.accountId); undoFields.account_id = row.account_id; written.account_id = patch.accountId; locked.add("account"); }
+      if (patch.accountId !== undefined && kind !== "transfer" && kind !== "card_payment") {
+        if (Number(row.account_id)!==patch.accountId && (await this.entryCurrency(id)) !== (await this.account(patch.accountId)).currency) throw new LedgerError("currency_unknown","Moving an entry must preserve its currency.");
+        sets.push("account_id = ?"); params.push(patch.accountId); undoFields.account_id = row.account_id; written.account_id = patch.accountId; locked.add("account"); }
       if (sets.length > 0) {
         // The change and the record that can undo it are written together. Locks are put back only
         // while nobody added one since; `locally_modified` stays set (a person may rely on it).
@@ -1927,16 +1957,20 @@ export class LedgerStore {
   }
 
   /** Expenses that can still be refunded, newest first (for the refund form). */
-  async refundCandidates(options: { accountId?: number; query?: string; limit?: number } = {}): Promise<Array<{ id: number; occurredOn: string; description: string; amountCents: number; refundableCents: number; accountName: string; category: string }>> {
+  async refundCandidates(options: { accountId?: number; currency?: string; query?: string; limit?: number } = {}): Promise<Array<{ id: number; occurredOn: string; description: string; amountCents: number; refundableCents: number; accountName: string; category: string }>> {
     const params: unknown[] = [];
     let where = "t.deleted_at IS NULL AND t.kind = 'expense' AND t.amount_cents < 0";
     if (options.accountId) { where += " AND t.account_id = ?"; params.push(options.accountId); }
     if (options.query) { where += " AND t.description LIKE ?"; params.push(`%${options.query}%`); }
+    if (options.currency) {
+      where += " AND (CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END)=?";
+      params.push(options.currency);
+    }
     params.push(options.limit ?? 50);
     const rows = await this.db.select<Row>(`SELECT t.id, t.booked_on, t.description, t.amount_cents, t.category, a.name AS account_name,
         -t.amount_cents - COALESCE((SELECT SUM(l.amount_cents) FROM transaction_links l JOIN transactions r ON r.id = l.from_transaction_id
           WHERE l.link_type = 'refund_of' AND l.to_transaction_id = t.id AND l.status = 'confirmed' AND r.deleted_at IS NULL), 0) AS refundable
-      FROM transactions t LEFT JOIN accounts a ON a.id = t.account_id WHERE ${where} ORDER BY t.booked_on DESC, t.id DESC LIMIT ?`, params);
+      FROM transactions t LEFT JOIN accounts a ON a.id = t.account_id LEFT JOIN statements s ON s.id=t.statement_id LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id WHERE ${where} ORDER BY t.booked_on DESC, t.id DESC LIMIT ?`, params);
     return rows.filter((row) => Number(row.refundable) > 0).map((row) => ({
       id: Number(row.id), occurredOn: String(row.booked_on), description: String(row.description), amountCents: Number(row.amount_cents), refundableCents: Number(row.refundable),
       accountName: String(row.account_name ?? ""), category: String(row.category),
@@ -1950,6 +1984,8 @@ export class LedgerStore {
     if (refund.deletedAt || expense.deletedAt) throw new LedgerError("not_found", "Restore the entry from the trash first.");
     if (refund.amountCents <= 0 || expense.amountCents >= 0 || expense.kind !== "expense") throw new LedgerError("invalid_entry", "A refund links money in to an expense.", ["refund_target_required"]);
     if (refund.refundOf?.id === expenseId) return;
+    const [refundCurrency,expenseCurrency]=await Promise.all([this.entryCurrency(refundId),this.entryCurrency(expenseId)]);
+    if (!refundCurrency || refundCurrency!==expenseCurrency) throw new LedgerError("currency_unknown","Refund and expense must use the same currency.");
     if (refund.amountCents > (await this.entry(expenseId)).refundableCents) throw new LedgerError("refund_too_large", "The refunds would be larger than the expense.", ["refund_too_large"]);
     const [row] = await this.db.select<Row>("SELECT kind, category, user_locked_fields, category_source FROM transactions WHERE id = ?", [refundId]);
     const source = decidedBy === "ai" || decidedBy === "rule" ? decidedBy : "user";
@@ -2060,7 +2096,14 @@ export class LedgerStore {
 
   async netWorth(asOf?: string | null) {
     const accounts = await this.accounts({ includeArchived: true });
-    return netWorth(await this.ledgerAccounts(), nativeBalanceEntries(await this.ledgerEntries(), accounts), asOf);
+    const entries=await this.ledgerEntries();
+    const currency=await this.bookCurrency();
+    if (currency && accounts.some(a=>a.includeInNetWorth && a.currency!==currency)) {
+      const position=await valueLocalPosition(this.db,accounts,entries,currency,asOf??localToday());
+      if (!position.totals) throw new LedgerError("currency_unknown","A dated conversion is required for net worth.");
+      return {assetsMinor:decimalToStorageCents(position.totals.assets),liabilitiesMinor:decimalToStorageCents(position.totals.liabilities),netWorthMinor:decimalToStorageCents(position.totals.net_worth)};
+    }
+    return netWorth(await this.ledgerAccounts(), nativeBalanceEntries(entries, accounts), asOf);
   }
 
   async valuedNetWorth(currency: string, day = localToday()) {
