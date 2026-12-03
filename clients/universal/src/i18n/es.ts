@@ -83,6 +83,19 @@ export const es: Messages = {
     accountOnline: "Los datos de tu cuenta (correo, apodo, idioma, región y fecha de registro) se guardan en tu cuenta de BillieWeather para que sean iguales en todos tus dispositivos.",
     rulesTitle: "Reglas de categoría recordadas", rulesEmpty: "Cuando cambias una categoría con \"recordar\" activado, la regla aparece aquí.",
     moneyIn: "Entradas", moneyOut: "Salidas", forget: "Olvidar",
+    classification: {
+      institutionsTitle: "Instituciones financieras", categoriesTitle: "Categorías de cuentas", tagsTitle: "Etiquetas de cuentas",
+      mergeTargetMissing: "Elige una institución con la que fusionar.",
+      noPersonalInstitutions: "Aún no hay instituciones personales. Se crean automáticamente la primera vez que escribes un nombre personalizado en Agregar cuenta rápida.",
+      noCategories: "Todavía no hay categorías.", noTags: "Todavía no hay etiquetas. Añade una desde cualquier cuenta.",
+      rename: "Cambiar nombre", remove: "Eliminar", mergeInto: "Fusionar con", restoreDefaults: "Restaurar categorías predeterminadas",
+      builtIn: "Integrada", accountsCount: "{count} cuentas",
+    },
+    marketData: {
+      title: "Datos de mercado y valoración", refreshFrequency: "Frecuencia de actualización",
+      refreshIntervals: { realtime: "Transmisión en tiempo real", every_5s: "Cada 5 segundos", every_30s: "Cada 30 segundos", every_minute: "Cada minuto", every_5m: "Cada 5 minutos", every_15m: "Cada 15 minutos", manual: "Actualización manual" },
+      providersTitle: "Fuentes de precios en uso", excludedProvidersTitle: "No utilizados, y por qué",
+    },
   },
   sync: {
     checking: "Comprobando tus datos del sitio web de BillieWeather…",

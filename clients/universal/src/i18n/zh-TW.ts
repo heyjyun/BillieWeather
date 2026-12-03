@@ -83,6 +83,19 @@ export const zhTW: Messages = {
     accountOnline: "你的帳戶資訊（電子郵件、暱稱、語言、地區和註冊時間）保存在 BillieWeather 帳戶中，在每台裝置上都保持一致。",
     rulesTitle: "記住的分類規則", rulesEmpty: "在開啟「記住」時修改分類，規則就會出現在這裡。",
     moneyIn: "收入方向", moneyOut: "支出方向", forget: "忘記",
+    classification: {
+      institutionsTitle: "金融機構", categoriesTitle: "帳戶分類", tagsTitle: "帳戶標籤",
+      mergeTargetMissing: "請選擇要合併到的機構。",
+      noPersonalInstitutions: "還沒有個人機構——第一次在快速新增帳戶中輸入自訂名稱時會自動建立。",
+      noCategories: "尚無分類。", noTags: "尚無標籤，可在任何帳戶中新增。",
+      rename: "重新命名", remove: "刪除", mergeInto: "合併到", restoreDefaults: "還原預設分類",
+      builtIn: "內建", accountsCount: "{count} 個帳戶",
+    },
+    marketData: {
+      title: "行情資料與估值", refreshFrequency: "更新頻率",
+      refreshIntervals: { realtime: "即時推送", every_5s: "每5秒", every_30s: "每30秒", every_minute: "每分鐘", every_5m: "每5分鐘", every_15m: "每15分鐘", manual: "手動重新整理" },
+      providersTitle: "使用中的行情來源", excludedProvidersTitle: "未使用及原因",
+    },
   },
   sync: {
     checking: "正在檢查你在 BillieWeather 網頁版的資料…",

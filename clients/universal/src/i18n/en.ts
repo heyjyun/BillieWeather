@@ -84,6 +84,19 @@ export const en = {
     accountOnline: "Your account details (email, nickname, language, region, and sign-up date) are stored with your BillieWeather account so they are the same on every device.",
     rulesTitle: "Remembered category rules", rulesEmpty: "When you change a category with \"remember\" on, the rule appears here.",
     moneyIn: "Money in", moneyOut: "Money out", forget: "Forget",
+    classification: {
+      institutionsTitle: "Financial Institutions", categoriesTitle: "Account Categories", tagsTitle: "Account Tags",
+      mergeTargetMissing: "Choose an institution to merge into.",
+      noPersonalInstitutions: "No personal institutions yet — they're created automatically the first time you type a custom name in Quick Add Account.",
+      noCategories: "No categories yet.", noTags: "No tags yet — add one from any account.",
+      rename: "Rename", remove: "Remove", mergeInto: "Merge into", restoreDefaults: "Restore default categories",
+      builtIn: "Built-in", accountsCount: "{count} accounts",
+    },
+    marketData: {
+      title: "Market Data & Valuation", refreshFrequency: "Refresh Frequency",
+      refreshIntervals: { realtime: "Real-time streaming", every_5s: "Every 5 seconds", every_30s: "Every 30 seconds", every_minute: "Every minute", every_5m: "Every 5 minutes", every_15m: "Every 15 minutes", manual: "Manual refresh" },
+      providersTitle: "Price sources in use", excludedProvidersTitle: "Not used, and why",
+    },
   },
   sync: {
     checking: "Checking your BillieWeather website data…",

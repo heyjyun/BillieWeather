@@ -11,7 +11,7 @@
   "sections": {
     "web": {
       "features": ["feature_library", "official_ai", "sidebar"],
-      "transactions": ["rules", "currency"],
+      "transactions": ["rules", "currency", "financial_institutions", "account_categories", "account_tags", "market_data"],
       "appearance": ["appearance"],
       "account": ["profile", "region", "community", "password", "sessions", "about"],
       "data": ["data_tools", "sync_backup", "database"],
@@ -20,7 +20,7 @@
     },
     "app": {
       "features": ["feature_library", "official_ai", "sidebar"],
-      "transactions": ["rules", "currency"],
+      "transactions": ["rules", "currency", "market_data"],
       "appearance": ["appearance"],
       "account": ["profile", "sessions", "about"],
       "data": ["data_tools", "sync_backup", "database"],
@@ -29,7 +29,7 @@
     }
   },
   "never_in_category": { "language": "appearance", "ai_connections": "any" },
-  "scopes": { "appearance": "device", "about": "environment", "sync_backup": "device", "interface_language": "account", "ai_language": "account", "currency": "account", "rules": "ledger", "sessions": "session" },
+  "scopes": { "appearance": "device", "about": "environment", "sync_backup": "device", "interface_language": "account", "ai_language": "account", "currency": "account", "rules": "ledger", "sessions": "session", "financial_institutions": "account", "account_categories": "account", "account_tags": "account", "market_data": "environment" },
   "legacy": {
     "settings-currency": { "category": "transactions" },
     "settings-ai-accounts": { "category": "features" },

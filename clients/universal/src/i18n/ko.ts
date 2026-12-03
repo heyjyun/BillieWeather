@@ -83,6 +83,19 @@ export const ko: Messages = {
     accountOnline: "계정 정보(이메일, 닉네임, 언어, 지역, 가입일)는 BillieWeather 계정에 저장되어 모든 기기에서 동일하게 유지됩니다.",
     rulesTitle: "기억한 분류 규칙", rulesEmpty: "\"기억하기\"를 켜고 분류를 바꾸면 규칙이 여기에 표시됩니다.",
     moneyIn: "입금", moneyOut: "출금", forget: "삭제",
+    classification: {
+      institutionsTitle: "금융 기관", categoriesTitle: "계좌 카테고리", tagsTitle: "계좌 태그",
+      mergeTargetMissing: "병합할 기관을 선택하세요.",
+      noPersonalInstitutions: "아직 개인 금융 기관이 없습니다. 빠른 계좌 추가에서 사용자 지정 이름을 처음 입력하면 자동으로 생성됩니다.",
+      noCategories: "아직 카테고리가 없습니다.", noTags: "아직 태그가 없습니다. 계좌에서 추가해 보세요.",
+      rename: "이름 바꾸기", remove: "삭제", mergeInto: "병합 대상", restoreDefaults: "기본 카테고리 복원",
+      builtIn: "기본 제공", accountsCount: "계좌 {count}개",
+    },
+    marketData: {
+      title: "시장 데이터 및 평가", refreshFrequency: "갱신 주기",
+      refreshIntervals: { realtime: "실시간 스트리밍", every_5s: "5초마다", every_30s: "30초마다", every_minute: "1분마다", every_5m: "5분마다", every_15m: "15분마다", manual: "수동 갱신" },
+      providersTitle: "사용 중인 가격 출처", excludedProvidersTitle: "사용하지 않는 이유",
+    },
   },
   sync: {
     checking: "BillieWeather 웹 데이터를 확인하는 중…",

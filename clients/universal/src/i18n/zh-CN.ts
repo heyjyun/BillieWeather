@@ -83,6 +83,19 @@ export const zhCN: Messages = {
     accountOnline: "你的账户信息（邮箱、昵称、语言、地区和注册时间）保存在 BillieWeather 账户中，在每台设备上都保持一致。",
     rulesTitle: "记住的分类规则", rulesEmpty: "在开启「记住」时修改分类，规则就会出现在这里。",
     moneyIn: "收入方向", moneyOut: "支出方向", forget: "忘记",
+    classification: {
+      institutionsTitle: "金融机构", categoriesTitle: "账户分类", tagsTitle: "账户标签",
+      mergeTargetMissing: "请选择要合并到的机构。",
+      noPersonalInstitutions: "还没有个人机构——首次在快速添加账户中输入自定义名称时会自动创建。",
+      noCategories: "暂无分类。", noTags: "暂无标签，可在任意账户中添加。",
+      rename: "重命名", remove: "删除", mergeInto: "合并到", restoreDefaults: "恢复默认分类",
+      builtIn: "内置", accountsCount: "{count} 个账户",
+    },
+    marketData: {
+      title: "行情数据与估值", refreshFrequency: "更新频率",
+      refreshIntervals: { realtime: "实时推送", every_5s: "每5秒", every_30s: "每30秒", every_minute: "每分钟", every_5m: "每5分钟", every_15m: "每15分钟", manual: "手动刷新" },
+      providersTitle: "正在使用的行情来源", excludedProvidersTitle: "未使用及原因",
+    },
   },
   sync: {
     checking: "正在检查你在 BillieWeather 网页版的数据…",
