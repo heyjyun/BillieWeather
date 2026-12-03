@@ -897,3 +897,22 @@ changed; only the write path around it is new.
   is missing the field). Left as a pre-existing contract gap rather than widened here, since it affects
   the shared type consumed by Web/Desktop Cloud as well and deserves its own deliberate change.
 
+
+## Confirmed partial payments and correction history (2026-12-02)
+
+Migration `20261203152000` and SQLite migration `0022` add a unique transaction reservation for every
+member of a smart match. The primary transaction keeps the existing occurrence key. The other payments
+retain their original amounts and account assignments. Posting, cash-flow and installment calculations
+therefore see one resolved occurrence and the original financial transactions. Both clients display
+the combined amount and member IDs. Confirmation reserves the set atomically, and undo releases the set.
+The rule detail shows the latest matched date available to undo.
+
+The review action “Not a match” rejects the exact member set for that occurrence. A different set can
+still be reviewed. When no candidate remains, the usual schedule posting rules apply. Corrections are
+audited per member. The desktop backup and editing history include the membership rows. Web and local
+books retain their own match and audit data. These changes do not add a protocol for synchronizing an
+entire recurring schedule or its audit history between books.
+
+The transfer currency and financing allocation contracts remain with Accounts & Assets and Financing.
+Match review consumes existing ledger transactions and never changes a payment’s amount, principal,
+interest, FX rate or financial classification. Historical handoff notes above describe earlier builds.

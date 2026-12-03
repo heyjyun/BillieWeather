@@ -2,8 +2,7 @@ require "test_helper"
 
 # Shared parity cases with recurring/matching.ts (clients/universal/test/recurring/matchingFixtures.test.ts):
 # both sides replay packages/finance-core/fixtures/recurring-matching-cases.json and must agree. The
-# deterministic scoring core only (BAIE learned-evidence boost and rejected-transaction memory have no
-# TS equivalent yet; see matching.ts's own file header) — recurring_matcher_test.rb covers those separately.
+# scoring and event-history fixtures cover the same contracts on both platforms.
 class Finance::RecurringMatcherFixturesTest < ActiveSupport::TestCase
   FIXTURES = Rails.root.join("packages/finance-core/fixtures")
 
@@ -51,4 +50,20 @@ class Finance::RecurringMatcherFixturesTest < ActiveSupport::TestCase
       end
     end
   end
+  test "replays the same evidence and corrections as the device" do
+    data = fixture("recurring-match-evidence.json")
+    user = create(:user)
+    rule = Finance::RecurringRule.create!(user: user, name: "Internet", frequency: "monthly", interval: 1,
+      start_on: user.finance_today, template: {"kind" => "expense", "amount" => "60"})
+    matcher = Finance::RecurringMatcher.new(user)
+    data.fetch("events").each do |event|
+      source = event.fetch("source")
+      after = {"source" => source, "matched_transaction_id" => event.fetch("transaction"), "merchant_key" => data.fetch("merchant"),
+        "recurring_rule_id" => (%w[auto user_confirmed].include?(source) ? rule.id : nil)}
+      Finance::AuditEvent.record!(user: user, action: "update", subject: rule, summary: rule.name, changes: {"after" => after})
+      assert_equal event.fetch("trusted"), matcher.send(:learned_evidence_count, rule, data.fetch("merchant"))
+      assert_equal event.fetch("rejected"), matcher.send(:rejected_transaction_ids, rule)
+    end
+  end
+
 end
