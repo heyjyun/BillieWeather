@@ -6,6 +6,9 @@ module Ai
   class Agent
     MAX_STEPS = 4
     MAX_TOOL_CALLS = 8
+    TOOL_RESULT_LIMIT = 20_000
+    FINAL_RESULT_LIMIT = 60_000
+    OMITTED_RESULT = JSON.generate(status: "unavailable", reason: "result_exceeds_context_limit").freeze
     INSTRUCTIONS = Ai::InstructionRegistry.active("financial_agent").text
 
     Result = Data.define(:text, :proposals, :provider_name, :tool_calls, :sources, :monthly_summary, :usage_event_ids)
@@ -20,12 +23,13 @@ module Ai
     def run(cancel: nil, target: nil, &on_delta)
       conversation = @messages.dup
       calls_made = []
+      results = []
       verified_result = false
       usage_event_ids = []
       MAX_STEPS.times do |step|
         tools = (step == MAX_STEPS - 1 || calls_made.size >= MAX_TOOL_CALLS) ? [] : @tools.definitions
         request = Request.new(task: Tasks::AGENT, instructions: [INSTRUCTIONS, @locale_instruction].compact.join("\n"),
-          messages: tools.empty? ? final_round(conversation) : conversation,
+          messages: tools.empty? ? final_round(conversation, results) : conversation,
           tools: tools, required_tool: (@tools.initial_read_tool if step.zero?), max_output_tokens: 2500)
         # Tool-call deltas are not renderable answers. Only a verified, tool-free final
         # round may stream directly through this adapter.
@@ -49,8 +53,12 @@ module Ai
         response.tool_calls.each do |call|
           calls_made << call[:name]
           output = @tools.call(call[:name], call[:arguments])
-          verified_result ||= %w[succeeded proposed].include?(output[:status]) || (!output.key?(:status) && output.key?(:data))
-          conversation << {role: "tool", tool_call_id: call[:id], content: JSON.generate(output).first(20_000)}
+          content = JSON.generate(output)
+          content = OMITTED_RESULT if content.size > TOOL_RESULT_LIMIT
+          verified = content != OMITTED_RESULT && (%w[succeeded proposed].include?(output[:status]) || (!output.key?(:status) && output.key?(:data)))
+          verified_result ||= verified
+          results << {content: content, verified: verified}
+          conversation << {role: "tool", tool_call_id: call[:id], content: content}
         end
       end
       raise Error, :invalid_result
@@ -64,10 +72,19 @@ module Ai
     # The round without tools. Models that saw function calls in the history keep calling functions even when none
     # are offered (Gemini also ignores tool_choice "none" there), so the last round gets the tool results as plain
     # data after the person's own messages instead of the function-call history.
-    def final_round(conversation)
-      results = conversation.select { |message| message[:role] == "tool" }.map { |message| message[:content] }
+    def final_round(conversation, results)
       return conversation if results.empty?
-      @messages + [{role: "user", content: "#{FINAL_ROUND}\n#{results.join("\n").first(60_000)}"}]
+      contents = Array.new(results.size, OMITTED_RESULT)
+      remaining = FINAL_RESULT_LIMIT - contents.join("\n").size
+      # Reserve a valid omission record per call. Keep complete verified results first,
+      # starting with the smallest, then restore call order for the final transcript.
+      results.each_index.sort_by { |i| [results[i][:verified] ? 0 : 1, results[i][:content].size, i] }.each do |i|
+        cost = results[i][:content].size - OMITTED_RESULT.size
+        next if cost > remaining
+        contents[i] = results[i][:content]
+        remaining -= cost
+      end
+      @messages + [{role: "user", content: "#{FINAL_ROUND}\n#{contents.join("\n")}"}]
     end
   end
 end
