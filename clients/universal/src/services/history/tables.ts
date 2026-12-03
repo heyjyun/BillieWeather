@@ -43,12 +43,12 @@ export const HISTORY_TABLES: readonly HistoryTable[] = [
       // Migration 0018 (accounts-redesign: institutions, categories, crypto holdings).
       "global_institution_id", "user_institution_id", "account_category_id", "category_auto_assigned", "crypto_kind"],
     excluded: ["updated_at"],
-    usedBy: `EXISTS (SELECT 1 FROM transactions u WHERE u.account_id = ROW.id) OR EXISTS (SELECT 1 FROM statements u WHERE u.account_id = ROW.id)
+    usedBy: `EXISTS (SELECT 1 FROM transactions u WHERE u.account_id = ROW.id) OR EXISTS (SELECT 1 FROM tag_rules u WHERE u.account_id = ROW.id) OR EXISTS (SELECT 1 FROM statements u WHERE u.account_id = ROW.id)
       OR EXISTS (SELECT 1 FROM recurring_rules u WHERE json_extract(u.template, '$.accountId') = ROW.id OR json_extract(u.template, '$.toAccountId') = ROW.id)`,
   },
   named("merchants", "EXISTS (SELECT 1 FROM transactions u WHERE u.merchant_id = ROW.id)"),
-  named("projects", "EXISTS (SELECT 1 FROM transactions u WHERE u.project_id = ROW.id) OR EXISTS (SELECT 1 FROM budgets u WHERE u.project_id = ROW.id)"),
-  named("tags", "EXISTS (SELECT 1 FROM transaction_tags u WHERE u.tag_id = ROW.id)"),
+  named("projects", "EXISTS (SELECT 1 FROM transactions u WHERE u.project_id = ROW.id) OR EXISTS (SELECT 1 FROM tag_rules u WHERE u.project_id = ROW.id) OR EXISTS (SELECT 1 FROM budgets u WHERE u.project_id = ROW.id)"),
+  named("tags", "EXISTS (SELECT 1 FROM transaction_tags u WHERE u.tag_id = ROW.id) OR EXISTS (SELECT 1 FROM tag_rules u WHERE u.tag_id = ROW.id)"),
   {
     name: "recurring_rules", key: ["id"], integer: true,
     columns: ["id", "uuid", "name", "template", "frequency", "interval", "start_on", "end_on", "next_on", "auto_post", "paused", "created_at"], excluded: ["updated_at"],
@@ -83,6 +83,8 @@ export const HISTORY_TABLES: readonly HistoryTable[] = [
       "rate_from_currency", "rate_source", "fee_amount", "status", "reverses_settlement_id", "bank_reference", "source_transaction_id", "decided_by", "fingerprint", "created_at"], excluded: ["updated_at"] },
   { name: "settlement_allocations", key: ["id"], integer: false,
     columns: ["id", "settlement_id", "transaction_id", "settled_amount", "original_amount", "created_at"], excluded: ["updated_at"] },
+  { name: "tag_rules", key: ["id"], integer: true, columns: ["id", "remote_id", "tag_id", "merchant_key", "category", "account_id", "project_id", "active"], excluded: [] },
+  { name: "tag_rule_suppressions", key: ["rule_id", "transaction_id"], integer: false, columns: ["rule_id", "transaction_id"], excluded: [] },
   { name: "recurring_match_members", key: ["transaction_id"], integer: false, columns: ["transaction_id", "recurring_rule_id", "primary_transaction_id"], excluded: [] },
   { name: "transaction_tags", key: ["transaction_id", "tag_id"], integer: false, columns: ["transaction_id", "tag_id"], excluded: [] },
   {
