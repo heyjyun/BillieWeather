@@ -109,7 +109,7 @@ export function MyReports({ backend, onOpenInBuilder, integrations: override }: 
       {ready && (
         <>
           <section className="mr-section" aria-labelledby={`${id}-saved`}>
-            <h3 id={`${id}-saved`} className="mr-section-title">{m.savedSection}</h3>
+            <h2 id={`${id}-saved`} className="mr-section-title">{m.savedSection}</h2>
             <p className="mr-muted">{m.liveExplain}</p>
             {ready.reports.length === 0 ? <p className="mr-empty">{m.emptyReports}</p> : reports.length === 0 ? <p className="mr-empty">{m.noMatches}</p> : (
               <ul className="mr-list" role="list">
@@ -140,7 +140,7 @@ export function MyReports({ backend, onOpenInBuilder, integrations: override }: 
           )}
 
           <section className="mr-section" aria-labelledby={`${id}-snaps`}>
-            <h3 id={`${id}-snaps`} className="mr-section-title">{m.snapshotsSection}</h3>
+            <h2 id={`${id}-snaps`} className="mr-section-title">{m.snapshotsSection}</h2>
             <p className="mr-muted">{m.immutable}</p>
             {ready.snapshots.length === 0 ? <p className="mr-empty">{m.emptySnapshots}</p> : snapshots.length === 0 ? <p className="mr-empty">{m.noMatches}</p> : (
               <ul className="mr-list" role="list">
@@ -160,7 +160,7 @@ export function MyReports({ backend, onOpenInBuilder, integrations: override }: 
           </section>
 
           <section className="mr-section" aria-labelledby={`${id}-exports`}>
-            <h3 id={`${id}-exports`} className="mr-section-title">{m.exportsSection}</h3>
+            <h2 id={`${id}-exports`} className="mr-section-title">{m.exportsSection}</h2>
             {ready.exports.length === 0 ? <p className="mr-empty">{m.emptyExports}</p> : exports.length === 0 ? <p className="mr-empty">{m.noMatches}</p> : (
               <div className="mr-table-wrap">
                 <table className="mr-table" aria-labelledby={`${id}-exports`}>
@@ -277,7 +277,7 @@ function LiveRun({ report, backend, integrations, m, locale, onClose, onSnapshot
   return (
     <section className="mr-section mr-run" aria-label={label} aria-busy={state.loading || undefined}>
       <div className="mr-row-title">
-        <h3 className="mr-section-title">{report.title}</h3>
+        <h2 className="mr-section-title">{report.title}</h2>
         <Badge kind="live">{m.live}</Badge>
       </div>
       {state.result && View ? <View definition={report.definition} result={state.result} mode="screen" locale={locale} />
@@ -359,7 +359,7 @@ function SnapshotRow({ summary, m, backend, integrations, locale, formatTime, fo
           {failed ? <p className="mr-notice mr-notice-error" role="alert">{m.failed}</p> : !full ? <p className="mr-muted" role="status">{m.loading}</p> : (
             <>
               <section aria-label={m.rates}>
-                <h4 className="mr-subtitle">{m.rates}</h4>
+                <h3 className="mr-subtitle">{m.rates}</h3>
                 {full.result.exchangeRates.length === 0 ? <p className="mr-muted">{m.noRates}</p> : (
                   <ul className="mr-rates">
                     {full.result.exchangeRates.map((rate, i) => <li key={i}>{fill(m.rate, { from: rate.from, to: rate.to, rate: rate.rate, on: formatDay(rate.on), source: rate.source })}</li>)}

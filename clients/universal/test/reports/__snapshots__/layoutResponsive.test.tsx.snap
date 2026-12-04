@@ -1,0 +1,66 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Structural snapshot — representative multi-block report > matches the rendered block list's structural shape (width, tag, chart/table presence) 1`] = `
+[
+  {
+    "classes": [
+      "rs-heading",
+      "rs-heading--1",
+      "rs-w-full",
+    ],
+    "hasChart": false,
+    "hasTable": false,
+    "tag": "h2",
+  },
+  {
+    "classes": [
+      "rs-w-full",
+      "rs-text",
+    ],
+    "hasChart": false,
+    "hasTable": false,
+    "tag": "div",
+  },
+  {
+    "classes": [
+      "rs-w-half",
+    ],
+    "hasChart": false,
+    "hasTable": false,
+    "tag": "section",
+  },
+  {
+    "classes": [
+      "rs-w-half",
+    ],
+    "hasChart": true,
+    "hasTable": false,
+    "tag": "section",
+  },
+  {
+    "classes": [
+      "rs-w-third",
+    ],
+    "hasChart": false,
+    "hasTable": true,
+    "tag": "section",
+  },
+  {
+    "classes": [
+      "rs-w-full",
+    ],
+    "hasChart": true,
+    "hasTable": false,
+    "tag": "section",
+  },
+  {
+    "classes": [
+      "rs-divider",
+      "rs-w-full",
+    ],
+    "hasChart": false,
+    "hasTable": false,
+    "tag": "hr",
+  },
+]
+`;

@@ -148,12 +148,12 @@ export function Library({ backend, features, loadFont, onOpenInBuilder, business
 
       {personal.length ? (
         <section className="rs-group" aria-labelledby={`${searchId}-personal`}>
-          <h3 id={`${searchId}-personal`} className="rs-group-title">{t.c.library.personal}</h3>
+          <h2 id={`${searchId}-personal`} className="rs-group-title">{t.c.library.personal}</h2>
           <div className="rs-cards">{personal.map(card)}</div>
         </section>
       ) : null}
       <section className="rs-group" aria-labelledby={`${searchId}-business`}>
-        <h3 id={`${searchId}-business`} className="rs-group-title">{t.c.library.business}</h3>
+        <h2 id={`${searchId}-business`} className="rs-group-title">{t.c.library.business}</h2>
         {business.length ? <div className="rs-cards">{business.map(card)}</div> : !businessAvailable ? <p className="rs-caption">{t.c.library.businessHidden}</p> : null}
         {businessExtra ? <div className="rs-business-extra">{businessExtra}</div> : null}
       </section>
@@ -180,7 +180,7 @@ function TemplateCard({ entry, t, best, busy, onPreview, onDownload, onCustomize
       <div className="rs-card-preview" aria-hidden="true"><Thumbnail entry={entry} /></div>
       <div className="rs-card-body">
         <p className="rs-card-eyebrow">{groups[entry.group] ?? entry.group}</p>
-        <h4 id={id} className="rs-card-title">{name}</h4>
+        <h3 id={id} className="rs-card-title">{name}</h3>
         <p className="rs-card-description">{t.templateDescription(entry.id)}</p>
         {entry.basis ? <p className="rs-card-basis"><strong>{t.c.library.basis}:</strong> {bases[entry.basis] ?? entry.basis}</p> : null}
         <dl className="rs-card-facts">
@@ -224,7 +224,7 @@ function LibraryPreview({ backend, title, definition, onClose, t }: { backend: R
   return (
     <section className="rs-preview" aria-labelledby={headingId}>
       <div className="rs-preview-head">
-        <h3 id={headingId} className="rs-group-title">{t.f(t.c.library.previewTitle, { name: title })}</h3>
+        <h2 id={headingId} className="rs-group-title">{t.f(t.c.library.previewTitle, { name: title })}</h2>
         <button type="button" className="bw-button bw-button-outline rs-control" onClick={onClose}>{t.c.library.closePreview}</button>
       </div>
       <ReportView definition={definition} result={report.result} mode="screen" loading={report.loading} error={report.error} onRetry={report.refresh} tableRows={10} />
