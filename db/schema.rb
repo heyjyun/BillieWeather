@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_030000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_050000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -2061,6 +2061,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_030000) do
     t.check_constraint "status::text = ANY (ARRAY['completed'::character varying::text, 'failed'::character varying::text])", name: "finance_report_exports_status"
   end
 
+  create_table "finance_report_signals", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "signal", limit: 32, null: false
+    t.boolean "explicit", default: false, null: false
+    t.string "template_key", limit: 64
+    t.uuid "report_uuid"
+    t.string "visualization", limit: 32
+    t.string "format", limit: 8
+    t.string "request_fingerprint", limit: 64
+    t.integer "level"
+    t.string "capability", limit: 64
+    t.string "platform", limit: 16, default: "web", null: false
+    t.datetime "created_at", null: false
+    t.index ["user_id", "created_at"], name: "index_finance_report_signals_on_user_id_and_created_at"
+    t.index ["user_id", "request_fingerprint"], name: "index_finance_report_signals_owner_fingerprint", where: "(request_fingerprint IS NOT NULL)"
+    t.check_constraint "level IS NULL OR level >= 0 AND level <= 3", name: "finance_report_signals_level"
+    t.check_constraint "platform::text = ANY (ARRAY['web'::character varying, 'macos'::character varying, 'windows'::character varying, 'ios'::character varying, 'android'::character varying]::text[])", name: "finance_report_signals_platform"
+    t.check_constraint "signal::text = ANY (ARRAY['template_selected'::character varying, 'report_generated'::character varying, 'report_modified'::character varying, 'visualization_changed'::character varying, 'report_saved'::character varying, 'report_exported'::character varying, 'report_rejected'::character varying, 'feedback_positive'::character varying, 'feedback_negative'::character varying, 'unsupported_request'::character varying]::text[])", name: "finance_report_signals_signal"
+  end
+
   create_table "finance_report_snapshots", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.uuid "uuid", null: false
@@ -2913,6 +2933,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_030000) do
   add_foreign_key "finance_report_exports", "finance_report_definitions", column: ["report_definition_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_report_exports_definition_owner"
   add_foreign_key "finance_report_exports", "finance_report_snapshots", column: ["report_snapshot_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_report_exports_snapshot_owner"
   add_foreign_key "finance_report_exports", "users", on_delete: :cascade
+  add_foreign_key "finance_report_signals", "users", on_delete: :cascade
   add_foreign_key "finance_report_snapshots", "finance_report_definitions", column: ["report_definition_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_report_snapshots_definition_owner"
   add_foreign_key "finance_report_snapshots", "users", on_delete: :cascade
   add_foreign_key "finance_settlement_allocations", "finance_settlements", column: ["settlement_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlement_allocations_settlement_owner", on_delete: :cascade
