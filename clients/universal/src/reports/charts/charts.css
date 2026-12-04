@@ -1,0 +1,167 @@
+/* Reports 2.0 charts (ReportChart, ChartDataTable). Design tokens only: packages/design-tokens/dist/tokens.css. */
+.rc-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bw-space-2);
+  min-width: 0;
+  font-family: var(--bw-font-family);
+  color: var(--bw-color-text);
+}
+
+.rc-plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.rc-canvas {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--bw-radius-md);
+}
+
+.rc-canvas:focus-visible,
+.rc-table-row--drill:focus-visible,
+.rc-table-toggle:focus-visible,
+.rc-cell-button:focus-visible {
+  outline: 2px solid var(--bw-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.rc-skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--bw-radius-md);
+  background: var(--bw-color-surface-muted);
+  animation: rc-pulse 1.2s var(--bw-motion-easing) infinite alternate;
+}
+
+@keyframes rc-pulse {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-skeleton { animation: none; }
+}
+
+.rc-title {
+  margin: 0;
+  font-size: var(--bw-font-size-lg);
+  font-weight: var(--bw-font-weight-semibold);
+}
+
+.rc-notes {
+  margin: 0;
+  padding-left: var(--bw-space-4);
+  font-size: var(--bw-font-size-xs);
+  line-height: var(--bw-line-height-snug);
+  color: var(--bw-color-text-muted);
+}
+
+.rc-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.rc-table-toggle {
+  min-height: var(--bw-space-8);
+  padding: var(--bw-space-1) var(--bw-space-3);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-sm);
+  background: var(--bw-color-surface);
+  color: var(--bw-color-link);
+  font: inherit;
+  font-size: var(--bw-font-size-sm);
+  cursor: pointer;
+}
+
+.rc-table-toggle:hover { background: var(--bw-color-surface-muted); }
+
+.rc-refusal {
+  margin: 0;
+  padding: var(--bw-space-3) var(--bw-space-4);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-md);
+  background: var(--bw-color-info-soft);
+  color: var(--bw-color-info-text);
+  font-size: var(--bw-font-size-sm);
+}
+
+.rc-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.rc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--bw-font-size-sm);
+}
+
+.rc-table caption {
+  padding-bottom: var(--bw-space-2);
+  text-align: left;
+  font-weight: var(--bw-font-weight-semibold);
+  color: var(--bw-color-text);
+}
+
+.rc-table th,
+.rc-table td {
+  padding: var(--bw-space-2) var(--bw-space-3);
+  border-bottom: 1px solid var(--bw-color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.rc-table thead th {
+  background: var(--bw-color-surface-muted);
+  color: var(--bw-color-text-muted);
+  font-weight: var(--bw-font-weight-semibold);
+}
+
+.rc-table tbody th { font-weight: var(--bw-font-weight-regular); }
+.rc-table tfoot th,
+.rc-table tfoot td { font-weight: var(--bw-font-weight-semibold); border-bottom: 0; }
+
+.rc-table .rc-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rc-table-row--drill { cursor: pointer; }
+.rc-table-row--drill:hover { background: var(--bw-color-surface-muted); }
+
+.rc-cell-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bw-color-link);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.rc-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--bw-space-10) * 3), 1fr));
+  gap: var(--bw-space-3);
+  margin: 0;
+}
+
+.rc-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bw-space-1);
+  padding: var(--bw-space-4);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-lg);
+  background: var(--bw-color-surface-muted);
+  min-width: 0;
+}
+
+.rc-kpi dd { margin: 0; }
+.rc-kpi-label { color: var(--bw-color-text-muted); font-size: var(--bw-font-size-sm); }
+.rc-kpi-value { font-size: var(--bw-font-size-2xl); font-weight: var(--bw-font-weight-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rc-kpi-change { color: var(--bw-color-text-muted); font-size: var(--bw-font-size-xs); font-variant-numeric: tabular-nums; }
