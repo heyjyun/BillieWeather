@@ -111,7 +111,19 @@
             </td>
             <td><%= receivable_label(:risk_levels, inv[:risk_level]) %><% if inv[:confidence] %><small class="bw-muted"><%= t("billie.receivables.invoices.confidence", level: receivable_label(:confidence, inv[:confidence])) %><%= " · #{t("billie.receivables.invoices.aging_only")}" if inv[:risk_basis] == "aging_only" %></small><% end %><% if inv.dig(:long_term_bad_debt_risk, :status) == "assessed" %><small class="bw-muted"><%= t("billie.receivables.invoices.long_term", level: receivable_label(:bad_debt_levels, inv[:long_term_bad_debt_risk][:level])) %></small><% end %></td>
             <td><ul class="bw-factor-list"><% inv[:explanation_factors].first(4).each do |factor| %><li><%= receivable_label(:factors, factor[:factor]) %><%= ": #{factor[:effect].positive? ? "+" : ""}#{factor[:effect]}" if factor[:effect] && !factor[:effect].zero? %><%= " (#{t("billie.receivables.insufficient_data")})" if factor[:status] == "insufficient_data" %></li><% end %></ul>
-              <% if inv[:recommended_actions].any? %><small class="bw-muted"><%= t("billie.receivables.invoices.suggested", actions: inv[:recommended_actions].map { |action| receivable_label(:actions, action[:action]) }.join(", ")) %></small><% end %></td>
+              <% if inv[:recommended_actions].any? %>
+                <small class="bw-muted"><%= t("billie.receivables.invoices.suggested", actions: inv[:recommended_actions].map { |action| receivable_label(:actions, action[:action]) }.join(", ")) %></small>
+                <% inv[:recommended_actions].each do |action| %>
+                  <%= button_to t("billie.receivables.invoices.mark_done"), recommendation_finance_receivable_invoice_path(inv[:id]),
+                        params: {action_key: action[:action], response: "executed"}, method: :post,
+                        class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}},
+                        title: receivable_label(:actions, action[:action]) %>
+                  <%= button_to t("billie.receivables.invoices.dismiss"), recommendation_finance_receivable_invoice_path(inv[:id]),
+                        params: {action_key: action[:action], response: "dismissed"}, method: :post,
+                        class: "bw-button bw-button-small", form: {class: "bw-inline-edit", data: {turbo: false}},
+                        title: receivable_label(:actions, action[:action]) %>
+                <% end %>
+              <% end %></td>
             <td class="bw-text-right">
               <% unless %w[paid bad_debt].include?(inv[:classification]) %>
                 <details class="bw-balance-edit"><summary class="bw-text-link"><%= t("billie.receivables.invoices.record_payment") %></summary>

@@ -12,6 +12,9 @@ Rails.application.routes.draw do
           post :promise_missed
           post :hold
           delete :hold, action: :release_hold, as: :release_hold
+          # Collection Assistant action tracking (spec: "action tracking, outcome recording"):
+          # records what the person actually did with a suggested action, never executes one.
+          post :recommendation
         end
       end
       resources :receivable_prediction_feedbacks, only: :create

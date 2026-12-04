@@ -134,6 +134,8 @@ zh-CN:
         write_off_help: 核销会将剩余金额记为坏账。这由你决定；BillieWeather 绝不会自动核销。
         write_off_confirm: 我要核销剩余金额
         edit: 编辑
+        mark_done: 我已完成
+        dismiss: 暂不处理
       customers:
         title: 客户
         intro: 付款历史统计已全额付清的发票。至少需要 %{minimum} 张才会使用历史。
@@ -259,6 +261,7 @@ zh-CN:
         match_rejected: 匹配已拒绝。
         match_deferred: 匹配已移至稍后审核。
         match_reversed: 匹配已撤销，收款已移除。
+        recommendation_recorded: 已记录。
       errors:
         not_open: 这张发票已付清或已核销。
         invalid_amount: 请输入大于零且不超过剩余应收的金额。

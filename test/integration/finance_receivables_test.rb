@@ -138,6 +138,9 @@ class FinanceReceivablesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     delete finance_receivable_invoice_path(@foreign)
     assert_response :not_found
+    post recommendation_finance_receivable_invoice_path(@foreign), params: {action_key: "send_reminder", response: "dismissed"}
+    assert_response :not_found
+    assert_equal 0, Finance::ReceivableCollectionEvent.where(user_id: @other.id).count
     @foreign.reload
     assert_equal ["open", BigDecimal(900)], [@foreign.status, @foreign.amount]
     assert_empty @foreign.payments
@@ -259,6 +262,40 @@ class FinanceReceivablesTest < ActionDispatch::IntegrationTest
     delete hold_finance_receivable_invoice_path(@invoice)
     get finance_receivables_path
     assert_select "#receivable-invoice-#{@invoice.id} summary", text: I18n.t("billie.receivables.hold.title")
+  end
+
+  test "Collection Assistant action tracking: accepting is a learning confirmation, dismissing is neutral, executing is logged but sends no signal" do
+    sign_in @user
+    # @invoice is 40 days overdue (31..60 bucket) => Finance::Receivables::Actions suggests call_customer.
+    get finance_receivables_path
+    assert_select "#receivable-invoice-#{@invoice.id} button", text: I18n.t("billie.receivables.invoices.mark_done")
+    assert_select "#receivable-invoice-#{@invoice.id} button", text: I18n.t("billie.receivables.invoices.dismiss")
+
+    assert_difference -> { Finance::LearningEvent.where(kind: "user_review").count } => 1 do
+      post recommendation_finance_receivable_invoice_path(@invoice), params: {action_key: "call_customer", response: "accepted"}
+    end
+    assert_redirected_to finance_receivables_path
+    event = Finance::ReceivableCollectionEvent.where(invoice: @invoice).order(:id).last
+    assert_equal ["recommendation_accepted", "user", {"action" => "call_customer"}], [event.kind, event.source, event.metadata]
+
+    # Dismissing is deliberately neutral: no learning signal, a dismissed recommendation proves nothing.
+    assert_no_difference -> { Finance::LearningEvent.count } do
+      post recommendation_finance_receivable_invoice_path(@invoice), params: {action_key: "call_customer", response: "dismissed"}
+    end
+    assert_equal "recommendation_dismissed", Finance::ReceivableCollectionEvent.where(invoice: @invoice).order(:id).last.kind
+
+    # Logging that the action was actually carried out (outside the app) is recorded, but is purely
+    # informational -- it is not itself a verdict on whether the suggestion was right, so no signal either.
+    assert_no_difference -> { Finance::LearningEvent.count } do
+      post recommendation_finance_receivable_invoice_path(@invoice), params: {action_key: "call_customer", response: "executed"}
+    end
+    assert_equal "collection_action_executed", Finance::ReceivableCollectionEvent.where(invoice: @invoice).order(:id).last.kind
+
+    # An unrecognized action key or response is refused, not silently recorded.
+    assert_no_difference -> { Finance::ReceivableCollectionEvent.count } do
+      post recommendation_finance_receivable_invoice_path(@invoice), params: {action_key: "not_a_real_action", response: "accepted"}
+    end
+    assert_redirected_to finance_receivables_path
   end
 
   test "client API returns the same read-only contract for the bearer's own data" do

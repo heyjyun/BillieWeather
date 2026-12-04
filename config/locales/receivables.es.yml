@@ -134,6 +134,8 @@ es:
         write_off_help: Dar de baja registra el importe restante como incobrable. La decisión es tuya; BillieWeather nunca da de baja nada por su cuenta.
         write_off_confirm: Quiero dar de baja el importe restante
         edit: Editar
+        mark_done: Ya lo hice
+        dismiss: Ahora no
       customers:
         title: Clientes
         intro: El historial de pagos cuenta las facturas pagadas por completo. Se necesitan al menos %{minimum} para usarlo.
@@ -259,6 +261,7 @@ es:
         match_rejected: Coincidencia rechazada.
         match_deferred: Coincidencia movida a revisar más tarde.
         match_reversed: Coincidencia deshecha; pago eliminado.
+        recommendation_recorded: Anotado.
       errors:
         not_open: Esta factura ya está pagada o dada de baja.
         invalid_amount: Introduce un importe mayor que cero y que no supere lo que aún se debe.

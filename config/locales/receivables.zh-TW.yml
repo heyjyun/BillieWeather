@@ -134,6 +134,8 @@ zh-TW:
         write_off_help: 沖銷會將剩餘金額記為呆帳。這由你決定；BillieWeather 絕不會自動沖銷。
         write_off_confirm: 我要沖銷剩餘金額
         edit: 編輯
+        mark_done: 我已完成
+        dismiss: 暫不處理
       customers:
         title: 客戶
         intro: 付款紀錄統計已全額付清的發票。至少需要 %{minimum} 張才會使用紀錄。
@@ -259,6 +261,7 @@ zh-TW:
         match_rejected: 配對已拒絕。
         match_deferred: 配對已移至稍後審核。
         match_reversed: 配對已復原，收款已移除。
+        recommendation_recorded: 已記錄。
       errors:
         not_open: 這張發票已付清或已沖銷。
         invalid_amount: 請輸入大於零且不超過剩餘應收的金額。
