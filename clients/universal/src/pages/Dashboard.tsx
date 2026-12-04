@@ -107,7 +107,7 @@ export function Dashboard({
     else if (action === "addEntry") go("transactions", null, undefined, { entryKind: "expense" });
     else if (action === "bills") go("recurring");
     else if (action === "budget") go("budgets");
-    else if (action === "insight") go("assistant", "insights");
+    else if (action === "insight") go("insights");
     else if (action === "addAccount") go("accounts");
     else if (action === "report") go("reports");
     else if (action !== "forecast") go(action);

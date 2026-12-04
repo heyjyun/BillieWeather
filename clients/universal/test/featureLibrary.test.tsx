@@ -87,7 +87,7 @@ it("categories follow the person's order in the sidebar, Sidebar customization a
   expect(groups.map((group) => [...group.querySelectorAll<HTMLElement>("[data-module]")].map((row) => row.dataset.module)))
     // The app saves the modules it can show; website-only ones follow in their category, and Tax keeps its place.
     .toEqual([["transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring"], ["overview", "ai_assistant"],
-      ["reports", "forecast"], ["tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing"], ["import", "receipts"], ["data_management"]]);
+      ["reports", "forecast"], ["tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing"], ["financial_data_hub"], ["data_management"]]);
 });
 
 it("every built module opens for a new person from Settings, without changing the sidebar or any record", async () => {
@@ -164,7 +164,7 @@ it("modules that are not built for the app say so, have no switch, and Settings 
   // Forecast opens on the website.
   expect(document.querySelectorAll("#settings-feature-library li[data-module]")).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Hidden" }));
-  expect([...document.querySelectorAll<HTMLElement>("#settings-feature-library li[data-module]")].map((item) => item.dataset.module)).toEqual(["transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring", "reports", "tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing", "import", "receipts", "data_management"]);
+  expect([...document.querySelectorAll<HTMLElement>("#settings-feature-library li[data-module]")].map((item) => item.dataset.module)).toEqual(["transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring", "reports", "tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing", "financial_data_hub", "data_management"]);
   expect(screen.getByText("Always shown")).toBeTruthy();
   // Hiding every default entry, still leaves Settings.
   fireEvent.click(screen.getByRole("button", { name: "All" }));
@@ -264,17 +264,21 @@ it("Add & Sync lists four capabilities, marks bank connections as Coming soon an
   await waitFor(() => expect(screen.getAllByRole("button", { name: "Import statements" })[0].getAttribute("aria-current")).toBe("page"));
 });
 
-it("AI Insight is usable by default and offers AI categorization without the Categories module", async () => {
+// AI Insight 2.0 (2026-12-04): the sidebar's "AI Insight" entry now opens the same Financial
+// Intelligence Center as Web (pages/Insights.tsx), not the retired pages/Assistant.tsx cards —
+// packages/shared-types/schema/module-catalog.json's ai_assistant.destination.app is "insights". The
+// one-click classification panel, the "Open the command bar" natural-language card and the
+// device-only "ask your ledger" panel are gone from this page (relocated/retired, not merely hidden).
+it("AI Insight opens the Financial Intelligence Center, without the retired classification/command/ledger cards", async () => {
   mockAccount();
   render(<App />);
   await click((await sidebar()).getByRole("button", { name: "AI Insight" }));
   await screen.findByRole("heading", { name: "AI Insight", level: 1 });
-  expect(screen.getByRole("heading", { name: "Categorize with AI" })).toBeTruthy();
-  expect(screen.getByRole("heading", {name: "Ask Billie about website records"})).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Ask in plain words" })).toBeTruthy();
-  await click(screen.getByRole("button", {name: "Open the command bar"}));
-  expect(document.activeElement).toBe(document.querySelector(".bw-command .nlae-input"));
-  expect(screen.getByText(/review and apply proposals/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "For You" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Categorize with AI" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Ask Billie about website records" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Ask in plain words" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Open the command bar" })).toBeNull();
 });
 
 // Public builds (DEVELOPER_AI false: Web, Stable, Windows, mobile) have no AI Connections at all: no
