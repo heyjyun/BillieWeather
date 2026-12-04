@@ -25,7 +25,7 @@ chk "dotenv files absent or Neon Development project only (ops/neon-dev-env.sh -
 chk "no database URL in the shell"        bash -c '[[ -z "${DATABASE_URL:-}${DATABASE_URL_UNPOOLED:-}${PRIMARY_DATABASE_URL:-}" ]]'
 chk "no Neon host in shell environment"   bash -c '! env | grep -qi "neon.tech"'
 chk "no MacBook hostnames in config"      bash -c '! git grep -nIE "MacBook[A-Za-z0-9-]*\.local|\.local:[0-9]+|100\.[0-9]+\.[0-9]+\.[0-9]+:" -- config clients/universal/src clients/universal/scripts ops bin'
-chk "shipped app data absent on this Mac" bash -c '[[ ! -e "$HOME/Library/Application Support/com.billieweather.client/billieweather.db" ]]'
+chk "shipped app data absent on this Mac (per \$HOME, not per machine)" bash -c 'source ops/lib/stable-guard.sh && stable_home_independent'
 chk "isolated backend up (ops/dev-services.sh start)" bash -c 'curl -fsS -o /dev/null http://127.0.0.1:38530/up && curl -fsS -o /dev/null http://127.0.0.1:38531/health'
 if [[ -f "$HOME/.billieweather-dev/local-root" ]]; then
   export BILLIE_LOCAL_ROOT; BILLIE_LOCAL_ROOT="$(cat "$HOME/.billieweather-dev/local-root")"

@@ -56,7 +56,10 @@ cutover — never `down` migrations by default (some are data migrations or empt
 Two separate pipelines start from `main`:
 
 1. **Desktop app**: development → automated tests → release build → verified DMG →
-   MacBook installation. Everything up to the DMG happens on the Mac mini.
+   MacBook installation. Everything up to the DMG happens in an isolated build environment that has
+   never had the real Stable app installed — a second physical Mac (the Mac mini) or, equally safely, a
+   second local macOS user account on the same Mac (owner decision 2026-12-04; see
+   [SINGLE_MAC_BUILD_USER.md](SINGLE_MAC_BUILD_USER.md)). A second physical Mac is no longer required.
 2. **Hosted web service (Render + Neon)**: deployed by Render from `main`. Its behavior is described
    separately below because it is **not** controlled by the Git workflow.
 

@@ -1,5 +1,12 @@
 # Dual-Mac architecture
 
+**Update, owner decision 2026-12-04: a second physical Mac is optional, not required.** Everything below
+describes the two-physical-Mac setup because it's one valid way to get the isolation the release
+tooling needs — not because a second computer is the only way to get it. The actual guarantee is a
+separate `$HOME` with no access to the real Stable app's data, which a second *local macOS user account
+on the same Mac* provides just as well; see [SINGLE_MAC_BUILD_USER.md](SINGLE_MAC_BUILD_USER.md) for
+that path, including why it's exactly as safe (with a regression test proving it).
+
 Two computers, one shared Git branch. Source moves only through GitHub (`origin/main`); release
 folders move separately. The only shared service is the **Neon Development project** (synthetic data),
 which each Mac reaches with its own Neon sign-in. No `.env` file, Keychain item or real database is shared.
