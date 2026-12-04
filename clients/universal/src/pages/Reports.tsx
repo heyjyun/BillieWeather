@@ -6,6 +6,7 @@ import { localToday } from "@billie/finance-core";
 import { studio } from "@billie/reporting";
 import { useEffect, useMemo, useState } from "react";
 import { LocalBusinessAccounting } from "../components/LocalBusinessAccounting";
+import { useAccount } from "../hooks/useAccount";
 import { useFinance } from "../hooks/useFinance";
 import { useI18n } from "../i18n";
 import { websiteUrl } from "../services/account";
@@ -44,6 +45,7 @@ loadDesktopFont.license = async () => {
 export function Reports() {
   const { m, locale } = useI18n();
   const { store } = useFinance();
+  const { getToken } = useAccount();
   const [bookId, setBookId] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -52,7 +54,7 @@ export function Reports() {
   }, [store]);
   const localeRef = useMemo(() => ({ current: locale }), []); // eslint-disable-line react-hooks/exhaustive-deps
   localeRef.current = locale;
-  const backend = useMemo(() => (bookId ? createLocalBackend({ store, bookId, locale: () => localeRef.current }) : null), [store, bookId, localeRef]);
+  const backend = useMemo(() => (bookId ? createLocalBackend({ store, bookId, locale: () => localeRef.current, getToken }) : null), [store, bookId, localeRef, getToken]);
   const today = localToday();
   const business = (
     <section className="rs-business" aria-label={reportsCopy(locale).business.title}>

@@ -3,6 +3,11 @@
 // createLocalReportStore), files through the platform save dialog, preferences in local settings
 // (per book, in this device's storage). No network: AI generation and commentary are absent here, so
 // the Studio shows no AI button and resolves requests with the deterministic Level 0/1 resolver only.
+//
+// The one exception is Reports 2.0 cloud sync (sync.ts, docs/architecture/reports-2.md §Persistence and
+// sync): a best-effort background push/pull of saved definitions/personal templates kicked off once per
+// backend. It is fire-and-forget and never throws into the caller, so Reports keeps working fully
+// offline; signed-out (`getToken` returning null) skips it with no network access at all.
 import { localToday } from "@billie/finance-core";
 import type { studio } from "@billie/reporting";
 import type { FinanceStore } from "../services/store";
@@ -10,6 +15,7 @@ import { isTauri, saveFile } from "../services/platform";
 import { ReportsBackendError, type ReportPreferences, type ReportsBackend } from "./backend";
 import { buildLocalFacts } from "./localFacts";
 import { createLocalReportStore } from "./localStore";
+import { createReportsSync } from "./sync";
 
 const PREFS_KEY = "billie.reports.preferences";
 
@@ -23,6 +29,9 @@ export interface LocalBackendOptions {
   now?: () => string;
   storage?: Pick<Storage, "getItem" | "setItem"> | null;
   save?: typeof saveFile;
+  /** Bearer token for Reports 2.0 cloud sync, the same desktop cloud-sync convention as cloudTagRules.ts
+   * (typically `useAccount().getToken`). Omitted, or returning null, skips sync entirely: no network. */
+  getToken?: () => string | null;
 }
 
 function platformName(): ReportsBackend["platform"] {
@@ -51,6 +60,10 @@ export function createLocalBackend(options: LocalBackendOptions): ReportsBackend
   const storage = options.storage === undefined ? defaultStorage() : options.storage;
   const prefsKey = `${PREFS_KEY}:${options.bookId ?? "default"}`;
   const persisted = createLocalReportStore(store.sql, { now });
+  const getToken = options.getToken ?? (() => null);
+  // Best-effort, non-blocking: a signed-out device or a real network failure must never stop Studio from
+  // loading, so errors are swallowed here rather than surfaced (sync.ts itself is a no-op when signed out).
+  void createReportsSync(store.sql, getToken, { now }).sync().catch(() => undefined);
   let memoryPrefs: ReportPreferences | null = null;
 
   const facts = async (window: { start: string | null; end: string }, signal?: AbortSignal) => {
