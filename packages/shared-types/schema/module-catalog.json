@@ -22,7 +22,7 @@
     {
       "id": "ai_assistant", "group": "intelligence", "default_sidebar_visible": true, "order": 20, "icon": "insights",
       "availability": { "web": "available", "app": "available" },
-      "destination": { "web": "finance_insights", "app": "assistant" },
+      "destination": { "web": "finance_insights", "app": "insights" },
       "depends_on": []
     },
     {

@@ -441,7 +441,7 @@ function Shell() {
         {page === "taxAdvisor" && <TaxComingSoon module="tax_advisor" />}
         {page === "taxFiling" && <TaxComingSoon module="tax_filing" />}
         {page === "ai-connections" && AiConnections && <AiConnections openSettings={(category) => go("settings", category)} />}
-        {["dashboard","transactions","accounts","categories","recurring","budgets","reports","assistant","settings","import"].includes(page) && <NextStep page={page} focus={focus} go={go} />}
+        {["dashboard","transactions","accounts","categories","recurring","budgets","reports","assistant","insights","settings","import"].includes(page) && <NextStep page={page} focus={focus} go={go} />}
         </>
         )}
         </Suspense>
