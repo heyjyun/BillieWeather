@@ -6,7 +6,7 @@ export type ChatMessage = {role: "user" | "assistant"; content: string; turnToke
 /** notices: fixed server texts (e.g. "collection probabilities are uncalibrated estimates"); disclaimer: tax disclaimer. */
 /** financial: the server used the person's records for this answer (its decision, from the account permission). */
 export type ChatAnswer = {answer: string; provider: string; financial: boolean; turnToken?: string; tokens?: number; costMicros?: number; costKind?: "actual" | "estimated"; sources: string[]; notices: string[]; disclaimer?: string;
-  layout?: unknown; monthly?: {currency: string; rows: {month: string; income: string; expenses: string}[]}};
+  layout?: unknown; response?: unknown; monthly?: {currency: string; rows: {month: string; income: string; expenses: string}[]}};
 
 function record(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -40,6 +40,8 @@ export async function askWebsiteLedger(token: string, routeKey: string, messages
   if (typeof json.turn_token === "string" && /^[0-9a-f]{64}$/.test(json.turn_token)) result.turnToken = json.turn_token;
   if (typeof json.disclaimer === "string" && json.disclaimer.trim() && json.disclaimer.length <= 500) result.disclaimer = json.disclaimer;
   if (json.layout !== undefined) result.layout = json.layout;
+  // billie-response/1 blocks; validated block by block by the shared renderer (public/billie-response.mjs).
+  if (record(json.response)) result.response = json.response;
   const summary = json.monthly_summary;
   if (record(summary) && typeof summary.currency === "string" && Array.isArray(summary.monthly)) {
     const rows = summary.monthly.flatMap(row => record(row) && typeof row.month === "string" && typeof row.income === "string" && typeof row.expenses === "string"

@@ -153,3 +153,166 @@ export async function readEvents(response, onEvent) {
     reader.releaseLock();
   }
 }
+
+// billie-response/1 structured blocks (Finance::BillieResponse#present). One registry renders the live answer
+// and the restored history on the website and in the apps. Each entry validates its own payload strictly and
+// builds DOM nodes with textContent only: a block can never inject HTML or script. Unknown types, other block
+// versions and invalid payloads are skipped and the turn keeps its Markdown narrative.
+//
+// Actions: the only controls a block may create are listed in ACTIONS. "ask" puts a clarification option to
+// Billie as the next question; "open_source" opens a same-site source path. Nothing confirms, applies or
+// executes a change: a proposal is a read-only record with the server's current status. Blocks are rendered only
+// for a final ("done" or restored) payload, never while a stream is incomplete; restored ("historical")
+// clarifications are inert.
+export const RESPONSE_VERSION = "billie-response/1";
+export const ACTIONS = Object.freeze(["ask", "open_source"]);
+
+const isText = (value, max) => typeof value === "string" && value.trim().length > 0 && value.length <= max;
+const isDecimal = value => typeof value === "string" && /^-?\d{1,18}(?:\.\d{1,6})?$/.test(value);
+const isCurrency = value => typeof value === "string" && /^[A-Z]{3}$/.test(value);
+const isPath = value => typeof value === "string" && value.length <= 500 && /^\/[^/\\]/.test(value) && !/[\s<>"]/.test(value);
+const isRecord = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const keysExactly = (value, keys) => isRecord(value) && Object.keys(value).sort().join() === [...keys].sort().join();
+
+function element(doc, tag, className, text) {
+  const node = doc.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+export const BLOCK_REGISTRY = Object.freeze({
+  monthly_comparison: {
+    v: 1,
+    valid: data => keysExactly(data, ["labels", "currency", "monthly"]) && Array.isArray(data.labels) && data.labels.length === 3 &&
+      data.labels.every(label => isText(label, 80)) && isCurrency(data.currency) && Array.isArray(data.monthly) &&
+      data.monthly.length >= 1 && data.monthly.length <= 12 &&
+      data.monthly.every(row => keysExactly(row, ["month", "income", "expenses"]) && /^\d{4}-\d{2}(?:-\d{2})?$/.test(row.month) && isDecimal(row.income) && isDecimal(row.expenses)),
+    render(node, data) {
+      const holder = element(node.ownerDocument, "div", "abw-monthly-comparison");
+      renderMonthly(holder, data.labels, data.currency, data.monthly);
+      return holder;
+    }
+  },
+  forecast: {
+    v: 1,
+    valid: data => keysExactly(data, ["currency", "days", "current_balance", "projected_balance", "first_shortfall", "title", "labels"]) &&
+      isCurrency(data.currency) && [30, 60, 90].includes(data.days) && isDecimal(data.current_balance) && isDecimal(data.projected_balance) &&
+      (data.first_shortfall === null || (keysExactly(data.first_shortfall, ["date", "balance"]) && /^\d{4}-\d{2}-\d{2}$/.test(data.first_shortfall.date) && isDecimal(data.first_shortfall.balance))) &&
+      isText(data.title, 120) && keysExactly(data.labels, ["current", "projected", "shortfall", "none"]) && Object.values(data.labels).every(label => isText(label, 80)),
+    render(node, data) {
+      const doc = node.ownerDocument;
+      const card = element(doc, "section", "abw-card abw-forecast");
+      card.append(element(doc, "h4", "", data.title));
+      const list = element(doc, "dl");
+      const pair = (label, value) => { list.append(element(doc, "dt", "", label), element(doc, "dd", "", value)); };
+      pair(data.labels.current, `${data.current_balance} ${data.currency}`);
+      pair(data.labels.projected, `${data.projected_balance} ${data.currency}`);
+      pair(data.labels.shortfall, data.first_shortfall ? `${data.first_shortfall.date} · ${data.first_shortfall.balance} ${data.currency}` : data.labels.none);
+      card.append(list);
+      return card;
+    }
+  },
+  sources: {
+    v: 1,
+    valid: data => keysExactly(data, ["items", "title"]) && isText(data.title, 80) && Array.isArray(data.items) && data.items.length >= 1 && data.items.length <= 5 &&
+      data.items.every(item => keysExactly(item, ["url", "label"]) && isPath(item.url) && isText(item.label, 200)),
+    render(node, data, context) {
+      const doc = node.ownerDocument;
+      const nav = element(doc, "nav", "abw-sources");
+      nav.setAttribute("aria-label", data.title);
+      for (const item of data.items) {
+        const link = element(doc, "a", "bw-text-link", item.label);
+        link.setAttribute("href", item.url);
+        link.dataset.action = "open_source";
+        if (context.onAction) link.addEventListener("click", event => { event.preventDefault(); context.onAction({ type: "open_source", url: item.url }); });
+        nav.append(link);
+      }
+      return nav;
+    }
+  },
+  notices: {
+    v: 1,
+    valid: data => keysExactly(data, ["texts"]) && Array.isArray(data.texts) && data.texts.length >= 1 && data.texts.length <= 5 && data.texts.every(text => isText(text, 300)),
+    render(node, data) {
+      const fragment = node.ownerDocument.createDocumentFragment();
+      for (const text of data.texts) {
+        const notice = element(node.ownerDocument, "p", "abw-notice", text);
+        notice.setAttribute("role", "note");
+        fragment.append(notice);
+      }
+      return fragment;
+    }
+  },
+  disclaimer: {
+    v: 1,
+    valid: data => keysExactly(data, ["text"]) && isText(data.text, 500),
+    render(node, data) {
+      const text = element(node.ownerDocument, "p", "abw-disclaimer", data.text);
+      text.setAttribute("role", "note");
+      return text;
+    }
+  },
+  proposal: {
+    v: 1,
+    valid: data => keysExactly(data, ["action", "summary", "status", "status_label", "note"]) && /^[a-z][a-z0-9_.]{0,79}$/.test(data.action) &&
+      isText(data.summary, 1000) && ["awaiting_confirmation", "confirmed", "cancelled", "expired", "failed", "undone"].includes(data.status) &&
+      isText(data.status_label, 80) && isText(data.note, 300),
+    render(node, data) {
+      const doc = node.ownerDocument;
+      const card = element(doc, "section", `abw-card abw-proposal abw-proposal-${data.status}`);
+      card.dataset.status = data.status;
+      card.append(element(doc, "strong", "abw-proposal-status", data.status_label));
+      for (const line of data.summary.split("\n").slice(0, 5)) card.append(element(doc, "div", "", line));
+      card.append(element(doc, "p", "abw-hint", data.note));
+      return card;
+    }
+  },
+  clarification: {
+    v: 1,
+    valid: data => keysExactly(data, ["question", "options", "title"]) && isText(data.question, 300) && isText(data.title, 80) &&
+      Array.isArray(data.options) && data.options.length <= 8 && data.options.every(option => isText(option, 120)),
+    render(node, data, context) {
+      const doc = node.ownerDocument;
+      const card = element(doc, "section", "abw-card abw-clarification");
+      card.append(element(doc, "h4", "", data.title), element(doc, "p", "", data.question));
+      const group = element(doc, "div", "abw-suggestions");
+      for (const option of data.options) {
+        const button = element(doc, "button", "abw-suggestion", option);
+        button.type = "button";
+        button.dataset.action = "ask";
+        const live = !context.historical && typeof context.onAction === "function";
+        button.disabled = !live;
+        if (live) button.addEventListener("click", () => context.onAction({ type: "ask", text: option }));
+        group.append(button);
+      }
+      card.append(group);
+      return card;
+    }
+  }
+});
+
+// The structured blocks of a response that this client can render, validated; [] for anything else.
+export function responseBlocks(response) {
+  if (!isRecord(response) || response.version !== RESPONSE_VERSION || !Array.isArray(response.blocks) || response.blocks.length > 13) return [];
+  return response.blocks.filter(block => {
+    if (!isRecord(block) || block.type === "markdown") return false;
+    const entry = Object.prototype.hasOwnProperty.call(BLOCK_REGISTRY, block.type) ? BLOCK_REGISTRY[block.type] : null;
+    return Boolean(entry) && block.v === entry.v && entry.valid(block.data);
+  });
+}
+
+// Renders one assistant turn: the safe Markdown narrative, then (only for a final payload) its validated blocks.
+// context: {final: boolean, historical: boolean, onAction({type, ...})}. onAction only ever receives ACTIONS.
+export function renderResponse(node, answer, response, context = {}) {
+  renderNarrative(node, answer);
+  if (context.final !== true) return 0;
+  const guarded = typeof context.onAction === "function"
+    ? action => { if (ACTIONS.includes(action?.type)) context.onAction(action); } : undefined;
+  const blocks = responseBlocks(response);
+  if (!blocks.length) return 0;
+  const container = element(node.ownerDocument, "div", "abw-response-blocks");
+  for (const block of blocks) container.append(BLOCK_REGISTRY[block.type].render(node, block.data, { historical: context.historical === true, onAction: guarded }));
+  node.append(container);
+  return blocks.length;
+}

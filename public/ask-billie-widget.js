@@ -5,7 +5,7 @@
 // an account-level permission stored on the server (one-time prompt, then Settings › Privacy & Permissions);
 // the server decides the mode of every answer, so nothing here can turn financial data on.
 // Answers are always rendered as text, never as HTML.
-import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./billie-response.mjs";
+import { readEvents, monthlyLabels, renderMonthly, renderNarrative, renderResponse } from "./billie-response.mjs";
 
 (function () {
   "use strict";
@@ -69,6 +69,15 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
     var historyRequest = 0;
     var busy = false;
     var activeRequest;
+    var retry = null;
+    function requestId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+      var bytes = new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+      var hex = Array.from(bytes, function (b) { return (b + 256).toString(16).slice(1); }).join("");
+      return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+    }
     var stop = q("[data-abw-stop]");
     if (stop) stop.addEventListener("click", function () { activeRequest?.abort(); });
     // From the server (GET show): {available, reason, permission: {state}, financial_access, provider}.
@@ -189,14 +198,28 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
       if (comparison.childElementCount) content.append(comparison);
     }
 
+    // A block action: only the registered ones (billie-response.mjs ACTIONS); none of them changes data.
+    function onAction(action) {
+      if (action.type === "ask" && typeof action.text === "string") ask(action.text);
+      else if (action.type === "open_source" && /^\/[^/\\]/.test(action.url)) window.location.assign(action.url);
+    }
+
+    // Structured billie-response/1 blocks (live or restored). Returns false for a payload without them.
+    function renderStructured(content, answer, response, historical) {
+      if (!response || !Array.isArray(response.blocks)) return false;
+      renderResponse(content, answer || "", response, { final: true, historical: historical, onAction: onAction });
+      return true;
+    }
+
     function finishAnswer(item, result) {
       var content = item.querySelector(".abw-bubble");
       item.classList.remove("abw-message-pending");
-      renderNarrative(content, result.answer || "");
-      appendMonthly(content, result);
+      var structured = renderStructured(content, result.answer || "", result.response, false);
+      if (!structured) { renderNarrative(content, result.answer || ""); appendMonthly(content, result); }
       ratingControls(item, result.messages?.find(message => message.role === "assistant"));
       var author = item.querySelector(".abw-author");
       if (result.financial_context) author.appendChild(el("span", "abw-badge", strings.financial_on));
+      if (structured) { scroll.scrollTop = scroll.scrollHeight; return; }
       (result.notices || []).forEach(function (notice) {
         var text = strings.notices && strings.notices[notice];
         if (text) item.appendChild(el("p", "abw-notice", text));
@@ -231,7 +254,10 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
       persist();
       activeRequest = new AbortController();
       setBusy(true);
-      var payload = { question: question, page: root.dataset.page, record_id: root.dataset.recordId || null };
+      // One id per question attempt; retrying the same question after a failure reuses it, so the server
+      // returns the turn it may already have stored instead of answering (and storing) it twice.
+      if (!retry || retry.question !== question) retry = { question: question, id: requestId() };
+      var payload = { question: question, page: root.dataset.page, record_id: root.dataset.recordId || null, request_id: retry.id };
       var text = "";
       var failed = null;
       var done = null;
@@ -247,7 +273,8 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
             if (name === "delta" && typeof data.text === "string") {
               text = (text + data.text).slice(0, 8000);
               var content = pending.querySelector(".abw-bubble");
-              content.textContent = text;
+              // Incremental safe Markdown; structured blocks wait for the final "done" payload.
+              renderResponse(content, text, null, { final: false });
               scroll.scrollTop = scroll.scrollHeight;
             } else if (name === "done") {
               done = data;
@@ -268,6 +295,7 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
       if (done && !failed && !activeRequest.signal.aborted) {
         if (done.financial_context) asked.querySelector(".abw-author").appendChild(el("span", "abw-badge", strings.financial_on));
         finishAnswer(pending, done);
+        retry = null;
       } else {
         pending.remove();
         asked.remove();
@@ -284,7 +312,7 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
     }
 
     function refresh() {
-      log.querySelectorAll(".abw-monthly-comparison").forEach(node => { node.hidden = true; });
+      log.querySelectorAll(".abw-monthly-comparison, .abw-response-blocks").forEach(node => { node.hidden = true; });
       loaded = false;
       load();
     }
@@ -305,7 +333,8 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
           if (empty) empty.hidden = false;
           (data.messages || []).forEach(function (message) {
             const item = bubble(message.role, message.content, { financial: message.financial_context });
-            if (message.role === "assistant" && message.financial_context === true) {
+            if (message.role === "assistant" && !renderStructured(item.querySelector(".abw-bubble"), message.content, message.response, true) &&
+                message.financial_context === true) {
               appendMonthly(item.querySelector(".abw-bubble"), message);
             }
             ratingControls(item, message);
