@@ -28,7 +28,7 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 - [x] Engine + sections + parity fixtures (29b4919a); desktop facts (48847077); local persistence (3e6c3f75)
 - [ ] Facts: Rails FactProvider (B), local facts (B)
 - [ ] Charts: 20 types + compatibility + PNG/SVG (C)
-- [ ] Exports: PDF (incl. CJK), XLSX, CSV, PNG, SVG, HTML, JSON, DOCX, PPTX, ZIP (E)
+- [x] Export engine, all 10 formats incl. CJK PDF (b21a92e3, 0edf5732): 196 package tests, structural validation (unzip -t, xmllint, openpyxl, textutil, Quick Look). Not opened in Word/PowerPoint/Keynote. ZIP has no font-licence file yet. UI wiring: Agent A
 - [ ] Studio shell + General Report + Library + web island + desktop page (A)
 - [ ] Builder + My Reports + local persistence (D)
 - [x] Resolver L0–L3 client (e38c9e62) and server, commentary, learning signals (migration 20261204050000), desktop sync API (3b49d10a)
@@ -79,6 +79,10 @@ When a workstream agent stops on a usage limit, its on-disk work is kept (uncomm
 
 1. Production enablement of Reports 2.0 (set BILLIE_FEATURE_REPORTS_STUDIO=1 and deploy) and any Stable desktop release: need an explicit owner instruction (AUTHORIZED_OPERATIONS.md). Until then Reports 2.0 stays Development-only.
 2. Global template promotion across users stays off while BILLIE_COMMAND_CROSS_USER_LEARNING is intentionally off.
+
+## Execution architecture (2026-12-04)
+
+Lean: this coordinator session plus at most two temporary agents. Agent A = UI and product integration (resumed from saved progress); Agent B = functional verification and remaining server integration. The completed export agent was not restarted.
 
 ## Coordination notes
 
