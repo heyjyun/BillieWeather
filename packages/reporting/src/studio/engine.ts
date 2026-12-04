@@ -568,6 +568,7 @@ export function runQuery(query: Query, facts: ReportFacts, period: Window, compa
   const rows: CellValue[][] = [];
   const contributors: string[][] = [];
   const hasTransactions = query.metrics.some((m) => sourceOf(m) === "transactions");
+  let capped = false;
   const empty = newGroup([], []);
   const single = dims.length === 0;
   for (const { current: group, previous: prev } of ordered) {
@@ -583,8 +584,15 @@ export function runQuery(query: Query, facts: ReportFacts, period: Window, compa
       }
     }
     rows.push(row);
-    if (hasTransactions) contributors.push([...group.entries.values()].filter((t) => t.flow === "income" || t.flow === "expense").slice(0, CONTRIBUTOR_CAP).map((t) => t.id));
+    if (hasTransactions) {
+      // Drill-down lists exactly the entries a row's metrics are computed from (the total row of a metric block
+      // also holds entries no metric uses, e.g. expenses under a total_income KPI).
+      const ids = [...group.entries.values()].filter((t) => query.metrics.some((m) => sourceOf(m) === "transactions" && relevant(m, t))).map((t) => t.id);
+      if (ids.length > CONTRIBUTOR_CAP) capped = true;
+      contributors.push(ids.slice(0, CONTRIBUTOR_CAP));
+    }
   }
+  if (capped) notes.push({ key: "contributors_capped", params: { count: CONTRIBUTOR_CAP } });
 
   // Totals over unique entries (and point-in-time balances at the period end).
   const totals: Record<string, number | null> = {};
@@ -672,6 +680,20 @@ function runBlock(block: Block, ctx: RunContext): Dataset | SectionResult | null
   }
 }
 
+/**
+ * Historical vs current exchange rates (spec §19). Entries are converted at their own date's rate by the fact
+ * provider; balances are valued at the as-of date's rate; facts.exchangeRates lists the rates on coverage.end
+ * only. A report with foreign-currency data says which applies, so a listed rate is never read as the rate every
+ * figure used.
+ */
+export function fxDisclosure(facts: ReportFacts, period: Window): string[] {
+  const out: string[] = [];
+  if (facts.transactions.some((t) => t.flow !== "excluded" && t.originalCurrency !== facts.currency && inPeriod(t.date, period))) out.push("fx_entries_at_entry_date");
+  if ((facts.accounts ?? []).some((a) => a.originalCurrency !== facts.currency)) out.push("fx_balances_at_as_of_date");
+  if (facts.exchangeRates.length) out.push("fx_rates_listed_as_of_end");
+  return out;
+}
+
 export interface RunOptions { today: string; generatedAt?: string }
 
 export async function runReport(definition: ReportDefinition, facts: ReportFacts, options: RunOptions): Promise<ReportResult> {
@@ -687,6 +709,7 @@ export async function runReport(definition: ReportDefinition, facts: ReportFacts
   if (definition.currency !== "base" && definition.currency !== facts.currency) notes.push("currency_mismatch");
   if (definition.dataQuality?.requireCompleteFx && facts.quality.missingRates > 0) notes.push("fx_incomplete");
   if (period.start && facts.quality.earliestData && period.start < facts.quality.earliestData) notes.push("period_before_earliest_data");
+  notes.push(...fxDisclosure(facts, period));
   return {
     schema: "billie-report-result/1",
     calculationVersion: CALCULATION_VERSION,

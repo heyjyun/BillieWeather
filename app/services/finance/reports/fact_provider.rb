@@ -21,7 +21,8 @@ module Finance
     # - budgets: Budget#status_on per budget period overlapping the window (read-only); project budgets and
     #   budgets planned in another currency are left out with a note;
     # - recurring: active income/expense RecurringRule rows as monthly equivalents (RecurringSummary's amount
-    #   rules: unknown amounts stay nil, estimated = midpoint).
+    #   rules: unknown amounts stay nil, estimated = midpoint);
+    # - exchangeRates: reference rates on the as-of day for the window's foreign currencies (audit list only).
     #
     # Owner-scoped (user_id) queries only, bounded by ROW_LIMIT (newest rows kept; quality.truncated) and
     # MAX_MONTHS balance/budget points; associations are plucked once (no N+1).
@@ -51,7 +52,7 @@ module Finance
           schema: "billie-report-facts/1", provider: "rails", policyVersion: POLICY_VERSION, currency: currency, exponent: exponent,
           generatedAt: @generated_at, coverage: {start: @start&.iso8601, end: @end.iso8601},
           transactions: transactions, balances: balance_points, accounts: account_balances, budgets: budget_lines,
-          recurring: recurring_items, exchangeRates: [],
+          recurring: recurring_items, exchangeRates: exchange_rates(transactions),
           quality: {missingRates: missing, uncategorized: transactions.count { |t| %w[income expense].include?(t[:flow]) && t[:category].empty? },
                     truncated: truncated, earliestData: earliest&.iso8601, notes: @notes.uniq},
           features: features
@@ -249,6 +250,21 @@ module Finance
           min, max = number.call(template["estimated_min"]), number.call(template["estimated_max"])
           (min && max) ? (min + max) / 2 : number.call(template["amount"])
         else number.call(template["amount"])
+        end
+      end
+
+      # The reference rate of each foreign currency in the window on the as-of day (desktop localFacts#rates):
+      # an audit list only. Entries were converted at their own date's rate; the engine says so in its notes.
+      def exchange_rates(transactions)
+        foreign = transactions.map { |t| t[:originalCurrency] }.uniq.reject { |code| code == currency }.sort
+        return [] if foreign.empty?
+        sheet = Fx::Store.new.latest(on: last_day)
+        return [] unless sheet
+        valuation = Fx::Valuation.new(snapshot: sheet, on: last_day)
+        foreign.filter_map do |from|
+          result = valuation.convert(amount: "1", from: from, to: currency)
+          next if result[:converted_amount].nil?
+          {from: from, to: currency, rate: (result[:rate] || result[:converted_amount]).to_s, on: sheet.effective_on.iso8601, source: sheet.provider.to_s}
         end
       end
 
