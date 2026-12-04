@@ -112,7 +112,10 @@ export function ReportBuilder({ backend, initialDefinition, initialUuid, onSaved
         outcome = (await integrations.resolve(request, { locale: backend.locale(), today: backend.today(), personalTemplates: reports.filter((r) => r.kind === "template"), features })) ?? null;
       }
       const sufficient = outcome !== null && outcome.level < 2 && outcome.definition !== null;
-      if (!sufficient && backend.generateDefinition) {
+      // Level 3 from the client resolver is an explicit, final refusal (unsupported capability, unavailable
+      // data, not a report request) — never re-ask the server model something already explained.
+      const explicitlyRefused = outcome !== null && outcome.level === 3;
+      if (!sufficient && !explicitlyRefused && backend.generateDefinition) {
         try {
           const generated = await backend.generateDefinition({ text: request, locale: backend.locale(), context: { templates: studio.TEMPLATES.map((t) => t.id) } });
           if (generated) outcome = generated;

@@ -17,7 +17,7 @@ function canonical(value: unknown): unknown {
   return value;
 }
 
-function withoutContributors(dataset: Dataset): Dataset {
+export function withoutContributors(dataset: Dataset): Dataset {
   const { contributors: _drop, ...rest } = dataset;
   void _drop;
   return rest;

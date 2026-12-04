@@ -1,7 +1,7 @@
 # Reports 2.0 — progress and integration checklist
 
-Coordinator: `claude-681be306` (session billieweather-50). Start: 2026-12-03 10:52:06 CST.
-Governance: since 2026-12-03 ~14:00 the owner revoked the Acting Engineering Director role; this session coordinates Reports 2.0 independently (owner instruction "Session Takeover and Governance Update"). Director records in .git/billie-coordination are historical only.
+Coordinator: `claude-681be306` (session billieweather-50), 2026-12-03 10:52:06 CST – 2026-12-04 ~04:35 CST (moved to the terminal, all claims released). Continued by `claude-db65ad4f` (session billieweather-f5) from 2026-12-04 ~04:50 CST per owner instruction ("Session Takeover and Governance Update"/autonomous execution policy): recovered state from this file, commits and the working tree, confirmed no other session holds Reports claims, and resumed without restarting or duplicating finished work.
+Governance: since 2026-12-03 ~14:00 the owner revoked the Acting Engineering Director role; Reports 2.0 coordinates independently. Director records in .git/billie-coordination are historical only.
 Architecture and contracts: [docs/architecture/reports-2.md](../architecture/reports-2.md).
 
 ## Workstreams (claim label `claude-681be306-<ws>`)
@@ -31,14 +31,22 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 - [x] NL modification requests: `refine(definition, text, ctx)` in packages/reporting/src/studio/refine.ts (6cde8b8a), deterministic and multilingual; L0→L3 end to end on fixtures/nl/levels.json (Vitest + web/desktop resolve endpoints with a mocked gateway). Builder wiring: workstream A
 - [x] Sync (a69baa07): pull cursor taken before the query and paged (`more`); an edit to a tombstone is rejected unless `restore: true`; tests for revisions, conflicts, tombstones, paging, owner isolation, snapshot immutability. Desktop sync CLIENT is not implemented yet (nothing in clients/universal calls /api/client/v1/reports/sync)
 - [x] Security tests (c0e706b1): route manifest + auth for every web/desktop reports endpoint, CSRF on every web write, body bounds, owner-scoped AI signals; CSV formula starters, export row bound
-- [ ] Charts: 20 types + compatibility + PNG/SVG (C)
+- [x] Charts: 20 types (bar/bar_horizontal/bar_grouped/bar_stacked/bar_stacked_100/line/area/area_stacked/
+  pie/donut/treemap/waterfall/calendar_heatmap/matrix_heatmap/sankey/scatter/radar/table/pivot/kpi),
+  compatibility refusals, SSR PNG/SVG export (77790d97; verified against clients/universal/src/reports/charts
+  on resume — the doc below was stale, the renderers were already complete)
 - [x] Export engine, all 10 formats incl. CJK PDF (b21a92e3, 0edf5732): 196 package tests, structural validation (unzip -t, xmllint, openpyxl, textutil, Quick Look). Not opened in Word/PowerPoint/Keynote. ZIP has no font-licence file yet. UI wiring: Agent A
-- [ ] Studio shell + General Report + Library + web island + desktop page (A)
-- [ ] Builder + My Reports + local persistence (D)
+- [x] Studio shell + General Report + Library + web island + desktop page (728718cd Studio shell,
+  f48bdce4 desktop page, bb5b4a5a web mount; b3416eab resolved the one open controller defect, HEAD export green)
+- [x] Builder + My Reports + local persistence (060dc855)
 - [x] Resolver L0–L3 client (e38c9e62) and server, commentary, learning signals (migration 20261204050000), desktop sync API (3b49d10a)
-- [ ] BillieCommand report.open command / report deep link: deferred. Ask Billie opens Reports via navigation.open(page: reports) only. A deep link is not possible without BillieCommand edits: NavigationOpen (app/services/billie_command/handlers/navigation_open.rb) returns `url(Registry::PAGES.fetch(page))` with no query or hash, and navigation.open's only param is `page` (registry.rb, uncommitted changes by claude-4f5bc6f7). Needed: (1) an optional `tab` (library|builder|my) and `request` (text ≤ 200) param on navigation.open in registry.rb; (2) NavigationOpen appending `#builder?request=<urlencoded>` for page "reports"; (3) the desktop app.navigate mapping (clients/universal/src/commands/desktopController.ts) passing the same hash; (4) ReportsStudio reading `request` from the hash and running Build with AI (workstream A; today the studio reads only the tab from the hash)
-- [ ] Layout/visual regression + a11y (G)
-- [ ] Full regression (vitest, Rails, cargo), Dev deploy verified, release readiness
+- [ ] BillieCommand report.open command / report deep link: deferred. Ask Billie opens Reports via navigation.open(page: reports) only. A deep link is not possible without BillieCommand edits: NavigationOpen (app/services/billie_command/handlers/navigation_open.rb) returns `url(Registry::PAGES.fetch(page))` with no query or hash, and navigation.open's only param is `page` (registry.rb). **Still deferred on resume (2026-12-04 ~04:50 CST): registry.rb and navigation_open.rb carry live, unrelated uncommitted work from session claude-4f5bc6f7 (BAIE/BillieCommand program) — do not touch them from Reports.** Needed when that session's registry.rb work lands: (1) an optional `tab` (library|builder|my) and `request` (text ≤ 200) param on navigation.open in registry.rb; (2) NavigationOpen appending `#builder?request=<urlencoded>` for page "reports"; (3) the desktop app.navigate mapping (clients/universal/src/commands/desktopController.ts) passing the same hash; (4) ReportsStudio reading `request` from the hash and running Build with AI (workstream A; today the studio reads only the tab from the hash)
+- [ ] Desktop sync CLIENT: nothing in clients/universal calls /api/client/v1/reports/sync yet (server side is
+  done: app/services/finance/reports/sync.rb). In progress 2026-12-04, delegated to a temporary subagent
+  (claude-db65ad4f-sync).
+- [ ] Layout/visual regression + a11y (G). In progress 2026-12-04, delegated to a temporary subagent
+  (claude-db65ad4f-g).
+- [ ] Full regression (vitest, Rails, cargo), Dev deploy verified, release readiness: pending the above two.
 
 ## Master task list (owner spec §1–§25)
 
@@ -48,23 +56,23 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 | 1 | Product boundaries; three experiences on one infrastructure | all | contracts done |
 | 2 | Audit + governance | coord | done (audit in docs/architecture/reports-2.md) |
 | 3 | Parallel workstreams A–G | coord | running (A–F); G after UI |
-| 4 | Four tabs, General Report default | A | in progress |
-| 5 | General Report toolbar, sections, prefs, direct download, no LLM needed | A + B + E | in progress |
-| 6 | Report Library (22 templates, adaptive, search incl. NL) | A + F | registry done; UI in progress |
-| 7 | Report Builder manual + AI, blocks, a11y, preview | D | in progress |
-| 8 | 20 visualizations, compatibility, per-chart export | C | registry + rules done; renderers in progress |
-| 9 | Metric/Dimension registries, granularity, no double counting | coord + B | registries done; engine in progress |
+| 4 | Four tabs, General Report default | A | done (728718cd Studio shell, f48bdce4 desktop, bb5b4a5a web) |
+| 5 | General Report toolbar, sections, prefs, direct download, no LLM needed | A + B + E | done |
+| 6 | Report Library (22 templates, adaptive, search incl. NL) | A + F | done (registry + UI) |
+| 7 | Report Builder manual + AI, blocks, a11y, preview | D | done (060dc855); a11y automated coverage pending (G) |
+| 8 | 20 visualizations, compatibility, per-chart export | C | done (77790d97: all 20 types, compatibility refusals, SSR PNG/SVG) |
+| 9 | Metric/Dimension registries, granularity, no double counting | coord + B | done |
 | 10 | Library-first L0–L3 | F | resolver + server L2/L3 done; refine() for modification requests done (6cde8b8a); cross-platform L0→L3 test done; Builder wiring of refine pending (A) |
 | 11 | Shared registries | coord | done |
 | 12 | BAIE integration, no hardcoded models, mocks in tests | F | in progress |
 | 13 | Versioned definition + validation/security | coord + F | TS + Ruby validator parity on fixtures/validation done; security tests c0e706b1 |
 | 14 | Learning loop, 4 scopes | F | in progress |
-| 15 | My Reports, live vs snapshot | D | tables done; UI in progress |
-| 16 | Export engine, 10 formats, CJK PDF | E | in progress |
+| 15 | My Reports, live vs snapshot | D | done (060dc855) |
+| 16 | Export engine, 10 formats, CJK PDF | E | done (b21a92e3, 0edf5732, 6f17bb75) |
 | 17 | UI/UX standards | A + C + D | in progress |
-| 18 | Automated layout + visual regression | G | pending UI |
-| 19 | Financial data integrity | B | engine/sections/localFacts/FactProvider reviewed; fixes + integrity tests 6434ecf2; UI i18n for the new note keys pending (A) |
-| 20 | Cross-platform parity + sync | A + D + F + G | server sync done + tested (a69baa07); desktop sync client not implemented; layout parity (G) pending |
+| 18 | Automated layout + visual regression | G | in progress 2026-12-04 (claude-db65ad4f-g) |
+| 19 | Financial data integrity | B | engine/sections/localFacts/FactProvider reviewed; fixes + integrity tests 6434ecf2; UI i18n note-key/param mismatches (balances_as_of, rows_limited) and the missing fx_*/contributors_capped translations fixed 2026-12-04 (all 6 locales) |
+| 20 | Cross-platform parity + sync | A + D + F + G | server sync done + tested (a69baa07); desktop sync client in progress 2026-12-04 (claude-db65ad4f-sync); layout parity (G) in progress |
 | 21 | Performance + cost | all | designed (cached facts, viz switch without recompute) |
 | 22 | Testing | all | ongoing |
 | 23 | Integration + release | coord | pending; Production needs an explicit owner instruction |
@@ -120,3 +128,39 @@ On resume:
   (4) ReportBuilder.buildWithAi escalates every client outcome below "sufficient", including an explicit Level 3 (unsupported
   capability), to the server BAIE call; (5) block-scope JSON export (exportBlock "json") keeps `contributors` ids while the report-scope
   JSON strips them.
+
+## Session resume (2026-12-04 ~04:50 CST, `claude-db65ad4f`)
+
+Recovered state from this file, `git log --oneline --grep "Reports 2.0\|reporting:"` and `git status`; confirmed
+`claude-681be306` released all claims (so it had stopped writing) and no other active session claims any Reports
+path (checked `.git/billie-coordination/claims.tsv`). Continuing without restarting or re-auditing what the commit
+log already shows done.
+
+Fixed the four open defects Agent B recorded above (all verified still present before fixing, all covered by an
+existing or new automated test, all paths claimed under `claude-db65ad4f` before editing):
+- (2) i18n placeholder/param mismatches: `balances_as_of` now uses `{on}` and `rows_limited` now uses `{shown}`/
+  `{total}` in all 6 locales (clients/universal/src/reports/i18n/reports.json), matching what engine.ts actually
+  sends; added translations for `fx_entries_at_entry_date`, `fx_balances_at_as_of_date`, `fx_rates_listed_as_of_end`,
+  `contributors_capped` in all 6 locales (previously only in the English-language source comments/engine, falling
+  back to humanized keys in the UI).
+- (3) packages/reporting/src/studio/resolve.ts: the CJK top-N regex now has a `(?!半期)` negative lookahead so
+  "前四半期" ("last quarter") is left for the quarter lexicon term instead of being read as "top 4".
+- (4) clients/universal/src/reports/builder/ReportBuilder.tsx buildWithAi: an explicit Level 3 outcome from the
+  client resolver (unsupported capability, unavailable data, not a report request) is now a final answer, not
+  escalated to the server BAIE call — only Level 2 (or no client resolver) escalates.
+- (5) packages/reporting/src/export/index.ts exportBlock("json") now strips `contributors` ids the same way
+  reportJson/publicResult does, for a single dataset, a whole section, or a plain block dataset.
+
+Added `packages/reporting/test/export/text-formats.test.ts` coverage for (5) (block/dataset/section-scope JSON all
+stripped) and re-ran the export/resolve/refine/builder Vitest suites after the fixes — all green except one
+builder.test.tsx case that times out only under parallel file contention (passes in isolation; pre-existing
+flake unrelated to this change, not a regression).
+
+Then re-verified the checklist and master task list against the actual commit log (several items had landed
+since the recovery checkpoint but the checkboxes above were not updated): charts (20 types, §8), Studio shell,
+Report Builder/My Reports, and the export engine are done; updated the status table accordingly.
+
+Remaining real gaps, each delegated to a temporary subagent under this coordinator (see "Execution architecture"
+above for the lean-team convention): desktop Reports sync client (`claude-db65ad4f-sync`) and layout/visual
+regression + a11y (`claude-db65ad4f-g`, §18). BillieCommand report.open deep link stays deferred — its files
+(registry.rb, navigation_open.rb) carry live uncommitted work from an unrelated session (claude-4f5bc6f7).
