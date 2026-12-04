@@ -1,6 +1,6 @@
 # Agent F1: Tesseract security remediation (Stage F)
 
-Label `claude-fc3986bc-f1`, lead `claude-fc3986bc`. Started 2026-12-03, finished 2026-12-04.
+Label `claude-fc3986bc-f1`, lead `claude-fc3986bc`. Started 2026-12-03, finished 2026-12-04. Commit: `4c98cfef`. Claims released.
 Scope: D-15 (Tesseract 5.1.0 inside tesseract.js-core 7.0.0), D-24 (unverified IndexedDB model copy),
 disabled engines left out of packages, no other way to start Tesseract.
 
