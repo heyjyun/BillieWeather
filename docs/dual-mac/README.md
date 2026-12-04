@@ -1,6 +1,10 @@
 # Dual-Mac development and stable releases
 
 Mac mini = development, tests, builds, overnight agents. MacBook Air = the stable app and real books.
+**A second physical Mac is optional, not required** (owner decision, 2026-12-04) — see
+[SINGLE_MAC_BUILD_USER.md](SINGLE_MAC_BUILD_USER.md) for running the mini's role as a second local macOS
+account on the same machine instead. Everything below still applies; read "the mini" as "the build
+account" if that's what you're using.
 
 | Document | For |
 | --- | --- |
