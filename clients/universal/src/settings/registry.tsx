@@ -21,6 +21,7 @@ import { AccountTagsSection } from "./AccountTagsSection";
 import { DeveloperAiSettings, FeatureLibrarySection } from "./featureSections";
 import { FinancialInstitutionsSection } from "./FinancialInstitutionsSection";
 import { MarketDataSection } from "./MarketDataSection";
+import { PlanCreditsSection } from "./PlanCreditsSection";
 import { SidebarCustomizationSection } from "./SidebarCustomization";
 
 export type Go = (page: Page, part?: string | null, filter?: undefined, intent?: TransactionIntent) => void;
@@ -71,6 +72,10 @@ export const RETIRED_SECTIONS: readonly string[] = [];
 /** BillieWeather Mac Dev App only, not in the shared registry: shown at the end of Features & Sidebar. */
 export const DEVELOPER_SECTION = { id: "developer_ai", category: "features" as SettingsCategoryId, render: (props: SectionProps) => <DeveloperAiSettings {...props} /> };
 
+/** Plan & Credits, at the end of Account Settings. Not in the shared registry (owned by another session);
+ *  it renders nothing unless the server has Billie Credits turned on. */
+export const PLAN_CREDITS_SECTION = { id: "plan_credits", category: "account" as SettingsCategoryId, render: () => <PlanCreditsSection /> };
+
 export interface VisibleSection { id: string; render: SectionRenderer["render"] }
 
 /** The sections of one tab in registry order, without those that need the shell when there is none. */
@@ -81,6 +86,7 @@ export function visibleSections(category: SettingsCategoryId, hasShell: boolean)
     if (!renderer || RETIRED_SECTIONS.includes(id) || (renderer.needsShell && !hasShell) || (module && !isModuleEnabled(module, "app"))) return [];
     return [{ id, render: renderer.render }];
   });
+  if (category === PLAN_CREDITS_SECTION.category) sections.push({ id: PLAN_CREDITS_SECTION.id, render: PLAN_CREDITS_SECTION.render });
   if (DEVELOPER_AI && category === DEVELOPER_SECTION.category) sections.push({ id: DEVELOPER_SECTION.id, render: DEVELOPER_SECTION.render });
   return sections;
 }
