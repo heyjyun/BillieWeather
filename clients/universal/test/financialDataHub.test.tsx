@@ -71,7 +71,9 @@ it("has exactly one h1 and no duplicate id on every tab (design compliance, spec
 });
 
 // §10-12: real counts from the actual local database (not a guess), and an honest "not built yet"
-// state everywhere the backing feature — Connect, the coverage matrix, the review queue — doesn't exist.
+// state everywhere the backing feature — Connect, the review queue — doesn't exist. The coverage matrix
+// itself (§10.2) has its own test below; the Coverage *tile* still reads "Unknown" since the matrix
+// doesn't roll up into a single precise percentage (spec explicitly forbids guessing one).
 it("shows real data-quality metrics and honest Connections/Review Queue states in the Overview section", async () => {
   const { store } = finance.current as { store: import("../src/services/store").FinanceStore };
   await store.ledger.setBookCurrency("USD");
@@ -89,4 +91,31 @@ it("shows real data-quality metrics and honest Connections/Review Queue states i
 
   fireEvent.click(overview.getByRole("tab", { name: "Review Queue" }));
   expect(await screen.findByText(/review queue isn't built yet/)).toBeTruthy();
+});
+
+// §10.2: a real per-account, per-month matrix, and clicking a flagged period switches to Import and
+// names the account/period that needs attention — never silently, and never a fabricated percentage.
+it("renders the Account Data Coverage matrix from real records and focuses Import on a flagged period", async () => {
+  const { store } = finance.current as { store: import("../src/services/store").FinanceStore };
+  await store.ledger.setBookCurrency("USD");
+  const account = await store.ledger.createAccount({ name: "ZXQ Checking", type: "checking", openingBalanceCents: 0 });
+  await store.sql.execute("UPDATE accounts SET created_at = ? WHERE id = ?", ["2020-01-01T00:00:00.000Z", account.id]);
+  // Give the account one real statement two months ago, so it's established as having a statement
+  // cadence at all — otherwise a never-statemented account reads "unknown", not "missing" (§10.2: "do
+  // not assume every account has monthly statement cycles"). The month in between is then a real gap.
+  const twoMonthsAgo = new Date(); twoMonthsAgo.setUTCMonth(twoMonthsAgo.getUTCMonth() - 2, 15);
+  await store.sql.execute(
+    "INSERT INTO statements (sha256, filename, currency, source, source_format, account_id, closing_balance_on, closing_balance_cents, imported_at, transaction_count) VALUES ('h1','old.csv','USD','local','csv',?,?,0,?,1)",
+    [account.id, twoMonthsAgo.toISOString().slice(0, 10), twoMonthsAgo.toISOString()],
+  );
+  render(<I18nProvider><FinancialDataHub /></I18nProvider>);
+
+  const overview = within(document.getElementById("hub-overview-panel")!.parentElement!);
+  expect(await overview.findByText("ZXQ Checking")).toBeTruthy();
+  const missingCell = await overview.findAllByRole("button", { name: /ZXQ Checking.*Missing/ });
+  expect(missingCell.length).toBeGreaterThan(0);
+
+  fireEvent.click(missingCell[0]);
+  expect(modeTabs().getByRole("tab", { name: /Import/ }).getAttribute("aria-selected")).toBe("true");
+  expect(await screen.findByText(/Showing Import for ZXQ Checking/)).toBeTruthy();
 });
