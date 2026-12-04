@@ -3,7 +3,8 @@ require "test_helper"
 class BillieCommandBudgetPlanTest < ActiveSupport::TestCase
   setup do
     @user = create(:onboarded_user)
-    @budget = @user.finance_budgets.create!(period: "month", amount: 100)
+    # Plan lines need a line method (§6); a spending-limit budget gets its first line only through the method question below.
+    @budget = @user.finance_budgets.create!(period: "month", amount: 100, method: "envelope")
   end
 
   def gateway
@@ -56,5 +57,34 @@ class BillieCommandBudgetPlanTest < ActiveSupport::TestCase
     event = propose("budget.allocate", budget_id: foreign.id, label: "Food", amount: "2")
     assert_equal "command.clarification_required", event[:event], event.inspect
     refute_includes event.to_s, "Private budget"
+  end
+
+  test "a line on a spending-limit budget asks which method to plan it with, then switches and allocates in one undoable change" do
+    simple = @user.finance_budgets.create!(period: "year", amount: 100)
+    asked = propose("budget.allocate", budget_id: simple.id, label: "Food", amount: "40")
+    assert_equal "command.clarification_required", asked[:event], asked.inspect
+    assert_equal "simple", simple.reload.planning_method
+    assert_empty simple.allocations
+    preview = propose("budget.allocate", budget_id: simple.id, label: "Food", amount: "40", method: "envelope")
+    assert_equal "command.confirmation_required", preview[:event], preview.inspect
+    g = gateway
+    g.confirm(preview[:execution_id], preview[:payload]["token"])
+    completed = g.events.log.last
+    assert_equal "command.completed", completed[:event], completed.inspect
+    assert_equal "envelope", simple.reload.planning_method
+    assert_equal [["Food", 40.to_d]], simple.allocations.map { |row| [row.label, row.planned_amount] }
+    assert_equal "command.undone", undo(completed)
+    assert_equal "simple", simple.reload.planning_method
+    assert_empty simple.allocations.reload
+  end
+
+  test "preview and execution parse amounts with one strict parser (S5)" do
+    ["1,000.5.3", "1e3", "-5", "12.345"].each do |odd|
+      outcome = propose("budget.allocate", budget_id: @budget.id, label: "Odd", amount: odd)
+      assert_not_equal "command.confirmation_required", outcome[:event], "#{odd.inspect} must not reach a preview: #{outcome.inspect}"
+    end
+    assert_empty @budget.allocations.reload
+    preview = propose("budget.allocate", budget_id: @budget.id, label: "Even", amount: "  12 ")
+    assert_equal "command.confirmation_required", preview[:event], preview.inspect
   end
 end
