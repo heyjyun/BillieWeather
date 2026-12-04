@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decimalToCents } from "@billie/finance-core";
-import { editBudgetPlan, loadBudgetPlan, FORECAST_FIELDS, type ForecastInputs, type PlanEdit, type PlanningMethod, type StoredPlan } from "../src/services/budgetPlanning";
+import { loadBudgetPlan, FORECAST_FIELDS, type ForecastInputs, type PlanEdit, type PlanningMethod, type StoredPlan } from "../src/services/budgetPlanning";
+import { editBudgetPlan } from "../src/services/budgetPlanningDevice";
 import type { FinanceStore } from "../src/services/store";
 import { FIXTURES, newStore } from "./helpers";
 

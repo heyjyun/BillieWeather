@@ -6,9 +6,10 @@ import copy from "../i18n/budgetPlanning.json";
 import { parseAmount } from "../components/EntryForm";
 import { useFinance } from "../hooks/useFinance";
 import {
-  budgetMethodStatus, editBudgetPlan, loadBudgetActuals, loadBudgetPlan, planComponents, FORECAST_FIELDS, GOAL_FREQUENCIES, ZERO_BASED_KINDS,
+  budgetMethodStatus, loadBudgetPlan, planComponents, FORECAST_FIELDS, GOAL_FREQUENCIES, ZERO_BASED_KINDS,
   type BudgetActuals, type ForecastInputs, TRANSITIONS, type PlanEdit, type StoredPlan,
 } from "../services/budgetPlanning";
+import { editBudgetPlan, loadBudgetActuals } from "../services/budgetPlanningDevice";
 import type { GoalFrequency, HybridComponent, LimitWindow, PercentageGroup, ZeroBasedKind } from "../../../../packages/finance-core/src/budget/methods";
 
 type Copy = (typeof copy)["en"];
