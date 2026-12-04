@@ -76,7 +76,8 @@ module Finance
       "ledger_reports" => "reports", "reports" => "reports",
       "recurring_rules" => "recurring",
       "forecast" => "forecast", "forecast_scenarios" => "forecast", "receivables" => "forecast", "receivable_invoices" => "forecast",
-      "forecast_feedbacks" => "forecast", "forecast_performance" => "forecast"
+      "forecast_feedbacks" => "forecast", "forecast_performance" => "forecast", "forecast_assumptions" => "forecast",
+      "receivable_match_candidates" => "forecast", "receivable_prediction_feedbacks" => "forecast"
     }.freeze
     # Website pages of modules with more than one page, shown as tabs above the page:
     # [label translation key, route helper, controllers that mark the tab active].

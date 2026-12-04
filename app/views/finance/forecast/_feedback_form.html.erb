@@ -14,7 +14,7 @@
     <summary class="bw-text-link"><%= t("billie.finance.ui.forecast_feedback_reason_other") %></summary>
     <% Finance::ForecastFeedback::REASONS.each do |reason| %>
       <label class="bw-checkbox-inline">
-        <%= check_box_tag "forecast_feedback[reasons][]", reason, feedback.reasons.include?(reason) %>
+        <%= check_box_tag "forecast_feedback[reasons][]", reason, feedback.reasons.include?(reason), id: "forecast_feedback_reasons_#{reason}" %>
         <%= t("billie.finance.ui.forecast_feedback_reason_#{reason}") %>
       </label>
     <% end %>

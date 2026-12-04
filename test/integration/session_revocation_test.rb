@@ -17,6 +17,13 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
     [:get, "/api/client/v1/finance/transactions"], [:get, "/api/client/v1/finance/rules"], [:get, "/api/client/v1/finance/categories"],
     [:post, "/api/client/v1/finance/categorize"], [:post, "/api/client/v1/finance/receipts"], [:get, "/api/client/v1/finance/receipts/1"],
     [:get, "/api/client/v1/finance/receivables"],
+    # Receivables Intelligence 2.0 closed-loop write actions (config/routes/receivables_intelligence.rb).
+    [:post, "/api/client/v1/finance/receivable_invoices/1/payment"], [:post, "/api/client/v1/finance/receivable_invoices/1/write_off"],
+    [:post, "/api/client/v1/finance/receivable_invoices/1/promise"], [:post, "/api/client/v1/finance/receivable_invoices/1/promise_missed"],
+    [:post, "/api/client/v1/finance/receivable_invoices/1/hold"], [:delete, "/api/client/v1/finance/receivable_invoices/1/hold"],
+    [:post, "/api/client/v1/finance/receivable_prediction_feedbacks"],
+    [:post, "/api/client/v1/finance/receivable_match_candidates/1/confirm"], [:post, "/api/client/v1/finance/receivable_match_candidates/1/reject"],
+    [:post, "/api/client/v1/finance/receivable_match_candidates/1/defer"], [:post, "/api/client/v1/finance/receivable_match_candidates/1/reverse"],
     [:put, "/api/client/v1/devices/1/databases/1"], [:delete, "/api/client/v1/devices/1/databases/1"], [:delete, "/api/client/v1/devices/1"],
     [:get, "/api/client/v1/ai"], [:post, "/api/client/v1/ai/ask"], [:patch, "/api/client/v1/ai/language"], [:patch, "/api/client/v1/ai/ask_billie_permission"],
     [:get, "/api/client/v1/insights"], [:get, "/api/client/v1/insights/1"], [:post, "/api/client/v1/insights/1/events"],
