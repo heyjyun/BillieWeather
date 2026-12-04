@@ -131,7 +131,7 @@ module BillieDatabaseTarget
         {"billie-dev-fx" => "development", "billie-dev-learning" => "development",
          "billie-prod-fx" => "production", "billie-prod-learning" => "production",
          "billie-prod-privacy-retention" => "production", "billie-prod-command-retention" => "production",
-         "billie-prod-insight-outcomes" => "production"}[job]
+         "billie-prod-insight-outcomes" => "production", "billie-prod-receivables-sweep" => "production"}[job]
       elsif service && !job
         {"billie-dev-rails" => "development", "billie-prod-rails" => "production"}[service]
       end

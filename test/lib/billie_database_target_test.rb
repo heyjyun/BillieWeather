@@ -166,6 +166,35 @@ class BillieDatabaseTargetTest < ActiveSupport::TestCase
     end
   end
 
+  test "the Production receivables-sweep job runs only as the Production runtime role" do
+    with_release_target do
+      runtime = POOLED.sub("release@", "billie_rails_runtime@")
+      with_database_env("BILLIE_DB_ENV" => "production", "CLOUD_RUN_JOB" => "billie-prod-receivables-sweep", "K_SERVICE" => nil) do
+        assert_equal "billie_rails_runtime", BillieDatabaseTarget.release_url!(runtime, migration: false).fetch("user")
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(runtime, migration: true) }
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(POOLED, migration: false) }
+      end
+      with_database_env("BILLIE_DB_ENV" => "development", "CLOUD_RUN_JOB" => "billie-prod-receivables-sweep", "K_SERVICE" => nil) do
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(runtime, migration: false) }
+      end
+    end
+  end
+
+  test "the Production cash-flow-forecast learning sweep reuses the billie-prod-learning slot, not a new job name" do
+    with_release_target do
+      runtime = POOLED.sub("release@", "billie_rails_runtime@")
+      with_database_env("BILLIE_DB_ENV" => "production", "CLOUD_RUN_JOB" => "billie-prod-learning", "K_SERVICE" => nil) do
+        assert_equal "billie_rails_runtime", BillieDatabaseTarget.release_url!(runtime, migration: false).fetch("user")
+      end
+      # A job literally named billie-prod-forecast-learning was never added to the allowlist (the whole
+      # point of ops/cloud-run/forecast_learning_job.py reusing billie-prod-learning instead) -- confirm
+      # that guessable name is still refused, so a future typo in the Cloud Run job name fails closed.
+      with_database_env("BILLIE_DB_ENV" => "production", "CLOUD_RUN_JOB" => "billie-prod-forecast-learning", "K_SERVICE" => nil) do
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(runtime, migration: false) }
+      end
+    end
+  end
+
   test "release rejects a different branch, an unverified certificate or a connection override" do
     with_release_target do
       [DIRECT.sub("ep-synthetic", "ep-other"), DIRECT.sub("verify-full", "require"),
