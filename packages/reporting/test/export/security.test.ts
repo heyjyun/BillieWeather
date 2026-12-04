@@ -21,7 +21,7 @@ function oneTable(labels: string[]): { def: ReportDefinition; res: ReportResult 
 describe("export security", () => {
   it("CSV neutralizes every formula starter in text cells and keeps numbers numeric", async () => {
     const { def, res } = oneTable(STARTERS);
-    const out = await exportBlock("csv", { definition: def, result: res, locale: "en", blockId: "evil", generatedAt: FIXED_TIME });
+    const out = await exportBlock("csv", { definition: def, result: res, locale: "en", options: {}, blockId: "evil", generatedAt: FIXED_TIME });
     const rows = parseCsv(text(out.bytes));
     const body = rows.slice(1, 1 + STARTERS.length);
     expect(body).toHaveLength(STARTERS.length);

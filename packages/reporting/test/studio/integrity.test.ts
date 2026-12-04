@@ -101,7 +101,7 @@ describe("Reports 2.0 integrity (§19)", () => {
     expect(income.contributors).toEqual([["t1"]]);
     expect(sumOf(income.contributors![0])).toBe(income.totals.total_income);
     // CSV: the same numbers in major units, unknown as —.
-    const csv = await exportBlock("csv", { definition, result: report, locale: "en", blockId: "by_category", generatedAt: "2026-03-15T12:00:00Z" });
+    const csv = await exportBlock("csv", { definition, result: report, locale: "en", options: {}, blockId: "by_category", generatedAt: "2026-03-15T12:00:00Z" });
     const rows = parseCsv(new TextDecoder().decode(csv.bytes));
     const at = rows[0].indexOf("Spending");
     expect(at).toBeGreaterThan(0);
@@ -109,7 +109,7 @@ describe("Reports 2.0 integrity (§19)", () => {
     const expected = [...values.map((v) => (v === null ? "—" : (v as number / 100).toFixed(2))), (table.totals.total_spending as number / 100).toFixed(2)];
     expect(money).toEqual(expected);
     // JSON: the result verbatim.
-    const json = JSON.parse(new TextDecoder().decode((await exportBlock("json", { definition, result: report, locale: "en", blockId: "by_category", generatedAt: "2026-03-15T12:00:00Z" })).bytes));
+    const json = JSON.parse(new TextDecoder().decode((await exportBlock("json", { definition, result: report, locale: "en", options: {}, blockId: "by_category", generatedAt: "2026-03-15T12:00:00Z" })).bytes));
     const block = json.data;
     expect(block.totals.total_spending).toBe(table.totals.total_spending);
     expect(block.rows).toEqual(table.rows);
