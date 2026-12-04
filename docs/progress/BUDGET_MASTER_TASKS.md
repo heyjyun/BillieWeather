@@ -74,6 +74,7 @@ Ownership and coordination, as of 14:20 CST:
 | Web-bundle architecture fix: `loadBudgetActuals`/`editBudgetPlan` (which reach `fxLedger`, the FX cache/network code) moved out of `budgetPlanning.ts` into a new device-only module `budgetPlanningDevice.ts`, so the Web `/app/budgets` bundle's esbuild parse graph never reaches them — closes the gap between "tree-shaken out of shipped bytes" (already true) and "not structurally reachable" (the test's actual check) | 510ec89f | `budgetWebBundle.test.ts` passes; full suite green |
 | S1/S4/S6 security fixes: `BudgetRevision#reason` length validation (S1); `BudgetQuery` handler regression test corrected to assert the real contract — never report `spent`/`state` for a non-monitored budget — plus a new dedicated handler test (S4); `BudgetDrafts#source_of` field validation, `retrieved_at`/currency bounded (S6) | f020961e | `budget_security_test.rb` and `budget_handlers_test.rb` green, no skips remaining for S1/S4/S6 |
 | W1: `method_status` rendered per method in the plan panel (new `_method_status` partial + 7 method-shaped sub-partials); Allocations form gated to line methods (`Budget#line_method?`); percentage/forecast sections gated to the budget's actual hybrid components instead of a blanket `hybrid` check; a nil percentage funding basis shows the existing unavailable message instead of implying \$0.00 | 43141b65 | 4 new cases in `finance_budgets_homepage_test.rb` (126 Budget Rails tests total, 0 failures); vitest green |
+| W7: period-specific overrides (`BudgetActions#set_period_override`); `Budget#with_amount` substitutes it into `status_on`/`method_status` in memory only; `BudgetHistory#close_due_periods` bakes it into the closed row's `overrides` column and clears the pending entry; new controller operation + form | 21239e44 | 1 new unit test, 1 new controller test (130 Budget Rails tests total, 0 failures) |
 
 ## 4. Remaining work, by spec area
 
@@ -87,7 +88,7 @@ The matrix is authoritative for individual requirements. These are the open work
 | W4 | Scheduled evaluation: `BudgetLifecycle#apply_due`, `BudgetHistory#close_due_periods` and `BudgetNotifications#evaluate` from a job or page load; notification delivery UI; auto-renew of one-off budgets | §7, §12, §18 | H (job); notification UI open | **job done, 1ff556dc.** Notification delivery UI still open |
 | W5 | Views beyond cards and list: table, progress, timeline, chart, variance; view preference persisted (`view_preference`) without changing data | §2.6, §15 | A | open |
 | W6 | Template names and descriptions localized in 6 languages (keywords already are) | §5, §20 | D | **done, 510ec89f** |
-| W7 | Period-specific overrides API (`finance_budget_periods.overrides`) | §7 | D | open |
+| W7 | Period-specific overrides API (`finance_budget_periods.overrides`) | §7 | D | **done, 21239e44** (ec711f05) |
 | W8 | Device sync of the new Rails columns and status; local client writes `budgets.status` | §22, §23 | E | open |
 | W9 | Inline conversation on Web, so Plan with Billie no longer hands off to the Ask Billie panel: needs a cookie or session transport for the shared Conversation (owned by BAIE's history lane) | §3.2 | coordinate with `billieweather-ea` | open, needs coordination |
 | W10 | Template search context passed into Billie; initial-text prop on PlanWithBillie for desktop | §5.2.7 | C/A | open |
