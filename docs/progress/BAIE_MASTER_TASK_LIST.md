@@ -314,6 +314,36 @@ Queued for the next free agents:
   - Stable desktop apps are never silently replaced, and Development clients never point at Production.
   - No GUI-driven acceptance; the owner does visual acceptance.
 
+### Lean execution architecture and resume checkpoints (owner directive 3, 2026-12-04)
+
+**What happened.** At about 18:00 CST on 2026-12-03 all 11 lane agents stopped at the platform's 5-hour usage limit. The owner then replaced the persistent multi-agent organization with a lean, task-driven model:
+
+- The principal session owns BAIE directly.
+- At most 0–2 temporary subagents run at once.
+- Each subagent finishes one lane, commits, reports and terminates.
+- There are no monitor, supervisor or relay agents.
+- This register is the coordination state.
+
+**Lanes:**
+- **Finished and closed:** heldout (`d0d53e7d`).
+- **Folded into the final integration regression:** the platform lane. It had produced nothing yet.
+- **Parked:** every other lane. Its work-in-progress stays in place: uncommitted files under its claim in the shared tree, and its scratch export under the session scratchpad. Each lane resumes in order with its own context; none is restarted from scratch.
+
+| Order | Lane | Work in progress at the stop | State |
+|---|---|---|---|
+| 1 | entity | 24 uncommitted files: resolver rewrite (`execution/entity_resolver.rb`), runners, new institution runner, fixtures | resumed 2026-12-04 00:55 |
+| 1 | credits | Scratch export: migration `20261204100000_create_billie_credits_tables`, 8 models, services, admin and owner controllers, locales, pricing/ledger/rewards config | resumed 00:55. `db/schema.rb` is free since Connect committed `b36c91b8` |
+| 2 | feedback | 17 uncommitted files: models, services, controllers, triage, Universal components, locales, routes | after credits; needs its API contract |
+| 3 | history | 25 uncommitted files: book-scoped history, migration `20261204030000_add_book_key…`, BillieResponse, restore, parity tests | queued; it holds shared Ask Billie files |
+| 4 | learning | 11 uncommitted files: instruction registry lifecycle, optimization, cloud learning, feedback loops, lifecycle tests | queued |
+| 5 | tools | 10 uncommitted files: grounding check (`ai/grounding.rb`), tool verification tests. The contract inventory is already committed in `318abb01` | queued |
+| 6 | router | 5 uncommitted files plus scratch: capability registry, router, real-model smoke suite (dry run only), tool accuracy | queued |
+| 7 | memory | Scratch export: migration `20261204120000_create_personal_memory`, memory recall/update/forget handlers | queued, after history |
+| 8 | nlp | Scratch only: System 1 parser and lexicon paraphrase families | queued |
+| 9 | security | 2 uncommitted files plus scratch: review document, `test/security/baie` | last; reviews every batch before the Production release |
+
+**Resume rule.** Resume the parked lane's own agent (`SendMessage`) when a slot frees. If that agent is unavailable, a new agent takes over from its uncommitted files and scratch export. Never discard another lane's work-in-progress.
+
 ### Lane results
 
 **heldout (done, `d0d53e7d`).** An independent sealed held-out entity set now exists, and the gate is measured for the first time.
