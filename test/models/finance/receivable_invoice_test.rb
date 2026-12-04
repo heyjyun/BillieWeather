@@ -68,13 +68,60 @@ class FinanceReceivableInvoiceTest < ActiveSupport::TestCase
     assert_includes @invoice.collection_events.order(:id).pluck(:kind), "invoice_written_off"
   end
 
-  test "a payment promise is recorded, then fulfilled by any payment while it is active" do
-    @invoice.record_payment_promise!(on: Date.new(2026, 11, 20), amount: "100", note: "Said Friday")
+  # Audit fix (item 1/2): a payment smaller than the promised amount must NOT auto-fulfill the
+  # promise. Before this fix, any payment at all -- even $1 against a $100 promise -- immediately
+  # cleared the promise and recorded "payment_promise_fulfilled", indistinguishable from the
+  # customer actually paying what they said they would. This test previously asserted that exact
+  # (buggy) behavior; it now asserts the fix.
+  # promised_payment_on/amount are caller-supplied, but `promise_recorded_on` (the "paid since the
+  # promise was made" cutoff) is stamped from the real clock (Date.current) when the promise is
+  # recorded, so these tests pin the clock with travel_to to keep payment dates meaningfully
+  # before/after it, instead of the rest of this file's fixed-historical-date style.
+  test "a partial payment toward a promise does not fulfill it" do
+    travel_to(Date.new(2026, 11, 10)) { @invoice.record_payment_promise!(on: Date.new(2026, 11, 20), amount: "100", note: "Said Friday") }
     assert @invoice.reload.promise_active?
-    assert_equal Date.new(2026, 11, 20), @invoice.promised_payment_on
+    travel_to(Date.new(2026, 11, 15)) { @invoice.record_payment!(amount: "30", received_on: Date.new(2026, 11, 15)) }
+    @invoice.reload
+    assert @invoice.promise_active?, "a $30 payment must not fulfill a $100 promise"
+    assert_equal "partially_fulfilled", @invoice.promise_status
+    assert_equal %w[payment_promise_recorded partial_payment_recorded], @invoice.collection_events.order(:id).pluck(:kind)
+  end
+
+  test "a promise with no specific amount is fulfilled by any payment while it is active" do
+    @invoice.record_payment_promise!(on: Date.new(2026, 11, 20), note: "Said Friday, no amount given")
     @invoice.record_payment!(amount: "30", received_on: Date.new(2026, 11, 18))
     refute @invoice.reload.promise_active?
     assert_equal %w[payment_promise_recorded partial_payment_recorded payment_promise_fulfilled], @invoice.collection_events.order(:id).pluck(:kind)
+  end
+
+  test "a promise is fulfilled once enough has been paid toward it, and flagged late if paid after the promised date" do
+    travel_to(Date.new(2026, 11, 10)) { @invoice.record_payment_promise!(on: Date.new(2026, 11, 20), amount: "100") }
+    travel_to(Date.new(2026, 11, 18)) { @invoice.record_payment!(amount: "30", received_on: Date.new(2026, 11, 18)) }
+    assert @invoice.reload.promise_active?
+    travel_to(Date.new(2026, 11, 25)) { @invoice.record_payment!(amount: "70", received_on: Date.new(2026, 11, 25)) }
+    refute @invoice.reload.promise_active?
+    fulfilled = @invoice.collection_events.find_by!(kind: "payment_promise_fulfilled")
+    assert_equal true, fulfilled.metadata["late"]
+    assert_equal "100.0", fulfilled.metadata["paid_toward_promise"] # 30 (Nov 18) + 70 (Nov 25), both since the promise was recorded
+  end
+
+  test "promise_status distinguishes unresolved, overdue_unresolved, partially_fulfilled and none" do
+    assert_equal "none", @invoice.promise_status
+    travel_to(Date.new(2098, 12, 20)) { @invoice.record_payment_promise!(on: Date.new(2099, 1, 1), amount: "100") }
+    travel_to(Date.new(2098, 12, 25)) { assert_equal "unresolved", @invoice.reload.promise_status }
+    travel_to(Date.new(2099, 1, 2)) { assert_equal "overdue_unresolved", @invoice.reload.promise_status }
+    travel_to(Date.new(2099, 1, 3)) { @invoice.record_payment!(amount: "10", received_on: Date.new(2099, 1, 3)) }
+    assert_equal "partially_fulfilled", @invoice.reload.promise_status
+  end
+
+  test "recording a new promise over an active one is a correction, not a fresh promise" do
+    @invoice.record_payment_promise!(on: Date.new(2026, 11, 20), amount: "100")
+    @invoice.record_payment_promise!(on: Date.new(2026, 12, 1), amount: "80")
+    assert_equal Date.new(2026, 12, 1), @invoice.reload.promised_payment_on
+    assert_equal %w[payment_promise_recorded outcome_corrected], @invoice.collection_events.order(:id).pluck(:kind)
+    corrected = @invoice.collection_events.find_by!(kind: "outcome_corrected")
+    assert_equal "2026-11-20", corrected.metadata["previous_promised_payment_on"]
+    assert_equal "100.0", corrected.metadata["previous_promised_payment_amount"]
   end
 
   test "a payment promise can be missed explicitly, but only while active" do

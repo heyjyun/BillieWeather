@@ -44,8 +44,12 @@ module Finance
     # informational kinds (a plain payment, a write-off) send no signal: a dismissed recommendation
     # proves nothing, and settling money changing hands is not itself a verdict on any estimate.
     LEARNING_CONFIRMATIONS = %w[payment_match_confirmed payment_promise_fulfilled recommendation_accepted recommendation_rated_helpful].freeze
+    # payment_reversed: undoing a confirmed match is itself a correction -- it says the earlier
+    # "user_review" confirmation signal was wrong, so it must feed a "correction" the same way
+    # payment_match_rejected does (audit fix: a reversal used to send no learning signal at all,
+    # leaving the original confirmation's evidence uncontradicted forever).
     LEARNING_CORRECTIONS = %w[payment_match_rejected payment_promise_missed invoice_disputed recommendation_rated_not_helpful
-      outcome_corrected customer_information_corrected].freeze
+      outcome_corrected customer_information_corrected payment_reversed].freeze
 
     def self.record!(invoice, kind, metadata: {}, occurred_at: Time.current, effective_on: occurred_at.to_date,
       source: "user", idempotency_key: nil, prediction_snapshot: nil)

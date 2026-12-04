@@ -68,10 +68,16 @@ module Finance
     end
 
     # Records money received. Refuses more than is owed and payments on closed invoices. Emits a
-    # partial_payment_recorded or full_payment_recorded collection event, and resolves any active
-    # payment promise (a payment arriving counts as the promise fulfilled, whether or not it's for
-    # the full promised amount — Receivables Intelligence 2.0 closed-loop data; see
-    # Finance::ReceivableCollectionEvent).
+    # partial_payment_recorded or full_payment_recorded collection event (for the invoice as a
+    # whole), and separately resolves any active payment promise -- but only as genuinely fulfilled
+    # when the promise actually specified no amount, or enough has now been paid since the promise
+    # was recorded to cover the amount that was promised (audit fix: a payment used to mark ANY
+    # active promise "fulfilled" regardless of amount, so a $10 payment against a $500 promise
+    # looked identical, to the learning loop and to Customer Intelligence, to the customer actually
+    # paying what they said they would). A payment that covers less than the promised amount keeps
+    # the promise active (#promise_status reports "partially_fulfilled") instead of closing it, so a
+    # later payment can still complete it and the sweep can still mark it missed if the date passes
+    # unresolved. See Finance::ReceivableCollectionEvent.
     def record_payment!(amount:, received_on:, note: nil, ledger_transaction_id: nil)
       transaction do
         lock!
@@ -81,6 +87,9 @@ module Finance
         date = received_on.is_a?(Date) ? received_on : Date.iso8601(received_on.to_s)
         raise InvalidOperation, "before_issue" if date < issued_on
         had_promise = promise_active?
+        promised_on = promised_payment_on
+        promised_amount = promised_payment_amount
+        recorded_on = promise_recorded_on
         payment = payments.create!(user: user, amount: value, received_on: date, note: note.to_s.squish.first(200).presence,
           ledger_transaction_id: ledger_transaction_id)
         payments.reset
@@ -88,14 +97,41 @@ module Finance
         Finance::ReceivableCollectionEvent.record!(self, (status == "paid") ? "full_payment_recorded" : "partial_payment_recorded",
           metadata: {payment_id: payment.id, amount: value.to_s}, effective_on: date, source: "user")
         if had_promise
-          update!(promised_payment_on: nil, promised_payment_amount: nil, promise_recorded_on: nil)
-          Finance::ReceivableCollectionEvent.record!(self, "payment_promise_fulfilled", metadata: {payment_id: payment.id},
-            effective_on: date, source: "user")
+          paid_toward_promise = payments.select { |p| p.received_on >= recorded_on }.sum(BigDecimal(0)) { |p| p.amount.to_d }
+          if promised_amount.nil? || paid_toward_promise >= promised_amount
+            update!(promised_payment_on: nil, promised_payment_amount: nil, promise_recorded_on: nil)
+            Finance::ReceivableCollectionEvent.record!(self, "payment_promise_fulfilled",
+              metadata: {payment_id: payment.id, paid_toward_promise: paid_toward_promise.to_s, late: date > promised_on},
+              effective_on: date, source: "user")
+          end
+          # else: partially fulfilled -- the promise stays active, deliberately no "fulfilled" event.
         end
         payment
       end
     rescue ArgumentError, TypeError
       raise InvalidOperation, "invalid_amount"
+    end
+
+    # How much has been paid since the active promise was recorded, toward that promise specifically
+    # (not the invoice's lifetime total, which may include payments made before the promise existed).
+    def paid_toward_active_promise
+      return BigDecimal(0) unless promise_active?
+      payments.select { |payment| payment.received_on >= promise_recorded_on }.sum(BigDecimal(0)) { |payment| payment.amount.to_d }
+    end
+
+    # One of six genuinely distinct states (audit item: promise outcomes must not collapse into a
+    # single boolean): "none" (never promised, or already resolved with no trace left on the
+    # invoice -- see the collection-event history for what happened), "unresolved" (active, not yet
+    # due), "overdue_unresolved" (active, past its date, not yet swept as missed and no payment at
+    # all received toward it), "partially_fulfilled" (active, some but not enough paid toward the
+    # promised amount). "fulfilled"/"fulfilled_late"/"missed"/"corrected" are not reachable from this
+    # method once resolved -- they live in the immutable Finance::ReceivableCollectionEvent timeline
+    # (payment_promise_fulfilled with metadata "late", payment_promise_missed, outcome_corrected).
+    def promise_status
+      return "none" unless promise_active?
+      paid = paid_toward_active_promise
+      return "partially_fulfilled" if paid.positive?
+      (Date.current > promised_payment_on) ? "overdue_unresolved" : "unresolved"
     end
 
     # Explicit write-off of the remaining balance (actual bad debt).
@@ -120,7 +156,11 @@ module Finance
 
     # Records that the customer promised to pay by a date (optionally for a specific amount). The
     # Collection Assistant's "Record payment promise" action and the Invoice Intelligence drawer's
-    # "Payment promised" outcome both go through here.
+    # "Payment promised" outcome both go through here. Replacing an already-active, unresolved
+    # promise (the customer renegotiated before the old date arrived) is recorded as an explicit
+    # correction (kind "outcome_corrected", an existing, already learning-signal-bearing kind) rather
+    # than silently overwriting it as a fresh "payment_promise_recorded" — the old promise's
+    # on/amount are preserved in that event's metadata, genuinely distinct from a first-time promise.
     def record_payment_promise!(on:, amount: nil, note: nil)
       transaction do
         lock!
@@ -128,10 +168,20 @@ module Finance
         date = on.is_a?(Date) ? on : Date.iso8601(on.to_s)
         value = amount.nil? ? nil : BigDecimal(amount.to_s)
         raise InvalidOperation, "invalid_amount" if value && (!value.positive? || value > outstanding)
+        correcting = promise_active?
+        previous_on = promised_payment_on
+        previous_amount = promised_payment_amount
         update!(promised_payment_on: date, promised_payment_amount: value, promise_recorded_on: Date.current)
-        Finance::ReceivableCollectionEvent.record!(self, "payment_promise_recorded",
-          metadata: {promised_payment_on: date.iso8601, promised_payment_amount: value&.to_s, note: note.to_s.squish.first(200).presence}.compact,
-          effective_on: date, source: "user")
+        if correcting
+          Finance::ReceivableCollectionEvent.record!(self, "outcome_corrected",
+            metadata: {subject: "payment_promise", previous_promised_payment_on: previous_on.iso8601, previous_promised_payment_amount: previous_amount&.to_s,
+              promised_payment_on: date.iso8601, promised_payment_amount: value&.to_s, note: note.to_s.squish.first(200).presence}.compact,
+            effective_on: date, source: "user")
+        else
+          Finance::ReceivableCollectionEvent.record!(self, "payment_promise_recorded",
+            metadata: {promised_payment_on: date.iso8601, promised_payment_amount: value&.to_s, note: note.to_s.squish.first(200).presence}.compact,
+            effective_on: date, source: "user")
+        end
       end
     rescue ArgumentError, TypeError
       raise InvalidOperation, "invalid_amount"
