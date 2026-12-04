@@ -21,15 +21,19 @@ module Finance
         @as_of = as_of
         @invoices = customer.invoices.includes(:payments).to_a
         @history = History.new(@invoices, as_of: @as_of)
+        @currency = Fx::Preferences.new(@user).read[:base_currency].to_s.presence || "USD"
+        @converter = Currency.new(to: @currency)
       end
 
       def to_h
         {
           customer_id: @customer.id, as_of: @as_of.iso8601,
           invoice_count: @invoices.size,
-          total_invoiced: money(@invoices.sum(BigDecimal(0)) { |invoice| invoice.amount.to_d }),
-          total_collected: money(@invoices.sum(BigDecimal(0)) { |invoice| invoice.paid_amount(@as_of) }),
-          outstanding_balance: money(@invoices.sum(BigDecimal(0)) { |invoice| invoice.outstanding(@as_of) }),
+          currency: @currency,
+          total_invoiced: money(convert_sum { |invoice| invoice.amount.to_d }),
+          total_collected: money(convert_sum { |invoice| invoice.paid_amount(@as_of) }),
+          outstanding_balance: money(convert_sum { |invoice| invoice.outstanding(@as_of) }),
+          missing_valuations: missing_valuation_count,
           on_time_payment_rate: @history.on_time_ratio,
           average_days_late: @history.average_days_late,
           median_days_late: median_days_late,
@@ -44,6 +48,23 @@ module Finance
       end
 
       private
+
+      # Audit fix (item 8): a customer's invoices can be in more than one currency (nothing in
+      # Finance::ReceivableInvoice ties a customer to a single currency); summing their amounts raw
+      # used to silently treat, say, 100 EUR and 100 USD as the same 200. Every total is converted to
+      # the person's own base currency first; an invoice whose currency has no known rate as of
+      # @as_of is excluded from the sum and counted in `missing_valuations`, never dropped silently
+      # or treated as zero.
+      def convert_sum
+        @invoices.sum(BigDecimal(0)) { |invoice| @converter.convert(yield(invoice), from: invoice.currency, on: @as_of) || BigDecimal(0) }
+      end
+
+      # Counted once per invoice (not once per total computed from it): three totals share the same
+      # set of invoices, so an invoice whose currency has no known rate must be reported as one
+      # missing valuation, not three.
+      def missing_valuation_count
+        @invoices.count { |invoice| @converter.convert(invoice.amount.to_d, from: invoice.currency, on: @as_of).nil? }
+      end
 
       def confidence
         return "insufficient_data" unless @history.sufficient?
