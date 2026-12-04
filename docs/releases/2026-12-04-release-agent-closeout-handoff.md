@@ -174,3 +174,32 @@ explicit owner instruction authorizes the recovery; consolidating into the final
   live session found via `ListAgents`, and no uncommitted working-tree changes on the path — then ran
   `ops/main-commit.sh admin-release` (audit entry in `billie-coordination/claim-recovery-audit.log`). Both
   files are now unclaimed; `claude-aca61274-release` has been told to rebuild both and re-run preflight.
+
+### Update — Workstream C re-opened per owner's clarified objective (build/use Stable locally), concrete result
+
+Owner's real goal: build and use Stable on this MacBook Air, not necessarily distribute it externally — the
+prior "3 prerequisites unmet" framing conflated personal-use and external-distribution requirements.
+`claude-aca61274-desktop` went back and actually ran every stage instead of only documenting them:
+
+- **No second macOS account needed** for: isolated checkout (plain `git clone` pinned to `0c53b29d`, not a
+  worktree), compilation (`node scripts/tauri.mjs build --bundles app`, succeeded in ~13 min), static
+  verification (`stable_scan_dist`/`stable_scan_bundle`/`developer-ai-scan.mjs`/`stable_check_identity`, all
+  clean), ad-hoc codesigning (`codesign --sign -`), and packaging (`scripts/package.mjs` → DMG,
+  `authority: adhoc`, correctly flagged as not notarized/not Developer-ID). A full install-ready personal
+  build sits at `~/BillieWeather-Releases/personal-builds/0.9.1-local.0c53b29d/` — **not installed**, sits
+  alongside the real app.
+- **Still genuinely owner-only** (unchanged): 0 codesigning identities, no notarization credential profile,
+  no second local macOS account — but these now only block real Developer-ID signing + notarization for
+  *external distribution*, not the owner's personal local use, which the above already achieves.
+- **New finding, not one of the original 3 prerequisites**: read-only `ops/install-stable.sh --check` against
+  this artifact failed opening the real installed app's live `billieweather.db` via the `sqlite3` CLI —
+  `unable to open database file (14)`. File header/permissions/xattrs look normal; raw byte reads work. Looks
+  like a macOS-level `open()` restriction (e.g. Full Disk Access / TCC, or the file being held open by the
+  running Stable app) rather than anything broken by this session. **Not investigated further** — it's the
+  owner's real financial database file, and poking at it without explicit instruction is exactly the kind of
+  risk this project's safeguards exist to avoid. This would block any real install/rollback check on this Mac
+  until resolved, independent of the account/signing items above.
+
+| # | Item | Recommendation |
+| --- | --- | --- |
+| 6 | `billieweather.db` unreadable via `sqlite3` CLI during `install-stable.sh --check` (`unable to open database file (14)`) | Owner should check System Settings → Privacy & Security → Full Disk Access for Terminal/the shell this runs in, and confirm whether Stable.app was running (holding the file) at the time. Low urgency — doesn't block Dev/Production, only a future real Stable install on this Mac. |
