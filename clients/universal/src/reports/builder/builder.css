@@ -1,0 +1,404 @@
+/* Report Builder — design tokens only (packages/design-tokens/dist/tokens.css). Every control shares one
+   height; selection and drop indicators use outline/box-shadow so they never shift layout. Light and dark
+   themes come from the token values themselves. */
+.rb {
+  --rb-control: calc(var(--bw-space-8) - var(--bw-space-1));
+  --rb-column: calc(var(--bw-space-10) * 4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bw-space-4);
+  color: var(--bw-color-text);
+  font-family: var(--bw-font-family);
+  font-size: var(--bw-font-size-md);
+  line-height: var(--bw-line-height-normal);
+  min-width: 0;
+}
+
+.rb-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Toolbar: creation mode on the left, preview/save/export actions aligned on the right. */
+.rb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bw-space-3);
+}
+.rb-actions,
+.rb-inline-actions,
+.rb-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--bw-space-2);
+}
+.rb-actions { align-items: center; }
+
+/* Buttons, selects and inputs share one height. */
+.rb-button,
+.rb-segment,
+.rb-icon-button,
+.rb select,
+.rb input[type="text"],
+.rb input[type="number"],
+.rb input[type="date"],
+.rb input[type="search"] {
+  box-sizing: border-box;
+  height: var(--rb-control);
+  font: inherit;
+  font-size: var(--bw-font-size-sm);
+  color: var(--bw-color-text);
+  background: var(--bw-color-surface);
+  border: 1px solid var(--bw-color-border-strong);
+  border-radius: var(--bw-radius-md);
+}
+.rb select,
+.rb input[type="text"],
+.rb input[type="number"],
+.rb input[type="date"],
+.rb input[type="search"] {
+  padding: 0 var(--bw-space-3);
+  min-width: 0;
+  width: 100%;
+}
+.rb textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--bw-space-2) var(--bw-space-3);
+  font: inherit;
+  font-size: var(--bw-font-size-sm);
+  color: var(--bw-color-text);
+  background: var(--bw-color-surface);
+  border: 1px solid var(--bw-color-border-strong);
+  border-radius: var(--bw-radius-md);
+  resize: vertical;
+}
+.rb-button,
+.rb-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--bw-space-3);
+  font-weight: var(--bw-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--bw-motion-fast) var(--bw-motion-easing);
+}
+.rb-icon-button {
+  width: var(--rb-control);
+  padding: 0;
+  cursor: pointer;
+}
+.rb-button:hover:not(:disabled),
+.rb-segment:hover:not(:disabled),
+.rb-icon-button:hover:not(:disabled) { background: var(--bw-color-surface-muted); }
+.rb-button:disabled,
+.rb-icon-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.rb-button-primary {
+  color: var(--bw-color-text-on-primary);
+  background: var(--bw-color-primary);
+  border-color: var(--bw-color-primary);
+}
+.rb-button-primary:hover:not(:disabled) { background: var(--bw-color-primary-hover); }
+.rb-button-danger { color: var(--bw-color-negative-text); }
+
+.rb :focus-visible {
+  outline: 2px solid var(--bw-color-focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 var(--bw-space-1) var(--bw-color-focus-halo);
+}
+
+.rb-segmented {
+  display: inline-flex;
+  gap: var(--bw-space-1);
+  padding: var(--bw-space-1);
+  background: var(--bw-color-surface-sunken);
+  border-radius: var(--bw-radius-md);
+}
+.rb-segmented .rb-segment {
+  height: calc(var(--rb-control) - var(--bw-space-2));
+  border-color: transparent;
+  background: transparent;
+  border-radius: var(--bw-radius-sm);
+}
+.rb-segment[aria-pressed="true"] {
+  background: var(--bw-color-surface);
+  box-shadow: var(--bw-shadow-sm);
+  color: var(--bw-color-text);
+}
+
+/* Fields */
+.rb-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bw-space-1);
+  min-width: 0;
+}
+.rb-field > label,
+.rb-fieldset > legend {
+  font-size: var(--bw-font-size-xs);
+  font-weight: var(--bw-font-weight-semibold);
+  color: var(--bw-color-text-muted);
+}
+.rb-field-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--bw-space-10) * 2), 1fr));
+  gap: var(--bw-space-2);
+}
+.rb-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.rb-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--bw-space-10) * 2.5), 1fr));
+  gap: var(--bw-space-1) var(--bw-space-3);
+  margin-top: var(--bw-space-1);
+}
+.rb-check {
+  display: flex;
+  align-items: center;
+  gap: var(--bw-space-2);
+  min-height: var(--bw-space-7);
+  font-size: var(--bw-font-size-sm);
+}
+.rb-muted { color: var(--bw-color-text-muted); font-size: var(--bw-font-size-sm); margin: 0; }
+.rb-section-title {
+  margin: 0;
+  font-size: var(--bw-font-size-md);
+  font-weight: var(--bw-font-weight-semibold);
+}
+
+.rb-advanced > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--rb-control);
+  font-size: var(--bw-font-size-sm);
+  font-weight: var(--bw-font-weight-medium);
+  color: var(--bw-color-link);
+  cursor: pointer;
+}
+.rb-advanced[open] { display: flex; flex-direction: column; gap: var(--bw-space-3); }
+
+/* Status and AI outcome */
+.rb-status,
+.rb-ai-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bw-space-3);
+  padding: var(--bw-space-3) var(--bw-space-4);
+  border-radius: var(--bw-radius-md);
+  font-size: var(--bw-font-size-sm);
+  background: var(--bw-color-info-soft);
+  color: var(--bw-color-info-text);
+}
+.rb-status-success { background: var(--bw-color-positive-soft); color: var(--bw-color-positive-text); }
+.rb-status-error { background: var(--bw-color-negative-soft); color: var(--bw-color-negative-text); }
+.rb-ai-outcome[data-level="3"] { background: var(--bw-color-warning-soft); color: var(--bw-color-warning-text); }
+.rb-ai,
+.rb-start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bw-space-3);
+  padding: var(--bw-space-4);
+  background: var(--bw-color-surface);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-lg);
+}
+.rb-start-compact { padding: 0; border: 0; background: transparent; }
+
+/* Body: configuration · canvas · inspector. The inspector is a column of the content area; the three
+   columns wrap (no breakpoints) when the content area is narrow. */
+.rb-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--bw-space-4);
+}
+.rb-config { flex: 1 1 var(--rb-column); }
+.rb-canvas { flex: 3 1 calc(var(--rb-column) * 2); }
+.rb-inspector { flex: 1 1 var(--rb-column); }
+.rb-config,
+.rb-canvas,
+.rb-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bw-space-4);
+  min-width: 0;
+  padding: var(--bw-space-4);
+  background: var(--bw-color-surface);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-lg);
+}
+.rb-settings { display: flex; flex-direction: column; gap: var(--bw-space-3); }
+.rb-canvas { background: var(--bw-color-surface-muted); }
+.rb-canvas-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--bw-space-2);
+}
+.rb-empty {
+  margin: 0;
+  padding: var(--bw-space-8) var(--bw-space-4);
+  text-align: center;
+  color: var(--bw-color-text-muted);
+  border: 1px dashed var(--bw-color-border-strong);
+  border-radius: var(--bw-radius-md);
+}
+
+/* Canvas blocks laid out on a 6-column grid: full = 6, half = 3, third = 2. */
+.rb-blocks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--bw-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rb-block {
+  grid-column: span 6;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bw-space-2);
+  min-width: 0;
+  padding: var(--bw-space-3);
+  background: var(--bw-color-surface);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-md);
+  transition: box-shadow var(--bw-motion-fast) var(--bw-motion-easing);
+}
+.rb-block[data-width="half"] { grid-column: span 3; }
+.rb-block[data-width="third"] { grid-column: span 2; }
+.rb-block[data-selected] { outline: 2px solid var(--bw-color-primary); outline-offset: -1px; }
+.rb-block[data-invalid] { box-shadow: inset 0 0 0 1px var(--bw-color-negative-border); }
+.rb-block[data-drop] { box-shadow: 0 calc(var(--bw-space-1) * -1) 0 0 var(--bw-color-accent); }
+.rb-block-head { display: flex; align-items: center; gap: var(--bw-space-2); min-width: 0; }
+.rb-drag { color: var(--bw-color-text-subtle); cursor: grab; user-select: none; }
+.rb-block-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: var(--bw-font-weight-semibold);
+  text-align: start;
+  color: var(--bw-color-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.rb-block-type {
+  font-size: var(--bw-font-size-xs);
+  font-weight: var(--bw-font-weight-medium);
+  color: var(--bw-color-text-muted);
+}
+.rb-block-desc {
+  margin: 0;
+  font-size: var(--bw-font-size-sm);
+  color: var(--bw-color-text-muted);
+  overflow-wrap: anywhere;
+}
+.rb-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bw-space-1);
+}
+
+/* Inspector */
+.rb-inspector[hidden] { display: none; }
+.rb-inspector-body { display: flex; flex-direction: column; gap: var(--bw-space-3); }
+.rb-inspector-heading { margin: 0; font-size: var(--bw-font-size-md); font-weight: var(--bw-font-weight-semibold); overflow-wrap: anywhere; }
+.rb-query { display: flex; flex-direction: column; gap: var(--bw-space-3); }
+.rb-issues {
+  margin: 0;
+  padding: var(--bw-space-2) var(--bw-space-3);
+  font-size: var(--bw-font-size-sm);
+  color: var(--bw-color-negative-text);
+  background: var(--bw-color-negative-soft);
+  border-radius: var(--bw-radius-sm);
+}
+.rb-issues ul { margin: var(--bw-space-1) 0 0; padding-inline-start: var(--bw-space-4); }
+
+.rb-viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--bw-space-10) * 2), 1fr));
+  gap: var(--bw-space-1);
+  margin-top: var(--bw-space-1);
+}
+.rb-viz {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--bw-space-2);
+  padding: var(--bw-space-1) var(--bw-space-2);
+  border-radius: var(--bw-radius-sm);
+  font-size: var(--bw-font-size-sm);
+}
+.rb-viz:has(input:checked) { box-shadow: inset 0 0 0 1px var(--bw-color-primary); background: var(--bw-color-primary-subtle); }
+.rb-viz[data-disabled] { color: var(--bw-color-text-subtle); }
+.rb-viz-reason { grid-column: 2; font-size: var(--bw-font-size-xs); color: var(--bw-color-text-muted); }
+
+.rb-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--bw-space-10) * 2), 1fr));
+  align-items: end;
+  gap: var(--bw-space-2);
+  padding-bottom: var(--bw-space-2);
+  border-bottom: 1px solid var(--bw-color-border);
+}
+
+.rb-explorer-panel {
+  padding: var(--bw-space-2) var(--bw-space-3);
+  background: var(--bw-color-surface);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-md);
+}
+.rb-explorer { display: flex; flex-direction: column; gap: var(--bw-space-3); padding-bottom: var(--bw-space-2); }
+.rb-explorer-view {
+  min-height: calc(var(--bw-space-10) * 3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--bw-color-border);
+  border-radius: var(--bw-radius-md);
+}
+.rb-explorer-view > * { flex: 1; min-width: 0; }
+
+/* Preview */
+.rb-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bw-space-3);
+  padding: var(--bw-space-6);
+  background: var(--bw-color-surface);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-lg);
+}
+.rb-outline { display: flex; flex-direction: column; gap: var(--bw-space-3); }
+.rb-outline h2 { margin: 0; font-size: var(--bw-font-size-2xl); }
+.rb-outline h3 { margin: 0; font-size: var(--bw-font-size-lg); }
+.rb-outline p { margin: 0; }
+
+@media print {
+  .rb-toolbar,
+  .rb-status,
+  .rb-ai,
+  .rb-ai-outcome { display: none; }
+  .rb-preview { padding: 0; border: 0; }
+}
