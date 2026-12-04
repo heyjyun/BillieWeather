@@ -159,6 +159,22 @@ class FinanceBudgetsHomepageTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "W5: a view operation persists the display view, exposed in the JSON payload; an unknown view is refused" do
+    budget = Finance::Budget.create!(user: @user, period: "month", amount: 100, alert_percent: 90)
+    get finance_budgets_path(format: :json)
+    assert_equal "card", response.parsed_body.fetch("budgets").sole["view"], "the default before any preference is set"
+
+    patch finance_budget_path(budget, format: :json), params: {budget: {operation: "view", view: "timeline"}}, as: :json
+    assert_response :ok
+    assert_equal "timeline", response.parsed_body.dig("budget", "view")
+    get finance_budgets_path(format: :json)
+    assert_equal "timeline", response.parsed_body.fetch("budgets").sole["view"]
+
+    patch finance_budget_path(budget, format: :json), params: {budget: {operation: "view", view: "astrology"}}, as: :json
+    assert_response :unprocessable_entity
+    assert_equal "timeline", budget.reload.view_preference
+  end
+
   test "an unknown plan operation is a 400" do
     budget = Finance::Budget.create!(user: @user, period: "month", amount: 100, alert_percent: 90)
     patch finance_budget_path(budget, format: :json), params: {budget: {operation: "teleport"}}, as: :json

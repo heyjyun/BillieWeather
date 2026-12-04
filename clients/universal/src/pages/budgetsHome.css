@@ -46,3 +46,24 @@
 .bh-host [data-budgets-fallback][hidden] { display: none; }
 .bh-draft { border-style: dashed; }
 .bh-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--bw-color-surface-muted); color: var(--bw-color-text-muted); font-size: 0.8em; font-weight: 500; }
+
+/* Per-budget display views (spec §2.6/§15): BudgetVisualization renders one of these in place of the
+   default compact bar (card/progress keep that default; the rest get their own small, real visualization). */
+.bh-view-as select { min-height: 28px; }
+.bh-view-table { border-collapse: collapse; margin: 4px 0; font-size: 0.9em; }
+.bh-view-table th, .bh-view-table td { padding: 2px 10px 2px 0; text-align: left; font-weight: 400; color: var(--bw-color-text-muted); }
+.bh-view-table td { color: var(--bw-color-text); text-align: right; }
+.bh-view-bar { display: grid; gap: 4px; margin: 6px 0 4px; }
+.bh-view-bar-row { display: grid; grid-template-columns: 4.5rem 1fr auto; align-items: center; gap: 6px; font-size: 0.85em; }
+.bh-view-bar-label { color: var(--bw-color-text-muted); }
+.bh-bar-track { height: 8px; border-radius: 999px; background: var(--bw-color-surface-muted); overflow: hidden; }
+.bh-bar-fill { display: block; height: 100%; border-radius: inherit; }
+.bh-view-pie { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
+.bh-pie { --bh-pie-slice: 0%; --bh-pie-color: var(--bw-color-viz-0); width: 44px; height: 44px; border-radius: 50%; flex: none;
+  background: conic-gradient(var(--bh-pie-color) var(--bh-pie-slice), var(--bw-color-surface-muted) 0); }
+.bh-pie-legend { list-style: none; margin: 0; padding: 0; font-size: 0.85em; color: var(--bw-color-text-muted); }
+.bh-view-timeline { margin: 6px 0 4px; }
+.bh-timeline-track { height: 8px; border-radius: 999px; background: var(--bw-color-surface-muted); overflow: hidden; margin-bottom: 4px; }
+.bh-timeline-elapsed { display: block; height: 100%; border-radius: inherit; background: var(--bw-color-viz-0); }
+.bh-view-variance { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 0.9em; margin: 6px 0 4px; }
+.bh-view-variance strong { font-size: 1em; }

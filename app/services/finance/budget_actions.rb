@@ -261,6 +261,13 @@ module Finance
       end
     end
 
+    # Display view (§2.6/§15): purely a rendering preference, never the plan itself, so `change`'s
+    # before/after plan snapshot never includes it and switching views writes no revision.
+    def set_view(id, view:)
+      return invalid unless Domain::BUDGET_VIEWS.include?(view.to_s)
+      change(id, "view") { |budget| budget.update!(view_preference: view.to_s) }
+    end
+
     # The explicitly selected funding base of a percentage plan: the budget amount or the period's income.
     def set_funding_basis(id, basis:)
       return invalid unless %w[amount income].include?(basis.to_s)

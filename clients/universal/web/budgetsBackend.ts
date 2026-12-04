@@ -8,6 +8,7 @@ import {
   type HistoryItem, type PersonalTemplateItem, type ScopeOption,
 } from "../src/pages/BudgetsHome";
 import { PLANNING_METHODS, type PlanningMethod } from "../src/services/budgetPlanning";
+import { BUDGET_VIEWS, type BudgetView } from "../../../packages/finance-core/src/budget/templates";
 
 export interface BudgetsEndpoints {
   list: string; // GET (snapshot) / POST (create)
@@ -51,6 +52,7 @@ const text = (value: unknown) => (value === null || value === undefined ? null :
 const LEVELS = new Set(["ok", "warning", "over"]);
 const STATES = new Set(["draft", "scheduled", "active", "paused", "completed", "archived"]);
 const isMethod = (value: unknown): value is PlanningMethod => typeof value === "string" && (PLANNING_METHODS as string[]).includes(value);
+const isView = (value: unknown): value is BudgetView => typeof value === "string" && (BUDGET_VIEWS as string[]).includes(value);
 
 export function budgetFromJson(j: any): BudgetSummary {
   if (!j || j.id == null || typeof j.label !== "string" || typeof j.period !== "string" || !Number.isInteger(j.amount_cents) ||
@@ -60,7 +62,7 @@ export function budgetFromJson(j: any): BudgetSummary {
     amountCents: j.amount_cents, alertPercent: Number(j.alert_percent ?? 90), method: isMethod(j.method) ? j.method : null,
     status: STATES.has(j.status) ? j.status : null, from: String(j.from), to: String(j.to), spentCents: j.spent_cents,
     remainingCents: j.remaining_cents, ratio: typeof j.ratio === "number" ? j.ratio : null, level: j.level, missing: Number(j.missing ?? 0),
-    updatedAt: text(j.updated_at),
+    updatedAt: text(j.updated_at), view: isView(j.view) ? j.view : null,
   };
 }
 
@@ -116,6 +118,9 @@ export function webBudgetsBackend(endpoints: BudgetsEndpoints): BudgetsBackend {
     },
     async remove(id) {
       await jsonCall<void>(withId(endpoints.destroy, id), { method: "DELETE" });
+    },
+    async setView(id, view) {
+      await jsonCall(withId(endpoints.update, id), { method: "PATCH", body: JSON.stringify({ budget: { operation: "view", view } }) });
     },
     templates: {
       async rename(id, name) {

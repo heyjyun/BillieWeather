@@ -24,7 +24,7 @@ const base = {
 const dining = {
   id: "11", label: "Food & dining", period: "month", category: "Food & dining", project_id: null, project_name: null, amount_cents: 50000,
   alert_percent: 90, method: "simple", status: "active", from: "2026-12-01", to: "2026-12-31", spent_cents: 46000, remaining_cents: 4000,
-  ratio: 0.92, level: "warning", missing: 0, updated_at: "2026-12-02T10:00:00Z",
+  ratio: 0.92, level: "warning", missing: 0, updated_at: "2026-12-02T10:00:00Z", view: "card",
 };
 const windows: InstanceType<typeof JSDOM>[] = [];
 afterEach(() => { windows.splice(0).forEach((dom) => dom.window.close()); });
@@ -148,6 +148,24 @@ it("W11: duplicating a budget opens the create flow prefilled from its scope/per
   expect(selects).toEqual(["category:Food & dining", "month", "simple"]);
   const inputs = [...form.querySelectorAll("input")].map((i) => i.value);
   expect(inputs).toEqual(["500.00", "90"]);
+});
+
+it("W5: switching a budget's display view persists through the view operation and renders a real variance figure", async () => {
+  const { doc, fetch, wait, w } = mount({ ...base, budgets: [dining] });
+  await wait(() => expect(doc.querySelector("[aria-label='View as']")).toBeTruthy());
+  const select = doc.querySelector<HTMLSelectElement>("[aria-label='View as']")!;
+  expect(select.value).toBe("card");
+  fetch.mockResolvedValueOnce(new Response(JSON.stringify({ budget: { ...dining, view: "variance" } }), { status: 200, headers: { "Content-Type": "application/json" } }) as never);
+  fetch.mockResolvedValueOnce(new Response(JSON.stringify({ ...base, budgets: [{ ...dining, view: "variance" }] }), { status: 200, headers: { "Content-Type": "application/json" } }) as never);
+  Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype, "value")!.set!.call(select, "variance");
+  select.dispatchEvent(new w.Event("change", { bubbles: true }));
+  await wait(() => expect(fetch).toHaveBeenCalledTimes(2));
+  const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+  expect(url).toBe("/app/budgets/11.json");
+  expect(JSON.parse(String(init.body))).toEqual({ budget: { operation: "view", view: "variance" } });
+  await wait(() => expect(doc.querySelector(".bh-view-variance")).toBeTruthy());
+  expect(doc.querySelector(".bh-view-variance")?.textContent).toContain("$460.00");
+  expect(doc.querySelector(".bh-view-variance")?.textContent).toContain("$500.00");
 });
 
 it("moves the server-rendered plan panel (?plan=<id>) under its budget", async () => {

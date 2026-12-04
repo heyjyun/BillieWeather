@@ -51,6 +51,7 @@ module Finance
     validate :lifecycle_settings_valid
     validates :amount, numericality: {greater_than: 0, less_than: 10**13}
     validates :alert_percent, numericality: {only_integer: true, in: 1..100}
+    validates :view_preference, inclusion: {in: Domain::BUDGET_VIEWS}, allow_nil: true
     validate :one_scope
     validate :same_owner
     validate :known_currency

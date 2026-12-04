@@ -10,7 +10,7 @@ module Finance
   class BudgetsController < BaseController
     HISTORY_LIMIT = 8
     OPERATIONS = %w[allocate remove_allocation transfer goal percentage percentage_preset funding_basis forecast contributed
-      record_contribution components limit envelope_rollover change_method transition period_override].freeze
+      record_contribution components limit envelope_rollover change_method transition period_override view].freeze
     Stale = Data.define(:ok, :budget, :errors, :stale)
 
     def index
@@ -59,7 +59,7 @@ module Finance
     def update
       values = params.require(:budget).permit(:operation, :period, :amount, :alert_percent, :label, :from_label,
         :to_label, :target_amount, :target_date, :frequency, :status, :reason, :percent, :category, :kind, :group,
-        :method, :preset, :basis, :planned_contribution, :on, :window, :version, :starts_on,
+        :method, :preset, :basis, :planned_contribution, :on, :window, :version, :starts_on, :view,
         forecast: Budget::FORECAST_FIELDS, components: [], labels: BudgetMethods::PERCENTAGE_GROUPS)
       id = params[:id]
       operation = values[:operation].presence
@@ -98,6 +98,7 @@ module Finance
       when "envelope_rollover" then budget_actions.set_envelope_rollover(id, label: values[:label], amount: values[:amount])
       when "change_method" then budget_actions.change_method(id, method: values[:method].to_s)
       when "period_override" then budget_actions.set_period_override(id, starts_on: values[:starts_on], amount: values[:amount])
+      when "view" then budget_actions.set_view(id, view: values[:view])
       when "transition" then budget_actions.transition_status(id, status: values[:status], reason: values[:reason])
       else budget_actions.update(id, period: values[:period], amount: values[:amount], alert_percent: values[:alert_percent])
       end
@@ -174,7 +175,7 @@ module Finance
       {
         id: budget.id.to_s, period: budget.period, category: budget.category, project_id: budget.project_id&.to_s,
         project_name: budget.project&.name, label: scope_label(budget), amount_cents: cents(budget.amount),
-        alert_percent: budget.alert_percent, method: budget[:method], status: budget.status,
+        alert_percent: budget.alert_percent, method: budget[:method], status: budget.status, view: budget.view_preference.presence || "card",
         from: status[:from].iso8601, to: status[:to].iso8601, spent_cents: cents(status[:spent]),
         remaining_cents: cents(status[:remaining]), ratio: status[:ratio].finite? ? status[:ratio] : nil, level: status[:level],
         missing: status[:missing].to_i, updated_at: budget.updated_at&.iso8601, version: self.class.version_of(budget)
