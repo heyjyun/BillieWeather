@@ -195,11 +195,12 @@ module Finance
     end
     private_class_method :append
 
-    # Pattern evidence consists of calendar months, represented as YYYYMM. Only a
-    # fixed read-only observation can be activated. No amounts or model prose are stored.
-    def record_pattern(user, key, state, source, months, origin_id: nil)
-      raise ArgumentError unless InsightPatterns::KEYS.include?(key)
-      append(user, key, nil, state, source, months, origin_id: origin_id)
+    # Pattern evidence for Finance::InsightPatterns consists of calendar months, represented as
+    # YYYYMM; for Finance::ForecastPatterns (Data Loop D/E) it is Finance::ForecastOutcome ids. Either
+    # way only a fixed read-only observation can be activated, never amounts or model prose.
+    def record_pattern(user, key, state, source, evidence, origin_id: nil)
+      raise ArgumentError unless InsightPatterns::KEYS.include?(key) || ForecastPatterns::ALL_KEYS.include?(key)
+      append(user, key, nil, state, source, evidence, origin_id: origin_id)
     end
 
     # Restore one owner's published view. Later evidence remains immutable. Refuse
@@ -216,7 +217,7 @@ module Finance
             category = Category.find_by(user_id: user.id, id: old.category_id)
             category && usable?(old, tree.node(category.name)) && evidence_valid?(user, old)
           else
-            InsightPatterns.restorable?(user, old)
+            InsightPatterns::KEYS.include?(old.match_key) ? InsightPatterns.restorable?(user, old) : ForecastPatterns.restorable?(user, old)
           end
           raise ArgumentError unless valid
           append(user, old.match_key, old.category_id, "active", "rollback", old.evidence, origin_id: old.origin_usage_event_id)

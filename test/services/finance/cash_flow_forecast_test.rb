@@ -171,6 +171,64 @@ class Finance::CashFlowForecastTest < ActiveSupport::TestCase
     assert_equal BigDecimal(1000), result[:points].last[:balance]
   end
 
+  # Data Loop B evidence (Finance::ForecastAssumptionBuilder turns these into confirmable rows).
+  test "a future recurring occurrence is exposed in recurring_occurrences for Data Loop B" do
+    today = @user.finance_today
+    checking = Finance::BankAccount.create!(user: @user, manual: true, name: "Checking", account_type: "checking", currency: "USD")
+    created = rule(kind: "expense", amount: "100", account: checking, start_on: today + 5, frequency: "monthly")
+    result = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear").to_h
+    occurrence = result[:recurring_occurrences].find { |o| o[:rule_id] == created.id }
+    refute_nil occurrence
+    assert_equal today + 5, occurrence[:date]
+    assert_equal BigDecimal(-100), occurrence[:amount]
+  end
+
+  # Data Loop B / Receivables<->Forecast seam (DEMO_MASTER.md contract with claude-1c18f921): opt-in
+  # only, so every other caller of Finance::CashFlowForecast is unaffected.
+  test "fold_expected_collections is opt-in and adds probability-weighted expected collections" do
+    customer = Finance::ReceivableCustomer.create!(user: @user, name: "Acme")
+    3.times do
+      paid = Finance::ReceivableInvoice.create!(user: @user, customer: customer, amount: 100, currency: "USD",
+        issued_on: @user.finance_today - 90, due_on: @user.finance_today - 60)
+      paid.record_payment!(amount: paid.amount, received_on: paid.due_on)
+    end
+    open_invoice = Finance::ReceivableInvoice.create!(user: @user, customer: customer, amount: 500, currency: "USD",
+      issued_on: @user.finance_today - 30, due_on: @user.finance_today + 5)
+
+    without_fold = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear").to_h
+    assert_empty without_fold[:expected_collections]
+
+    with_fold = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear", fold_expected_collections: true).to_h
+    entry = with_fold[:expected_collections].find { |e| e[:invoice_id] == open_invoice.id }
+    refute_nil entry
+    refute_equal without_fold[:projected_balance], with_fold[:projected_balance]
+    assert with_fold[:assumptions].any? { |a| a.include?("expected receivable collection") }
+  end
+
+  # Data Loop D consumption: a subsequent forecast actually changes once a bias is learned (see
+  # test/services/finance/forecast_patterns_test.rb and the full end-to-end demonstration in
+  # test/integration/finance_forecast_learning_loop_test.rb).
+  test "an active learned daily bias changes the projected balance and is disclosed in assumptions" do
+    3.times do |i|
+      generated_on = @user.finance_today - 40 - i
+      snapshot = Finance::ForecastSnapshot.create!(user: @user, generated_at: generated_on.to_time, generated_on: generated_on,
+        days: 30, requested_engine: "linear", method: "linear", currency: "USD", starting_balance: "1000",
+        balance_available: true, balance_complete: true, has_history: true, data_readiness: "ready")
+      Finance::ForecastOutcome.create!(user: @user, forecast_snapshot: snapshot, state: "verified", evaluated_at: Time.current,
+        coverage_through: generated_on + 30, horizon_days: 30, currency: "USD", predicted_inflows: "600",
+        predicted_outflows: "450", predicted_net_cash_flow: "150", actual_inflows: "600", actual_outflows: "450",
+        actual_net_cash_flow: "150", predicted_ending_balance: "1150", actual_ending_balance: "1450", balance_error: "300")
+    end
+    Finance::ForecastPatterns.promote!(@user)
+
+    result = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear").to_h
+    assert_equal BigDecimal(10), result[:learned_daily_bias]
+    # day 0 is the known starting balance (unadjusted); day 10 carries 10 days of the +10/day bias.
+    assert_equal BigDecimal(1000), result[:points].first[:balance]
+    assert_equal BigDecimal(1100), result[:points].last[:balance]
+    assert result[:assumptions].any? { |a| a.include?("learned adjustment") }
+  end
+
   private
 
   def rule(kind:, amount:, account:, start_on:, frequency: "monthly", interval: 1, end_on: nil, to_account: nil, paused: false, template: {})

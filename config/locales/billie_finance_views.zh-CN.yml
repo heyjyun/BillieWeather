@@ -147,6 +147,35 @@ zh-CN:
         flag_for_tax_review: 标记为税务复核
         flagged_for_tax_review: 已标记为税务复核
         flagging_a_transaction_does_not_make_it_deductible_save_receipts_and_supporting: 标记交易并不代表可以抵税。请保存收据和证明材料，并确认所在税务管辖地区的适用规则。
+        forecast_assumption_confidence_estimated: 估算金额
+        forecast_assumption_confidence_high: 置信度：高
+        forecast_assumption_confidence_insufficient_data: 数据不足，无法评分
+        forecast_assumption_confidence_known: 已知金额
+        forecast_assumption_confidence_low: 置信度：低
+        forecast_assumption_confidence_medium: 置信度：中
+        forecast_assumption_confidence_variable: 可变金额
+        forecast_assumption_confirm: 确认
+        forecast_assumption_confirmed: 你已确认
+        forecast_assumption_dispute: 提出异议
+        forecast_assumption_invalid: 请选择“确认”或“提出异议”。
+        forecast_assumption_kind_expected_collection: 预期应收账款回款
+        forecast_assumption_kind_recurring_occurrence: 经常性项目
+        forecast_assumption_matched: 已与一笔实际交易匹配
+        forecast_assumption_reason_already_happened: 已经以不同方式发生
+        forecast_assumption_reason_different_amount: 金额会不同
+        forecast_assumption_reason_different_date: 会在不同的日期发生
+        forecast_assumption_reason_other: 其他
+        forecast_assumption_reason_wont_happen: 这不会发生
+        forecast_assumption_saved: 谢谢，你的回答有助于准确归因预测中的任何差异。
+        forecast_assumption_status_confirmed: 已确认
+        forecast_assumption_status_disputed: 已提出异议
+        forecast_assumption_status_matched: 已与实际交易匹配
+        forecast_assumption_status_unconfirmed: 等待你的回答
+        forecast_assumption_withdraw: 撤回
+        forecast_assumption_withdrawn: 你的回答已撤回。
+        forecast_assumptions_intro: 确认或质疑支撑此预测的具体未来事件，这样预测与实际之间的任何差异都能被准确解释，
+          而不是靠猜测。
+        forecast_assumptions_title: 此预测预期会发生什么
         forecast_chart_description: 预计余额从今天的 %{current} 变为 %{days} 天后的 %{projected}
         forecast_feedback_edit: 修改你的回答
         forecast_feedback_explanation_label: "补充说明（可选）"
@@ -186,13 +215,21 @@ zh-CN:
         forecast_performance_error_attribution_empty: 目前还没有已归因的误差。
         forecast_performance_horizon_days: "%{days} 天预测"
         forecast_performance_inflow_error: 平均收入误差
+        forecast_performance_learning_active: 系统目前为你的预测应用了每天 %{amount} 的学习型调整，依据是你本人 %{count} 次已验证的预测。
+        forecast_performance_learning_baseline_title: 你的普通预测
+        forecast_performance_learning_empty: 目前已验证的预测还不足以学习出一个修正值；在有真实、一致的证据之前，不会应用任何调整。
         forecast_performance_learning_pending: 基于预测结果的学习功能仍在建设中，目前还没有规则被提升为有效规则。
+        forecast_performance_learning_reject: 这看起来不对——停止应用
+        forecast_performance_learning_scenario_title: 你的情景预测（仅供参考）
         forecast_performance_learning_title: BillieWeather 已经学到的内容
+        forecast_pattern_rejected: 已关闭该学习型调整。只有在出现新证据后才能重新启用。
         forecast_performance_mae: 平均余额误差
         forecast_performance_mape: 平均百分比误差
         forecast_performance_not_enough_data: 数据还不够充分
         forecast_performance_outflow_error: 平均支出误差
         forecast_performance_subtitle: BillieWeather 的预测与实际结果的吻合程度。
+        forecast_scenario_learned_bias_note: 根据你本人此前已验证的情景预测，类似情景的实际结果与预测平均每天相差约 %{amount}。
+          此提示仅供参考，绝不会计入上方的数字。
         forecast_performance_title: 预测表现
         forecast_performance_verified_count: 已验证的预测数
         forecast_starts_today: 预测从今天（%{date}）开始。

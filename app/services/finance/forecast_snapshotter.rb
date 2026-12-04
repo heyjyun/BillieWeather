@@ -18,13 +18,16 @@ module Finance
         generated_on: attrs[:generated_on], days: attrs[:days], requested_engine: attrs[:requested_engine],
         income_adjustment: attrs[:income_adjustment], expense_adjustment: attrs[:expense_adjustment]
       )
-      return existing if existing
-      ForecastSnapshot.create!(attrs)
+      snapshot = existing || ForecastSnapshot.create!(attrs)
+      ForecastAssumptionBuilder.build!(user: user, snapshot: snapshot, forecast: forecast)
+      snapshot
     rescue ActiveRecord::RecordNotUnique
-      ForecastSnapshot.for_user(user).find_by!(
+      snapshot = ForecastSnapshot.for_user(user).find_by!(
         generated_on: attrs[:generated_on], days: attrs[:days], requested_engine: attrs[:requested_engine],
         income_adjustment: attrs[:income_adjustment], expense_adjustment: attrs[:expense_adjustment]
       )
+      ForecastAssumptionBuilder.build!(user: user, snapshot: snapshot, forecast: forecast)
+      snapshot
     end
 
     def attributes_for(user:, forecast:, balance_age_days:)

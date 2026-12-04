@@ -7,10 +7,20 @@ module Finance
     # Accounts whose balance is the tracked cash (same set as Fx::Portfolio's available funds).
     LIQUID_TYPES = %w[cash checking savings payment_app].freeze
 
-    def initialize(user:, days: 30, income_adjustment: 0, expense_adjustment: 0, engine: nil, fx_snapshot: nil, excluded_income_ids: [])
+    # fold_expected_collections: opt-in only (default false — every existing caller is unaffected).
+    # When true, probability-weighted expected receivable collections from
+    # Finance::Receivables::ExpectedCollectionsProvider (the agreed Receivables<->Forecast seam) are
+    # added directly into the projected balance, the same way a known recurring rule occurrence is —
+    # not just shown as a side annotation. Only Finance::ForecastController's primary forecast view
+    # turns this on, so Finance::Receivables::ForecastLayer's own separate risk-adjusted overlay (a
+    # pre-existing, differently-scoped computation for the Scenario Analysis tab) never double-counts
+    # against it; see docs comment on Finance::Receivables::ExpectedCollectionsProvider.
+    def initialize(user:, days: 30, income_adjustment: 0, expense_adjustment: 0, engine: nil, fx_snapshot: nil, excluded_income_ids: [],
+      fold_expected_collections: false)
       @user = user
       @fx_assumption = fx_snapshot
       @excluded_income_ids = excluded_income_ids
+      @fold_expected_collections = fold_expected_collections
       default_engine = ENV["FORECAST_ENGINE"].presence_in(ENGINES) || "prophet"
       @engine = (engine.presence || default_engine).to_s
       raise InvalidScenario, I18n.t("billie.backend.choose_forecast_model") unless ENGINES.include?(@engine)
@@ -109,6 +119,16 @@ module Finance
       recurring = recurring_projection(today: today, currency: currency, sheet: sheet, income_factor: income_factor, expense_factor: expense_factor)
       points = apply_recurring_projection(points, recurring[:deltas]) if points.any? && recurring[:deltas].any?
 
+      expected_collections = fold_expected_collections(today: today, currency: currency, sheet: sheet, horizon_end: today + @days)
+      points = apply_recurring_projection(points, expected_collections[:deltas]) if points.any? && expected_collections[:deltas].any?
+
+      # Data Loop D (docs/architecture/cash-flow-forecast-2.md): a daily balance correction, learned
+      # from this person's own verified Finance::ForecastOutcome history by Finance::ForecastPatterns
+      # (reusing Finance::Knowledge — no second learning engine), only ever applied once it has reached
+      # "active" with real, current evidence (never a single lucky outcome, never fabricated).
+      learned_daily_bias = points.any? ? ForecastPatterns.daily_bias(@user) : nil
+      points = apply_daily_bias(points, learned_daily_bias) if learned_daily_bias && !learned_daily_bias.zero?
+
       assumptions = [
         I18n.t("billie.backend.forecast_balance_assumption"),
         I18n.t("billie.backend.forecast_snapshot_assumption"),
@@ -134,6 +154,8 @@ module Finance
       evidence_warnings << I18n.t("billie.backend.forecast_partial_balance") if balance_available && !balance_complete
       assumptions << I18n.t("billie.backend.forecast_recurring_included", count: recurring[:included_count]) if recurring[:included_count].positive?
       evidence_warnings << I18n.t("billie.backend.forecast_recurring_unknown_excluded", count: recurring[:unknown_count]) if recurring[:unknown_count].positive?
+      assumptions << I18n.t("billie.backend.forecast_expected_collections_included", count: expected_collections[:included_count]) if expected_collections[:included_count].positive?
+      assumptions << I18n.t("billie.backend.forecast_learned_adjustment", amount: learned_daily_bias.to_s("F")) if learned_daily_bias && !learned_daily_bias.zero?
       assumptions.concat(evidence_warnings)
 
       {
@@ -153,7 +175,10 @@ module Finance
         income_adjustment: @income_adjustment,
         expense_adjustment: @expense_adjustment,
         points: points,
-        assumptions: assumptions
+        assumptions: assumptions,
+        recurring_occurrences: recurring[:occurrences],
+        expected_collections: expected_collections[:entries],
+        learned_daily_bias: learned_daily_bias
       }
     end
 
@@ -183,6 +208,7 @@ module Finance
     # purchases are already expenses in the statistical baseline, so its payment would count them twice.
     def recurring_projection(today:, currency:, sheet:, income_factor:, expense_factor:)
       deltas = Hash.new { BigDecimal(0) }
+      occurrences = []
       included = 0
       unknown = 0
       unvalued = 0
@@ -212,9 +238,47 @@ module Finance
         else -converted * expense_factor
         end
         included += 1
-        dates.each { |date| deltas[[date, today].max] += signed }
+        dates.each do |date|
+          applied_on = [date, today].max
+          deltas[applied_on] += signed
+          # Data Loop B evidence (Finance::ForecastAssumptionBuilder): only genuinely future, not
+          # yet posted, occurrences are worth a person's confirmation — one already folded into
+          # today's bucket because it was overdue has no meaningful "will this happen" question left.
+          occurrences << {rule_id: rule.id, date: applied_on, amount: signed, currency: currency, amount_kind: rule.amount_kind} if date > today
+        end
       end
-      {deltas: deltas, included_count: included, unknown_count: unknown, unvalued_count: unvalued}
+      {deltas: deltas, occurrences: occurrences, included_count: included, unknown_count: unknown, unvalued_count: unvalued}
+    end
+
+    # Data Loop B seam (docs/architecture/cash-flow-forecast-2.md): probability-weighted expected
+    # receivable collections from Finance::Receivables::ExpectedCollectionsProvider, the agreed
+    # read-only contract with Receivables Intelligence 2.0 (DEMO_MASTER.md). Entries already matched
+    # to a customer's own RecurringRule are excluded here (already_counted_as_recurring_income) so
+    # the same money is never added twice — once as "recurring income" and again as "expected
+    # collection". Disabled by default (see #initialize); never raises into the forecast page.
+    def fold_expected_collections(today:, currency:, sheet:, horizon_end:)
+      empty = {deltas: Hash.new(BigDecimal(0)), entries: [], included_count: 0}
+      return empty unless @fold_expected_collections && defined?(Finance::Receivables) && Finance::Receivables.enabled?
+      raw = Finance::Receivables::ExpectedCollectionsProvider.call(user: @user, as_of: today, horizon_days: @days)
+      deltas = Hash.new(BigDecimal(0))
+      entries = []
+      raw.each do |entry|
+        next if entry[:already_counted_as_recurring_income]
+        next if entry[:expected_on] > horizon_end
+        amount = if entry[:currency] == currency
+          entry[:expected_amount]
+        else
+          Fx::Valuation.new(snapshot: sheet, on: today).convert(amount: entry[:expected_amount], from: entry[:currency], to: currency)[:converted_amount]&.to_d
+        end
+        next unless amount
+        applied_on = [entry[:expected_on], today].max
+        deltas[applied_on] += amount
+        entries << entry
+      end
+      {deltas: deltas, entries: entries, included_count: entries.size}
+    rescue => error
+      Rails.logger.error("Expected-collections fold failed (#{error.class}).")
+      empty
     end
 
     def liquid_to_loan?(rule)
@@ -264,6 +328,21 @@ module Finance
         adjusted = point.merge(balance: point[:balance] + cumulative)
         adjusted[:lower] = point[:lower] + cumulative if point.key?(:lower)
         adjusted[:upper] = point[:upper] + cumulative if point.key?(:upper)
+        adjusted
+      end
+    end
+
+    # Data Loop D consumption: a flat per-day correction, scaled by how many days out each point is
+    # from today (day 0 is never adjusted — it is the known starting balance, not a projection).
+    def apply_daily_bias(points, daily_bias)
+      today = points.first[:date]
+      points.map do |point|
+        offset = (point[:date] - today).to_i
+        next point if offset.zero?
+        delta = (daily_bias * offset).round(2)
+        adjusted = point.merge(balance: point[:balance] + delta)
+        adjusted[:lower] = point[:lower] + delta if point.key?(:lower)
+        adjusted[:upper] = point[:upper] + delta if point.key?(:upper)
         adjusted
       end
     end

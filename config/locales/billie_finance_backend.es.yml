@@ -113,6 +113,8 @@
         "forecast_stale_history": "Tu transacción más reciente es del %{date}. El promedio se basa en los datos hasta esa fecha; sube extractos más recientes para obtener una estimación actual.",
         "forecast_recurring_included": "%{count} factura(s) recurrente(s) o ingreso(s) próximo(s) se añaden a esta proyección según su propio calendario, no según el promedio.",
         "forecast_recurring_unknown_excluded": "%{count} elemento(s) recurrente(s) próximo(s) con importe desconocido no están reflejados en esta proyección.",
+        "forecast_expected_collections_included": "Se añadieron %{count} cobro(s) de cuentas por cobrar esperados, ponderados por probabilidad (Inteligencia de Cuentas por Cobrar).",
+        "forecast_learned_adjustment": "Se aplicó un ajuste aprendido de %{amount} por día, basado en tus propios pronósticos verificados anteriormente.",
         "prophet_short_history": "Prophet necesita al menos %{history_days} días de historial y %{active_days} días con transacciones. Se muestra el promedio histórico.",
         "batch_file_limit": "Elige un máximo de %{count} archivos por carga. No se ha importado ningún archivo de este lote.",
         "currency_mismatch": "Esta cuenta usa %{currency}. Convierte el extracto antes de importar otra moneda.",

@@ -144,6 +144,36 @@ es:
         flag_for_tax_review: Marcar para revisión fiscal
         flagged_for_tax_review: Marcada para revisión fiscal
         flagging_a_transaction_does_not_make_it_deductible_save_receipts_and_supporting: Marcar una transacción no la convierte en deducible. Guarda los recibos y documentos justificativos, y confirma el tratamiento aplicable en tu jurisdicción.
+        forecast_assumption_confidence_estimated: Importe estimado
+        forecast_assumption_confidence_high: Confianza alta
+        forecast_assumption_confidence_insufficient_data: Datos insuficientes para calificar
+        forecast_assumption_confidence_known: Importe conocido
+        forecast_assumption_confidence_low: Confianza baja
+        forecast_assumption_confidence_medium: Confianza media
+        forecast_assumption_confidence_variable: Importe variable
+        forecast_assumption_confirm: Confirmar
+        forecast_assumption_confirmed: Lo confirmaste
+        forecast_assumption_dispute: Cuestionar
+        forecast_assumption_invalid: Elige confirmar o cuestionar.
+        forecast_assumption_kind_expected_collection: Cobro de cuenta por cobrar esperado
+        forecast_assumption_kind_recurring_occurrence: Elemento recurrente
+        forecast_assumption_matched: Coincide con una transacción real
+        forecast_assumption_reason_already_happened: Ya ocurrió de otra manera
+        forecast_assumption_reason_different_amount: Será un importe diferente
+        forecast_assumption_reason_different_date: Ocurrirá en otra fecha
+        forecast_assumption_reason_other: Otro
+        forecast_assumption_reason_wont_happen: Esto no va a ocurrir
+        forecast_assumption_saved: "Gracias: tu respuesta ayuda a atribuir correctamente cualquier diferencia de la proyección."
+        forecast_assumption_status_confirmed: Confirmado
+        forecast_assumption_status_disputed: Cuestionado
+        forecast_assumption_status_matched: Coincide con una transacción real
+        forecast_assumption_status_unconfirmed: Pendiente de tu respuesta
+        forecast_assumption_withdraw: Retirar
+        forecast_assumption_withdrawn: Tu respuesta fue retirada.
+        forecast_assumptions_intro: Confirma o cuestiona los eventos futuros específicos detrás de esta
+          proyección, para que cualquier diferencia entre la predicción y la realidad pueda explicarse con
+          precisión en lugar de adivinarse.
+        forecast_assumptions_title: Qué espera que ocurra esta proyección
         forecast_chart_description: Saldo proyectado de %{current} hoy a %{projected} en %{days} días
         forecast_feedback_edit: Cambiar tu respuesta
         forecast_feedback_explanation_label: "Cuéntanos más (opcional)"
@@ -183,15 +213,26 @@ es:
         forecast_performance_error_attribution_empty: Aún no hay errores atribuidos.
         forecast_performance_horizon_days: "Proyecciones a %{days} días"
         forecast_performance_inflow_error: Error medio de ingresos
+        forecast_performance_learning_active: "Se está aplicando un ajuste aprendido de %{amount} por día a tus
+          proyecciones, basado en %{count} de tus propias proyecciones verificadas."
+        forecast_performance_learning_baseline_title: Tus proyecciones normales
+        forecast_performance_learning_empty: Aún no hay suficientes proyecciones verificadas para aprender una
+          corrección; no se aplica nada hasta que haya evidencia real y consistente.
         forecast_performance_learning_pending: El aprendizaje a partir de los resultados de tus proyecciones todavía
           se está construyendo; aún no se ha promovido ninguna regla activa.
+        forecast_performance_learning_reject: Esto no parece correcto; dejar de aplicarlo
+        forecast_performance_learning_scenario_title: Tus proyecciones de escenario (solo informativo)
         forecast_performance_learning_title: Lo que BillieWeather ha aprendido
+        forecast_pattern_rejected: El ajuste aprendido se desactivó. Solo puede volver a activarse con evidencia nueva.
         forecast_performance_mae: Error medio del saldo
         forecast_performance_mape: Error porcentual medio
         forecast_performance_not_enough_data: Aún no hay suficientes datos
         forecast_performance_outflow_error: Error medio de gastos
         forecast_performance_subtitle: Qué tan bien han coincidido las proyecciones de BillieWeather con lo que
           realmente ocurrió.
+        forecast_scenario_learned_bias_note: Según tus propias proyecciones de escenario verificadas anteriormente,
+          los resultados reales han diferido de un escenario como este en aproximadamente %{amount} por día en
+          promedio. Esta nota es solo informativa; nunca se aplica a los números anteriores.
         forecast_performance_title: Rendimiento de la proyección
         forecast_performance_verified_count: Proyecciones verificadas
         forecast_starts_today: La proyección empieza hoy, %{date}.

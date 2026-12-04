@@ -113,6 +113,8 @@
         "forecast_stale_history": "最新の取引日は %{date} です。平均はその日までのデータに基づきます。現在に近い概算には、新しい明細をアップロードしてください。",
         "forecast_recurring_included": "今後予定されている定期的な請求・収入 %{count} 件を、それぞれのスケジュールどおりにこの予測へ加えています（平均値からではありません）。",
         "forecast_recurring_unknown_excluded": "金額が不明な今後の定期項目 %{count} 件は、この予測に反映されていません。",
+        "forecast_expected_collections_included": "確率加重された入金予定(売掛金インテリジェンス)%{count} 件がこの予測に加算されました。",
+        "forecast_learned_adjustment": "ご自身の過去の検証済み予測に基づき、1日あたり %{amount} の学習済み補正が適用されました。",
         "prophet_short_history": "Prophet には %{history_days} 日以上の履歴と、取引のある日が %{active_days} 日以上必要です。過去平均を表示しています。",
         "batch_file_limit": "1 回に選べるファイルは %{count} 個までです。今回のファイルは取り込まれていません。",
         "currency_mismatch": "このアカウントの通貨は %{currency} です。別の通貨の明細は、換算してから取り込んでください。",

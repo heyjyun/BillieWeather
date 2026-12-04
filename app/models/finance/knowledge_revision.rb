@@ -8,7 +8,7 @@ module Finance
     validates :source, inclusion: {in: %w[managed_decision user_review correction evaluation rollback expiry managed_summary managed_reasoning local_review]}
     validate do
       if category_id.nil?
-        errors.add(:match_key, :invalid) unless InsightPatterns::KEYS.include?(match_key)
+        errors.add(:match_key, :invalid) unless InsightPatterns::KEYS.include?(match_key) || ForecastPatterns::ALL_KEYS.include?(match_key)
       elsif !%w[revoked expired].include?(state) && !Category.exists?(user_id: user_id, id: category_id, category_kind: "expense")
         errors.add(:category_id, :invalid)
       end

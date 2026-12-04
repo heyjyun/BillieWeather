@@ -1,0 +1,46 @@
+<%# Data Loop B (docs/architecture/cash-flow-forecast-2.md): the individually-expected future events
+    behind this forecast snapshot — a recurring rule's next occurrence, or a probability-weighted
+    expected receivable collection. Confirming or disputing one feeds Finance::ForecastReconciliation's
+    event-level error attribution once it matures; it is never proof by itself. %>
+<% if assumptions.present? %>
+  <section class="bw-panel bw-panel-soft" id="forecast-assumptions">
+    <div class="bw-panel-heading">
+      <div>
+        <h2><%= t("billie.finance.ui.forecast_assumptions_title") %></h2>
+        <p><%= t("billie.finance.ui.forecast_assumptions_intro") %></p>
+      </div>
+    </div>
+    <ul class="bw-assumption-list">
+      <% assumptions.each do |assumption| %>
+        <li class="bw-assumption-row" data-status="<%= assumption.status %>">
+          <div>
+            <strong><%= finance_money(assumption.expected_amount, assumption.currency) %></strong>
+            <span class="bw-caption"><%= t("billie.finance.ui.forecast_assumption_kind_#{assumption.kind}") %> &middot; <%= finance_date(assumption.expected_on) %></span>
+            <% if assumption.confidence.present? %><span class="bw-pill bw-pill-quiet"><%= t("billie.finance.ui.forecast_assumption_confidence_#{assumption.confidence}") %></span><% end %>
+          </div>
+          <% if assumption.status == "matched" %>
+            <span class="bw-pill"><%= t("billie.finance.ui.forecast_assumption_matched") %></span>
+          <% elsif assumption.status == "confirmed" %>
+            <span class="bw-pill"><%= t("billie.finance.ui.forecast_assumption_confirmed") %></span>
+            <%= button_to t("billie.finance.ui.forecast_assumption_withdraw"), finance_forecast_assumption_path(assumption), method: :delete, class: "bw-text-link", form: {data: {turbo: false}} %>
+          <% elsif assumption.status == "disputed" %>
+            <span class="bw-pill bw-pill-warn"><%= t("billie.finance.ui.forecast_assumption_reason_#{assumption.dispute_reason}") %></span>
+            <%= button_to t("billie.finance.ui.forecast_assumption_withdraw"), finance_forecast_assumption_path(assumption), method: :delete, class: "bw-text-link", form: {data: {turbo: false}} %>
+          <% else %>
+            <div class="bw-assumption-actions">
+              <%= button_to t("billie.finance.ui.forecast_assumption_confirm"), finance_forecast_assumption_path(assumption), method: :patch,
+                params: {forecast_assumption: {status: "confirmed"}}, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+              <details class="bw-manual-override">
+                <summary class="bw-text-link"><%= t("billie.finance.ui.forecast_assumption_dispute") %></summary>
+                <% Finance::ForecastAssumption::DISPUTE_REASONS.each do |reason| %>
+                  <%= button_to t("billie.finance.ui.forecast_assumption_reason_#{reason}"), finance_forecast_assumption_path(assumption), method: :patch,
+                    params: {forecast_assumption: {status: "disputed", dispute_reason: reason}}, class: "bw-text-link", form: {data: {turbo: false}} %>
+                <% end %>
+              </details>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

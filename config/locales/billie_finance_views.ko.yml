@@ -145,6 +145,35 @@ ko:
         flag_for_tax_review: 세무 검토 대상으로 표시
         flagged_for_tax_review: 세무 검토 대상으로 표시됨
         flagging_a_transaction_does_not_make_it_deductible_save_receipts_and_supporting: 표시했다고 해서 세금 공제 대상이 되는 것은 아닙니다. 영수증과 증빙 자료를 보관하고 관할 지역에서 적용되는 처리 방법을 확인하세요.
+        forecast_assumption_confidence_estimated: 추정 금액
+        forecast_assumption_confidence_high: 신뢰도 높음
+        forecast_assumption_confidence_insufficient_data: 평가할 데이터가 충분하지 않음
+        forecast_assumption_confidence_known: 확정 금액
+        forecast_assumption_confidence_low: 신뢰도 낮음
+        forecast_assumption_confidence_medium: 신뢰도 보통
+        forecast_assumption_confidence_variable: 변동 금액
+        forecast_assumption_confirm: 확인
+        forecast_assumption_confirmed: 확인하셨습니다
+        forecast_assumption_dispute: 이의 제기
+        forecast_assumption_invalid: 확인 또는 이의 제기를 선택하세요.
+        forecast_assumption_kind_expected_collection: 예상 매출채권 회수
+        forecast_assumption_kind_recurring_occurrence: 반복 항목
+        forecast_assumption_matched: 실제 거래와 일치함
+        forecast_assumption_reason_already_happened: 이미 다르게 발생했어요
+        forecast_assumption_reason_different_amount: 금액이 다를 거예요
+        forecast_assumption_reason_different_date: 다른 날짜에 발생할 거예요
+        forecast_assumption_reason_other: 기타
+        forecast_assumption_reason_wont_happen: 이 일은 발생하지 않을 거예요
+        forecast_assumption_saved: 감사합니다. 이 답변은 예측 차이의 원인을 정확히 파악하는 데 도움이 됩니다.
+        forecast_assumption_status_confirmed: 확인됨
+        forecast_assumption_status_disputed: 이의 제기됨
+        forecast_assumption_status_matched: 실제 거래와 일치
+        forecast_assumption_status_unconfirmed: 답변 대기 중
+        forecast_assumption_withdraw: 철회
+        forecast_assumption_withdrawn: 답변이 철회되었습니다.
+        forecast_assumptions_intro: 이 예측의 근거가 되는 구체적인 미래 이벤트를 확인하거나 이의를 제기하면, 예측과 실제의
+          차이를 추측이 아닌 정확한 근거로 설명할 수 있습니다.
+        forecast_assumptions_title: 이 예측이 예상하는 것
         forecast_chart_description: 오늘 잔액 %{current}에서 %{days}일 후 %{projected}(으)로 예상되는 잔액
         forecast_feedback_edit: 답변 변경
         forecast_feedback_explanation_label: "자세히 알려주세요(선택 사항)"
@@ -184,13 +213,23 @@ ko:
         forecast_performance_error_attribution_empty: 아직 분석된 오차가 없습니다.
         forecast_performance_horizon_days: "%{days}일 예측"
         forecast_performance_inflow_error: 평균 수입 오차
+        forecast_performance_learning_active: "본인의 검증된 예측 %{count}건을 바탕으로 하루 %{amount}의 학습된 조정이 현재
+          적용되고 있습니다."
+        forecast_performance_learning_baseline_title: 일반 예측
+        forecast_performance_learning_empty: 보정을 학습할 만큼 검증된 예측이 아직 충분하지 않습니다. 실제로 일관된 근거가
+          쌓이기 전까지는 아무것도 적용되지 않습니다.
         forecast_performance_learning_pending: 예측 결과를 통한 학습 기능은 아직 개발 중이며, 활성화된 규칙으로 승격된 항목은 없습니다.
+        forecast_performance_learning_reject: 이건 맞지 않는 것 같아요 — 적용 중지
+        forecast_performance_learning_scenario_title: 시나리오 예측(참고용)
         forecast_performance_learning_title: BillieWeather가 학습한 내용
+        forecast_pattern_rejected: 학습된 조정이 비활성화되었습니다. 새로운 근거가 쌓여야만 다시 적용될 수 있습니다.
         forecast_performance_mae: 평균 잔액 오차
         forecast_performance_mape: 평균 오차율
         forecast_performance_not_enough_data: 아직 데이터가 충분하지 않습니다
         forecast_performance_outflow_error: 평균 지출 오차
         forecast_performance_subtitle: BillieWeather의 예측이 실제 결과와 얼마나 일치했는지 보여줍니다.
+        forecast_scenario_learned_bias_note: 본인이 이전에 검증한 시나리오 예측에 따르면, 이와 같은 시나리오에서 실제 결과는
+          평균적으로 하루 약 %{amount} 정도 차이가 있었습니다. 이 안내는 참고용일 뿐이며 위의 수치에는 절대 반영되지 않습니다.
         forecast_performance_title: 예측 성과
         forecast_performance_verified_count: 검증된 예측 수
         forecast_starts_today: 예측은 오늘(%{date})부터 시작합니다.

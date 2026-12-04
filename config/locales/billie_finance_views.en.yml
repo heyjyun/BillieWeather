@@ -179,6 +179,35 @@ en:
         flagging_a_transaction_does_not_make_it_deductible_save_receipts_and_supporting: Flagging a transaction
           does not make it deductible. Save receipts and supporting documents, and confirm the applicable treatment
           for your jurisdiction.
+        forecast_assumption_confidence_estimated: Estimated amount
+        forecast_assumption_confidence_high: High confidence
+        forecast_assumption_confidence_insufficient_data: Not enough data to score
+        forecast_assumption_confidence_known: Known amount
+        forecast_assumption_confidence_low: Low confidence
+        forecast_assumption_confidence_medium: Medium confidence
+        forecast_assumption_confidence_variable: Variable amount
+        forecast_assumption_confirm: Confirm
+        forecast_assumption_confirmed: You confirmed this
+        forecast_assumption_dispute: Dispute
+        forecast_assumption_invalid: Choose confirm or dispute.
+        forecast_assumption_kind_expected_collection: Expected receivable collection
+        forecast_assumption_kind_recurring_occurrence: Recurring item
+        forecast_assumption_matched: Matched to an actual transaction
+        forecast_assumption_reason_already_happened: It already happened differently
+        forecast_assumption_reason_different_amount: It will be a different amount
+        forecast_assumption_reason_different_date: It will happen on a different date
+        forecast_assumption_reason_other: Other
+        forecast_assumption_reason_wont_happen: This won't happen
+        forecast_assumption_saved: Thanks — your answer helps attribute any forecast gap correctly.
+        forecast_assumption_status_confirmed: Confirmed
+        forecast_assumption_status_disputed: Disputed
+        forecast_assumption_status_matched: Matched to a real transaction
+        forecast_assumption_status_unconfirmed: Awaiting your answer
+        forecast_assumption_withdraw: Withdraw
+        forecast_assumption_withdrawn: Your answer was withdrawn.
+        forecast_assumptions_intro: Confirm or dispute the specific future events behind this forecast,
+          so any gap between prediction and reality can be explained precisely instead of guessed at.
+        forecast_assumptions_title: What this forecast expects to happen
         forecast_chart_description: Projected balance from %{current} today to %{projected} in %{days} days
         forecast_feedback_edit: Change your answer
         forecast_feedback_explanation_label: "Tell us more (optional)"
@@ -218,14 +247,25 @@ en:
         forecast_performance_error_attribution_empty: No attributed errors yet.
         forecast_performance_horizon_days: "%{days}-day forecasts"
         forecast_performance_inflow_error: Average inflow error
+        forecast_performance_learning_active: "A learned adjustment of %{amount} per day is currently applied to your
+          forecasts, based on %{count} of your own verified forecasts."
+        forecast_performance_learning_baseline_title: Your plain forecasts
+        forecast_performance_learning_empty: Not enough verified forecasts yet to learn a correction — nothing
+          is applied until there is real, consistent evidence.
         forecast_performance_learning_pending: Learning from your forecast outcomes is still being built — nothing
           has been promoted to an active rule yet.
+        forecast_performance_learning_reject: This doesn't look right — stop applying it
+        forecast_performance_learning_scenario_title: Your scenario forecasts (informational only)
         forecast_performance_learning_title: What BillieWeather has learned
+        forecast_pattern_rejected: The learned adjustment was turned off. It can only come back from fresh evidence.
         forecast_performance_mae: Average balance error
         forecast_performance_mape: Average percentage error
         forecast_performance_not_enough_data: Not enough data yet
         forecast_performance_outflow_error: Average outflow error
         forecast_performance_subtitle: How well BillieWeather's forecasts have matched what actually happened.
+        forecast_scenario_learned_bias_note: Based on your own previously verified scenario forecasts, actual results
+          have differed from a scenario like this one by about %{amount} per day on average. This note is
+          informational only — it is never applied to the numbers above.
         forecast_performance_title: Forecast Performance
         forecast_performance_verified_count: Verified forecasts
         forecast_starts_today: The forecast starts today, %{date}.

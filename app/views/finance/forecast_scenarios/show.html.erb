@@ -9,6 +9,12 @@
   <span class="bw-pill"><%= t("billie.finance.ui.estimate_not_a_guarantee") %></span>
 </div>
 <% if @forecast_error.present? %><div class="bw-flash bw-flash-error" role="alert"><%= @forecast_error %></div><% end %>
+<%# Data Loop E (informational only — never silently applied; see Finance::ForecastPatterns module doc). %>
+<% if @scenario_learned_bias %>
+  <div class="bw-balance-notice" id="scenario-learned-bias-note" role="status">
+    <%= t("billie.finance.ui.forecast_scenario_learned_bias_note", amount: finance_money(@scenario_learned_bias, cur)) %>
+  </div>
+<% end %>
 
 <div class="bw-two-column">
   <section class="bw-panel">
