@@ -122,7 +122,7 @@ The matrix is authoritative for individual requirements. These are the open work
 | Environment | Budget state |
 |---|---|
 | Development (auto-deploy from main) | Follows `main`; M1 and later Budget commits deploy automatically |
-| Production | `1928c840` (pre-M1). Not yet released |
+| Production | `74faa68b` (tag v0.9.1), deployed 2026-12-04 00:17 CST by another session's authorized release. Cloud Run `billie-prod-rails-00019-69z`; database release, all gates passed. **Live:** M1 and every Budget commit through `59260a09`, incl. migration 26275ee8 and SQLite 0036. Verified independently 00:5x: public `budgets.js`/`budgets.css` byte-match the commit, the live bundle load-checks, `/app/budgets` redirects to sign-in. Later Budget work ships in the next release (base `74faa68b`) under the same 7 conditions |
 
 Production release (owner authorization, 14:00 CST). It proceeds without further confirmation once **all** of these hold on one exact SHA:
 1. Full Rails + Vitest + tsc + the 3 BAIE evals pass. At 5cedfbd0: Rails 3123 tests with 5 failures (D-1, D-2, D-3, plus D-6, now fixed, and one more to identify); vitest 2784 tests with 3 failures (D-4, D-5); tsc clean.
