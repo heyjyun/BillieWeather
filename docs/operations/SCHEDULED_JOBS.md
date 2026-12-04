@@ -147,6 +147,39 @@ Development Mac, so gating on it would have refused installation on the very mac
 Installed and verified 2026-12-03: `launchctl list` shows `com.billieweather.insight-outcomes` exiting
 0, and `~/.billieweather-dev/logs/insight-outcomes.log` shows a real completed sweep run.
 
+## Receivables Intelligence daily sweep (`finance:receivables_sweep`)
+
+Built 2026-12-03 by session `claude-1c18f921` (Receivables Intelligence 2.0): `ops/cloud-run/receivables_sweep_job.py`
+renders the Cloud Run v2 Job body for `rake billie:release:check finance:receivables_sweep`, which persists each open
+invoice's daily prediction snapshot, suggests payment-match candidates and marks missed payment promises
+(`docs/architecture/receivables-risk.md`). Every step the task calls is idempotent (`find_or_create`/`find_by` guarded
+by a real unique DB index, with a `rescue ActiveRecord::RecordNotUnique` fallback — `app/services/finance/receivables/
+snapshotter.rb`, `app/services/finance/receivables/reconciler.rb`), so a rerun on an already-swept day touches the same
+rows instead of creating duplicates. No-ops (`{"status": "disabled"}`) while `Finance::Receivables.enabled?` is false.
+
+**Production**: unlike the jobs above, the Cloud Run Job and Cloud Scheduler trigger have **not been provisioned** —
+only the renderer script and its test exist. Provisioning Production Cloud Run/Scheduler resources is outside
+Development-session scope; whoever owns the next Production release can provision it the same way `billie-prod-insight-outcomes`
+was (render from the live `billie-prod-rails` service, PATCH the Job, run once, then create+resume the Scheduler trigger —
+see that section above for the exact command shape, target job name `billie-prod-receivables-sweep`, suggested schedule
+`23 5 * * *`/UTC daily per the script's own docstring).
+
+### Development / local Mac
+
+Session `claude-fc42ea16-receivables` installed and verified this on 2026-12-04, same launchd pattern as
+`billie-prod-insight-outcomes` above: `ops/install-receivables-sweep-agent.sh` installs
+`com.billieweather.receivables-sweep` (`ops/launchd/com.billieweather.receivables-sweep.plist.template`), which runs
+`ops/receivables-sweep.sh` daily (`StartInterval 86400`, `RunAtLoad true`) against whatever Development runtime
+`ops/dev-update.sh` has currently deployed, independent of `BillieWeather Dev.app` being open. The installer copies the
+sweep script to `~/.billieweather-dev/dev-update/bin/receivables-sweep.sh` outside `~/Documents` for the same launchd
+read-permission reason as the insight-outcomes agent; re-run the installer after editing the source script.
+
+Verified 2026-12-04: `launchctl list` shows `com.billieweather.receivables-sweep` exiting 0 at install
+(`RunAtLoad`) and again on a manual re-run; `~/.billieweather-dev/logs/receivables-sweep.log` shows two consecutive
+real completed sweeps against the then-deployed runtime (`{"snapshots_touched":1,"match_candidates_touched":0,
+"promises_marked_missed":0}` both times — the second run touched the same existing snapshot row rather than creating
+a duplicate, confirming idempotency in practice, not just in code).
+
 ## Re-pointing after a release
 
 Jobs run a pinned image digest. After a Rails or Identity rollout, re-render from the live service and update:
