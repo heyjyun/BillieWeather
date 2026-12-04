@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { editBudgetPlan, loadBudgetPlan, FORECAST_FIELDS, type ForecastInputs } from "../src/services/budgetPlanning";
+import { loadBudgetPlan, FORECAST_FIELDS, type ForecastInputs } from "../src/services/budgetPlanning";
+import { editBudgetPlan, loadBudgetActuals } from "../src/services/budgetPlanningDevice";
 import { newStore } from "./helpers";
 
 it("persists a template method, atomically transfers whole cents and refuses stale or over-limit edits", async () => {
@@ -57,7 +58,7 @@ it("retains percentage shares, forecast inputs and a manually supplied contribut
 });
 
 // --- method-specific local plans (spec §6), same rules as Finance::BudgetMethods ------------------------
-import { budgetMethodStatus, loadBudgetActuals, planWithEdit, initialBudgetPlan, type PlanEdit, type StoredPlan } from "../src/services/budgetPlanning";
+import { budgetMethodStatus, planWithEdit, initialBudgetPlan, type PlanEdit, type StoredPlan } from "../src/services/budgetPlanning";
 import { localToday } from "@billie/finance-core";
 
 async function methodBook(method: Parameters<typeof initialBudgetPlan>[0], amountCents: number) {

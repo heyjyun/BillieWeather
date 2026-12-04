@@ -10,15 +10,23 @@
 // in the New budget flow (§11) and the per-budget edit flow.
 import { formatMoney, decimalToCents } from "@billie/finance-core";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useI18n } from "../i18n";
+import { useI18n, type Locale } from "../i18n";
 import planningCopy from "../i18n/budgetPlanning.json";
 import homeCopy from "../i18n/budgetsHome.json";
+import templateCopy from "../i18n/budgetTemplates.json";
 import { PLANNING_METHODS, type PlanningMethod } from "../services/budgetPlanning";
 import {
   BUDGET_TEMPLATES, searchTemplates, templatesByCategory, TEMPLATE_CATEGORIES,
   type BudgetTemplate, type TemplateCategory,
 } from "../../../../packages/finance-core/src/budget/templates";
 import "./budgetsHome.css";
+
+/** System templates are English canonical data (finance-core); clients localize by id, falling back to
+ * the English name/description for personal templates and any id the copy file doesn't cover (spec §5, §20). */
+function localizedTemplate(template: BudgetTemplate, locale: Locale): { name: string; description: string } {
+  const entry = (templateCopy as Record<string, Record<string, { name: string; description: string }>>)[locale]?.[template.id];
+  return entry ?? { name: template.name, description: template.description };
+}
 
 export type BudgetLevel = "ok" | "warning" | "over";
 export type LifecycleStatus = "draft" | "scheduled" | "active" | "paused" | "completed" | "archived";
@@ -299,7 +307,7 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
       {creating && (
         <section id="budget-create" ref={createRef} className="bw-panel bw-section-gap bh-create" aria-labelledby="budget-create-heading">
           <h2 id="budget-create-heading">{x.newBudget}</h2>
-          {fromTemplate && <p className="bw-caption">{fill(h.fromTemplate, { name: fromTemplate.name })}
+          {fromTemplate && <p className="bw-caption">{fill(h.fromTemplate, { name: localizedTemplate(fromTemplate, locale).name })}
             {!(snapshot?.periods ?? []).some((option) => option.value === fromTemplate.recommendedPeriod) && <> · {fill(h.periodHint, { period: periodLabel(fromTemplate.recommendedPeriod) })}</>}
           </p>}
           {slots.createExtras}
@@ -449,15 +457,18 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
           <ul className="bh-template-grid">
             {personal.map((item) => <PersonalTemplateCard key={`p-${item.id}`} item={item} busy={busy} backend={backend}
               onUse={() => openCreate({ ...item.draft })} act={act} />)}
-            {visibleTemplates.map(({ template }) => (
-              <li key={template.id} className="bw-library-card bh-template">
-                <span className="bh-template-icon" aria-hidden="true" data-icon={template.icon}>{template.name.slice(0, 1)}</span>
-                <strong>{template.name}</strong>
-                <p className="bw-caption">{template.description}</p>
-                <small className="bw-caption">{x.templates.categories[template.category]} · {t("ledger.budgets.templates.hint", { method: methodLabel(template.recommendedMethod), period: (x.templates.periods as Record<string, string>)[template.recommendedPeriod] ?? template.recommendedPeriod })}</small>
-                <button type="button" className="bw-button bw-button-outline" onClick={() => useTemplate(template)}>{x.templates.use}</button>
-              </li>
-            ))}
+            {visibleTemplates.map(({ template }) => {
+              const copy = localizedTemplate(template, locale);
+              return (
+                <li key={template.id} className="bw-library-card bh-template">
+                  <span className="bh-template-icon" aria-hidden="true" data-icon={template.icon}>{copy.name.slice(0, 1)}</span>
+                  <strong>{copy.name}</strong>
+                  <p className="bw-caption">{copy.description}</p>
+                  <small className="bw-caption">{x.templates.categories[template.category]} · {t("ledger.budgets.templates.hint", { method: methodLabel(template.recommendedMethod), period: (x.templates.periods as Record<string, string>)[template.recommendedPeriod] ?? template.recommendedPeriod })}</small>
+                  <button type="button" className="bw-button bw-button-outline" onClick={() => useTemplate(template)}>{x.templates.use}</button>
+                </li>
+              );
+            })}
           </ul>
         )}
         {!filtered && results.length > INITIAL_TEMPLATE_COUNT && (

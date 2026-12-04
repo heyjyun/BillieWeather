@@ -1,0 +1,1310 @@
+{
+  "en": {
+    "monthly_living": {
+      "name": "Monthly living expenses",
+      "description": "Everything you spend to live day to day, in one place."
+    },
+    "household_expenses": {
+      "name": "Household expenses",
+      "description": "Shared costs for the home: rent, utilities, groceries."
+    },
+    "groceries": {
+      "name": "Groceries",
+      "description": "A simple weekly or monthly cap on food shopping."
+    },
+    "dining_out": {
+      "name": "Dining & takeout",
+      "description": "Restaurants, delivery, and coffee runs."
+    },
+    "subscriptions": {
+      "name": "Subscriptions",
+      "description": "Streaming, software, and membership fees added up."
+    },
+    "international_trip": {
+      "name": "International trip",
+      "description": "A full trip budget: flights, stay, food, activities, and a buffer."
+    },
+    "domestic_trip": {
+      "name": "Domestic trip",
+      "description": "A trip within your own country."
+    },
+    "business_trip": {
+      "name": "Business trip",
+      "description": "Travel for work, with reimbursable categories kept separate."
+    },
+    "weekend_getaway": {
+      "name": "Weekend trip",
+      "description": "A short, simple trip budget."
+    },
+    "general_shopping": {
+      "name": "General shopping",
+      "description": "A spending cap for everyday shopping."
+    },
+    "electronics_purchase": {
+      "name": "Electronics purchase",
+      "description": "Saving for or planning a specific electronics purchase."
+    },
+    "clothing": {
+      "name": "Clothing",
+      "description": "Clothes and accessories."
+    },
+    "holiday_shopping": {
+      "name": "Holiday shopping",
+      "description": "Gifts and seasonal spending with a firm cap."
+    },
+    "major_purchase": {
+      "name": "Major purchase",
+      "description": "A large, one-off purchase you're saving toward."
+    },
+    "wedding": {
+      "name": "Wedding",
+      "description": "Plan and track every wedding cost category."
+    },
+    "moving": {
+      "name": "Moving",
+      "description": "Movers, deposits, and setup costs for a move."
+    },
+    "home_renovation": {
+      "name": "Home renovation",
+      "description": "Materials, labor, and a contingency reserve."
+    },
+    "new_baby": {
+      "name": "New baby",
+      "description": "One-time setup plus ongoing costs for a new child."
+    },
+    "emergency_fund": {
+      "name": "Emergency fund",
+      "description": "Build a safety net toward a target number of months of expenses."
+    },
+    "savings_goal": {
+      "name": "Savings goal",
+      "description": "A general savings target with a deadline."
+    },
+    "debt_repayment": {
+      "name": "Debt repayment",
+      "description": "Pay down a balance on a schedule."
+    },
+    "home_down_payment": {
+      "name": "Home down payment",
+      "description": "Save toward a down payment with a target date."
+    },
+    "tuition": {
+      "name": "Tuition",
+      "description": "Tuition and required fees for a term."
+    },
+    "study_abroad": {
+      "name": "Studying abroad",
+      "description": "Tuition, travel, housing, and living costs for a program abroad."
+    },
+    "professional_training": {
+      "name": "Professional training",
+      "description": "Courses, certifications, and materials."
+    },
+    "medical_expenses": {
+      "name": "Medical expenses",
+      "description": "Out-of-pocket medical costs for a period."
+    },
+    "fitness": {
+      "name": "Fitness",
+      "description": "Gym, classes, and equipment."
+    },
+    "pet_healthcare": {
+      "name": "Pet healthcare",
+      "description": "Vet visits, medication, and routine pet care."
+    },
+    "vehicle_purchase": {
+      "name": "Vehicle purchase",
+      "description": "Saving toward a car, including fees and taxes."
+    },
+    "vehicle_maintenance": {
+      "name": "Vehicle maintenance",
+      "description": "Routine service, repairs, and registration."
+    },
+    "commuting": {
+      "name": "Commuting",
+      "description": "Transit passes, fuel, and parking."
+    },
+    "freelance_income_expenses": {
+      "name": "Freelance income & expenses",
+      "description": "Plan around variable income: revenue, costs, and tax reserve."
+    },
+    "business_operations": {
+      "name": "Business operations",
+      "description": "Operating revenue and expenses for a small business."
+    },
+    "startup_expenses": {
+      "name": "Startup expenses",
+      "description": "One-time setup costs for a new venture."
+    },
+    "personal_project": {
+      "name": "Personal project",
+      "description": "A budget for a hobby or personal project with a defined scope."
+    },
+    "event_planning": {
+      "name": "Event planning",
+      "description": "Costs for a one-off event."
+    },
+    "custom_blank": {
+      "name": "Custom budget",
+      "description": "Start from nothing and build exactly what you need, with Billie or on your own."
+    },
+    "rent": {
+      "name": "Rent",
+      "description": "A fixed monthly cap for rent and housing payments."
+    },
+    "utilities": {
+      "name": "Utilities",
+      "description": "Electricity, water, gas, internet and phone bills."
+    },
+    "monthly_with_savings": {
+      "name": "Monthly budget with savings target",
+      "description": "Category spending limits plus a savings target for the month."
+    },
+    "vacation": {
+      "name": "Vacation",
+      "description": "A holiday budget with a daily spending limit while you are away."
+    },
+    "road_trip": {
+      "name": "Road trip",
+      "description": "Fuel, lodging, food and stops along the way."
+    },
+    "furniture": {
+      "name": "Furniture",
+      "description": "Saving for furniture or home furnishings."
+    },
+    "birthday_celebration": {
+      "name": "Birthdays & celebrations",
+      "description": "Gifts, parties and celebrations for the people you care about."
+    },
+    "books_supplies": {
+      "name": "Books & supplies",
+      "description": "Textbooks, stationery and learning materials."
+    },
+    "exam_fees": {
+      "name": "Examination fees",
+      "description": "Registration and examination fees for tests and certifications."
+    },
+    "dental_care": {
+      "name": "Dental care",
+      "description": "Check-ups, cleanings, orthodontics and dental treatment."
+    },
+    "health_insurance": {
+      "name": "Insurance",
+      "description": "Health, life and other insurance premiums."
+    },
+    "transportation_expenses": {
+      "name": "Transportation expenses",
+      "description": "All getting-around costs: transit, fuel, tolls, rideshare."
+    },
+    "marketing": {
+      "name": "Marketing",
+      "description": "Advertising, promotion and marketing spend."
+    },
+    "business_equipment": {
+      "name": "Equipment",
+      "description": "Computers, tools and equipment for your business (capital spending)."
+    },
+    "business_project": {
+      "name": "Business project",
+      "description": "Costs and expected revenue for a client or business project."
+    },
+    "research_development": {
+      "name": "Research & development",
+      "description": "Prototypes, tools and experiments for R&D work."
+    },
+    "fifty_thirty_twenty": {
+      "name": "50/30/20 plan",
+      "description": "Split your income into needs, wants and savings."
+    }
+  },
+  "zh-CN": {
+    "monthly_living": {
+      "name": "月度生活开支",
+      "description": "把日常生活的所有花销，集中在一个地方。"
+    },
+    "household_expenses": {
+      "name": "家庭开支",
+      "description": "房租、水电、日用食品等家庭共同支出。"
+    },
+    "groceries": {
+      "name": "食品杂货",
+      "description": "为每周或每月的食品采购设定一个简单的上限。"
+    },
+    "dining_out": {
+      "name": "外食与外卖",
+      "description": "餐厅、外卖和咖啡消费。"
+    },
+    "subscriptions": {
+      "name": "订阅服务",
+      "description": "流媒体、软件和会员费，统统加在一起。"
+    },
+    "international_trip": {
+      "name": "境外旅行",
+      "description": "完整的旅行预算：机票、住宿、餐饮、活动，再加一份备用金。"
+    },
+    "domestic_trip": {
+      "name": "国内旅行",
+      "description": "一次在境内的旅行。"
+    },
+    "business_trip": {
+      "name": "商务出差",
+      "description": "工作差旅，可报销的类别单独区分。"
+    },
+    "weekend_getaway": {
+      "name": "周末短途旅行",
+      "description": "一份简单的短途旅行预算。"
+    },
+    "general_shopping": {
+      "name": "日常购物",
+      "description": "为日常购物设定一个消费上限。"
+    },
+    "electronics_purchase": {
+      "name": "电子产品购买",
+      "description": "为某件电子产品的购买存钱或做计划。"
+    },
+    "clothing": {
+      "name": "服装",
+      "description": "衣物和配饰。"
+    },
+    "holiday_shopping": {
+      "name": "节日购物",
+      "description": "礼物和节日消费，设定一个明确的上限。"
+    },
+    "major_purchase": {
+      "name": "大额购物",
+      "description": "一笔你正在为之存钱的大额一次性支出。"
+    },
+    "wedding": {
+      "name": "婚礼",
+      "description": "规划并追踪婚礼的每一项费用。"
+    },
+    "moving": {
+      "name": "搬家",
+      "description": "搬家公司、押金和安置新家的费用。"
+    },
+    "home_renovation": {
+      "name": "房屋装修",
+      "description": "材料费、人工费，再加一份应急储备金。"
+    },
+    "new_baby": {
+      "name": "迎接新生儿",
+      "description": "新生儿的一次性准备费用，加上后续的持续开销。"
+    },
+    "emergency_fund": {
+      "name": "应急基金",
+      "description": "存出一笔安全储备金，目标是覆盖若干个月的生活开销。"
+    },
+    "savings_goal": {
+      "name": "储蓄目标",
+      "description": "一个带有截止日期的储蓄目标。"
+    },
+    "debt_repayment": {
+      "name": "偿还债务",
+      "description": "按计划逐步还清欠款。"
+    },
+    "home_down_payment": {
+      "name": "购房首付",
+      "description": "设定目标日期，为购房首付存钱。"
+    },
+    "tuition": {
+      "name": "学费",
+      "description": "一个学期的学费和必要杂费。"
+    },
+    "study_abroad": {
+      "name": "留学",
+      "description": "海外项目的学费、旅行费用、住宿和生活开销。"
+    },
+    "professional_training": {
+      "name": "职业培训",
+      "description": "课程、认证考试和教材费用。"
+    },
+    "medical_expenses": {
+      "name": "医疗费用",
+      "description": "某段时期内自付的医疗开销。"
+    },
+    "fitness": {
+      "name": "健身",
+      "description": "健身房、课程和器材。"
+    },
+    "pet_healthcare": {
+      "name": "宠物医疗",
+      "description": "兽医就诊、药物和日常宠物护理。"
+    },
+    "vehicle_purchase": {
+      "name": "购车",
+      "description": "为买车存钱，包含手续费和税费。"
+    },
+    "vehicle_maintenance": {
+      "name": "汽车保养",
+      "description": "定期保养、维修和上牌/年检费用。"
+    },
+    "commuting": {
+      "name": "通勤",
+      "description": "公交月票、油费和停车费。"
+    },
+    "freelance_income_expenses": {
+      "name": "自由职业收支",
+      "description": "围绕不固定收入做规划：收入、成本和税款储备。"
+    },
+    "business_operations": {
+      "name": "经营管理",
+      "description": "小型企业的日常营收与支出。"
+    },
+    "startup_expenses": {
+      "name": "创业开支",
+      "description": "创办新业务的一次性启动费用。"
+    },
+    "personal_project": {
+      "name": "个人项目",
+      "description": "为有明确范围的爱好或个人项目设定预算。"
+    },
+    "event_planning": {
+      "name": "活动策划",
+      "description": "一次性活动的各项费用。"
+    },
+    "custom_blank": {
+      "name": "自定义预算",
+      "description": "从零开始，无论是和 Billie 一起，还是自己动手，打造你真正需要的预算。"
+    },
+    "rent": {
+      "name": "房租",
+      "description": "为房租和住房支出设定固定的月度上限。"
+    },
+    "utilities": {
+      "name": "水电燃气网络费",
+      "description": "电费、水费、燃气费、网络费和电话费。"
+    },
+    "monthly_with_savings": {
+      "name": "带储蓄目标的月度预算",
+      "description": "按类别设定支出上限，再加上本月的储蓄目标。"
+    },
+    "vacation": {
+      "name": "度假",
+      "description": "设定每日消费上限的假期预算。"
+    },
+    "road_trip": {
+      "name": "自驾游",
+      "description": "油费、住宿、餐饮和沿途的各种花销。"
+    },
+    "furniture": {
+      "name": "家具",
+      "description": "为购买家具或家居用品存钱。"
+    },
+    "birthday_celebration": {
+      "name": "生日与庆祝活动",
+      "description": "为重要的人准备的礼物、派对和庆祝活动。"
+    },
+    "books_supplies": {
+      "name": "书籍与学习用品",
+      "description": "教科书、文具和学习资料。"
+    },
+    "exam_fees": {
+      "name": "考试费用",
+      "description": "各类考试和认证的报名费与考试费。"
+    },
+    "dental_care": {
+      "name": "牙科护理",
+      "description": "检查、洁牙、矫正和其他牙科治疗。"
+    },
+    "health_insurance": {
+      "name": "保险",
+      "description": "医疗、人寿及其他保险的保费。"
+    },
+    "transportation_expenses": {
+      "name": "交通费用",
+      "description": "所有出行相关的花销：公共交通、油费、过路费、网约车。"
+    },
+    "marketing": {
+      "name": "市场营销",
+      "description": "广告、推广和营销方面的支出。"
+    },
+    "business_equipment": {
+      "name": "设备",
+      "description": "为业务购置的电脑、工具和设备（资本性支出）。"
+    },
+    "business_project": {
+      "name": "业务项目",
+      "description": "某个客户或业务项目的成本与预期收入。"
+    },
+    "research_development": {
+      "name": "研发",
+      "description": "研发工作中的原型制作、工具和实验费用。"
+    },
+    "fifty_thirty_twenty": {
+      "name": "50/30/20 法则",
+      "description": "把收入分成必要支出、可选支出和储蓄三部分。"
+    }
+  },
+  "zh-TW": {
+    "monthly_living": {
+      "name": "月度生活開支",
+      "description": "把日常生活的所有花費，集中在一個地方。"
+    },
+    "household_expenses": {
+      "name": "家庭開支",
+      "description": "房租、水電、日用食品等家庭共同支出。"
+    },
+    "groceries": {
+      "name": "食品雜貨",
+      "description": "為每週或每月的食品採購設定一個簡單的上限。"
+    },
+    "dining_out": {
+      "name": "外食與外帶",
+      "description": "餐廳、外送和咖啡消費。"
+    },
+    "subscriptions": {
+      "name": "訂閱服務",
+      "description": "串流媒體、軟體和會員費，統統加在一起。"
+    },
+    "international_trip": {
+      "name": "海外旅行",
+      "description": "完整的旅行預算：機票、住宿、餐飲、活動，再加一份備用金。"
+    },
+    "domestic_trip": {
+      "name": "國內旅行",
+      "description": "一次在國內的旅行。"
+    },
+    "business_trip": {
+      "name": "商務出差",
+      "description": "工作差旅，可報銷的類別單獨區分。"
+    },
+    "weekend_getaway": {
+      "name": "週末短途旅行",
+      "description": "一份簡單的短途旅行預算。"
+    },
+    "general_shopping": {
+      "name": "日常購物",
+      "description": "為日常購物設定一個消費上限。"
+    },
+    "electronics_purchase": {
+      "name": "電子產品購買",
+      "description": "為某件電子產品的購買存錢或做規劃。"
+    },
+    "clothing": {
+      "name": "服飾",
+      "description": "衣物和配件。"
+    },
+    "holiday_shopping": {
+      "name": "節日購物",
+      "description": "禮物和節日消費，設定一個明確的上限。"
+    },
+    "major_purchase": {
+      "name": "大額購物",
+      "description": "一筆你正在為之存錢的大額一次性支出。"
+    },
+    "wedding": {
+      "name": "婚禮",
+      "description": "規劃並追蹤婚禮的每一項費用。"
+    },
+    "moving": {
+      "name": "搬家",
+      "description": "搬家公司、押金和安置新家的費用。"
+    },
+    "home_renovation": {
+      "name": "房屋裝修",
+      "description": "材料費、工資費，再加一份應急準備金。"
+    },
+    "new_baby": {
+      "name": "迎接新生兒",
+      "description": "新生兒的一次性準備費用，加上後續的持續開銷。"
+    },
+    "emergency_fund": {
+      "name": "應急基金",
+      "description": "存出一筆安全準備金，目標是涵蓋若干個月的生活開銷。"
+    },
+    "savings_goal": {
+      "name": "儲蓄目標",
+      "description": "一個帶有截止日期的儲蓄目標。"
+    },
+    "debt_repayment": {
+      "name": "償還債務",
+      "description": "按計劃逐步還清欠款。"
+    },
+    "home_down_payment": {
+      "name": "購屋頭期款",
+      "description": "設定目標日期，為頭期款存錢。"
+    },
+    "tuition": {
+      "name": "學費",
+      "description": "一個學期的學費和必要雜費。"
+    },
+    "study_abroad": {
+      "name": "留學",
+      "description": "海外計畫的學費、旅費、住宿和生活開銷。"
+    },
+    "professional_training": {
+      "name": "職業培訓",
+      "description": "課程、認證考試和教材費用。"
+    },
+    "medical_expenses": {
+      "name": "醫療費用",
+      "description": "某段時期內自付的醫療開銷。"
+    },
+    "fitness": {
+      "name": "健身",
+      "description": "健身房、課程和器材。"
+    },
+    "pet_healthcare": {
+      "name": "寵物醫療",
+      "description": "獸醫就診、藥物和日常寵物照護。"
+    },
+    "vehicle_purchase": {
+      "name": "購車",
+      "description": "為買車存錢，包含手續費和稅費。"
+    },
+    "vehicle_maintenance": {
+      "name": "汽車保養",
+      "description": "定期保養、維修和牌照／驗車費用。"
+    },
+    "commuting": {
+      "name": "通勤",
+      "description": "大眾運輸月票、油錢和停車費。"
+    },
+    "freelance_income_expenses": {
+      "name": "自由工作者收支",
+      "description": "圍繞不固定收入做規劃：收入、成本和稅款儲備。"
+    },
+    "business_operations": {
+      "name": "經營管理",
+      "description": "小型企業的日常營收與支出。"
+    },
+    "startup_expenses": {
+      "name": "創業開支",
+      "description": "創辦新業務的一次性啟動費用。"
+    },
+    "personal_project": {
+      "name": "個人專案",
+      "description": "為有明確範圍的愛好或個人專案設定預算。"
+    },
+    "event_planning": {
+      "name": "活動企劃",
+      "description": "一次性活動的各項費用。"
+    },
+    "custom_blank": {
+      "name": "自訂預算",
+      "description": "從零開始，無論是和 Billie 一起，還是自己動手，打造你真正需要的預算。"
+    },
+    "rent": {
+      "name": "房租",
+      "description": "為房租和住房支出設定固定的月度上限。"
+    },
+    "utilities": {
+      "name": "水電瓦斯網路費",
+      "description": "電費、水費、瓦斯費、網路費和電話費。"
+    },
+    "monthly_with_savings": {
+      "name": "含儲蓄目標的月度預算",
+      "description": "按類別設定支出上限，再加上本月的儲蓄目標。"
+    },
+    "vacation": {
+      "name": "度假",
+      "description": "設定每日消費上限的假期預算。"
+    },
+    "road_trip": {
+      "name": "自駕遊",
+      "description": "油錢、住宿、餐飲和沿途的各種花費。"
+    },
+    "furniture": {
+      "name": "家具",
+      "description": "為購買家具或家居用品存錢。"
+    },
+    "birthday_celebration": {
+      "name": "生日與慶祝活動",
+      "description": "為重要的人準備的禮物、派對和慶祝活動。"
+    },
+    "books_supplies": {
+      "name": "書籍與學習用品",
+      "description": "教科書、文具和學習資料。"
+    },
+    "exam_fees": {
+      "name": "考試費用",
+      "description": "各類考試和認證的報名費與考試費。"
+    },
+    "dental_care": {
+      "name": "牙科照護",
+      "description": "檢查、洗牙、矯正和其他牙科治療。"
+    },
+    "health_insurance": {
+      "name": "保險",
+      "description": "醫療、人壽及其他保險的保費。"
+    },
+    "transportation_expenses": {
+      "name": "交通費用",
+      "description": "所有出行相關的花費：大眾運輸、油錢、過路費、共乘服務。"
+    },
+    "marketing": {
+      "name": "行銷",
+      "description": "廣告、推廣和行銷方面的支出。"
+    },
+    "business_equipment": {
+      "name": "設備",
+      "description": "為業務添購的電腦、工具和設備（資本性支出）。"
+    },
+    "business_project": {
+      "name": "業務專案",
+      "description": "某個客戶或業務專案的成本與預期收入。"
+    },
+    "research_development": {
+      "name": "研發",
+      "description": "研發工作中的原型製作、工具和實驗費用。"
+    },
+    "fifty_thirty_twenty": {
+      "name": "50/30/20 法則",
+      "description": "把收入分成必要支出、可選支出和儲蓄三部分。"
+    }
+  },
+  "ja": {
+    "monthly_living": {
+      "name": "月々の生活費",
+      "description": "日々の暮らしに使うものすべてを、ひとつにまとめて。"
+    },
+    "household_expenses": {
+      "name": "家計",
+      "description": "家賃・光熱費・食料品など、家のための共有費用。"
+    },
+    "groceries": {
+      "name": "食料品",
+      "description": "食料品の買い物に、週または月単位のシンプルな上限を設定。"
+    },
+    "dining_out": {
+      "name": "外食・テイクアウト",
+      "description": "レストラン、デリバリー、カフェでの出費。"
+    },
+    "subscriptions": {
+      "name": "サブスクリプション",
+      "description": "動画配信、ソフトウェア、会員費をまとめて管理。"
+    },
+    "international_trip": {
+      "name": "海外旅行",
+      "description": "航空券、宿泊、食事、アクティビティ、そして予備費まで含めた旅行予算。"
+    },
+    "domestic_trip": {
+      "name": "国内旅行",
+      "description": "自国内での旅行。"
+    },
+    "business_trip": {
+      "name": "出張",
+      "description": "仕事での移動費用。経費精算できる項目は分けて管理。"
+    },
+    "weekend_getaway": {
+      "name": "週末旅行",
+      "description": "短くシンプルな旅行予算。"
+    },
+    "general_shopping": {
+      "name": "一般的な買い物",
+      "description": "日常の買い物に使う支出上限。"
+    },
+    "electronics_purchase": {
+      "name": "家電・ガジェットの購入",
+      "description": "特定の家電やガジェットの購入に向けた貯蓄・計画。"
+    },
+    "clothing": {
+      "name": "衣類",
+      "description": "衣類とアクセサリー。"
+    },
+    "holiday_shopping": {
+      "name": "ホリデーショッピング",
+      "description": "贈り物や季節の出費を、しっかりした上限の中で。"
+    },
+    "major_purchase": {
+      "name": "大きな買い物",
+      "description": "ためている大きな一回限りの購入。"
+    },
+    "wedding": {
+      "name": "結婚式",
+      "description": "結婚式にかかるすべての費用項目を計画・管理。"
+    },
+    "moving": {
+      "name": "引っ越し",
+      "description": "引っ越し業者、敷金、新生活の初期費用。"
+    },
+    "home_renovation": {
+      "name": "リフォーム",
+      "description": "資材費、工事費、そして予備費。"
+    },
+    "new_baby": {
+      "name": "新生児",
+      "description": "赤ちゃんを迎えるための初期費用と、その後の継続的な費用。"
+    },
+    "emergency_fund": {
+      "name": "緊急資金",
+      "description": "目標とする生活費の月数分まで、安全網を積み立てる。"
+    },
+    "savings_goal": {
+      "name": "貯蓄目標",
+      "description": "期限付きの一般的な貯蓄目標。"
+    },
+    "debt_repayment": {
+      "name": "借金返済",
+      "description": "計画的に残高を返済していく。"
+    },
+    "home_down_payment": {
+      "name": "住宅購入の頭金",
+      "description": "目標日を決めて、頭金のために貯蓄。"
+    },
+    "tuition": {
+      "name": "学費",
+      "description": "学期ごとの学費と必須の諸費用。"
+    },
+    "study_abroad": {
+      "name": "留学",
+      "description": "海外プログラムの学費、渡航費、住居費、生活費。"
+    },
+    "professional_training": {
+      "name": "職業訓練",
+      "description": "講座、資格取得、教材費。"
+    },
+    "medical_expenses": {
+      "name": "医療費",
+      "description": "ある期間の自己負担の医療費。"
+    },
+    "fitness": {
+      "name": "フィットネス",
+      "description": "ジム、レッスン、器具。"
+    },
+    "pet_healthcare": {
+      "name": "ペットの医療費",
+      "description": "動物病院の診察、薬代、日常的なペットケア。"
+    },
+    "vehicle_purchase": {
+      "name": "車の購入",
+      "description": "諸費用や税金を含めた車の購入資金の貯蓄。"
+    },
+    "vehicle_maintenance": {
+      "name": "車のメンテナンス",
+      "description": "定期点検、修理、登録費用。"
+    },
+    "commuting": {
+      "name": "通勤",
+      "description": "定期券、ガソリン代、駐車場代。"
+    },
+    "freelance_income_expenses": {
+      "name": "フリーランスの収支",
+      "description": "変動する収入に合わせて計画：売上、経費、納税準備金。"
+    },
+    "business_operations": {
+      "name": "事業運営",
+      "description": "小規模事業の営業収益と経費。"
+    },
+    "startup_expenses": {
+      "name": "起業費用",
+      "description": "新しい事業を始めるための初期費用。"
+    },
+    "personal_project": {
+      "name": "個人プロジェクト",
+      "description": "範囲を決めた趣味や個人プロジェクトのための予算。"
+    },
+    "event_planning": {
+      "name": "イベント企画",
+      "description": "一度きりのイベントにかかる費用。"
+    },
+    "custom_blank": {
+      "name": "カスタム予算",
+      "description": "何もないところから、Billieと一緒に、または自分だけで、必要なものを作る。"
+    },
+    "rent": {
+      "name": "家賃",
+      "description": "家賃や住宅費のための固定の月額上限。"
+    },
+    "utilities": {
+      "name": "光熱費",
+      "description": "電気、水道、ガス、インターネット、電話料金。"
+    },
+    "monthly_with_savings": {
+      "name": "貯蓄目標付きの月次予算",
+      "description": "カテゴリ別の支出上限に加えて、月間の貯蓄目標も設定。"
+    },
+    "vacation": {
+      "name": "休暇",
+      "description": "旅行中の1日あたりの支出上限を決めた休暇予算。"
+    },
+    "road_trip": {
+      "name": "ドライブ旅行",
+      "description": "ガソリン代、宿泊費、食事、道中の立ち寄り費用。"
+    },
+    "furniture": {
+      "name": "家具",
+      "description": "家具やインテリア用品のための貯蓄。"
+    },
+    "birthday_celebration": {
+      "name": "誕生日・お祝い",
+      "description": "大切な人へのプレゼント、パーティー、お祝い事。"
+    },
+    "books_supplies": {
+      "name": "教材・学用品",
+      "description": "教科書、文房具、学習教材。"
+    },
+    "exam_fees": {
+      "name": "受験料",
+      "description": "試験や資格のための申込料・受験料。"
+    },
+    "dental_care": {
+      "name": "歯科ケア",
+      "description": "定期検診、クリーニング、矯正、歯科治療。"
+    },
+    "health_insurance": {
+      "name": "保険",
+      "description": "健康保険、生命保険などの保険料。"
+    },
+    "transportation_expenses": {
+      "name": "交通費",
+      "description": "移動にかかるすべての費用：公共交通機関、ガソリン代、通行料、配車サービス。"
+    },
+    "marketing": {
+      "name": "マーケティング",
+      "description": "広告、販促、マーケティング関連の支出。"
+    },
+    "business_equipment": {
+      "name": "設備",
+      "description": "事業用のパソコン、工具、設備（資本的支出）。"
+    },
+    "business_project": {
+      "name": "業務プロジェクト",
+      "description": "クライアントや事業のプロジェクトにかかる費用と見込み収益。"
+    },
+    "research_development": {
+      "name": "研究開発",
+      "description": "試作品、ツール、実験など研究開発にかかる費用。"
+    },
+    "fifty_thirty_twenty": {
+      "name": "50/30/20ルール",
+      "description": "収入を「必要なもの」「欲しいもの」「貯蓄」に分ける。"
+    }
+  },
+  "ko": {
+    "monthly_living": {
+      "name": "월 생활비",
+      "description": "매일 살아가는 데 쓰는 모든 비용을 한곳에."
+    },
+    "household_expenses": {
+      "name": "가계비",
+      "description": "월세, 공과금, 장보기 등 집에서 함께 쓰는 비용."
+    },
+    "groceries": {
+      "name": "장보기",
+      "description": "식료품 쇼핑에 주 단위 또는 월 단위로 간단한 한도를 설정."
+    },
+    "dining_out": {
+      "name": "외식 및 포장",
+      "description": "식당, 배달, 카페 지출."
+    },
+    "subscriptions": {
+      "name": "구독 서비스",
+      "description": "스트리밍, 소프트웨어, 멤버십 요금을 한눈에 합산."
+    },
+    "international_trip": {
+      "name": "해외여행",
+      "description": "항공권, 숙박, 식사, 액티비티, 예비비까지 포함한 전체 여행 예산."
+    },
+    "domestic_trip": {
+      "name": "국내여행",
+      "description": "자국 내에서 떠나는 여행."
+    },
+    "business_trip": {
+      "name": "출장",
+      "description": "업무로 인한 이동 비용. 환급 가능한 항목은 따로 구분."
+    },
+    "weekend_getaway": {
+      "name": "주말여행",
+      "description": "짧고 간단한 여행 예산."
+    },
+    "general_shopping": {
+      "name": "일반 쇼핑",
+      "description": "일상적인 쇼핑을 위한 지출 한도."
+    },
+    "electronics_purchase": {
+      "name": "전자기기 구매",
+      "description": "특정 전자기기 구매를 위한 저축 또는 계획."
+    },
+    "clothing": {
+      "name": "의류",
+      "description": "옷과 액세서리."
+    },
+    "holiday_shopping": {
+      "name": "연말 쇼핑",
+      "description": "선물과 시즌 지출에 확실한 한도를 설정."
+    },
+    "major_purchase": {
+      "name": "큰 지출",
+      "description": "목표로 저축하고 있는 크고 일회성인 지출."
+    },
+    "wedding": {
+      "name": "결혼식",
+      "description": "결혼식의 모든 비용 항목을 계획하고 관리."
+    },
+    "moving": {
+      "name": "이사",
+      "description": "이삿짐센터, 보증금, 정착 비용."
+    },
+    "home_renovation": {
+      "name": "집 리모델링",
+      "description": "자재비, 인건비, 예비비까지 포함."
+    },
+    "new_baby": {
+      "name": "신생아 준비",
+      "description": "새 아기를 위한 초기 준비 비용과 이후의 지속적인 비용."
+    },
+    "emergency_fund": {
+      "name": "비상금",
+      "description": "목표로 하는 생활비 개월 수만큼 안전망을 마련."
+    },
+    "savings_goal": {
+      "name": "저축 목표",
+      "description": "기한이 있는 일반적인 저축 목표."
+    },
+    "debt_repayment": {
+      "name": "빚 갚기",
+      "description": "일정에 따라 잔액을 갚아나가기."
+    },
+    "home_down_payment": {
+      "name": "주택 계약금",
+      "description": "목표 날짜를 정해 계약금을 모으기."
+    },
+    "tuition": {
+      "name": "등록금",
+      "description": "한 학기의 등록금과 필수 수수료."
+    },
+    "study_abroad": {
+      "name": "해외 유학",
+      "description": "해외 프로그램의 등록금, 항공료, 주거비, 생활비."
+    },
+    "professional_training": {
+      "name": "직무 교육",
+      "description": "강좌, 자격증, 교재비."
+    },
+    "medical_expenses": {
+      "name": "의료비",
+      "description": "일정 기간 동안 본인이 부담하는 의료비."
+    },
+    "fitness": {
+      "name": "운동",
+      "description": "헬스장, 수업, 운동기구."
+    },
+    "pet_healthcare": {
+      "name": "반려동물 건강관리",
+      "description": "동물병원 진료, 약값, 일상적인 반려동물 관리."
+    },
+    "vehicle_purchase": {
+      "name": "차량 구매",
+      "description": "수수료와 세금까지 포함한 자동차 구매 저축."
+    },
+    "vehicle_maintenance": {
+      "name": "차량 정비",
+      "description": "정기 점검, 수리, 등록비."
+    },
+    "commuting": {
+      "name": "통근",
+      "description": "교통 정기권, 유류비, 주차비."
+    },
+    "freelance_income_expenses": {
+      "name": "프리랜서 수입과 지출",
+      "description": "변동 수입에 맞춘 계획: 매출, 비용, 세금 준비금."
+    },
+    "business_operations": {
+      "name": "사업 운영",
+      "description": "소규모 사업의 영업 수익과 비용."
+    },
+    "startup_expenses": {
+      "name": "창업 비용",
+      "description": "새로운 사업을 시작하는 데 드는 초기 비용."
+    },
+    "personal_project": {
+      "name": "개인 프로젝트",
+      "description": "범위를 정한 취미나 개인 프로젝트를 위한 예산."
+    },
+    "event_planning": {
+      "name": "행사 기획",
+      "description": "일회성 행사에 드는 비용."
+    },
+    "custom_blank": {
+      "name": "맞춤 예산",
+      "description": "아무것도 없는 상태에서 Billie와 함께, 또는 혼자서 필요한 것을 그대로 만들어 보세요."
+    },
+    "rent": {
+      "name": "월세",
+      "description": "월세와 주거비를 위한 고정 월 한도."
+    },
+    "utilities": {
+      "name": "공과금",
+      "description": "전기, 수도, 가스, 인터넷, 전화 요금."
+    },
+    "monthly_with_savings": {
+      "name": "저축 목표가 있는 월 예산",
+      "description": "카테고리별 지출 한도에 이번 달 저축 목표까지 더한 예산."
+    },
+    "vacation": {
+      "name": "휴가",
+      "description": "여행 중 하루 지출 한도를 정한 휴가 예산."
+    },
+    "road_trip": {
+      "name": "자동차 여행",
+      "description": "유류비, 숙박비, 식비, 그리고 가는 길의 경비."
+    },
+    "furniture": {
+      "name": "가구",
+      "description": "가구나 생활용품 구매를 위한 저축."
+    },
+    "birthday_celebration": {
+      "name": "생일 및 기념일",
+      "description": "소중한 사람을 위한 선물, 파티, 축하 행사."
+    },
+    "books_supplies": {
+      "name": "교재 및 학용품",
+      "description": "교과서, 문구류, 학습 자료."
+    },
+    "exam_fees": {
+      "name": "시험 응시료",
+      "description": "시험 및 자격증 응시를 위한 등록비와 응시료."
+    },
+    "dental_care": {
+      "name": "치과 진료",
+      "description": "정기검진, 스케일링, 교정, 치과 치료."
+    },
+    "health_insurance": {
+      "name": "보험",
+      "description": "건강보험, 생명보험 등 각종 보험료."
+    },
+    "transportation_expenses": {
+      "name": "교통비",
+      "description": "이동에 드는 모든 비용: 대중교통, 유류비, 통행료, 차량 공유 서비스."
+    },
+    "marketing": {
+      "name": "마케팅",
+      "description": "광고, 프로모션, 마케팅 관련 지출."
+    },
+    "business_equipment": {
+      "name": "장비",
+      "description": "사업에 필요한 컴퓨터, 도구, 장비 (자본적 지출)."
+    },
+    "business_project": {
+      "name": "사업 프로젝트",
+      "description": "고객 또는 사업 프로젝트의 비용과 예상 수익."
+    },
+    "research_development": {
+      "name": "연구개발",
+      "description": "시제품, 도구, 실험 등 연구개발 작업 비용."
+    },
+    "fifty_thirty_twenty": {
+      "name": "50/30/20 플랜",
+      "description": "수입을 필수 지출, 선택 지출, 저축으로 나누기."
+    }
+  },
+  "es": {
+    "monthly_living": {
+      "name": "Gastos mensuales de manutención",
+      "description": "Todo lo que gastas para vivir el día a día, en un solo lugar."
+    },
+    "household_expenses": {
+      "name": "Gastos del hogar",
+      "description": "Costos compartidos de la casa: alquiler, servicios, víveres."
+    },
+    "groceries": {
+      "name": "Supermercado",
+      "description": "Un límite simple semanal o mensual para las compras de comida."
+    },
+    "dining_out": {
+      "name": "Comer fuera y para llevar",
+      "description": "Restaurantes, comida a domicilio y cafés."
+    },
+    "subscriptions": {
+      "name": "Suscripciones",
+      "description": "Streaming, software y cuotas de membresía, todo sumado."
+    },
+    "international_trip": {
+      "name": "Viaje internacional",
+      "description": "Un presupuesto de viaje completo: vuelos, alojamiento, comida, actividades y un margen extra."
+    },
+    "domestic_trip": {
+      "name": "Viaje nacional",
+      "description": "Un viaje dentro de tu propio país."
+    },
+    "business_trip": {
+      "name": "Viaje de negocios",
+      "description": "Viajes de trabajo, con las categorías reembolsables separadas."
+    },
+    "weekend_getaway": {
+      "name": "Escapada de fin de semana",
+      "description": "Un presupuesto de viaje corto y sencillo."
+    },
+    "general_shopping": {
+      "name": "Compras generales",
+      "description": "Un límite de gasto para las compras del día a día."
+    },
+    "electronics_purchase": {
+      "name": "Compra de electrónica",
+      "description": "Ahorrar para una compra específica de electrónica, o planificarla."
+    },
+    "clothing": {
+      "name": "Ropa",
+      "description": "Ropa y accesorios."
+    },
+    "holiday_shopping": {
+      "name": "Compras navideñas",
+      "description": "Regalos y gastos de temporada con un límite firme."
+    },
+    "major_purchase": {
+      "name": "Compra importante",
+      "description": "Una compra grande y puntual para la que estás ahorrando."
+    },
+    "wedding": {
+      "name": "Boda",
+      "description": "Planifica y controla cada categoría de gasto de la boda."
+    },
+    "moving": {
+      "name": "Mudanza",
+      "description": "Empresa de mudanzas, depósitos y gastos de instalación."
+    },
+    "home_renovation": {
+      "name": "Renovación del hogar",
+      "description": "Materiales, mano de obra y una reserva para imprevistos."
+    },
+    "new_baby": {
+      "name": "Bebé en camino",
+      "description": "Gastos iniciales de preparación más los costos continuos de un nuevo bebé."
+    },
+    "emergency_fund": {
+      "name": "Fondo de emergencia",
+      "description": "Crea un colchón financiero hasta cubrir una meta de meses de gastos."
+    },
+    "savings_goal": {
+      "name": "Meta de ahorro",
+      "description": "Un objetivo de ahorro general con una fecha límite."
+    },
+    "debt_repayment": {
+      "name": "Pago de deudas",
+      "description": "Paga un saldo siguiendo un calendario."
+    },
+    "home_down_payment": {
+      "name": "Enganche para casa",
+      "description": "Ahorra para el enganche con una fecha meta."
+    },
+    "tuition": {
+      "name": "Matrícula",
+      "description": "Matrícula y cuotas obligatorias de un período académico."
+    },
+    "study_abroad": {
+      "name": "Estudiar en el extranjero",
+      "description": "Matrícula, viaje, alojamiento y gastos de vida para un programa en el extranjero."
+    },
+    "professional_training": {
+      "name": "Capacitación profesional",
+      "description": "Cursos, certificaciones y materiales."
+    },
+    "medical_expenses": {
+      "name": "Gastos médicos",
+      "description": "Gastos médicos de tu bolsillo durante un período."
+    },
+    "fitness": {
+      "name": "Fitness",
+      "description": "Gimnasio, clases y equipo."
+    },
+    "pet_healthcare": {
+      "name": "Salud de mascotas",
+      "description": "Visitas al veterinario, medicamentos y cuidado rutinario de la mascota."
+    },
+    "vehicle_purchase": {
+      "name": "Compra de vehículo",
+      "description": "Ahorra para un coche, incluyendo cuotas e impuestos."
+    },
+    "vehicle_maintenance": {
+      "name": "Mantenimiento del vehículo",
+      "description": "Servicio de rutina, reparaciones y matriculación."
+    },
+    "commuting": {
+      "name": "Transporte al trabajo",
+      "description": "Abonos de transporte, combustible y estacionamiento."
+    },
+    "freelance_income_expenses": {
+      "name": "Ingresos y gastos freelance",
+      "description": "Planifica con ingresos variables: ingresos, costos y reserva de impuestos."
+    },
+    "business_operations": {
+      "name": "Operaciones del negocio",
+      "description": "Ingresos y gastos operativos de un pequeño negocio."
+    },
+    "startup_expenses": {
+      "name": "Gastos de startup",
+      "description": "Costos iniciales únicos para un nuevo negocio."
+    },
+    "personal_project": {
+      "name": "Proyecto personal",
+      "description": "Un presupuesto para un pasatiempo o proyecto personal con un alcance definido."
+    },
+    "event_planning": {
+      "name": "Planificación de eventos",
+      "description": "Costos para un evento puntual."
+    },
+    "custom_blank": {
+      "name": "Presupuesto personalizado",
+      "description": "Empieza desde cero y crea exactamente lo que necesitas, con Billie o por tu cuenta."
+    },
+    "rent": {
+      "name": "Alquiler",
+      "description": "Un límite mensual fijo para el alquiler y los pagos de vivienda."
+    },
+    "utilities": {
+      "name": "Servicios públicos",
+      "description": "Facturas de electricidad, agua, gas, internet y teléfono."
+    },
+    "monthly_with_savings": {
+      "name": "Presupuesto mensual con meta de ahorro",
+      "description": "Límites de gasto por categoría, más una meta de ahorro para el mes."
+    },
+    "vacation": {
+      "name": "Vacaciones",
+      "description": "Un presupuesto de vacaciones con un límite de gasto diario mientras estás fuera."
+    },
+    "road_trip": {
+      "name": "Viaje por carretera",
+      "description": "Combustible, alojamiento, comida y paradas en el camino."
+    },
+    "furniture": {
+      "name": "Muebles",
+      "description": "Ahorrar para muebles o artículos para el hogar."
+    },
+    "birthday_celebration": {
+      "name": "Cumpleaños y celebraciones",
+      "description": "Regalos, fiestas y celebraciones para las personas que te importan."
+    },
+    "books_supplies": {
+      "name": "Libros y material escolar",
+      "description": "Libros de texto, papelería y materiales de estudio."
+    },
+    "exam_fees": {
+      "name": "Tasas de examen",
+      "description": "Cuotas de inscripción y examen para pruebas y certificaciones."
+    },
+    "dental_care": {
+      "name": "Cuidado dental",
+      "description": "Revisiones, limpiezas, ortodoncia y tratamientos dentales."
+    },
+    "health_insurance": {
+      "name": "Seguros",
+      "description": "Primas de seguro médico, de vida y otros."
+    },
+    "transportation_expenses": {
+      "name": "Gastos de transporte",
+      "description": "Todos los costos para moverte: transporte público, combustible, peajes, viajes compartidos."
+    },
+    "marketing": {
+      "name": "Marketing",
+      "description": "Publicidad, promoción y gastos de marketing."
+    },
+    "business_equipment": {
+      "name": "Equipo",
+      "description": "Computadoras, herramientas y equipo para tu negocio (gasto de capital)."
+    },
+    "business_project": {
+      "name": "Proyecto empresarial",
+      "description": "Costos e ingresos esperados de un proyecto para un cliente o negocio."
+    },
+    "research_development": {
+      "name": "Investigación y desarrollo",
+      "description": "Prototipos, herramientas y experimentos para trabajo de I+D."
+    },
+    "fifty_thirty_twenty": {
+      "name": "Plan 50/30/20",
+      "description": "Divide tus ingresos en necesidades, deseos y ahorro."
+    }
+  }
+}

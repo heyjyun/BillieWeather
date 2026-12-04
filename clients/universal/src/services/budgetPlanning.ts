@@ -5,7 +5,7 @@
 // activation requires a complete plan. `budgetMethodStatus` computes the method-specific dashboard
 // (spec §14/§16) from local transactions valued in the book currency.
 import type { BudgetMethod } from "../../../../packages/finance-core/src/ledger/domain";
-import { currencyExponent, localToday, periodBounds, toStorageCents, totals, type BudgetPeriod, type CategoryTree } from "@billie/finance-core";
+import { currencyExponent, localToday, type CategoryTree } from "@billie/finance-core";
 import {
   categoryPlan, envelopePlan, FIFTY_THIRTY_TWENTY, goalPlan, hybridPlan, moveEnvelopeFunds, percentagePlanExact, revenueExpensePlan,
   spendingLimitStatus, validateCategoryLines, validateEnvelopes, validateGoal, validateHybridComponents, validatePercentageLines,
@@ -102,48 +102,6 @@ export interface BudgetActuals {
 }
 
 export interface PlanContext { limit: number; tree?: CategoryTree; actuals?: BudgetActuals }
-
-function addDays(iso: string, days: number) {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
-const dayCount = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
-
-export async function loadBudgetActuals(store: FinanceStore, id: number, on = localToday()): Promise<BudgetActuals> {
-  const [row] = await store.sql.select<{ period: string; category: string | null; project_name: string | null }>(
-    "SELECT b.period, b.category, p.name AS project_name FROM budgets b LEFT JOIN projects p ON p.id = b.project_id WHERE b.id = ?", [id]);
-  if (!row) throw new Error("invalid");
-  const [monthStart, currency, tree, entries] = await Promise.all([
-    store.ledger.monthStartDay(), store.ledger.bookCurrency(), store.ledger.categoryIndex(), store.ledger.ledgerEntries(),
-  ]);
-  const code = currency ?? "USD";
-  const { from, to } = periodBounds(on, row.period as BudgetPeriod, monthStart);
-  const scope = row.category === null ? null : tree.has(row.category) ? tree.subtreeSet(row.category) : new Set([row.category.toLowerCase()]);
-  const scoped = entries.filter((entry) => (row.project_name === null || entry.project === row.project_name) && entry.occurredOn >= from && entry.occurredOn <= to);
-  // Loaded lazily: fxLedger pulls in the FX cache and network code, which the Web bundle (it imports this
-  // module for PLANNING_METHODS and the plan types) must never load.
-  const { valueEntries } = await import("./fxLedger");
-  const { valued, missing } = await valueEntries(store.sql, scoped, code);
-  const exponent = currencyExponent(code);
-  const cents = (minor: number) => toStorageCents(minor, exponent) ?? 0;
-  const spending = valued.filter((entry) => scope === null || scope.has(entry.category.toLowerCase()));
-  const sums = totals(spending);
-  const byCategory = new Map<string, number>();
-  for (const [name, minor] of Object.entries(sums.expenseByCategory)) byCategory.set(name.toLowerCase(), (byCategory.get(name.toLowerCase()) ?? 0) + cents(minor));
-  const weekday = new Date(`${on}T00:00:00Z`).getUTCDay() || 7;
-  const windowSpent = (start: string) => cents(totals(spending, { from: start < from ? from : start, to: on }).expenseMinor);
-  return {
-    from, to, asOf: on, currency: code,
-    progress: { elapsedDays: on < from ? 0 : dayCount(from, on > to ? to : on), totalDays: dayCount(from, to) },
-    byCategory,
-    spentCents: cents(sums.expenseMinor),
-    incomeCents: cents(totals(valued).incomeMinor),
-    daySpentCents: windowSpent(on),
-    weekSpentCents: windowSpent(addDays(on, 1 - weekday)),
-    missing: missing.size,
-    tree,
-  };
-}
 
 function subtreeSpent(actuals: BudgetActuals | undefined, category: string | null | undefined): number {
   if (!actuals || !category) return 0;
@@ -283,7 +241,7 @@ function lineMethod(plan: BudgetPlan) {
   return plan.components.some((part) => part === "category" || part === "envelope") && !(plan.components.includes("envelope") && plan.components.includes("percentage"));
 }
 const percentageMethod = (plan: BudgetPlan) => plan.method === "percentage" || (plan.method === "hybrid" && (!plan.components?.length || plan.components.includes("percentage")));
-const envelopeMethod = (plan: BudgetPlan) => plan.method === "envelope" || (plan.method === "hybrid" && !!plan.components?.includes("envelope"));
+export const envelopeMethod = (plan: BudgetPlan) => plan.method === "envelope" || (plan.method === "hybrid" && !!plan.components?.includes("envelope"));
 
 function applyEdit(before: BudgetPlan, edit: PlanEdit, ctx: PlanContext): BudgetPlan {
   const next = structuredClone(before);
@@ -430,23 +388,6 @@ function applyEdit(before: BudgetPlan, edit: PlanEdit, ctx: PlanContext): Budget
 /** Pure edit (exported for tests and previews): the next plan, or an Error whose message is the issue code. */
 export function planWithEdit(plan: BudgetPlan, edit: PlanEdit, ctx: PlanContext): BudgetPlan {
   return applyEdit(plan, edit, ctx);
-}
-
-/** A retry against the same revision cannot post a second transfer. The budget limit and prior
- * document are checked by the write itself, on the same transaction used for device undo/redo. */
-export async function editBudgetPlan(store: FinanceStore, id: number, current: StoredPlan, edit: PlanEdit) {
-  const needsActuals = edit.operation === "transfer" && envelopeMethod(current.plan);
-  const ctx: PlanContext = { limit: current.limit, tree: await store.ledger.categoryIndex(), actuals: needsActuals ? await loadBudgetActuals(store, id) : undefined };
-  const next = applyEdit(current.plan, edit, ctx);
-  const document = JSON.stringify(next);
-  if (document === JSON.stringify(current.plan)) return current;
-  const result = await store.record("budget", ({ sql }) => current.document === null
-    ? sql.execute("INSERT INTO budget_plans (budget_id, document) SELECT id, ? FROM budgets WHERE id = ? AND amount_cents = ? ON CONFLICT(budget_id) DO NOTHING",
-      [document, id, current.limit])
-    : sql.execute("UPDATE budget_plans SET document = ? WHERE budget_id = ? AND document = ? AND EXISTS (SELECT 1 FROM budgets WHERE id = ? AND amount_cents = ?)",
-      [document, id, current.document, id, current.limit]));
-  if (result.rowsAffected !== 1) throw new Error("conflict");
-  return { ...current, plan: next, document };
 }
 
 // --------------------------------------------------------------------------- dashboard (§14/§16)

@@ -3,7 +3,8 @@
 // (test/integration/budget_security_test.rb); these lock in that the local planning service refuses the same
 // classes of bad input before anything reaches SQLite, and that a refused edit leaves the stored plan untouched.
 import { expect, it } from "vitest";
-import { editBudgetPlan, loadBudgetPlan, FORECAST_FIELDS, type ForecastInputs, type PlanEdit, type StoredPlan } from "../src/services/budgetPlanning";
+import { loadBudgetPlan, FORECAST_FIELDS, type ForecastInputs, type PlanEdit, type StoredPlan } from "../src/services/budgetPlanning";
+import { editBudgetPlan } from "../src/services/budgetPlanningDevice";
 import { personalTemplates, savePersonalTemplate, type BudgetDraft } from "../src/services/budgetTemplates";
 import { newStore } from "./helpers";
 
