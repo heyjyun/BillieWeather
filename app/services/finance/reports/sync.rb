@@ -5,7 +5,9 @@ module Finance
     #   - every change carries the revision (cloud lock_version) the device last saw;
     #   - a change whose baseRevision is stale is refused as a CONFLICT and the server copy is returned, so the
     #     app keeps the person's version as a separate copy instead of overwriting either one;
-    #   - deletes are tombstones (deleted_at) and travel like any other change.
+    #   - deletes are tombstones (deleted_at) and travel like any other change; an edit to a tombstone is
+    #     rejected ("deleted") unless the change says `restore: true` (with the tombstone's revision);
+    #   - pull pages by updated_at (`more` + cursor `serverTime`).
     # Snapshots and export history stay on the device that made them (they are immutable artifacts, and a
     # snapshot's result can be large); only definitions and templates sync.
     class Sync
@@ -17,10 +19,20 @@ module Finance
         @user = user
       end
 
-      def pull(since: nil)
+      PULL_LIMIT = 1000
+
+      # Rows changed after `since` (tombstones included), oldest first. `serverTime` is the cursor for the next
+      # pull: taken BEFORE the query so a row written meanwhile is not skipped, and, when the page is full
+      # (`more: true`), the last row's updated_at so the next pull continues after it instead of jumping to now.
+      def pull(since: nil, limit: PULL_LIMIT)
+        now = Time.current.utc
         scope = ReportDefinition.for_user(@user).order(:updated_at, :id)
         scope = scope.where("updated_at > ?", since) if since
-        {"definitions" => scope.limit(1000).map { |row| self.class.json(row) }, "serverTime" => Time.current.utc.iso8601(6)}
+        rows = scope.limit(limit + 1).to_a
+        more = rows.size > limit
+        rows = rows.first(limit)
+        cursor = more ? rows.last.updated_at.utc : now
+        {"definitions" => rows.map { |row| self.class.json(row) }, "serverTime" => cursor.iso8601(6), "more" => more}
       end
 
       def push(changes)
@@ -40,6 +52,12 @@ module Finance
             if change["deleted"]
               row&.update!(deleted_at: Time.current) unless row&.deleted_at
               applied << {"uuid" => change["uuid"], "revision" => row&.lock_version, "deleted" => true}
+              next
+            end
+            # A tombstone is not silently resurrected by an edit (the desktop store answers not_found too); an
+            # explicit `restore: true` with the tombstone's current revision brings it back.
+            if row&.deleted_at && !change["restore"]
+              rejected << {"uuid" => row.uuid, "error" => "deleted", "server" => self.class.json(row)}
               next
             end
             definition = change["definition"]
