@@ -1,4 +1,4 @@
-import { OCR_ENABLED, ocrDocumentTypeEnabled, ocrEngineFamilyEnabled, ocrWorkflowEnabled, WORKFLOW_DOCUMENT_TYPE, type OcrWorkflow } from "./ocrFeature";
+import { OCR_CAPABILITIES, OCR_ENABLED, ocrDocumentTypeEnabled, ocrEngineFamilyEnabled, ocrWorkflowEnabled, WORKFLOW_DOCUMENT_TYPE, type OcrCapabilities, type OcrWorkflow } from "./ocrFeature";
 // The on-device OCR for this platform, behind the OCR orchestrator
 // (docs/architecture/ocr/OCR_ARCHITECTURE.md). Engines registered per platform
 // (ocr/orchestrator/platformEngines.ts):
@@ -144,15 +144,27 @@ export async function enableOfflineOcr(): Promise<boolean> {
   }
 }
 
-export async function tesseractForThisApp(): Promise<OcrEngine> {
+/** Whether this build may start Tesseract at all: the "tesseract" (desktop) or "browser" (Web) family is on. */
+export function tesseractAllowed(capabilities: OcrCapabilities = OCR_CAPABILITIES): boolean {
+  return ocrEngineFamilyEnabled("tesseract", capabilities) || ocrEngineFamilyEnabled("browser", capabilities);
+}
+
+/**
+ * The bundled Tesseract for this app. Refuses (before importing tesseract.js or fetching anything) when the
+ * build's engine list leaves both Tesseract families out: such a build does not ship its files either
+ * (ocrAssets.ts tesseractAssetsWanted). Pages reach it only as platform-decoded pixels (ocr/pixelInput.ts).
+ */
+export async function tesseractForThisApp(capabilities: OcrCapabilities = OCR_CAPABILITIES): Promise<OcrEngine> {
+  if (!tesseractAllowed(capabilities)) throw new Error("Tesseract is not enabled in this build.");
   void enableOfflineOcr();
-  const { tesseractEngine } = await import("./ocr/tesseractEngine");
+  const [{ tesseractEngine }, { platformPixelDecoder }] = await Promise.all([import("./ocr/tesseractEngine"), import("./ocr/pixelInput")]);
   const base = new URL("ocr/", new URL(import.meta.env.BASE_URL ?? "/", window.location.href)).href;
   return tesseractEngine({
     workerPath: `${base}worker.min.js`, corePath: `${base}core`, langPath: `${base}lang`,
     // Installed apps bundle the models; browsers keep them via the OCR service worker (enableOfflineOcr).
     cacheMethod: "none",
     rotate: typeof OffscreenCanvas === "undefined" ? undefined : rotateWithCanvas,
+    pixels: platformPixelDecoder(),
   });
 }
 
@@ -199,7 +211,7 @@ export async function initOcrEngine(workflow?: OcrWorkflow): Promise<OcrEngine |
           nativeEngines: () => import("./ocr/nativeEngines"),
           visionStatus: async () => (await import("./ocr/nativeEngines")).visionStatus(),
           prepareVision: async () => { await (await import("@tauri-apps/api/core")).invoke("ocr_prepare"); },
-          tesseract: tesseractForThisApp,
+          tesseract: () => tesseractForThisApp(),
           onnx: onnxEngineLoader(),
         });
         if (started === generation && next.engines().length > 0) install(next);

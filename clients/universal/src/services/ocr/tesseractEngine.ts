@@ -6,6 +6,7 @@
 // refuses to start without them. Images and recognized text never leave the device.
 import { checkOcrImage, OCR_DOCUMENT_POLICY, OCR_LANGUAGES, type OcrElement, type OcrEngine, type OcrImage, type OcrLine, type OcrPage, type OcrResult } from "@billie/finance-core";
 import { imageSize } from "./imageSize";
+import { toTesseractPixels, type PixelDecoder } from "./pixelInput";
 
 const LANGUAGE_DATA: Record<string, string> = { en: "eng", "zh-Hans": "chi_sim", "zh-Hant": "chi_tra" };
 export const TESSERACT_VERSION = "tesseract.js 7.0.0 (tesseract-core 7.0.0, 4.0.0_best_int models)";
@@ -17,10 +18,24 @@ export interface TesseractAssets {
   corePath: string;
   /** Directory URL or path with <lang>.traineddata.gz. */
   langPath: string;
-  /** "write": keep models in IndexedDB for offline use (browser). "none": nothing is stored. */
-  cacheMethod: "write" | "none";
+  /**
+   * Always "none". tesseract.js's own model cache ("write": IndexedDB in browsers, files in Node) is read back
+   * before the network and is never re-hashed, so a copy changed by anything with access to the origin's
+   * storage would be loaded on every later read (QA D-24). Models are verified on the way in instead: the
+   * apps bundle them, browsers get them through the hash-checking service worker (public/ocr-sw.js), and
+   * the Rails website through the HTTP cache of its own origin. Any other value is refused.
+   */
+  cacheMethod: "none";
   /** Rotates images for the quarter-turn probe (needs a canvas); omitted where unavailable. */
   rotate?: (image: OcrImage, degrees: 90 | 180 | 270) => Promise<Uint8Array>;
+  /**
+   * Pixel-only input (src/services/ocr/pixelInput.ts): when given, every page (and every rotated copy) is
+   * decoded by this platform decoder and Tesseract receives a BMP written from the pixels, so the PNG/JPEG
+   * decoders compiled into tesseract.js-core (libjpeg 9a, libpng 1.6.38, zlib 1.2.12) never parse document
+   * bytes. `null` means "required, but this platform has none": every page is then refused, never sent
+   * encoded. The apps and the website always pass it; only Node tests and the benchmark leave it out.
+   */
+  pixels?: PixelDecoder | null;
 }
 
 /** Starting the engine and loading its models (about 20 MB, from the app itself). */
@@ -114,6 +129,7 @@ function quality(lines: OcrLine[]): number {
 
 export function tesseractEngine(assets: TesseractAssets): OcrEngine {
   if (!assets.corePath || !assets.langPath || !assets.workerPath) throw new Error("Tesseract assets must be local paths; refusing to fall back to a CDN.");
+  if (assets.cacheMethod !== "none") throw new Error("Tesseract's model cache is never used: it is read back without verification (QA D-24).");
   return {
     info: { id: "tesseract-js", location: "device", languages: [...OCR_LANGUAGES] },
     async recognize({ images: requested, languages, signal }): Promise<OcrResult> {
@@ -148,7 +164,7 @@ export function tesseractEngine(assets: TesseractAssets): OcrEngine {
       startFailed.catch(() => undefined);
       const starting = createWorker(loaded, OEM.LSTM_ONLY, {
         workerPath: assets.workerPath, corePath: assets.corePath, langPath: assets.langPath, workerBlobURL: false, gzip: true,
-        cacheMethod: assets.cacheMethod, logger: () => undefined, errorHandler: () => failStart(new Error("load_failed")),
+        cacheMethod: "none", logger: () => undefined, errorHandler: () => failStart(new Error("load_failed")),
       });
       /** Why nothing more can be read: the worker is stopped once, and the remaining pages say so. */
       let stopped: Stopped["reason"] | null = null;
@@ -207,18 +223,31 @@ export function tesseractEngine(assets: TesseractAssets): OcrEngine {
         return linesOf((output.data as unknown as { blocks: TesseractBlock[] | null }).blocks);
       }
 
+      /**
+       * What Tesseract is given for one image: a BMP written from platform-decoded pixels when the pixel
+       * boundary is on, otherwise (Node tests, benchmark) the encoded bytes.
+       */
+      async function input(bytes: Uint8Array, kind: OcrImage["kind"]): Promise<{ bytes: Uint8Array; width?: number; height?: number }> {
+        if (assets.pixels === undefined) return { bytes };
+        const decoded = await toTesseractPixels({ bytes, kind }, assets.pixels);
+        return { bytes: decoded.bmp, width: decoded.width, height: decoded.height };
+      }
+
       /** Reading with the first model set, plus the Traditional reading when Chinese text is present. */
-      async function read(bytes: Uint8Array): Promise<{ lines: OcrLine[]; traditional: OcrLine[] | null }> {
+      async function read(encoded: Uint8Array, kind: OcrImage["kind"]): Promise<{ lines: OcrLine[]; traditional: OcrLine[] | null; width?: number; height?: number }> {
+        const { bytes, width, height } = await input(encoded, kind);
         const lines = await readWith(sets[0], bytes);
         const traditionalSet = sets.find((set) => set.includes("chi_tra"));
-        if (traditionalSet && traditionalSet !== sets[0] && lines.some((line) => CJK.test(line.text))) return { lines, traditional: await readWith(traditionalSet, bytes) };
-        return { lines, traditional: null };
+        if (traditionalSet && traditionalSet !== sets[0] && lines.some((line) => CJK.test(line.text))) return { lines, traditional: await readWith(traditionalSet, bytes), width, height };
+        return { lines, traditional: null, width, height };
       }
 
       async function recognizePage(image: OcrImage): Promise<OcrPage> {
-        const size = imageSize(image.bytes);
-        if (!size) throw new Error("undecodable");
-        let reading = await read(image.bytes);
+        const header = imageSize(image.bytes);
+        if (!header) throw new Error("undecodable");
+        let reading = await read(image.bytes, image.kind);
+        // The platform applies EXIF orientation, so the decoded sides are the ones the lines refer to.
+        const size = reading.width && reading.height ? { width: reading.width, height: reading.height } : header;
         let lines = reading.lines;
         let rotation: OcrPage["rotation"] = 0;
         // A sideways or upside-down page reads poorly: try the other quarter turns and keep the best.
@@ -226,7 +255,7 @@ export function tesseractEngine(assets: TesseractAssets): OcrEngine {
         if (!confident && assets.rotate) {
           let best = quality(lines);
           for (const degrees of [90, 180, 270] as const) {
-            const candidate = await read(await assets.rotate(image, degrees));
+            const candidate = await read(await assets.rotate(image, degrees), "png");
             if (quality(candidate.lines) > best) {
               best = quality(candidate.lines);
               reading = candidate;
