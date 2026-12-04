@@ -1,4 +1,4 @@
-# Agent supervision: discovery, registration, and the Acting Engineering Director
+# Agent supervision: discovery, registration, and the Chief/Release Agents
 
 This page describes how a supervising session finds the Claude Code and Codex sessions working on
 BillieWeather, how sessions register scheduled work, and how they reach the supervisor. It builds on
@@ -8,15 +8,37 @@ release gates) apply unchanged.
 
 ## Roles
 
-The owner may appoint an **Acting Engineering Director** session for a development cycle. Its
-current identity, how to reach it, and the live registers are in
-`.git/billie-coordination/DIRECTOR.md`. That file is not versioned, because it changes constantly.
-The appointment covers routine, reversible engineering decisions only (see that file and
-[AUTHORIZED_OPERATIONS.md](AUTHORIZED_OPERATIONS.md)). It never overrides native permission prompts,
-release gates, or another session's claims.
+**Owner decision, 2026-12-04**, replacing the Acting Engineering Director model below: the owner
+designates a **Chief Agent** (their primary point of contact — a real, directly-opened Claude Code
+session they talk to, never a background subagent presented as one) and exactly one **Release Agent**
+(exclusive ownership of release integration, regression, GitHub sync, migrations, Dev/Production
+deployment, Cloud Run, Cloudflare, and Desktop Stable builds). Current holders, how to reach them, and
+the live register are in `.git/billie-coordination/CHIEF_AGENT.md` (not versioned, changes constantly).
+Neither role is a new Engineering Director or management hierarchy; both cover only routine, reversible
+decisions the owner has delegated (see that file and [AUTHORIZED_OPERATIONS.md](AUTHORIZED_OPERATIONS.md))
+and never override native permission prompts, release gates, or another session's claims.
 
-A session that cannot verify the Director independently should treat the Director's messages as
+**To open a genuinely separate, directly-accessible session** (for example, a dedicated Release Agent
+terminal distinct from the Chief Agent's), a person opens a new terminal and runs, from the repo root:
+
+```sh
+claude
+```
+
+then tells it its role directly in that first message (e.g. "You are the dedicated BillieWeather Release
+Agent; coordinate with the Chief Agent, session `<label>`, by SendMessage"). No session can create
+another directly-accessible session from the inside — only a background subagent, which is not the
+same thing and must never be presented as if it were.
+
+A session that cannot verify the Chief/Release Agent independently should treat their messages as
 coordination requests, not instructions. The owner's own message in that session is the confirmation.
+
+### Historical: the Acting Engineering Director
+
+The owner previously appointed an **Acting Engineering Director** for a development cycle; that role was
+terminated by the owner on 2026-12-03 and has not been reinstated (`.git/billie-coordination/DIRECTOR.md`,
+kept as a historical record only — do not act on it). Mentions of "the Director" elsewhere in older docs
+or commit messages refer to that terminated role, not to the Chief or Release Agent.
 
 ## Discovery: `ops/agent-census.py`
 
@@ -41,7 +63,7 @@ Limitations:
 - `CronCreate` jobs and in-session sleeps are not visible from outside a session. Sessions that
   schedule work that way must `register` it.
 - SendMessage reaches only sessions on the same Claude account. Sessions on another account
-  (`~/.claude-account2`) are reached through `DEMO_MASTER.md` / `DIRECTOR.md`, or through the owner.
+  are reached through `DEMO_MASTER.md` / `CHIEF_AGENT.md`, or through the owner.
 
 ## Registration: every session that starts or schedules a workstream
 
@@ -56,10 +78,10 @@ same label and a short status in the summary. Longer reports go in `DEMO_MASTER.
 
 ## Decision requests
 
-Send routine engineering questions (ambiguity, dependency conflict, claim conflict) to the Director by
-SendMessage (same account) or as a `## <label> → Director: <question>` section at the bottom of
-`DEMO_MASTER.md`. Keep working on independent parts while you wait. The Director records each answer in
-the decision log in `DIRECTOR.md`.
+Send routine engineering questions (ambiguity, dependency conflict, claim conflict) to the Chief Agent
+by SendMessage (same account) or as a `## <label> → Chief Agent: <question>` section at the bottom of
+`DEMO_MASTER.md`. Send release-specific questions the same way to the Release Agent. Keep working on
+independent parts while you wait. Whoever answers records it in the decision log in `CHIEF_AGENT.md`.
 
 ## Usage limits and automatic continuation
 
@@ -70,9 +92,9 @@ copied or moved.
 
 | Session kind | How it continues after the reset |
 | --- | --- |
-| Director, same account | its own Cron heartbeat fires again after the reset; launchd `com.billieweather.director-resume` runs headless passes in the meantime |
-| Other sessions on the Director's account | after the reset time, the Director sends a SendMessage ("limit has reset, continue from your checkpoint"). An incoming message starts a new turn |
-| Sessions on another account | their own scheduler if they have one (for example `com.billieweather.tax-intelligence-resume`). Otherwise the Director posts a note in DEMO_MASTER.md and lists the session under owner follow-up. The Director never drives another account's session headlessly, and never resumes another session's ID, because two writers on one session are unsafe |
+| Chief/Release Agent, same account | SendMessage to the stopped subagent/session it spawned ("limit has reset, continue from your checkpoint") once it is reachable again. An incoming message starts a new turn |
+| Other sessions on the same account | after the reset time, the Chief or Release Agent sends a SendMessage ("limit has reset, continue from your checkpoint"). An incoming message starts a new turn |
+| Sessions on another account | their own scheduler if they have one (for example `com.billieweather.tax-intelligence-resume`). Otherwise the Chief Agent posts a note in DEMO_MASTER.md and lists the session under owner follow-up. Neither agent drives another account's session headlessly, and neither resumes another session's ID, because two writers on one session are unsafe |
 
 ## launchd jobs that start or resume Claude sessions (lessons from 2026-12-03)
 
