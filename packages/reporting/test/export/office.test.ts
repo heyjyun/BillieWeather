@@ -320,5 +320,19 @@ describe("ZIP report package", () => {
     expect([...files.keys()].every((n) => /^[A-Za-z0-9._/-]+$/.test(n))).toBe(true);
     const pdfName = "report.pdf";
     expect((await PDFDocument.load(files.get(pdfName)!)).getTitle()).toBe("家庭财务报告");
+    expect(files.has("fonts/OFL.txt")).toBe(false);
+  }, 60_000);
+
+  it("carries the font licence as fonts/OFL.txt when the PDF embeds the bundled font", async () => {
+    const def = definition({ title: "家庭财务报告" });
+    const font = new Uint8Array(readFileSync(join(__dirname, "../../assets/fonts", REPORT_FONT_FILE)));
+    const license = readFileSync(join(__dirname, "../../assets/fonts/OFL.txt"), "utf8");
+    const out = await exportReport("zip", { ...base, definition: def, locale: "zh-CN", loadFont: async () => font, loadFontLicense: async () => license });
+    const files = unzipStored(out.bytes);
+    expect(decode(files.get("fonts/OFL.txt")!)).toContain("SIL Open Font License");
+    expect(decode(files.get("README.txt")!)).toContain("fonts/OFL.txt — 字体许可证。");
+    // Latin-only reports use the standard PDF fonts: no licence file.
+    const latin = unzipStored((await exportReport("zip", { ...base, loadFontLicense: async () => license })).bytes);
+    expect(latin.has("fonts/OFL.txt")).toBe(false);
   }, 60_000);
 });

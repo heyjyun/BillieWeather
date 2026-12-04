@@ -25,6 +25,12 @@ export interface ExportInput {
   options: ExportPreferences;
   renderChart?: RenderChart;
   loadFont?: LoadFont;
+  /**
+   * The bundled font's licence text (OFL.txt next to it). Optional: when given, a ZIP package whose PDF
+   * embeds the Unicode font also carries the licence as fonts/OFL.txt (the OFL asks for it to travel with
+   * redistributed copies).
+   */
+  loadFontLicense?: () => Promise<string>;
   brand?: { name: string };
   /** Fixed generation time for reproducible output; defaults to now. */
   generatedAt?: string;
