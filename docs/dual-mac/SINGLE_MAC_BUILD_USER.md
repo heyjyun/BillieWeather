@@ -103,6 +103,45 @@ or a Mac mini over the network.
   [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md) are unaffected and remain valid. It is simply no longer a
   requirement.
 
+## Optional supplementary hardening: `sandbox-exec`
+
+The second-account boundary above (a genuine different UID, kernel-enforced file permissions) is the
+primary guarantee and does not need this to be effective. For an owner who wants an additional, cheap
+layer specifically around the *build commands themselves* (`ops/release.sh stable-build`,
+`scripts/package.mjs`, `cargo build`), macOS's `sandbox-exec` can wrap them in a profile that denies
+filesystem access outside the repo, `$HOME/.billieweather-dev`, and the toolchain directories it needs
+(`~/.cargo`, `~/.rustup`, Homebrew, mise shims) — belt-and-suspenders on top of the account boundary, not
+a replacement for it.
+
+Two caveats worth stating plainly, since they're the reason this stays optional rather than a
+requirement:
+
+- `sandbox-exec` has been formally deprecated by Apple since macOS 10.? and prints a deprecation warning
+  on every invocation; Apple has not committed to a replacement API for third-party scripts, only for its
+  own system daemons. It still works on every currently-supported macOS release as of this writing, but
+  a future OS update could remove it without notice — unlike the second-account mechanism, which rests
+  on POSIX file permissions that are not going away.
+- It restricts what the *build process* can touch, not what a person at the `build` account's Terminal
+  can type — it is a guard against an accidentally-overbroad build script, not against a hostile actor
+  who already has a shell in that account. The second account's own lack of read access to the primary
+  account's `$HOME` remains the control that actually matters for data isolation.
+
+Given those limits, this repo does not install a `sandbox-exec` profile by default. An owner who wants
+one anyway can wrap any single build command, e.g.:
+
+```sh
+sandbox-exec -p '(version 1)(deny default)
+  (allow process-exec*)(allow process-fork)
+  (allow file-read* file-write* (subpath (param "REPO")) (subpath (param "DEVHOME")))
+  (allow file-read* (subpath "/usr")(subpath "/opt/homebrew")(subpath "/System")(subpath "/Library"))
+  (allow network*)' \
+  -DREPO="$HOME/Developer/BillieWeather" -DDEVHOME="$HOME/.billieweather-dev" \
+  ops/release.sh stable-build <sha>
+```
+
+Treat this as a documented option for a `build` account that wants extra defense in depth, not a gate
+any release script checks for.
+
 ## Regression coverage
 
 `test/lib/stable_guard_test.rb` runs `ops/lib/stable-guard.sh`'s real functions (not a reimplementation)
