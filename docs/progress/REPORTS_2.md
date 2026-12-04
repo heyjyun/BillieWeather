@@ -112,8 +112,7 @@ On resume:
 4. Then: headless layout/responsive tests, full regression, Development deployment check (`ops/dev-update.sh status`),
    Chinese final report.
 - 2026-12-04 (Agent B verification): open defects in workstream A paths, not fixed here:
-  (1) Finance::ReportsStudioController is uncommitted while its routes are on HEAD, so /app/reports/{facts,saved,snapshots,exports,preferences}
-  raise MissingController on a HEAD export; test/integration/reports_security_test.rb (c0e706b1) passes only with that controller present;
+  (1) resolved: Finance::ReportsStudioController landed in bb5b4a5a; all 129 Reports Rails tests pass on a HEAD export (7f47e1c5);
   (2) i18n templates use params the engine does not send: `balances_as_of` uses {date} (engine sends `on`), `rows_limited` uses {count}
   (engine sends `shown`/`total`), so the UI shows the literal placeholder; the new note keys (fx_entries_at_entry_date,
   fx_balances_at_as_of_date, fx_rates_listed_as_of_end, contributors_capped) need translations (they fall back to humanized keys);
