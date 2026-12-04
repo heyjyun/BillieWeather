@@ -1,0 +1,46 @@
+require "test_helper"
+require "open3"
+require "tmpdir"
+require "fileutils"
+
+# Regression coverage for ops/lib/git-sync-guard.sh, the exact-path + exact-blob allowlist for
+# ops/git-sync.sh's large-file (>5MB) gate. The gate exists to keep large binaries off GitHub by
+# accident; this allowlist is a narrow, owner-authorized exception (one entry so far: the Reports
+# 2.0 OFL-licensed Noto Sans CJK report font, docs/releases/2026-12-04-release-agent-closeout-handoff.md
+# §4). These tests prove the exception cannot widen itself: a different file at the same path, or
+# any other path, must still be rejected.
+class GitSyncGuardTest < ActiveSupport::TestCase
+  GUARD = Rails.root.join("ops/lib/git-sync-guard.sh").to_s
+  REAL_FONT_PATH = "packages/reporting/assets/fonts/NotoSansCJK-Report-Regular.ttf"
+
+  def run_guard(path, ref)
+    Open3.capture3("bash", "-c", "source #{GUARD} && git_sync_large_file_allowed \"$1\" \"$2\"", "_", path, ref)
+  end
+
+  test "the real allowlisted font blob at HEAD is allowed" do
+    _out, _err, status = run_guard(REAL_FONT_PATH, "HEAD")
+    assert status.success?, "the production allowlist entry must match the real committed font blob"
+  end
+
+  test "an unrelated path is never allowlisted" do
+    _out, _err, status = run_guard("some/other/large-file.bin", "HEAD")
+    refute status.success?
+  end
+
+  test "a different file committed at the allowlisted path is rejected (no silent swap)" do
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        system("git", "init", "--quiet", exception: true)
+        system("git", "config", "user.email", "test@example.com", exception: true)
+        system("git", "config", "user.name", "Test", exception: true)
+        FileUtils.mkdir_p(File.dirname(REAL_FONT_PATH))
+        File.binwrite(REAL_FONT_PATH, "not the real font, just a fixture" * 200_000)
+        system("git", "add", REAL_FONT_PATH, exception: true)
+        system("git", "commit", "--quiet", "-m", "fixture", exception: true)
+
+        _out, _err, status = run_guard(REAL_FONT_PATH, "HEAD")
+        refute status.success?, "a different blob at the allowlisted path must not be allowed through"
+      end
+    end
+  end
+end
