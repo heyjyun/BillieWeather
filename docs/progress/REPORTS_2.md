@@ -93,3 +93,17 @@ Lean: this coordinator session plus at most two temporary agents. Agent A = UI a
 - Pre-existing on HEAD, not Reports: test/integration/session_revocation_test.rb "every client API route is covered"
   fails for 11 receivables client-API routes (receivable_invoices payment/write_off/promise/hold,
   receivable_prediction_feedbacks, receivable_match_candidates) — owner of Receivables Intelligence 2.0 to add them.
+
+## Recovery checkpoint (2026-12-04 ~04:35 CST, owner moving the session to the terminal)
+
+In flight when the session moved: Agent A (UI and product integration) and Agent B (verification and
+remaining server work), both under claim label `claude-681be306`. Their partial work is on disk in the
+working tree (uncommitted Reports files are listed by `git status`; all are claimed by claude-681be306).
+On resume:
+1. `git log --oneline --grep "Reports 2.0\|reporting:"` and `git status` show what landed.
+2. Agent A scope: src/reports/**, test/reports/**, web/reports*, scripts/build-reports.mjs, public/reports-studio.*,
+   ledger_reports controller/views, reports_studio_controller.rb, reports_studio_test.rb, studio/resolve.ts (uncommitted change).
+3. Agent B scope: app/services/finance/reports/{period,fact_provider}.rb (+ tests; 2 failing), calculation-integrity and
+   NL/sync/security verification, optional studio/refine.ts, Ask Billie deep link.
+4. Then: headless layout/responsive tests, full regression, Development deployment check (`ops/dev-update.sh status`),
+   Chinese final report.
