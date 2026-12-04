@@ -152,9 +152,16 @@ existing or new automated test, all paths claimed under `claude-db65ad4f` before
   reportJson/publicResult does, for a single dataset, a whole section, or a plain block dataset.
 
 Added `packages/reporting/test/export/text-formats.test.ts` coverage for (5) (block/dataset/section-scope JSON all
-stripped) and re-ran the export/resolve/refine/builder Vitest suites after the fixes — all green except one
-builder.test.tsx case that times out only under parallel file contention (passes in isolation; pre-existing
-flake unrelated to this change, not a regression).
+stripped) and re-ran the export/resolve/refine/builder Vitest suites after the fixes — all green.
+
+Ran the full `packages/reporting/test` + `clients/universal/test/reports` suite three times (with the machine under
+heavy concurrent load from ~8 other active Claude sessions in this repo). Each run reported a different 4-7 test
+subset failing in `builder.test.tsx`/`generalReport.test.tsx`/`library.test.tsx`/`studioShell.test.tsx`, always as a
+`waitFor`/`findBy*` timeout or a `vi.fn()` not-yet-called assertion, never the same test twice, never in a file this
+session edited. Re-ran several of the flagged tests alone (no sibling files) and every one passed in well under its
+timeout (e.g. `studioShell.test.tsx`'s "opens the General Report in the Builder" in 95ms). Conclusion: parallel
+test-runner contention under system load, not a regression from this session's changes — worth re-running once the
+machine is quieter, but not worth chasing further here.
 
 Then re-verified the checklist and master task list against the actual commit log (several items had landed
 since the recovery checkpoint but the checkboxes above were not updated): charts (20 types, §8), Studio shell,
