@@ -1,5 +1,5 @@
 // The deterministic engine against the parity fixtures (the same facts semantics the Ruby provider is
-// checked against in test/services/finance/reports/parity_test.rb).
+// checked against in test/services/finance/reports/fact_provider_test.rb).
 import basic from "../../fixtures/parity/basic.json";
 import { canonicalJson, factsDigest, runQuery, runReport, sha256Hex, type Dataset, type ReportDefinition, type ReportFacts, type SectionResult } from "../../src/studio";
 

@@ -53,7 +53,7 @@ Each platform's authoritative services classify and value records; the shared en
   deterministic, no currency conversion, no reclassification. Multi-valued dimensions (tags) mark rows as
   overlapping and compute totals over unique entries. Changing only a visualization reuses the cached result.
 - Parity: `packages/reporting/fixtures/parity/*.json` (facts + expected results) are run by Vitest and by
-  `test/services/finance/reports/parity_test.rb` (Ruby fact provider on equivalent synthetic records).
+  `test/services/finance/reports/fact_provider_test.rb` (Ruby fact provider on equivalent synthetic records).
 
 An LLM never computes or edits a figure. AI commentary is generated from a finished Result and stored with
 the Result digest it was based on.
