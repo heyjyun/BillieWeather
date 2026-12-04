@@ -109,3 +109,33 @@ python3 ops/cloud-run/receivables_sweep_job.py rails.json > receivables-sweep-jo
 python3 ops/cloud-run/forecast_learning_job.py rails.json > forecast-learning-job.json
 # then PATCH/execute/resume-scheduler exactly as documented in docs/operations/SCHEDULED_JOBS.md
 ```
+
+## 10. Closeout-continuation session (2026-12-04, claude-aca61274) — in progress
+
+Owner re-authorized this handoff's §8 items 1-3 explicitly (font allowlist exception, production release
+once sync lands, single-Mac desktop work within credential limits). Coordinating via 3 sub-forks instead of
+a single session; updating this section rather than writing a new report, per the owner's own instruction to
+avoid redundant handoff docs.
+
+- `claude-aca61274-fontsync` (§4/§8-1): resolving the GitHub push blocker via resolution path 3 (owner-approved
+  exact-file+hash allowlist entry in `ops/git-sync.sh`, with a regression test). In progress.
+- `claude-aca61274-release` (§8-1 continuation): preparing the next Production release (regression
+  re-verification, migration review, feature-flag check) in parallel, gated on the fontsync fork landing
+  before `preflight`/deploy. In progress.
+- `claude-aca61274-desktop` (§5/§8-2/§8-3): **done.** Commit `1adcfb07` — corrected two stale "Mac mini only"
+  comments in `ops/agent-run.sh` and `ops/install-recovery-agent.sh` (the actual check is already
+  `$HOME`-scoped, single-Mac compatible). Everything else in scope was already correct (ad-hoc signing
+  fallback in `ops/release-build.sh`/`clients/universal/scripts/package.mjs`; rollback procedure in
+  `ops/install-stable.sh --status/--rollback` and `docs/dual-mac/MACBOOK_STABLE.md`; build-time vs runtime
+  isolation already separated in `ops/doctor.sh`). No further autonomous action possible here.
+
+### Owner Decision Queue (open items, ranked)
+
+| # | Item | Options | Recommendation | Blocks |
+| --- | --- | --- | --- | --- |
+| 1 | Second local macOS account for Stable builds (re-verified still absent: `sysadminctl -addUser` needs owner physically present with admin password) | (a) create the second local account; (b) keep using a second physical Mac; (c) accept Stable stays on 0.9.0 build 179 for now | (a) — lowest friction going forward, matches the single-Mac design already landed | Stable 0.9.1 build |
+| 2 | Codesigning identity (`security find-identity -v -p codesigning` → 0 valid identities, re-verified) | Install a Developer ID Application identity on the build account | Needed regardless of (1)/(2) above before any distributable build | Signed/notarized Stable builds (ad-hoc/unsigned local builds remain available without this) |
+| 3 | Notarization credential profile (`xcrun notarytool store-credentials billieweather-notary`, re-verified absent) | Configure once the signing identity exists | Do immediately after item 2, same sitting | External distribution of Stable builds |
+
+None of the three block Development, Production, or GitHub sync — only Stable's signed/notarized build path.
+This session will keep working other items; these three stay queued for the owner, not re-raised per message.
