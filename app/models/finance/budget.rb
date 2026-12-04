@@ -95,6 +95,15 @@ module Finance
 
     def zero_based_method? = planning_method == "zero_based" || (planning_method == "hybrid" && components.include?("zero_based"))
 
+    # Whether a period-specific override (§7) can apply at all: only a recurring, actively tracked budget
+    # has periods to override. Finance::BudgetActions#set_period_override re-checks this on write.
+    def period_override_eligible?(month_start) = BudgetLifecycle.tracks_transactions?(status) && BudgetPeriods.recurring?(period_config_for(month_start)[:kind])
+
+    def period_override_for(on, month_start)
+      starts_on = period_window(on, month_start)[:from]
+      method_inputs.dig("period_overrides", starts_on.iso8601, "amount")&.then { |value| BigDecimal(value) }
+    end
+
     def percentage_lines
       meta = method_inputs.fetch("percentage_meta", {})
       # jsonb does not keep key order, so each share records its position (legacy shares sort by label after).
@@ -187,20 +196,22 @@ module Finance
         spent = -values.sum(spending_scope(from, to, tree))
         missing = values.missing_ids.size
       end
-      status = Domain.budget_status(spent, amount, alert_percent).merge(from: from, to: to, missing: missing)
+      status = with_amount(period_override_for(on, month_start)) { Domain.budget_status(spent, amount, alert_percent) }.merge(from: from, to: to, missing: missing)
       window[:open_ended] ? status.merge(open_ended: true) : status
     end
 
     # The method-specific dashboard (§14) and monitoring (§16): planned vs actual, pace forecast,
     # unallocated funding, goal progress, revenue variance — whichever the method defines. Actuals are
     # converted into the planning currency through the shared exchange-rate service; transactions without
-    # a usable rate are counted in fx[:missing] and never valued 1:1 (§17).
+    # a usable rate are counted in fx[:missing] and never valued 1:1 (§17). A pending period override (§7)
+    # temporarily substitutes for `amount` here and in status_on, never persisted: it adjusts only this
+    # one period's monitoring, not the recurring plan.
     def method_status(on, month_start:, tree:)
       window = period_window(on, month_start)
       from, to = window[:from], window[:to]
       actuals = Actuals.new(self, from, to, tree, on)
       progress = {elapsed_days: (on < from) ? 0 : ([on, to].min - from).to_i + 1, total_days: (to - from).to_i + 1}
-      status = case planning_method
+      status = with_amount(period_override_for(on, month_start)) { case planning_method
       when "category" then category_status(actuals, progress)
       when "envelope" then envelope_status(actuals)
       when "percentage" then percentage_status(actuals)
@@ -209,7 +220,7 @@ module Finance
       when "revenue_expense" then revenue_expense_status(actuals, progress)
       when "hybrid" then hybrid_status(actuals, progress, on)
       else BudgetMethods.spending_limit_status(limit: amount, actual: actuals.spent, alert_percent: alert_percent, progress: progress, missing_valuations: actuals.missing)
-      end
+      end }
       status = status.merge(from: from, to: to, progress: progress, currency: planning_currency,
         fx: {currency: planning_currency, missing: actuals.missing, converted: actuals.converted})
       window[:open_ended] ? status.merge(open_ended: true) : status
@@ -300,6 +311,19 @@ module Finance
     end
 
     private
+
+    # Runs the block with `amount` temporarily replaced (in memory only, never saved) when `value` is
+    # given; a no-op otherwise. Used by status_on/method_status to apply a period override (§7).
+    def with_amount(value)
+      return yield unless value
+      original = self[:amount]
+      begin
+        self[:amount] = value
+        yield
+      ensure
+        self[:amount] = original
+      end
+    end
 
     def ancestors(tree, name)
       tree ? tree.path_names(name)[0..-2] : []

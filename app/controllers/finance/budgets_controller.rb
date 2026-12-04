@@ -10,7 +10,7 @@ module Finance
   class BudgetsController < BaseController
     HISTORY_LIMIT = 8
     OPERATIONS = %w[allocate remove_allocation transfer goal percentage percentage_preset funding_basis forecast contributed
-      record_contribution components limit envelope_rollover change_method transition].freeze
+      record_contribution components limit envelope_rollover change_method transition period_override].freeze
     Stale = Data.define(:ok, :budget, :errors, :stale)
 
     def index
@@ -55,7 +55,7 @@ module Finance
     def update
       values = params.require(:budget).permit(:operation, :period, :amount, :alert_percent, :label, :from_label,
         :to_label, :target_amount, :target_date, :frequency, :status, :reason, :percent, :category, :kind, :group,
-        :method, :preset, :basis, :planned_contribution, :on, :window, :version,
+        :method, :preset, :basis, :planned_contribution, :on, :window, :version, :starts_on,
         forecast: Budget::FORECAST_FIELDS, components: [], labels: BudgetMethods::PERCENTAGE_GROUPS)
       id = params[:id]
       operation = values[:operation].presence
@@ -93,6 +93,7 @@ module Finance
       when "limit" then budget_actions.set_limit(id, amount: values[:amount], window: values[:window])
       when "envelope_rollover" then budget_actions.set_envelope_rollover(id, label: values[:label], amount: values[:amount])
       when "change_method" then budget_actions.change_method(id, method: values[:method].to_s)
+      when "period_override" then budget_actions.set_period_override(id, starts_on: values[:starts_on], amount: values[:amount])
       when "transition" then budget_actions.transition_status(id, status: values[:status], reason: values[:reason])
       else budget_actions.update(id, period: values[:period], amount: values[:amount], alert_percent: values[:alert_percent])
       end

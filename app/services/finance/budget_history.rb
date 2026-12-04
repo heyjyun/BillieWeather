@@ -76,10 +76,18 @@ module Finance
     def currency_for(budget) = budget.currency.presence || @user.finance_profile&.currency || "USD"
     def period_for(budget) = BudgetLifecycle.period_config(budget, @month_start)
 
+    # A pending one-off override for the period starting on this date (§7 "period-specific overrides"),
+    # set by Finance::BudgetActions#set_period_override. nil when this period uses the ordinary plan.
+    def period_override_for(budget, starts_on)
+      value = budget.method_inputs.dig("period_overrides", starts_on.iso8601, "amount")
+      value && BigDecimal(value)
+    end
+
     # Live numbers for one window (no persistence): planned, carried-in, spent, unconverted rows.
     def measure(budget, window, carried_in: 0.to_d)
       spending = BudgetScopes.new(@user, tree: @tree).spending(scope_for(budget), currency: currency_for(budget), window: window)
-      {from: window[:from], to: window[:to], planned: budget.amount, carried_in: carried_in, spent: spending[:spent], missing: spending[:missing_ids].size}
+      planned = period_override_for(budget, window[:from]) || budget.amount
+      {from: window[:from], to: window[:to], planned: planned, carried_in: carried_in, spent: spending[:spent], missing: spending[:missing_ids].size}
     end
 
     # The current period with forecast and comparison against the closed history (§16).
@@ -99,7 +107,7 @@ module Finance
       return [] unless BudgetPeriod.available?
       BudgetPeriod.where(budget_id: budget.id).closed.chronological.map do |row|
         {from: row.starts_on, to: row.ends_on, planned: row.planned_amount, carried_in: row.carried_in, spent: row.spent.to_d,
-         carry_out: row.carry_out.to_d, closed: true, lines: row.lines}
+         carry_out: row.carry_out.to_d, closed: true, lines: row.lines, overrides: row.overrides}
       end
     end
 
@@ -114,6 +122,7 @@ module Finance
       previous = BudgetPeriod.where(budget_id: budget.id).closed.chronological.last
       policy = budget.has_attribute?(:rollover_policy) ? budget[:rollover_policy] : {}
       created = []
+      consumed_overrides = []
       BudgetPeriods.windows_between(first_day, @today - 1, config, limit: limit).each do |window|
         next unless window[:to] && window[:to] < @today
         if existing.include?(window[:from])
@@ -122,17 +131,24 @@ module Finance
         end
         carried_in = (previous && previous.ends_on && previous.ends_on + 1 == window[:from]) ? previous.carry_out.to_d : 0.to_d
         measured = measure(budget, window, carried_in: carried_in)
+        override = period_override_for(budget, window[:from])
         result = BudgetRollover.compute({planned: measured[:planned], carried_in: carried_in, spent: measured[:spent]}, policy)
         row = BudgetPeriod.new(budget: budget, user: @user, starts_on: window[:from], ends_on: window[:to], planned_amount: measured[:planned],
           carried_in: carried_in, spent: measured[:spent], carry_out: result[:carry], currency: currency_for(budget).first(3),
-          unconverted_count: measured[:missing], status: "closed", closed_at: Time.current)
+          unconverted_count: measured[:missing], status: "closed", closed_at: Time.current,
+          overrides: override ? {"amount" => override.to_s("F")} : {})
         begin
           row.save!
           created << row
+          consumed_overrides << window[:from] if override
           previous = row
         rescue ActiveRecord::RecordNotUnique
           previous = BudgetPeriod.find_by(budget_id: budget.id, starts_on: window[:from]) || previous
         end
+      end
+      if consumed_overrides.any?
+        remaining = budget.method_inputs.fetch("period_overrides", {}).except(*consumed_overrides.map(&:iso8601))
+        budget.update!(method_inputs: budget.method_inputs.merge("period_overrides" => remaining))
       end
       created
     end
