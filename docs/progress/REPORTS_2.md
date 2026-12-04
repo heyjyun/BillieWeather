@@ -29,7 +29,7 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 - [x] Facts: Rails FactProvider + Ruby Period (85f26b6f; exchangeRates audit list 6434ecf2), local facts (48847077)
 - [x] Integrity review §19 (6434ecf2): drill-down contributors now list only the entries a row's metrics use (a total_income KPI listed expenses before), `contributors_capped` note over 500, FX basis notes `fx_entries_at_entry_date` / `fx_balances_at_as_of_date` / `fx_rates_listed_as_of_end`; reconciliation test (totals = rows = contributors = CSV/JSON) in packages/reporting/test/studio/integrity.test.ts
 - [x] NL modification requests: `refine(definition, text, ctx)` in packages/reporting/src/studio/refine.ts (6cde8b8a), deterministic and multilingual; L0→L3 end to end on fixtures/nl/levels.json (Vitest + web/desktop resolve endpoints with a mocked gateway). Builder wiring: workstream A
-- [x] Sync (a69baa07): pull cursor taken before the query and paged (`more`); an edit to a tombstone is rejected unless `restore: true`; tests for revisions, conflicts, tombstones, paging, owner isolation, snapshot immutability. Desktop sync CLIENT is not implemented yet (nothing in clients/universal calls /api/client/v1/reports/sync)
+- [x] Sync (a69baa07): pull cursor taken before the query and paged (`more`); an edit to a tombstone is rejected unless `restore: true`; tests for revisions, conflicts, tombstones, paging, owner isolation, snapshot immutability.
 - [x] Security tests (c0e706b1): route manifest + auth for every web/desktop reports endpoint, CSRF on every web write, body bounds, owner-scoped AI signals; CSV formula starters, export row bound
 - [x] Charts: 20 types (bar/bar_horizontal/bar_grouped/bar_stacked/bar_stacked_100/line/area/area_stacked/
   pie/donut/treemap/waterfall/calendar_heatmap/matrix_heatmap/sankey/scatter/radar/table/pivot/kpi),
@@ -41,12 +41,26 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 - [x] Builder + My Reports + local persistence (060dc855)
 - [x] Resolver L0–L3 client (e38c9e62) and server, commentary, learning signals (migration 20261204050000), desktop sync API (3b49d10a)
 - [ ] BillieCommand report.open command / report deep link: deferred. Ask Billie opens Reports via navigation.open(page: reports) only. A deep link is not possible without BillieCommand edits: NavigationOpen (app/services/billie_command/handlers/navigation_open.rb) returns `url(Registry::PAGES.fetch(page))` with no query or hash, and navigation.open's only param is `page` (registry.rb). **Still deferred on resume (2026-12-04 ~04:50 CST): registry.rb and navigation_open.rb carry live, unrelated uncommitted work from session claude-4f5bc6f7 (BAIE/BillieCommand program) — do not touch them from Reports.** Needed when that session's registry.rb work lands: (1) an optional `tab` (library|builder|my) and `request` (text ≤ 200) param on navigation.open in registry.rb; (2) NavigationOpen appending `#builder?request=<urlencoded>` for page "reports"; (3) the desktop app.navigate mapping (clients/universal/src/commands/desktopController.ts) passing the same hash; (4) ReportsStudio reading `request` from the hash and running Build with AI (workstream A; today the studio reads only the tab from the hash)
-- [ ] Desktop sync CLIENT: nothing in clients/universal calls /api/client/v1/reports/sync yet (server side is
-  done: app/services/finance/reports/sync.rb). In progress 2026-12-04, delegated to a temporary subagent
-  (claude-db65ad4f-sync).
-- [ ] Layout/visual regression + a11y (G). In progress 2026-12-04, delegated to a temporary subagent
-  (claude-db65ad4f-g).
-- [ ] Full regression (vitest, Rails, cargo), Dev deploy verified, release readiness: pending the above two.
+- [x] Desktop sync CLIENT (18a0b76f, claude-db65ad4f-sync): `clients/universal/src/reports/sync.ts`
+  (`createReportsSync` — `push()`/`pull()`/`sync()`), push/pull against /api/client/v1/reports/sync using the
+  local store's `remote_revision`/`synced_at` (0035) and the `settings` table for the pull cursor; a conflict
+  (push or pull) overwrites the local row with the server's copy and keeps the losing local edit as a new,
+  still-unsynced row — never a silent overwrite either way. Wired once per desktop backend (fire-and-forget,
+  never blocks offline use) in localBackend.ts/Reports.tsx. 16 new tests (sync.test.ts), no regressions.
+- [x] Layout/visual regression + a11y (G) (a0794b8d, claude-db65ad4f-g): axe-core a11y suite
+  (test/reports/layoutA11y.test.tsx) against the Studio shell and all four tabs, plus a jsdom-structural
+  layout suite (test/reports/layoutResponsive.test.tsx, structural snapshot committed — not pixel screenshots;
+  see the file header for why real visual-regression baselines were judged out of scope here: no pixel-diff
+  tooling in the repo, and font rendering differs across this project's two Macs). Found and fixed a real bug:
+  Library.tsx/MyReports.tsx/ReportBuilder.tsx/Inspector.tsx each had a heading-order gap (`<h3>` directly under
+  the Studio shell's `<h1>` with no `<h2>` in between); the first two were fixed by the subagent, the latter
+  two by the coordinator once released from claim (a4a81512), since they were claimed at the time.
+- [x] Full regression: `vitest run` across `packages/reporting/test` + `clients/universal/test/reports`
+  (the Rails and desktop-native suites are untouched by this session's changes, so not rerun); `tsc --noEmit`
+  clean. See "Session resume" below for the exact runs and the pre-existing flaky-under-load tests found
+  (none in a file this session touched). Development deploy verified green at 7074a132/18a0b76f/a0794b8d via
+  `ops/dev-update.sh status` (confirmed independently by a peer session whose own commit was queued behind
+  this session's build).
 
 ## Master task list (owner spec §1–§25)
 
@@ -70,9 +84,9 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 | 15 | My Reports, live vs snapshot | D | done (060dc855) |
 | 16 | Export engine, 10 formats, CJK PDF | E | done (b21a92e3, 0edf5732, 6f17bb75) |
 | 17 | UI/UX standards | A + C + D | in progress |
-| 18 | Automated layout + visual regression | G | in progress 2026-12-04 (claude-db65ad4f-g) |
+| 18 | Automated layout + visual regression | G | done 2026-12-04 (a0794b8d): axe-core a11y + jsdom-structural layout; no pixel baselines (see checklist above) |
 | 19 | Financial data integrity | B | engine/sections/localFacts/FactProvider reviewed; fixes + integrity tests 6434ecf2; UI i18n note-key/param mismatches (balances_as_of, rows_limited) and the missing fx_*/contributors_capped translations fixed 2026-12-04 (all 6 locales) |
-| 20 | Cross-platform parity + sync | A + D + F + G | server sync done + tested (a69baa07); desktop sync client in progress 2026-12-04 (claude-db65ad4f-sync); layout parity (G) in progress |
+| 20 | Cross-platform parity + sync | A + D + F + G | done: server sync tested (a69baa07), desktop sync client done 2026-12-04 (18a0b76f), layout parity done 2026-12-04 (a0794b8d) |
 | 21 | Performance + cost | all | designed (cached facts, viz switch without recompute) |
 | 22 | Testing | all | ongoing |
 | 23 | Integration + release | coord | pending; Production needs an explicit owner instruction |
