@@ -1,0 +1,9 @@
+<%# AI Insight › compact Billie Credits balance with a link to Settings › Plan & Credits. %>
+<% if BillieCredits::Feature.enabled? %>
+  <% summary = BillieCredits::WalletSummary.summary(current_user) %>
+  <p class="bw-pill bw-credits-balance" id="insight-credits-balance">
+    <%= t("billie.credits.insight_balance") %>: <strong data-credits-available><%= number_with_delimiter(summary[:available]) %></strong>
+    <% if summary[:pending_rewards].positive? %> · <%= t("billie.credits.pending") %> <%= number_with_delimiter(summary[:pending_rewards]) %><% end %>
+    · <%= link_to t("billie.credits.insight_link"), finance_settings_category_path("account", anchor: "settings-plan-credits") %>
+  </p>
+<% end %>

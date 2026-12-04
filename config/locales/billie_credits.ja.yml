@@ -1,0 +1,56 @@
+ja:
+  billie:
+    credits:
+      heading: プランとクレジット
+      intro: アカウントのBillie Creditsです。通常の資金管理でクレジットが使われることはなく、問題の報告やBillieの修正はいつでも無料です。
+      available: 利用可能
+      pending: 保留中の報酬
+      reserved: 予約済み
+      consumed: 使用済み
+      issued: 受け取った合計
+      breakdown: クレジットの内訳
+      expiry: 有効期限
+      expiry_none: クレジットに有効期限はありません。
+      expiry_next: '次の有効期限: %{date}'
+      history: クレジット履歴
+      history_empty: クレジットの履歴はまだありません。
+      usage: 使用履歴
+      usage_empty: 使用したクレジットはありません。
+      contributions: 貢献履歴
+      contributions_empty: 貢献はまだありません。
+      earn: クレジットを獲得
+      earn_member: Ask BillieやAI Insightで追加の質問に答えたり問題を報告したりすると、審査後に貢献クレジットを獲得できます。
+      earn_ordinary: 貢献報酬は創設メンバー限定です。フィードバックはいつでも歓迎で、無料です。
+      get_credits: クレジットを入手
+      get_credits_soon: 近日公開。購入はまだご利用いただけません。
+      provisional: 報酬額は暫定であり、変更される場合があります。
+      units: '%{count}クレジット'
+      founding_status: 創設メンバー
+      founding_earned: 獲得した貢献クレジット
+      founding_pending: 保留中の報酬
+      founding_validated: 承認された貢献
+      founding_benefits: 'メンバー限定特典: 回答・報告・修正・貢献でクレジットを獲得でき、任意の報酬付き招待も届きます。'
+      founding_opportunities: 貢献の機会はBillieの回答やインサイトの横に表示されます。
+      insight_balance: Billie Credits
+      insight_link: プランとクレジット
+      sources:
+        subscription: サブスクリプション
+        purchased: 購入
+        contribution: 貢献
+        referral: 紹介
+        promotional: プロモーション
+        compensation: 補償
+      kinds:
+        issue: 受け取り
+        reserve: 予約
+        release: 返却
+        settle: 使用
+        reverse_charge: 返金
+        revoke: 取り消し
+        expire: 期限切れ
+      statuses:
+        pending: 審査中
+        validated: 承認済み
+        issued: 付与済み
+        rejected: 対象外
+        reversed: 取り消し済み

@@ -1,0 +1,56 @@
+es:
+  billie:
+    credits:
+      heading: Plan y créditos
+      intro: Los Billie Credits de tu cuenta. La gestión habitual de tu dinero nunca consume créditos, y reportar un problema o corregir a Billie siempre es gratis.
+      available: Disponibles
+      pending: Recompensas pendientes
+      reserved: Reservados
+      consumed: Usados
+      issued: Total recibido
+      breakdown: Desglose de créditos
+      expiry: Vencimiento
+      expiry_none: Tus créditos no vencen.
+      expiry_next: 'Próximo vencimiento: %{date}'
+      history: Historial de créditos
+      history_empty: Todavía no hay movimientos de créditos.
+      usage: Historial de uso
+      usage_empty: No se han usado créditos.
+      contributions: Historial de contribuciones
+      contributions_empty: Todavía no hay contribuciones.
+      earn: Gana créditos
+      earn_member: Responde preguntas de seguimiento o reporta un problema desde Ask Billie o AI Insight para ganar créditos de contribución tras la revisión.
+      earn_ordinary: Las recompensas por contribución son exclusivas para los Miembros Fundadores. Tus comentarios siempre son bienvenidos y gratuitos.
+      get_credits: Obtener créditos
+      get_credits_soon: Próximamente. Las compras aún no están disponibles.
+      provisional: Los importes de las recompensas son provisionales y pueden cambiar.
+      units: '%{count} créditos'
+      founding_status: Miembro Fundador
+      founding_earned: Créditos de contribución obtenidos
+      founding_pending: Recompensas pendientes
+      founding_validated: Contribuciones validadas
+      founding_benefits: 'Beneficios exclusivos: responde, reporta, corrige y contribuye para ganar créditos, además de invitaciones opcionales con recompensa.'
+      founding_opportunities: Las oportunidades de contribución aparecen junto a las respuestas e insights de Billie.
+      insight_balance: Billie Credits
+      insight_link: Plan y créditos
+      sources:
+        subscription: Suscripción
+        purchased: Comprados
+        contribution: Contribución
+        referral: Referido
+        promotional: Promocional
+        compensation: Compensación
+      kinds:
+        issue: Recibidos
+        reserve: Reservados
+        release: Devueltos
+        settle: Usados
+        reverse_charge: Reembolsados
+        revoke: Retirados
+        expire: Vencidos
+      statuses:
+        pending: En revisión
+        validated: Validada
+        issued: Acreditada
+        rejected: Sin recompensa
+        reversed: Revertida

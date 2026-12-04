@@ -22,5 +22,7 @@
   <% Finance::SettingsSections.visible(category).each do |section| %>
     <%= render section.partial, errors_for: errors_for, filter: (@filter || "all") %>
   <% end %>
+  <%# Plan & Credits sits in Account Settings; rendered here because the shared section registry is owned elsewhere. %>
+  <%= render "finance/billie_credits/settings_panel", user: @user if category == "account" %>
 </div>
 <script src="/billie-settings.js" defer></script>

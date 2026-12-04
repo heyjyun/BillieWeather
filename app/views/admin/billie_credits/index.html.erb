@@ -1,0 +1,66 @@
+<%# Support Admin › Billie Credits review queue (Admin::BillieCreditsController). Developer-only tool,
+    English only. Validation rechecks Founding Member eligibility and issues the reward. %>
+<% content_for :title, "Billie Credits · Review" %>
+<div class="bw-page-head">
+  <div><h1>Billie Credits review</h1>
+  <p class="bw-caption">Reward amounts and limits are PROVISIONAL policy values (<%= BillieCredits::RewardPolicy.version %>, settlement: <%= BillieCredits::Policy.settlement["mode"] %>). <%= link_to "Edit policies", admin_billie_credits_policies_path %> · <%= link_to "Analytics (JSON)", admin_billie_credits_analytics_path %> · <%= link_to "Reconciliation (JSON)", admin_billie_credits_reconcile_path %></p></div>
+</div>
+<nav class="bw-tabs" aria-label="Claim status">
+  <% BillieCredits::RewardClaim::STATUSES.each do |status| %>
+    <%= link_to status, admin_billie_credits_path(status: status), class: ["bw-tab", ("is-active" if status == @status)] %>
+  <% end %>
+</nav>
+<section class="bw-panel bw-section-gap">
+  <% if @claims.empty? %>
+    <p class="bw-caption">No <%= @status %> claims.</p>
+  <% else %>
+    <table class="bw-table">
+      <thead><tr><th>Claim</th><th>Member</th><th>Contribution</th><th>Activities</th><th>Quoted</th><th>Approved</th><th>Flags</th><th>Actions</th></tr></thead>
+      <tbody>
+      <% @claims.each do |claim| %>
+        <tr>
+          <td><code><%= claim.public_id.first(8) %></code><br><small><%= claim.created_at.utc.iso8601 %> · <%= claim.policy_version %></small></td>
+          <td>user <%= claim.user_id %></td>
+          <td><%= claim.contribution_type %><br><code><%= claim.contribution_ref %></code></td>
+          <td><%= claim.activities.join(", ") %></td>
+          <td><%= claim.quoted_units %></td>
+          <td><%= claim.approved_units || "—" %><%= " (#{claim.review_mode})" if claim.review_mode %></td>
+          <td><%= claim.suspicion_flags.join(", ").presence || "—" %></td>
+          <td>
+            <% if claim.status == "pending" %>
+              <%= form_with url: admin_billie_credits_validate_path(claim.public_id), method: :post, class: "bw-form", data: {turbo: false} do %>
+                <% claim.activities.each do |activity| %>
+                  <label class="bw-checkbox-inline"><input type="checkbox" name="activities[]" value="<%= activity %>" checked> <%= activity %></label>
+                <% end %>
+                <label>Quality % <input type="number" name="quality_adjustment_percent" value="0" min="<%= BillieCredits::Policy.quality_range.first %>" max="<%= BillieCredits::Policy.quality_range.last %>"></label>
+                <button type="submit" class="bw-button">Validate &amp; issue</button>
+              <% end %>
+            <% end %>
+            <% if claim.open? %>
+              <%= form_with url: admin_billie_credits_reject_path(claim.public_id), method: :post, class: "bw-inline-form", data: {turbo: false} do %>
+                <input name="reason" required maxlength="500" placeholder="Reason"><button type="submit" class="bw-button bw-button-outline">Reject</button>
+              <% end %>
+            <% end %>
+            <% if claim.status == "issued" %>
+              <%= form_with url: admin_billie_credits_reverse_path(claim.public_id), method: :post, class: "bw-inline-form", data: {turbo: false} do %>
+                <input name="reason" required maxlength="500" placeholder="Reason"><button type="submit" class="bw-button bw-button-outline">Reverse</button>
+              <% end %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>
+<section class="bw-panel bw-section-gap" aria-labelledby="credits-adjust">
+  <h2 id="credits-adjust">Adjust a wallet</h2>
+  <p class="bw-caption">A positive amount issues compensation credits; a negative amount revokes available credits. Audited.</p>
+  <%= form_with url: admin_billie_credits_adjust_path, method: :post, class: "bw-form", data: {turbo: false} do %>
+    <label>User id <input type="number" name="user_id" required></label>
+    <label>Units (signed) <input type="number" name="units" required></label>
+    <label>Reason <input name="reason" required maxlength="200"></label>
+    <input type="hidden" name="idempotency_key" value="admin-adjust:<%= SecureRandom.uuid %>">
+    <button type="submit" class="bw-button">Apply</button>
+  <% end %>
+</section>

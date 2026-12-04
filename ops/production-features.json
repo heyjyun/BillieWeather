@@ -60,6 +60,7 @@
     {"env": "BILLIE_COMMAND_CROSS_USER_LEARNING", "reason": "Cross-user learning stays off until the owner authorizes it (privacy)."},
     {"env": "BILLIE_DEV_AI_LIVE", "reason": "Custom AI Connections are Mac Dev app only (owner decision 2026-11-30)."},
     {"env": "BILLIE_FEATURE_REPORTS_STUDIO", "reason": "Reports 2.0 Studio (docs/architecture/reports-2.md) is in development; off in Production until the owner approves it. While off its JSON routes 404 and /app/reports shows the existing ledger report."},
+    {"env": "BILLIE_FEATURE_BILLIE_CREDITS", "reason": "Billie Credits (docs/architecture/billie-credits-api.md). Owner-approved for Production (D01, 2026-12-03) and safe to turn on: contribution rewards are gated server-side by the Founding Member entitlement and administration by the developer role. Off until enabled at a Production release; real-money purchase stays disabled (D02)."},
     {"env": "BILLIE_WEB_SIGN_UP", "reason": "Not a feature switch: unset keeps the Identity sign-up path."}
   ]
 }

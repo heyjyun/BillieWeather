@@ -1,0 +1,56 @@
+zh-TW:
+  billie:
+    credits:
+      heading: 方案與點數
+      intro: 您帳戶中的 Billie Credits。日常財務管理從不消耗點數，回報問題或更正 Billie 一律免費。
+      available: 可用
+      pending: 待發放獎勵
+      reserved: 已預留
+      consumed: 已使用
+      issued: 累計獲得
+      breakdown: 點數明細
+      expiry: 有效期限
+      expiry_none: 您的點數不會到期。
+      expiry_next: 下次到期：%{date}
+      history: 點數紀錄
+      history_empty: 尚無點數紀錄。
+      usage: 使用紀錄
+      usage_empty: 尚未使用點數。
+      contributions: 貢獻紀錄
+      contributions_empty: 尚無貢獻。
+      earn: 賺取點數
+      earn_member: 在 Ask Billie 或 AI Insight 中回答後續問題或回報問題，審核通過後即可獲得貢獻點數。
+      earn_ordinary: 貢獻獎勵為創始會員專屬。我們隨時歡迎您的意見回饋，且完全免費。
+      get_credits: 取得點數
+      get_credits_soon: 即將推出。目前尚無法購買。
+      provisional: 獎勵數額為暫定，可能會調整。
+      units: '%{count} 點'
+      founding_status: 創始會員
+      founding_earned: 已獲得的貢獻點數
+      founding_pending: 待發放獎勵
+      founding_validated: 已確認的貢獻
+      founding_benefits: 會員專屬權益：回答、回報、更正與貢獻皆可賺取點數，並可收到自願參與的獎勵邀請。
+      founding_opportunities: 可參與的貢獻機會會顯示在 Billie 的回答與洞察旁。
+      insight_balance: Billie Credits
+      insight_link: 方案與點數
+      sources:
+        subscription: 訂閱
+        purchased: 購買
+        contribution: 貢獻
+        referral: 推薦
+        promotional: 促銷
+        compensation: 補償
+      kinds:
+        issue: 獲得
+        reserve: 預留
+        release: 退回
+        settle: 使用
+        reverse_charge: 退款
+        revoke: 撤銷
+        expire: 到期
+      statuses:
+        pending: 審核中
+        validated: 已確認
+        issued: 已發放
+        rejected: 未獲獎勵
+        reversed: 已撤銷

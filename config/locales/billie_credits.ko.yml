@@ -1,0 +1,56 @@
+ko:
+  billie:
+    credits:
+      heading: 플랜 및 크레딧
+      intro: 계정의 Billie Credits입니다. 일반적인 자금 관리에는 크레딧이 사용되지 않으며, 문제 신고나 Billie 수정은 언제나 무료입니다.
+      available: 사용 가능
+      pending: 대기 중인 보상
+      reserved: 예약됨
+      consumed: 사용함
+      issued: 받은 총계
+      breakdown: 크레딧 내역
+      expiry: 만료
+      expiry_none: 크레딧은 만료되지 않습니다.
+      expiry_next: '다음 만료: %{date}'
+      history: 크레딧 기록
+      history_empty: 아직 크레딧 활동이 없습니다.
+      usage: 사용 기록
+      usage_empty: 사용한 크레딧이 없습니다.
+      contributions: 기여 기록
+      contributions_empty: 아직 기여가 없습니다.
+      earn: 크레딧 받기
+      earn_member: Ask Billie 또는 AI Insight에서 후속 질문에 답하거나 문제를 신고하면 검토 후 기여 크레딧을 받을 수 있습니다.
+      earn_ordinary: 기여 보상은 창립 멤버 전용입니다. 피드백은 언제나 환영하며 무료입니다.
+      get_credits: 크레딧 구매
+      get_credits_soon: 곧 제공됩니다. 아직 구매할 수 없습니다.
+      provisional: 보상 금액은 잠정적이며 변경될 수 있습니다.
+      units: '%{count} 크레딧'
+      founding_status: 창립 멤버
+      founding_earned: 획득한 기여 크레딧
+      founding_pending: 대기 중인 보상
+      founding_validated: 승인된 기여
+      founding_benefits: '멤버 전용 혜택: 답변·신고·수정·기여로 크레딧을 받고, 선택형 보상 초대도 받을 수 있습니다.'
+      founding_opportunities: 기여 기회는 Billie의 답변과 인사이트 옆에 표시됩니다.
+      insight_balance: Billie Credits
+      insight_link: 플랜 및 크레딧
+      sources:
+        subscription: 구독
+        purchased: 구매
+        contribution: 기여
+        referral: 추천
+        promotional: 프로모션
+        compensation: 보상
+      kinds:
+        issue: 받음
+        reserve: 예약
+        release: 반환
+        settle: 사용
+        reverse_charge: 환불
+        revoke: 회수
+        expire: 만료
+      statuses:
+        pending: 검토 중
+        validated: 승인됨
+        issued: 지급됨
+        rejected: 보상 없음
+        reversed: 취소됨
