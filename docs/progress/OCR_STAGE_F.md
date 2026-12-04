@@ -21,12 +21,12 @@ Defect register: [DEFECTS.md](../qa/ocr/DEFECTS.md).
 
 | Agent | Label | Scope | Status |
 | --- | --- | --- | --- |
-| F1 | `claude-fc3986bc-f1` | Tesseract security remediation; D-24; disabled engines excluded from packages; no alternative entry points | running |
-| F2 | `claude-fc3986bc-f2` | Performance: session reuse, workers, prewarm, resolution, ORT options, quantization, WASM vs native, memory | running |
-| F3 | `claude-fc3986bc-f3` | Recognition quality: degraded rows (66 %), thermal receipts, rotation, Korean, tables, reading order, reconciliation | running |
-| F4 | `claude-fc3986bc-f4` | Cross-platform reliability: D-05, D-06, D-20, fallback, offline, platform matrix, model integrity | running |
-| F5 | `claude-fc3986bc-f5` | Product integration and UX: Data Hub import, progress/cancel/retry, field review, FX integer amounts, About licences, web bundle parity | running |
-| F6 | `claude-fc3986bc-f6` | Independent QA, security and release acceptance; D-01..D-24 re-verification; full regression; verdict | running (verification follows the others' commits) |
+| F1 | `claude-fc3986bc-f1` | Tesseract security remediation; D-24; disabled engines excluded from packages; no alternative entry points | **resumed** 12-04 (slot 1) |
+| F2 | `claude-fc3986bc-f2` | Performance | **ended** 12-04 (had only a method note plus the workerCore page-frame forward and performance.test.ts, both handed to F3). Remaining performance work is queued as one temporary task |
+| F3 | `claude-fc3986bc-f3` | Recognition quality: orientation and deskew, degraded rows, thermal receipts, Korean, tables | **resumed** 12-04 (slot 2); also owns F2's workerCore.ts, runners/product.ts and RESULTS.md |
+| F4 | `claude-fc3986bc-f4` | Cross-platform reliability: D-05, D-06, D-20, fallback, offline, platform matrix | **queued**: work in tree under claims, resumes when a slot frees |
+| F5 | `claude-fc3986bc-f5` | Product integration and UX | **queued**: work in tree under claims, resumes when a slot frees |
+| F6 | `claude-fc3986bc-f6` | Independent QA | **ended** 12-04 (only the baseline had started). Final acceptance runs as one temporary verification task after integration |
 
 ## 2. Open requirements carried into Stage F
 
@@ -47,6 +47,8 @@ Defect register: [DEFECTS.md](../qa/ocr/DEFECTS.md).
 | 13 | Production release recommendation and rollback plan | Lead | Section 5 below |
 
 ## 3. Decisions log
+
+- 2026-12-04 00:55: all six agents stopped on the 5-hour usage limit (12-03 ~15:00), and nothing was committed. Per the owner's lean-architecture instruction, at most 2 subagents run at once, each ends after its deliverable, and the lead integrates and verifies. F2 and F6 ended; F1 and F3 resumed; F5 and F4 queued.
 
 - 2026-12-03 14:06: Stage F runs live in session fc3986bc; the launchd job is retired.
 - 2026-12-03 14:06: disk 10 GiB < 15 GiB stop line. Disk-heavy steps are deferred and the owner is asked about cleanup; everything else proceeds.
