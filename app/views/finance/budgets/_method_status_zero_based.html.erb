@@ -1,0 +1,17 @@
+<dl class="bw-method-status-figures">
+  <dt><%= t("budget_planning.available") %></dt><dd><%= finance_money(section[:available], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.allocated_total") %></dt><dd><%= finance_money(section[:allocated], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.unallocated") %></dt><dd><%= finance_money(section[:unallocated], @profile.currency) %></dd>
+</dl>
+<% if section[:balanced] %><p><%= t("budget_planning.balanced") %></p><% end %>
+<% if section[:lines].present? %>
+  <ul class="bw-method-status-lines">
+    <% section[:lines].each do |line| %>
+      <li data-level="<%= line[:level] %>">
+        <%= line[:label] %> · <%= t("budget_planning.kinds.#{line[:kind]}") %>
+        <% if line[:actual] %> · <%= finance_money(line[:actual], @profile.currency) %> / <%= finance_money(line[:planned], @profile.currency) %>
+          · <%= t("budget_planning.levels.#{line[:level]}") %><% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

@@ -76,6 +76,25 @@ module Finance
       Array(method_inputs["components"]).presence || inferred_components
     end
 
+    # Whether the plan is built from labeled allocation lines (category/envelope/zero-based, or a hybrid
+    # combining one of those with a compatible component) -- the only methods where the Allocations form
+    # (spec §6.1/6.2/6.4) applies. Mirrors Finance::BudgetActions#line_method? (kept in sync; that method
+    # delegates here).
+    def line_method?
+      return LINE_METHODS.include?(planning_method) unless planning_method == "hybrid"
+      parts = method_inputs["components"]
+      return true if parts.blank? # legacy hybrid: nothing recorded yet, so nothing to exclude
+      (parts & %w[category envelope]).any? && !(parts.include?("envelope") && parts.include?("percentage"))
+    end
+
+    def envelope_method? = planning_method == "envelope" || (planning_method == "hybrid" && components.include?("envelope"))
+
+    def percentage_method? = planning_method == "percentage" || (planning_method == "hybrid" && (method_inputs["components"].blank? || components.include?("percentage")))
+
+    def revenue_expense_method? = planning_method == "revenue_expense" || (planning_method == "hybrid" && (method_inputs["components"].blank? || components.include?("revenue_expense")))
+
+    def zero_based_method? = planning_method == "zero_based" || (planning_method == "hybrid" && components.include?("zero_based"))
+
     def percentage_lines
       meta = method_inputs.fetch("percentage_meta", {})
       # jsonb does not keep key order, so each share records its position (legacy shares sort by label after).

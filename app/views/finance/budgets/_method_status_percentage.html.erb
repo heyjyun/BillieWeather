@@ -1,0 +1,17 @@
+<% if section[:basis].nil? %>
+  <p><%= t("budget_planning.issues.basis_unavailable") %></p>
+<% else %>
+  <dl class="bw-method-status-figures">
+    <dt><%= t("budget_planning.funding_basis") %></dt><dd><%= finance_money(section[:basis], @profile.currency) %></dd>
+    <dt><%= t("budget_planning.allocated_total") %></dt><dd><%= finance_money(section[:allocated], @profile.currency) %></dd>
+    <dt><%= t("budget_planning.unallocated") %></dt><dd><%= finance_money(section[:unallocated], @profile.currency) %></dd>
+  </dl>
+  <ul class="bw-method-status-lines">
+    <% section[:lines].each do |line| %>
+      <li>
+        <%= line[:label] %> · <%= t("budget_planning.groups.#{line[:group]}") %> · <%= finance_money(line[:planned], @profile.currency) %>
+        <% if line[:actual] %> · <%= t("budget_planning.actual_share") %> <%= number_to_percentage(line[:actual_basis_points].to_f / 100, strip_insignificant_zeros: true) %><% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

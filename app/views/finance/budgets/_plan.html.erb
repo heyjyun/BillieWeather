@@ -2,25 +2,28 @@
   <h2><%= budget.scope_label || t("billie.ledger.budgets.total") %> · <%= t("budget_planning.plan") %></h2>
   <p><%= t("budget_planning.#{budget.status}") %> · <%= finance_money(budget.amount, @profile.currency) %></p>
   <% url = finance_budget_path(budget) %>
-  <h3><%= t("budget_planning.allocations") %></h3>
-  <% allocations = budget.allocations.to_a %>
-  <% if allocations.any? %>
-    <dl><% allocations.each do |line| %><dt><%= line.label %></dt><dd><%= finance_money(line.planned_amount, @profile.currency) %></dd><% end %></dl>
-  <% end %>
-  <%= form_with url: url, method: :patch, scope: :budget, namespace: :allocate, class: "bw-form bw-form-grid" do |f| %>
-    <%= f.hidden_field :operation, value: "allocate" %>
-    <div><%= f.label :label, t("budget_planning.envelope") %><%= f.text_field :label, required: true, maxlength: 100 %></div>
-    <div><%= f.label :amount, t("budget_planning.allocated") %><%= f.number_field :amount, required: true, min: 0, step: "0.01" %></div>
-    <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
-  <% end %>
-  <% if allocations.size >= 2 %>
-    <% labels = allocations.map(&:label) %>
-    <%= form_with url: url, method: :patch, scope: :budget, namespace: :transfer, class: "bw-form bw-form-grid" do |f| %>
-      <%= f.hidden_field :operation, value: "transfer" %>
-      <div><%= f.label :from_label, t("budget_planning.from") %><%= f.select :from_label, labels %></div>
-      <div><%= f.label :to_label, t("budget_planning.to") %><%= f.select :to_label, labels, selected: labels.second %></div>
-      <div><%= f.label :amount, t("budget_planning.allocated") %><%= f.number_field :amount, required: true, min: "0.01", step: "0.01" %></div>
-      <%= f.submit t("budget_planning.transfer"), class: "bw-button bw-button-outline" %>
+  <%= render "method_status", budget: budget %>
+  <% if budget.line_method? %>
+    <h3><%= t("budget_planning.allocations") %></h3>
+    <% allocations = budget.allocations.to_a %>
+    <% if allocations.any? %>
+      <dl><% allocations.each do |line| %><dt><%= line.label %></dt><dd><%= finance_money(line.planned_amount, @profile.currency) %></dd><% end %></dl>
+    <% end %>
+    <%= form_with url: url, method: :patch, scope: :budget, namespace: :allocate, class: "bw-form bw-form-grid" do |f| %>
+      <%= f.hidden_field :operation, value: "allocate" %>
+      <div><%= f.label :label, t("budget_planning.envelope") %><%= f.text_field :label, required: true, maxlength: 100 %></div>
+      <div><%= f.label :amount, t("budget_planning.allocated") %><%= f.number_field :amount, required: true, min: 0, step: "0.01" %></div>
+      <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+    <% end %>
+    <% if allocations.size >= 2 %>
+      <% labels = allocations.map(&:label) %>
+      <%= form_with url: url, method: :patch, scope: :budget, namespace: :transfer, class: "bw-form bw-form-grid" do |f| %>
+        <%= f.hidden_field :operation, value: "transfer" %>
+        <div><%= f.label :from_label, t("budget_planning.from") %><%= f.select :from_label, labels %></div>
+        <div><%= f.label :to_label, t("budget_planning.to") %><%= f.select :to_label, labels, selected: labels.second %></div>
+        <div><%= f.label :amount, t("budget_planning.allocated") %><%= f.number_field :amount, required: true, min: "0.01", step: "0.01" %></div>
+        <%= f.submit t("budget_planning.transfer"), class: "bw-button bw-button-outline" %>
+      <% end %>
     <% end %>
   <% end %>
   <h3><%= t("budget_planning.goal") %></h3>
