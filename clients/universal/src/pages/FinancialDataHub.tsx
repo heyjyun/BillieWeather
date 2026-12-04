@@ -19,6 +19,7 @@ import { allCategories, ImportPipelineError, type ImportContext, type ImportDraf
 import { openFailure } from "../services/databases";
 import { useFinance } from "../hooks/useFinance";
 import type { FinanceStore } from "../services/store";
+import { accountCoverage, type AccountCoverage, type CoverageStatus } from "../services/statementObservations";
 import { interpolate, useI18n } from "../i18n";
 import { financialDataHubCopy } from "../i18n/financialDataHub";
 import "./financialDataHub.css";
@@ -42,6 +43,20 @@ function tablistKeyDown<T extends string>(order: T[], current: T, select: (next:
   };
 }
 
+function monthOffset(month: string, delta: number): string {
+  const [year, index] = month.split("-").map(Number);
+  const cursor = year * 12 + (index - 1) + delta;
+  return `${Math.floor(cursor / 12)}-${String((cursor % 12) + 1).padStart(2, "0")}`;
+}
+
+const COVERAGE_SYMBOL: Record<CoverageStatus, string> = { complete: "✓", partial: "!", missing: "✕", not_due: "—", unknown: "?", not_applicable: "·" };
+
+/** Guards the coverage matrix against an inverted or unreasonably wide custom range. */
+function coverageRange(from: string, to: string, maxMonths: number): { from: string; to: string } {
+  if (from > to) return { from: to, to: from };
+  return monthOffset(to, -(maxMonths - 1)) > from ? { from: monthOffset(to, -(maxMonths - 1)), to } : { from, to };
+}
+
 function MetricTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="bw-hub-metric">
@@ -58,24 +73,33 @@ type ImportHistory = Awaited<ReturnType<FinanceStore["importHistory"]>>;
 // underlying record actually exists, and an honest "not yet available" state — never a guessed
 // percentage or a fabricated empty-but-healthy status — for everything §10.2's coverage matrix, §8's
 // Connect wiring and §12's review queue would need and don't have yet.
-function DataActivity({ version }: { version: number }) {
+function DataActivity({ version, onFocusIngestion }: { version: number; onFocusIngestion: (hint: { accountName: string; month: string }) => void }) {
   const { m, locale } = useI18n();
   const x = m.modules.addSync;
   const hub = financialDataHubCopy[locale].overview;
   const { store } = useFinance();
+  const today = new Date().toISOString().slice(0, 10);
+  const currentMonth = today.slice(0, 7);
   const [summary, setSummary] = useState<{ statements: number; transactions: number } | null>(null);
   const [history, setHistory] = useState<ImportHistory | null>(null);
   const [sourceFilter, setSourceFilter] = useState<"all" | "import" | "paste">("all");
   const [tab, setTab] = useState<OverviewTab>("overview");
+  const [period, setPeriod] = useState<"3" | "6" | "12" | "custom">("3");
+  const [customFrom, setCustomFrom] = useState(monthOffset(currentMonth, -2));
+  const [customTo, setCustomTo] = useState(currentMonth);
+  const [coverage, setCoverage] = useState<AccountCoverage[] | null>(null);
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
   const tabOrder: OverviewTab[] = ["overview", "connections", "history", "reviewQueue"];
+
+  const range = period === "custom" ? coverageRange(customFrom, customTo, 24) : { from: monthOffset(currentMonth, -(Number(period) - 1)), to: currentMonth };
 
   useEffect(() => {
     let live = true;
     void store.reportSummary().then((value) => { if (live) setSummary(value); });
     void store.importHistory().then((value) => { if (live) setHistory(value); });
+    void accountCoverage(store, range.from, range.to, today).then((value) => { if (live) setCoverage(value); });
     return () => { live = false; };
-  }, [store, version]);
+  }, [store, version, range.from, range.to]);
 
   const select = (next: OverviewTab, focusTab = false) => {
     setTab(next);
@@ -101,11 +125,63 @@ function DataActivity({ version }: { version: number }) {
       </div>
       <div className="bw-hub-panel" id="hub-overview-panel" role="tabpanel" aria-labelledby={`hub-overview-tab-${tab}`}>
         {tab === "overview" && (
-          <div className="bw-hub-metrics">
-            <MetricTile label={hub.metrics.dataSources} value={summary ? String(summary.statements) : "…"} />
-            <MetricTile label={hub.metrics.transactions} value={summary ? String(summary.transactions) : "…"} />
-            <MetricTile label={hub.metrics.coverage} value={hub.metrics.unknown} />
-            <MetricTile label={hub.metrics.needReview} value={hub.metrics.insufficientData} />
+          <div>
+            <div className="bw-hub-metrics">
+              <MetricTile label={hub.metrics.dataSources} value={summary ? String(summary.statements) : "…"} />
+              <MetricTile label={hub.metrics.transactions} value={summary ? String(summary.transactions) : "…"} />
+              <MetricTile label={hub.metrics.coverage} value={hub.metrics.unknown} />
+              <MetricTile label={hub.metrics.needReview} value={hub.metrics.insufficientData} />
+            </div>
+            <h3>{hub.coverage.heading}</h3>
+            <div className="bw-hub-coverage-controls" role="radiogroup" aria-label={hub.coverage.heading}>
+              {(["3", "6", "12", "custom"] as const).map((option) => (
+                <label key={option}>
+                  <input type="radio" name="hub-coverage-period" checked={period === option} onChange={() => setPeriod(option)} />
+                  {option === "custom" ? hub.coverage.custom : interpolate(hub.coverage.lastNMonths, { count: option })}
+                </label>
+              ))}
+              {period === "custom" && (
+                <span className="bw-hub-coverage-custom-range">
+                  <label>{hub.coverage.from} <input type="month" value={customFrom} max={customTo} onChange={(event) => setCustomFrom(event.target.value)} /></label>
+                  <label>{hub.coverage.to} <input type="month" value={customTo} min={customFrom} onChange={(event) => setCustomTo(event.target.value)} /></label>
+                </span>
+              )}
+            </div>
+            {!coverage || coverage.length === 0 ? (
+              <p className="bw-caption">{hub.coverage.empty}</p>
+            ) : (
+              <table className="bw-hub-coverage-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{hub.coverage.account}</th>
+                    {coverage[0].months.map(({ month }) => <th scope="col" key={month}>{month}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {coverage.map((account) => (
+                    <tr key={account.id}>
+                      <th scope="row">{account.name}</th>
+                      {account.months.map(({ month, status }) => {
+                        const label = `${account.name} ${month}: ${hub.coverage.status[status]}`;
+                        const actionable = status === "missing" || status === "partial";
+                        return (
+                          <td key={month}>
+                            {actionable ? (
+                              <button type="button" className="bw-hub-coverage-cell" aria-label={label} title={label}
+                                onClick={() => onFocusIngestion({ accountName: account.name, month })}>
+                                {COVERAGE_SYMBOL[status]}
+                              </button>
+                            ) : (
+                              <span className="bw-hub-coverage-cell" aria-label={label} title={label}>{COVERAGE_SYMBOL[status]}</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         )}
         {tab === "connections" && (
@@ -238,6 +314,7 @@ export function FinancialDataHub() {
   const tabOrder: Tab[] = scanAvailable ? ["import", "scan", "paste", "connect"] : ["import", "paste", "connect"];
   const [tab, setTab] = useState<Tab>("import");
   const [dataVersion, setDataVersion] = useState(0);
+  const [focusHint, setFocusHint] = useState<{ accountName: string; month: string } | null>(null);
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const select = (next: Tab, focusTab = false) => {
@@ -266,6 +343,9 @@ export function FinancialDataHub() {
         })}
       </div>
       <div className="bw-hub-panel" id="hub-panel" role="tabpanel" aria-labelledby={`hub-tab-${tab}`} data-hub-tab={tab}>
+        {tab === "import" && focusHint && (
+          <p className="bw-hub-focus-hint" role="status">{interpolate(hub.focusHint, { account: focusHint.accountName, month: focusHint.month })}</p>
+        )}
         <Suspense fallback={null}>
           {tab === "import" && <Import onReceipt={() => select("scan")} />}
           {tab === "scan" && scanAvailable && <Receipt />}
@@ -279,7 +359,7 @@ export function FinancialDataHub() {
           </section>
         )}
       </div>
-      <DataActivity version={dataVersion} />
+      <DataActivity version={dataVersion} onFocusIngestion={(hint) => { setFocusHint(hint); select("import"); }} />
     </div>
   );
 }

@@ -30,7 +30,17 @@ const en = {
       heading: "Review Queue",
       empty: "The review queue isn't built yet — nothing is being flagged for review automatically.",
     },
+    coverage: {
+      heading: "Account Data Coverage", custom: "Custom", lastNMonths: "Last {count} months",
+      from: "From", to: "To", account: "Account", empty: "No accounts yet.",
+      status: {
+        complete: "Complete", partial: "Partial — some entries, no full statement", missing: "Missing",
+        not_due: "Not due yet", unknown: "Unknown — no statement cadence on record for this account",
+        not_applicable: "Not applicable",
+      },
+    },
   },
+  focusHint: "Showing Import for {account}, {month} — this period needs attention above.",
 };
 
 export const financialDataHubCopy: Record<Locale, typeof en> = {
@@ -65,7 +75,17 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
         heading: "待审核队列",
         empty: "待审核队列尚未建成——目前不会自动标记任何待审核项目。",
       },
+      coverage: {
+        heading: "账户数据覆盖情况", custom: "自定义", lastNMonths: "最近 {count} 个月",
+        from: "起始", to: "结束", account: "账户", empty: "暂无账户。",
+        status: {
+          complete: "完整", partial: "部分——有部分记录，但无完整账单", missing: "缺失",
+          not_due: "尚未到期", unknown: "未知——该账户没有已知的账单周期记录",
+          not_applicable: "不适用",
+        },
+      },
     },
+    focusHint: "正在显示“导入”，账户 {account}，{month}——该时段需要处理（见上方）。",
   },
   "zh-TW": {
     tabs: { import: "匯入", scan: "掃描", paste: "貼上", connect: "連接" },
@@ -97,7 +117,17 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
         heading: "待審核佇列",
         empty: "待審核佇列尚未建置完成——目前不會自動標記任何待審核項目。",
       },
+      coverage: {
+        heading: "帳戶資料涵蓋情況", custom: "自訂", lastNMonths: "最近 {count} 個月",
+        from: "起始", to: "結束", account: "帳戶", empty: "尚無帳戶。",
+        status: {
+          complete: "完整", partial: "部分——有部分記錄，但無完整帳單", missing: "缺失",
+          not_due: "尚未到期", unknown: "未知——此帳戶沒有已知的帳單週期記錄",
+          not_applicable: "不適用",
+        },
+      },
     },
+    focusHint: "正在顯示「匯入」，帳戶 {account}，{month}——此時段需要處理（見上方）。",
   },
   ja: {
     tabs: { import: "インポート", scan: "スキャン", paste: "貼り付け", connect: "連携" },
@@ -129,7 +159,17 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
         heading: "レビュー待ちキュー",
         empty: "レビュー待ちキューはまだ構築されていません。現時点では自動的にレビュー対象としてフラグが付くものはありません。",
       },
+      coverage: {
+        heading: "口座データのカバー状況", custom: "カスタム", lastNMonths: "過去{count}か月",
+        from: "開始", to: "終了", account: "口座", empty: "口座はまだありません。",
+        status: {
+          complete: "完了", partial: "一部——一部の記録はあるが明細書は揃っていない", missing: "欠落",
+          not_due: "まだ期日ではない", unknown: "不明——この口座の明細周期の記録がない",
+          not_applicable: "対象外",
+        },
+      },
     },
+    focusHint: "「インポート」を表示中：口座 {account}、{month} — この期間は上の対応が必要です。",
   },
   ko: {
     tabs: { import: "가져오기", scan: "스캔", paste: "붙여넣기", connect: "연결" },
@@ -161,7 +201,17 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
         heading: "검토 대기열",
         empty: "검토 대기열은 아직 구축되지 않았습니다 — 현재는 자동으로 검토 대상으로 표시되는 항목이 없습니다.",
       },
+      coverage: {
+        heading: "계좌 데이터 커버리지", custom: "사용자 지정", lastNMonths: "최근 {count}개월",
+        from: "시작", to: "종료", account: "계좌", empty: "아직 계좌가 없습니다.",
+        status: {
+          complete: "완료", partial: "부분 — 일부 내역은 있지만 전체 명세서는 없음", missing: "누락",
+          not_due: "아직 기한 전", unknown: "알 수 없음 — 이 계좌의 명세서 주기 기록이 없음",
+          not_applicable: "해당 없음",
+        },
+      },
     },
+    focusHint: "가져오기를 표시 중: 계좌 {account}, {month} — 이 기간은 위에서 확인이 필요합니다.",
   },
   es: {
     tabs: { import: "Importar", scan: "Escanear", paste: "Pegar", connect: "Conectar" },
@@ -193,6 +243,16 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
         heading: "Cola de revisión",
         empty: "La cola de revisión aún no está implementada: por ahora nada se marca automáticamente para revisión.",
       },
+      coverage: {
+        heading: "Cobertura de datos por cuenta", custom: "Personalizado", lastNMonths: "Últimos {count} meses",
+        from: "Desde", to: "Hasta", account: "Cuenta", empty: "Aún no hay cuentas.",
+        status: {
+          complete: "Completo", partial: "Parcial — hay movimientos, pero no un estado de cuenta completo", missing: "Falta",
+          not_due: "Aún no vence", unknown: "Desconocido — no hay un ciclo de estado de cuenta registrado para esta cuenta",
+          not_applicable: "No aplica",
+        },
+      },
     },
+    focusHint: "Mostrando Importar para {account}, {month} — este período necesita atención arriba.",
   },
 };
