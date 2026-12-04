@@ -156,6 +156,17 @@ class Finance::Reports::FactProviderTest < ActiveSupport::TestCase
     assert_equal %w[2026-02-20 2026-02-25 2026-02-28], limited[:transactions].map { |t| t[:date] }, "the newest entries are kept"
   end
 
+  test "exchange rates: an audit list of the as-of day's reference rates, only when one exists" do
+    assert_equal [], facts[:exchangeRates], "no EUR rate on the sheet"
+    Finance::Fx::Store.new.save(Finance::Fx::Snapshot.new(base: "USD", rates: {"USD" => "1", "EUR" => "0.8"}, provider: "Fixture",
+      effective_on: Date.new(2026, 2, 27), fetched_at: "2026-02-27T00:00:00Z"), synchronized_at: Time.now.utc)
+    Rails.cache.clear
+    rates = facts[:exchangeRates]
+    assert_equal 1, rates.size
+    assert_equal({from: "EUR", to: "USD", on: "2026-02-27", source: "Fixture"}, rates.first.except(:rate))
+    assert_in_delta 1.25, BigDecimal(rates.first[:rate]), 1e-9
+  end
+
   test "no history before the earliest entry and no balances without accounts" do
     empty = create(:onboarded_user, usage_region: "US", time_zone: "UTC")
     f = Finance::Reports::FactProvider.new(user: empty, start_date: nil, end_date: "2026-02-28", today: TODAY).to_h
