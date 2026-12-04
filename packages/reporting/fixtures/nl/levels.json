@@ -1,0 +1,125 @@
+{
+ "about": "Natural-language Level 0 -> 1 -> 2 -> 3 across platforms. clientLevel = resolve.ts (deterministic, no model); a client Level 2 is sent to POST /app/reports/resolve (or /api/client/v1/reports/resolve), where Finance::Reports::Resolver asks the MOCKED BAIE gateway for `plan` and returns `server`. The server definition must validate in Ruby (DefinitionValidator) and TypeScript (validateDefinition) and stay editable with refine.ts. Run by test/integration/reports_nl_levels_test.rb and packages/reporting/test/studio/nl-levels.test.ts.",
+ "today": "2026-12-03",
+ "cases": [
+  {
+   "text": "Spending Breakdown",
+   "clientLevel": 0
+  },
+  {
+   "text": "spending by merchant as a pie chart",
+   "clientLevel": 1
+  },
+  {
+   "text": "show my weekend dining evolution",
+   "clientLevel": 2,
+   "plan": {
+    "title": "Weekend dining",
+    "period": "last_3_months",
+    "comparison": "previous_period",
+    "unsupported": null,
+    "blocks": [
+     {
+      "kind": "chart",
+      "title": "Dining by week",
+      "section": null,
+      "metrics": [
+       "total_spending"
+      ],
+      "dimensions": [
+       {
+        "id": "date",
+        "granularity": "week",
+        "level": null
+       }
+      ],
+      "visualization": "line"
+     },
+     {
+      "kind": "section",
+      "title": "",
+      "section": "data_quality",
+      "metrics": [],
+      "dimensions": [],
+      "visualization": null
+     }
+    ]
+   },
+   "server": {
+    "level": 2,
+    "explanation": {
+     "key": "reports.resolve.generated"
+    },
+    "definition": {
+     "schema": "billie-report/1",
+     "title": "Weekend dining",
+     "period": {
+      "preset": "last_3_months"
+     },
+     "comparison": "previous_period",
+     "currency": "base",
+     "filters": [],
+     "blocks": [
+      {
+       "id": "ai-1",
+       "type": "chart",
+       "title": "Dining by week",
+       "query": {
+        "metrics": [
+         "total_spending"
+        ],
+        "dimensions": [
+         {
+          "id": "date",
+          "granularity": "week"
+         }
+        ]
+       },
+       "visualization": {
+        "type": "line"
+       },
+       "width": "full"
+      },
+      {
+       "id": "ai-2",
+       "type": "section",
+       "section": "data_quality"
+      }
+     ],
+     "origin": {
+      "kind": "ai",
+      "level": 2
+     }
+    }
+   },
+   "refine": {
+    "text": "make it a bar chart",
+    "visualization": "bar"
+   }
+  },
+  {
+   "text": "show my weekend coffee habit versus weekdays",
+   "clientLevel": 2,
+   "plan": {
+    "title": "Coffee",
+    "period": "last_month",
+    "comparison": "none",
+    "unsupported": "weekday_dimension",
+    "blocks": []
+   },
+   "server": {
+    "level": 3,
+    "explanation": {
+     "key": "reports.resolve.unsupported",
+     "params": {
+      "capability": "weekday_dimension"
+     }
+    }
+   }
+  },
+  {
+   "text": "forecast my spending next year",
+   "clientLevel": 3
+  }
+ ]
+}
