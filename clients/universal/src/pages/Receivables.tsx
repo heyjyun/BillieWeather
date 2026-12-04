@@ -1,10 +1,12 @@
 import type { ReceivablesAnalysis } from "../components/receivables/api";
+import { InvoiceActions, PendingMatchActions } from "../components/receivables/actions";
 import { interpolate, useI18n } from "../i18n";
 import messages from "../i18n/receivables.json";
 
-export function Receivables({ data }: { data: ReceivablesAnalysis | null }) {
+export function Receivables({ data, token, onChanged }: { data: ReceivablesAnalysis | null; token?: string | null; onChanged?: () => void }) {
   const { locale } = useI18n();
   const labels = messages[locale];
+  const refresh = onChanged ?? (() => {});
 
   if (!data) return <p role="status">{labels.unavailable}</p>;
 
@@ -27,7 +29,19 @@ export function Receivables({ data }: { data: ReceivablesAnalysis | null }) {
         <p role="status">{data.invoices.length ? interpolate(labels.insufficientNotice, { minimum: data.model.minimum_settled_invoices }) : labels.empty}</p>
       )}
       {pendingMatches.length > 0 && (
-        <p role="status" className="bw-balance-notice">{interpolate(labels.pendingMatchesNotice, { count: pendingMatches.length })}</p>
+        <section aria-labelledby="receivables-pending-matches-title">
+          <p id="receivables-pending-matches-title" role="status" className="bw-balance-notice">{interpolate(labels.pendingMatchesNotice, { count: pendingMatches.length })}</p>
+          {token && (
+            <ul className="bw-plain-list">
+              {pendingMatches.map((match) => (
+                <li key={match.id}>
+                  {match.customer_name} · {match.transaction_description} · {match.transaction_amount} · {date(match.transaction_booked_on)}
+                  <PendingMatchActions match={match} token={token} onChanged={refresh} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
       <dl className="bw-metrics">
         <div><dt>{labels.total}</dt><dd>{money(data.currency, data.totals.total_receivables)}</dd></div>
@@ -37,7 +51,7 @@ export function Receivables({ data }: { data: ReceivablesAnalysis | null }) {
       </dl>
       <div className="bw-table-scroll">
         <table className="bw-table">
-          <thead><tr><th scope="col">{labels.customer}</th><th scope="col">{labels.amountDue}</th><th scope="col">{labels.status}</th><th scope="col">{labels.collect90}</th><th scope="col">{labels.risk}</th></tr></thead>
+          <thead><tr><th scope="col">{labels.customer}</th><th scope="col">{labels.amountDue}</th><th scope="col">{labels.status}</th><th scope="col">{labels.collect90}</th><th scope="col">{labels.risk}</th>{token && <th scope="col">{labels.actions.actionsHeader}</th>}</tr></thead>
           <tbody>
             {open.map((invoice) => {
               const days = invoice.days_overdue;
@@ -51,6 +65,7 @@ export function Receivables({ data }: { data: ReceivablesAnalysis | null }) {
                   <td>{labels.classifications[invoice.classification]}{days > 0 ? ` (${interpolate(overdue, { count: days })})` : ""}{invoice.promised_payment_on ? ` · ${interpolate(labels.promiseActive, { date: date(invoice.promised_payment_on) })}` : ""}</td>
                   <td>{invoice.classification === "bad_debt" ? "—" : (probability === null ? labels.insufficientData : percentage.format(probability))}</td>
                   <td>{risk ?? "—"}</td>
+                  {token && <td><InvoiceActions invoice={invoice} token={token} onChanged={refresh} /></td>}
                 </tr>
               );
             })}

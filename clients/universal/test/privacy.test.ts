@@ -66,7 +66,14 @@ describe("data isolation", () => {
   // origin; the engine refuses any other asset origin). GET only, no credentials, no redirects, no document data.
   const OCR_ONNX_WORKER = join(ROOT, "src/services/ocr/onnx/worker.ts");
   const INSIGHTS_API = join(ROOT, "src/insights/api.ts");
-  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, join(ROOT, "src/services/assistantPreferences.ts")];
+  // receivables/writeApi.ts: Receivables Intelligence 2.0 write actions (docs/architecture/receivables-risk.md),
+  // only the person's own api/client/v1/finance/receivable_* endpoints. Every call is one explicitly
+  // confirmed, internal record-keeping action — a payment actually received, a bank-transaction match
+  // decision, a payment promise or its miss, an internal collection hold or its release, or prediction
+  // feedback tied to the exact snapshot id shown — never automatic, and never a communication to the
+  // customer. Kept separate from webSync.ts, which stays GET-only.
+  const RECEIVABLES_WRITE_API = join(ROOT, "src/components/receivables/writeApi.ts");
+  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, RECEIVABLES_WRITE_API, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,

@@ -207,7 +207,8 @@ function Shell() {
   // The module whose page this is, when none of its modules is built for the app (a guard: today every mapped module is).
   const blocked: ModuleDefinition | null = pageOpen(page) ? null : moduleById(PAGE_MODULES[page][0]) ?? null;
   const inReports = !blocked && PAGE_MODULES[page][0] === "reports";
-  const receivables = useReceivablesAnalysis(inReports && !offline ? getToken() : null);
+  const receivablesToken = inReports && !offline ? getToken() : null;
+  const { data: receivables, refresh: refreshReceivables } = useReceivablesAnalysis(receivablesToken);
   const openModule = (module: ModuleDefinition) => {
     const target = module.destination.app as Page | null;
     if (target) go(target);
@@ -425,7 +426,7 @@ function Shell() {
         {page === "receipt" && <Receipt />}
         {page === "dataHub" && <FinancialDataHub />}
         {page === "reports" && <Reports />}
-        {page === "receivables" && <Receivables data={receivables} />}
+        {page === "receivables" && <Receivables data={receivables} token={receivablesToken} onChanged={refreshReceivables} />}
         {["dashboard", "accounts", "reports"].includes(page) && <LocalCryptoPortfolio key={JSON.stringify([ownerKey, activeDatabaseId, page])} editable={page === "accounts"} />}
         {page === "data" && <Data focus={focus} />}
         {page === "settings" && <Settings go={go} openModule={openModule} focus={focus} />}

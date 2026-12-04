@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 // Receivables Risk page and API client (src/pages/Receivables.tsx). The server is mocked; no network.
-import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { fetchReceivables, type ReceivablesAnalysis } from "../src/components/receivables/api";
 import { useReceivablesAnalysis } from "../src/components/receivables/availability";
 import { PAGE_MODULES } from "../src/App";
 import { I18nProvider } from "../src/i18n";
+import receivablesMessages from "../src/i18n/receivables.json";
 import { Receivables } from "../src/pages/Receivables";
 
 const analysis: ReceivablesAnalysis = {
@@ -84,17 +85,100 @@ it("exposes the report only after a successful response for the active session",
   const { result, rerender } = renderHook(({ token }) => useReceivablesAnalysis(token), {
     initialProps,
   });
-  expect(result.current).toBeNull();
+  expect(result.current.data).toBeNull();
   expect(spy).not.toHaveBeenCalled();
 
   rerender({ token: "synthetic-token" });
-  await waitFor(() => expect(result.current).toEqual(analysis));
+  await waitFor(() => expect(result.current.data).toEqual(analysis));
   rerender({ token: null });
-  expect(result.current).toBeNull();
+  expect(result.current.data).toBeNull();
 
   spy.mockResolvedValue(new Response("{}", { status: 404 }));
   rerender({ token: "different-token" });
-  expect(result.current).toBeNull();
+  expect(result.current.data).toBeNull();
   await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
-  expect(result.current).toBeNull();
+  expect(result.current.data).toBeNull();
+});
+
+it("refresh() re-fetches the analysis, e.g. after a write action", async () => {
+  const spy = respond(200, analysis);
+  const { result } = renderHook(() => useReceivablesAnalysis("synthetic-token"));
+  await waitFor(() => expect(result.current.data).toEqual(analysis));
+  expect(spy).toHaveBeenCalledTimes(1);
+
+  result.current.refresh();
+  await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+});
+
+describe("write actions (Desktop parity with the website)", () => {
+  const withActionableState: ReceivablesAnalysis = {
+    ...analysis,
+    status: "ok",
+    invoices: [{ ...analysis.invoices[0], prediction_snapshot_id: 42 }],
+    pending_payment_matches: [{ id: 9, invoice_id: 1, customer_name: "Synthetic Client", transaction_description: "Incoming wire", transaction_amount: "500.00", transaction_booked_on: "2026-11-29" }],
+  };
+
+  it("records a payment only after the amount is entered and the action is explicitly submitted (not on a single click)", async () => {
+    const onChanged = vi.fn();
+    const spy = respond(200, { invoice: { id: 1, promised_payment_on: null, promised_payment_amount: null, collection_hold_until: null, hold_reason: null } });
+    render(<I18nProvider initial="en"><Receivables data={withActionableState} token="synthetic-token" onChanged={onChanged} /></I18nProvider>);
+
+    fireEvent.click(screen.getAllByText("Record payment")[0]);
+    // Opening the form alone must not have sent anything yet — a real amount and an explicit submit are required.
+    expect(spy).not.toHaveBeenCalled();
+    const amountInput = screen.getByLabelText("Amount received") as HTMLInputElement;
+    fireEvent.change(amountInput, { target: { value: "200.00" } });
+
+    fireEvent.click(screen.getByText("Record payment", { selector: "button.bw-button" }));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    const [url, init] = spy.mock.calls[0];
+    expect(String(url)).toContain("/api/client/v1/finance/receivable_invoices/1/payment");
+    expect(JSON.parse((init as RequestInit).body as string)).toMatchObject({ amount: "200.00" });
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(await screen.findByText("Payment recorded.")).toBeTruthy();
+  });
+
+  it("sends prediction feedback tied to the exact snapshot id shown for that invoice, never a stale or guessed one", async () => {
+    const spy = respond(201, { id: 7 });
+    render(<I18nProvider initial="en"><Receivables data={withActionableState} token="synthetic-token" onChanged={() => {}} /></I18nProvider>);
+    fireEvent.click(screen.getByText("Prediction feedback"));
+    fireEvent.click(screen.getByText("Send feedback"));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    const [, init] = spy.mock.calls[0];
+    expect(JSON.parse((init as RequestInit).body as string)).toMatchObject({ prediction_snapshot_id: 42, verdict: "accurate" });
+  });
+
+  it("disables prediction feedback when the invoice has no prediction snapshot yet, instead of guessing one", () => {
+    const noSnapshot: ReceivablesAnalysis = { ...withActionableState, invoices: [{ ...withActionableState.invoices[0], prediction_snapshot_id: null }] };
+    render(<I18nProvider initial="en"><Receivables data={noSnapshot} token="synthetic-token" onChanged={() => {}} /></I18nProvider>);
+    expect((screen.getByText("Prediction feedback") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("confirming a suggested payment match requires a second explicit confirmation step", async () => {
+    const spy = respond(200, { status: "confirmed", payment_id: 55 });
+    const onChanged = vi.fn();
+    render(<I18nProvider initial="en"><Receivables data={withActionableState} token="synthetic-token" onChanged={onChanged} /></I18nProvider>);
+    fireEvent.click(screen.getByText("Confirm match"));
+    expect(spy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("alertdialog").querySelector("button.bw-button")!);
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    expect(String(spy.mock.calls[0][0])).toContain("/receivable_match_candidates/9/confirm");
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
+  it("does not show write actions when no token is available (e.g. offline)", () => {
+    render(<I18nProvider initial="en"><Receivables data={withActionableState} token={null} onChanged={() => {}} /></I18nProvider>);
+    expect(screen.queryByText("Record payment")).toBeNull();
+    expect(screen.queryByText("Confirm match")).toBeNull();
+  });
+
+  it("localizes write-action labels in all six supported locales", () => {
+    const locales = ["en", "es", "ja", "ko", "zh-CN", "zh-TW"] as const;
+    for (const locale of locales) {
+      const { unmount } = render(<I18nProvider initial={locale}><Receivables data={withActionableState} token="synthetic-token" onChanged={() => {}} /></I18nProvider>);
+      const label = receivablesMessages[locale].actions.recordPayment;
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+      unmount();
+    }
+  });
 });
