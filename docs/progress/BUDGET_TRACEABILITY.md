@@ -110,7 +110,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R5.4.1 | Start a budget from a predefined template | D | partial | Method-specific system drafts (`/budget_templates/system/:id/draft`, 376d2a1c; fixtures budget-template-drafts.json e742c275). The Universal page still applies only method and period (`UB#useTemplate`) |
 | R5.4.2 | Customize every template | D | partial | The form fields are editable after use. Templates carry no allocation lines to customize |
 | R5.4.3 | Save an existing budget as a personal template | D | done | `BudgetTemplatesController#create` (Web), `budgetTemplates.ts#savePersonalTemplate` (device). Tests finance_budget_templates_test.rb, budgetTemplates.test.ts |
-| R5.4.4 | Duplicate a previous budget | D | missing | No duplicate action on Rails, TS or Billie |
+| R5.4.4 | Duplicate a previous budget | D | done | W11, 008ad7a2 (ec711f05): `?duplicate_id=` prefills the create flow via `BudgetTemplate.from_budget(...).draft`, same as a template; `BudgetsHome.tsx#duplicateBudget` for the shared React component. Tests: finance_budgets_homepage_test.rb, budgetsWeb.test.tsx |
 | R5.4.5 | Reuse a personal template for future periods | D | partial | Template draft reuse moves the period to today (BudgetTemplatesController#reuse, 376d2a1c). Same test |
 | R5.4.6 | Create entirely custom templates | D | done | Create a custom template from a draft (376d2a1c, same controller test "personal template create … from a draft…") |
 | R5.4.7 | Recommendations (method/period/categories/view) stay editable | D | partial | method and period yes. Categories and view aren't part of a template |
@@ -141,7 +141,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R6.5.3 | Remaining amount, target date, required contribution | B | done | `Budget#goal_projection`, `BE#goal_status`, `BMP`:60-61. Tests: budget_engine_test.rb, finance_budget_planning_test.rb |
 | R6.5.4 | Estimated completion date | B | done | Same test (estimated completion persisted and returned) |
 | R6.6.1 | Simple spending limit kept, as one method | B | done | `method` default "simple" (`M1`:10). Tests: finance_budgets_controller_test.rb |
-| R6.6.2 | Limit per period, category, tag, account scope or project | B/D | partial | Category and project only. No tag or account scope |
+| R6.6.2 | Limit per period, category, tag, account scope or project | B/D | partial | W12, bb43eec9: category/project (legacy) plus single-value `tag:<id>`/`account:<id>` scopes, resolved through the existing compound-scope mechanism (`Finance::BudgetScopes`). Tests: budget_actions_test.rb, finance_budgets_homepage_test.rb, budgetsWeb.test.tsx. Remaining gap: `index_finance_budgets_on_scope` predates `scope_rules` and still collides two different compound-scope budgets sharing a period (see bb43eec9 commit message); the fix is drafted (docs/handoff/budget-engine/migrations/20261204010100) but pending Director/owner review |
 | R6.6.3 | The simple limit no longer defines the whole module | A | partial | Still true on Web (`RV`) |
 | R6.7.1 | Revenue/expense: revenue, COGS, fixed and variable opex, operating profit and margin, tax reserve, capex, financing, cash reserves | B | partial | `Budget::FORECAST_FIELDS` (app/models/finance/budget.rb:25), `BE#revenue_expense_summary`. "Cash reserves" field is missing |
 | R6.7.2 | Profitability distinct from cash flow | B | done | `BE#revenue_expense_summary` operating_profit vs net_cash_impact. Test budget_engine_test.rb (6.7) |
@@ -174,7 +174,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
 | R8.1 | All eligible spending | D | done | Empty scope (`BA#resolve_scope`). Test budget_test.rb "status_on with neither category nor project…" |
-| R8.2 | Selected accounts | D | partial | Account dimension in app/services/finance/budget_scopes.rb (97c396c7), budget_scopes_test.rb. Not persisted on budgets (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
+| R8.2 | Selected accounts | D | partial | Account dimension in app/services/finance/budget_scopes.rb (97c396c7), budget_scopes_test.rb, persisted via `scope_rules` (20261204010000). W12, bb43eec9: a single account is reachable from the simple create flow (`scope: "account:<id>"`). Remaining gap: no UI for selecting several accounts at once (multi-value compound scope) |
 | R8.3 | Selected categories (several) | D | partial | Several categories in BudgetScopes (same) |
 | R8.4 | Categories and their descendants | D | done | `tree.with_children` (app/models/finance/budget.rb:52). Test budget_test.rb "status_on sums only the category's subtree…" |
 | R8.5 | Selected tags | D | partial | Tag dimension in BudgetScopes (same) |
