@@ -147,6 +147,59 @@ class FinanceBudgetsHomepageTest < ActionDispatch::IntegrationTest
     assert_equal 0, Finance::Budget.count
   end
 
+  test "the plan panel renders a method-status section for every budgeting method, without raising" do
+    Finance::Domain::BUDGET_METHODS.each do |method|
+      project = Finance::Project.create!(user: @user, name: "Project #{method}")
+      budget = Finance::BudgetActions.new(@user).create(scope: "project:#{project.id}", period: "month", amount: "100", planning_method: method).budget
+      get finance_budgets_path(plan: budget.id)
+      assert_response :success, "method #{method} failed to render"
+      assert_select "#budget-plan .bw-method-status", count: 1
+    end
+  end
+
+  test "W1: the Allocations form only shows for methods built from labeled lines; the Goal form is universal" do
+    actions = Finance::BudgetActions.new(@user)
+    category = actions.create(scope: "", period: "month", amount: "100", planning_method: "category").budget
+    get finance_budgets_path(plan: category.id)
+    assert_select "#budget-plan input[name='budget[operation]'][value=allocate]", count: 1
+    assert_select "#budget-plan input[name='budget[operation]'][value=goal]", count: 1
+
+    goal = actions.create(scope: "", period: "year", amount: "100", planning_method: "goal").budget
+    get finance_budgets_path(plan: goal.id)
+    assert_select "#budget-plan input[name='budget[operation]'][value=allocate]", count: 0
+    assert_select "#budget-plan input[name='budget[operation]'][value=transfer]", count: 0
+    assert_select "#budget-plan input[name='budget[operation]'][value=goal]", count: 1
+
+    project = Finance::Project.create!(user: @user, name: "Percentage project")
+    percentage = actions.create(scope: "project:#{project.id}", period: "month", amount: "100", planning_method: "percentage").budget
+    get finance_budgets_path(plan: percentage.id)
+    assert_select "#budget-plan input[name='budget[operation]'][value=allocate]", count: 0
+    assert_select "#budget-plan input[name='budget[operation]'][value=percentage]", count: 1
+    assert_select "#budget-plan input[name='budget[operation]'][value=forecast]", count: 0
+  end
+
+  test "W1: a percentage budget with an unavailable income basis shows the unavailable message, not a fabricated zero" do
+    actions = Finance::BudgetActions.new(@user)
+    budget = actions.create(scope: "", period: "month", amount: "100", planning_method: "percentage").budget
+    actions.percentage(budget.id, label: "Rent", percent: "50")
+    actions.set_funding_basis(budget.id, basis: "income")
+    get finance_budgets_path(plan: budget.id)
+    assert_response :success
+    assert_select "#budget-plan", /#{Regexp.escape(I18n.t("budget_planning.issues.basis_unavailable"))}/
+  end
+
+  test "W1: a hybrid budget's method status only renders its own components' sections" do
+    actions = Finance::BudgetActions.new(@user)
+    budget = actions.create(scope: "", period: "month", amount: "100", planning_method: "hybrid").budget
+    budget.update!(method_inputs: budget.method_inputs.merge("components" => %w[envelope percentage]))
+    actions.percentage(budget.id, label: "Fun", percent: "40")
+    get finance_budgets_path(plan: budget.id)
+    assert_response :success
+    assert_select "#budget-plan .bw-method-status" do
+      assert_select ".bw-method-status-figures", {count: 2}, "expects exactly the envelope and percentage sections, not category/goal/limit/revenue_expense"
+    end
+  end
+
   test "JSON writes are refused without the CSRF token" do
     original = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true

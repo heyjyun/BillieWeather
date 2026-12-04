@@ -1,0 +1,7 @@
+<dl class="bw-method-status-figures">
+  <dt><%= t("budget_planning.actual") %></dt><dd><%= finance_money(section[:actual], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.remaining") %></dt><dd><%= finance_money(section[:remaining], @profile.currency) %></dd>
+  <% if section[:forecast] && section[:forecast][:reliable] %>
+    <dt><%= t("budget_planning.forecast_end") %></dt><dd><%= finance_money(section[:forecast][:forecast], @profile.currency) %></dd>
+  <% end %>
+</dl>

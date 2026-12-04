@@ -1,0 +1,14 @@
+<dl class="bw-method-status-figures">
+  <dt><%= t("budget_planning.expected_revenue") %></dt><dd><%= finance_money(section[:planned][:revenue], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.operating_outflows") %></dt><dd><%= finance_money(section[:planned][:operating_outflows], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.operating_profit") %></dt><dd><%= finance_money(section[:planned][:operating_profit], @profile.currency) %></dd>
+  <% if section[:actual_revenue] %>
+    <dt><%= t("budget_planning.actual_revenue") %></dt><dd><%= finance_money(section[:actual_revenue], @profile.currency) %></dd>
+  <% end %>
+  <% if section[:actual_expenses] %>
+    <dt><%= t("budget_planning.actual_expenses") %></dt><dd><%= finance_money(section[:actual_expenses], @profile.currency) %></dd>
+  <% end %>
+  <% if section[:operating_result_variance] %>
+    <dt><%= t("budget_planning.variance") %></dt><dd><%= finance_money(section[:operating_result_variance], @profile.currency) %></dd>
+  <% end %>
+</dl>

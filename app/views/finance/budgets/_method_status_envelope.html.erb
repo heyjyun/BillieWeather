@@ -1,0 +1,20 @@
+<dl class="bw-method-status-figures">
+  <dt><%= t("budget_planning.funding") %></dt><dd><%= finance_money(section[:funding], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.assigned") %></dt><dd><%= finance_money(section[:assigned], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.unassigned") %></dt><dd><%= finance_money(section[:unassigned], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.spent") %></dt><dd><%= finance_money(section[:spent], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.remaining") %></dt><dd><%= finance_money(section[:remaining], @profile.currency) %></dd>
+  <% if section[:overspent] && section[:overspent].positive? %>
+    <dt><%= t("budget_planning.overspent_total") %></dt><dd><%= finance_money(section[:overspent], @profile.currency) %></dd>
+  <% end %>
+</dl>
+<% if section[:envelopes].present? %>
+  <ul class="bw-method-status-lines">
+    <% section[:envelopes].each do |envelope| %>
+      <li data-level="<%= envelope[:level] %>">
+        <%= envelope[:label] %> · <%= finance_money(envelope[:spent], @profile.currency) %> / <%= finance_money(envelope[:available], @profile.currency) %>
+        · <%= t("budget_planning.levels.#{envelope[:level]}") %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

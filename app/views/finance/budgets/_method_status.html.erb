@@ -1,0 +1,33 @@
+<%# The method-specific dashboard (spec §14/§16): Finance::Budget#method_status's planned-vs-actual
+    figures, rendered per method. A hybrid budget renders each of its components' sections (spec §6.8). %>
+<% status = budget.method_status(@on, month_start: @month_start, tree: @tree) %>
+<section class="bw-method-status">
+  <h3><%= t("budget_planning.monitoring") %></h3>
+  <% if status[:level] %>
+    <p class="bw-level" data-level="<%= status[:level] %>"><%= t("budget_planning.levels.#{status[:level]}") %></p>
+  <% end %>
+  <% case status[:method]
+  when "simple" %>
+    <%= render "method_status_limit", section: status %>
+  <% when "category" %>
+    <%= render "method_status_category", section: status %>
+  <% when "envelope" %>
+    <%= render "method_status_envelope", section: status %>
+  <% when "percentage" %>
+    <%= render "method_status_percentage", section: status %>
+  <% when "zero_based" %>
+    <%= render "method_status_zero_based", section: status %>
+  <% when "goal" %>
+    <%= render "method_status_goal", section: status %>
+  <% when "revenue_expense" %>
+    <%= render "method_status_revenue_expense", section: status %>
+  <% when "hybrid" %>
+    <%= render "method_status_category", section: status[:category] if status[:category] %>
+    <%= render "method_status_envelope", section: status[:envelope] if status[:envelope] %>
+    <%= render "method_status_percentage", section: status[:percentage] if status[:percentage] %>
+    <%= render "method_status_goal", section: status[:goal] if status[:goal] %>
+    <%= render "method_status_limit", section: status[:limit] if status[:limit] %>
+    <%= render "method_status_revenue_expense", section: status[:revenue_expense] if status[:revenue_expense] %>
+  <% end %>
+  <% if status.dig(:fx, :missing).to_i.positive? %><p class="bw-caption"><%= t("budget_planning.fx_missing") %></p><% end %>
+</section>

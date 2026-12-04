@@ -274,8 +274,7 @@ module Finance
       values = Budget::FORECAST_FIELDS.to_h { |key| [key, planning_amount(inputs[key].presence || "0")] }
       return invalid unless values.values.all?
       change(id, "forecast") do |budget|
-        refuse!(budget, "not_for_method") unless %w[revenue_expense hybrid].include?(budget.planning_method) &&
-          (budget.planning_method != "hybrid" || budget.method_inputs["components"].blank? || budget.components.include?("revenue_expense"))
+        refuse!(budget, "not_for_method") unless budget.revenue_expense_method?
         budget.update!(method_inputs: budget.method_inputs.merge("forecast" => values.transform_values { |v| v.to_s("F") }))
       end
     end
@@ -522,21 +521,11 @@ module Finance
 
     def month_start = @month_start ||= Finance::Book.default_for(@user).month_start_day
 
-    def line_method?(budget)
-      return Budget::LINE_METHODS.include?(budget.planning_method) unless budget.planning_method == "hybrid"
-      parts = budget.method_inputs["components"]
-      return true if parts.blank? # legacy hybrid
-      (parts & %w[category envelope]).any? && !(parts.include?("envelope") && parts.include?("percentage"))
-    end
+    def line_method?(budget) = budget.line_method?
 
-    def percentage_budget?(budget)
-      budget.planning_method == "percentage" ||
-        (budget.planning_method == "hybrid" && (budget.method_inputs["components"].blank? || budget.components.include?("percentage")))
-    end
+    def percentage_budget?(budget) = budget.percentage_method?
 
-    def envelope_budget?(budget)
-      budget.planning_method == "envelope" || (budget.planning_method == "hybrid" && Array(budget.method_inputs["components"]).include?("envelope"))
-    end
+    def envelope_budget?(budget) = budget.envelope_method?
 
     def refuse!(budget, code, label = nil)
       budget.errors.add(:base, issue_messages([BudgetMethods.issue(code, label)]).first)

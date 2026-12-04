@@ -1,0 +1,14 @@
+<dl class="bw-method-status-figures">
+  <dt><%= t("budget_planning.target") %></dt><dd><%= finance_money(section[:target], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.current_progress") %></dt><dd><%= finance_money(section[:current], @profile.currency) %></dd>
+  <dt><%= t("budget_planning.remaining") %></dt><dd><%= finance_money(section[:remaining], @profile.currency) %></dd>
+  <% if section[:estimated_completion_date] %>
+    <dt><%= t("budget_planning.estimated_completion") %></dt><dd><%= finance_date(section[:estimated_completion_date]) %></dd>
+  <% elsif !section[:achieved] %>
+    <dt><%= t("budget_planning.estimated_completion") %></dt><dd><%= t("budget_planning.no_estimate") %></dd>
+  <% end %>
+  <% if section[:required_contribution] %>
+    <dt><%= t("budget_planning.periodic") %></dt><dd><%= finance_money(section[:required_contribution], @profile.currency) %></dd>
+  <% end %>
+</dl>
+<% if section[:overdue] %><p><%= t("budget_planning.overdue") %></p><% end %>
