@@ -18,7 +18,7 @@ afterEach(cleanup);
 function budget(id: number, overrides: Partial<Record<string, unknown>> = {}) {
   return {
     id, uuid: String(id), period: "month", category: "Dining", projectId: null, projectName: null,
-    amountCents: 50000, alertPercent: 90, from: "2026-12-01", to: "2026-12-31",
+    amountCents: 50000, alertPercent: 90, from: "2026-12-01", to: "2026-12-31", view: null,
     status: { spentMinor: 46000, limitMinor: 50000, remainingMinor: 4000, ratio: 0.92, level: "warning" },
     missingValuations: false, ...overrides,
   };
@@ -29,12 +29,13 @@ function setupWith(budgets: Array<ReturnType<typeof budget>>) { return setup(bud
 function setup(budgets: Array<ReturnType<typeof budget>> = []) {
   const saveBudget = vi.fn(async () => undefined);
   const deleteBudget = vi.fn(async () => undefined);
+  const setBudgetView = vi.fn(async () => undefined);
   finance.current = {
-    store: { sql: { select: async () => [] }, ledger: { budgets: async () => budgets, dimensions: async () => [], monthStartDay: async () => 1, setMonthStartDay: async () => undefined, saveBudget, deleteBudget } },
+    store: { sql: { select: async () => [] }, ledger: { budgets: async () => budgets, dimensions: async () => [], monthStartDay: async () => 1, setMonthStartDay: async () => undefined, saveBudget, deleteBudget, setBudgetView } },
     categoryTree: new CategoryTree([]), customCategories: [], accounts: [{ id: 1, name: "Checking", currency: "USD" }],
     currency: "USD", transactions: [], refresh: vi.fn(async () => undefined),
   };
-  return { saveBudget, deleteBudget };
+  return { saveBudget, deleteBudget, setBudgetView };
 }
 
 it("shows the first-time empty state with three entry points when there are no budgets", async () => {
@@ -56,6 +57,15 @@ it("lists existing budgets under My Budgets, with spend and remaining amounts, a
   expect(screen.getByText("Japan trip")).toBeTruthy();
   expect(screen.getByText(/\$460\.00 of \$500\.00/)).toBeTruthy();
   expect(screen.getByText(/\$500\.00 over/)).toBeTruthy();
+});
+
+it("W8: switching a budget's display view calls ledger.setBudgetView and reloads", async () => {
+  const { setBudgetView } = setup([budget(1)]);
+  render(<I18nProvider><Budgets /></I18nProvider>);
+  const select = await screen.findByLabelText("View as");
+  expect((select as HTMLSelectElement).value).toBe("card");
+  fireEvent.change(select, { target: { value: "variance" } });
+  await waitFor(() => expect(setBudgetView).toHaveBeenCalledWith(1, "variance"));
 });
 
 it("deletes a budget through My Budgets", async () => {

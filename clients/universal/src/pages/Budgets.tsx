@@ -57,7 +57,7 @@ function BookBudgets({ focus = null }: { focus?: string | null }) {
           amountCents: budget.amountCents, alertPercent: budget.alertPercent, method: plan.get(budget.id)?.method ?? null, status: plan.get(budget.id)?.status ?? null,
           from: budget.from, to: budget.to, spentCents: budget.status.spentMinor, remainingCents: budget.status.remainingMinor,
           ratio: Number.isFinite(budget.status.ratio) ? budget.status.ratio : null, level: budget.status.level as BudgetSummary["level"],
-          missing: Number(budget.missingValuations ?? 0),
+          missing: Number(budget.missingValuations ?? 0), view: budget.view,
         }));
         return {
           budgets: summaries, currency: cur,
@@ -83,6 +83,7 @@ function BookBudgets({ focus = null }: { focus?: string | null }) {
         return store.ledger.saveBudget({ id: current.id, period: input.period as Budget["period"], category: current.category, projectId: current.projectId, amountCents: input.amountCents, alertPercent: input.alertPercent });
       }),
       remove: (id) => write(() => store.ledger.deleteBudget(Number(id))),
+      setView: (id, view) => write(() => store.ledger.setBudgetView(Number(id), view)),
     };
   }, [store, transactions, customCategories, categoryTree, cur, m]); // eslint-disable-line react-hooks/exhaustive-deps
 

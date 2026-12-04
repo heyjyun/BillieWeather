@@ -2,6 +2,7 @@ import { validateAvailableCredit, type CreditFacilityInput } from "./creditFacil
 import { tagRuleRemovalSuppressions } from "./localTagRules";
 import { protectLocalSettlement } from "./localSettlements";
 import { initialBudgetPlan, type PlanningMethod } from "./budgetPlanning";
+import { BUDGET_VIEWS, type BudgetView } from "../../../../packages/finance-core/src/budget/templates";
 // Manual bookkeeping on the device's SQLite database (migration 0007): accounts, manual entries of
 // every kind, transfers and refunds with their links, the trash, categories' tree, merchants,
 // projects, tags, budgets, recurring entries, reports and the operation log.
@@ -266,6 +267,8 @@ export interface Budget {
   from: string;
   to: string;
   status: BudgetStatus;
+  /** The budget's own display view (§2.6/§15, W8); null until set, same as the Rails column. */
+  view: BudgetView | null;
 }
 
 export type RecurringAmountKind = "fixed" | "variable" | "estimated" | "unknown";
@@ -2279,9 +2282,11 @@ export class LedgerStore {
       const {valued, missing} = await valueEntries(this.db, withinPeriod, currency);
       const spendCents = toStorageCents(totals(valued, bounds).expenseMinor, currencyExponent(currency));
       const spent = spendCents ?? 0;
+      const view = str(row.view);
       return {
         id: Number(row.id), uuid: String(row.uuid), period, category: str(row.category), projectId: num(row.project_id), projectName: str(row.project_name), amountCents: Number(row.amount_cents),
         missingValuations: missing.size + Number(spendCents === null), alertPercent: Number(row.alert_percent), from: bounds.from, to: bounds.to, status: budgetStatus(spent, Number(row.amount_cents), Number(row.alert_percent)),
+        view: view !== null && (BUDGET_VIEWS as string[]).includes(view) ? (view as BudgetView) : null,
       };
     }));
   }
@@ -2312,6 +2317,15 @@ export class LedgerStore {
       if (String((error as Error)?.message ?? error).includes("UNIQUE")) throw new LedgerError("invalid_budget", "There is already a budget for this.");
       throw error;
     }
+  }
+
+  // The display view is a pure rendering preference (§2.6/§15, W8), never the plan itself -- a separate
+  // statement from saveBudget, same split as Finance::BudgetActions#set_view on the Rails side.
+  async setBudgetView(id: number, view: BudgetView, actor = "user"): Promise<void> {
+    await this.db.transaction([
+      { sql: "UPDATE budgets SET view = ?, updated_at = ? WHERE id = ?", params: [view, now(), id] },
+      this.auditStatement({ actor, action: "update", subjectType: "budget", subjectId: id, summary: `view: ${view}` }),
+    ]);
   }
 
   async deleteBudget(id: number, actor = "user"): Promise<void> {

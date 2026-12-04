@@ -302,6 +302,17 @@ describe("budgets and recurring entries", () => {
     expect(total.status.spentMinor).toBe(9500);
   });
 
+  it("W8: a budget's display view is null until set, persists through setBudgetView, and survives a reload", async () => {
+    const { store } = await book();
+    const L = store.ledger;
+    await L.saveBudget({ period: "month", amountCents: 10000 });
+    const [created] = await L.budgets();
+    expect(created.view).toBeNull();
+    await L.setBudgetView(created.id, "variance");
+    const [reloaded] = await L.budgets();
+    expect(reloaded.view).toBe("variance");
+  });
+
   it("posts due occurrences once (idempotent), clamps month ends, and can skip or pause", async () => {
     const { store, ids } = await book();
     const L = store.ledger;
