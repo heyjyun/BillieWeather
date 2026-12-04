@@ -180,6 +180,64 @@ real completed sweeps against the then-deployed runtime (`{"snapshots_touched":1
 "promises_marked_missed":0}` both times — the second run touched the same existing snapshot row rather than creating
 a duplicate, confirming idempotency in practice, not just in code).
 
+## Cash Flow Forecast learning sweep (`billie-prod-learning`)
+
+Built 2026-12-04 by session `claude-fc42ea16` (Cash Flow Forecast 2.0, Release Agent continuation):
+`ops/cloud-run/forecast_learning_job.py` renders the Cloud Run v2 Job body for
+`rake billie:release:check finance:forecast_outcomes_sweep`, which reconciles every due
+`Finance::ForecastSnapshot` into a `Finance::ForecastOutcome` (Data Loop C) and, through
+`Finance::ForecastReconciliation.run`, re-evaluates `Finance::ForecastPatterns` for every user it just
+touched (Data Loop D/E) — the mechanism that keeps learned-bias knowledge advancing while the owner's
+Mac is offline (`docs/architecture/cash-flow-forecast-2.md`). Idempotent: an already-verified outcome is
+left alone, and `Finance::ForecastPatterns.promote!` re-evaluates from current evidence rather than
+accumulating anything on a rerun.
+
+This job deliberately **reuses** the pre-existing `billie-prod-learning` / `billie-dev-learning`
+allowlist slot in `lib/billie_database_target.rb` (added 2026-11-30, "Admit environment-pinned cloud
+learning workers at startup", left unused until now) instead of adding a new allowlist entry — the first
+Cloud Run learning worker to actually occupy that generic slot. The Cloud Run Job resource must therefore
+be named exactly `billie-prod-learning`, not `billie-prod-forecast-learning` or anything else, for
+`CLOUD_RUN_JOB` to match. `lib/billie_database_target.rb` also gained
+`"billie-prod-receivables-sweep" => "production"` in this same change, so both the Receivables sweep and
+this job are release-gated together; see `test/lib/billie_database_target_test.rb` for the guard tests
+on both.
+
+**Production**: like the Receivables sweep, the Cloud Run Job and Cloud Scheduler trigger have **not
+been provisioned** — only the renderer script and its allowlist entry exist so far, because the
+allowlist change itself is not live in Production until the next release ships (same sequencing as
+`billie-prod-insight-outcomes` and `billie-prod-receivables-sweep` before it). Once a release containing
+this commit is live:
+
+```sh
+gcloud run services describe billie-prod-rails --project billieweather --region us-east5 --format=json > rails.json
+python3 ops/cloud-run/forecast_learning_job.py rails.json > forecast-learning-job.json
+curl -X PATCH -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
+  --data @forecast-learning-job.json https://run.googleapis.com/v2/projects/billieweather/locations/us-east5/jobs/billie-prod-learning
+gcloud run jobs execute billie-prod-learning --project billieweather --region us-east5 --wait   # one manual run first
+gcloud scheduler jobs create http billie-prod-learning --project billieweather --location us-east4 \
+  --schedule "29 5 * * *" --uri "https://us-east5-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/billieweather/jobs/billie-prod-learning:run" \
+  --http-method POST --oauth-service-account-email billie-prod-scheduler@billieweather.iam.gserviceaccount.com
+# grant roles/run.invoker on this job only to billie-prod-scheduler@..., same as the other jobs on this page
+```
+
+Schedule `29 5 * * *` UTC daily (6 minutes after `billie-prod-receivables-sweep`'s `23 5 * * *`, so the
+two daily learning sweeps don't contend for the same advisory-lock-free tables at the same second).
+
+### Development / local Mac
+
+Installed and verified 2026-12-04 by `claude-fc42ea16`, same launchd pattern as the Receivables sweep
+agent: `ops/install-forecast-learning-agent.sh` installs `com.billieweather.forecast-learning`
+(`ops/launchd/com.billieweather.forecast-learning.plist.template`), which runs
+`ops/forecast-learning-sweep.sh` against whatever Development runtime `ops/dev-update.sh` has currently
+deployed, independent of `BillieWeather Dev.app` being open. The installer copies the sweep script to
+`~/.billieweather-dev/dev-update/bin/forecast-learning-sweep.sh` outside `~/Documents` for the same
+launchd read-permission reason as the other agents on this page.
+
+Verified 2026-12-04: `launchctl list com.billieweather.forecast-learning` shows `LastExitStatus = 0`, and
+`~/.billieweather-dev/logs/forecast-learning-sweep.log` shows a real completed sweep
+(`{"snapshots_reconciled":0}` — zero because no forecast snapshot was due for reconciliation yet on this
+run, not because the task failed).
+
 ## Re-pointing after a release
 
 Jobs run a pinned image digest. After a Rails or Identity rollout, re-render from the live service and update:
