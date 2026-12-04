@@ -68,7 +68,7 @@ export async function exportReport(format: ExportFormatId, input: ExportInput): 
     case "pptx": return file(doc, format, reportPptx(doc, await renderCharts(doc, input.renderChart)));
     case "zip": {
       // Inner names stay ASCII ("report.pdf", …) so every unzip tool extracts them, whatever the title.
-      const bytes = await reportPackage(doc, await renderCharts(doc, input.renderChart), { definition: input.definition, result: input.result, loadFont: input.loadFont, baseName: "report" });
+      const bytes = await reportPackage(doc, await renderCharts(doc, input.renderChart), { definition: input.definition, result: input.result, loadFont: input.loadFont, loadFontLicense: input.loadFontLicense, baseName: "report" });
       return file(doc, format, bytes);
     }
     default: throw new ExportError("unsupported_format", { format });
