@@ -53,7 +53,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R2.3 | Method is a separate dimension | B | done | `finance_budgets.method` with a CHECK of 8 values (`M1`:10,18). `SCH` budget_methods |
 | R2.4 | Period is a separate dimension | D | partial | `period` exists, but `SCH` budget_periods = month/year only |
 | R2.5 | Scope is a separate dimension | D | partial | Only all spending, one category or one project (`BA#resolve_scope`:16-25) |
-| R2.6 | View is a separate dimension | A | partial | `view_preference` column (`M1`:14). No reader or writer in Rails or TS |
+| R2.6 | View is a separate dimension | A | done | `view_preference` column (`M1`:14); reader/writer on both Rails (W5, fcd1847f: validated, never a plan revision) and TS (Web + Desktop, W8 8bc8cde7) |
 | R2.7 | AI assistance is a separate dimension | C | partial | Billie Command handlers (app/services/billie_command/handlers/budget_*.rb) |
 | R2.8 | Automation rules are a separate dimension | D | missing | No recurrence, rollover or notification rule entity |
 | R2.9 | Lifecycle is a separate dimension | D | partial | `status` with a CHECK of 6 states and `Budget::TRANSITIONS` (app/models/finance/budget.rb:13-17). Manual only, and status does not change monitoring |
@@ -282,17 +282,17 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R15.1 | View is a presentation preference | A | partial | `view_preference` column only |
-| R15.2 | Table view | A | partial | Web legacy table `RV`:16 (not method-aware) |
-| R15.3 | Card view | A | missing | — |
-| R15.4 | Progress view | A | partial | Usage bar per budget (`UB`:163) |
-| R15.5 | Pie/donut with a dataset label; never for negative or mixed values | A | missing | — |
-| R15.6 | Bar chart planned vs actual | A | missing | — |
-| R15.7 | Timeline/calendar | A | missing | — |
-| R15.8 | Trend | A | missing | — |
-| R15.9 | Variance analysis | A/B | missing | Calc only (`BE#variance_analysis`) |
-| R15.10 | Switching doesn't modify data; preference persisted per budget; shared calculations | A | missing | — |
-| R15.11 | Interactive charts, compact layouts, responsive | A | missing | — |
+| R15.1 | View is a presentation preference | A | done | W5, fcd1847f: `set_view`/`view` operation never writes a `BudgetRevision` (view_preference isn't in `plan_snapshot`); persisted on both Web (W5) and Desktop (W8, 8bc8cde7) |
+| R15.2 | Table view | A | done | W5, fcd1847f: `BudgetVisualization`'s `table` case (planned/actual/remaining/progress rows), method-agnostic. Supersedes the old non-method-aware legacy table note |
+| R15.3 | Card view | A | done | The default view (`card`/`progress` render the existing compact usage bar); one of `SUPPORTED_VIEWS` in the "View as" selector |
+| R15.4 | Progress view | A | done | Usage bar per budget (`UB`:163), now also a named, selectable view alongside the rest |
+| R15.5 | Pie/donut with a dataset label; never for negative or mixed values | A | done | W5, fcd1847f: `BudgetVisualization`'s `pie` case is a single clamped (0-100%) spent-vs-remaining slice with a text legend -- never negative or multi-dataset by construction |
+| R15.6 | Bar chart planned vs actual | A | done | W5, fcd1847f: `BudgetVisualization`'s `bar` case, two rows (planned at 100%, actual clamped to its ratio) |
+| R15.7 | Timeline/calendar | A | done | W5, fcd1847f: `BudgetVisualization`'s `timeline` case (elapsed/total days of the current period) |
+| R15.8 | Trend | A | missing | Needs a closed-period history series the payload doesn't carry yet; explicitly deferred (W5's own remaining-scope note, BUDGET_MASTER_TASKS.md) |
+| R15.9 | Variance analysis | A/B | done | W5, fcd1847f: `BudgetVisualization`'s `variance` case renders the existing `BE#variance_analysis` figure (sign/amount/percent vs. plan), not calc-only anymore |
+| R15.10 | Switching doesn't modify data; preference persisted per budget; shared calculations | A | done | Same evidence as R15.1; every view reads the same `BudgetSummary`/`planningCopy` figures, computing nothing method-specific of its own |
+| R15.11 | Interactive charts, compact layouts, responsive | A | partial | Views render (table/bar/pie/timeline/variance) and are compact/responsive by CSS, but aren't interactive yet (no hover/drill-down) |
 | R15.12 | Selecting a category, tag, envelope or segment shows its transactions in context | A | missing | — |
 
 ## 16. Monitoring, forecasting and adjustments
