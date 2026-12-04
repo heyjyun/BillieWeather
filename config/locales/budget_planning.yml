@@ -94,6 +94,7 @@ en:
     overdue: "The target date has passed."
     components: "Combined methods"
     limit: "Spending cap"
+    period_override: "Override just this period's amount"
     window: "Applies per"
     window_day: "Day"
     window_week: "Week"
@@ -175,6 +176,8 @@ en:
       invalid_limit: "Enter a limit above zero."
       invalid_alert_percent: "Choose an alert threshold from 1% to 100%."
       not_for_method: "This change does not apply to this budgeting method."
+      period_override_not_for_method: "Period-specific overrides only apply to a recurring, actively tracked budget."
+      period_override_not_current: "Only the current or a future period can be overridden; a closed period is history."
       derived_allocation: "These amounts come from the percentages; change the shares instead."
 zh-CN:
   budget_planning:
@@ -272,6 +275,7 @@ zh-CN:
     overdue: "目标日期已过。"
     components: "组合的方法"
     limit: "支出上限"
+    period_override: "仅覆盖本期金额"
     window: "适用周期"
     window_day: "每天"
     window_week: "每周"
@@ -353,6 +357,8 @@ zh-CN:
       invalid_limit: "请输入大于零的上限。"
       invalid_alert_percent: "请选择 1% 至 100% 的提醒阈值。"
       not_for_method: "此更改不适用于该预算方法。"
+      period_override_not_for_method: "按期覆盖仅适用于会循环且正在追踪的预算。"
+      period_override_not_current: "只能覆盖当前或未来的周期；已关闭的周期属于历史记录。"
       derived_allocation: "这些金额由比例计算得出，请改为调整比例。"
 zh-TW:
   budget_planning:
@@ -450,6 +456,7 @@ zh-TW:
     overdue: "目標日期已過。"
     components: "組合的方法"
     limit: "支出上限"
+    period_override: "僅覆蓋本期金額"
     window: "適用週期"
     window_day: "每天"
     window_week: "每週"
@@ -531,6 +538,8 @@ zh-TW:
       invalid_limit: "請輸入大於零的上限。"
       invalid_alert_percent: "請選擇 1% 至 100% 的提醒門檻。"
       not_for_method: "此變更不適用於該預算方法。"
+      period_override_not_for_method: "按期覆蓋僅適用於會循環且正在追蹤的預算。"
+      period_override_not_current: "只能覆蓋目前或未來的週期；已結束的週期屬於歷史記錄。"
       derived_allocation: "這些金額由比例計算得出，請改為調整比例。"
 es:
   budget_planning:
@@ -628,6 +637,7 @@ es:
     overdue: "La fecha objetivo ya pasó."
     components: "Métodos combinados"
     limit: "Límite de gasto"
+    period_override: "Anular el importe solo para este periodo"
     window: "Se aplica por"
     window_day: "Día"
     window_week: "Semana"
@@ -709,6 +719,8 @@ es:
       invalid_limit: "Introduce un límite mayor que cero."
       invalid_alert_percent: "Elige un umbral de aviso entre 1 % y 100 %."
       not_for_method: "Este cambio no se aplica a este método."
+      period_override_not_for_method: "Las anulaciones de periodo solo aplican a un presupuesto recurrente y en seguimiento."
+      period_override_not_current: "Solo se puede anular el periodo actual o uno futuro; un periodo cerrado ya es historial."
       derived_allocation: "Estos importes salen de los porcentajes; cambia los porcentajes."
 ja:
   budget_planning:
@@ -806,6 +818,7 @@ ja:
     overdue: "目標日を過ぎています。"
     components: "組み合わせる方法"
     limit: "支出上限"
+    period_override: "この期間だけ金額を上書き"
     window: "適用単位"
     window_day: "1日"
     window_week: "1週間"
@@ -887,6 +900,8 @@ ja:
       invalid_limit: "0より大きい上限を入力してください。"
       invalid_alert_percent: "通知のしきい値は1%〜100%で選んでください。"
       not_for_method: "この変更はこの予算方法には適用できません。"
+      period_override_not_for_method: "期間ごとの上書きは、繰り返しかつ追跡中の予算にのみ適用できます。"
+      period_override_not_current: "上書きできるのは現在または今後の期間のみです。終了した期間は履歴として確定しています。"
       derived_allocation: "金額は比率から計算されます。比率を変更してください。"
 ko:
   budget_planning:
@@ -984,6 +999,7 @@ ko:
     overdue: "목표일이 지났습니다."
     components: "결합할 방법"
     limit: "지출 한도"
+    period_override: "이번 기간만 금액 재정의"
     window: "적용 단위"
     window_day: "일"
     window_week: "주"
@@ -1065,4 +1081,6 @@ ko:
       invalid_limit: "0보다 큰 한도를 입력하세요."
       invalid_alert_percent: "알림 기준은 1%~100% 사이로 선택하세요."
       not_for_method: "이 변경은 이 예산 방법에 적용되지 않습니다."
+      period_override_not_for_method: "기간별 재정의는 반복되며 추적 중인 예산에만 적용됩니다."
+      period_override_not_current: "현재 또는 향후 기간만 재정의할 수 있습니다. 마감된 기간은 이미 기록으로 확정됩니다."
       derived_allocation: "금액은 비율에서 계산됩니다. 비율을 변경하세요."

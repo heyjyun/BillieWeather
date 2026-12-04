@@ -30,4 +30,13 @@
     <%= render "method_status_revenue_expense", section: status[:revenue_expense] if status[:revenue_expense] %>
   <% end %>
   <% if status.dig(:fx, :missing).to_i.positive? %><p class="bw-caption"><%= t("budget_planning.fx_missing") %></p><% end %>
+  <% if budget.period_override_eligible?(@month_start) %>
+    <% period_start = budget.period_window(@on, @month_start)[:from] %>
+    <%= form_with url: finance_budget_path(budget), method: :patch, scope: :budget, namespace: :period_override, class: "bw-form bw-form-grid" do |f| %>
+      <%= f.hidden_field :operation, value: "period_override" %>
+      <%= f.hidden_field :starts_on, value: period_start.iso8601 %>
+      <div><%= f.label :amount, t("budget_planning.period_override") %><%= f.number_field :amount, min: 0, step: "0.01", value: budget.period_override_for(@on, @month_start) %></div>
+      <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+    <% end %>
+  <% end %>
 </section>

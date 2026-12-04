@@ -132,6 +132,19 @@ class FinanceBudgetsHomepageTest < ActionDispatch::IntegrationTest
     assert_not Finance::Budget.exists?(budget.id)
   end
 
+  test "W7: a period_override operation sets a one-off amount for the current period only, and renders in the plan panel" do
+    budget = Finance::Budget.create!(user: @user, period: "month", amount: 100, alert_percent: 90)
+    starts_on = Finance::BudgetHistory.new(@user).current(budget)[:from]
+    patch finance_budget_path(budget, format: :json), params: {budget: {operation: "period_override", starts_on: starts_on.iso8601, amount: "400"}}, as: :json
+    assert_response :ok
+    assert_equal 100.to_d, budget.reload.amount, "the recurring plan amount is untouched"
+    get finance_budgets_path(plan: budget.id)
+    assert_select "#budget-plan input[name='budget[amount]'][value='400.0']"
+
+    patch finance_budget_path(budget, format: :json), params: {budget: {operation: "period_override", starts_on: (starts_on - 400).iso8601, amount: "400"}}, as: :json
+    assert_response :unprocessable_entity
+  end
+
   test "an unknown plan operation is a 400" do
     budget = Finance::Budget.create!(user: @user, period: "month", amount: 100, alert_percent: 90)
     patch finance_budget_path(budget, format: :json), params: {budget: {operation: "teleport"}}, as: :json

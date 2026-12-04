@@ -143,6 +143,31 @@ class Finance::BudgetActionsTest < ActiveSupport::TestCase
     assert_equal 0.to_d, status[:unallocated]
   end
 
+  test "W7: a period override changes only that period's planned amount, not the recurring plan; it clears, and a closed period cannot be overridden" do
+    travel_to Time.utc(2026, 12, 20, 12) do
+      budget = @actions.create(scope: "", period: "month", amount: "100", alert_percent: 90, status: "active").budget
+      history = Finance::BudgetHistory.new(@user, today: Date.new(2026, 12, 20))
+      current_start = history.current(budget)[:from]
+      assert_equal Date.new(2026, 12, 1), current_start
+
+      result = @actions.set_period_override(budget.id, starts_on: current_start, amount: "250")
+      assert result.ok, result.errors.inspect
+      assert_equal 100.to_d, budget.reload.amount, "the recurring plan is untouched"
+      assert_equal 250.to_d, history.current(budget)[:planned]
+      month_start = Finance::Book.default_for(@user).month_start_day
+      assert_equal 250.to_d, budget.reload.method_status(Date.new(2026, 12, 20), month_start: month_start, tree: Finance::CategoryTree.new(@user))[:limit]
+      assert_equal 250.to_d, budget.status_on(Date.new(2026, 12, 20), month_start: month_start, tree: Finance::CategoryTree.new(@user))[:limit]
+
+      assert @actions.set_period_override(budget.id, starts_on: current_start, amount: "").ok
+      assert_equal 100.to_d, history.current(budget.reload)[:planned], "clearing restores the recurring plan"
+
+      assert_not @actions.set_period_override(budget.id, starts_on: current_start - 60, amount: "250").ok, "a date outside the current period is refused"
+
+      draft = @actions.create(scope: "category:Housing", period: "month", amount: "50", alert_percent: 90, status: "draft").budget
+      assert_not @actions.set_period_override(draft.id, starts_on: current_start, amount: "250").ok, "a draft budget has no tracked period to override"
+    end
+  end
+
   test "envelopes: funding cannot be over-assigned, spent money cannot be moved, rollover counts as available" do
     budget = @actions.create(scope: "", period: "month", amount: "100", planning_method: "envelope").budget
     assert @actions.allocate(budget.id, label: "Food", amount: "60", category: "Food & dining").ok

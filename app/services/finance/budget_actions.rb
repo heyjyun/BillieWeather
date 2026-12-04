@@ -345,6 +345,27 @@ module Finance
       end
     end
 
+    # A one-off adjustment to a single period's planned amount (§7 "period-specific overrides"), without
+    # changing the budget's ongoing recurring plan. Only the period currently open (or starting today or
+    # later) can be overridden; a closed period is immutable history (Finance::BudgetHistory bakes the
+    # override into that period's own finance_budget_periods.overrides row when it closes, then clears
+    # it here). `amount` blank clears a pending override.
+    def set_period_override(id, starts_on:, amount:)
+      date = BudgetPeriods.parse_date(starts_on.is_a?(Date) ? starts_on : starts_on.to_s)
+      return invalid unless date
+      clearing = amount.to_s.strip.empty?
+      value = clearing ? nil : planning_amount(amount)
+      return invalid unless clearing || value&.positive?
+      change(id, "period_override") do |budget|
+        refuse_code!(budget, "period_override_not_for_method") unless BudgetLifecycle.tracks_transactions?(budget.status) && BudgetPeriods.recurring?(BudgetLifecycle.period_config(budget, month_start)[:kind])
+        window = BudgetPeriods.window(date, BudgetLifecycle.period_config(budget, month_start))
+        refuse_code!(budget, "period_override_not_current") unless window && window[:from] == date && (window[:to].nil? || window[:to] >= today)
+        overrides = budget.method_inputs.fetch("period_overrides", {})
+        overrides = clearing ? overrides.except(date.iso8601) : overrides.merge(date.iso8601 => {"amount" => value.to_s("F")})
+        budget.update!(method_inputs: budget.method_inputs.merge("period_overrides" => overrides))
+      end
+    end
+
     # Every move is checked by Finance::BudgetLifecycle.check (§12): the shared transition table plus the date
     # guards (a scheduled budget needs a future start, activation needs a reached start and an unfinished
     # period, un-archiving needs an ended period or a reached goal) on the person's own today. A refusal carries
