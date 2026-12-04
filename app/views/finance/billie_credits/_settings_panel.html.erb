@@ -1,0 +1,81 @@
+<%# Settings › Account Settings › Plan & Credits (BillieCredits::WalletSummary). Server-rendered; the same
+    data is available as JSON at /app/credits for the apps. Renders nothing while the feature flag is off. %>
+<% if BillieCredits::Feature.enabled? %>
+  <% k = "billie.credits" %>
+  <% summary = BillieCredits::WalletSummary.summary(user) %>
+  <% history = BillieCredits::WalletSummary.entries(user, limit: 20)[:entries] %>
+  <% claims = BillieCredits::WalletSummary.rewards(user).first(20) %>
+  <% member = summary[:membership][:contribution_rewards] %>
+  <section class="bw-panel" id="settings-plan-credits" aria-labelledby="settings-plan-credits-heading">
+    <h2 id="settings-plan-credits-heading"><%= t("#{k}.heading") %></h2>
+    <p><%= t("#{k}.intro") %></p>
+    <dl class="bw-account-facts" data-credits-summary>
+      <div><dt><%= t("#{k}.available") %></dt><dd data-credits-available><%= number_with_delimiter(summary[:available]) %></dd></div>
+      <div><dt><%= t("#{k}.pending") %></dt><dd><%= number_with_delimiter(summary[:pending_rewards]) %></dd></div>
+      <div><dt><%= t("#{k}.reserved") %></dt><dd><%= number_with_delimiter(summary[:reserved]) %></dd></div>
+      <div><dt><%= t("#{k}.consumed") %></dt><dd><%= number_with_delimiter(summary[:consumed]) %></dd></div>
+    </dl>
+
+    <h3><%= t("#{k}.breakdown") %></h3>
+    <% rows = summary[:breakdown].select { |row| row[:issued].positive? } %>
+    <% if rows.any? %>
+      <table class="bw-table"><tbody>
+        <% rows.each do |row| %><tr><th scope="row"><%= t("#{k}.sources.#{row[:source]}") %></th><td><%= t("#{k}.units", count: number_with_delimiter(row[:available])) %></td></tr><% end %>
+      </tbody></table>
+    <% else %>
+      <p class="bw-caption"><%= t("#{k}.history_empty") %></p>
+    <% end %>
+
+    <h3><%= t("#{k}.expiry") %></h3>
+    <p class="bw-caption"><%= summary[:expiry][:next_expiring_at] ? t("#{k}.expiry_next", date: l(Time.zone.parse(summary[:expiry][:next_expiring_at]).to_date, format: :long)) : t("#{k}.expiry_none") %></p>
+
+    <details>
+      <summary><%= t("#{k}.history") %></summary>
+      <% if history.any? %>
+        <ul class="bw-plain-list"><% history.each do |entry| %>
+          <li><%= t("#{k}.kinds.#{entry[:kind]}") %> · <%= t("#{k}.units", count: number_with_delimiter(entry[:units])) %> · <%= t("#{k}.sources.#{entry[:source]}") %> · <time datetime="<%= entry[:created_at] %>"><%= l(Time.zone.parse(entry[:created_at]), format: :short) %></time></li>
+        <% end %></ul>
+      <% else %>
+        <p class="bw-caption"><%= t("#{k}.history_empty") %></p>
+      <% end %>
+    </details>
+    <details>
+      <summary><%= t("#{k}.usage") %></summary>
+      <% usage = history.select { |entry| entry[:kind] == "settle" } %>
+      <% if usage.any? %>
+        <ul class="bw-plain-list"><% usage.each do |entry| %><li><%= entry[:feature] %> · <%= t("#{k}.units", count: number_with_delimiter(entry[:units])) %></li><% end %></ul>
+      <% else %>
+        <p class="bw-caption"><%= t("#{k}.usage_empty") %></p>
+      <% end %>
+    </details>
+
+    <h3><%= t("#{k}.earn") %></h3>
+    <p><%= member ? t("#{k}.earn_member") : t("#{k}.earn_ordinary") %></p>
+    <p><button type="button" class="bw-button bw-button-outline" disabled aria-disabled="true"><%= t("#{k}.get_credits") %></button> <small class="bw-caption"><%= t("#{k}.get_credits_soon") %></small></p>
+
+    <% if summary[:membership][:founding_member] %>
+      <section class="bw-callout" id="settings-founding-member" aria-labelledby="settings-founding-member-heading">
+        <span class="bw-badge"><%= t("#{k}.founding_status") %></span>
+        <h3 id="settings-founding-member-heading"><%= t("billie.contribution.invitation") %></h3>
+        <p><strong><%= t("billie.contribution.heading") %></strong> · <%= t("billie.contribution.exclusive") %></p>
+        <p><%= t("billie.contribution.member_message") %></p>
+        <dl class="bw-account-facts">
+          <div><dt><%= t("#{k}.founding_earned") %></dt><dd><%= number_with_delimiter(summary[:contributions][:earned]) %></dd></div>
+          <div><dt><%= t("#{k}.founding_pending") %></dt><dd><%= number_with_delimiter(summary[:pending_rewards]) %></dd></div>
+          <div><dt><%= t("#{k}.founding_validated") %></dt><dd><%= number_with_delimiter(summary[:contributions][:validated]) %></dd></div>
+        </dl>
+        <p class="bw-caption"><%= t("#{k}.founding_benefits") %></p>
+        <p class="bw-caption"><%= t("#{k}.founding_opportunities") %></p>
+        <h4><%= t("#{k}.contributions") %></h4>
+        <% if claims.any? %>
+          <ul class="bw-plain-list"><% claims.each do |claim| %>
+            <li><%= t("#{k}.statuses.#{claim[:status]}") %> · <%= t("#{k}.units", count: number_with_delimiter(claim[:approved_units] || claim[:quoted_units])) %> · <time datetime="<%= claim[:created_at] %>"><%= l(Time.zone.parse(claim[:created_at]).to_date, format: :long) %></time></li>
+          <% end %></ul>
+        <% else %>
+          <p class="bw-caption"><%= t("#{k}.contributions_empty") %></p>
+        <% end %>
+        <p class="bw-caption"><%= t("#{k}.provisional") %></p>
+      </section>
+    <% end %>
+  </section>
+<% end %>

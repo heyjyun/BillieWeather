@@ -1,0 +1,56 @@
+en:
+  billie:
+    credits:
+      heading: Plan & Credits
+      intro: Billie Credits in your account. Ordinary money management never uses credits, and reporting a problem or correcting Billie is always free.
+      available: Available
+      pending: Pending rewards
+      reserved: Reserved
+      consumed: Used
+      issued: Total received
+      breakdown: Credit breakdown
+      expiry: Expiration
+      expiry_none: Your credits do not expire.
+      expiry_next: 'Next expiry: %{date}'
+      history: Credit history
+      history_empty: No credit activity yet.
+      usage: Usage history
+      usage_empty: No credits have been used.
+      contributions: Contribution history
+      contributions_empty: No contributions yet.
+      earn: Earn Credits
+      earn_member: Answer follow-up questions or report a problem from Ask Billie or AI Insight to earn Contribution Credits after review.
+      earn_ordinary: Contribution rewards are exclusive to Founding Members. Feedback is always welcome and always free.
+      get_credits: Get Credits
+      get_credits_soon: Coming soon. Purchases are not available yet.
+      provisional: Reward amounts are provisional and may change.
+      units: '%{count} credits'
+      founding_status: Founding Member
+      founding_earned: Contribution Credits earned
+      founding_pending: Pending rewards
+      founding_validated: Validated contributions
+      founding_benefits: 'Exclusive membership benefits: Answer & Earn, Report & Earn, Correct & Earn and Contribute & Earn Credits, plus optional rewarded invitations.'
+      founding_opportunities: Available contribution opportunities appear beside Billie's answers and insights.
+      insight_balance: Billie Credits
+      insight_link: Plan & Credits
+      sources:
+        subscription: Subscription
+        purchased: Purchased
+        contribution: Contribution
+        referral: Referral
+        promotional: Promotional
+        compensation: Compensation
+      kinds:
+        issue: Received
+        reserve: Reserved
+        release: Returned
+        settle: Used
+        reverse_charge: Refunded
+        revoke: Removed
+        expire: Expired
+      statuses:
+        pending: Pending review
+        validated: Validated
+        issued: Credited
+        rejected: Not rewarded
+        reversed: Reversed

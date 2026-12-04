@@ -1,0 +1,20 @@
+<%# Support Admin › Billie Credits policies. Developer-only, English only. Each save is validated
+    server-side (BillieCredits::PolicyStore) and becomes a new audited, immutable version. %>
+<% content_for :title, "Billie Credits · Policies" %>
+<div class="bw-page-head">
+  <div><h1>Billie Credits policies</h1>
+  <p class="bw-caption">Seed values are PROVISIONAL (owner decision D04). Real-money purchase and charging cannot be enabled here (D02). Earned contribution credits do not expire unless expiry is enabled and a contribution day count is set. <%= link_to "Back to review", admin_billie_credits_path %></p></div>
+</div>
+<% @policies.each do |kind, policy| %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="policy-<%= kind %>">
+    <h2 id="policy-<%= kind %>"><%= kind %> · <%= policy[:settings]["version"] %></h2>
+    <%= form_with url: admin_billie_credits_save_policy_path(kind), method: :post, class: "bw-form", data: {turbo: false} do %>
+      <textarea name="settings" rows="18" spellcheck="false" style="width:100%;font-family:monospace"><%= JSON.pretty_generate(policy[:settings].except("version")) %></textarea>
+      <label>Change note <input name="note" maxlength="500"></label>
+      <button type="submit" class="bw-button">Save new version</button>
+    <% end %>
+    <details><summary>History</summary>
+      <ul><% policy[:history].each do |row| %><li><%= row[:version] %> · <%= row[:created_at] || "seed" %> · <%= row[:note] %><%= " · by user #{row[:created_by_id]}" if row[:created_by_id] %></li><% end %></ul>
+    </details>
+  </section>
+<% end %>
