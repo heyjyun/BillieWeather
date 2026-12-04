@@ -24,6 +24,9 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
     [:post, "/api/client/v1/finance/receivable_prediction_feedbacks"],
     [:post, "/api/client/v1/finance/receivable_match_candidates/1/confirm"], [:post, "/api/client/v1/finance/receivable_match_candidates/1/reject"],
     [:post, "/api/client/v1/finance/receivable_match_candidates/1/defer"], [:post, "/api/client/v1/finance/receivable_match_candidates/1/reverse"],
+    # Billie Credits (config/routes/billie_credits.rb), read-only wallet summary for the apps.
+    [:get, "/api/client/v1/credits"], [:get, "/api/client/v1/credits/grants"], [:get, "/api/client/v1/credits/entries"],
+    [:get, "/api/client/v1/credits/rewards"], [:get, "/api/client/v1/credits/reservations"],
     [:put, "/api/client/v1/devices/1/databases/1"], [:delete, "/api/client/v1/devices/1/databases/1"], [:delete, "/api/client/v1/devices/1"],
     [:get, "/api/client/v1/ai"], [:post, "/api/client/v1/ai/ask"], [:patch, "/api/client/v1/ai/language"], [:patch, "/api/client/v1/ai/ask_billie_permission"],
     [:get, "/api/client/v1/insights"], [:get, "/api/client/v1/insights/1"], [:post, "/api/client/v1/insights/1/events"],
