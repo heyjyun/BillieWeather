@@ -129,6 +129,9 @@ const TERMS: Array<{ term: string; tags: Tag[] }> = (() => {
 const TEMPLATE_TERMS: Array<{ term: string; id: string; rank: number }> = (() => {
   const out: Array<{ term: string; id: string; rank: number }> = [];
   for (const entry of TEMPLATES) entry.keywords.forEach((keyword, rank) => out.push({ term: normalizeRequest(keyword), id: entry.id, rank }));
+  // A template's own name names it (parity with Finance::Reports::Resolver, which matches definition.title):
+  // "monthly financial report" must not fall through to the shorter "financial report" lexicon term.
+  for (const entry of TEMPLATES) if (entry.definition.title) out.push({ term: normalizeRequest(entry.definition.title), id: entry.id, rank: 0 });
   for (const [id, terms] of Object.entries(LEXICON.templates)) for (const term of terms) out.push({ term: normalizeRequest(term), id, rank: 0 });
   return out.filter((t) => t.term).sort((a, b) => b.term.length - a.term.length || a.rank - b.rank);
 })();

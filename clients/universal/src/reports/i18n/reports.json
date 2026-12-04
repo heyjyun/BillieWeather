@@ -1,0 +1,2288 @@
+{
+ "en": {
+  "title": "Reports",
+  "subtitle": "Historical reports, a library of standard reports, your own reports and exports.",
+  "tabs": {
+   "label": "Reports",
+   "general": "General Report",
+   "library": "Report Library",
+   "builder": "Report Builder",
+   "my": "My Reports"
+  },
+  "toolbar": {
+   "label": "Report options",
+   "period": "Reporting period",
+   "comparison": "Compare with",
+   "currency": "Reporting currency",
+   "from": "From",
+   "to": "To",
+   "apply": "Apply",
+   "sections": "Sections",
+   "sectionsTitle": "Sections to include",
+   "sectionsCount": "{shown} of {total}",
+   "showAll": "Include all",
+   "print": "Print preview",
+   "download": "Download",
+   "downloadAs": "Download as",
+   "closePrint": "Close print preview",
+   "printNow": "Print",
+   "baseCurrency": "{code} (reporting currency)",
+   "otherCurrency": "Figures are calculated in your reporting currency, {base}. Reporting in {code} is not available yet.",
+   "invalidRange": "Choose a start date on or before the end date, within 20 years.",
+   "prefsFailed": "Your report settings could not be saved; they apply to this visit only.",
+   "exporting": "Preparing {format}…",
+   "exported": "{filename} saved.",
+   "cancelled": "Download cancelled.",
+   "exportFailed": "The {format} file could not be created. Nothing was saved.",
+   "exportUnavailable": "This format is not available yet.",
+   "exportBlock": "Export",
+   "exportBlockNamed": "Export {name}"
+  },
+  "presets": {
+   "this_month": "This month",
+   "last_month": "Last month",
+   "last_3_months": "Last 3 months",
+   "last_6_months": "Last 6 months",
+   "last_12_months": "Last 12 months",
+   "year_to_date": "Year to date",
+   "last_year": "Last year",
+   "all_time": "All history",
+   "custom": "Custom range"
+  },
+  "comparisons": {
+   "none": "No comparison",
+   "previous_period": "Previous period",
+   "previous_year": "Same period last year"
+  },
+  "formats": {
+   "pdf": "PDF document",
+   "xlsx": "Excel workbook",
+   "csv": "CSV data",
+   "html": "Web page (HTML)",
+   "json": "JSON data",
+   "docx": "Word document",
+   "pptx": "PowerPoint slides",
+   "zip": "Complete package (ZIP)",
+   "png": "PNG image",
+   "svg": "SVG image"
+  },
+  "datasets": {
+   "kpis": "Key figures",
+   "totals": "Totals",
+   "monthly": "By month",
+   "by_category": "By category",
+   "by_merchant": "By payer or merchant",
+   "series": "Month-end balances",
+   "accounts": "Accounts",
+   "lines": "Budget lines",
+   "items": "Items",
+   "changes": "Largest changes",
+   "transactions": "Transactions"
+  },
+  "columns": {
+   "institution": "Institution",
+   "type": "Type",
+   "side": "Side",
+   "balance": "Balance",
+   "original_currency": "Original currency",
+   "period_start": "Budget start",
+   "period_end": "Budget end",
+   "utilization": "Used",
+   "name": "Name",
+   "cadence": "Frequency",
+   "monthly_amount": "Monthly amount",
+   "next_due": "Next due",
+   "flow": "Type",
+   "current": "This period",
+   "comparison": "Comparison",
+   "change": "Change",
+   "change_pct": "Change %",
+   "count": "Count",
+   "detail": "Detail",
+   "item": "Item",
+   "description": "Description",
+   "amount": "Amount",
+   "original_amount": "Original amount",
+   "tags": "Tags",
+   "id": "Reference",
+   "asset": "Asset",
+   "liability": "Liability",
+   "income": "Income",
+   "expense": "Spending",
+   "refund": "Refund",
+   "transfer": "Transfer",
+   "excluded": "Excluded"
+  },
+  "quality": {
+   "missing_amounts": "Entries without a usable amount",
+   "missing_rates": "Entries without an exchange rate",
+   "uncategorized": "Uncategorized entries",
+   "unknown_balances": "Accounts with an unknown balance",
+   "truncated": "Transaction list shortened",
+   "earliest_data": "Earliest available record",
+   "balances": "Balance history",
+   "budgets": "Budgets",
+   "recurring": "Recurring rules",
+   "available": "Available",
+   "unavailable": "Not available"
+  },
+  "notes": {
+   "balance_history_unavailable": "Balance history is not available, so net worth over time is not shown.",
+   "balances_as_of": "Balances are as of {date}.",
+   "balances_unavailable": "Account balances are not available.",
+   "budgets_unavailable": "No budget overlaps this period, so budget versus actual is not shown.",
+   "cash_flow_excludes_transfers": "Transfers between your own accounts are not counted as inflows or outflows.",
+   "comparison_period": "Compared with {start} – {end}.",
+   "credit_limits_not_liabilities": "Credit limits are not liabilities; only the amount owed is.",
+   "facts_truncated": "The records reached their limit; some entries are not included.",
+   "filter_not_applied": "A filter could not be applied to this data.",
+   "metric_dimension_unsupported": "This measure cannot be broken down this way.",
+   "missing_amounts": "{count} entries have no usable amount and are not counted.",
+   "missing_amounts_comparison": "{count} entries in the comparison period have no usable amount.",
+   "no_balance_at_period_end": "No balance is recorded at the end of this period.",
+   "period_before_earliest_data": "Your records start on {earliest}; there is no history before that.",
+   "recurring_rules_unavailable": "No recurring bills are set up.",
+   "rows_limited": "Only the first {count} rows are shown.",
+   "top_n_applied": "Smaller groups are combined into Other.",
+   "unknown_amounts": "{count} amounts are unknown and are not counted as zero.",
+   "unknown_balances": "{count} accounts have an unknown balance and are not counted as zero.",
+   "currency_mismatch": "Figures are in your reporting currency, not the currency requested.",
+   "fx_incomplete": "Some exchange rates are missing.",
+   "no_income": "There is no income in this period.",
+   "no_spending": "There is no spending in this period.",
+   "no_comparison": "All-history reports have no comparison period.",
+   "no_recurring": "No recurring bills or recurring entries were found."
+  },
+  "report": {
+   "period": "Period",
+   "range": "{start} – {end}",
+   "allHistory": "All available history",
+   "since": "Since {date}",
+   "comparedWith": "Compared with {range}",
+   "asOf": "As of {date}",
+   "forPeriod": "{range}",
+   "generated": "Generated {date}",
+   "currencyNote": "Amounts in {currency}",
+   "surplus": "Surplus",
+   "deficit": "Deficit",
+   "notIncluded": "Not included",
+   "notIncludedBody": "These sections need data this workspace does not have:",
+   "previous": "Previous: {value}",
+   "up": "Up {value}",
+   "down": "Down {value}",
+   "unchanged": "Unchanged",
+   "periodMetric": "For the period",
+   "pointMetric": "Point in time",
+   "overlapping": "Rows overlap, so they do not add up to the total.",
+   "incomplete": "Some figures are unknown and are shown as —; they are not counted as zero.",
+   "unknown": "Unknown",
+   "noRows": "No entries in this period.",
+   "chartUnavailable": "A chart is not shown because it would be misleading for this data.",
+   "methodologyTitle": "How this report is calculated",
+   "summaryLead": "In {range} you received {income} and spent {spending}.",
+   "summarySurplus": "That leaves a surplus of {amount}.",
+   "summaryDeficit": "Spending exceeded income by {amount}.",
+   "summaryRate": "Savings rate: {rate}.",
+   "summaryNetWorth": "Net worth as of {date}: {amount}.",
+   "more": "Show {count} more",
+   "less": "Show fewer"
+  },
+  "states": {
+   "loading": "Preparing your report…",
+   "emptyTitle": "No records in this period",
+   "emptyBody": "Add or import transactions, or choose a longer period. Nothing is estimated or filled in.",
+   "error": "The report could not be prepared.",
+   "offline": "You appear to be offline. Reconnect and try again.",
+   "retry": "Try again",
+   "disabled": "Reports are not available here yet.",
+   "partial": "Some figures are unknown or approximate. See Data quality and methodology.",
+   "unavailable": "Not available"
+  },
+  "ai": {
+   "button": "Add AI commentary",
+   "generating": "Writing commentary…",
+   "title": "AI commentary",
+   "disclosure": "Written by AI ({layer}) from the finished figures above. It does not calculate or change them.",
+   "unavailable": "AI commentary is not available right now.",
+   "remove": "Remove commentary"
+  },
+  "library": {
+   "label": "Report Library",
+   "search": "Search reports",
+   "searchPlaceholder": "Search, or describe the report you want",
+   "personal": "Personal",
+   "business": "Business",
+   "count": "{count} reports",
+   "groups": {
+    "overview": "Overview",
+    "cash_flow": "Cash flow",
+    "spending": "Spending",
+    "income": "Income",
+    "balance": "Balances",
+    "planning": "Planning",
+    "records": "Records",
+    "statements": "Statements",
+    "projects": "Projects",
+    "tax": "Tax",
+    "assets": "Assets"
+   },
+   "needs": "Needs",
+   "needsTransactions": "Transactions",
+   "measures": "Measures",
+   "breakdowns": "Breakdowns",
+   "visuals": "Visuals",
+   "formats": "Formats",
+   "sections": "Sections",
+   "preview": "Preview",
+   "download": "Download",
+   "customize": "Customize in Report Builder",
+   "basis": "Accounting basis",
+   "bases": {
+    "cash_basis_management": "Cash-basis management report from your ledger; not an audited statement.",
+    "point_in_time_balances": "Balances at a point in time (the period end).",
+    "direct_method_cash": "Direct-method cash movements from your ledger.",
+    "tax_review_flags": "For review with your tax adviser; not tax advice."
+   },
+   "noResults": "No report matches “{query}”.",
+   "resolved": "Best match for your request: {name}",
+   "unsupported": "That request can't be answered from your data yet.",
+   "closePreview": "Close preview",
+   "previewTitle": "Preview: {name}",
+   "businessHidden": "Business reports appear when business accounting or projects are set up.",
+   "requirements": {
+    "balances": "Balance history",
+    "accounts": "Account balances",
+    "budgets": "Budgets",
+    "business_accounting": "Business accounting",
+    "projects": "Projects",
+    "tax": "Tax workspace",
+    "fixed_assets": "Fixed assets",
+    "recurring": "Recurring bills"
+   },
+   "visualTypes": {
+    "bar": "Bar",
+    "bar_horizontal": "Horizontal bar",
+    "bar_grouped": "Grouped bar",
+    "bar_stacked": "Stacked bar",
+    "bar_stacked_100": "100% stacked bar",
+    "line": "Line",
+    "area": "Area",
+    "area_stacked": "Stacked area",
+    "pie": "Pie",
+    "donut": "Donut",
+    "treemap": "Treemap",
+    "waterfall": "Waterfall",
+    "calendar_heatmap": "Calendar heatmap",
+    "matrix_heatmap": "Heatmap",
+    "sankey": "Money flow",
+    "scatter": "Scatter",
+    "radar": "Radar",
+    "table": "Table",
+    "pivot": "Pivot table",
+    "kpi": "Key figures",
+    "section": "Report sections"
+   }
+  },
+  "business": {
+   "title": "Business accounting",
+   "body": "Trial balance, general ledger and journal from your business books.",
+   "open": "Open business accounting"
+  },
+  "tabsPending": "This part of Reports is still being prepared.",
+  "templates": {
+   "general_financial_report": [
+    "General Financial Report",
+    "A complete, readable report: income, spending, cash flow, net worth, budgets and changes."
+   ],
+   "monthly_financial_report": [
+    "Monthly Financial Report",
+    "Last month at a glance: totals, spending, budgets and what changed."
+   ],
+   "annual_financial_review": [
+    "Annual Financial Review",
+    "Last year compared with the year before, from income to net worth."
+   ],
+   "income_expense_report": [
+    "Income and Expense Report",
+    "Income and spending by month and by category."
+   ],
+   "spending_breakdown": [
+    "Spending Breakdown",
+    "Where the money went: categories, monthly mix and largest groups."
+   ],
+   "income_source_analysis": [
+    "Income Source Analysis",
+    "Where income came from and how it changed over time."
+   ],
+   "historical_cash_flow": [
+    "Historical Cash Flow",
+    "Money in and out each month, with the net change."
+   ],
+   "net_worth_history": [
+    "Net Worth History",
+    "Assets, liabilities and net worth at each month end."
+   ],
+   "asset_allocation": [
+    "Asset Allocation",
+    "How your assets are spread across accounts, as of the period end."
+   ],
+   "debt_liability_analysis": [
+    "Debt and Liability Analysis",
+    "What you owe, by account, as of the period end."
+   ],
+   "budget_vs_actual": [
+    "Budget versus Actual",
+    "Budgeted amounts against actual spending, by category."
+   ],
+   "merchant_analysis": [
+    "Merchant Analysis",
+    "Where you spend most, by merchant."
+   ],
+   "recurring_expense_analysis": [
+    "Recurring Expense Analysis",
+    "Subscriptions and recurring bills, and their share of spending."
+   ],
+   "transaction_register": [
+    "Transaction Register",
+    "Every entry in the period, as recorded."
+   ],
+   "profit_and_loss": [
+    "Profit and Loss",
+    "Revenue and expenses by category from your ledger."
+   ],
+   "balance_sheet": [
+    "Balance Sheet",
+    "Assets and liabilities at the period end."
+   ],
+   "cash_flow_statement": [
+    "Cash Flow Statement",
+    "Cash received and paid, month by month."
+   ],
+   "project_profitability": [
+    "Project Profitability",
+    "Revenue, expenses and profit for each project."
+   ],
+   "business_expense_report": [
+    "Business Expense Report",
+    "Business spending by category, with the entries behind it."
+   ],
+   "tax_expense_summary": [
+    "Tax Expense Summary",
+    "Last year's spending by category, ready for review with your adviser."
+   ],
+   "fixed_asset_report": [
+    "Fixed Asset Report",
+    "Fixed assets and related liabilities at the period end."
+   ],
+   "revenue_analysis": [
+    "Revenue Analysis",
+    "Revenue over time and by source."
+   ]
+  }
+ },
+ "es": {
+  "title": "Informes",
+  "subtitle": "Informes históricos, una biblioteca de informes estándar, tus propios informes y exportaciones.",
+  "tabs": {
+   "label": "Informes",
+   "general": "Informe general",
+   "library": "Biblioteca de informes",
+   "builder": "Creador de informes",
+   "my": "Mis informes"
+  },
+  "toolbar": {
+   "label": "Opciones del informe",
+   "period": "Período del informe",
+   "comparison": "Comparar con",
+   "currency": "Moneda del informe",
+   "from": "Desde",
+   "to": "Hasta",
+   "apply": "Aplicar",
+   "sections": "Secciones",
+   "sectionsTitle": "Secciones incluidas",
+   "sectionsCount": "{shown} de {total}",
+   "showAll": "Incluir todas",
+   "print": "Vista de impresión",
+   "download": "Descargar",
+   "downloadAs": "Descargar como",
+   "closePrint": "Cerrar vista de impresión",
+   "printNow": "Imprimir",
+   "baseCurrency": "{code} (moneda del informe)",
+   "otherCurrency": "Las cifras se calculan en tu moneda del informe, {base}. Todavía no es posible informar en {code}.",
+   "invalidRange": "Elige una fecha de inicio igual o anterior a la fecha final, dentro de 20 años.",
+   "prefsFailed": "No se pudo guardar la configuración del informe; solo se aplica en esta visita.",
+   "exporting": "Preparando {format}…",
+   "exported": "{filename} guardado.",
+   "cancelled": "Descarga cancelada.",
+   "exportFailed": "No se pudo crear el archivo {format}. No se guardó nada.",
+   "exportUnavailable": "Este formato aún no está disponible.",
+   "exportBlock": "Exportar",
+   "exportBlockNamed": "Exportar {name}"
+  },
+  "presets": {
+   "this_month": "Este mes",
+   "last_month": "Mes pasado",
+   "last_3_months": "Últimos 3 meses",
+   "last_6_months": "Últimos 6 meses",
+   "last_12_months": "Últimos 12 meses",
+   "year_to_date": "En lo que va del año",
+   "last_year": "Año pasado",
+   "all_time": "Todo el historial",
+   "custom": "Rango personalizado"
+  },
+  "comparisons": {
+   "none": "Sin comparación",
+   "previous_period": "Período anterior",
+   "previous_year": "Mismo período del año pasado"
+  },
+  "formats": {
+   "pdf": "Documento PDF",
+   "xlsx": "Libro de Excel",
+   "csv": "Datos CSV",
+   "html": "Página web (HTML)",
+   "json": "Datos JSON",
+   "docx": "Documento de Word",
+   "pptx": "Diapositivas de PowerPoint",
+   "zip": "Paquete completo (ZIP)",
+   "png": "Imagen PNG",
+   "svg": "Imagen SVG"
+  },
+  "datasets": {
+   "kpis": "Cifras clave",
+   "totals": "Totales",
+   "monthly": "Por mes",
+   "by_category": "Por categoría",
+   "by_merchant": "Por pagador o comercio",
+   "series": "Saldos a fin de mes",
+   "accounts": "Cuentas",
+   "lines": "Líneas de presupuesto",
+   "items": "Elementos",
+   "changes": "Mayores cambios",
+   "transactions": "Transacciones"
+  },
+  "columns": {
+   "institution": "Institución",
+   "type": "Tipo",
+   "side": "Lado",
+   "balance": "Saldo",
+   "original_currency": "Moneda original",
+   "period_start": "Inicio del presupuesto",
+   "period_end": "Fin del presupuesto",
+   "utilization": "Usado",
+   "name": "Nombre",
+   "cadence": "Frecuencia",
+   "monthly_amount": "Importe mensual",
+   "next_due": "Próximo vencimiento",
+   "flow": "Tipo",
+   "current": "Este período",
+   "comparison": "Comparación",
+   "change": "Cambio",
+   "change_pct": "Cambio %",
+   "count": "Cantidad",
+   "detail": "Detalle",
+   "item": "Elemento",
+   "description": "Descripción",
+   "amount": "Importe",
+   "original_amount": "Importe original",
+   "tags": "Etiquetas",
+   "id": "Referencia",
+   "asset": "Activo",
+   "liability": "Pasivo",
+   "income": "Ingresos",
+   "expense": "Gasto",
+   "refund": "Reembolso",
+   "transfer": "Transferencia",
+   "excluded": "Excluido"
+  },
+  "quality": {
+   "missing_amounts": "Movimientos sin importe utilizable",
+   "missing_rates": "Movimientos sin tipo de cambio",
+   "uncategorized": "Movimientos sin categoría",
+   "unknown_balances": "Cuentas con saldo desconocido",
+   "truncated": "Lista de transacciones recortada",
+   "earliest_data": "Primer registro disponible",
+   "balances": "Historial de saldos",
+   "budgets": "Presupuestos",
+   "recurring": "Reglas recurrentes",
+   "available": "Disponible",
+   "unavailable": "No disponible"
+  },
+  "notes": {
+   "balance_history_unavailable": "No hay historial de saldos, por lo que no se muestra el patrimonio neto a lo largo del tiempo.",
+   "balances_as_of": "Saldos al {date}.",
+   "balances_unavailable": "Los saldos de las cuentas no están disponibles.",
+   "budgets_unavailable": "Ningún presupuesto coincide con este período, por lo que no se muestra presupuesto frente a real.",
+   "cash_flow_excludes_transfers": "Las transferencias entre tus propias cuentas no cuentan como entradas ni salidas.",
+   "comparison_period": "Comparado con {start} – {end}.",
+   "credit_limits_not_liabilities": "Los límites de crédito no son pasivos; solo lo adeudado lo es.",
+   "facts_truncated": "Los registros alcanzaron su límite; algunos movimientos no se incluyen.",
+   "filter_not_applied": "No se pudo aplicar un filtro a estos datos.",
+   "metric_dimension_unsupported": "Esta medida no se puede desglosar de esta forma.",
+   "missing_amounts": "{count} movimientos no tienen un importe utilizable y no se cuentan.",
+   "missing_amounts_comparison": "{count} movimientos del período de comparación no tienen un importe utilizable.",
+   "no_balance_at_period_end": "No hay saldo registrado al final de este período.",
+   "period_before_earliest_data": "Tus registros empiezan el {earliest}; no hay historial anterior.",
+   "recurring_rules_unavailable": "No hay facturas recurrentes configuradas.",
+   "rows_limited": "Solo se muestran las primeras {count} filas.",
+   "top_n_applied": "Los grupos más pequeños se combinan en Otros.",
+   "unknown_amounts": "{count} importes son desconocidos y no se cuentan como cero.",
+   "unknown_balances": "{count} cuentas tienen un saldo desconocido y no se cuentan como cero.",
+   "currency_mismatch": "Las cifras están en tu moneda del informe, no en la moneda solicitada.",
+   "fx_incomplete": "Faltan algunos tipos de cambio.",
+   "no_income": "No hay ingresos en este período.",
+   "no_spending": "No hay gastos en este período.",
+   "no_comparison": "Los informes de todo el historial no tienen período de comparación.",
+   "no_recurring": "No se encontraron facturas ni movimientos recurrentes."
+  },
+  "report": {
+   "period": "Período",
+   "range": "{start} – {end}",
+   "allHistory": "Todo el historial disponible",
+   "since": "Desde {date}",
+   "comparedWith": "Comparado con {range}",
+   "asOf": "Al {date}",
+   "forPeriod": "{range}",
+   "generated": "Generado el {date}",
+   "currencyNote": "Importes en {currency}",
+   "surplus": "Superávit",
+   "deficit": "Déficit",
+   "notIncluded": "No incluido",
+   "notIncludedBody": "Estas secciones necesitan datos que este espacio de trabajo no tiene:",
+   "previous": "Anterior: {value}",
+   "up": "Sube {value}",
+   "down": "Baja {value}",
+   "unchanged": "Sin cambios",
+   "periodMetric": "Durante el período",
+   "pointMetric": "En un momento dado",
+   "overlapping": "Las filas se superponen, por lo que no suman el total.",
+   "incomplete": "Algunas cifras son desconocidas y se muestran como —; no se cuentan como cero.",
+   "unknown": "Desconocido",
+   "noRows": "No hay movimientos en este período.",
+   "chartUnavailable": "No se muestra un gráfico porque sería engañoso para estos datos.",
+   "methodologyTitle": "Cómo se calcula este informe",
+   "summaryLead": "En {range} recibiste {income} y gastaste {spending}.",
+   "summarySurplus": "Eso deja un superávit de {amount}.",
+   "summaryDeficit": "Los gastos superaron los ingresos en {amount}.",
+   "summaryRate": "Tasa de ahorro: {rate}.",
+   "summaryNetWorth": "Patrimonio neto al {date}: {amount}.",
+   "more": "Mostrar {count} más",
+   "less": "Mostrar menos"
+  },
+  "states": {
+   "loading": "Preparando tu informe…",
+   "emptyTitle": "No hay registros en este período",
+   "emptyBody": "Añade o importa transacciones, o elige un período más largo. No se estima ni se rellena nada.",
+   "error": "No se pudo preparar el informe.",
+   "offline": "Parece que no tienes conexión. Vuelve a conectarte e inténtalo de nuevo.",
+   "retry": "Reintentar",
+   "disabled": "Los informes aún no están disponibles aquí.",
+   "partial": "Algunas cifras son desconocidas o aproximadas. Consulta Calidad de los datos y metodología.",
+   "unavailable": "No disponible"
+  },
+  "ai": {
+   "button": "Añadir comentario de IA",
+   "generating": "Escribiendo comentario…",
+   "title": "Comentario de IA",
+   "disclosure": "Escrito por IA ({layer}) a partir de las cifras ya calculadas. No calcula ni cambia ninguna cifra.",
+   "unavailable": "El comentario de IA no está disponible ahora.",
+   "remove": "Quitar comentario"
+  },
+  "library": {
+   "label": "Biblioteca de informes",
+   "search": "Buscar informes",
+   "searchPlaceholder": "Busca o describe el informe que quieres",
+   "personal": "Personal",
+   "business": "Empresa",
+   "count": "{count} informes",
+   "groups": {
+    "overview": "Resumen",
+    "cash_flow": "Flujo de caja",
+    "spending": "Gastos",
+    "income": "Ingresos",
+    "balance": "Saldos",
+    "planning": "Planificación",
+    "records": "Registros",
+    "statements": "Estados",
+    "projects": "Proyectos",
+    "tax": "Impuestos",
+    "assets": "Activos"
+   },
+   "needs": "Necesita",
+   "needsTransactions": "Transacciones",
+   "measures": "Medidas",
+   "breakdowns": "Desgloses",
+   "visuals": "Visualizaciones",
+   "formats": "Formatos",
+   "sections": "Secciones",
+   "preview": "Vista previa",
+   "download": "Descargar",
+   "customize": "Personalizar en el creador",
+   "basis": "Base contable",
+   "bases": {
+    "cash_basis_management": "Informe de gestión con base de caja a partir de tu libro; no es un estado auditado.",
+    "point_in_time_balances": "Saldos en un momento dado (el final del período).",
+    "direct_method_cash": "Movimientos de efectivo por el método directo a partir de tu libro.",
+    "tax_review_flags": "Para revisar con tu asesor fiscal; no es asesoramiento fiscal."
+   },
+   "noResults": "Ningún informe coincide con «{query}».",
+   "resolved": "Mejor coincidencia para tu solicitud: {name}",
+   "unsupported": "Esa solicitud aún no se puede responder con tus datos.",
+   "closePreview": "Cerrar vista previa",
+   "previewTitle": "Vista previa: {name}",
+   "businessHidden": "Los informes de empresa aparecen cuando se configura la contabilidad empresarial o los proyectos.",
+   "requirements": {
+    "balances": "Historial de saldos",
+    "accounts": "Saldos de cuentas",
+    "budgets": "Presupuestos",
+    "business_accounting": "Contabilidad empresarial",
+    "projects": "Proyectos",
+    "tax": "Espacio fiscal",
+    "fixed_assets": "Activos fijos",
+    "recurring": "Facturas recurrentes"
+   },
+   "visualTypes": {
+    "bar": "Barras",
+    "bar_horizontal": "Barras horizontales",
+    "bar_grouped": "Barras agrupadas",
+    "bar_stacked": "Barras apiladas",
+    "bar_stacked_100": "Barras apiladas al 100 %",
+    "line": "Líneas",
+    "area": "Área",
+    "area_stacked": "Área apilada",
+    "pie": "Circular",
+    "donut": "Anillo",
+    "treemap": "Mapa de árbol",
+    "waterfall": "Cascada",
+    "calendar_heatmap": "Calendario de calor",
+    "matrix_heatmap": "Mapa de calor",
+    "sankey": "Flujo de dinero",
+    "scatter": "Dispersión",
+    "radar": "Radar",
+    "table": "Tabla",
+    "pivot": "Tabla dinámica",
+    "kpi": "Cifras clave",
+    "section": "Secciones del informe"
+   }
+  },
+  "business": {
+   "title": "Contabilidad empresarial",
+   "body": "Balance de comprobación, libro mayor y diario de tus libros de empresa.",
+   "open": "Abrir contabilidad empresarial"
+  },
+  "tabsPending": "Esta parte de Informes todavía se está preparando.",
+  "templates": {
+   "general_financial_report": [
+    "Informe financiero general",
+    "Un informe completo y legible: ingresos, gastos, flujo de caja, patrimonio, presupuestos y cambios."
+   ],
+   "monthly_financial_report": [
+    "Informe financiero mensual",
+    "El mes pasado de un vistazo: totales, gastos, presupuestos y cambios."
+   ],
+   "annual_financial_review": [
+    "Revisión financiera anual",
+    "El año pasado comparado con el anterior, de los ingresos al patrimonio."
+   ],
+   "income_expense_report": [
+    "Informe de ingresos y gastos",
+    "Ingresos y gastos por mes y por categoría."
+   ],
+   "spending_breakdown": [
+    "Desglose de gastos",
+    "A dónde fue el dinero: categorías, mezcla mensual y grupos mayores."
+   ],
+   "income_source_analysis": [
+    "Análisis de fuentes de ingresos",
+    "De dónde vinieron los ingresos y cómo cambiaron."
+   ],
+   "historical_cash_flow": [
+    "Flujo de caja histórico",
+    "Entradas y salidas de dinero cada mes, con el cambio neto."
+   ],
+   "net_worth_history": [
+    "Historial del patrimonio neto",
+    "Activos, pasivos y patrimonio neto a cada fin de mes."
+   ],
+   "asset_allocation": [
+    "Distribución de activos",
+    "Cómo se reparten tus activos entre cuentas, al final del período."
+   ],
+   "debt_liability_analysis": [
+    "Análisis de deudas y pasivos",
+    "Lo que debes, por cuenta, al final del período."
+   ],
+   "budget_vs_actual": [
+    "Presupuesto frente a real",
+    "Importes presupuestados frente a gastos reales, por categoría."
+   ],
+   "merchant_analysis": [
+    "Análisis por comercio",
+    "Dónde gastas más, por comercio."
+   ],
+   "recurring_expense_analysis": [
+    "Análisis de gastos recurrentes",
+    "Suscripciones y facturas recurrentes, y su peso en los gastos."
+   ],
+   "transaction_register": [
+    "Registro de transacciones",
+    "Cada movimiento del período, tal como se registró."
+   ],
+   "profit_and_loss": [
+    "Pérdidas y ganancias",
+    "Ingresos y gastos por categoría a partir de tu libro."
+   ],
+   "balance_sheet": [
+    "Balance general",
+    "Activos y pasivos al final del período."
+   ],
+   "cash_flow_statement": [
+    "Estado de flujo de efectivo",
+    "Efectivo recibido y pagado, mes a mes."
+   ],
+   "project_profitability": [
+    "Rentabilidad por proyecto",
+    "Ingresos, gastos y beneficio de cada proyecto."
+   ],
+   "business_expense_report": [
+    "Informe de gastos de empresa",
+    "Gastos de empresa por categoría, con sus movimientos."
+   ],
+   "tax_expense_summary": [
+    "Resumen de gastos fiscales",
+    "Gastos del año pasado por categoría, listos para revisar con tu asesor."
+   ],
+   "fixed_asset_report": [
+    "Informe de activos fijos",
+    "Activos fijos y pasivos relacionados al final del período."
+   ],
+   "revenue_analysis": [
+    "Análisis de ingresos de empresa",
+    "Ingresos a lo largo del tiempo y por fuente."
+   ]
+  }
+ },
+ "ja": {
+  "title": "レポート",
+  "subtitle": "過去の分析、標準レポートのライブラリ、自分のレポート、エクスポート。",
+  "tabs": {
+   "label": "レポート",
+   "general": "総合レポート",
+   "library": "レポートライブラリ",
+   "builder": "レポートビルダー",
+   "my": "マイレポート"
+  },
+  "toolbar": {
+   "label": "レポートの設定",
+   "period": "対象期間",
+   "comparison": "比較対象",
+   "currency": "表示通貨",
+   "from": "開始日",
+   "to": "終了日",
+   "apply": "適用",
+   "sections": "セクション",
+   "sectionsTitle": "含めるセクション",
+   "sectionsCount": "{total} 件中 {shown} 件",
+   "showAll": "すべて含める",
+   "print": "印刷プレビュー",
+   "download": "ダウンロード",
+   "downloadAs": "形式を選んでダウンロード",
+   "closePrint": "印刷プレビューを閉じる",
+   "printNow": "印刷",
+   "baseCurrency": "{code}（表示通貨）",
+   "otherCurrency": "金額は表示通貨 {base} で計算されています。{code} での表示にはまだ対応していません。",
+   "invalidRange": "開始日は終了日以前、かつ 20 年以内で選んでください。",
+   "prefsFailed": "レポート設定を保存できませんでした。今回の表示にのみ適用されます。",
+   "exporting": "{format} を準備しています…",
+   "exported": "{filename} を保存しました。",
+   "cancelled": "ダウンロードをキャンセルしました。",
+   "exportFailed": "{format} ファイルを作成できませんでした。何も保存されていません。",
+   "exportUnavailable": "この形式はまだ利用できません。",
+   "exportBlock": "エクスポート",
+   "exportBlockNamed": "{name} をエクスポート"
+  },
+  "presets": {
+   "this_month": "今月",
+   "last_month": "先月",
+   "last_3_months": "過去 3 か月",
+   "last_6_months": "過去 6 か月",
+   "last_12_months": "過去 12 か月",
+   "year_to_date": "年初来",
+   "last_year": "昨年",
+   "all_time": "全期間",
+   "custom": "期間を指定"
+  },
+  "comparisons": {
+   "none": "比較しない",
+   "previous_period": "前の期間",
+   "previous_year": "前年同期"
+  },
+  "formats": {
+   "pdf": "PDF 文書",
+   "xlsx": "Excel ブック",
+   "csv": "CSV データ",
+   "html": "Web ページ（HTML）",
+   "json": "JSON データ",
+   "docx": "Word 文書",
+   "pptx": "PowerPoint スライド",
+   "zip": "一括パッケージ（ZIP）",
+   "png": "PNG 画像",
+   "svg": "SVG 画像"
+  },
+  "datasets": {
+   "kpis": "主要な数値",
+   "totals": "合計",
+   "monthly": "月別",
+   "by_category": "カテゴリ別",
+   "by_merchant": "支払元・店舗別",
+   "series": "月末残高",
+   "accounts": "口座",
+   "lines": "予算の明細",
+   "items": "項目",
+   "changes": "大きな変化",
+   "transactions": "取引"
+  },
+  "columns": {
+   "institution": "金融機関",
+   "type": "種類",
+   "side": "区分",
+   "balance": "残高",
+   "original_currency": "元の通貨",
+   "period_start": "予算の開始",
+   "period_end": "予算の終了",
+   "utilization": "使用率",
+   "name": "名前",
+   "cadence": "頻度",
+   "monthly_amount": "月額",
+   "next_due": "次回の期日",
+   "flow": "種類",
+   "current": "当期",
+   "comparison": "比較期間",
+   "change": "増減",
+   "change_pct": "増減率",
+   "count": "件数",
+   "detail": "詳細",
+   "item": "項目",
+   "description": "内容",
+   "amount": "金額",
+   "original_amount": "元の金額",
+   "tags": "タグ",
+   "id": "参照番号",
+   "asset": "資産",
+   "liability": "負債",
+   "income": "収入",
+   "expense": "支出",
+   "refund": "返金",
+   "transfer": "振替",
+   "excluded": "対象外"
+  },
+  "quality": {
+   "missing_amounts": "使える金額がない取引",
+   "missing_rates": "為替レートがない取引",
+   "uncategorized": "未分類の取引",
+   "unknown_balances": "残高が不明な口座",
+   "truncated": "取引一覧の省略",
+   "earliest_data": "最も古い記録",
+   "balances": "残高の履歴",
+   "budgets": "予算",
+   "recurring": "定期ルール",
+   "available": "あり",
+   "unavailable": "なし"
+  },
+  "notes": {
+   "balance_history_unavailable": "残高の履歴がないため、純資産の推移は表示されません。",
+   "balances_as_of": "残高は {date} 時点です。",
+   "balances_unavailable": "口座残高がありません。",
+   "budgets_unavailable": "この期間に重なる予算がないため、予算と実績は表示されません。",
+   "cash_flow_excludes_transfers": "自分の口座間の振替は入金・出金に含めません。",
+   "comparison_period": "{start} – {end} と比較しています。",
+   "credit_limits_not_liabilities": "利用限度額は負債ではありません。負債は実際の借入残高だけです。",
+   "facts_truncated": "記録が上限に達したため、一部の取引は含まれていません。",
+   "filter_not_applied": "このデータにはフィルターを適用できませんでした。",
+   "metric_dimension_unsupported": "この指標はこの切り口では分けられません。",
+   "missing_amounts": "{count} 件の取引は使える金額がないため集計に含めていません。",
+   "missing_amounts_comparison": "比較期間の {count} 件の取引は使える金額がありません。",
+   "no_balance_at_period_end": "この期間の末日の残高が記録されていません。",
+   "period_before_earliest_data": "記録は {earliest} から始まっています。それより前の履歴はありません。",
+   "recurring_rules_unavailable": "定期的な支払いが設定されていません。",
+   "rows_limited": "最初の {count} 行だけを表示しています。",
+   "top_n_applied": "小さなグループは「その他」にまとめています。",
+   "unknown_amounts": "{count} 件の金額は不明で、ゼロとしては数えていません。",
+   "unknown_balances": "{count} 口座の残高は不明で、ゼロとしては数えていません。",
+   "currency_mismatch": "金額は指定の通貨ではなく、表示通貨で示しています。",
+   "fx_incomplete": "一部の為替レートがありません。",
+   "no_income": "この期間には収入がありません。",
+   "no_spending": "この期間には支出がありません。",
+   "no_comparison": "全期間のレポートには比較期間がありません。",
+   "no_recurring": "定期的な支払いや定期取引は見つかりませんでした。"
+  },
+  "report": {
+   "period": "期間",
+   "range": "{start} – {end}",
+   "allHistory": "利用できる全期間",
+   "since": "{date} 以降",
+   "comparedWith": "{range} と比較",
+   "asOf": "{date} 時点",
+   "forPeriod": "{range}",
+   "generated": "{date} 作成",
+   "currencyNote": "金額の単位：{currency}",
+   "surplus": "黒字",
+   "deficit": "赤字",
+   "notIncluded": "含まれていない内容",
+   "notIncludedBody": "次のセクションには、このワークスペースにないデータが必要です：",
+   "previous": "前期：{value}",
+   "up": "{value} 増",
+   "down": "{value} 減",
+   "unchanged": "変化なし",
+   "periodMetric": "期間の合計",
+   "pointMetric": "時点の残高",
+   "overlapping": "行が重複しているため、合計とは一致しません。",
+   "incomplete": "一部の数値は不明で「—」と表示しています。ゼロとしては数えていません。",
+   "unknown": "不明",
+   "noRows": "この期間の取引はありません。",
+   "chartUnavailable": "このデータでは誤解を招くため、グラフは表示していません。",
+   "methodologyTitle": "このレポートの計算方法",
+   "summaryLead": "{range} の収入は {income}、支出は {spending} でした。",
+   "summarySurplus": "差し引き {amount} の黒字です。",
+   "summaryDeficit": "支出が収入を {amount} 上回りました。",
+   "summaryRate": "貯蓄率：{rate}。",
+   "summaryNetWorth": "{date} 時点の純資産：{amount}。",
+   "more": "さらに {count} 件表示",
+   "less": "表示を減らす"
+  },
+  "states": {
+   "loading": "レポートを準備しています…",
+   "emptyTitle": "この期間の記録はありません",
+   "emptyBody": "取引を追加・取り込みするか、期間を長くしてください。推定や補完は行いません。",
+   "error": "レポートを準備できませんでした。",
+   "offline": "オフラインのようです。接続してからもう一度お試しください。",
+   "retry": "再試行",
+   "disabled": "ここではまだレポートを利用できません。",
+   "partial": "一部の数値は不明または概算です。「データ品質と計算方法」をご覧ください。",
+   "unavailable": "利用できません"
+  },
+  "ai": {
+   "button": "AI コメントを追加",
+   "generating": "コメントを作成しています…",
+   "title": "AI コメント",
+   "disclosure": "上の確定した数値をもとに AI（{layer}）が書いたものです。数値の計算や変更は行いません。",
+   "unavailable": "現在 AI コメントは利用できません。",
+   "remove": "コメントを削除"
+  },
+  "library": {
+   "label": "レポートライブラリ",
+   "search": "レポートを検索",
+   "searchPlaceholder": "検索するか、欲しいレポートを文章で入力",
+   "personal": "個人",
+   "business": "ビジネス",
+   "count": "{count} 件のレポート",
+   "groups": {
+    "overview": "概要",
+    "cash_flow": "キャッシュフロー",
+    "spending": "支出",
+    "income": "収入",
+    "balance": "残高",
+    "planning": "計画",
+    "records": "記録",
+    "statements": "財務諸表",
+    "projects": "プロジェクト",
+    "tax": "税金",
+    "assets": "資産"
+   },
+   "needs": "必要なデータ",
+   "needsTransactions": "取引",
+   "measures": "指標",
+   "breakdowns": "切り口",
+   "visuals": "グラフ",
+   "formats": "形式",
+   "sections": "セクション",
+   "preview": "プレビュー",
+   "download": "ダウンロード",
+   "customize": "ビルダーでカスタマイズ",
+   "basis": "会計の基準",
+   "bases": {
+    "cash_basis_management": "帳簿にもとづく現金主義の管理用レポートです。監査済みの財務諸表ではありません。",
+    "point_in_time_balances": "期間末時点の残高です。",
+    "direct_method_cash": "帳簿にもとづく直接法の資金の動きです。",
+    "tax_review_flags": "税理士との確認用です。税務アドバイスではありません。"
+   },
+   "noResults": "「{query}」に一致するレポートはありません。",
+   "resolved": "ご希望に最も近いレポート：{name}",
+   "unsupported": "その内容はまだお手持ちのデータからは作成できません。",
+   "closePreview": "プレビューを閉じる",
+   "previewTitle": "プレビュー：{name}",
+   "businessHidden": "ビジネス会計またはプロジェクトを設定すると、ビジネス向けレポートが表示されます。",
+   "requirements": {
+    "balances": "残高の履歴",
+    "accounts": "口座残高",
+    "budgets": "予算",
+    "business_accounting": "ビジネス会計",
+    "projects": "プロジェクト",
+    "tax": "税務ワークスペース",
+    "fixed_assets": "固定資産",
+    "recurring": "定期的な支払い"
+   },
+   "visualTypes": {
+    "bar": "棒グラフ",
+    "bar_horizontal": "横棒グラフ",
+    "bar_grouped": "集合棒グラフ",
+    "bar_stacked": "積み上げ棒グラフ",
+    "bar_stacked_100": "100% 積み上げ棒グラフ",
+    "line": "折れ線",
+    "area": "面グラフ",
+    "area_stacked": "積み上げ面グラフ",
+    "pie": "円グラフ",
+    "donut": "ドーナツ",
+    "treemap": "ツリーマップ",
+    "waterfall": "ウォーターフォール",
+    "calendar_heatmap": "カレンダーヒートマップ",
+    "matrix_heatmap": "ヒートマップ",
+    "sankey": "お金の流れ",
+    "scatter": "散布図",
+    "radar": "レーダー",
+    "table": "表",
+    "pivot": "ピボット表",
+    "kpi": "主要な数値",
+    "section": "レポートのセクション"
+   }
+  },
+  "business": {
+   "title": "ビジネス会計",
+   "body": "ビジネス帳簿の試算表、総勘定元帳、仕訳帳。",
+   "open": "ビジネス会計を開く"
+  },
+  "tabsPending": "この部分は準備中です。",
+  "templates": {
+   "general_financial_report": [
+    "総合財務レポート",
+    "収入、支出、キャッシュフロー、純資産、予算、変化をまとめた読みやすいレポート。"
+   ],
+   "monthly_financial_report": [
+    "月次財務レポート",
+    "先月の合計、支出、予算、変化をひと目で。"
+   ],
+   "annual_financial_review": [
+    "年次財務レビュー",
+    "昨年を前年と比べて、収入から純資産まで振り返ります。"
+   ],
+   "income_expense_report": [
+    "収支レポート",
+    "月別・カテゴリ別の収入と支出。"
+   ],
+   "spending_breakdown": [
+    "支出の内訳",
+    "お金の行き先：カテゴリ、月ごとの構成、大きな項目。"
+   ],
+   "income_source_analysis": [
+    "収入源の分析",
+    "収入の出どころと推移。"
+   ],
+   "historical_cash_flow": [
+    "キャッシュフローの推移",
+    "毎月の入金と出金、その差額。"
+   ],
+   "net_worth_history": [
+    "純資産の推移",
+    "各月末の資産、負債、純資産。"
+   ],
+   "asset_allocation": [
+    "資産配分",
+    "期間末時点での口座ごとの資産の配分。"
+   ],
+   "debt_liability_analysis": [
+    "負債の分析",
+    "期間末時点での口座ごとの借入残高。"
+   ],
+   "budget_vs_actual": [
+    "予算と実績",
+    "カテゴリ別の予算額と実際の支出。"
+   ],
+   "merchant_analysis": [
+    "店舗別の分析",
+    "どこで多く使っているか、店舗別に。"
+   ],
+   "recurring_expense_analysis": [
+    "定期支出の分析",
+    "サブスクや定期的な支払いと、支出に占める割合。"
+   ],
+   "transaction_register": [
+    "取引一覧",
+    "期間内のすべての取引を記録どおりに。"
+   ],
+   "profit_and_loss": [
+    "損益計算書",
+    "帳簿にもとづくカテゴリ別の収益と費用。"
+   ],
+   "balance_sheet": [
+    "貸借対照表",
+    "期間末時点の資産と負債。"
+   ],
+   "cash_flow_statement": [
+    "キャッシュフロー計算書",
+    "月ごとの現金の受け取りと支払い。"
+   ],
+   "project_profitability": [
+    "プロジェクト別の収益性",
+    "プロジェクトごとの収益、費用、利益。"
+   ],
+   "business_expense_report": [
+    "事業経費レポート",
+    "カテゴリ別の事業経費と、その取引。"
+   ],
+   "tax_expense_summary": [
+    "税務用の経費まとめ",
+    "昨年の支出をカテゴリ別に。税理士との確認に。"
+   ],
+   "fixed_asset_report": [
+    "固定資産レポート",
+    "期間末時点の固定資産と関連する負債。"
+   ],
+   "revenue_analysis": [
+    "売上の分析",
+    "売上の推移と出どころ。"
+   ]
+  }
+ },
+ "ko": {
+  "title": "보고서",
+  "subtitle": "과거 분석, 표준 보고서 라이브러리, 내 보고서와 내보내기.",
+  "tabs": {
+   "label": "보고서",
+   "general": "종합 보고서",
+   "library": "보고서 라이브러리",
+   "builder": "보고서 빌더",
+   "my": "내 보고서"
+  },
+  "toolbar": {
+   "label": "보고서 옵션",
+   "period": "보고 기간",
+   "comparison": "비교 대상",
+   "currency": "보고 통화",
+   "from": "시작일",
+   "to": "종료일",
+   "apply": "적용",
+   "sections": "섹션",
+   "sectionsTitle": "포함할 섹션",
+   "sectionsCount": "{total}개 중 {shown}개",
+   "showAll": "모두 포함",
+   "print": "인쇄 미리보기",
+   "download": "다운로드",
+   "downloadAs": "형식 선택 후 다운로드",
+   "closePrint": "인쇄 미리보기 닫기",
+   "printNow": "인쇄",
+   "baseCurrency": "{code} (보고 통화)",
+   "otherCurrency": "금액은 보고 통화인 {base}(으)로 계산됩니다. {code}(으)로 보고하는 기능은 아직 없습니다.",
+   "invalidRange": "시작일은 종료일과 같거나 그 이전이어야 하며 20년 이내여야 합니다.",
+   "prefsFailed": "보고서 설정을 저장하지 못했습니다. 이번 방문에만 적용됩니다.",
+   "exporting": "{format} 준비 중…",
+   "exported": "{filename} 저장됨.",
+   "cancelled": "다운로드를 취소했습니다.",
+   "exportFailed": "{format} 파일을 만들지 못했습니다. 아무것도 저장되지 않았습니다.",
+   "exportUnavailable": "이 형식은 아직 사용할 수 없습니다.",
+   "exportBlock": "내보내기",
+   "exportBlockNamed": "{name} 내보내기"
+  },
+  "presets": {
+   "this_month": "이번 달",
+   "last_month": "지난달",
+   "last_3_months": "최근 3개월",
+   "last_6_months": "최근 6개월",
+   "last_12_months": "최근 12개월",
+   "year_to_date": "올해 누적",
+   "last_year": "작년",
+   "all_time": "전체 기간",
+   "custom": "기간 직접 지정"
+  },
+  "comparisons": {
+   "none": "비교 안 함",
+   "previous_period": "이전 기간",
+   "previous_year": "작년 같은 기간"
+  },
+  "formats": {
+   "pdf": "PDF 문서",
+   "xlsx": "Excel 통합 문서",
+   "csv": "CSV 데이터",
+   "html": "웹 페이지(HTML)",
+   "json": "JSON 데이터",
+   "docx": "Word 문서",
+   "pptx": "PowerPoint 슬라이드",
+   "zip": "전체 패키지(ZIP)",
+   "png": "PNG 이미지",
+   "svg": "SVG 이미지"
+  },
+  "datasets": {
+   "kpis": "주요 수치",
+   "totals": "합계",
+   "monthly": "월별",
+   "by_category": "카테고리별",
+   "by_merchant": "지급처·가맹점별",
+   "series": "월말 잔액",
+   "accounts": "계좌",
+   "lines": "예산 항목",
+   "items": "항목",
+   "changes": "큰 변화",
+   "transactions": "거래"
+  },
+  "columns": {
+   "institution": "금융기관",
+   "type": "유형",
+   "side": "구분",
+   "balance": "잔액",
+   "original_currency": "원래 통화",
+   "period_start": "예산 시작",
+   "period_end": "예산 종료",
+   "utilization": "사용률",
+   "name": "이름",
+   "cadence": "주기",
+   "monthly_amount": "월 금액",
+   "next_due": "다음 납부일",
+   "flow": "유형",
+   "current": "이번 기간",
+   "comparison": "비교 기간",
+   "change": "변화",
+   "change_pct": "변화율",
+   "count": "건수",
+   "detail": "세부 정보",
+   "item": "항목",
+   "description": "설명",
+   "amount": "금액",
+   "original_amount": "원래 금액",
+   "tags": "태그",
+   "id": "참조 번호",
+   "asset": "자산",
+   "liability": "부채",
+   "income": "수입",
+   "expense": "지출",
+   "refund": "환불",
+   "transfer": "이체",
+   "excluded": "제외"
+  },
+  "quality": {
+   "missing_amounts": "사용할 수 있는 금액이 없는 거래",
+   "missing_rates": "환율이 없는 거래",
+   "uncategorized": "미분류 거래",
+   "unknown_balances": "잔액을 알 수 없는 계좌",
+   "truncated": "거래 목록 일부 생략",
+   "earliest_data": "가장 오래된 기록",
+   "balances": "잔액 기록",
+   "budgets": "예산",
+   "recurring": "정기 규칙",
+   "available": "있음",
+   "unavailable": "없음"
+  },
+  "notes": {
+   "balance_history_unavailable": "잔액 기록이 없어 순자산 추이를 표시하지 않습니다.",
+   "balances_as_of": "잔액은 {date} 기준입니다.",
+   "balances_unavailable": "계좌 잔액이 없습니다.",
+   "budgets_unavailable": "이 기간과 겹치는 예산이 없어 예산 대비 실적을 표시하지 않습니다.",
+   "cash_flow_excludes_transfers": "본인 계좌 간 이체는 유입이나 유출로 계산하지 않습니다.",
+   "comparison_period": "{start} – {end}와(과) 비교합니다.",
+   "credit_limits_not_liabilities": "신용 한도는 부채가 아니며, 실제 빚진 금액만 부채입니다.",
+   "facts_truncated": "기록이 한도에 도달해 일부 거래가 포함되지 않았습니다.",
+   "filter_not_applied": "이 데이터에는 필터를 적용할 수 없습니다.",
+   "metric_dimension_unsupported": "이 지표는 이 기준으로 나눌 수 없습니다.",
+   "missing_amounts": "{count}건의 거래는 사용할 수 있는 금액이 없어 계산에서 제외했습니다.",
+   "missing_amounts_comparison": "비교 기간의 {count}건 거래에 사용할 수 있는 금액이 없습니다.",
+   "no_balance_at_period_end": "이 기간 말일의 잔액이 기록되지 않았습니다.",
+   "period_before_earliest_data": "기록은 {earliest}부터 시작합니다. 그 이전 기록은 없습니다.",
+   "recurring_rules_unavailable": "설정된 정기 결제가 없습니다.",
+   "rows_limited": "처음 {count}개 행만 표시합니다.",
+   "top_n_applied": "작은 그룹은 기타로 묶었습니다.",
+   "unknown_amounts": "{count}개 금액은 알 수 없으며 0으로 계산하지 않습니다.",
+   "unknown_balances": "{count}개 계좌의 잔액은 알 수 없으며 0으로 계산하지 않습니다.",
+   "currency_mismatch": "금액은 요청한 통화가 아닌 보고 통화로 표시됩니다.",
+   "fx_incomplete": "일부 환율이 없습니다.",
+   "no_income": "이 기간에는 수입이 없습니다.",
+   "no_spending": "이 기간에는 지출이 없습니다.",
+   "no_comparison": "전체 기간 보고서에는 비교 기간이 없습니다.",
+   "no_recurring": "정기 결제나 정기 거래를 찾지 못했습니다."
+  },
+  "report": {
+   "period": "기간",
+   "range": "{start} – {end}",
+   "allHistory": "사용 가능한 전체 기간",
+   "since": "{date}부터",
+   "comparedWith": "{range}와(과) 비교",
+   "asOf": "{date} 기준",
+   "forPeriod": "{range}",
+   "generated": "{date} 작성",
+   "currencyNote": "금액 단위: {currency}",
+   "surplus": "흑자",
+   "deficit": "적자",
+   "notIncluded": "포함되지 않음",
+   "notIncludedBody": "다음 섹션에는 이 워크스페이스에 없는 데이터가 필요합니다:",
+   "previous": "이전: {value}",
+   "up": "{value} 증가",
+   "down": "{value} 감소",
+   "unchanged": "변화 없음",
+   "periodMetric": "기간 합계",
+   "pointMetric": "특정 시점",
+   "overlapping": "행이 겹치므로 합계와 일치하지 않습니다.",
+   "incomplete": "일부 수치는 알 수 없어 —로 표시하며 0으로 계산하지 않습니다.",
+   "unknown": "알 수 없음",
+   "noRows": "이 기간에는 거래가 없습니다.",
+   "chartUnavailable": "이 데이터에서는 오해를 줄 수 있어 차트를 표시하지 않습니다.",
+   "methodologyTitle": "이 보고서의 계산 방법",
+   "summaryLead": "{range} 동안 수입은 {income}, 지출은 {spending}입니다.",
+   "summarySurplus": "그 결과 {amount} 흑자입니다.",
+   "summaryDeficit": "지출이 수입보다 {amount} 많았습니다.",
+   "summaryRate": "저축률: {rate}.",
+   "summaryNetWorth": "{date} 기준 순자산: {amount}.",
+   "more": "{count}개 더 보기",
+   "less": "간단히 보기"
+  },
+  "states": {
+   "loading": "보고서를 준비하는 중…",
+   "emptyTitle": "이 기간에는 기록이 없습니다",
+   "emptyBody": "거래를 추가하거나 가져오거나, 기간을 늘려 보세요. 추정하거나 채워 넣지 않습니다.",
+   "error": "보고서를 준비하지 못했습니다.",
+   "offline": "오프라인 상태인 것 같습니다. 다시 연결한 후 시도해 주세요.",
+   "retry": "다시 시도",
+   "disabled": "이곳에서는 아직 보고서를 사용할 수 없습니다.",
+   "partial": "일부 수치는 알 수 없거나 근사치입니다. 데이터 품질 및 방법론을 확인하세요.",
+   "unavailable": "사용할 수 없음"
+  },
+  "ai": {
+   "button": "AI 해설 추가",
+   "generating": "해설을 작성하는 중…",
+   "title": "AI 해설",
+   "disclosure": "위의 확정된 수치를 바탕으로 AI({layer})가 작성했습니다. 수치를 계산하거나 바꾸지 않습니다.",
+   "unavailable": "지금은 AI 해설을 사용할 수 없습니다.",
+   "remove": "해설 삭제"
+  },
+  "library": {
+   "label": "보고서 라이브러리",
+   "search": "보고서 검색",
+   "searchPlaceholder": "검색하거나 원하는 보고서를 설명해 보세요",
+   "personal": "개인",
+   "business": "비즈니스",
+   "count": "보고서 {count}개",
+   "groups": {
+    "overview": "개요",
+    "cash_flow": "현금 흐름",
+    "spending": "지출",
+    "income": "수입",
+    "balance": "잔액",
+    "planning": "계획",
+    "records": "기록",
+    "statements": "재무제표",
+    "projects": "프로젝트",
+    "tax": "세금",
+    "assets": "자산"
+   },
+   "needs": "필요한 데이터",
+   "needsTransactions": "거래",
+   "measures": "지표",
+   "breakdowns": "분류 기준",
+   "visuals": "시각화",
+   "formats": "형식",
+   "sections": "섹션",
+   "preview": "미리보기",
+   "download": "다운로드",
+   "customize": "빌더에서 맞춤 설정",
+   "basis": "회계 기준",
+   "bases": {
+    "cash_basis_management": "장부를 바탕으로 한 현금주의 관리 보고서이며, 감사받은 재무제표가 아닙니다.",
+    "point_in_time_balances": "특정 시점(기간 말)의 잔액입니다.",
+    "direct_method_cash": "장부를 바탕으로 한 직접법 현금 흐름입니다.",
+    "tax_review_flags": "세무 전문가와 검토하기 위한 자료이며, 세무 조언이 아닙니다."
+   },
+   "noResults": "“{query}”와(과) 일치하는 보고서가 없습니다.",
+   "resolved": "요청에 가장 가까운 보고서: {name}",
+   "unsupported": "그 요청은 아직 내 데이터로 만들 수 없습니다.",
+   "closePreview": "미리보기 닫기",
+   "previewTitle": "미리보기: {name}",
+   "businessHidden": "비즈니스 회계나 프로젝트를 설정하면 비즈니스 보고서가 표시됩니다.",
+   "requirements": {
+    "balances": "잔액 기록",
+    "accounts": "계좌 잔액",
+    "budgets": "예산",
+    "business_accounting": "비즈니스 회계",
+    "projects": "프로젝트",
+    "tax": "세무 워크스페이스",
+    "fixed_assets": "고정자산",
+    "recurring": "정기 결제"
+   },
+   "visualTypes": {
+    "bar": "막대",
+    "bar_horizontal": "가로 막대",
+    "bar_grouped": "묶은 막대",
+    "bar_stacked": "누적 막대",
+    "bar_stacked_100": "100% 누적 막대",
+    "line": "선",
+    "area": "영역",
+    "area_stacked": "누적 영역",
+    "pie": "원형",
+    "donut": "도넛",
+    "treemap": "트리맵",
+    "waterfall": "폭포",
+    "calendar_heatmap": "달력 히트맵",
+    "matrix_heatmap": "히트맵",
+    "sankey": "자금 흐름",
+    "scatter": "분산형",
+    "radar": "방사형",
+    "table": "표",
+    "pivot": "피벗 표",
+    "kpi": "주요 수치",
+    "section": "보고서 섹션"
+   }
+  },
+  "business": {
+   "title": "비즈니스 회계",
+   "body": "비즈니스 장부의 시산표, 총계정원장, 분개장.",
+   "open": "비즈니스 회계 열기"
+  },
+  "tabsPending": "이 부분은 아직 준비 중입니다.",
+  "templates": {
+   "general_financial_report": [
+    "종합 재무 보고서",
+    "수입, 지출, 현금 흐름, 순자산, 예산, 변화를 담은 읽기 쉬운 보고서."
+   ],
+   "monthly_financial_report": [
+    "월간 재무 보고서",
+    "지난달의 합계, 지출, 예산, 변화를 한눈에."
+   ],
+   "annual_financial_review": [
+    "연간 재무 리뷰",
+    "작년을 그 전해와 비교해 수입부터 순자산까지."
+   ],
+   "income_expense_report": [
+    "수입·지출 보고서",
+    "월별, 카테고리별 수입과 지출."
+   ],
+   "spending_breakdown": [
+    "지출 내역 분석",
+    "돈이 어디에 쓰였는지: 카테고리, 월별 구성, 큰 항목."
+   ],
+   "income_source_analysis": [
+    "수입원 분석",
+    "수입이 어디서 왔고 어떻게 변했는지."
+   ],
+   "historical_cash_flow": [
+    "현금 흐름 추이",
+    "매월 들어오고 나간 돈과 순변화."
+   ],
+   "net_worth_history": [
+    "순자산 추이",
+    "매월 말의 자산, 부채, 순자산."
+   ],
+   "asset_allocation": [
+    "자산 배분",
+    "기간 말 기준 계좌별 자산 분포."
+   ],
+   "debt_liability_analysis": [
+    "부채 분석",
+    "기간 말 기준 계좌별로 갚아야 할 금액."
+   ],
+   "budget_vs_actual": [
+    "예산 대비 실적",
+    "카테고리별 예산과 실제 지출."
+   ],
+   "merchant_analysis": [
+    "가맹점 분석",
+    "가맹점별로 가장 많이 쓴 곳."
+   ],
+   "recurring_expense_analysis": [
+    "정기 지출 분석",
+    "구독과 정기 결제, 그리고 지출에서 차지하는 비중."
+   ],
+   "transaction_register": [
+    "거래 내역",
+    "기간 내 모든 거래를 기록된 그대로."
+   ],
+   "profit_and_loss": [
+    "손익계산서",
+    "장부를 바탕으로 한 카테고리별 수익과 비용."
+   ],
+   "balance_sheet": [
+    "재무상태표",
+    "기간 말의 자산과 부채."
+   ],
+   "cash_flow_statement": [
+    "현금흐름표",
+    "월별 현금 수입과 지급."
+   ],
+   "project_profitability": [
+    "프로젝트 수익성",
+    "프로젝트별 수익, 비용, 이익."
+   ],
+   "business_expense_report": [
+    "사업 경비 보고서",
+    "카테고리별 사업 지출과 해당 거래."
+   ],
+   "tax_expense_summary": [
+    "세무용 경비 요약",
+    "작년 지출을 카테고리별로, 세무 전문가 검토용으로."
+   ],
+   "fixed_asset_report": [
+    "고정자산 보고서",
+    "기간 말의 고정자산과 관련 부채."
+   ],
+   "revenue_analysis": [
+    "매출 분석",
+    "시간에 따른 매출과 출처."
+   ]
+  }
+ },
+ "zh-CN": {
+  "title": "报表",
+  "subtitle": "历史分析、标准报表库、我的报表与导出。",
+  "tabs": {
+   "label": "报表",
+   "general": "综合报表",
+   "library": "报表库",
+   "builder": "报表生成器",
+   "my": "我的报表"
+  },
+  "toolbar": {
+   "label": "报表选项",
+   "period": "报表期间",
+   "comparison": "对比",
+   "currency": "报表货币",
+   "from": "开始日期",
+   "to": "结束日期",
+   "apply": "应用",
+   "sections": "章节",
+   "sectionsTitle": "包含的章节",
+   "sectionsCount": "{shown}/{total}",
+   "showAll": "全部包含",
+   "print": "打印预览",
+   "download": "下载",
+   "downloadAs": "选择格式下载",
+   "closePrint": "关闭打印预览",
+   "printNow": "打印",
+   "baseCurrency": "{code}（报表货币）",
+   "otherCurrency": "金额以你的报表货币 {base} 计算。暂不支持以 {code} 出具报表。",
+   "invalidRange": "请选择不晚于结束日期、且在 20 年以内的开始日期。",
+   "prefsFailed": "报表设置未能保存，仅在本次访问中生效。",
+   "exporting": "正在准备 {format}…",
+   "exported": "已保存 {filename}。",
+   "cancelled": "已取消下载。",
+   "exportFailed": "无法生成 {format} 文件，未保存任何内容。",
+   "exportUnavailable": "暂不支持此格式。",
+   "exportBlock": "导出",
+   "exportBlockNamed": "导出{name}"
+  },
+  "presets": {
+   "this_month": "本月",
+   "last_month": "上月",
+   "last_3_months": "最近 3 个月",
+   "last_6_months": "最近 6 个月",
+   "last_12_months": "最近 12 个月",
+   "year_to_date": "今年至今",
+   "last_year": "去年",
+   "all_time": "全部历史",
+   "custom": "自定义期间"
+  },
+  "comparisons": {
+   "none": "不对比",
+   "previous_period": "上一期间",
+   "previous_year": "去年同期"
+  },
+  "formats": {
+   "pdf": "PDF 文档",
+   "xlsx": "Excel 工作簿",
+   "csv": "CSV 数据",
+   "html": "网页（HTML）",
+   "json": "JSON 数据",
+   "docx": "Word 文档",
+   "pptx": "PowerPoint 幻灯片",
+   "zip": "完整资料包（ZIP）",
+   "png": "PNG 图片",
+   "svg": "SVG 图片"
+  },
+  "datasets": {
+   "kpis": "关键数字",
+   "totals": "合计",
+   "monthly": "按月",
+   "by_category": "按类别",
+   "by_merchant": "按付款方或商家",
+   "series": "月末余额",
+   "accounts": "账户",
+   "lines": "预算明细",
+   "items": "项目",
+   "changes": "最大变化",
+   "transactions": "交易"
+  },
+  "columns": {
+   "institution": "机构",
+   "type": "类型",
+   "side": "方向",
+   "balance": "余额",
+   "original_currency": "原币种",
+   "period_start": "预算开始",
+   "period_end": "预算结束",
+   "utilization": "使用率",
+   "name": "名称",
+   "cadence": "频率",
+   "monthly_amount": "每月金额",
+   "next_due": "下次到期",
+   "flow": "类型",
+   "current": "本期",
+   "comparison": "对比期",
+   "change": "变化",
+   "change_pct": "变化率",
+   "count": "笔数",
+   "detail": "详情",
+   "item": "项目",
+   "description": "说明",
+   "amount": "金额",
+   "original_amount": "原金额",
+   "tags": "标签",
+   "id": "参考号",
+   "asset": "资产",
+   "liability": "负债",
+   "income": "收入",
+   "expense": "支出",
+   "refund": "退款",
+   "transfer": "转账",
+   "excluded": "已排除"
+  },
+  "quality": {
+   "missing_amounts": "没有可用金额的记录",
+   "missing_rates": "缺少汇率的记录",
+   "uncategorized": "未分类记录",
+   "unknown_balances": "余额未知的账户",
+   "truncated": "交易列表已截断",
+   "earliest_data": "最早的记录",
+   "balances": "余额历史",
+   "budgets": "预算",
+   "recurring": "周期规则",
+   "available": "有",
+   "unavailable": "无"
+  },
+  "notes": {
+   "balance_history_unavailable": "没有余额历史，因此不显示净资产变化。",
+   "balances_as_of": "余额截至 {date}。",
+   "balances_unavailable": "没有账户余额。",
+   "budgets_unavailable": "没有与该期间重叠的预算，因此不显示预算与实际。",
+   "cash_flow_excludes_transfers": "自己账户之间的转账不计入流入或流出。",
+   "comparison_period": "对比期间：{start} – {end}。",
+   "credit_limits_not_liabilities": "信用额度不是负债，只有实际欠款才是。",
+   "facts_truncated": "记录已达上限，部分记录未包含。",
+   "filter_not_applied": "无法对这些数据应用筛选。",
+   "metric_dimension_unsupported": "该指标无法按此方式拆分。",
+   "missing_amounts": "{count} 笔记录没有可用金额，未计入。",
+   "missing_amounts_comparison": "对比期间有 {count} 笔记录没有可用金额。",
+   "no_balance_at_period_end": "该期间末没有记录余额。",
+   "period_before_earliest_data": "你的记录从 {earliest} 开始，此前没有历史。",
+   "recurring_rules_unavailable": "尚未设置周期账单。",
+   "rows_limited": "仅显示前 {count} 行。",
+   "top_n_applied": "较小的分组已合并为“其他”。",
+   "unknown_amounts": "{count} 个金额未知，未按零计算。",
+   "unknown_balances": "{count} 个账户余额未知，未按零计算。",
+   "currency_mismatch": "金额以你的报表货币显示，而非所请求的货币。",
+   "fx_incomplete": "缺少部分汇率。",
+   "no_income": "该期间没有收入。",
+   "no_spending": "该期间没有支出。",
+   "no_comparison": "全部历史报表没有对比期间。",
+   "no_recurring": "没有找到周期账单或周期记录。"
+  },
+  "report": {
+   "period": "期间",
+   "range": "{start} – {end}",
+   "allHistory": "全部可用历史",
+   "since": "自 {date} 起",
+   "comparedWith": "对比 {range}",
+   "asOf": "截至 {date}",
+   "forPeriod": "{range}",
+   "generated": "生成于 {date}",
+   "currencyNote": "金额单位：{currency}",
+   "surplus": "结余",
+   "deficit": "赤字",
+   "notIncluded": "未包含",
+   "notIncludedBody": "以下章节需要此工作区没有的数据：",
+   "previous": "上期：{value}",
+   "up": "增加 {value}",
+   "down": "减少 {value}",
+   "unchanged": "无变化",
+   "periodMetric": "期间合计",
+   "pointMetric": "时点余额",
+   "overlapping": "各行有重叠，相加不等于合计。",
+   "incomplete": "部分数字未知，显示为 —，未按零计算。",
+   "unknown": "未知",
+   "noRows": "该期间没有记录。",
+   "chartUnavailable": "此数据不适合该图表，以免造成误导，因此不显示。",
+   "methodologyTitle": "本报表的计算方法",
+   "summaryLead": "{range} 期间收入 {income}，支出 {spending}。",
+   "summarySurplus": "结余 {amount}。",
+   "summaryDeficit": "支出超出收入 {amount}。",
+   "summaryRate": "储蓄率：{rate}。",
+   "summaryNetWorth": "截至 {date} 的净资产：{amount}。",
+   "more": "再显示 {count} 项",
+   "less": "收起"
+  },
+  "states": {
+   "loading": "正在准备报表…",
+   "emptyTitle": "该期间没有记录",
+   "emptyBody": "请添加或导入交易，或选择更长的期间。不会估算或填补任何数据。",
+   "error": "无法准备报表。",
+   "offline": "你似乎处于离线状态。请重新连接后再试。",
+   "retry": "重试",
+   "disabled": "此处暂不提供报表。",
+   "partial": "部分数字未知或为近似值。请查看“数据质量与方法”。",
+   "unavailable": "不可用"
+  },
+  "ai": {
+   "button": "添加 AI 解读",
+   "generating": "正在撰写解读…",
+   "title": "AI 解读",
+   "disclosure": "由 AI（{layer}）根据上方已算好的数字撰写，不计算也不修改任何数字。",
+   "unavailable": "AI 解读暂不可用。",
+   "remove": "删除解读"
+  },
+  "library": {
+   "label": "报表库",
+   "search": "搜索报表",
+   "searchPlaceholder": "搜索，或描述你想要的报表",
+   "personal": "个人",
+   "business": "企业",
+   "count": "{count} 份报表",
+   "groups": {
+    "overview": "概览",
+    "cash_flow": "现金流",
+    "spending": "支出",
+    "income": "收入",
+    "balance": "余额",
+    "planning": "规划",
+    "records": "记录",
+    "statements": "财务报表",
+    "projects": "项目",
+    "tax": "税务",
+    "assets": "资产"
+   },
+   "needs": "所需数据",
+   "needsTransactions": "交易",
+   "measures": "指标",
+   "breakdowns": "维度",
+   "visuals": "图表",
+   "formats": "格式",
+   "sections": "章节",
+   "preview": "预览",
+   "download": "下载",
+   "customize": "在报表生成器中自定义",
+   "basis": "会计基础",
+   "bases": {
+    "cash_basis_management": "根据你的账簿编制的收付实现制管理报表，并非经审计的财务报表。",
+    "point_in_time_balances": "某一时点（期末）的余额。",
+    "direct_method_cash": "根据你的账簿按直接法列示的现金收支。",
+    "tax_review_flags": "供与税务顾问核对，不构成税务建议。"
+   },
+   "noResults": "没有与“{query}”匹配的报表。",
+   "resolved": "最符合你需求的报表：{name}",
+   "unsupported": "目前无法根据你的数据回答这个请求。",
+   "closePreview": "关闭预览",
+   "previewTitle": "预览：{name}",
+   "businessHidden": "设置企业账务或项目后，会显示企业报表。",
+   "requirements": {
+    "balances": "余额历史",
+    "accounts": "账户余额",
+    "budgets": "预算",
+    "business_accounting": "企业账务",
+    "projects": "项目",
+    "tax": "税务工作区",
+    "fixed_assets": "固定资产",
+    "recurring": "周期账单"
+   },
+   "visualTypes": {
+    "bar": "柱状图",
+    "bar_horizontal": "条形图",
+    "bar_grouped": "分组柱状图",
+    "bar_stacked": "堆叠柱状图",
+    "bar_stacked_100": "百分比堆叠柱状图",
+    "line": "折线图",
+    "area": "面积图",
+    "area_stacked": "堆叠面积图",
+    "pie": "饼图",
+    "donut": "环形图",
+    "treemap": "矩形树图",
+    "waterfall": "瀑布图",
+    "calendar_heatmap": "日历热力图",
+    "matrix_heatmap": "热力图",
+    "sankey": "资金流向图",
+    "scatter": "散点图",
+    "radar": "雷达图",
+    "table": "表格",
+    "pivot": "数据透视表",
+    "kpi": "关键数字",
+    "section": "报表章节"
+   }
+  },
+  "business": {
+   "title": "企业账务",
+   "body": "企业账簿的试算平衡表、总账和日记账。",
+   "open": "打开企业账务"
+  },
+  "tabsPending": "报表的这一部分仍在准备中。",
+  "templates": {
+   "general_financial_report": [
+    "综合财务报表",
+    "一份完整易读的报表：收入、支出、现金流、净资产、预算与变化。"
+   ],
+   "monthly_financial_report": [
+    "月度财务报表",
+    "上月概览：合计、支出、预算与变化。"
+   ],
+   "annual_financial_review": [
+    "年度财务回顾",
+    "去年与前年对比，从收入到净资产。"
+   ],
+   "income_expense_report": [
+    "收支报表",
+    "按月和按类别的收入与支出。"
+   ],
+   "spending_breakdown": [
+    "支出明细",
+    "钱花在了哪里：类别、每月构成和最大分组。"
+   ],
+   "income_source_analysis": [
+    "收入来源分析",
+    "收入来自哪里，以及如何变化。"
+   ],
+   "historical_cash_flow": [
+    "历史现金流",
+    "每月的资金流入、流出与净变化。"
+   ],
+   "net_worth_history": [
+    "净资产历史",
+    "每个月末的资产、负债与净资产。"
+   ],
+   "asset_allocation": [
+    "资产配置",
+    "期末时资产在各账户间的分布。"
+   ],
+   "debt_liability_analysis": [
+    "负债分析",
+    "期末时各账户的欠款。"
+   ],
+   "budget_vs_actual": [
+    "预算与实际",
+    "按类别比较预算金额与实际支出。"
+   ],
+   "merchant_analysis": [
+    "商家分析",
+    "按商家看你在哪里花得最多。"
+   ],
+   "recurring_expense_analysis": [
+    "周期支出分析",
+    "订阅与周期账单，以及它们在支出中的占比。"
+   ],
+   "transaction_register": [
+    "交易明细",
+    "期间内的每一笔记录，按原样列出。"
+   ],
+   "profit_and_loss": [
+    "损益表",
+    "根据账簿按类别列示的收入与费用。"
+   ],
+   "balance_sheet": [
+    "资产负债表",
+    "期末的资产与负债。"
+   ],
+   "cash_flow_statement": [
+    "现金流量表",
+    "按月列示的现金收入与支付。"
+   ],
+   "project_profitability": [
+    "项目盈利能力",
+    "每个项目的收入、费用与利润。"
+   ],
+   "business_expense_report": [
+    "企业费用报表",
+    "按类别的企业支出及其明细。"
+   ],
+   "tax_expense_summary": [
+    "税务费用汇总",
+    "去年按类别的支出，便于与顾问核对。"
+   ],
+   "fixed_asset_report": [
+    "固定资产报表",
+    "期末的固定资产及相关负债。"
+   ],
+   "revenue_analysis": [
+    "营收分析",
+    "营收随时间的变化与来源。"
+   ]
+  }
+ },
+ "zh-TW": {
+  "title": "報表",
+  "subtitle": "歷史分析、標準報表庫、我的報表與匯出。",
+  "tabs": {
+   "label": "報表",
+   "general": "綜合報表",
+   "library": "報表庫",
+   "builder": "報表產生器",
+   "my": "我的報表"
+  },
+  "toolbar": {
+   "label": "報表選項",
+   "period": "報表期間",
+   "comparison": "比較",
+   "currency": "報表幣別",
+   "from": "開始日期",
+   "to": "結束日期",
+   "apply": "套用",
+   "sections": "章節",
+   "sectionsTitle": "包含的章節",
+   "sectionsCount": "{shown}/{total}",
+   "showAll": "全部包含",
+   "print": "列印預覽",
+   "download": "下載",
+   "downloadAs": "選擇格式下載",
+   "closePrint": "關閉列印預覽",
+   "printNow": "列印",
+   "baseCurrency": "{code}（報表幣別）",
+   "otherCurrency": "金額以你的報表幣別 {base} 計算。目前尚不支援以 {code} 出具報表。",
+   "invalidRange": "請選擇不晚於結束日期、且在 20 年以內的開始日期。",
+   "prefsFailed": "報表設定未能儲存，僅在本次造訪中生效。",
+   "exporting": "正在準備 {format}…",
+   "exported": "已儲存 {filename}。",
+   "cancelled": "已取消下載。",
+   "exportFailed": "無法產生 {format} 檔案，未儲存任何內容。",
+   "exportUnavailable": "目前尚不支援此格式。",
+   "exportBlock": "匯出",
+   "exportBlockNamed": "匯出{name}"
+  },
+  "presets": {
+   "this_month": "本月",
+   "last_month": "上個月",
+   "last_3_months": "最近 3 個月",
+   "last_6_months": "最近 6 個月",
+   "last_12_months": "最近 12 個月",
+   "year_to_date": "今年至今",
+   "last_year": "去年",
+   "all_time": "全部歷史",
+   "custom": "自訂期間"
+  },
+  "comparisons": {
+   "none": "不比較",
+   "previous_period": "上一期間",
+   "previous_year": "去年同期"
+  },
+  "formats": {
+   "pdf": "PDF 文件",
+   "xlsx": "Excel 活頁簿",
+   "csv": "CSV 資料",
+   "html": "網頁（HTML）",
+   "json": "JSON 資料",
+   "docx": "Word 文件",
+   "pptx": "PowerPoint 簡報",
+   "zip": "完整資料包（ZIP）",
+   "png": "PNG 圖片",
+   "svg": "SVG 圖片"
+  },
+  "datasets": {
+   "kpis": "關鍵數字",
+   "totals": "合計",
+   "monthly": "按月",
+   "by_category": "按類別",
+   "by_merchant": "按付款方或商家",
+   "series": "月底餘額",
+   "accounts": "帳戶",
+   "lines": "預算明細",
+   "items": "項目",
+   "changes": "最大變化",
+   "transactions": "交易"
+  },
+  "columns": {
+   "institution": "機構",
+   "type": "類型",
+   "side": "方向",
+   "balance": "餘額",
+   "original_currency": "原幣別",
+   "period_start": "預算開始",
+   "period_end": "預算結束",
+   "utilization": "使用率",
+   "name": "名稱",
+   "cadence": "頻率",
+   "monthly_amount": "每月金額",
+   "next_due": "下次到期",
+   "flow": "類型",
+   "current": "本期",
+   "comparison": "比較期",
+   "change": "變化",
+   "change_pct": "變化率",
+   "count": "筆數",
+   "detail": "詳細資訊",
+   "item": "項目",
+   "description": "說明",
+   "amount": "金額",
+   "original_amount": "原金額",
+   "tags": "標籤",
+   "id": "參考編號",
+   "asset": "資產",
+   "liability": "負債",
+   "income": "收入",
+   "expense": "支出",
+   "refund": "退款",
+   "transfer": "轉帳",
+   "excluded": "已排除"
+  },
+  "quality": {
+   "missing_amounts": "沒有可用金額的紀錄",
+   "missing_rates": "缺少匯率的紀錄",
+   "uncategorized": "未分類紀錄",
+   "unknown_balances": "餘額不明的帳戶",
+   "truncated": "交易清單已截斷",
+   "earliest_data": "最早的紀錄",
+   "balances": "餘額歷史",
+   "budgets": "預算",
+   "recurring": "週期規則",
+   "available": "有",
+   "unavailable": "無"
+  },
+  "notes": {
+   "balance_history_unavailable": "沒有餘額歷史，因此不顯示淨資產變化。",
+   "balances_as_of": "餘額截至 {date}。",
+   "balances_unavailable": "沒有帳戶餘額。",
+   "budgets_unavailable": "沒有與此期間重疊的預算，因此不顯示預算與實際。",
+   "cash_flow_excludes_transfers": "自己帳戶之間的轉帳不計入流入或流出。",
+   "comparison_period": "比較期間：{start} – {end}。",
+   "credit_limits_not_liabilities": "信用額度不是負債，只有實際欠款才是。",
+   "facts_truncated": "紀錄已達上限，部分紀錄未包含。",
+   "filter_not_applied": "無法對這些資料套用篩選。",
+   "metric_dimension_unsupported": "此指標無法以這種方式拆分。",
+   "missing_amounts": "{count} 筆紀錄沒有可用金額，未計入。",
+   "missing_amounts_comparison": "比較期間有 {count} 筆紀錄沒有可用金額。",
+   "no_balance_at_period_end": "此期間末沒有記錄餘額。",
+   "period_before_earliest_data": "你的紀錄從 {earliest} 開始，之前沒有歷史。",
+   "recurring_rules_unavailable": "尚未設定週期帳單。",
+   "rows_limited": "僅顯示前 {count} 列。",
+   "top_n_applied": "較小的分組已合併為「其他」。",
+   "unknown_amounts": "{count} 個金額不明，未以零計算。",
+   "unknown_balances": "{count} 個帳戶餘額不明，未以零計算。",
+   "currency_mismatch": "金額以你的報表幣別顯示，而非所要求的幣別。",
+   "fx_incomplete": "缺少部分匯率。",
+   "no_income": "此期間沒有收入。",
+   "no_spending": "此期間沒有支出。",
+   "no_comparison": "全部歷史報表沒有比較期間。",
+   "no_recurring": "沒有找到週期帳單或週期紀錄。"
+  },
+  "report": {
+   "period": "期間",
+   "range": "{start} – {end}",
+   "allHistory": "全部可用歷史",
+   "since": "自 {date} 起",
+   "comparedWith": "比較 {range}",
+   "asOf": "截至 {date}",
+   "forPeriod": "{range}",
+   "generated": "產生於 {date}",
+   "currencyNote": "金額單位：{currency}",
+   "surplus": "結餘",
+   "deficit": "赤字",
+   "notIncluded": "未包含",
+   "notIncludedBody": "以下章節需要此工作區沒有的資料：",
+   "previous": "上期：{value}",
+   "up": "增加 {value}",
+   "down": "減少 {value}",
+   "unchanged": "無變化",
+   "periodMetric": "期間合計",
+   "pointMetric": "時點餘額",
+   "overlapping": "各列有重疊，相加不等於合計。",
+   "incomplete": "部分數字不明，顯示為 —，未以零計算。",
+   "unknown": "不明",
+   "noRows": "此期間沒有紀錄。",
+   "chartUnavailable": "此資料不適合該圖表，為避免誤導，因此不顯示。",
+   "methodologyTitle": "本報表的計算方式",
+   "summaryLead": "{range} 期間收入 {income}，支出 {spending}。",
+   "summarySurplus": "結餘 {amount}。",
+   "summaryDeficit": "支出超出收入 {amount}。",
+   "summaryRate": "儲蓄率：{rate}。",
+   "summaryNetWorth": "截至 {date} 的淨資產：{amount}。",
+   "more": "再顯示 {count} 項",
+   "less": "收合"
+  },
+  "states": {
+   "loading": "正在準備報表…",
+   "emptyTitle": "此期間沒有紀錄",
+   "emptyBody": "請新增或匯入交易，或選擇更長的期間。不會估算或填補任何資料。",
+   "error": "無法準備報表。",
+   "offline": "你似乎處於離線狀態。請重新連線後再試。",
+   "retry": "重試",
+   "disabled": "此處暫不提供報表。",
+   "partial": "部分數字不明或為近似值。請查看「資料品質與方法」。",
+   "unavailable": "無法使用"
+  },
+  "ai": {
+   "button": "新增 AI 解讀",
+   "generating": "正在撰寫解讀…",
+   "title": "AI 解讀",
+   "disclosure": "由 AI（{layer}）根據上方已計算好的數字撰寫，不計算也不修改任何數字。",
+   "unavailable": "AI 解讀暫時無法使用。",
+   "remove": "刪除解讀"
+  },
+  "library": {
+   "label": "報表庫",
+   "search": "搜尋報表",
+   "searchPlaceholder": "搜尋，或描述你想要的報表",
+   "personal": "個人",
+   "business": "企業",
+   "count": "{count} 份報表",
+   "groups": {
+    "overview": "總覽",
+    "cash_flow": "現金流",
+    "spending": "支出",
+    "income": "收入",
+    "balance": "餘額",
+    "planning": "規劃",
+    "records": "紀錄",
+    "statements": "財務報表",
+    "projects": "專案",
+    "tax": "稅務",
+    "assets": "資產"
+   },
+   "needs": "所需資料",
+   "needsTransactions": "交易",
+   "measures": "指標",
+   "breakdowns": "維度",
+   "visuals": "圖表",
+   "formats": "格式",
+   "sections": "章節",
+   "preview": "預覽",
+   "download": "下載",
+   "customize": "在報表產生器中自訂",
+   "basis": "會計基礎",
+   "bases": {
+    "cash_basis_management": "根據你的帳簿編製的現金收付制管理報表，並非經審計的財務報表。",
+    "point_in_time_balances": "某一時點（期末）的餘額。",
+    "direct_method_cash": "根據你的帳簿按直接法列示的現金收支。",
+    "tax_review_flags": "供與稅務顧問核對，不構成稅務建議。"
+   },
+   "noResults": "沒有與「{query}」相符的報表。",
+   "resolved": "最符合你需求的報表：{name}",
+   "unsupported": "目前無法根據你的資料回答這個要求。",
+   "closePreview": "關閉預覽",
+   "previewTitle": "預覽：{name}",
+   "businessHidden": "設定企業帳務或專案後，會顯示企業報表。",
+   "requirements": {
+    "balances": "餘額歷史",
+    "accounts": "帳戶餘額",
+    "budgets": "預算",
+    "business_accounting": "企業帳務",
+    "projects": "專案",
+    "tax": "稅務工作區",
+    "fixed_assets": "固定資產",
+    "recurring": "週期帳單"
+   },
+   "visualTypes": {
+    "bar": "直條圖",
+    "bar_horizontal": "橫條圖",
+    "bar_grouped": "群組直條圖",
+    "bar_stacked": "堆疊直條圖",
+    "bar_stacked_100": "百分比堆疊直條圖",
+    "line": "折線圖",
+    "area": "區域圖",
+    "area_stacked": "堆疊區域圖",
+    "pie": "圓餅圖",
+    "donut": "環圈圖",
+    "treemap": "矩形樹狀圖",
+    "waterfall": "瀑布圖",
+    "calendar_heatmap": "日曆熱度圖",
+    "matrix_heatmap": "熱度圖",
+    "sankey": "資金流向圖",
+    "scatter": "散佈圖",
+    "radar": "雷達圖",
+    "table": "表格",
+    "pivot": "樞紐分析表",
+    "kpi": "關鍵數字",
+    "section": "報表章節"
+   }
+  },
+  "business": {
+   "title": "企業帳務",
+   "body": "企業帳簿的試算表、總分類帳和日記帳。",
+   "open": "開啟企業帳務"
+  },
+  "tabsPending": "報表的這一部分仍在準備中。",
+  "templates": {
+   "general_financial_report": [
+    "綜合財務報表",
+    "一份完整易讀的報表：收入、支出、現金流、淨資產、預算與變化。"
+   ],
+   "monthly_financial_report": [
+    "月度財務報表",
+    "上個月總覽：合計、支出、預算與變化。"
+   ],
+   "annual_financial_review": [
+    "年度財務回顧",
+    "去年與前年比較，從收入到淨資產。"
+   ],
+   "income_expense_report": [
+    "收支報表",
+    "按月和按類別的收入與支出。"
+   ],
+   "spending_breakdown": [
+    "支出明細",
+    "錢花到哪裡：類別、每月組成和最大分組。"
+   ],
+   "income_source_analysis": [
+    "收入來源分析",
+    "收入來自哪裡，以及如何變化。"
+   ],
+   "historical_cash_flow": [
+    "歷史現金流",
+    "每月的資金流入、流出與淨變化。"
+   ],
+   "net_worth_history": [
+    "淨資產歷史",
+    "每個月底的資產、負債與淨資產。"
+   ],
+   "asset_allocation": [
+    "資產配置",
+    "期末時資產在各帳戶間的分布。"
+   ],
+   "debt_liability_analysis": [
+    "負債分析",
+    "期末時各帳戶的欠款。"
+   ],
+   "budget_vs_actual": [
+    "預算與實際",
+    "按類別比較預算金額與實際支出。"
+   ],
+   "merchant_analysis": [
+    "商家分析",
+    "按商家看你在哪裡花得最多。"
+   ],
+   "recurring_expense_analysis": [
+    "週期支出分析",
+    "訂閱與週期帳單，以及它們在支出中的占比。"
+   ],
+   "transaction_register": [
+    "交易明細",
+    "期間內的每一筆紀錄，依原樣列出。"
+   ],
+   "profit_and_loss": [
+    "損益表",
+    "根據帳簿按類別列示的收入與費用。"
+   ],
+   "balance_sheet": [
+    "資產負債表",
+    "期末的資產與負債。"
+   ],
+   "cash_flow_statement": [
+    "現金流量表",
+    "按月列示的現金收入與支付。"
+   ],
+   "project_profitability": [
+    "專案獲利能力",
+    "每個專案的收入、費用與利潤。"
+   ],
+   "business_expense_report": [
+    "企業費用報表",
+    "按類別的企業支出及其明細。"
+   ],
+   "tax_expense_summary": [
+    "稅務費用彙總",
+    "去年按類別的支出，方便與顧問核對。"
+   ],
+   "fixed_asset_report": [
+    "固定資產報表",
+    "期末的固定資產及相關負債。"
+   ],
+   "revenue_analysis": [
+    "營收分析",
+    "營收隨時間的變化與來源。"
+   ]
+  }
+ }
+}
