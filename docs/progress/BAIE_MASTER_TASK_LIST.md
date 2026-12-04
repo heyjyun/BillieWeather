@@ -344,6 +344,10 @@ Queued for the next free agents:
 
 **Resume rule.** Resume the parked lane's own agent (`SendMessage`) when a slot frees. If that agent is unavailable, a new agent takes over from its uncommitted files and scratch export. Never discard another lane's work-in-progress.
 
+### Production state (2026-12-04 00:17 CST)
+
+Another session released `74faa68b` (v0.9.1) to Production. It is a database release, served by Cloud Run revision `billie-prod-rails-00019-69z`, and all gates passed. It contains the BAIE commits through `87742955`: the takeover records, the tool-contract inventory `318abb01`, and the held-out evaluation and acceptance-report wiring `d0d53e7d`. These are evaluation, documentation and contract artifacts with no user-facing BAIE feature change. The next BAIE release diffs from base `74faa68b`. The Budget M1 release handshake was closed as "abandoned / superseded" by this release.
+
 ### Lane results
 
 **heldout (done, `d0d53e7d`).** An independent sealed held-out entity set now exists, and the gate is measured for the first time.
