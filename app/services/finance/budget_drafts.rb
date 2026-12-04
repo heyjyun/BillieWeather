@@ -507,7 +507,9 @@ module Finance
       amount = BigDecimal(plan["amount"])
       alert = plan["alert_percent"].to_i
       probe = ->(category) {
-        user.finance_budgets.new(period: plan["period"], amount: amount, alert_percent: alert,
+        # Built outside the user's association: a preview probe must never sit in user.finance_budgets, where a later
+        # save of the user in the same request would persist it.
+        Finance::Budget.new(user: user, period: plan["period"], amount: amount, alert_percent: alert,
           category: category || attrs[:category], project_id: attrs[:project_id]).status_on(today, month_start: book.month_start_day, tree: tree)
       }
       current = probe.call(nil)

@@ -743,6 +743,33 @@
           "name": "amount",
           "type": "decimal",
           "required": true
+        },
+        {
+          "name": "category",
+          "type": "category",
+          "required": false,
+          "max": 60
+        },
+        {
+          "name": "kind",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "spending",
+            "savings",
+            "debt",
+            "reserve"
+          ]
+        },
+        {
+          "name": "method",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "category",
+            "envelope",
+            "zero_based"
+          ]
         }
       ],
       "examples": [],
@@ -814,6 +841,613 @@
           "name": "target_date",
           "type": "date",
           "required": false
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.plan_create",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Save a whole budget plan from the conversation as a DRAFT (method, period, amount, lines, goal). Nothing is monitored until the person activates it.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "max": 100
+        },
+        {
+          "name": "purpose",
+          "type": "text",
+          "required": false,
+          "max": 60
+        },
+        {
+          "name": "method",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "simple",
+            "category",
+            "envelope",
+            "percentage",
+            "zero_based",
+            "goal",
+            "revenue_expense",
+            "hybrid"
+          ]
+        },
+        {
+          "name": "budget_period",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "month",
+            "year"
+          ]
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "required": false,
+          "max": 3
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "alert_percent",
+          "type": "integer",
+          "required": false,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "name": "category",
+          "type": "category",
+          "required": false,
+          "max": 60
+        },
+        {
+          "name": "project",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "lines",
+          "type": "budget_lines",
+          "required": false,
+          "max": 50
+        },
+        {
+          "name": "goal_target_amount",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "goal_target_date",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "goal_frequency",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "weekly",
+            "biweekly",
+            "monthly"
+          ]
+        },
+        {
+          "name": "income_stability",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "stable",
+            "irregular",
+            "unknown"
+          ]
+        },
+        {
+          "name": "expected_income",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "confirmed_funds",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "assumptions",
+          "type": "text",
+          "required": false,
+          "max": 300
+        }
+      ],
+      "examples": [
+        "帮我做一个3000美元的日本旅行预算，先存成草稿",
+        "Plan a $500 monthly grocery budget with envelopes"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.plan_create_and_activate",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Create a whole budget plan from the conversation and activate it now. Only when the person asks to activate; otherwise use budget.plan_create.",
+      "risk": "high",
+      "confirmation": "explicit",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "max": 100
+        },
+        {
+          "name": "purpose",
+          "type": "text",
+          "required": false,
+          "max": 60
+        },
+        {
+          "name": "method",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "simple",
+            "category",
+            "envelope",
+            "percentage",
+            "zero_based",
+            "goal",
+            "revenue_expense",
+            "hybrid"
+          ]
+        },
+        {
+          "name": "budget_period",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "month",
+            "year"
+          ]
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "required": false,
+          "max": 3
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "alert_percent",
+          "type": "integer",
+          "required": false,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "name": "category",
+          "type": "category",
+          "required": false,
+          "max": 60
+        },
+        {
+          "name": "project",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "lines",
+          "type": "budget_lines",
+          "required": false,
+          "max": 50
+        },
+        {
+          "name": "goal_target_amount",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "goal_target_date",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "goal_frequency",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "weekly",
+            "biweekly",
+            "monthly"
+          ]
+        },
+        {
+          "name": "income_stability",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "stable",
+            "irregular",
+            "unknown"
+          ]
+        },
+        {
+          "name": "expected_income",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "confirmed_funds",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "assumptions",
+          "type": "text",
+          "required": false,
+          "max": 300
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.draft_activate",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Activate one saved budget draft (it starts being monitored). Ask which draft when several exist.",
+      "risk": "high",
+      "confirmation": "explicit",
+      "undo": "none",
+      "params": [
+        {
+          "name": "draft_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "max": 100
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.draft_discard",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Discard one saved budget draft. Active budgets are not affected.",
+      "risk": "high",
+      "confirmation": "explicit",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "draft_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "max": 100
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.dashboard",
+      "type": "query",
+      "module": "budgets",
+      "kind": "read",
+      "description": "The method-specific dashboard of one budget: its lines, envelopes or shares with planned and actual amounts.",
+      "risk": "read",
+      "confirmation": "none",
+      "undo": "none",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.remove_allocation",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Remove one named line or envelope from a budget plan.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "required": true,
+          "max": 100
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.change_method",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Change how a budget is planned (its budgeting method). Its period, scope and history are kept.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "method",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "simple",
+            "category",
+            "envelope",
+            "percentage",
+            "zero_based",
+            "goal",
+            "revenue_expense",
+            "hybrid"
+          ]
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.apply_percentage_preset",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Apply the 50/30/20 split (needs, wants, savings) to a percentage budget.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.set_funding_basis",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Choose what a percentage budget's shares apply to: its own amount, the period's income, or expected revenue.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "basis",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "amount",
+            "income",
+            "expected_revenue"
+          ]
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.record_contribution",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Record money put toward a budget goal. No bank transaction is created.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": true
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "required": false
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.set_components",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Set which methods a hybrid budget combines (e.g. envelope + goal).",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "components",
+          "type": "text",
+          "required": true,
+          "max": 120
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.set_limit",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Set the spending cap of a hybrid budget that includes a simple limit: per day, per week or per period.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": true
+        },
+        {
+          "name": "window",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "day",
+            "week",
+            "period"
+          ]
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.set_envelope_rollover",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Set the amount carried into one envelope from the previous period: unused money, or overspending carried forward.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "required": true,
+          "max": 100
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": true
+        },
+        {
+          "name": "direction",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "unused",
+            "overspent"
+          ]
         }
       ],
       "examples": [],
@@ -2409,7 +3043,19 @@
         "budget.update",
         "budget.allocate",
         "budget.transfer",
-        "budget.set_goal"
+        "budget.set_goal",
+        "budget.plan_create",
+        "budget.plan_create_and_activate",
+        "budget.draft_activate",
+        "budget.draft_discard",
+        "budget.remove_allocation",
+        "budget.change_method",
+        "budget.apply_percentage_preset",
+        "budget.set_funding_basis",
+        "budget.record_contribution",
+        "budget.set_components",
+        "budget.set_limit",
+        "budget.set_envelope_rollover"
       ],
       "desktop_writes": []
     },

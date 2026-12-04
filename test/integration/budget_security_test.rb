@@ -324,7 +324,7 @@ class BudgetSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "an unconfirmed or cancelled proposal changes nothing" do
-    budget = @user.finance_budgets.create!(period: "month", amount: 100)
+    budget = @user.finance_budgets.create!(period: "month", amount: 100, method: "envelope")
     before = snapshot(budget)
     preview = propose("budget.allocate", budget_id: budget.id, label: "Food", amount: "40")
     assert_equal "command.confirmation_required", preview[:event], preview.inspect
@@ -339,13 +339,13 @@ class BudgetSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "confirming twice executes once" do
-    budget = @user.finance_budgets.create!(period: "month", amount: 100)
+    budget = @user.finance_budgets.create!(period: "month", amount: 100, method: "envelope")
     preview = propose("budget.allocate", budget_id: budget.id, label: "Food", amount: "40")
     assert_equal "command.completed", confirm(preview)[:event]
     confirm(preview)
     assert_equal [["Food", 40]], budget.allocations.reload.map { |a| [a.label, a.planned_amount] }
     assert_equal 1, budget.revisions.reload.count
-    transfer_budget = @user.finance_budgets.create!(period: "year", amount: 100)
+    transfer_budget = @user.finance_budgets.create!(period: "year", amount: 100, method: "envelope")
     transfer_budget.allocations.create!(label: "A", planned_amount: 50)
     transfer_budget.allocations.create!(label: "B", planned_amount: 0)
     move = propose("budget.transfer", budget_id: transfer_budget.id, from_label: "A", to_label: "B", amount: "10")
@@ -354,7 +354,7 @@ class BudgetSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "another user cannot confirm a budget proposal" do
-    budget = @user.finance_budgets.create!(period: "month", amount: 100)
+    budget = @user.finance_budgets.create!(period: "month", amount: 100, method: "envelope")
     preview = propose("budget.allocate", budget_id: budget.id, label: "Food", amount: "40")
     before = snapshot(budget)
     begin

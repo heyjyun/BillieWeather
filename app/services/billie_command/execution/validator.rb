@@ -72,6 +72,7 @@ module BillieCommand
         when "category" then Values.text(spec.name, value, max: spec.max, preserve_spelling: true)
         when "text", "account" then Values.text(spec.name, value, max: spec.max)
         when "items" then items(spec, value)
+        when "budget_lines" then budget_lines(spec, value)
         when "operations"
           begin
             Intelligence::ActionLanguage.expand(value)
@@ -83,6 +84,24 @@ module BillieCommand
           raise Values::Invalid.new(spec.name, "value_invalid") unless text.match?(/\A\d{1,18}\z/)
           text
         else raise Values::Invalid.new(spec.name, "value_invalid")
+        end
+      end
+
+      # Plan lines of a whole-budget proposal (budget.plan_create): only the known string fields, bounded. Amounts,
+      # percents, kinds and sources are validated by Finance::BudgetDrafts (System 0), never trusted here.
+      BUDGET_LINE_FIELDS = {"label" => 100, "amount" => 20, "percent" => 10, "kind" => 20, "category" => 100, "source" => 20,
+                            "provider" => 100, "retrieved_at" => 40, "note" => 300}.freeze
+
+      def budget_lines(spec, value)
+        raise Values::Invalid.new(spec.name, "items_invalid") unless value.is_a?(Array) && value.all?(Hash)
+        raise Values::Invalid.new(spec.name, "items_too_many") if value.size > spec.max
+        value.map do |line|
+          line.each_with_object({}) do |(name, raw), out|
+            limit = BUDGET_LINE_FIELDS[name.to_s]
+            next if limit.nil? || !raw.is_a?(String) || raw.strip.empty?
+            raise Values::Invalid.new(spec.name, "text_too_long") if raw.strip.length > limit
+            out[name.to_s] = raw.strip
+          end.tap { |row| raise Values::Invalid.new(spec.name, "items_invalid") unless row["label"] }
         end
       end
 
