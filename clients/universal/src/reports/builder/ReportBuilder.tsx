@@ -368,7 +368,7 @@ function StartPanel({ m, onTemplate, onScratch, compact }: { m: BuilderMessages;
   const [template, setTemplate] = useState(studio.TEMPLATES[0]?.id ?? "");
   return (
     <section className={compact ? "rb-start rb-start-compact" : "rb-start"} aria-labelledby={`${id}-h`}>
-      <h3 id={`${id}-h`} className="rb-section-title">{m.ui.start}</h3>
+      <h2 id={`${id}-h`} className="rb-section-title">{m.ui.start}</h2>
       <div className="rb-inline-actions">
         <div className="rb-field">
           <label htmlFor={`${id}-tpl`}>{m.ui.template}</label>
@@ -390,7 +390,7 @@ function Settings({ definition, m, today, onChange, issues }: {
   const period = definition.period;
   return (
     <section className="rb-settings" aria-labelledby={`${id}-h`}>
-      <h3 id={`${id}-h`} className="rb-section-title">{m.ui.settings}</h3>
+      <h2 id={`${id}-h`} className="rb-section-title">{m.ui.settings}</h2>
       <div className="rb-field">
         <label htmlFor={`${id}-title`}>{m.ui.reportTitle}</label>
         <input id={`${id}-title`} type="text" maxLength={studio.LIMITS.titleLength} value={definition.title} onChange={(event) => onChange({ ...definition, title: event.target.value })} />
