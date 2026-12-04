@@ -10,7 +10,15 @@ How to read this file:
 - **Evidence rule:** an item is **done** only when a commit SHA and a passing test are named. An agent's report on its own is not
   evidence. The orchestrator checks that every SHA below exists on `main`.
 
-Last reconciled: 2026-12-03 14:30 CST, against `main` and the conversation records.
+Last reconciled: 2026-12-04, against `main` and the conversation records. (Previous reconciliation: 2026-12-03 14:30 CST.)
+
+Between the two reconciliations, the orchestrator session `claude-70fccfb2` ended without a further
+pass (see `docs/handoff/budget-engine/` session logs for the full account). Two successor sessions
+picked up the remaining open items under this same file's existing agent letters: `claude-b1aa2de0`
+(continuing D/H's scope: W3/W4, S2) and `claude-ec711f05` (continuing E/G's scope: the Web-bundle
+architecture defect, W6, S1/S4/S6). Both worked on `main` directly, claimed only their own paths via
+`ops/main-commit.sh`, and coordinated the split by cross-session message. This reconciliation reflects
+their commits.
 
 ## 1. Sources and governing instructions
 
@@ -32,17 +40,17 @@ Ownership and coordination, as of 14:20 CST:
 
 ## 2. Workstreams and agents
 
-| Agent | Scope | State at 14:30 |
-|---|---|---|
-| A | Web homepage and shared UI | M1 is done. M2 is in progress, paused by the usage limit until 15:50: controller dispatch of B's operations, `method_status` views, change_method, the template-count test and S2 |
-| B | Eight methods and calculations | Done |
-| C | Draft lifecycle and Plan with Billie | Draft workflow done. S3 and S6 are in progress, paused until 15:50 |
-| D | Templates, periods, scopes, lifecycle, rollover, history, notifications, migrations | Done except S1, paused until 15:50. Some hooks wait for an orchestrator assignment (see §4) |
-| E | Mac, Windows and Web parity and sync | Parity fixture fix and Web-bundle guard test in progress, paused until 15:50 |
-| F | Traceability, security, regression, release readiness | Matrix re-score in progress, paused until 15:50 |
-| G | Billie Command budget handlers: plan_create, draft activate/discard, method-aware BudgetPlan, S4, S5 | Started at 14:2x |
-| H | Wire periods, scopes and lifecycle into budget.rb and BudgetActions (W3); maintenance job (W4) | Started at 14:3x |
-| Release review | Independent production-safety review of Receivables 2.0, Forecast 2.0, Report Studio and the 7 migrations | Started at 14:0x |
+| Agent | Scope | State at 14:30 (12-03) | State at this reconciliation (12-04) |
+|---|---|---|---|
+| A | Web homepage and shared UI | M1 is done. M2 is in progress, paused by the usage limit until 15:50: controller dispatch of B's operations, `method_status` views, change_method, the template-count test and S2 | Controller dispatch and `change_method` landed via H/b1aa2de0's 1ff556dc (which also fixed S2). `method_status` views per method and hiding inapplicable forms are still **not done** (confirmed absent: no `method_status` view files exist). W1 is partial, not done. No successor session claimed this remainder as of this reconciliation |
+| B | Eight methods and calculations | Done | Unchanged |
+| C | Draft lifecycle and Plan with Billie | Draft workflow done. S3 and S6 are in progress, paused until 15:50 | S6 fixed by ec711f05 (f020961e). S3 found already fixed by an earlier, unattributed commit on re-verification; regression test corrected accordingly. W2/W9/W10 (Plan with Billie inline conversation, template search context) remain open, unclaimed |
+| D | Templates, periods, scopes, lifecycle, rollover, history, notifications, migrations | Done except S1, paused until 15:50. Some hooks wait for an orchestrator assignment (see §4) | S1 fixed by ec711f05 (f020961e, `BudgetRevision#reason` length validation). W6 (template i18n) done by ec711f05 (510ec89f). W7 (period overrides API) and W8 (device sync of new columns) remain open, unclaimed |
+| E | Mac, Windows and Web parity and sync | Parity fixture fix and Web-bundle guard test in progress, paused until 15:50 | D-1 (parity fixture) confirmed fixed by an earlier commit (3faea362) on re-verification. The Web-bundle guard test's real defect (`loadBudgetActuals`/`editBudgetPlan` reachable from the Web entry point's esbuild parse graph via `fxLedger`, even though shipped bytes tree-shook clean) fixed by ec711f05 via module split (`budgetPlanningDevice.ts`, 510ec89f) |
+| F | Traceability, security, regression, release readiness | Matrix re-score in progress, paused until 15:50 | Security findings table (S1-S6) corrected with current evidence by ec711f05 (see §5). The full 313-row matrix re-score (W13) is still open — not attempted this reconciliation; see BUDGET_TRACEABILITY.md's 2026-12-04 revision-log entry |
+| G | Billie Command budget handlers: plan_create, draft activate/discard, method-aware BudgetPlan, S4, S5 | Started at 14:2x | S4 and S5 re-investigated by ec711f05: S4's regression test had the wrong expectation (asserted `query()` excludes archived budgets by default, when the documented design is to return all budgets with `monitored`/`lifecycle` flags and require `active_only: true` to filter) — test corrected to assert the real security property instead (never reporting `spent`/`state` for a non-monitored budget), which was already correctly implemented in the `BudgetQuery` handler; a new handler-level regression test was added (f020961e). S5 found already fixed by an earlier commit, no dedicated regression test yet (Info severity). plan_create / draft activate-discard / method-aware BudgetPlan (W2) remain open, unclaimed |
+| H | Wire periods, scopes and lifecycle into budget.rb and BudgetActions (W3); maintenance job (W4) | Started at 14:3x | **Done.** Landed by b1aa2de0 in 1ff556dc: `apply_operation` rename (fixed a `dispatch` shadowing bug), S2 fix (version-based replay protection), W3/W4 wiring |
+| Release review | Independent production-safety review of Receivables 2.0, Forecast 2.0, Report Studio and the 7 migrations | Started at 14:0x | Not Budget scope; not re-checked this reconciliation |
 
 ## 3. Completed work (verified: the SHAs exist on main, and tests are named in the commit or report)
 
@@ -61,6 +69,10 @@ Ownership and coordination, as of 14:20 CST:
 | Traceability matrix, security tests, release checklist | 8c7ef4cd, e93b9d1f, 7b260b43, 7f42fd9c, e6ba998c, e8a6d5b3 | `budget_security_test.rb` 26, 0 failures, 4 skips at e8a6d5b3 |
 | Privacy fix: draft HTTP transport moved to `web/` | bb0338d5 | `privacy.test.ts` passes |
 | Test stability: manualBookkeeping explicit timeout | 491cc25e | 2/2 |
+| W3/W4: `budget.rb`/`BudgetActions` wired to `Domain::BUDGET_TRANSITIONS`, BudgetScopes/BudgetPeriods, `BudgetLifecycle.check`, `period_config`/`scope_rules`/`rollover_policy`/`notification_preferences`/`automation`; `apply_operation` rename (fixed a `dispatch` shadowing bug); scheduled maintenance job | 1ff556dc | Rails suite green at 1ff556dc (owner: `billieweather-de`/`claude-b1aa2de0`) |
+| W6: template names/descriptions localized in 6 languages (`budgetTemplates.json`, hand-authored, not machine-translated per project policy against calling commercial AI APIs during development) | 510ec89f | `BudgetsHome.tsx` renders localized copy with English fallback; vitest green |
+| Web-bundle architecture fix: `loadBudgetActuals`/`editBudgetPlan` (which reach `fxLedger`, the FX cache/network code) moved out of `budgetPlanning.ts` into a new device-only module `budgetPlanningDevice.ts`, so the Web `/app/budgets` bundle's esbuild parse graph never reaches them — closes the gap between "tree-shaken out of shipped bytes" (already true) and "not structurally reachable" (the test's actual check) | 510ec89f | `budgetWebBundle.test.ts` passes; full suite green |
+| S1/S4/S6 security fixes: `BudgetRevision#reason` length validation (S1); `BudgetQuery` handler regression test corrected to assert the real contract — never report `spent`/`state` for a non-monitored budget — plus a new dedicated handler test (S4); `BudgetDrafts#source_of` field validation, `retrieved_at`/currency bounded (S6) | f020961e | `budget_security_test.rb` and `budget_handlers_test.rb` green, no skips remaining for S1/S4/S6 |
 
 ## 4. Remaining work, by spec area
 
@@ -68,43 +80,43 @@ The matrix is authoritative for individual requirements. These are the open work
 
 | # | Work package | Spec | Owner | Status |
 |---|---|---|---|---|
-| W1 | Wire B's operations into `BudgetsController#update` (JSON and HTML); `method_status` views per method; hide inapplicable forms; handle a nil `percentage_plan[:basis]`; change_method in edit | §6, §14, §16 | A | in progress |
-| W2 | Plan with Billie: NL to whole plan (`budget.plan_create`), draft activate/discard by voice, method-aware BudgetPlan | §9, §11, §19 | G | in progress |
-| W3 | D's hooks into `budget.rb` and `BudgetActions`: `Domain::BUDGET_TRANSITIONS`, `status_on` through BudgetScopes/BudgetPeriods, `transition_status` through `BudgetLifecycle.check`, `query` using the user's today, create/update accepting `period_config` / `scope_rules` / `rollover_policy` / `notification_preferences` / `automation` with validation | §7, §8, §12, §18 | H | in progress |
-| W4 | Scheduled evaluation: `BudgetLifecycle#apply_due`, `BudgetHistory#close_due_periods` and `BudgetNotifications#evaluate` from a job or page load; notification delivery UI; auto-renew of one-off budgets | §7, §12, §18 | H (job); notification UI open | in progress |
+| W1 | Wire B's operations into `BudgetsController#update` (JSON and HTML); `method_status` views per method; hide inapplicable forms; handle a nil `percentage_plan[:basis]`; change_method in edit | §6, §14, §16 | A | **partial**: controller dispatch + change_method done (1ff556dc). `method_status` views per method and hiding inapplicable forms confirmed **not done** (no matching view files exist) |
+| W2 | Plan with Billie: NL to whole plan (`budget.plan_create`), draft activate/discard by voice, method-aware BudgetPlan | §9, §11, §19 | G | open |
+| W3 | D's hooks into `budget.rb` and `BudgetActions`: `Domain::BUDGET_TRANSITIONS`, `status_on` through BudgetScopes/BudgetPeriods, `transition_status` through `BudgetLifecycle.check`, `query` using the user's today, create/update accepting `period_config` / `scope_rules` / `rollover_policy` / `notification_preferences` / `automation` with validation | §7, §8, §12, §18 | H | **done, 1ff556dc** |
+| W4 | Scheduled evaluation: `BudgetLifecycle#apply_due`, `BudgetHistory#close_due_periods` and `BudgetNotifications#evaluate` from a job or page load; notification delivery UI; auto-renew of one-off budgets | §7, §12, §18 | H (job); notification UI open | **job done, 1ff556dc.** Notification delivery UI still open |
 | W5 | Views beyond cards and list: table, progress, timeline, chart, variance; view preference persisted (`view_preference`) without changing data | §2.6, §15 | A | open |
-| W6 | Template names and descriptions localized in 6 languages (keywords already are) | §5, §20 | D | open |
+| W6 | Template names and descriptions localized in 6 languages (keywords already are) | §5, §20 | D | **done, 510ec89f** |
 | W7 | Period-specific overrides API (`finance_budget_periods.overrides`) | §7 | D | open |
 | W8 | Device sync of the new Rails columns and status; local client writes `budgets.status` | §22, §23 | E | open |
 | W9 | Inline conversation on Web, so Plan with Billie no longer hands off to the Ask Billie panel: needs a cookie or session transport for the shared Conversation (owned by BAIE's history lane) | §3.2 | coordinate with `billieweather-ea` | open, needs coordination |
 | W10 | Template search context passed into Billie; initial-text prop on PlanWithBillie for desktop | §5.2.7 | C/A | open |
 | W11 | Duplicate an existing budget | §5.4.4, §11 | A/D | open |
 | W12 | Per-line actuals for revenue & expense lines; tag and account scopes for simple limits | §6.6, §6.7, §8 | B/D | open |
-| W13 | Re-score the matrix after all of the above; final integrated regression | §24–26 | F | in progress |
+| W13 | Re-score the matrix after all of the above; final integrated regression | §24–26 | F | open (not attempted this reconciliation; see BUDGET_TRACEABILITY.md revision log) |
 
 ## 5. Defects and failing checks
 
 | ID | Defect | Owner | Status |
 |---|---|---|---|
-| D-1 | `budget-platform-parity.json` expectations out of date after 7fb59e51 (Rails and TS agree with each other) | E | in progress |
-| D-2 | `module_catalog_test`: `budget_drafts` controller not mapped. The file is held, with uncommitted edits, by Data Hub `claude-583ee38e` | Data Hub (asked in DEMO_MASTER, 12:0x) | waiting |
-| D-3 | `/app/forecast` duplicate id `forecast_feedback_reasons_` (page_structure_test) | Forecast `claude-d74677c3` | waiting |
-| D-4 | `package.test`: `tauri.conf.json` 0.9.0 vs `package.json` 0.9.1 | release coordinator `claude-7d7a1895` | waiting |
-| D-5 | `ocr/browser.real.test.ts` "Invalid workerSrc" (real-browser OCR) | OCR program | not Budget; to triage |
+| D-1 | `budget-platform-parity.json` expectations out of date after 7fb59e51 (Rails and TS agree with each other) | E | **fixed, 3faea362** (confirmed on re-verification; fixture is green) |
+| D-2 | `module_catalog_test`: `budget_drafts` controller not mapped. The file is held, with uncommitted edits, by Data Hub `claude-583ee38e` | Data Hub (asked in DEMO_MASTER, 12:0x) | **fixed, d03d55a8** (owner's own commit; `ModuleCatalog` mapping added) |
+| D-3 | `/app/forecast` duplicate id `forecast_feedback_reasons_` (page_structure_test) | Forecast `claude-d74677c3` | waiting (not Budget; not re-checked) |
+| D-4 | `package.test`: `tauri.conf.json` 0.9.0 vs `package.json` 0.9.1 | release coordinator `claude-7d7a1895` | **fixed** (confirmed: `tauri.conf.json` now references `package.json`'s version rather than a literal) |
+| D-5 | `ocr/browser.real.test.ts` "Invalid workerSrc" (real-browser OCR) | OCR program | not Budget; confirmed not Budget's on re-check, still owned by OCR |
 | D-6 | Session revocation coverage for the Reports client routes | Reports | **fixed, 6566d7b6** |
-| S1 | Lifecycle `reason` unbounded (Low) | D | in progress |
-| S2 | Replay of the plan form applies twice (Medium) | A | in progress |
-| S3 | `applyEdit` forecast stores unknown keys (Low) | C | in progress |
-| S4 | BudgetQuery reports non-active budgets as live (Medium) | G | in progress |
-| S5 | `budget_plan.rb` preview and execute use different parsers (Info) | G | in progress |
-| S6 | Draft `source_of` fields unvalidated (Low) | C | in progress |
+| S1 | Lifecycle `reason` unbounded (Low) | D | **fixed, f020961e**: `BudgetRevision#reason` length-validated (max 255, matching the form); regression test un-skipped and green |
+| S2 | Replay of the plan form applies twice (Medium) | A | **fixed, 1ff556dc**: version-based replay protection in the `apply_operation` path; regression test green |
+| S3 | `applyEdit` forecast stores unknown keys (Low) | C | **fixed** (found already fixed by an earlier, unattributed commit on re-verification; regression test corrected and green) |
+| S4 | BudgetQuery reports non-active budgets as live (Medium) | G | **fixed, f020961e**: the real property — never report `spent`/`state` for a non-monitored budget — was already correctly implemented in the `BudgetQuery` handler; the regression test's expectation was wrong (it asserted `query()` excludes archived budgets by default, when the documented design returns all budgets with flags and requires `active_only: true` to filter). Test corrected to assert the real contract; a new dedicated handler test added |
+| S5 | `budget_plan.rb` preview and execute use different parsers (Info) | G | **fixed**, untested (found already fixed by an earlier commit on re-verification; no dedicated regression test exists yet — Info severity, already addressed by a shared validator) |
+| S6 | Draft `source_of` fields unvalidated (Low) | C | **fixed, f020961e**: `retrieved_at` validated as ISO time, currency bounded to 3 chars; regression test un-skipped and green |
 
 ## 6. Cross-module dependencies
 
 | Dependency | Counterpart | State |
 |---|---|---|
 | Billie Command budget handlers, registry and evals | BAIE `billieweather-ea` (`claude-4f5bc6f7`) | Split agreed at 14:2x; G is implementing; BAIE runs the gates on G's SHAs |
-| `module_catalog.rb` line (D-2) | Data Hub `claude-583ee38e` | waiting; not answered |
+| `module_catalog.rb` line (D-2) | Data Hub `claude-583ee38e` | resolved: fixed by the owner directly in d03d55a8 |
 | Forecast duplicate id (D-3); ship-safety of Forecast 2.0 | Forecast `claude-d74677c3` | not answered; independent review running |
 | Ship-safety of Receivables 2.0 | Receivables `claude-1c18f921` | not answered; independent review running |
 | Report Studio stays off (`BILLIE_FEATURE_REPORTS_STUDIO`) | Reports `claude-681be306` | flag added in 3bc583af; independent review confirming |
@@ -125,7 +137,7 @@ The matrix is authoritative for individual requirements. These are the open work
 | Production | `74faa68b` (tag v0.9.1), deployed 2026-12-04 00:17 CST by another session's authorized release. Cloud Run `billie-prod-rails-00019-69z`; database release, all gates passed. **Live:** M1 and every Budget commit through `59260a09`, incl. migration 26275ee8 and SQLite 0036. Verified independently 00:5x: public `budgets.js`/`budgets.css` byte-match the commit, the live bundle load-checks, `/app/budgets` redirects to sign-in. Later Budget work ships in the next release (base `74faa68b`) under the same 7 conditions |
 
 Production release (owner authorization, 14:00 CST). It proceeds without further confirmation once **all** of these hold on one exact SHA:
-1. Full Rails + Vitest + tsc + the 3 BAIE evals pass. At 5cedfbd0: Rails 3123 tests with 5 failures (D-1, D-2, D-3, plus D-6, now fixed, and one more to identify); vitest 2784 tests with 3 failures (D-4, D-5); tsc clean.
+1. Full Rails + Vitest + tsc + the 3 BAIE evals pass. At 5cedfbd0: Rails 3123 tests with 5 failures (D-1, D-2, D-3, plus D-6, now fixed, and one more to identify); vitest 2784 tests with 3 failures (D-4, D-5); tsc clean. **Since 5cedfbd0, D-1, D-2, D-4 and D-6 are fixed (see §5); D-3 and D-5 remain, both outside Budget's scope. This count has not been re-run in full on the current HEAD — the gate itself must re-run it before any release, not this document.**
 2. Every committed Web bundle is fresh and load-checked (passes at 5cedfbd0).
 3. Every included migration is reviewed and verified (review running; 26275ee8 verified).
 4. Receivables 2.0 and Forecast 2.0 are confirmed production-safe or isolated (review running; silence is not approval).
