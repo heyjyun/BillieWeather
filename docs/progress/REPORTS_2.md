@@ -40,13 +40,37 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
   f48bdce4 desktop page, bb5b4a5a web mount; b3416eab resolved the one open controller defect, HEAD export green)
 - [x] Builder + My Reports + local persistence (060dc855)
 - [x] Resolver L0–L3 client (e38c9e62) and server, commentary, learning signals (migration 20261204050000), desktop sync API (3b49d10a)
-- [ ] BillieCommand report.open command / report deep link: deferred. Ask Billie opens Reports via navigation.open(page: reports) only. A deep link is not possible without BillieCommand edits: NavigationOpen (app/services/billie_command/handlers/navigation_open.rb) returns `url(Registry::PAGES.fetch(page))` with no query or hash, and navigation.open's only param is `page` (registry.rb). **Still deferred on resume (2026-12-04 ~04:50 CST): registry.rb and navigation_open.rb carry live, unrelated uncommitted work from session claude-4f5bc6f7 (BAIE/BillieCommand program) — do not touch them from Reports.** Needed when that session's registry.rb work lands: (1) an optional `tab` (library|builder|my) and `request` (text ≤ 200) param on navigation.open in registry.rb; (2) NavigationOpen appending `#builder?request=<urlencoded>` for page "reports"; (3) the desktop app.navigate mapping (clients/universal/src/commands/desktopController.ts) passing the same hash; (4) ReportsStudio reading `request` from the hash and running Build with AI (workstream A; today the studio reads only the tab from the hash)
+- [x] BillieCommand report.open command / report deep link (2026-12-04, claude-db65ad4f, ca34ba1e): registry.rb's
+  claim by claude-4f5bc6f7 had been released; the one remaining uncommitted line there (a PAGE_MODULES rename,
+  `import`/`receipts` → `financial_data_hub`) was already live everywhere else in the codebase, so it rode along
+  safely. Implemented all four pieces: (1) `tab` (library|builder|my, enum) and `request` (text ≤ 200) params on
+  navigation.open in registry.rb, regenerated packages/billie-commands/schema/capabilities.json; (2) NavigationOpen
+  builds `#builder?request=<CGI-escaped>` (tab defaults to builder when request is given) for page "reports";
+  (3) desktopController.ts forwards `p.tab`/`p.request` as `reportsTab`/`reportsRequest` through app.navigate,
+  CommandCenter.tsx/handlers.ts/App.tsx thread them to a `reportsRequest` remount-key state; (4) ReportsStudio.tsx
+  parses `?request=` from the hash, strips it after consuming, and passes `initialRequest` to ReportBuilder, which
+  switches to AI mode and runs `buildWithAi` once on mount. Found and fixed a real security-relevant bug along the
+  way: the shared `@nlae/core` action registry's implicit `capture: "remainder"` default for text params would have
+  let ordinary local-only navigation phrases (no BillieCommand/AI involved) leak trailing free text into
+  `reportsRequest`; fixed by giving both new params `capture: "marker"` with sentinel markers no real input can
+  contain, verified by a new regression test with real Chinese input proving local-only resolution never populates
+  them. Covered by new/updated tests in navigation_open_test.rb (Rails), desktopCommands.test.ts, builder.test.tsx,
+  studioShell.test.tsx — all passing; `tsc --noEmit` clean.
 - [x] Desktop sync CLIENT (18a0b76f, claude-db65ad4f-sync): `clients/universal/src/reports/sync.ts`
   (`createReportsSync` — `push()`/`pull()`/`sync()`), push/pull against /api/client/v1/reports/sync using the
   local store's `remote_revision`/`synced_at` (0035) and the `settings` table for the pull cursor; a conflict
   (push or pull) overwrites the local row with the server's copy and keeps the losing local edit as a new,
   still-unsynced row — never a silent overwrite either way. Wired once per desktop backend (fire-and-forget,
   never blocks offline use) in localBackend.ts/Reports.tsx. 16 new tests (sync.test.ts), no regressions.
+- [x] Sync lifecycle beyond one-time init (2026-12-04, claude-db65ad4f, ca34ba1e): sync already covered account
+  isolation, conflict handling, retry-free fire-and-forget safety, and (via backend recreation keyed on
+  `useAccount().getToken`) auth changes. Added the two cases that were missing: a resync after every local
+  `saveReport`/`deleteReport` (never after snapshot/export operations, which are local history only and never
+  sync — unchanged); and a resync when `useAccount().offline` flips back to `false` while the Reports page is
+  already mounted (reconnection while sitting on the page, the one case backend-recreation-on-auth-change
+  doesn't cover). `ReportsBackend` gained an optional `resync?()`. Tests in studioBackends.test.ts assert the
+  exact call-count lifecycle (creation → save → delete → explicit resync = 4 calls) and that snapshot changes
+  never trigger a sync.
 - [x] Layout/visual regression + a11y (G) (a0794b8d, claude-db65ad4f-g): axe-core a11y suite
   (test/reports/layoutA11y.test.tsx) against the Studio shell and all four tabs, plus a jsdom-structural
   layout suite (test/reports/layoutResponsive.test.tsx, structural snapshot committed — not pixel screenshots;
@@ -86,7 +110,7 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 | 17 | UI/UX standards | A + C + D | in progress |
 | 18 | Automated layout + visual regression | G | done 2026-12-04 (a0794b8d): axe-core a11y + jsdom-structural layout; no pixel baselines (see checklist above) |
 | 19 | Financial data integrity | B | engine/sections/localFacts/FactProvider reviewed; fixes + integrity tests 6434ecf2; UI i18n note-key/param mismatches (balances_as_of, rows_limited) and the missing fx_*/contributors_capped translations fixed 2026-12-04 (all 6 locales) |
-| 20 | Cross-platform parity + sync | A + D + F + G | done: server sync tested (a69baa07), desktop sync client done 2026-12-04 (18a0b76f), layout parity done 2026-12-04 (a0794b8d) |
+| 20 | Cross-platform parity + sync | A + D + F + G | server sync tested (a69baa07); desktop sync client + full lifecycle (resync on local change, reconnection, auth change) done 2026-12-04 (18a0b76f, ca34ba1e); layout parity structural tests done 2026-12-04 (a0794b8d); BillieCommand report.open deep link done 2026-12-04 (ca34ba1e); real cross-platform runtime verification (vs. shared-code/structural) across Web/macOS/Windows/iOS/Android still outstanding |
 | 21 | Performance + cost | all | designed (cached facts, viz switch without recompute) |
 | 22 | Testing | all | ongoing |
 | 23 | Integration + release | coord | pending; Production needs an explicit owner instruction |
@@ -185,3 +209,21 @@ Remaining real gaps, each delegated to a temporary subagent under this coordinat
 above for the lean-team convention): desktop Reports sync client (`claude-db65ad4f-sync`) and layout/visual
 regression + a11y (`claude-db65ad4f-g`, §18). BillieCommand report.open deep link stays deferred — its files
 (registry.rb, navigation_open.rb) carry live uncommitted work from an unrelated session (claude-4f5bc6f7).
+
+## Resumed again (2026-12-04 ~14:00 CST, `claude-db65ad4f`, owner instruction re-scoping remaining gaps)
+
+registry.rb/navigation_open.rb's claim by claude-4f5bc6f7 had been released since the note above was written;
+completed the report.open deep link and the sync-lifecycle gaps (both detailed in the checklist entries above,
+commit ca34ba1e). Full `tsc --noEmit` clean (aside from an unrelated, actively-claimed-by-another-session error
+in BudgetsHome.tsx) and `npx vitest run test/reports test/commands` (241/241) plus the targeted Rails suites
+(navigation_open_test.rb, fixed_asset_commands_test.rb) all green before commit. Development's auto-build for
+this commit hit a pre-existing, unrelated TS build failure in AskBilliePanel.tsx/billie-response.mjs (owned by
+`claude-4f5bc6f7-history`, already re-claimed by `claude-e754da8a` to fix) — not caused by, or in, any file this
+session touched; Development deploy for ca34ba1e could not be confirmed green as a result and should be
+re-checked via `ops/dev-update.sh status` once that unrelated build is fixed and a new commit retriggers it.
+
+Still outstanding from the owner's resume instruction, not started this session: (3) the remaining BAIE
+integration/learning-loop/performance/cost items still marked "in progress" in the master task list (§12, §14,
+§17, §21); (4) real cross-platform *runtime* verification (vs. shared-code/structural) across Web, macOS,
+Windows, iOS, Android; (5) browser-based (non-jsdom) responsive visual regression; (6) a from-scratch
+flaky-test re-investigation beyond what this session's own changed files needed.
