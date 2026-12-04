@@ -1,7 +1,13 @@
 module Finance
   # Reports (报表) by kind: spending by category (refunds netted), income by category, by account,
   # merchant, project and tag, a monthly trend and net worth, for any period.
+  #
+  # Reports 2.0: while Finance::Reports::Studio.enabled?, the page also carries the Reports Studio host
+  # (@studio_payload, see show.html.erb) and keeps this server-rendered report as its no-JS fallback.
+  # While the flag is off the page is rendered exactly as before.
   class LedgerReportsController < BaseController
+    before_action :load_studio_payload, only: :show
+
     def show
       @period = DashboardPeriod.new(preset: params[:preset].presence || "this_month", start_date: params[:start_date], end_date: params[:end_date], today: finance_today)
       @dimension = params[:dimension].presence_in(LedgerReport::DIMENSIONS) || "category"
@@ -21,6 +27,41 @@ module Finance
     end
 
     private
+
+    def load_studio_payload
+      return unless Finance::Reports::Studio.enabled?
+
+      routes = Rails.application.routes.url_helpers
+      item = ->(name) { routes.public_send(name, uuid: "__UUID__") }
+      @studio_payload = {
+        endpoints: {
+          facts: routes.finance_reports_studio_facts_path, preferences: routes.finance_reports_studio_preferences_path,
+          saved: routes.finance_reports_studio_saved_path, savedItem: item.call(:finance_reports_studio_saved_item_path),
+          snapshots: routes.finance_reports_studio_snapshots_path, snapshot: item.call(:finance_reports_studio_snapshot_path),
+          exports: routes.finance_reports_studio_exports_path, resolve: routes.finance_reports_ai_resolve_path,
+          commentary: routes.finance_reports_ai_commentary_path, signals: routes.finance_reports_ai_signals_path,
+          fontBase: "/reports-studio/fonts/", classic: finance_ledger_report_path
+        },
+        locale: I18n.locale.to_s, today: finance_today.iso8601, currency: @profile&.currency || "USD",
+        features: studio_features, ai: defined?(Finance::ReportsAiController) ? true : false
+      }
+    end
+
+    # What the workspace has, for Report Library availability (registry templates' `requires`).
+    def studio_features
+      uid = current_user.id
+      features = []
+      if BankAccount.where(user_id: uid).exists?
+        features.push("accounts", "balances")
+      end
+      features << "budgets" if Budget.where(user_id: uid).exists?
+      features << "recurring" if RecurringRule.where(user_id: uid).exists?
+      features << "projects" if Project.where(user_id: uid, archived_at: nil).exists?
+      features << "business_accounting" if Book.where(user_id: uid, book_type: "business", archived_at: nil).exists?
+      features << "fixed_assets" if module_enabled?("fixed_assets") && FixedAsset.where(user_id: uid).exists?
+      features << "tax" if ::Tax::WorkspaceRecord.where(user_id: uid).exists?
+      features
+    end
 
     def load_accounting_report
       book = Book.find_by(user_id: current_user.id, default_book: true, book_type: "business", archived_at: nil)
