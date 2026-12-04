@@ -232,7 +232,9 @@ export function parseRequest(text: string, today: string): ParsedRequest {
   const setTop = (n: number | null) => { if (n && n >= 1 && n <= 100) { out.top = n; return true; } return false; };
   m.regex(new RegExp(`\\b(?:top|largest|biggest|highest)\\s+${num}\\b`), (x) => setTop(numberWord(x[1])));
   m.regex(new RegExp(`\\b${num}\\s+(?:principales|mayores|más grandes)\\b`), (x) => setTop(numberWord(x[1])));
-  m.regex(new RegExp(`(?:前|上位|トップ|상위)\\s*${num}\\s*(?:名|个|個|大|位|개|件)?`), (x) => setTop(numberWord(x[1])));
+  // (?!半期): "前四半期" is the quarter lexicon term ("last quarter"), not "top 4" — 前 + a kanji digit must not
+  // swallow it before the TERMS loop below gets a chance to tag the quarter phrase.
+  m.regex(new RegExp(`(?:前|上位|トップ|상위)\\s*${num}(?!半期)\\s*(?:名|个|個|大|位|개|件)?`), (x) => setTop(numberWord(x[1])));
   m.regex(/\btop\b/, () => setTop(10));
 
   const metricAt = new Map<MetricId, number>(), dimensionAt = new Map<DimensionId, number>();

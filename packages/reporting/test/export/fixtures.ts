@@ -51,7 +51,7 @@ export function result(overrides: Partial<ReportResult> = {}): ReportResult {
     ["=HYPERLINK(\"http://evil.example\",\"x\")", 99001, null, null],
     ["", 52000, 50000, 2000],
     ["__other__", 221888, 230000, -8112],
-  ], { total_spending: 1872889, total_spending__cmp: null, total_spending__chg: null });
+  ], { total_spending: 1872889, total_spending__cmp: null, total_spending__chg: null }, { contributors: [["t4"], ["t5", "t6"], [], [], []] });
   const cash = ds([dim("date"), met("cash_inflows"), met("cash_outflows"), met("net_cash_flow")],
     MONTHS.map((m, i) => [m, income[i] + 1000, spending[i] + 500, income[i] + 1000 - spending[i] - 500]),
     { cash_inflows: income.reduce((a, b) => a + b, 0) + 6000, cash_outflows: spending.reduce((a, b) => a + b, 0) + 3000, net_cash_flow: income.reduce((a, b) => a + b, 0) - spending.reduce((a, b) => a + b, 0) + 3000 });

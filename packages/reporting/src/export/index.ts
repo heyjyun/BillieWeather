@@ -15,7 +15,7 @@ import { tableCsv } from "./csv";
 import { buildDocument, documentTables, isSectionResult, type ReportDocument } from "./document";
 import { ExportError } from "./errors";
 import { reportHtml } from "./html";
-import { reportJson, stableJson } from "./json";
+import { reportJson, stableJson, withoutContributors } from "./json";
 import { reportXlsx } from "./workbook";
 import { reportPdf } from "./pdf";
 import { reportDocx } from "./docx";
@@ -29,7 +29,7 @@ export * from "./labels";
 export * from "./document";
 export * from "./shared";
 export { tableCsv, parseCsv } from "./csv";
-export { reportJson, stableJson, publicResult } from "./json";
+export { reportJson, stableJson, publicResult, withoutContributors } from "./json";
 export { reportHtml, inlineSvg } from "./html";
 export { reportXlsx, columnName } from "./workbook";
 export { reportPdf, collectText } from "./pdf";
@@ -95,7 +95,12 @@ export async function exportBlock(format: ExportFormatId, input: BlockExportInpu
     case "json": {
       const data = input.result.blocks[input.blockId];
       if (!data) throw new ExportError("unknown_block", { blockId: input.blockId });
-      const body = isSectionResult(data) && input.dataset ? data.datasets?.[input.dataset] ?? null : data;
+      // Per-row drill-down contributor ids (opaque record ids) are removed here too, matching the report-scope
+      // JSON export (reportJson/publicResult): a block export is never the one place they leak out.
+      const body = isSectionResult(data)
+        ? input.dataset ? data.datasets?.[input.dataset] ? withoutContributors(data.datasets[input.dataset]) : null
+          : { ...data, datasets: data.datasets ? Object.fromEntries(Object.entries(data.datasets).map(([k, d]) => [k, withoutContributors(d)])) : null }
+        : withoutContributors(data);
       return file(doc, format, utf8(stableJson({ block, calculationVersion: input.result.calculationVersion, data: body, generatedAt: doc.generatedAt })), name);
     }
     case "xlsx": return file(doc, format, reportXlsx(doc), name);

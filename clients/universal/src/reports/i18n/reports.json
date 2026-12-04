@@ -128,7 +128,7 @@
   },
   "notes": {
    "balance_history_unavailable": "Balance history is not available, so net worth over time is not shown.",
-   "balances_as_of": "Balances are as of {date}.",
+   "balances_as_of": "Balances are as of {on}.",
    "balances_unavailable": "Account balances are not available.",
    "budgets_unavailable": "No budget overlaps this period, so budget versus actual is not shown.",
    "cash_flow_excludes_transfers": "Transfers between your own accounts are not counted as inflows or outflows.",
@@ -142,7 +142,7 @@
    "no_balance_at_period_end": "No balance is recorded at the end of this period.",
    "period_before_earliest_data": "Your records start on {earliest}; there is no history before that.",
    "recurring_rules_unavailable": "No recurring bills are set up.",
-   "rows_limited": "Only the first {count} rows are shown.",
+   "rows_limited": "Only the first {shown} of {total} rows are shown.",
    "top_n_applied": "Smaller groups are combined into Other.",
    "unknown_amounts": "{count} amounts are unknown and are not counted as zero.",
    "unknown_balances": "{count} accounts have an unknown balance and are not counted as zero.",
@@ -151,7 +151,11 @@
    "no_income": "There is no income in this period.",
    "no_spending": "There is no spending in this period.",
    "no_comparison": "All-history reports have no comparison period.",
-   "no_recurring": "No recurring bills or recurring entries were found."
+   "no_recurring": "No recurring bills or recurring entries were found.",
+   "fx_entries_at_entry_date": "Foreign-currency entries are converted at their entry date's exchange rate.",
+   "fx_balances_at_as_of_date": "Foreign-currency balances are converted at this report's as-of date's exchange rate.",
+   "fx_rates_listed_as_of_end": "Exchange rates are listed as of the period's end date.",
+   "contributors_capped": "Only the first {count} contributing entries are listed; drill down for the rest."
   },
   "report": {
    "period": "Period",
@@ -509,7 +513,7 @@
   },
   "notes": {
    "balance_history_unavailable": "No hay historial de saldos, por lo que no se muestra el patrimonio neto a lo largo del tiempo.",
-   "balances_as_of": "Saldos al {date}.",
+   "balances_as_of": "Saldos al {on}.",
    "balances_unavailable": "Los saldos de las cuentas no están disponibles.",
    "budgets_unavailable": "Ningún presupuesto coincide con este período, por lo que no se muestra presupuesto frente a real.",
    "cash_flow_excludes_transfers": "Las transferencias entre tus propias cuentas no cuentan como entradas ni salidas.",
@@ -523,7 +527,7 @@
    "no_balance_at_period_end": "No hay saldo registrado al final de este período.",
    "period_before_earliest_data": "Tus registros empiezan el {earliest}; no hay historial anterior.",
    "recurring_rules_unavailable": "No hay facturas recurrentes configuradas.",
-   "rows_limited": "Solo se muestran las primeras {count} filas.",
+   "rows_limited": "Solo se muestran {shown} de {total} filas.",
    "top_n_applied": "Los grupos más pequeños se combinan en Otros.",
    "unknown_amounts": "{count} importes son desconocidos y no se cuentan como cero.",
    "unknown_balances": "{count} cuentas tienen un saldo desconocido y no se cuentan como cero.",
@@ -532,7 +536,11 @@
    "no_income": "No hay ingresos en este período.",
    "no_spending": "No hay gastos en este período.",
    "no_comparison": "Los informes de todo el historial no tienen período de comparación.",
-   "no_recurring": "No se encontraron facturas ni movimientos recurrentes."
+   "no_recurring": "No se encontraron facturas ni movimientos recurrentes.",
+   "fx_entries_at_entry_date": "Los movimientos en moneda extranjera se convierten al tipo de cambio de su fecha de registro.",
+   "fx_balances_at_as_of_date": "Los saldos en moneda extranjera se convierten al tipo de cambio de la fecha de corte de este informe.",
+   "fx_rates_listed_as_of_end": "Los tipos de cambio se indican a la fecha de fin del período.",
+   "contributors_capped": "Solo se listan las primeras {count} entradas; profundiza para ver el resto."
   },
   "report": {
    "period": "Período",
@@ -890,7 +898,7 @@
   },
   "notes": {
    "balance_history_unavailable": "残高の履歴がないため、純資産の推移は表示されません。",
-   "balances_as_of": "残高は {date} 時点です。",
+   "balances_as_of": "残高は {on} 時点です。",
    "balances_unavailable": "口座残高がありません。",
    "budgets_unavailable": "この期間に重なる予算がないため、予算と実績は表示されません。",
    "cash_flow_excludes_transfers": "自分の口座間の振替は入金・出金に含めません。",
@@ -904,7 +912,7 @@
    "no_balance_at_period_end": "この期間の末日の残高が記録されていません。",
    "period_before_earliest_data": "記録は {earliest} から始まっています。それより前の履歴はありません。",
    "recurring_rules_unavailable": "定期的な支払いが設定されていません。",
-   "rows_limited": "最初の {count} 行だけを表示しています。",
+   "rows_limited": "全 {total} 行のうち最初の {shown} 行だけを表示しています。",
    "top_n_applied": "小さなグループは「その他」にまとめています。",
    "unknown_amounts": "{count} 件の金額は不明で、ゼロとしては数えていません。",
    "unknown_balances": "{count} 口座の残高は不明で、ゼロとしては数えていません。",
@@ -913,7 +921,11 @@
    "no_income": "この期間には収入がありません。",
    "no_spending": "この期間には支出がありません。",
    "no_comparison": "全期間のレポートには比較期間がありません。",
-   "no_recurring": "定期的な支払いや定期取引は見つかりませんでした。"
+   "no_recurring": "定期的な支払いや定期取引は見つかりませんでした。",
+   "fx_entries_at_entry_date": "外貨建ての取引は、記録日の為替レートで換算しています。",
+   "fx_balances_at_as_of_date": "外貨建ての残高は、このレポートの基準日の為替レートで換算しています。",
+   "fx_rates_listed_as_of_end": "為替レートは期間の終了日時点のものを記載しています。",
+   "contributors_capped": "内訳の明細は最初の {count} 件のみ表示しています。残りはドリルダウンで確認できます。"
   },
   "report": {
    "period": "期間",
@@ -1271,7 +1283,7 @@
   },
   "notes": {
    "balance_history_unavailable": "잔액 기록이 없어 순자산 추이를 표시하지 않습니다.",
-   "balances_as_of": "잔액은 {date} 기준입니다.",
+   "balances_as_of": "잔액은 {on} 기준입니다.",
    "balances_unavailable": "계좌 잔액이 없습니다.",
    "budgets_unavailable": "이 기간과 겹치는 예산이 없어 예산 대비 실적을 표시하지 않습니다.",
    "cash_flow_excludes_transfers": "본인 계좌 간 이체는 유입이나 유출로 계산하지 않습니다.",
@@ -1285,7 +1297,7 @@
    "no_balance_at_period_end": "이 기간 말일의 잔액이 기록되지 않았습니다.",
    "period_before_earliest_data": "기록은 {earliest}부터 시작합니다. 그 이전 기록은 없습니다.",
    "recurring_rules_unavailable": "설정된 정기 결제가 없습니다.",
-   "rows_limited": "처음 {count}개 행만 표시합니다.",
+   "rows_limited": "전체 {total}개 행 중 처음 {shown}개 행만 표시합니다.",
    "top_n_applied": "작은 그룹은 기타로 묶었습니다.",
    "unknown_amounts": "{count}개 금액은 알 수 없으며 0으로 계산하지 않습니다.",
    "unknown_balances": "{count}개 계좌의 잔액은 알 수 없으며 0으로 계산하지 않습니다.",
@@ -1294,7 +1306,11 @@
    "no_income": "이 기간에는 수입이 없습니다.",
    "no_spending": "이 기간에는 지출이 없습니다.",
    "no_comparison": "전체 기간 보고서에는 비교 기간이 없습니다.",
-   "no_recurring": "정기 결제나 정기 거래를 찾지 못했습니다."
+   "no_recurring": "정기 결제나 정기 거래를 찾지 못했습니다.",
+   "fx_entries_at_entry_date": "외화 거래는 기록일의 환율로 환산됩니다.",
+   "fx_balances_at_as_of_date": "외화 잔액은 이 보고서의 기준일 환율로 환산됩니다.",
+   "fx_rates_listed_as_of_end": "환율은 기간 종료일 기준으로 표시됩니다.",
+   "contributors_capped": "기여 항목은 처음 {count}개만 표시합니다. 나머지는 드릴다운으로 확인하세요."
   },
   "report": {
    "period": "기간",
@@ -1652,7 +1668,7 @@
   },
   "notes": {
    "balance_history_unavailable": "没有余额历史，因此不显示净资产变化。",
-   "balances_as_of": "余额截至 {date}。",
+   "balances_as_of": "余额截至 {on}。",
    "balances_unavailable": "没有账户余额。",
    "budgets_unavailable": "没有与该期间重叠的预算，因此不显示预算与实际。",
    "cash_flow_excludes_transfers": "自己账户之间的转账不计入流入或流出。",
@@ -1666,7 +1682,7 @@
    "no_balance_at_period_end": "该期间末没有记录余额。",
    "period_before_earliest_data": "你的记录从 {earliest} 开始，此前没有历史。",
    "recurring_rules_unavailable": "尚未设置周期账单。",
-   "rows_limited": "仅显示前 {count} 行。",
+   "rows_limited": "共 {total} 行，仅显示前 {shown} 行。",
    "top_n_applied": "较小的分组已合并为“其他”。",
    "unknown_amounts": "{count} 个金额未知，未按零计算。",
    "unknown_balances": "{count} 个账户余额未知，未按零计算。",
@@ -1675,7 +1691,11 @@
    "no_income": "该期间没有收入。",
    "no_spending": "该期间没有支出。",
    "no_comparison": "全部历史报表没有对比期间。",
-   "no_recurring": "没有找到周期账单或周期记录。"
+   "no_recurring": "没有找到周期账单或周期记录。",
+   "fx_entries_at_entry_date": "外币交易按记录日的汇率换算。",
+   "fx_balances_at_as_of_date": "外币余额按本报表截止日的汇率换算。",
+   "fx_rates_listed_as_of_end": "汇率按期间结束日列出。",
+   "contributors_capped": "仅列出前 {count} 条明细，其余请下钻查看。"
   },
   "report": {
    "period": "期间",
@@ -2033,7 +2053,7 @@
   },
   "notes": {
    "balance_history_unavailable": "沒有餘額歷史，因此不顯示淨資產變化。",
-   "balances_as_of": "餘額截至 {date}。",
+   "balances_as_of": "餘額截至 {on}。",
    "balances_unavailable": "沒有帳戶餘額。",
    "budgets_unavailable": "沒有與此期間重疊的預算，因此不顯示預算與實際。",
    "cash_flow_excludes_transfers": "自己帳戶之間的轉帳不計入流入或流出。",
@@ -2047,7 +2067,7 @@
    "no_balance_at_period_end": "此期間末沒有記錄餘額。",
    "period_before_earliest_data": "你的紀錄從 {earliest} 開始，之前沒有歷史。",
    "recurring_rules_unavailable": "尚未設定週期帳單。",
-   "rows_limited": "僅顯示前 {count} 列。",
+   "rows_limited": "共 {total} 列，僅顯示前 {shown} 列。",
    "top_n_applied": "較小的分組已合併為「其他」。",
    "unknown_amounts": "{count} 個金額不明，未以零計算。",
    "unknown_balances": "{count} 個帳戶餘額不明，未以零計算。",
@@ -2056,7 +2076,11 @@
    "no_income": "此期間沒有收入。",
    "no_spending": "此期間沒有支出。",
    "no_comparison": "全部歷史報表沒有比較期間。",
-   "no_recurring": "沒有找到週期帳單或週期紀錄。"
+   "no_recurring": "沒有找到週期帳單或週期紀錄。",
+   "fx_entries_at_entry_date": "外幣交易按記錄日的匯率換算。",
+   "fx_balances_at_as_of_date": "外幣餘額按本報表截止日的匯率換算。",
+   "fx_rates_listed_as_of_end": "匯率按期間結束日列出。",
+   "contributors_capped": "僅列出前 {count} 筆明細，其餘請下鑽查看。"
   },
   "report": {
    "period": "期間",

@@ -127,6 +127,21 @@ describe("JSON export", () => {
     expect(text(a.bytes)).not.toContain("\"t3\"");
     expect(a.mime).toBe("application/json");
   });
+
+  it("strips drill-down ids from a block export too, scoped to one dataset or the whole section", async () => {
+    const table = await exportBlock("json", { ...base, blockId: "top_merchants" });
+    const tableParsed = JSON.parse(text(table.bytes));
+    expect(tableParsed.data.contributors).toBeUndefined();
+    expect(text(table.bytes)).not.toContain("\"t3\"");
+    const scoped = await exportBlock("json", { ...base, blockId: "spending_composition", dataset: "categories" });
+    const scopedParsed = JSON.parse(text(scoped.bytes));
+    expect(scopedParsed.data.contributors).toBeUndefined();
+    expect(text(scoped.bytes)).not.toContain("\"t4\"");
+    const section = await exportBlock("json", { ...base, blockId: "spending_composition" });
+    const sectionParsed = JSON.parse(text(section.bytes));
+    expect(sectionParsed.data.datasets.categories.contributors).toBeUndefined();
+    expect(text(section.bytes)).not.toContain("\"t4\"");
+  });
 });
 
 describe("HTML export", () => {
