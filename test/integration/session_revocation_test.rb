@@ -33,6 +33,8 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
     [:put, "/api/client/v1/insights/1/rating"], [:delete, "/api/client/v1/insights/1/rating"],
     [:get, "/api/client/v1/insights/learning"], [:post, "/api/client/v1/insights/learning/candidates/reject"],
     [:post, "/api/client/v1/insights/1/propose_action"], [:post, "/api/client/v1/insights/1/confirm_action"],
+    # AI Insight 2.0: Desktop's personalized Ask Billie placeholder suggestion (InsightSuggestionController).
+    [:get, "/api/client/v1/insights/suggestion"],
     [:get, "/api/client/v1/assistant_preferences"], [:patch, "/api/client/v1/assistant_preferences"], [:put, "/api/client/v1/assistant_preferences"],
     [:get, "/api/client/v1/commands/registry"], [:post, "/api/client/v1/commands/interpret"],
     [:delete, "/api/client/v1/sessions"],
