@@ -296,7 +296,14 @@ def verify_bundles(commit):
     for path in files:
         name = path.split("/", 1)[1]
         expected = hashlib.sha256(subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=ROOT)).hexdigest()
-        status, _, body, _ = http(PUBLIC["rails"] + "/" + name)
+        # Not http(): its 65536-byte cap truncates bundles over 64 KB (several of these run into the MB
+        # range), which produced false FAILs here even though the live content matched.
+        request = Request(PUBLIC["rails"] + "/" + name, headers={"User-Agent": "billie-activation"})
+        try:
+            with urlopen(request, timeout=45) as response:
+                status, body = response.status, response.read()
+        except HTTPError as error:
+            status, body = error.code, error.read()
         actual = hashlib.sha256(body or b"").hexdigest()
         ok = status == 200 and actual == expected
         report("PASS" if ok else "FAIL", f"bundle {name}",
