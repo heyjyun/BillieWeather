@@ -333,14 +333,14 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R18.1 | Approaching limit | D | partial | `alert_percent` warning level (in-page only, no notification) |
-| R18.2 | Actual overspend | D | partial | "over" level in-page only |
-| R18.3 | Forecast overspend, deadlines, recurring, milestones, shortfalls, end-of-period review | D | partial | Eight notification kinds with dedupe (app/services/finance/budget_notifications.rb, budget_notifications_test.rb) (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
-| R18.4 | Configurable thresholds and preferences | D | partial | `alert_percent` only |
+| R18.1 | Approaching limit | D | done | `alert_percent` warning level in-page, plus a delivered `approaching_limit` notification (W4, 135d492d): `BudgetNotifications#evaluate` (scheduled job) writes it, `BudgetsController#index`/`BudgetsHome.tsx` deliver and dismiss it |
+| R18.2 | Actual overspend | D | done | "over" level in-page, plus a delivered `over_limit` notification (W4, 135d492d, same delivery path as R18.1) |
+| R18.3 | Forecast overspend, deadlines, recurring, milestones, shortfalls, end-of-period review | D | done | Eight notification kinds with dedupe (app/services/finance/budget_notifications.rb, budget_notifications_test.rb), persisted since 20261204010000, delivered end-to-end by W4 (135d492d): page payload, dismiss controller, banner, no-JS fallback. Tests: finance_budgets_homepage_test.rb, budgetsWeb.test.tsx |
+| R18.4 | Configurable thresholds and preferences | D | partial | `alert_percent` only. `Finance::BudgetNotifications.preferences`/`.problems` exist server-side (thresholds, kinds, lead days) but have no UI yet |
 | R18.5 | Warn at (%) not mandatory at creation; optional defaults | A/D | partial | Optional, default 90 in `BA#create`. Still shown on the permanent Web form |
 | R18.6 | Deterministic recurrence, rollover and scheduled creation | D | missing | — |
 | R18.7 | User automation distinct from AI recommendations | D | missing | — |
-| R18.8 | No repeated notifications for one event | D | partial | Dedupe key, unique (user_id, dedupe_key) (Finance::BudgetNotification) (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
+| R18.8 | No repeated notifications for one event | D | done | Dedupe key, unique (user_id, dedupe_key) (Finance::BudgetNotification), persisted since 20261204010000; delivery only ever shows the unread/undismissed set (W4, 135d492d) |
 
 ## 19. BAIE
 
