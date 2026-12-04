@@ -15,6 +15,12 @@ const en = {
     on: "On",
     off: "Off",
   },
+  ledger: {
+    title: "Developer AI Ledger Access",
+    body: "Lets an administrator ask Billie about this Mac's local financial ledger through a connected device AI, outside the server AI path. Off by default; only a Development operator can turn it on, and it has no effect on Web or Stable.",
+    adminOnly: "Only a Development operator account can change this.",
+    chatTitle: "Ask Billie about your local ledger",
+  },
   page: {
     eyebrow: "Developer",
     intro: "AI accounts, local agents, local models and your own API keys on this Mac. Credentials stay in the macOS Keychain and never reach the server. AI Insight uses BillieWeather AI unless you choose a tested connection here.",
@@ -202,6 +208,7 @@ const zhCN: AiDevMessages = {
   nav: "AI 连接",
   badge: "仅限开发者 — Mac Dev App",
   switch: { title: "AI 连接", body: "启用此 Mac 上的个人 AI 账户、本地代理和模型覆盖。关闭后，开发者仍可管理后端和学习任务。", open: "打开", on: "开", off: "关" },
+  ledger: { title: "开发者 AI 账本访问", body: "允许管理员通过已连接的设备 AI 询问 Billie 关于此 Mac 本地财务账本的问题，不经过服务器 AI。默认关闭；只有开发运营账户可以开启，且不影响网页版或 Stable 版。", adminOnly: "只有开发运营账户才能更改此设置。", chatTitle: "询问 Billie 关于你的本地账本" },
   page: {
     eyebrow: "开发者",
     intro: "此 Mac 上的 AI 账户、本地代理、本地模型和你自己的 API 密钥。凭据保存在 macOS 钥匙串中，从不发送到服务器。除非你在此选择一个已测试的连接，AI Insight 都使用 BillieWeather AI。",
@@ -281,6 +288,7 @@ const zhTW: AiDevMessages = {
   nav: "AI 連線",
   badge: "僅限開發者 — Mac Dev App",
   switch: { title: "AI 連線", body: "啟用此 Mac 上的個人 AI 帳戶、本機代理和模型覆寫。關閉後，開發者仍可管理後端和學習工作。", open: "開啟", on: "開", off: "關" },
+  ledger: { title: "開發者 AI 帳本存取", body: "允許管理員透過已連接的裝置 AI 詢問 Billie 關於此 Mac 本機財務帳本的問題，不經過伺服器 AI。預設關閉；只有開發運營帳戶可以開啟，且不影響網頁版或 Stable 版。", adminOnly: "只有開發運營帳戶才能變更此設定。", chatTitle: "詢問 Billie 關於你的本機帳本" },
   page: {
     eyebrow: "開發者",
     intro: "此 Mac 上的 AI 帳戶、本機代理、本機模型和你自己的 API 金鑰。憑證儲存在 macOS 鑰匙圈中，從不傳送到伺服器。除非你在此選擇一個已測試的連線，AI Insight 都使用 BillieWeather AI。",
@@ -360,6 +368,7 @@ const ja: AiDevMessages = {
   nav: "AI 接続",
   badge: "開発者専用 — Mac Dev App",
   switch: { title: "AI 接続", body: "この Mac の個人 AI アカウント、ローカルエージェント、モデルの切り替えを有効にします。オフでも開発者はバックエンドと学習を管理できます。", open: "開く", on: "オン", off: "オフ" },
+  ledger: { title: "開発者 AI 台帳アクセス", body: "管理者が接続済みのデバイス AI を通じて、この Mac のローカル財務台帳についてサーバー AI を経由せずに Billie に尋ねられるようにします。既定でオフ。開発運用担当者のみオンにでき、Web 版や Stable 版には影響しません。", adminOnly: "この設定を変更できるのは開発運用担当者アカウントのみです。", chatTitle: "ローカル台帳について Billie に尋ねる" },
   page: {
     eyebrow: "開発者",
     intro: "この Mac の AI アカウント、ローカルエージェント、ローカルモデル、自分の API キー。認証情報は macOS キーチェーンに保存され、サーバーには送られません。ここでテスト済みの接続を選ばない限り、AI Insight は BillieWeather AI を使います。",
@@ -439,6 +448,7 @@ const ko: AiDevMessages = {
   nav: "AI 연결",
   badge: "개발자 전용 — Mac Dev App",
   switch: { title: "AI 연결", body: "이 Mac에서 개인 AI 계정, 로컬 에이전트와 모델 재정의를 활성화합니다. 꺼져 있어도 개발자는 백엔드와 학습을 관리할 수 있습니다.", open: "열기", on: "켜짐", off: "꺼짐" },
+  ledger: { title: "개발자 AI 원장 액세스", body: "관리자가 연결된 기기 AI를 통해 서버 AI를 거치지 않고 이 Mac의 로컬 재무 원장에 대해 Billie에게 물어볼 수 있도록 합니다. 기본적으로 꺼져 있으며, 개발 운영자 계정만 켤 수 있고 Web이나 Stable에는 영향이 없습니다.", adminOnly: "이 설정은 개발 운영자 계정만 변경할 수 있습니다.", chatTitle: "로컬 원장에 대해 Billie에게 묻기" },
   page: {
     eyebrow: "개발자",
     intro: "이 Mac의 AI 계정, 로컬 에이전트, 로컬 모델, 내 API 키. 자격 증명은 macOS 키체인에 보관되며 서버로 전송되지 않습니다. 여기서 테스트를 통과한 연결을 선택하지 않으면 AI Insight는 BillieWeather AI를 사용합니다.",
@@ -518,6 +528,7 @@ const es: AiDevMessages = {
   nav: "Conexiones de IA",
   badge: "Solo para desarrolladores — Mac Dev App",
   switch: { title: "Conexiones de IA", body: "Activa las cuentas personales de IA, los agentes locales y los modelos alternativos en este Mac. Los desarrolladores pueden gestionar el servidor y el aprendizaje con esta opción desactivada.", open: "Abrir", on: "Activado", off: "Desactivado" },
+  ledger: { title: "Acceso al libro mayor de IA para desarrolladores", body: "Permite a un administrador preguntarle a Billie sobre el libro mayor financiero local de este Mac mediante una IA de dispositivo conectada, fuera de la ruta de la IA del servidor. Desactivado de forma predeterminada; solo una cuenta de operador de desarrollo puede activarlo, y no afecta a la Web ni a Stable.", adminOnly: "Solo una cuenta de operador de desarrollo puede cambiar esta opción.", chatTitle: "Preguntarle a Billie sobre tu libro mayor local" },
   page: {
     eyebrow: "Desarrollador",
     intro: "Cuentas de IA, agentes locales, modelos locales y tus propias claves de API en este Mac. Las credenciales se guardan en el llavero de macOS y nunca llegan al servidor. AI Insight usa BillieWeather AI salvo que elijas aquí una conexión probada.",

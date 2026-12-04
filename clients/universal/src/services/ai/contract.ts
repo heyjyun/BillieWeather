@@ -249,3 +249,9 @@ export interface AiDeviceRoute {
 export const aiDeviceRouteKey = (accountId: string) => `billie.aiRoute.v2:${accountId}`;
 /** The Dev app's local AI Connections switch (device-only; never synced to the server). */
 export const developerAiSwitchKey = "billie.devAiConnections.v1";
+/** AI Insight 2.0 §5: Settings › AI Connections' "Developer AI Ledger Access" switch — device-only,
+ * off by default, and only ever read/written by an authenticated development-operator account (the
+ * UI that reads/writes it must itself check `account.developmentOperator` first; this key alone is
+ * not an authorization check). Separate from `developerAiSwitchKey`, which only shows or hides the
+ * whole AI Connections page and carries no admin requirement of its own. */
+export const developerAiLedgerSwitchKey = "billie.devAiLedger.v1";

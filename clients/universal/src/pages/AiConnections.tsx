@@ -12,9 +12,12 @@ import { PageHeading } from "../components/common";
 import { ChatgptCard } from "../components/ai/ChatgptCard";
 import { CloudCard } from "../components/ai/CloudCard";
 import { LocalCard } from "../components/ai/LocalCard";
-import { useDeveloperAiSwitch } from "../components/ai/devSwitch";
+import DeviceAsk from "../components/ai/DeviceAsk";
+import { useDeveloperAiLedgerSwitch, useDeveloperAiSwitch } from "../components/ai/devSwitch";
 import { ErrorDetail, useDeviceRoute, useRouteAccount } from "../components/ai/shared";
+import { openAskBillie } from "../components/AskBilliePanel";
 import { useAccount } from "../hooks/useAccount";
+import { useAskBillieCopy } from "../i18n/askBillie";
 import { fill, useAiDevCopy } from "../i18n/aiDev";
 import { AiProviderError, type AiProviderStatus, type NativeCloudProvider, type NativeLocalProvider } from "../services/ai/contract";
 import { CLOUD_API_IDS, cloudApi, LOCAL_AGENT_IDS, LOCAL_MODEL_IDS, localAi, PROVIDER_INFO, type LocalId } from "../services/ai/registry";
@@ -75,6 +78,7 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
   const [on] = useDeveloperAiSwitch();
   const { account, offline, getToken } = useAccount();
   const operator = account?.developmentOperator && !offline;
+  const isAdmin = Boolean(operator);
   const token = operator ? getToken() : null;
   const [local, setLocal] = useState<Loaded<NativeLocalProvider>>(null);
   const [cloud, setCloud] = useState<Loaded<NativeCloudProvider>>(null);
@@ -137,6 +141,8 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
             {localCards(["openclaw"])}
           </details>
         </Section>
+
+        {isAdmin && <LedgerAccessSection isAdmin={isAdmin} />}
       </> : <section className="bw-panel bw-module-disabled" id="ai-connections-off" aria-labelledby="ai-connections-off-heading">
         <h2 id="ai-connections-off-heading">{x.page.offTitle}</h2>
         <p className="bw-caption">{x.page.offBody}</p>
@@ -144,4 +150,46 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
       </section>}
     </div>
   );
+}
+
+/** AI Insight 2.0 §5: the three-condition gate (Development.app via this module's own dynamic-import
+ * boundary + DEVELOPER_AI, Development operator via `isAdmin`, and this dedicated switch) for the
+ * local-device "ask about your ledger" conversation that used to live, unrestricted beyond
+ * DEVELOPER_AI, on the AI Insight page. Renders nothing (not even the switch) for a non-admin — the
+ * caller only mounts this component at all when `isAdmin` is true, and the switch itself refuses to
+ * turn on for anyone else regardless. */
+function LedgerAccessSection({ isAdmin }: { isAdmin: boolean }) {
+  const x = useAiDevCopy();
+  const [ledgerOn, setLedgerOn] = useDeveloperAiLedgerSwitch(isAdmin);
+  return (
+    <section className="bw-panel" id="ai-section-ledger" aria-labelledby="ai-section-ledger-heading" data-ai-section="ledger">
+      <h2 id="ai-section-ledger-heading">{x.ledger.title}</h2>
+      <p className="bw-caption">{x.ledger.body}</p>
+      <ul className="bw-settings-capabilities">
+        <li data-enabled={ledgerOn}>
+          <div>
+            <strong id="ledger-switch-name">{x.ledger.title}</strong>
+            <p className="bw-caption" id="ledger-switch-desc">{x.ledger.adminOnly}</p>
+          </div>
+          <button type="button" className={`bw-switch${ledgerOn ? " is-on" : ""}`} role="switch" aria-checked={ledgerOn}
+            aria-labelledby="ledger-switch-name" aria-describedby="ledger-switch-desc" onClick={() => setLedgerOn(!ledgerOn)}>
+            <span className="bw-switch-track" aria-hidden="true"><span className="bw-switch-thumb" /></span>
+          </button>
+        </li>
+      </ul>
+      {ledgerOn && <div data-ai-ledger-chat>
+        <h3>{x.ledger.chatTitle}</h3>
+        <DeviceAsk server={<LedgerServerFallback />} />
+      </div>}
+    </section>
+  );
+}
+
+function LedgerServerFallback() {
+  const { offline, getToken } = useAccount();
+  const t = useAskBillieCopy();
+  const online = !offline && Boolean(getToken?.());
+  return online
+    ? <button type="button" className="bw-button bw-button-outline" onClick={openAskBillie}>{t.launcher}</button>
+    : <p className="bw-caption">{t.offline}</p>;
 }
