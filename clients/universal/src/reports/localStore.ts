@@ -152,8 +152,11 @@ export function createLocalReportStore(sql: SqlDriver, options: LocalReportStore
     },
 
     async deleteReport(reportUuid) {
+      // One timestamp for both columns (like saveReport's `at`): deleted_at and updated_at must agree
+      // exactly, since sync's dirty check is `updated_at > synced_at` and a delete must always sync.
+      const at = now();
       const result = await sql.execute(
-        "UPDATE report_definitions SET deleted_at = ?, updated_at = ? WHERE uuid = ? AND deleted_at IS NULL", [now(), now(), reportUuid]);
+        "UPDATE report_definitions SET deleted_at = ?, updated_at = ? WHERE uuid = ? AND deleted_at IS NULL", [at, at, reportUuid]);
       if (result.rowsAffected !== 1) throw new ReportsBackendError("not_found");
     },
 

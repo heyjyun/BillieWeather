@@ -73,7 +73,12 @@ describe("data isolation", () => {
   // feedback tied to the exact snapshot id shown — never automatic, and never a communication to the
   // customer. Kept separate from webSync.ts, which stays GET-only.
   const RECEIVABLES_WRITE_API = join(ROOT, "src/components/receivables/writeApi.ts");
-  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, RECEIVABLES_WRITE_API, join(ROOT, "src/services/assistantPreferences.ts")];
+  // reports/sync.ts: Reports 2.0 desktop cloud sync (docs/architecture/reports-2.md §Persistence and sync;
+  // api/client/v1/reports/sync). Only saved report definitions/personal templates (presentation settings,
+  // never financial records); snapshots and export history stay on the device. Best-effort and
+  // fire-and-forget from localBackend.ts, so a signed-out device or a network failure never blocks Reports.
+  const REPORTS_SYNC = join(ROOT, "src/reports/sync.ts");
+  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, RECEIVABLES_WRITE_API, REPORTS_SYNC, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
