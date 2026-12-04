@@ -9,15 +9,26 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 die() { printf 'git-sync: %s\n' "$*" >&2; exit 1; }
 
+# Exact-path + exact-blob allowlist for the 5MB size gate below: ops/lib/git-sync-guard.sh.
+source ops/lib/git-sync-guard.sh
+
 # Secret and private-data rules are shared with the pre-commit hook and CI: ops/lib/secret-guard.sh.
 check() {
-  local range="$1" bad=0 files
+  local range="$1" bad=0 files head
   files="$(git diff --name-only --diff-filter=AM "$range" 2>/dev/null || true)"
   [[ -n "$files" ]] || { echo "nothing new in $range"; return 0; }
   ops/lib/secret-guard.sh range "$range" || bad=1
+  head="${range#*..}"
   while read -r f; do
     [[ -f "$f" ]] || continue
-    s=$(stat -f %z "$f"); (( s > 5*1024*1024 )) && { echo "large file ($((s/1024/1024)) MB): $f"; bad=1; }
+    s=$(stat -f %z "$f")
+    if (( s > 5*1024*1024 )); then
+      if git_sync_large_file_allowed "$f" "$head"; then
+        echo "large file ($((s/1024/1024)) MB) allowlisted (exact path+blob match): $f"
+      else
+        echo "large file ($((s/1024/1024)) MB): $f"; bad=1
+      fi
+    fi
   done <<<"$files"
   if command -v gitleaks >/dev/null; then gitleaks git --no-banner --log-opts="$range" . || bad=1; fi
   (( bad )) && return 1; echo "clean: $(echo "$files" | wc -l | tr -d ' ') file(s) in $range"
