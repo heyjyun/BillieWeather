@@ -16,9 +16,9 @@ Between the two reconciliations, the orchestrator session `claude-70fccfb2` ende
 pass (see `docs/handoff/budget-engine/` session logs for the full account). Two successor sessions
 picked up the remaining open items under this same file's existing agent letters: `claude-b1aa2de0`
 (continuing D/H's scope: W3/W4, S2) and `claude-ec711f05` (continuing E/G's scope: the Web-bundle
-architecture defect, W6, S1/S4/S6). Both worked on `main` directly, claimed only their own paths via
-`ops/main-commit.sh`, and coordinated the split by cross-session message. This reconciliation reflects
-their commits.
+architecture defect, W6, S1/S4/S6, then recovering A's abandoned claim on the view files to finish W1).
+Both worked on `main` directly, claimed only their own paths via `ops/main-commit.sh`, and coordinated
+the split by cross-session message. This reconciliation reflects their commits, through 43141b65.
 
 ## 1. Sources and governing instructions
 
@@ -42,7 +42,7 @@ Ownership and coordination, as of 14:20 CST:
 
 | Agent | Scope | State at 14:30 (12-03) | State at this reconciliation (12-04) |
 |---|---|---|---|
-| A | Web homepage and shared UI | M1 is done. M2 is in progress, paused by the usage limit until 15:50: controller dispatch of B's operations, `method_status` views, change_method, the template-count test and S2 | Controller dispatch and `change_method` landed via H/b1aa2de0's 1ff556dc (which also fixed S2). `method_status` views per method and hiding inapplicable forms are still **not done** (confirmed absent: no `method_status` view files exist). W1 is partial, not done. No successor session claimed this remainder as of this reconciliation |
+| A | Web homepage and shared UI | M1 is done. M2 is in progress, paused by the usage limit until 15:50: controller dispatch of B's operations, `method_status` views, change_method, the template-count test and S2 | **W1 done.** Controller dispatch and `change_method` landed via H/b1aa2de0's 1ff556dc (which also fixed S2). `method_status` views per method, and hiding inapplicable forms, landed via ec711f05's 43141b65 (recovered A's dead claim on the view files first; see admin-release audit log) |
 | B | Eight methods and calculations | Done | Unchanged |
 | C | Draft lifecycle and Plan with Billie | Draft workflow done. S3 and S6 are in progress, paused until 15:50 | S6 fixed by ec711f05 (f020961e). S3 found already fixed by an earlier, unattributed commit on re-verification; regression test corrected accordingly. W2/W9/W10 (Plan with Billie inline conversation, template search context) remain open, unclaimed |
 | D | Templates, periods, scopes, lifecycle, rollover, history, notifications, migrations | Done except S1, paused until 15:50. Some hooks wait for an orchestrator assignment (see §4) | S1 fixed by ec711f05 (f020961e, `BudgetRevision#reason` length validation). W6 (template i18n) done by ec711f05 (510ec89f). W7 (period overrides API) and W8 (device sync of new columns) remain open, unclaimed |
@@ -73,6 +73,7 @@ Ownership and coordination, as of 14:20 CST:
 | W6: template names/descriptions localized in 6 languages (`budgetTemplates.json`, hand-authored, not machine-translated per project policy against calling commercial AI APIs during development) | 510ec89f | `BudgetsHome.tsx` renders localized copy with English fallback; vitest green |
 | Web-bundle architecture fix: `loadBudgetActuals`/`editBudgetPlan` (which reach `fxLedger`, the FX cache/network code) moved out of `budgetPlanning.ts` into a new device-only module `budgetPlanningDevice.ts`, so the Web `/app/budgets` bundle's esbuild parse graph never reaches them — closes the gap between "tree-shaken out of shipped bytes" (already true) and "not structurally reachable" (the test's actual check) | 510ec89f | `budgetWebBundle.test.ts` passes; full suite green |
 | S1/S4/S6 security fixes: `BudgetRevision#reason` length validation (S1); `BudgetQuery` handler regression test corrected to assert the real contract — never report `spent`/`state` for a non-monitored budget — plus a new dedicated handler test (S4); `BudgetDrafts#source_of` field validation, `retrieved_at`/currency bounded (S6) | f020961e | `budget_security_test.rb` and `budget_handlers_test.rb` green, no skips remaining for S1/S4/S6 |
+| W1: `method_status` rendered per method in the plan panel (new `_method_status` partial + 7 method-shaped sub-partials); Allocations form gated to line methods (`Budget#line_method?`); percentage/forecast sections gated to the budget's actual hybrid components instead of a blanket `hybrid` check; a nil percentage funding basis shows the existing unavailable message instead of implying \$0.00 | 43141b65 | 4 new cases in `finance_budgets_homepage_test.rb` (126 Budget Rails tests total, 0 failures); vitest green |
 
 ## 4. Remaining work, by spec area
 
@@ -80,7 +81,7 @@ The matrix is authoritative for individual requirements. These are the open work
 
 | # | Work package | Spec | Owner | Status |
 |---|---|---|---|---|
-| W1 | Wire B's operations into `BudgetsController#update` (JSON and HTML); `method_status` views per method; hide inapplicable forms; handle a nil `percentage_plan[:basis]`; change_method in edit | §6, §14, §16 | A | **partial**: controller dispatch + change_method done (1ff556dc). `method_status` views per method and hiding inapplicable forms confirmed **not done** (no matching view files exist) |
+| W1 | Wire B's operations into `BudgetsController#update` (JSON and HTML); `method_status` views per method; hide inapplicable forms; handle a nil `percentage_plan[:basis]`; change_method in edit | §6, §14, §16 | A | **done**: controller dispatch + change_method (1ff556dc); method_status views, form gating and the nil-basis fix (43141b65) |
 | W2 | Plan with Billie: NL to whole plan (`budget.plan_create`), draft activate/discard by voice, method-aware BudgetPlan | §9, §11, §19 | G | open |
 | W3 | D's hooks into `budget.rb` and `BudgetActions`: `Domain::BUDGET_TRANSITIONS`, `status_on` through BudgetScopes/BudgetPeriods, `transition_status` through `BudgetLifecycle.check`, `query` using the user's today, create/update accepting `period_config` / `scope_rules` / `rollover_policy` / `notification_preferences` / `automation` with validation | §7, §8, §12, §18 | H | **done, 1ff556dc** |
 | W4 | Scheduled evaluation: `BudgetLifecycle#apply_due`, `BudgetHistory#close_due_periods` and `BudgetNotifications#evaluate` from a job or page load; notification delivery UI; auto-renew of one-off budgets | §7, §12, §18 | H (job); notification UI open | **job done, 1ff556dc.** Notification delivery UI still open |
