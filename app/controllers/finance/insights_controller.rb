@@ -65,6 +65,9 @@ module Finance
         @ask_billie_target = Ai::Router.first_allowed(current_user, Ai::Tasks::CHAT)
       end
       @ask_billie_unavailable_reason = @ask_billie_target ? nil : InsightGenerator.ai_unavailable_reason(current_user, Ai::Tasks::CHAT)
+      # AI Insight 2.0 §7: a personalized placeholder suggestion, reusing @snapshot above (no extra
+      # query). nil for a brand-new account with nothing to say yet — never a fabricated finding.
+      @insight_suggestion = InsightSuggestion.for(current_user, snapshot: @snapshot)
     end
   end
 end

@@ -61,6 +61,13 @@ en:
         improve_cash_flow: How can I improve my business cash flow?
         spending_summary: Where did most of my money go this month?
         explain_transaction: What should I know about this transaction?
+      next_step:
+        uncategorized_transactions:
+          one: "I have %{count} uncategorized transaction — can you help me sort it out?"
+          other: "I have %{count} uncategorized transactions — can you help me sort them out?"
+        spending_exceeds_income: My spending has outpaced my income recently — what should I look at first?
+        top_category: "%{category} was my biggest expense this month — is that normal for me?"
+        getting_started: What can you tell me about my finances so far?
       notices:
         receivables_uncalibrated: Collection probabilities are uncalibrated estimates, not guarantees.
         receivables_calibrated: Collection probabilities come from a calibrated model.
