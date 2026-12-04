@@ -449,7 +449,8 @@ module Finance
       kind = raw["kind"].presence || "user"
       errors << {field: "#{at}.source.kind", code: "invalid"} unless SOURCE_KINDS.include?(kind)
       source = {"kind" => kind, "provider" => raw["provider"].to_s.strip.first(100).presence,
-                "retrieved_at" => raw["retrieved_at"].presence, "currency" => raw["currency"].to_s.upcase.presence,
+                "retrieved_at" => (iso_time(raw["retrieved_at"]) ? raw["retrieved_at"].to_s.strip.first(40) : nil),
+                "currency" => raw["currency"].to_s.upcase.strip.first(3).presence,
                 "note" => raw["note"].to_s.strip.first(300).presence}.compact
       # Never present a price as verified without where and when it was retrieved (§10).
       if kind == "verified"

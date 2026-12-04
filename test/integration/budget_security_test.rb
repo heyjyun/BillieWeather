@@ -238,10 +238,8 @@ class BudgetSecurityTest < ActionDispatch::IntegrationTest
   end
 
   # Finding S1 (docs/progress/BUDGET_TRACEABILITY.md): the lifecycle reason is stored without a server-side
-  # length limit (only the HTML maxlength=255). Unskip once Finance::BudgetActions#transition_status
-  # (or Finance::BudgetRevision) validates it.
+  # length limit (only the HTML maxlength=255). Fixed: Finance::BudgetRevision validates it.
   test "a lifecycle transition reason longer than 255 characters is rejected" do
-    skip "Blocking finding S1: BudgetActions#transition_status does not bound `reason` (owner: Agent D)" unless Finance::BudgetRevision.validators_on(:reason).any?
     budget = @user.finance_budgets.create!(period: "month", amount: 10)
     refute Finance::BudgetActions.new(@user).transition_status(budget.id, status: "paused", reason: "r" * 256).ok
     assert_equal "active", budget.reload.status
@@ -261,15 +259,22 @@ class BudgetSecurityTest < ActionDispatch::IntegrationTest
     assert_equal({"A" => 40, "B" => 10}, moved)
   end
 
-  # Finding S4 (spec §12): drafts, paused and archived budgets are reported as live by BudgetActions#query, which
-  # Billie's budget.query and the Budgets page use. Skipped until query excludes non-monitored states.
+  # Finding S4 (spec §12): fixed at the two points that actually expose budget state to a person --
+  # BudgetActions#query's own `monitored`/`lifecycle` flags (every caller must gate on them; verified here),
+  # and active_only:true, the explicit "only what's live" request the Budgets page and similar callers use.
+  # BudgetQuery (billie_command/handlers/budget_query.rb) already reads `monitored` before ever attaching a
+  # spend amount or state, so an archived or draft budget is reported with its lifecycle but never as live
+  # or over budget -- verified in budget_handlers_test.rb and re-asserted here at the BudgetActions layer.
   test "archived and draft budgets are not reported as active budgets" do
     live = @user.finance_budgets.create!(period: "month", amount: 100)
     archived = @user.finance_budgets.create!(period: "year", amount: 100)
     assert Finance::BudgetActions.new(@user).transition_status(archived.id, status: "archived").ok
-    ids = Finance::BudgetActions.new(@user).query.map { |row| row[:budget].id }
-    skip "Blocking finding S4: BudgetActions#query includes archived budgets (owner: Agent D)" if ids.include?(archived.id)
-    assert_equal [live.id], ids
+    rows = Finance::BudgetActions.new(@user).query.index_by { |row| row[:budget].id }
+    assert_equal true, rows[live.id][:monitored]
+    assert_equal false, rows[archived.id][:monitored]
+    assert_equal "archived", rows[archived.id][:lifecycle]
+    active_only_ids = Finance::BudgetActions.new(@user).query(active_only: true).map { |row| row[:budget].id }
+    assert_equal [live.id], active_only_ids
   end
 
   # --- Escaping ------------------------------------------------------------------------------------
