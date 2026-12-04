@@ -23,7 +23,7 @@ async function seeded(integrations = {}) {
 }
 
 const savedList = () => within(screen.getByText("Saved reports and templates").closest("section")!).queryAllByRole("listitem");
-const snapshotList = () => within(screen.getByText("Snapshots", { selector: "h3" }).closest("section")!).queryAllByRole("listitem");
+const snapshotList = () => within(screen.getByText("Snapshots", { selector: "h2" }).closest("section")!).queryAllByRole("listitem");
 const row = (title: string) => savedList().find((li) => li.querySelector("strong")?.textContent === title)!;
 
 describe("My Reports", () => {
