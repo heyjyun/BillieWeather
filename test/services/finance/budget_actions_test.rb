@@ -168,6 +168,20 @@ class Finance::BudgetActionsTest < ActiveSupport::TestCase
     end
   end
 
+  test "W5: the display view is a pure preference -- persisted, validated, and never a plan revision" do
+    budget = @actions.create(scope: "", period: "month", amount: "100", alert_percent: 90).budget
+    assert_equal 0, budget.revisions.count
+
+    result = @actions.set_view(budget.id, view: "bar")
+    assert result.ok, result.errors.inspect
+    assert_equal "bar", budget.reload.view_preference
+    assert_equal 0, budget.revisions.count, "switching views must not write a plan revision"
+    assert_equal 100.to_d, budget.amount, "switching views must not change the plan"
+
+    assert_not @actions.set_view(budget.id, view: "astrology").ok, "not one of Domain::BUDGET_VIEWS"
+    assert_equal "bar", budget.reload.view_preference, "the refused write left the prior preference untouched"
+  end
+
   test "envelopes: funding cannot be over-assigned, spent money cannot be moved, rollover counts as available" do
     budget = @actions.create(scope: "", period: "month", amount: "100", planning_method: "envelope").budget
     assert @actions.allocate(budget.id, label: "Food", amount: "60", category: "Food & dining").ok

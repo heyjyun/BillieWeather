@@ -50,7 +50,19 @@
     "resumeDraft": "Resume draft",
     "draftPlanned": "Planned {amount}. Drafts aren't monitored until activated.",
     "duplicate": "Duplicate",
-    "duplicatedFrom": "Duplicated from: {name}. Choose a new scope or period before saving."
+    "duplicatedFrom": "Duplicated from: {name}. Choose a new scope or period before saving.",
+    "viewAs": "View as",
+    "viewModes": {
+      "card": "Card",
+      "table": "Table",
+      "progress": "Progress",
+      "pie": "Pie chart",
+      "bar": "Bar chart",
+      "timeline": "Timeline",
+      "variance": "Variance"
+    },
+    "periodElapsed": "Day {day} of {total}",
+    "varianceLine": "{sign}{amount} ({percent}%) vs. plan"
   },
   "zh-CN": {
     "edit": "编辑",
@@ -103,7 +115,19 @@
     "resumeDraft": "继续编辑草稿",
     "draftPlanned": "计划 {amount}。草稿在启用前不会被监控。",
     "duplicate": "复制",
-    "duplicatedFrom": "复制自：{name}。保存前请选择新的范围或周期。"
+    "duplicatedFrom": "复制自：{name}。保存前请选择新的范围或周期。",
+    "viewAs": "显示为",
+    "viewModes": {
+      "card": "卡片",
+      "table": "表格",
+      "progress": "进度条",
+      "pie": "饼图",
+      "bar": "条形图",
+      "timeline": "时间线",
+      "variance": "差异分析"
+    },
+    "periodElapsed": "第 {day} 天，共 {total} 天",
+    "varianceLine": "{sign}{amount}（{percent}%）与计划相比"
   },
   "zh-TW": {
     "edit": "編輯",
@@ -156,7 +180,19 @@
     "resumeDraft": "繼續編輯草稿",
     "draftPlanned": "計畫 {amount}。草稿在啟用前不會被監控。",
     "duplicate": "複製",
-    "duplicatedFrom": "複製自：{name}。儲存前請選擇新的範圍或週期。"
+    "duplicatedFrom": "複製自：{name}。儲存前請選擇新的範圍或週期。",
+    "viewAs": "顯示為",
+    "viewModes": {
+      "card": "卡片",
+      "table": "表格",
+      "progress": "進度條",
+      "pie": "圓餅圖",
+      "bar": "長條圖",
+      "timeline": "時間軸",
+      "variance": "差異分析"
+    },
+    "periodElapsed": "第 {day} 天，共 {total} 天",
+    "varianceLine": "{sign}{amount}（{percent}%）與計畫相比"
   },
   "ja": {
     "edit": "編集",
@@ -209,7 +245,19 @@
     "resumeDraft": "下書きを再開",
     "draftPlanned": "計画 {amount}。下書きは有効にするまで監視されません。",
     "duplicate": "複製",
-    "duplicatedFrom": "複製元：{name}。保存する前に新しい範囲または期間を選んでください。"
+    "duplicatedFrom": "複製元：{name}。保存する前に新しい範囲または期間を選んでください。",
+    "viewAs": "表示形式",
+    "viewModes": {
+      "card": "カード",
+      "table": "表",
+      "progress": "進捗バー",
+      "pie": "円グラフ",
+      "bar": "棒グラフ",
+      "timeline": "タイムライン",
+      "variance": "差異分析"
+    },
+    "periodElapsed": "{total}日中{day}日目",
+    "varianceLine": "計画比 {sign}{amount}（{percent}%）"
   },
   "ko": {
     "edit": "편집",
@@ -262,7 +310,19 @@
     "resumeDraft": "초안 이어서 작업",
     "draftPlanned": "계획 {amount}. 초안은 활성화하기 전까지 모니터링되지 않습니다.",
     "duplicate": "복제",
-    "duplicatedFrom": "복제됨: {name}. 저장하기 전에 새 범위나 기간을 선택하세요."
+    "duplicatedFrom": "복제됨: {name}. 저장하기 전에 새 범위나 기간을 선택하세요.",
+    "viewAs": "보기 방식",
+    "viewModes": {
+      "card": "카드",
+      "table": "표",
+      "progress": "진행률",
+      "pie": "원형 차트",
+      "bar": "막대 차트",
+      "timeline": "타임라인",
+      "variance": "차이 분석"
+    },
+    "periodElapsed": "{total}일 중 {day}일째",
+    "varianceLine": "계획 대비 {sign}{amount}({percent}%)"
   },
   "es": {
     "edit": "Editar",
@@ -315,6 +375,18 @@
     "resumeDraft": "Retomar borrador",
     "draftPlanned": "Planificado {amount}. Los borradores no se supervisan hasta activarlos.",
     "duplicate": "Duplicar",
-    "duplicatedFrom": "Duplicado de: {name}. Elige un nuevo ámbito o periodo antes de guardar."
+    "duplicatedFrom": "Duplicado de: {name}. Elige un nuevo ámbito o periodo antes de guardar.",
+    "viewAs": "Ver como",
+    "viewModes": {
+      "card": "Tarjeta",
+      "table": "Tabla",
+      "progress": "Progreso",
+      "pie": "Gráfico circular",
+      "bar": "Gráfico de barras",
+      "timeline": "Cronología",
+      "variance": "Varianza"
+    },
+    "periodElapsed": "Día {day} de {total}",
+    "varianceLine": "{sign}{amount} ({percent}%) frente al plan"
   }
 }

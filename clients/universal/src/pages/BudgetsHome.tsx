@@ -9,15 +9,15 @@
 // There is no permanently displayed creation form (§3.1): scope, period, method, amount and alert live
 // in the New budget flow (§11) and the per-budget edit flow.
 import { formatMoney, decimalToCents } from "@billie/finance-core";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useI18n, type Locale } from "../i18n";
 import planningCopy from "../i18n/budgetPlanning.json";
 import homeCopy from "../i18n/budgetsHome.json";
 import templateCopy from "../i18n/budgetTemplates.json";
 import { PLANNING_METHODS, type PlanningMethod } from "../services/budgetPlanning";
 import {
-  BUDGET_TEMPLATES, searchTemplates, templatesByCategory, TEMPLATE_CATEGORIES,
-  type BudgetTemplate, type TemplateCategory,
+  BUDGET_TEMPLATES, BUDGET_VIEWS, searchTemplates, templatesByCategory, TEMPLATE_CATEGORIES,
+  type BudgetTemplate, type BudgetView, type TemplateCategory,
 } from "../../../../packages/finance-core/src/budget/templates";
 import "./budgetsHome.css";
 
@@ -53,6 +53,8 @@ export interface BudgetSummary {
   /** Entries that could not be valued in the book currency; > 0 means the totals are known-only. */
   missing: number;
   updatedAt?: string | null;
+  /** The budget's own display view (§2.6/§15); unknown on surfaces that don't store it yet. */
+  view?: BudgetView | null;
 }
 export interface ScopeOption { value: string; label: string; group: "total" | "category" | "project"; depth?: number }
 export interface PeriodOption { value: string; label: string }
@@ -76,6 +78,8 @@ export interface BudgetsBackend {
   update(id: string, input: BudgetUpdateInput): Promise<void>;
   remove(id: string): Promise<void>;
   templates?: { rename(id: string, name: string): Promise<void>; remove(id: string): Promise<void> };
+  /** Persists the budget's own display view (§2.6/§15). Omitted on surfaces without the column yet (device sync: W8). */
+  setView?(id: string, view: BudgetView): Promise<void>;
 }
 /** A backend failure; `detail` is an already-localized server message (e.g. a validation error). */
 export class BudgetsBackendError extends Error {
@@ -103,6 +107,11 @@ const INITIAL_TEMPLATE_COUNT = 6;
 const VIEW_KEY = "billie.budgets.view";
 const EMPTY_DRAFT: BudgetFormDraft = { method: "simple", period: "month", scope: "", amount: "", alert: "90" };
 const ACTIVE_STATES = new Set<string | null | undefined>([undefined, null, "active"]);
+// Trend needs a closed-period history series this payload doesn't carry yet (W5 remaining scope, see
+// BUDGET_MASTER_TASKS.md); every other §15 view renders from data already on BudgetSummary.
+const SUPPORTED_VIEWS = BUDGET_VIEWS.filter((view) => view !== "trend");
+// card and progress both render as the default compact bar below; the rest get BudgetVisualization.
+const VISUALIZED_VIEWS = new Set<BudgetView>(["table", "pie", "bar", "timeline", "variance"]);
 
 const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (match, key: string) => (key in vars ? String(vars[key]) : match));
 const indent = (label: string, depth = 0) => `${"   ".repeat(depth)}${label}`;
@@ -416,9 +425,13 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
                         {budget.method && budget.method !== "simple" && <> · {methodLabel(budget.method)}</>}
                         {budget.status && budget.status !== "active" && <> · {statusLabel(budget.status)}</>}
                       </small>
-                      <div className="bw-usage-bar bh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, percent)} aria-label={spent}>
-                        <span className={budget.level === "over" ? "bw-usage-5" : budget.level === "warning" ? "bw-usage-3" : "bw-usage-1"} style={{ width: `${Math.min(100, percent)}%` }} />
-                      </div>
+                      {VISUALIZED_VIEWS.has(budget.view ?? "card") ? (
+                        <BudgetVisualization budget={budget} view={budget.view as BudgetView} percent={percent} money={money} />
+                      ) : (
+                        <div className="bw-usage-bar bh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, percent)} aria-label={spent}>
+                          <span className={budget.level === "over" ? "bw-usage-5" : budget.level === "warning" ? "bw-usage-3" : "bw-usage-1"} style={{ width: `${Math.min(100, percent)}%` }} />
+                        </div>
+                      )}
                       {budget.missing > 0 && <small role="status">{h.insufficient}</small>}
                       <small className={budget.level === "ok" ? "" : "bw-negative"}>
                         {spent} · {budget.remainingCents >= 0 ? t("ledger.budgets.left", { amount: money(budget.remainingCents) }) : t("ledger.budgets.over", { amount: money(-budget.remainingCents) })}
@@ -429,6 +442,12 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
                       <button type="button" className="bw-link-button" aria-expanded={editingId === budget.id} onClick={() => { setEditingId(editingId === budget.id ? null : budget.id); setConfirmingId(null); }}>{h.edit}</button>
                       <button type="button" className="bw-link-button" onClick={() => duplicateBudget(budget)}>{h.duplicate}</button>
                       <button type="button" className="bw-link-button bw-danger" onClick={() => { setConfirmingId(budget.id); setEditingId(null); }}>{h.delete}</button>
+                      {backend.setView && <label className="bh-view-as"><span className="bw-sr-only">{h.viewAs}</span>
+                        <select aria-label={h.viewAs} value={budget.view ?? "card"} disabled={busy}
+                          onChange={(e) => act(() => backend.setView!(budget.id, e.target.value as BudgetView))}>
+                          {SUPPORTED_VIEWS.map((key) => <option key={key} value={key}>{h.viewModes[key as keyof typeof h.viewModes] ?? key}</option>)}
+                        </select>
+                      </label>}
                     </div>
                     {confirmingId === budget.id && (
                       <div className="bh-confirm" role="alertdialog" aria-labelledby={`budget-delete-${budget.id}`}>
@@ -547,6 +566,79 @@ function BudgetEditForm({ budget, periods, busy, onSave, onCancel, onInvalid }: 
       <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={onCancel}>{x.cancel}</button>
     </form>
   );
+}
+
+// The non-default §15 views for a single budget: table, pie, bar, timeline, variance. Each renders from
+// figures already on BudgetSummary -- nothing here mutates the budget (§15 "switching views must not
+// modify budget data").
+function BudgetVisualization({ budget, view, percent, money }: { budget: BudgetSummary; view: BudgetView; percent: number; money: (cents: number) => string }) {
+  const { locale } = useI18n();
+  const h = homeCopy[locale];
+  const p = planningCopy[locale];
+  const clamped = Math.min(100, Math.max(0, percent));
+  const levelClass = budget.level === "over" ? "bw-usage-5" : budget.level === "warning" ? "bw-usage-3" : "bw-usage-1";
+  switch (view) {
+    case "table":
+      return (
+        <table className="bh-view-table">
+          <tbody>
+            <tr><th scope="row">{p.planned}</th><td>{money(budget.amountCents)}</td></tr>
+            <tr><th scope="row">{p.actual}</th><td>{money(budget.spentCents)}</td></tr>
+            <tr><th scope="row">{p.remaining}</th><td>{money(budget.remainingCents)}</td></tr>
+            <tr><th scope="row">{h.viewModes.progress}</th><td>{clamped}%</td></tr>
+          </tbody>
+        </table>
+      );
+    case "bar":
+      return (
+        <div className="bh-view-bar" role="img" aria-label={`${p.planned} ${money(budget.amountCents)}, ${p.actual} ${money(budget.spentCents)}`}>
+          <div className="bh-view-bar-row"><span className="bh-view-bar-label">{p.planned}</span><span className="bh-bar-track"><span className="bh-bar-fill bw-usage-0" style={{ width: "100%" }} /></span><span>{money(budget.amountCents)}</span></div>
+          <div className="bh-view-bar-row"><span className="bh-view-bar-label">{p.actual}</span><span className="bh-bar-track"><span className={`bh-bar-fill ${levelClass}`} style={{ width: `${clamped}%` }} /></span><span>{money(budget.spentCents)}</span></div>
+        </div>
+      );
+    case "pie": {
+      const slice = Math.min(100, percent);
+      const color = budget.level === "over" ? "var(--bw-color-viz-2)" : budget.level === "warning" ? "var(--bw-color-viz-6)" : "var(--bw-color-viz-0)";
+      return (
+        <div className="bh-view-pie">
+          <span className="bh-pie" style={{ "--bh-pie-slice": `${slice}%`, "--bh-pie-color": color } as CSSProperties}
+            role="img" aria-label={`${p.spent} ${money(budget.spentCents)}, ${p.remaining} ${money(budget.remainingCents)}`} />
+          <ul className="bh-pie-legend"><li>{p.spent}: {money(budget.spentCents)}</li><li>{p.remaining}: {money(budget.remainingCents)}</li></ul>
+        </div>
+      );
+    }
+    case "timeline": {
+      const from = Date.parse(budget.from);
+      const to = Date.parse(budget.to);
+      const total = Math.max(1, to - from);
+      const elapsed = Math.min(total, Math.max(0, Date.now() - from));
+      const dayPct = (elapsed / total) * 100;
+      const totalDays = Math.round(total / 86_400_000) + 1;
+      const elapsedDays = Math.min(totalDays, Math.floor(elapsed / 86_400_000) + 1);
+      return (
+        <div className="bh-view-timeline">
+          <div className="bh-timeline-track" role="img" aria-label={fill(h.periodElapsed, { day: elapsedDays, total: totalDays })}>
+            <span className="bh-timeline-elapsed" style={{ width: `${dayPct}%` }} />
+          </div>
+          <small className="bw-caption">{fill(h.periodElapsed, { day: elapsedDays, total: totalDays })}</small>
+        </div>
+      );
+    }
+    case "variance": {
+      const deltaCents = budget.spentCents - budget.amountCents;
+      const pct = budget.amountCents > 0 ? Math.round((Math.abs(deltaCents) / budget.amountCents) * 100) : 0;
+      const sign = deltaCents > 0 ? "+" : deltaCents < 0 ? "−" : "";
+      return (
+        <div className="bh-view-variance">
+          <span>{p.planned}: {money(budget.amountCents)}</span>
+          <span>{p.actual}: {money(budget.spentCents)}</span>
+          <strong className={deltaCents > 0 ? "bw-negative" : ""}>{fill(h.varianceLine, { sign, amount: money(Math.abs(deltaCents)), percent: pct })}</strong>
+        </div>
+      );
+    }
+    default:
+      return null;
+  }
 }
 
 function PersonalTemplateCard({ item, busy, backend, onUse, act }: {
