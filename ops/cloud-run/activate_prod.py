@@ -10,13 +10,17 @@
   activate_prod.py deploy SHA SETTINGS --rails-image-commit C --identity-image-commit C
                                                ops/release.sh deploy (needs BILLIE_RELEASE_APPROVAL)
   activate_prod.py open-origins [--apply]      grant allUsers run.invoker on both services (domain cutover)
-  activate_prod.py smoke                       public end-to-end checks through billieweather.com
+  activate_prod.py smoke [--commit SHA]        public end-to-end checks through billieweather.com; with
+                                               --commit, also byte-compares every live public/*.js bundle
+                                               against `git show SHA:public/<file>` (catches a stale origin
+                                               serving an older commit, not caught by /up + account 401)
 
 Every secret is read into process memory only, sent only in request headers, and never printed or written.
 Output is one line per check: PASS, PENDING (owner action) or FAIL, ending in a summary.
 """
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -281,7 +285,27 @@ def open_origins(args):
         report("PASS", f"{name} public invoker", "allUsers can invoke; the origin guard admits only the Worker")
 
 
-def smoke(_args):
+def verify_bundles(commit):
+    """Byte-compare every live public/*.js bundle against the committed source. A live origin can pass
+    /up and the account-401 check while still serving an older commit's static files (the 2026-12-03
+    billieweather.com-routed-to-a-stale-Cloud-Run-revision incident): /up only proves the process is
+    healthy, not which commit's assets it is serving."""
+    files = sorted(subprocess.check_output(["git", "ls-tree", "-r", commit, "--name-only", "--", "public"],
+                                            cwd=ROOT, text=True).splitlines())
+    files = [f for f in files if f.endswith(".js")]
+    for path in files:
+        name = path.split("/", 1)[1]
+        expected = hashlib.sha256(subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=ROOT)).hexdigest()
+        status, _, body, _ = http(PUBLIC["rails"] + "/" + name)
+        actual = hashlib.sha256(body or b"").hexdigest()
+        ok = status == 200 and actual == expected
+        report("PASS" if ok else "FAIL", f"bundle {name}",
+               "matches commit" if ok else f"HTTP {status}, sha256 {actual[:12]} != committed {expected[:12]}")
+
+
+def smoke(args):
+    if getattr(args, "commit", None):
+        verify_bundles(args.commit)
     checks = [
         ("rails", "/up", {200}), ("rails", "/api/client/v1/account", {401}), ("rails", "/users/sign_in", {200}),
         ("identity", "/health", {200}), ("identity", "/v1/config", {200}),
@@ -341,7 +365,8 @@ def main():
     d.add_argument("--identity-image-commit", required=True)
     o = sub.add_parser("open-origins")
     o.add_argument("--apply", action="store_true")
-    sub.add_parser("smoke")
+    m = sub.add_parser("smoke")
+    m.add_argument("--commit")
     args = parser.parse_args()
     if getattr(args, "commit", None) and not re.fullmatch(r"[0-9a-f]{40}", args.commit):
         parser.error("use a full 40-character commit")
