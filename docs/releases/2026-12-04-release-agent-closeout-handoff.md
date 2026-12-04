@@ -1,0 +1,111 @@
+# Release Agent closeout handoff (2026-12-04)
+
+Single authoritative handoff for this closeout. Supersedes any earlier in-conversation status notes from
+this session (`claude-fc42ea16` / `billieweather-fc`). The exclusive Release Agent role ends with this
+session; no permanent role or background process is retained after this document is written.
+
+## 1. State right now
+
+| Item | Value |
+| --- | --- |
+| Local `main` HEAD | `f10eba7a` (2026-12-04 04:10 -0600) |
+| `origin/main` (GitHub) | `79712665` — **38 commits behind local `main`, push blocked (see §4)** |
+| Production Rails | `billie-prod-rails-00019-69z`, commit `74faa68bac0b`, live since 2026-12-04 06:17Z (deployed by the owner directly, not this session) |
+| Production Identity | `billie-prod-identity-00013-f62`, same rollout |
+| Development | auto-deployed, tracks `main` HEAD automatically on every commit (`ops/dev-update.sh status`) |
+| Stable.app (installed) | 0.9.0 build 179, **untouched** — not touched this session |
+| Stable 0.9.1 build | attempted 2026-12-04 by the owner directly; failed at the `stable-build` gate for the correct reason (see §5) |
+
+## 2. Completed this session (verified, not self-reported)
+
+- **5 real, previously-undisclosed regression fixes**, each verified against a clean `git archive` export (not the shared working tree, which has other sessions' uncommitted files) before and after:
+  - `ee500d42`: `ModuleCatalog` mapping gaps for 3 Receivables/Cash Flow Forecast controllers; 11 Receivables write-action routes missing from `SessionRevocationTest`'s manifest (routes were always protected by `BaseController` — manifest gap, not a live auth hole); duplicate DOM id on `/app/forecast`'s feedback-reason checkboxes (escalated twice on 2026-12-03, never fixed until now).
+  - `d03d55a8`: `ModuleCatalog` mapping gaps for `budget_drafts`/`reports_ai`/`reports_studio`/`billie_credits` controllers (Budget, Reports 2.0, Billie Credits workstreams).
+  - `f10eba7a`: Billie Credits' 5 read-only wallet routes added to the same session-revocation manifest.
+  - `21da0f86`: removed a superseded 2026-11-15 report, unreferenced anywhere, 19 days stale.
+- **Single-Mac architecture** (continuing earlier work from this session): `docs/dual-mac/SINGLE_MAC_BUILD_USER.md` now documents `sandbox-exec` as optional supplementary hardening (`6cdebe32`); `docs/dual-mac/README.md` now points its directory index at the single-Mac alternative instead of assuming a second physical Mac (`3e92b9c7`). Combined with the earlier `45400b5f`, a second physical Mac is documented as optional everywhere in active docs; git history retains the removed Mac-mini-mandatory handoff doc.
+- **Cloud Run/Scheduler groundwork** for Receivables Intelligence 2.0 and Cash Flow Forecast 2.0 continuous learning (`e42103a1`): `lib/billie_database_target.rb` allowlist entries, `ops/cloud-run/forecast_learning_job.py`, `docs/operations/SCHEDULED_JOBS.md` section. **Explicitly deferred past this point per the owner's 2026-12-04 instruction** — see §6.
+- **Development continuous-learning agents installed and verified live** (independent of the deferral above, since these are Development-only and were already substantially built before the deferral instruction): `com.billieweather.receivables-sweep` and `com.billieweather.forecast-learning` launchd agents, both `LastExitStatus=0` with real completed sweep runs logged.
+- **Stale background-process cleanup**: removed 4 launchd agents confirmed inert/concluded — `local.billieweather.claude-resume-20261128` and `com.billieweather.claude-resume` (QA-removal/dev-update resume, Nov 28, own "done" markers present), `com.billieweather.tax-intelligence-resume` (Tax Intelligence 2.0 concluded 2026-12-03, own checkpoint says `status: complete`, was still firing every 5 minutes for nothing), `com.billieweather.financial-data-hub-20261203` (one-shot trigger already fired, already not loaded). The underlying task checkpoints/logs in each job's home directory were left in place (history, not scheduling).
+- **Chief/Release Agent role records corrected**: `.git/billie-coordination/CHIEF_AGENT.md` now records this session as Release-Agent-only (not Chief Agent), per the owner's "Final Role Separation" instruction; a separate Chief Agent session identity was never provided to this session, so that field stays a placeholder.
+- **Production state independently verified** (read-only probes, no writes): `ops/production_features.py check https://api.billieweather.com` — Receivables Intelligence 2.0 routes live (`/app/receivables`, `/app/forecast/scenarios` → 302, not 404; API → 401, not 404); Identity `/health` → 200. No Billie Credits or Reports 2.0 Studio exposure (both correctly `intentionally_off` in `ops/production-features.json`, untouched by anything in this session).
+
+## 3. Full regression status (clean `git archive` of `f10eba7a`, not the shared working tree)
+
+`test/models/finance test/services/finance test/controllers/finance test/integration`: **2443 tests, 9 failures, 1 error, 5 skips** (down from an initial, independently-reproduced 11 failures/1 error before this session's 3 fixes in `ee500d42`, plus 2 more fixed in `d03d55a8`/`f10eba7a`).
+
+All 9 remaining failures and the 1 error are verified **pre-existing and out of scope** — none touch Receivables Intelligence 2.0, Cash Flow Forecast 2.0, or Recurring & Bills:
+
+| Failure | Cause | Owner workstream |
+| --- | --- | --- |
+| `FinanceFeatureLibraryTest` × 4 (sidebar card count 19 vs 18, `import`/`receipts` vs `financial_data_hub` in saved-order fixtures) | Stale test fixtures for Financial Data Hub's intentional module-catalog merge; a deeper fix than a 1-line mapping gap (surfaced 3 more mismatches once started — reverted that attempt rather than half-fix another workstream's suite) | Financial Data Hub (orphaned mid-build, last activity 2026-12-03 21:14, session hit its usage limit and was never resumed — `~/.billieweather-dev/financial-data-hub-20261203/checkpoint.md`) |
+| `ClientApiModulePreferencesTest` (422 on `financial_data_hub` key) | Same cause | Financial Data Hub |
+| `BillieLocalizationTest`, `UserUsageRegionIntegrationTest` (1 error: `application.js not found in load path`) | zh-CN locale gap in AI Insight admin metrics; missing compiled JS asset when testing outside `bin/billie-local`'s `SKIP_JS_BUILD=1` convention | AI Insight 2.0 / test-harness artifact, not a real app bug |
+| `BudgetSecurityTest` × 4 skips | Explicitly tagged in the test itself as owned by other Budget sub-agents (S1/S2/S4/S6) | Budget module |
+| `package.test.ts` (version `0.9.0` vs `0.9.1`) | Release-versioning bookkeeping | unrelated |
+
+No new regressions were introduced by anything committed this session; every commit above was verified against a clean archive before being committed.
+
+## 4. Blocker: GitHub push is refused, which also blocks the next Production release — owner decision needed
+
+`ops/git-sync.sh push main` refuses with `large file (5 MB): packages/reporting/assets/fonts/NotoSansCJK-Report-Regular.ttf` (actual size 5.9 MB). This file was committed in `b21a92e3` (Reports 2.0 export engine, by another session, 2026-12-03 — not by this session) and is not on `origin/main` yet. `ops/git-sync.sh`'s 5 MB file-size gate has no allowlist mechanism and this session did not add one, because that would be editing a release safeguard unilaterally.
+
+**This blocks more than the push**: `ops/release.sh`'s `preflight` stage requires the release commit to already be on `origin/main`. Since `origin/main` cannot advance past `79712665` until this is resolved, **no commit after that point — including all 5 regression fixes above — can go through the standard Production release pipeline yet.**
+
+Three resolution paths exist; the choice is the owner's, not this session's:
+1. Move the font asset to Git LFS (infrastructure change, needs `git lfs` set up on every clone).
+2. Have Reports 2.0's own session subset/recompress the font below 5 MB (risk: could drop CJK glyph coverage if subset incorrectly — that session's call, not this one's).
+3. Add an explicit, owner-approved allowlist entry in `ops/git-sync.sh` for this specific, already-reviewed, OFL-licensed asset.
+
+Until one of these happens, Production stays on `74faa68bac0b` (already live, already verified in §2) — which is safe to leave as-is; nothing is broken by waiting.
+
+## 5. Stable build: prerequisites still unmet, by design where checked
+
+Three separate prerequisites, all currently unmet on this Mac, none touched or weakened this session:
+1. **Isolation**: no second local macOS account exists yet. `ops/doctor.sh`'s `shipped app data absent on this Mac` check correctly refused when the owner ran `stable-build` directly on the primary account on 2026-12-04 (`~/BillieWeather-Releases/audit/74faa68bac0bceb09b4728f8563df6bb35b3468e/stable-build.log`) — expected, correct behavior, not a bug. Exact setup steps: `docs/dual-mac/SINGLE_MAC_BUILD_USER.md`. Needs the owner physically present (admin password for `sysadminctl -addUser`).
+2. **Code-signing identity**: `security find-identity -v -p codesigning` → 0 valid identities on this Mac.
+3. **Notarization credentials**: `xcrun notarytool history --keychain-profile billieweather-notary` → no credential profile configured.
+
+None of these can be completed by this session (they need the owner's Apple Developer credentials and physical presence); nothing here is newly broken, and nothing was attempted that would risk the installed 0.9.0 build 179 or its real data.
+
+## 6. Explicitly deferred (owner instruction, 2026-12-04) — not a blocker, not resumed automatically
+
+- Production Cloud Run Job + Cloud Scheduler trigger provisioning for `billie-prod-receivables-sweep` and `billie-prod-learning` (code/allowlist groundwork already landed in `e42103a1`, documented in `docs/operations/SCHEDULED_JOBS.md`).
+- Mac-independent cloud-learning operational verification for Production (Development-side equivalents are already installed and verified — see §2 — only the Production provisioning is deferred).
+
+Do not resume either without a new owner instruction.
+
+## 7. Cancelled / superseded, for the record
+
+- The "Acting Engineering Director" role: terminated by the owner 2026-12-03, historical record only in `.git/billie-coordination/DIRECTOR.md`.
+- Mandatory dual-Mac architecture: superseded 2026-12-04 by the single-Mac design in §2; a second physical Mac remains a valid *option*, never required.
+- This session's own "exclusive Release Agent" role: ends with this handoff, per the owner's explicit closeout instruction. No replacement role is established by this session.
+- 4 stale launchd resume agents and 1 superseded report: removed, see §2.
+
+## 8. Required owner actions (ranked by what they unblock)
+
+1. **Decide the font-file resolution (§4)** — unblocks GitHub sync and the next Production release (which would carry all 5 regression fixes).
+2. **Create the second local macOS account** per `docs/dual-mac/SINGLE_MAC_BUILD_USER.md`, or decide to keep using a second physical Mac — unblocks Stable 0.9.1.
+3. **Install a codesigning identity and a notarization keychain profile** on whichever account will run `release-build.sh` — unblocks Stable signing/notarization specifically.
+4. Establish the new Chief Agent session (and, if a Release Agent is wanted going forward, decide that separately — not assumed by this session).
+5. When ready, authorize Production Cloud Run/Scheduler provisioning for Receivables/Cash Flow Forecast learning (§6) — not urgent, explicitly deferred.
+
+## 9. Exact continuation commands
+
+```sh
+# After resolving §4, push and release:
+cd ~/Documents/Developer/Developping/BillieWeather/billieweather
+ops/main-commit.sh lock <label> -- ops/git-sync.sh push main
+ops/release.sh preflight f10eba7a   # or whatever commit is HEAD by then
+# ... continue through backup/rehearse/migrate/deploy/identity per docs/dual-mac/RELEASE_WORKFLOW.md
+
+# Stable build, once §5's three prerequisites are met, from the build account:
+ops/release.sh stable-build <sha>
+
+# Resuming deferred Cloud Run/Scheduler provisioning (§6), once authorized and once a release
+# containing e42103a1 is live in Production:
+gcloud run services describe billie-prod-rails --project billieweather --region us-east5 --format=json > rails.json
+python3 ops/cloud-run/receivables_sweep_job.py rails.json > receivables-sweep-job.json
+python3 ops/cloud-run/forecast_learning_job.py rails.json > forecast-learning-job.json
+# then PATCH/execute/resume-scheduler exactly as documented in docs/operations/SCHEDULED_JOBS.md
+```
