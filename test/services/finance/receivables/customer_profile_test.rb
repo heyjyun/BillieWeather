@@ -54,6 +54,36 @@ class FinanceReceivablesCustomerProfileTest < ActiveSupport::TestCase
     assert_equal open.id, open.id # sanity: outstanding invoice counted above
   end
 
+  # Audit fix (item 8): a customer's invoices are not necessarily all in the same currency. Before
+  # this fix, `total_invoiced`/`total_collected`/`outstanding_balance` summed each invoice's raw
+  # decimal amount regardless of currency -- a 100 EUR invoice and a 100 USD invoice became "200",
+  # not "100 USD + whatever 100 EUR actually converts to." This seeds a known EUR->USD rate and
+  # checks the EUR invoice is actually converted, not just added in raw.
+  test "totals convert every invoice to the person's base currency instead of summing raw mixed-currency amounts" do
+    Finance::Profile.create!(user: @user, currency: "USD")
+    Finance::Fx::Store.new.save(
+      Finance::Fx::Snapshot.new(base: "USD", effective_on: @today, rates: {"USD" => "1", "EUR" => "0.5"},
+        provider: "Test", fetched_at: Time.current.iso8601),
+      synchronized_at: Time.current
+    )
+    Finance::ReceivableInvoice.create!(user: @user, customer: @customer, amount: "100.00", currency: "USD", issued_on: @today - 10, due_on: @today + 10)
+    Finance::ReceivableInvoice.create!(user: @user, customer: @customer, amount: "100.00", currency: "EUR", issued_on: @today - 10, due_on: @today + 10)
+    result = profile
+    # 100 USD + (100 EUR -> 200 USD at rate 0.5 EUR per USD) = 300.00, never the raw "200.00"
+    assert_equal "300.00", result[:total_invoiced]
+    assert_equal 0, result[:missing_valuations]
+    assert_equal "USD", result[:currency]
+  end
+
+  test "an invoice in a currency with no known rate is excluded from totals and counted, never silently dropped to zero or added raw" do
+    Finance::Profile.create!(user: @user, currency: "USD")
+    Finance::ReceivableInvoice.create!(user: @user, customer: @customer, amount: "100.00", currency: "USD", issued_on: @today - 10, due_on: @today + 10)
+    Finance::ReceivableInvoice.create!(user: @user, customer: @customer, amount: "50.00", currency: "JPY", issued_on: @today - 10, due_on: @today + 10)
+    result = profile
+    assert_equal "100.00", result[:total_invoiced]
+    assert_equal 1, result[:missing_valuations]
+  end
+
   test "a partial payment counts toward the partial payment rate" do
     record = invoice(due: @today - 120, issued: @today - 150, amount: 100)
     record.record_payment!(amount: 40, received_on: @today - 125)

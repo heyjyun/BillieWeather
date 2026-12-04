@@ -45,29 +45,63 @@ module Finance
 
       def probability_column(horizon) = :"probability_#{horizon}"
 
+      def reporting_currency = @reporting_currency ||= Fx::Preferences.new(@user).read[:base_currency].to_s.presence || "USD"
+
+      # One snapshot per invoice (audit fix, item 6): the daily sweep persists a new snapshot for
+      # every open invoice every day it stays open, so an invoice open for 60 days contributes up to
+      # 60 highly correlated snapshots of essentially the same prediction -- counting every one of
+      # them as an independent sample would silently inflate N and understate how little this model
+      # has actually been tested on. The EARLIEST snapshot that reached this horizon's maturity is
+      # used: the first prediction actually old enough to judge, not a later, possibly already-more-
+      # informed one.
+      def mature_snapshots(horizon, column)
+        all = Finance::ReceivablePredictionSnapshot.for_user(@user)
+          .where("generated_on <= ?", @as_of - horizon).where.not(column => nil)
+          .includes(invoice: :payments).order(:invoice_id, :generated_on, :id).to_a
+        all.group_by(&:invoice_id).map { |_invoice_id, group| group.first }
+      end
+
       def horizon_metrics(horizon)
         column = probability_column(horizon)
-        snapshots = Finance::ReceivablePredictionSnapshot.for_user(@user)
-          .where("generated_on <= ?", @as_of - horizon).where.not(column => nil)
-          .includes(invoice: :payments).to_a
+        snapshots = mature_snapshots(horizon, column)
         return {sample_size: snapshots.size, status: "insufficient_data"} if snapshots.size < MIN_SAMPLE
 
         predicted = snapshots.map { |snapshot| snapshot[column].to_f }
         actual = snapshots.map { |snapshot| collected_within?(snapshot, horizon) ? 1.0 : 0.0 }
         brier = predicted.each_with_index.sum { |p, i| (p - actual[i])**2 } / predicted.size
 
-        estimated_loss = snapshots.sum(BigDecimal(0)) { |snapshot| snapshot.outstanding_amount * (1 - snapshot[column].to_d) }
-        realized_loss = snapshots.sum(BigDecimal(0)) { |snapshot| write_off_within(snapshot, horizon) }
+        # Audit fix (item 8): each snapshot carries its own invoice's currency, which can differ
+        # between invoices (and even between a customer's own invoices) -- every money total below is
+        # converted to one reporting currency first, instead of summing raw mixed-currency decimals.
+        currency = Currency.new(to: reporting_currency)
+        estimated_loss = convert_sum(snapshots, currency) { |snapshot| snapshot.outstanding_amount * (1 - snapshot[column].to_d) }
+        realized_loss = convert_sum(snapshots, currency) { |snapshot| write_off_within(snapshot, horizon) }
+        expected_amount = convert_sum(snapshots, currency) { |snapshot| snapshot.outstanding_amount * snapshot[column].to_d }
+        actual_amount = convert_sum(snapshots, currency) { |snapshot| collected_amount_within(snapshot, horizon) }
         {
           sample_size: snapshots.size, status: "ok",
           brier_score: brier.round(4),
           predicted_collection_rate: (predicted.sum / predicted.size).round(4),
           observed_collection_rate: (actual.sum / actual.size).round(4),
-          expected_collection_amount: money(snapshots.sum(BigDecimal(0)) { |snapshot| snapshot.outstanding_amount * snapshot[column].to_d }),
-          actual_collection_amount: money(snapshots.sum(BigDecimal(0)) { |snapshot| collected_amount_within(snapshot, horizon) }),
+          expected_collection_amount: money(expected_amount),
+          actual_collection_amount: money(actual_amount),
           estimated_loss: money(estimated_loss), realized_loss: money(realized_loss),
-          realized_loss_note: "Counts only invoices actually written off within the horizon, never invoices merely unpaid so far."
+          realized_loss_note: "Counts only invoices actually written off within the horizon, never invoices merely unpaid so far.",
+          currency: reporting_currency,
+          # Counted once per snapshot (not once per money total computed from it): the four totals
+          # above share the same snapshot list, so a snapshot whose currency has no known rate must
+          # be reported as one missing valuation, not four.
+          missing_valuations: snapshots.count { |snapshot| currency.convert(snapshot.outstanding_amount, from: snapshot.currency, on: snapshot.generated_on).nil? }
         }
+      end
+
+      # Sums a per-snapshot BigDecimal amount after converting it from that snapshot's own currency
+      # to the reporting currency; a snapshot whose currency has no known rate for its own
+      # generated_on is excluded, never treated as zero or as already-converted.
+      def convert_sum(snapshots, currency)
+        snapshots.sum(BigDecimal(0)) do |snapshot|
+          currency.convert(yield(snapshot), from: snapshot.currency, on: snapshot.generated_on) || BigDecimal(0)
+        end
       end
 
       # Payments received strictly after the snapshot, through its horizon date, measured against
@@ -93,8 +127,10 @@ module Finance
       # censored: only snapshots old enough that the outcome has had time to resolve, and only where
       # full repayment actually happened (a still-open or written-off invoice has no "actual date").
       def payment_date_error
-        snapshots = Finance::ReceivablePredictionSnapshot.for_user(@user).where.not(expected_payment_on: nil)
-          .where("generated_on <= ?", @as_of - HORIZONS.max).includes(invoice: :payments).to_a
+        all = Finance::ReceivablePredictionSnapshot.for_user(@user).where.not(expected_payment_on: nil)
+          .where("generated_on <= ?", @as_of - HORIZONS.max)
+          .includes(invoice: :payments).order(:invoice_id, :generated_on, :id).to_a
+        snapshots = all.group_by(&:invoice_id).map { |_invoice_id, group| group.first }
         errors = snapshots.filter_map do |snapshot|
           actual = actual_settlement_date(snapshot)
           (actual - snapshot.expected_payment_on).to_i.abs if actual
