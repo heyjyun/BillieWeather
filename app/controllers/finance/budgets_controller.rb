@@ -155,17 +155,27 @@ module Finance
       budget.status_on(finance_today, month_start: month_start, tree: tree)
     end
 
+    # W12 (§6.6/§8): a single tag or account scope, the same §8 compound scope (BudgetScopes) a richer
+    # Billie-built budget uses, reached here as one more legacy-shaped `scope` value (resolve_scope).
     def scope_options
       [{value: "", label: I18n.t("billie.ledger.budgets.total"), group: "total"}] +
         @tree.options("expense", label: helpers.method(:finance_label))
           .reject { |_label, name| name == Finance::Transaction::UNCATEGORIZED }
           .map { |label, name| {value: "category:#{name}", label: label, group: "category"} } +
-        @projects.map { |project| {value: "project:#{project.id}", label: project.name, group: "project"} }
+        @projects.map { |project| {value: "project:#{project.id}", label: project.name, group: "project"} } +
+        current_user.finance_tags.active.ordered.map { |tag| {value: "tag:#{tag.id}", label: tag.name, group: "tag"} } +
+        current_user.finance_bank_accounts.active.ordered.map { |account| {value: "account:#{account.id}", label: account.name, group: "account"} }
     end
 
     def scope_label(budget)
       return budget.project.name if budget.project
       return helpers.finance_label(budget.category) if budget.category.present?
+      if budget.compound_scope?
+        tag_id = budget.scope_document.dig("include", "tags")&.first
+        return "#{I18n.t("billie.ledger.fields.tags")}: #{current_user.finance_tags.find_by(id: tag_id)&.name}" if tag_id
+        account_id = budget.scope_document.dig("include", "accounts")&.first
+        return "#{I18n.t("billie.ledger.fields.account")}: #{current_user.finance_bank_accounts.find_by(id: account_id)&.name}" if account_id
+      end
       I18n.t("billie.ledger.budgets.total")
     end
 

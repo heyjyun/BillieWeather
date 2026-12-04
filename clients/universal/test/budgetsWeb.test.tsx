@@ -17,7 +17,8 @@ const endpoints = {
 const base = {
   locale: "en", currency: "USD", today: "2026-12-03", month_start: 1, budgets: [], methods: ["simple", "category"],
   scopes: [{ value: "", label: "All spending", group: "total" }, { value: "category:Food & dining", label: "Food & dining", group: "category" },
-    { value: "project:4", label: "Japan trip", group: "project" }],
+    { value: "project:4", label: "Japan trip", group: "project" }, { value: "tag:9", label: "Business trip", group: "tag" },
+    { value: "account:3", label: "Checking", group: "account" }],
   periods: [{ value: "month", label: "Monthly" }, { value: "year", label: "Yearly" }],
   templates: [], history: [], plan_id: null, draft: null, endpoints,
 };
@@ -148,6 +149,33 @@ it("W11: duplicating a budget opens the create flow prefilled from its scope/per
   expect(selects).toEqual(["category:Food & dining", "month", "simple"]);
   const inputs = [...form.querySelectorAll("input")].map((i) => i.value);
   expect(inputs).toEqual(["500.00", "90"]);
+});
+
+it("W12: the New budget scope select offers a single tag or account scope alongside category/project", async () => {
+  const { doc, fetch, wait } = mount(base);
+  await wait(() => expect(button(doc, "New budget")).toBeTruthy());
+  button(doc, "New budget")!.click();
+  await wait(() => expect(doc.querySelector("form[aria-label='Add budget']")).toBeTruthy());
+  const form = doc.querySelector<HTMLFormElement>("form[aria-label='Add budget']")!;
+  const [select] = [...form.querySelectorAll("select")];
+  const tagGroup = select.querySelector("optgroup[label='Tags']")!;
+  expect(tagGroup.querySelector("option[value='tag:9']")?.textContent).toBe("Business trip");
+  const accountGroup = select.querySelector("optgroup[label='Account']")!;
+  expect(accountGroup.querySelector("option[value='account:3']")?.textContent).toBe("Checking");
+
+  fetch.mockResolvedValueOnce(new Response(JSON.stringify({ budget: { ...dining, id: "21", label: "Business trip" } }), { status: 201, headers: { "Content-Type": "application/json" } }) as never);
+  fetch.mockResolvedValueOnce(new Response(JSON.stringify({ ...base, budgets: [{ ...dining, id: "21", label: "Business trip" }] }), { status: 200, headers: { "Content-Type": "application/json" } }) as never);
+  const proto = Object.getOwnPropertyDescriptor(select.ownerDocument.defaultView!.HTMLSelectElement.prototype, "value")!.set!;
+  proto.call(select, "tag:9");
+  select.dispatchEvent(new (select.ownerDocument.defaultView!.Event)("change", { bubbles: true }));
+  const [amount] = [...form.querySelectorAll("input")];
+  const w = select.ownerDocument.defaultView!;
+  Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value")!.set!.call(amount, "100");
+  amount.dispatchEvent(new w.Event("input", { bubbles: true }));
+  form.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+  await wait(() => expect(fetch).toHaveBeenCalledTimes(2));
+  const [, init] = fetch.mock.calls[0] as [string, RequestInit];
+  expect(JSON.parse(String(init.body)).budget.scope).toBe("tag:9");
 });
 
 it("W5: switching a budget's display view persists through the view operation and renders a real variance figure", async () => {

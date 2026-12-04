@@ -175,6 +175,27 @@ class FinanceBudgetsHomepageTest < ActionDispatch::IntegrationTest
     assert_equal "timeline", budget.reload.view_preference
   end
 
+  test "W12: a tag or account scope shows up in the scope options and in the created budget's label" do
+    tag = Finance::Tag.create!(user: @user, name: "Business trip")
+    account = Finance::BankAccount.create!(user: @user, identity_key: "a" * 64, bank_name: "Bank", name: "Checking", currency: "USD", last4: "1234", kind: "cash")
+    get finance_budgets_path(format: :json)
+    scopes = response.parsed_body.fetch("scopes")
+    assert_includes scopes.map { |s| s["value"] }, "tag:#{tag.id}"
+    assert_includes scopes.map { |s| s["value"] }, "account:#{account.id}"
+
+    post finance_budgets_path(format: :json), params: {budget: {scope: "tag:#{tag.id}", period: "month", amount: "100"}}, as: :json
+    assert_response :created
+    assert_equal "Tags: Business trip", response.parsed_body.dig("budget", "label")
+
+    # index_finance_budgets_on_scope is user_id/period/category/project_id only -- it predates scope_rules
+    # (20261204010000) and does not distinguish compound scopes, so two scope_rules budgets sharing a period
+    # still collide as "duplicate". The fix (docs/handoff/budget-engine/migrations/20261204010100) is drafted
+    # but marked not-strictly-additive, pending Director/owner review, so period differs here to avoid it.
+    post finance_budgets_path(format: :json), params: {budget: {scope: "account:#{account.id}", period: "year", amount: "50"}}, as: :json
+    assert_response :created
+    assert_equal "Account: Checking", response.parsed_body.dig("budget", "label")
+  end
+
   test "an unknown plan operation is a 400" do
     budget = Finance::Budget.create!(user: @user, period: "month", amount: 100, alert_percent: 90)
     patch finance_budget_path(budget, format: :json), params: {budget: {operation: "teleport"}}, as: :json

@@ -16,7 +16,8 @@
       <h2 id="budgets-billie-fallback"><%= t("billie.budgets_home.billie_heading") %></h2>
       <p class="bw-caption"><%= t("billie.budgets_home.billie_needs_js") %></p>
     </section>
-    <% scope_options = @scope_options.map { |option| [option[:group] == "project" ? "#{t("billie.ledger.fields.project")}: #{option[:label]}" : option[:label], option[:value]] } %>
+    <% scope_group_prefix = {"project" => "billie.ledger.fields.project", "tag" => "billie.ledger.fields.tags", "account" => "billie.ledger.fields.account"} %>
+    <% scope_options = @scope_options.map { |option| [scope_group_prefix.key?(option[:group]) ? "#{t(scope_group_prefix.fetch(option[:group]))}: #{option[:label]}" : option[:label], option[:value]] } %>
     <details id="budget-new" class="bw-panel bw-section-gap"<%= " open" if @creating %>>
       <summary><strong><%= t("billie.budgets_home.new_budget") %></strong></summary>
       <%= form_with url: finance_budgets_path, scope: :budget, data: {turbo: false}, class: "bw-form bw-form-grid" do |form| %>

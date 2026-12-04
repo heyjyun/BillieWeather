@@ -91,7 +91,11 @@ export function snapshotFromJson(j: any): BudgetsSnapshot {
   if (!j || !Array.isArray(j.budgets) || !Array.isArray(j.scopes) || !Array.isArray(j.periods)) throw new BudgetsBackendError("invalid");
   return {
     budgets: j.budgets.map(budgetFromJson),
-    scopes: j.scopes.map((s: any): ScopeOption => ({ value: String(s.value ?? ""), label: String(s.label ?? ""), group: s.group === "project" ? "project" : s.group === "category" ? "category" : "total" })),
+    scopes: j.scopes.map((s: any): ScopeOption => {
+      const groups = ["category", "project", "tag", "account"] as const;
+      const group = (groups as readonly string[]).includes(s.group) ? (s.group as ScopeOption["group"]) : "total";
+      return { value: String(s.value ?? ""), label: String(s.label ?? ""), group };
+    }),
     periods: j.periods.map((p: any) => ({ value: String(p.value), label: String(p.label ?? p.value) })),
     currency: typeof j.currency === "string" ? j.currency : "USD",
     history: Array.isArray(j.history) ? j.history.map(historyFromJson) : [],

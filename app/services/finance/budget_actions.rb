@@ -22,15 +22,21 @@ module Finance
       @user = user
     end
 
-    # scope: "" (everything budget) | "category:<name>" | "project:<id>". Raises
-    # ActiveRecord::RecordNotFound for a project id outside this user, same as every other
-    # user-scoped `find` in this codebase (never leak another user's project ids as a validation error).
+    # scope: "" (everything budget) | "category:<name>" | "project:<id>" | "tag:<id>" | "account:<id>".
+    # The last two (W12, §6.6/§8) are a single-value §8 compound scope (Finance::BudgetScopes), the same
+    # mechanism a richer Billie-built scope_rules document uses, so BudgetScopes/status_on need no change.
+    # Raises ActiveRecord::RecordNotFound for an id outside this user, same as every other user-scoped
+    # `find` in this codebase (never leak another user's record ids as a validation error).
     def resolve_scope(scope)
       scope = scope.to_s
       if scope.start_with?("category:")
         {category: scope.delete_prefix("category:")}
       elsif scope.start_with?("project:")
         {project_id: @user.finance_projects.find(scope.delete_prefix("project:")).id}
+      elsif scope.start_with?("tag:")
+        {scope_rules: BudgetScopes.normalize({"include" => {"tags" => [@user.finance_tags.find(scope.delete_prefix("tag:")).id]}})}
+      elsif scope.start_with?("account:")
+        {scope_rules: BudgetScopes.normalize({"include" => {"accounts" => [@user.finance_bank_accounts.find(scope.delete_prefix("account:")).id]}})}
       else
         {}
       end
