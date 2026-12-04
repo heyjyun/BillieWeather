@@ -25,13 +25,14 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 - [x] Route contract (b5a8a6b9) + Production flag BILLIE_FEATURE_REPORTS_STUDIO (3bc583af)
 - [x] Desktop API controller with auth + session-revocation coverage (6566d7b6; actions 501 until F lands)
 - [x] Dependencies (725ae96f): echarts 6.1.0, pdf-lib 1.17.1, @pdf-lib/fontkit 1.1.1 (exact pins)
-- [ ] Engine + sections + parity fixtures (B)
+- [x] Engine + sections + parity fixtures (29b4919a); desktop facts (48847077); local persistence (3e6c3f75)
 - [ ] Facts: Rails FactProvider (B), local facts (B)
 - [ ] Charts: 20 types + compatibility + PNG/SVG (C)
 - [ ] Exports: PDF (incl. CJK), XLSX, CSV, PNG, SVG, HTML, JSON, DOCX, PPTX, ZIP (E)
 - [ ] Studio shell + General Report + Library + web island + desktop page (A)
 - [ ] Builder + My Reports + local persistence (D)
-- [ ] Resolver L0–L3, commands, learning signals, sync API (F)
+- [x] Resolver L0–L3 client (e38c9e62) and server, commentary, learning signals (migration 20261204050000), desktop sync API (3b49d10a)
+- [ ] BillieCommand report.open command registration (shared registry; pending)
 - [ ] Layout/visual regression + a11y (G)
 - [ ] Full regression (vitest, Rails, cargo), Dev deploy verified, release readiness
 
@@ -78,3 +79,13 @@ When a workstream agent stops on a usage limit, its on-disk work is kept (uncomm
 
 1. Production enablement of Reports 2.0 (set BILLIE_FEATURE_REPORTS_STUDIO=1 and deploy) and any Stable desktop release: need an explicit owner instruction (AUTHORIZED_OPERATIONS.md). Until then Reports 2.0 stays Development-only.
 2. Global template promotion across users stays off while BILLIE_COMMAND_CROSS_USER_LEARNING is intentionally off.
+
+## Coordination notes
+
+- 2026-12-04 01:10: migration timestamp collision avoided. claude-fc42ea16 (Cash Flow) has an uncommitted
+  20261204040000_create_finance_forecast_assumptions.rb; Reports' signals migration was renamed to 20261204050000
+  before commit (3b49d10a). Their uncommitted db/schema.rb in the tree was restored with the Reports table merged
+  in, so their next commit keeps it.
+- Pre-existing on HEAD, not Reports: test/integration/session_revocation_test.rb "every client API route is covered"
+  fails for 11 receivables client-API routes (receivable_invoices payment/write_off/promise/hold,
+  receivable_prediction_feedbacks, receivable_match_candidates) — owner of Receivables Intelligence 2.0 to add them.
