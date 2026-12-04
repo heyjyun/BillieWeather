@@ -264,6 +264,48 @@ class FinanceBudgetsHomepageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "W4: unread notifications appear in the JSON payload, dismissing removes them, and another user's notification id is a 404" do
+    budget = Finance::Budget.create!(user: @user, period: "month", category: "Food & dining", amount: 100, alert_percent: 90)
+    notification = Finance::BudgetNotification.create!(user: @user, budget: budget, kind: "over_limit",
+      dedupe_key: "budget:#{budget.id}:month:over_limit", period_starts_on: Date.current, payload: {"amount" => "25.00"})
+    Finance::BudgetNotification.create!(user: @user, budget: budget, kind: "approaching_limit",
+      dedupe_key: "budget:#{budget.id}:month:approaching_limit:80", period_starts_on: Date.current, payload: {"threshold" => 80},
+      dismissed_at: Time.current, read_at: Time.current)
+
+    get finance_budgets_path(format: :json)
+    notifications = response.parsed_body.fetch("notifications")
+    assert_equal [notification.id.to_s], notifications.map { |n| n["id"] }
+    assert_equal({"id" => notification.id.to_s, "at" => notification.created_at.iso8601, "budget_label" => "Food & dining",
+      "kind" => "over_limit", "payload" => {"amount" => "25.00"}}, notifications.first)
+
+    theirs_budget = Finance::Budget.create!(user: @other, period: "month", amount: 50, alert_percent: 90)
+    theirs = Finance::BudgetNotification.create!(user: @other, budget: theirs_budget, kind: "over_limit",
+      dedupe_key: "budget:#{theirs_budget.id}:month:over_limit", period_starts_on: Date.current, payload: {"amount" => "5.00"})
+    patch finance_budget_notification_path(theirs, format: :json)
+    assert_response :not_found
+
+    patch finance_budget_notification_path(notification, format: :json)
+    assert_response :no_content
+    get finance_budgets_path(format: :json)
+    assert_equal [], response.parsed_body.fetch("notifications")
+  end
+
+  test "W4: the no-JS fallback shows an unread notification with a dismiss form, which removes it on submit" do
+    budget = Finance::Budget.create!(user: @user, period: "month", category: "Food & dining", amount: 100, alert_percent: 90)
+    notification = Finance::BudgetNotification.create!(user: @user, budget: budget, kind: "over_limit",
+      dedupe_key: "budget:#{budget.id}:month:over_limit", period_starts_on: Date.current, payload: {"amount" => "25.00"})
+
+    get finance_budgets_path
+    assert_select "#budgets-home [data-budgets-fallback] .bh-notification", count: 1
+    assert_select "#budgets-home [data-budgets-fallback] .bh-notification span", /Food & dining/
+    assert_select "#budgets-home [data-budgets-fallback] form[action=?]", finance_budget_notification_path(notification)
+
+    patch finance_budget_notification_path(notification)
+    assert_redirected_to finance_budgets_path
+    follow_redirect!
+    assert_select "#budgets-home [data-budgets-fallback] .bh-notification", count: 0
+  end
+
   test "JSON writes are refused without the CSRF token" do
     original = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true

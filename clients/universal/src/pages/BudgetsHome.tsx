@@ -59,6 +59,11 @@ export interface BudgetSummary {
 export interface ScopeOption { value: string; label: string; group: "total" | "category" | "project" | "tag" | "account"; depth?: number }
 export interface PeriodOption { value: string; label: string }
 export interface HistoryItem { id: string; at: string; budgetLabel: string; label: string; reason?: string | null }
+/** A §18 notification event (over_limit, approaching_limit, forecast_over, deadline_upcoming,
+ * recurring_upcoming, savings_milestone, funding_shortfall, period_review). `payload` carries only the
+ * fields that kind uses: `amount` (a decimal-string major-unit amount), `threshold` (a percent) or `date`
+ * (an ISO date) -- the same shape Finance::BudgetNotifications#evaluate writes. */
+export interface NotificationItem { id: string; at: string; budgetLabel: string; kind: string; payload: { amount?: string; threshold?: number; date?: string } }
 export interface BudgetFormDraft { method: PlanningMethod; period: string; scope: string; amount: string; alert: string }
 export interface PersonalTemplateItem { id: string; name: string; description?: string | null; draft: Partial<BudgetFormDraft> }
 export interface BudgetsSnapshot {
@@ -67,6 +72,7 @@ export interface BudgetsSnapshot {
   periods: PeriodOption[];
   currency: string;
   history?: HistoryItem[];
+  notifications?: NotificationItem[];
   /** Personal templates the backend stores itself (Web). Surfaces with their own panel use slots.personalTemplates. */
   templates?: PersonalTemplateItem[];
 }
@@ -80,6 +86,8 @@ export interface BudgetsBackend {
   templates?: { rename(id: string, name: string): Promise<void>; remove(id: string): Promise<void> };
   /** Persists the budget's own display view (§2.6/§15). Omitted on surfaces without the column yet (device sync: W8). */
   setView?(id: string, view: BudgetView): Promise<void>;
+  /** Dismisses a §18 notification event. Omitted on surfaces without delivery yet (W8: device sync). */
+  dismissNotification?(id: string): Promise<void>;
 }
 /** A backend failure; `detail` is an already-localized server message (e.g. a validation error). */
 export class BudgetsBackendError extends Error {
@@ -115,6 +123,18 @@ const VISUALIZED_VIEWS = new Set<BudgetView>(["table", "pie", "bar", "timeline",
 
 const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (match, key: string) => (key in vars ? String(vars[key]) : match));
 const indent = (label: string, depth = 0) => `${"   ".repeat(depth)}${label}`;
+
+/** Builds a notification's display text from its `kind` template and whichever of `amount`/`threshold`/
+ * `date` that kind's payload carries (Finance::BudgetNotifications#evaluate writes only the fields its
+ * kind uses; `amount` crosses the wire as a decimal-string major-unit amount, same as everywhere else). */
+function notificationMessage(item: NotificationItem, kinds: Record<string, string>, money: (cents: number) => string, locale: Locale): string {
+  const { amount, threshold, date } = item.payload;
+  const vars: Record<string, string | number> = { budget: item.budgetLabel };
+  if (amount !== undefined) vars.amount = money(decimalToCents(amount));
+  if (threshold !== undefined) vars.threshold = threshold;
+  if (date !== undefined) vars.date = new Date(date).toLocaleDateString(locale);
+  return fill(kinds[item.kind] ?? item.kind, vars);
+}
 
 /** "1,234.50" / "1234,5" -> cents; null for anything that isn't a positive amount with at most two decimals. */
 export function amountToCents(text: string): number | null {
@@ -252,6 +272,7 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
 
   const budgets = snapshot?.budgets ?? [];
   const hasBudgets = budgets.length > 0;
+  const notifications = snapshot?.notifications ?? [];
   const billieSuggestions = hasBudgets ? x.billie.suggestionsActive : x.billie.suggestionsEmpty;
   const periodLabel = (value: string) => snapshot?.periods.find((option) => option.value === value)?.label ?? (x.templates.periods as Record<string, string>)[value] ?? value;
   const money = (cents: number) => formatMoney(cents, snapshot?.currency ?? "USD");
@@ -323,6 +344,24 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
       </header>
       <p className="bw-sr-only" role="status" aria-live="polite">{status?.text ?? ""}</p>
       {status && <p className={`bw-message ${status.ok ? "bw-message-ok" : "bw-message-error"}`} role={status.ok ? undefined : "alert"}>{status.text}</p>}
+
+      {/* W4/§18: unread notification events (approaching/over limit, forecast, deadlines, milestones,
+          funding shortfalls, period review), surfaced ahead of everything else since they're actionable. */}
+      {notifications.length > 0 && (
+        <section className="bw-panel bw-section-gap bh-notifications" aria-labelledby="budget-notifications-heading">
+          <h2 id="budget-notifications-heading">{h.notifications.heading}</h2>
+          <ul className="bh-notification-list">
+            {notifications.map((item) => (
+              <li key={item.id} className="bh-notification">
+                <span>{notificationMessage(item, h.notifications.kinds, money, locale)}</span>
+                {backend.dismissNotification && (
+                  <button type="button" className="bw-link-button" disabled={busy} onClick={() => act(() => backend.dismissNotification!(item.id))}>{h.notifications.dismiss}</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* 2. Persistent Plan with Billie (§3.2), whatever the budget state. */}
       {slots.billie({ heading: x.billie.heading, placeholder: x.billie.placeholder, suggestions: billieSuggestions, seed, onSeedUsed: () => setSeed(null), onBudgetsChanged: () => { void reload().catch(() => undefined); } })}

@@ -13,6 +13,7 @@ const bundle = readFileSync(new URL("../../../public/budgets.js", import.meta.ur
 const endpoints = {
   list: "/app/budgets.json", create: "/app/budgets.json", update: "/app/budgets/__ID__.json", destroy: "/app/budgets/__ID__.json",
   templates: "/app/budget_templates.json", template: "/app/budget_templates/__ID__.json", plan: "/app/budgets?plan=__ID__#budget-plan",
+  dismiss_notification: "/app/budget_notifications/__ID__.json",
 };
 const base = {
   locale: "en", currency: "USD", today: "2026-12-03", month_start: 1, budgets: [], methods: ["simple", "category"],
@@ -194,6 +195,24 @@ it("W5: switching a budget's display view persists through the view operation an
   await wait(() => expect(doc.querySelector(".bh-view-variance")).toBeTruthy());
   expect(doc.querySelector(".bh-view-variance")?.textContent).toContain("$460.00");
   expect(doc.querySelector(".bh-view-variance")?.textContent).toContain("$500.00");
+});
+
+it("W4: an unread notification renders its message above everything else, and dismissing it reloads without it", async () => {
+  const notification = { id: "1", at: "2026-12-02T10:00:00Z", budget_label: "Food & dining", kind: "over_limit", payload: { amount: "25.00" } };
+  const { doc, fetch, wait } = mount({ ...base, budgets: [dining], notifications: [notification] });
+  await wait(() => expect(doc.querySelector(".bh-notification")).toBeTruthy());
+  const text = doc.querySelector(".bh-notification span")!.textContent;
+  expect(text).toContain("Food & dining");
+  expect(text).toContain("$25.00");
+  const dismiss = [...doc.querySelectorAll<HTMLButtonElement>(".bh-notification button")].find((b) => b.textContent === "Dismiss")!;
+  fetch.mockResolvedValueOnce(new Response(null, { status: 204 }) as never);
+  fetch.mockResolvedValueOnce(new Response(JSON.stringify({ ...base, budgets: [dining], notifications: [] }), { status: 200, headers: { "Content-Type": "application/json" } }) as never);
+  dismiss.click();
+  await wait(() => expect(fetch).toHaveBeenCalledTimes(2));
+  const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+  expect(url).toBe("/app/budget_notifications/1.json");
+  expect(init.method).toBe("PATCH");
+  await wait(() => expect(doc.querySelector(".bh-notification")).toBeNull());
 });
 
 it("moves the server-rendered plan panel (?plan=<id>) under its budget", async () => {

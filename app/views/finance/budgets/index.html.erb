@@ -16,6 +16,24 @@
       <h2 id="budgets-billie-fallback"><%= t("billie.budgets_home.billie_heading") %></h2>
       <p class="bw-caption"><%= t("billie.budgets_home.billie_needs_js") %></p>
     </section>
+    <% if @notifications.any? %>
+      <section class="bw-panel bw-section-gap" aria-labelledby="budgets-notifications-fallback">
+        <h2 id="budgets-notifications-fallback"><%= t("billie.budgets_home.notifications.heading") %></h2>
+        <ul class="bh-notification-list">
+          <% @notifications.each do |notification| %>
+            <% payload = notification.payload
+               budget_label = notification.budget.project ? "#{t("billie.ledger.fields.project")}: #{notification.budget.project.name}" : (notification.budget.category.present? ? finance_label(notification.budget.category) : t("billie.ledger.budgets.total")) %>
+            <li class="bh-notification">
+              <span><%= t("billie.budgets_home.notifications.kinds.#{notification.kind}", budget: budget_label,
+                amount: payload["amount"] ? finance_money(BigDecimal(payload["amount"]), @profile.currency) : nil,
+                threshold: payload["threshold"], date: payload["date"] ? finance_date(Date.iso8601(payload["date"])) : nil) %></span>
+              <%= button_to t("billie.budgets_home.notifications.dismiss"), finance_budget_notification_path(notification), method: :patch,
+                class: "bw-button bw-button-small bw-button-outline", form: {data: {turbo: false}} %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
     <% scope_group_prefix = {"project" => "billie.ledger.fields.project", "tag" => "billie.ledger.fields.tags", "account" => "billie.ledger.fields.account"} %>
     <% scope_options = @scope_options.map { |option| [scope_group_prefix.key?(option[:group]) ? "#{t(scope_group_prefix.fetch(option[:group]))}: #{option[:label]}" : option[:label], option[:value]] } %>
     <details id="budget-new" class="bw-panel bw-section-gap"<%= " open" if @creating %>>

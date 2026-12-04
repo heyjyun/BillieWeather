@@ -114,7 +114,7 @@ export function mountBudgets(host: HTMLElement) {
   try {
     const data = JSON.parse(host.dataset.page ?? "");
     const e = data?.endpoints as BudgetsEndpoints | undefined;
-    if (!e?.list || !e.create || !e.update || !e.destroy || !e.template || !e.plan) throw new Error("Invalid budgets endpoints");
+    if (!e?.list || !e.create || !e.update || !e.destroy || !e.template || !e.plan || !e.dismiss_notification) throw new Error("Invalid budgets endpoints");
     const initial = snapshotFromJson(data);
     const locale: Locale = isLocale(data.locale) ? data.locale : isLocale(lang) ? lang : "en";
     const backend = webBudgetsBackend(e);

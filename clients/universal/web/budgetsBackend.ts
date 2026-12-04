@@ -5,7 +5,7 @@
 import { centsToDecimalString } from "@billie/finance-core";
 import {
   BudgetsBackendError, type BudgetFormDraft, type BudgetsBackend, type BudgetsSnapshot, type BudgetSummary,
-  type HistoryItem, type PersonalTemplateItem, type ScopeOption,
+  type HistoryItem, type NotificationItem, type PersonalTemplateItem, type ScopeOption,
 } from "../src/pages/BudgetsHome";
 import { PLANNING_METHODS, type PlanningMethod } from "../src/services/budgetPlanning";
 import { BUDGET_VIEWS, type BudgetView } from "../../../packages/finance-core/src/budget/templates";
@@ -18,6 +18,7 @@ export interface BudgetsEndpoints {
   templates: string; // GET personal templates
   template: string; // "__ID__" placeholder, PATCH / DELETE
   plan: string; // "__ID__" placeholder: the server-rendered plan panel page (?plan=<id>#budget-plan)
+  dismiss_notification: string; // "__ID__" placeholder, PATCH
 }
 
 const csrf = () => document.querySelector<HTMLMetaElement>("meta[name=csrf-token]")?.content ?? "";
@@ -87,6 +88,14 @@ function historyFromJson(j: any): HistoryItem {
   return { id: String(j.id), at: String(j.at), budgetLabel: String(j.budget_label ?? ""), label: String(j.label ?? j.operation ?? ""), reason: text(j.reason) };
 }
 
+function notificationFromJson(j: any): NotificationItem {
+  const payload = j.payload && typeof j.payload === "object" ? j.payload : {};
+  return {
+    id: String(j.id), at: String(j.at), budgetLabel: String(j.budget_label ?? ""), kind: String(j.kind ?? ""),
+    payload: { amount: text(payload.amount) ?? undefined, threshold: typeof payload.threshold === "number" ? payload.threshold : undefined, date: text(payload.date) ?? undefined },
+  };
+}
+
 export function snapshotFromJson(j: any): BudgetsSnapshot {
   if (!j || !Array.isArray(j.budgets) || !Array.isArray(j.scopes) || !Array.isArray(j.periods)) throw new BudgetsBackendError("invalid");
   return {
@@ -99,6 +108,7 @@ export function snapshotFromJson(j: any): BudgetsSnapshot {
     periods: j.periods.map((p: any) => ({ value: String(p.value), label: String(p.label ?? p.value) })),
     currency: typeof j.currency === "string" ? j.currency : "USD",
     history: Array.isArray(j.history) ? j.history.map(historyFromJson) : [],
+    notifications: Array.isArray(j.notifications) ? j.notifications.map(notificationFromJson) : [],
     templates: Array.isArray(j.templates) ? j.templates.map(templateFromJson) : [],
   };
 }
@@ -125,6 +135,9 @@ export function webBudgetsBackend(endpoints: BudgetsEndpoints): BudgetsBackend {
     },
     async setView(id, view) {
       await jsonCall(withId(endpoints.update, id), { method: "PATCH", body: JSON.stringify({ budget: { operation: "view", view } }) });
+    },
+    async dismissNotification(id) {
+      await jsonCall<void>(withId(endpoints.dismiss_notification, id), { method: "PATCH" });
     },
     templates: {
       async rename(id, name) {

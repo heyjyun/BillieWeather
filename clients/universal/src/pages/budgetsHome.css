@@ -47,6 +47,11 @@
 .bh-draft { border-style: dashed; }
 .bh-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--bw-color-surface-muted); color: var(--bw-color-text-muted); font-size: 0.8em; font-weight: 500; }
 
+/* Notification delivery (W4, §18): a dismissible banner above everything else since these are actionable. */
+.bh-notifications { border-color: var(--bw-color-warning, #c98a00); }
+.bh-notification-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.bh-notification { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 12px; border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-md, 10px); background: var(--bw-color-surface); }
+
 /* Per-budget display views (spec §2.6/§15): BudgetVisualization renders one of these in place of the
    default compact bar (card/progress keep that default; the rest get their own small, real visualization). */
 .bh-view-as select { min-height: 28px; }

@@ -9,6 +9,7 @@ module Finance
   # Finance::RecurringRulesController). Every write goes through Finance::BudgetActions.
   class BudgetsController < BaseController
     HISTORY_LIMIT = 8
+    NOTIFICATION_LIMIT = 20
     OPERATIONS = %w[allocate remove_allocation transfer goal percentage percentage_preset funding_basis forecast contributed
       record_contribution components limit envelope_rollover change_method transition period_override view].freeze
     Stale = Data.define(:ok, :budget, :errors, :stale)
@@ -40,6 +41,7 @@ module Finance
       @statuses = @budgets.to_h { |budget| [budget.id, budget.status_on(@on, month_start: @month_start, tree: @tree)] }
       @scope_options = scope_options
       @history = recent_history
+      @notifications = recent_notifications
       @payload = page_payload
       respond_to do |format|
         format.html
@@ -211,6 +213,19 @@ module Finance
        operation: operation, label: I18n.t("budget_planning.#{operation}", default: operation.humanize), reason: revision.reason}
     end
 
+    # W4 (§18): unread/undismissed notification events written by the scheduled
+    # Finance::BudgetMaintenanceJob (Finance::BudgetNotifications#evaluate). The row is the only source of
+    # truth; the client builds its own copy from `kind` + `payload` (see budgetsHome.json's `notifications`).
+    def recent_notifications
+      Finance::BudgetNotification.unread.where(user_id: current_user.id)
+        .includes(budget: :project).order(created_at: :desc).limit(NOTIFICATION_LIMIT).to_a
+    end
+
+    def notification_json(notification)
+      {id: notification.id.to_s, at: notification.created_at.iso8601, budget_label: scope_label(notification.budget),
+       kind: notification.kind, payload: notification.payload}
+    end
+
     def page_payload
       {
         locale: I18n.locale, currency: @profile&.currency || "USD", today: @on.iso8601, month_start: @month_start,
@@ -220,6 +235,7 @@ module Finance
         methods: Domain::BUDGET_METHODS,
         templates: @templates.map { |template| template_json(template) },
         history: @history.map { |revision| history_json(revision) },
+        notifications: @notifications.map { |notification| notification_json(notification) },
         plan_id: @plan&.id&.to_s,
         draft: @draft.presence && {scope: @draft["scope"].to_s, period: @draft["period"], planning_method: @draft["planning_method"],
                                    amount: @draft["amount"]&.to_s, alert_percent: @draft["alert_percent"]&.to_s},
@@ -231,7 +247,8 @@ module Finance
           templates: finance_budget_templates_path(format: :json),
           template: finance_budget_template_path("__ID__", format: :json),
           plan: finance_budgets_path(plan: "__ID__", anchor: "budget-plan"),
-          drafts: finance_budget_drafts_path(format: nil)
+          drafts: finance_budget_drafts_path(format: nil),
+          dismiss_notification: finance_budget_notification_path("__ID__", format: :json)
         }
       }
     end

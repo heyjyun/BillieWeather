@@ -62,7 +62,21 @@
       "variance": "Variance"
     },
     "periodElapsed": "Day {day} of {total}",
-    "varianceLine": "{sign}{amount} ({percent}%) vs. plan"
+    "varianceLine": "{sign}{amount} ({percent}%) vs. plan",
+    "notifications": {
+      "heading": "Notifications",
+      "dismiss": "Dismiss",
+      "kinds": {
+        "over_limit": "{budget} is over budget by {amount}.",
+        "approaching_limit": "{budget} has reached {threshold}% of its limit.",
+        "forecast_over": "{budget} is forecast to go {amount} over budget.",
+        "deadline_upcoming": "{budget}'s period ends {date}.",
+        "recurring_upcoming": "{budget} has an upcoming charge of {amount} on {date}.",
+        "savings_milestone": "{budget} reached {threshold}% of its goal.",
+        "funding_shortfall": "{budget} is short {amount} in committed funding.",
+        "period_review": "{budget}'s period ended {date} and is ready for review."
+      }
+    }
   },
   "zh-CN": {
     "edit": "编辑",
@@ -127,7 +141,21 @@
       "variance": "差异分析"
     },
     "periodElapsed": "第 {day} 天，共 {total} 天",
-    "varianceLine": "{sign}{amount}（{percent}%）与计划相比"
+    "varianceLine": "{sign}{amount}（{percent}%）与计划相比",
+    "notifications": {
+      "heading": "通知",
+      "dismiss": "忽略",
+      "kinds": {
+        "over_limit": "{budget} 已超出预算 {amount}。",
+        "approaching_limit": "{budget} 已达到限额的 {threshold}%。",
+        "forecast_over": "{budget} 预计将超出预算 {amount}。",
+        "deadline_upcoming": "{budget} 的周期将于 {date} 结束。",
+        "recurring_upcoming": "{budget} 将于 {date} 产生 {amount} 的预定支出。",
+        "savings_milestone": "{budget} 已达成目标的 {threshold}%。",
+        "funding_shortfall": "{budget} 的承诺资金缺口为 {amount}。",
+        "period_review": "{budget} 的周期已于 {date} 结束，可以进行复查。"
+      }
+    }
   },
   "zh-TW": {
     "edit": "編輯",
@@ -192,7 +220,21 @@
       "variance": "差異分析"
     },
     "periodElapsed": "第 {day} 天，共 {total} 天",
-    "varianceLine": "{sign}{amount}（{percent}%）與計畫相比"
+    "varianceLine": "{sign}{amount}（{percent}%）與計畫相比",
+    "notifications": {
+      "heading": "通知",
+      "dismiss": "忽略",
+      "kinds": {
+        "over_limit": "{budget} 已超出預算 {amount}。",
+        "approaching_limit": "{budget} 已達到限額的 {threshold}%。",
+        "forecast_over": "{budget} 預計將超出預算 {amount}。",
+        "deadline_upcoming": "{budget} 的週期將於 {date} 結束。",
+        "recurring_upcoming": "{budget} 將於 {date} 產生 {amount} 的預定支出。",
+        "savings_milestone": "{budget} 已達成目標的 {threshold}%。",
+        "funding_shortfall": "{budget} 的承諾資金缺口為 {amount}。",
+        "period_review": "{budget} 的週期已於 {date} 結束，可以進行覆核。"
+      }
+    }
   },
   "ja": {
     "edit": "編集",
@@ -257,7 +299,21 @@
       "variance": "差異分析"
     },
     "periodElapsed": "{total}日中{day}日目",
-    "varianceLine": "計画比 {sign}{amount}（{percent}%）"
+    "varianceLine": "計画比 {sign}{amount}（{percent}%）",
+    "notifications": {
+      "heading": "通知",
+      "dismiss": "閉じる",
+      "kinds": {
+        "over_limit": "{budget} は予算を {amount} 超過しています。",
+        "approaching_limit": "{budget} は上限の {threshold}% に達しました。",
+        "forecast_over": "{budget} は予算を {amount} 超過する見込みです。",
+        "deadline_upcoming": "{budget} の期間は {date} に終了します。",
+        "recurring_upcoming": "{budget} に {date} 予定の {amount} の支払いがあります。",
+        "savings_milestone": "{budget} は目標の {threshold}% に達しました。",
+        "funding_shortfall": "{budget} の積立資金が {amount} 不足しています。",
+        "period_review": "{budget} の期間は {date} に終了し、確認が必要です。"
+      }
+    }
   },
   "ko": {
     "edit": "편집",
@@ -322,7 +378,21 @@
       "variance": "차이 분석"
     },
     "periodElapsed": "{total}일 중 {day}일째",
-    "varianceLine": "계획 대비 {sign}{amount}({percent}%)"
+    "varianceLine": "계획 대비 {sign}{amount}({percent}%)",
+    "notifications": {
+      "heading": "알림",
+      "dismiss": "닫기",
+      "kinds": {
+        "over_limit": "{budget} 예산이 {amount} 초과되었습니다.",
+        "approaching_limit": "{budget}이(가) 한도의 {threshold}%에 도달했습니다.",
+        "forecast_over": "{budget} 예산이 {amount} 초과될 것으로 예상됩니다.",
+        "deadline_upcoming": "{budget}의 기간이 {date}에 종료됩니다.",
+        "recurring_upcoming": "{budget}에 {date}에 {amount}의 예정된 지출이 있습니다.",
+        "savings_milestone": "{budget}이(가) 목표의 {threshold}%에 도달했습니다.",
+        "funding_shortfall": "{budget}의 약정 자금이 {amount} 부족합니다.",
+        "period_review": "{budget}의 기간이 {date}에 종료되어 검토가 필요합니다."
+      }
+    }
   },
   "es": {
     "edit": "Editar",
@@ -387,6 +457,20 @@
       "variance": "Varianza"
     },
     "periodElapsed": "Día {day} de {total}",
-    "varianceLine": "{sign}{amount} ({percent}%) frente al plan"
+    "varianceLine": "{sign}{amount} ({percent}%) frente al plan",
+    "notifications": {
+      "heading": "Notificaciones",
+      "dismiss": "Descartar",
+      "kinds": {
+        "over_limit": "{budget} está {amount} por encima del presupuesto.",
+        "approaching_limit": "{budget} ha alcanzado el {threshold}% de su límite.",
+        "forecast_over": "Se prevé que {budget} supere el presupuesto en {amount}.",
+        "deadline_upcoming": "El período de {budget} termina el {date}.",
+        "recurring_upcoming": "{budget} tiene un cargo próximo de {amount} el {date}.",
+        "savings_milestone": "{budget} alcanzó el {threshold}% de su meta.",
+        "funding_shortfall": "A {budget} le faltan {amount} en fondos comprometidos.",
+        "period_review": "El período de {budget} terminó el {date} y está listo para revisión."
+      }
+    }
   }
 }
