@@ -87,7 +87,7 @@ function BookBudgets({ focus = null }: { focus?: string | null }) {
   }, [store, transactions, customCategories, categoryTree, cur, m]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const slots: BudgetsSlots = {
-    billie: ({ heading, placeholder, suggestions }) => <PlanWithBillie heading={heading} placeholder={placeholder} suggestions={suggestions} />,
+    billie: ({ heading, placeholder, suggestions, seed, onSeedUsed }) => <PlanWithBillie heading={heading} placeholder={placeholder} suggestions={suggestions} seed={seed} onSeedUsed={onSeedUsed} />,
     plan: (budget) => <BudgetPlanPanel key={budget.id} id={Number(budget.id)} currency={cur} />,
     personalTemplates: ({ draft, creating, use }) => (
       <PersonalBudgetTemplates draft={draft as BudgetDraft} creating={creating} onUse={(next) => use(next as BudgetFormDraft)} />

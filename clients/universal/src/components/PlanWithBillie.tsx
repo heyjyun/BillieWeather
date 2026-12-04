@@ -15,8 +15,12 @@ import { BudgetDraftWorkspace } from "./BudgetDraftWorkspace";
  * (web/budgetDraftsBackend.ts `httpBudgetDraftBackend({ base: "/app/budget_drafts" })`); desktop apps keep
  * their local SQLite ledger and must not write budgets to the cloud from here.
  */
-export function PlanWithBillie({ heading, placeholder, suggestions, draftBackend, onDraftsChanged }: {
+export function PlanWithBillie({ heading, placeholder, suggestions, seed = null, onSeedUsed, draftBackend, onDraftsChanged }: {
   heading: string; placeholder: string; suggestions: readonly string[];
+  /** A template's "Ask Billie" action or similar (BudgetsHome's `seed`/`onSeedUsed`, §5.2.7): pre-fills
+   * the embedded conversation's compose box instead of silently doing nothing (desktop apps have no
+   * second, global Ask Billie panel to hand the question to, unlike the website's Plan with Billie). */
+  seed?: string | null; onSeedUsed?: () => void;
   draftBackend?: BudgetDraftBackend; onDraftsChanged?: () => void;
 }) {
   const { getToken, offline } = useAccount();
@@ -28,7 +32,7 @@ export function PlanWithBillie({ heading, placeholder, suggestions, draftBackend
       <h2 id="plan-with-billie-heading">{heading}</h2>
       <div className="abw-panel">
         <div className="abw-body">
-          {token ? <Conversation token={token} active t={copy} suggestions={suggestions} /> : <p className="abw-status" role="status">{t.offline}</p>}
+          {token ? <Conversation token={token} active t={copy} suggestions={suggestions} seed={seed} onSeedUsed={onSeedUsed} /> : <p className="abw-status" role="status">{t.offline}</p>}
         </div>
       </div>
       {draftBackend && <BudgetDraftWorkspace backend={draftBackend} onChanged={onDraftsChanged} />}
