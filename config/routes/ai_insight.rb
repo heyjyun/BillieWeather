@@ -26,6 +26,12 @@ Rails.application.routes.draw do
     post "candidates/reject", action: :reject_candidate, as: :reject_candidate
   end
 
+  # AI Insight 2.0 §7: declared before the ":id" route below (digits-only constraint keeps them from
+  # colliding anyway, but kept first for the same reason as the "learning" route above).
+  scope "api/client/v1/insights", module: "client_api/v1", controller: "insight_suggestion", as: "client_api_v1_insight_suggestion", defaults: {format: :json} do
+    get "suggestion", action: :show
+  end
+
   scope "api/client/v1/insights", module: "client_api/v1", controller: "insight_cards", as: "client_api_v1_insight_cards", defaults: {format: :json} do
     get "/", action: :index
     get ":id", action: :show, as: :show, constraints: {id: /\d+/}

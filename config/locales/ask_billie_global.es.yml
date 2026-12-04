@@ -61,6 +61,13 @@ es:
         improve_cash_flow: "¿Cómo puedo mejorar el flujo de caja de mi negocio?"
         spending_summary: "¿En qué se fue la mayor parte de mi dinero este mes?"
         explain_transaction: "¿Qué debo saber sobre este movimiento?"
+      next_step:
+        uncategorized_transactions:
+          one: "Tengo %{count} movimiento sin categorizar. ¿Puedes ayudarme a resolverlo?"
+          other: "Tengo %{count} movimientos sin categorizar. ¿Puedes ayudarme a resolverlos?"
+        spending_exceeds_income: Mis gastos han superado mis ingresos últimamente. ¿Qué debería revisar primero?
+        top_category: "%{category} fue mi mayor gasto este mes. ¿Es normal para mí?"
+        getting_started: "¿Qué puedes decirme sobre mis finanzas hasta ahora?"
       notices:
         receivables_uncalibrated: Las probabilidades de cobro son estimaciones no calibradas, no garantías.
         receivables_calibrated: Las probabilidades de cobro provienen de un modelo calibrado.

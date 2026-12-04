@@ -61,6 +61,12 @@ zh-TW:
         improve_cash_flow: 如何改善企業的現金流？
         spending_summary: 這個月我的錢主要花在哪裡？
         explain_transaction: 關於這筆交易我需要知道什麼？
+      next_step:
+        uncategorized_transactions:
+          other: "我有 %{count} 筆未分類的交易，可以幫我整理一下嗎？"
+        spending_exceeds_income: 我最近的支出超過了收入，應該先看看什麼？
+        top_category: "這個月 %{category} 是我最大的支出，這對我來說正常嗎？"
+        getting_started: 到目前為止，你能告訴我關於我財務狀況的什麼資訊？
       notices:
         receivables_uncalibrated: 收回機率是未經校準的估計，並非保證。
         receivables_calibrated: 收回機率來自經過校準的模型。
