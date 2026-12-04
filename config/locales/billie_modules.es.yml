@@ -92,6 +92,7 @@ es:
         import: "Importar extractos"
         receipts: "Escanear y capturar"
         data_management: "Gestión de datos"
+        financial_data_hub: "Centro de datos financieros"
         transactions: Movimientos
         ai_assistant: "Perspectiva de IA"
         ledgers: Libros
@@ -116,6 +117,7 @@ es:
         import: "Importa y revisa extractos bancarios."
         receipts: "Captura recibos y revisa las coincidencias."
         data_management: "Administra bases de datos locales, copias y transferencias."
+        financial_data_hub: "Conecta instituciones y administra los datos financieros importados en un solo lugar."
         transactions: Tu resumen, todos tus movimientos y cómo añadir o importar nuevos.
         ai_assistant: "Análisis, preguntas sobre tu dinero y ayuda para ordenar tus registros."
         ledgers: Libros separados para gastos personales, de negocio o compartidos.

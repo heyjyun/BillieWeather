@@ -83,7 +83,11 @@ describe("data isolation", () => {
   // request body carries nothing but the bearer token, and the response is plain text, never a raw
   // financial record.
   const INSIGHT_SUGGESTION = join(ROOT, "src/services/insightSuggestion.ts");
-  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, RECEIVABLES_WRITE_API, REPORTS_SYNC, INSIGHT_SUGGESTION, join(ROOT, "src/services/assistantPreferences.ts")];
+  // billieCredits.ts: the signed-in owner's own Billie Credits wallet (docs/architecture/billie-credits-api.md).
+  // Read-only GET of api/client/v1/credits/*, bearer token only; rewards/claims are issued and reviewed
+  // server-side, never written from here.
+  const BILLIE_CREDITS = join(ROOT, "src/services/billieCredits.ts");
+  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, RECEIVABLES_WRITE_API, REPORTS_SYNC, INSIGHT_SUGGESTION, BILLIE_CREDITS, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,

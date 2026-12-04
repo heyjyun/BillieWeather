@@ -92,6 +92,7 @@ ko:
         import: "명세서 가져오기"
         receipts: "영수증 스캔"
         data_management: "데이터 관리"
+        financial_data_hub: "재무 데이터 허브"
         transactions: 거래
         ai_assistant: "AI 인사이트"
         ledgers: 장부
@@ -116,6 +117,7 @@ ko:
         import: "은행 명세서를 가져와 검토합니다."
         receipts: "영수증을 촬영하고 일치 결과를 검토합니다."
         data_management: "로컬 데이터베이스, 백업 및 전송을 관리합니다."
+        financial_data_hub: "금융기관을 연결하고 가져온 재무 데이터를 한곳에서 관리합니다."
         transactions: 개요, 모든 거래, 새 거래 추가 및 가져오기.
         ai_assistant: "분석, 내 돈에 대한 질문, 기록 정리 도움."
         ledgers: 개인, 사업, 공동 지출을 위한 별도의 장부.

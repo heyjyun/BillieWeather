@@ -92,6 +92,7 @@ zh-TW:
         import: "帳單匯入"
         receipts: "收據掃描"
         data_management: "資料管理"
+        financial_data_hub: "財務資料中心"
         transactions: "交易紀錄"
         ai_assistant: "AI Insight"
         ledgers: 帳本
@@ -116,6 +117,7 @@ zh-TW:
         import: "匯入並核對銀行對帳單。"
         receipts: "擷取收據並核對比對結果。"
         data_management: "管理本機資料庫、備份及傳輸。"
+        financial_data_hub: "在同一處連接金融機構並管理匯入的財務資料。"
         transactions: 總覽、每一筆交易，以及新增或匯入新交易。
         ai_assistant: "洞察分析、關於你財務的提問，以及整理紀錄的協助。"
         ledgers: 為個人、生意或共同開支分開記帳。

@@ -92,6 +92,7 @@ ja:
         import: "明細のインポート"
         receipts: "レシートスキャン"
         data_management: "データ管理"
+        financial_data_hub: "財務データハブ"
         transactions: 取引
         ai_assistant: "AI インサイト"
         ledgers: 帳簿
@@ -116,6 +117,7 @@ ja:
         import: "明細をインポートして確認します。"
         receipts: "レシートを取り込み、照合結果を確認します。"
         data_management: "ローカルデータベース、バックアップ、転送を管理します。"
+        financial_data_hub: "金融機関と接続し、取り込んだ財務データを一か所で管理します。"
         transactions: 概要、すべての取引、新しい取引の追加と取り込み。
         ai_assistant: "分析、お金についての質問、記録の整理のお手伝い。"
         ledgers: 個人・事業・共有の支出を別々の帳簿で管理。
