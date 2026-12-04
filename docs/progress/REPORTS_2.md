@@ -102,16 +102,16 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 | 9 | Metric/Dimension registries, granularity, no double counting | coord + B | done |
 | 10 | Library-first L0–L3 | F | resolver + server L2/L3 done; refine() for modification requests done (6cde8b8a); cross-platform L0→L3 test done; Builder wiring of refine pending (A) |
 | 11 | Shared registries | coord | done |
-| 12 | BAIE integration, no hardcoded models, mocks in tests | F | in progress |
+| 12 | BAIE integration, no hardcoded models, mocks in tests | F | done (re-verified 2026-12-04): resolver.rb/commentary.rb only ever call `Ai::Gateway`/`Ai::Router.available?` with a symbolic `Ai::Tasks::COMMAND`/`INSIGHTS` task, never a model id; both bound tokens/timeout; resolver_test.rb/learning_test.rb mock the gateway (`FakeGateway`), no provider ever contacted |
 | 13 | Versioned definition + validation/security | coord + F | TS + Ruby validator parity on fixtures/validation done; security tests c0e706b1 |
-| 14 | Learning loop, 4 scopes | F | in progress |
+| 14 | Learning loop, 4 scopes | F | done (re-verified 2026-12-04): app/services/finance/reports/learning.rb implements all four scopes — system templates (Registry), personal templates, learned personal templates (explicit approval + `LEARN_AFTER` recurrence by fingerprint, never raw text), and global candidates (intentionally off per the 2026-12-03 owner decision, `global_candidates_enabled?` the one switch); covered by learning_test.rb |
 | 15 | My Reports, live vs snapshot | D | done (060dc855) |
 | 16 | Export engine, 10 formats, CJK PDF | E | done (b21a92e3, 0edf5732, 6f17bb75) |
 | 17 | UI/UX standards | A + C + D | in progress |
 | 18 | Automated layout + visual regression | G | done 2026-12-04 (a0794b8d): axe-core a11y + jsdom-structural layout; no pixel baselines (see checklist above) |
 | 19 | Financial data integrity | B | engine/sections/localFacts/FactProvider reviewed; fixes + integrity tests 6434ecf2; UI i18n note-key/param mismatches (balances_as_of, rows_limited) and the missing fx_*/contributors_capped translations fixed 2026-12-04 (all 6 locales) |
 | 20 | Cross-platform parity + sync | A + D + F + G | server sync tested (a69baa07); desktop sync client + full lifecycle (resync on local change, reconnection, auth change) done 2026-12-04 (18a0b76f, ca34ba1e); layout parity structural tests done 2026-12-04 (a0794b8d); BillieCommand report.open deep link done 2026-12-04 (ca34ba1e); real cross-platform runtime verification (vs. shared-code/structural) across Web/macOS/Windows/iOS/Android still outstanding |
-| 21 | Performance + cost | all | designed (cached facts, viz switch without recompute) |
+| 21 | Performance + cost | all | done (re-verified 2026-12-04, not just designed): clients/universal/src/reports/useReport.ts has a real per-backend, per-window LRU facts cache (`MAX_WINDOWS`) and a `dataKey` that excludes visualization/title so switching chart type never recomputes facts (asserted by a test); cost is bounded by library-first resolution (L0/L1 client-side keyword/registry match before any AI call, per docs/architecture/reports-2.md), and by resolver.rb/commentary.rb's fixed `max_output_tokens`/`timeout` and reliance on the shared Ai::Router's existing metering — no separate Reports-specific metering needed |
 | 22 | Testing | all | ongoing |
 | 23 | Integration + release | coord | pending; Production needs an explicit owner instruction |
 | 24 | Definition of done | coord | pending |
@@ -222,8 +222,18 @@ this commit hit a pre-existing, unrelated TS build failure in AskBilliePanel.tsx
 session touched; Development deploy for ca34ba1e could not be confirmed green as a result and should be
 re-checked via `ops/dev-update.sh status` once that unrelated build is fixed and a new commit retriggers it.
 
-Still outstanding from the owner's resume instruction, not started this session: (3) the remaining BAIE
-integration/learning-loop/performance/cost items still marked "in progress" in the master task list (§12, §14,
-§17, §21); (4) real cross-platform *runtime* verification (vs. shared-code/structural) across Web, macOS,
-Windows, iOS, Android; (5) browser-based (non-jsdom) responsive visual regression; (6) a from-scratch
-flaky-test re-investigation beyond what this session's own changed files needed.
+Item 3 of the owner's resume instruction (BAIE integration/learning-loop/performance/cost) turned out already
+complete, not in progress: re-read app/services/finance/reports/{resolver,learning,commentary}.rb and their
+tests end to end and found the master task list's "in progress" marks on §12/§14/§21 stale — no hardcoded
+models (symbolic `Ai::Tasks::COMMAND`/`INSIGHTS` via the shared Gateway/Router only), gateway fully mocked in
+resolver_test.rb/learning_test.rb, all 4 learning scopes implemented and tested, and the facts cache in
+useReport.ts is a real per-window LRU (not just "designed" as the old status said), with `dataKey` already
+proven to skip recompute on a pure visualization change. Updated the table in place rather than re-implementing
+anything. §17 (UI/UX standards, owned by A+C+D, not part of item 3's BAIE/learning/perf/cost scope) was left
+untouched.
+
+Still outstanding from the owner's resume instruction, not started this session: (4) real cross-platform
+*runtime* verification (vs. shared-code/structural) across Web, macOS, Windows, iOS, Android; (5) browser-based
+(non-jsdom) responsive visual regression; (6) a from-scratch flaky-test re-investigation beyond what this
+session's own changed files needed; confirming Development deploys ca34ba1e/f389ac56 green once the unrelated
+AskBilliePanel.tsx build failure (owned by another session) is fixed.
