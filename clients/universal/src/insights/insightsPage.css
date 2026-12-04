@@ -1,0 +1,15 @@
+/* AI Insight 2.0 (2026-12-04): scoped to pages/Insights.tsx so this doesn't need to share a claim on
+   the large shared styles.css. Reuses existing design tokens (--card/--line/--accent/--bw-radius-*),
+   introduces no new ones. */
+.fic-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--bw-radius-md, 8px);
+  background: var(--card);
+}
+.fic-suggestion p { margin: 0; flex: 1 1 auto; }
