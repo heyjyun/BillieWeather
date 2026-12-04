@@ -21,6 +21,8 @@
       "@billie/commands": ["../../packages/billie-commands/src/index.ts"],
       "@nlae/core": ["../../packages/nl-action-engine/src/index.ts"],
       "@nlae/react": ["../../packages/nl-action-react/src/index.ts"],
+      "pdf-lib": ["./node_modules/pdf-lib"],
+      "@pdf-lib/fontkit": ["./node_modules/@pdf-lib/fontkit"],
       "react": ["./node_modules/@types/react/index.d.ts"],
       "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime.d.ts"],
       "react-dom/client": ["./node_modules/@types/react-dom/client.d.ts"],
