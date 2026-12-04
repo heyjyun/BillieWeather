@@ -134,6 +134,8 @@ ko:
         write_off_help: 대손 처리하면 남은 금액이 부실채권으로 기록됩니다. 결정은 사용자가 합니다. BillieWeather는 절대 자동으로 대손 처리하지 않습니다.
         write_off_confirm: 남은 금액을 대손 처리하겠습니다
         edit: 편집
+        mark_done: 완료했어요
+        dismiss: 나중에
       customers:
         title: 고객
         intro: 결제 이력은 전액 결제된 청구서를 셉니다. 이력을 사용하려면 최소 %{minimum}건이 필요합니다.
@@ -259,6 +261,7 @@ ko:
         match_rejected: 매칭을 거부했습니다.
         match_deferred: 매칭을 나중에 검토로 이동했습니다.
         match_reversed: 매칭을 취소하고 결제를 제거했습니다.
+        recommendation_recorded: 기록했습니다.
       errors:
         not_open: 이 청구서는 이미 결제 완료되었거나 대손 처리되었습니다.
         invalid_amount: 0보다 크고 남은 금액 이하인 금액을 입력하세요.

@@ -135,6 +135,8 @@ en:
         write_off_help: Writing off records the remaining amount as bad debt. This is your decision; BillieWeather never writes anything off on its own.
         write_off_confirm: I want to write off the remaining amount
         edit: Edit
+        mark_done: I did this
+        dismiss: Not now
       customers:
         title: Customers
         intro: "Payment history counts invoices fully paid. At least %{minimum} are needed before history is used."
@@ -260,6 +262,7 @@ en:
         match_rejected: Match rejected.
         match_deferred: Match moved to review later.
         match_reversed: Match undone; payment removed.
+        recommendation_recorded: Noted.
       errors:
         not_open: This invoice is already paid or written off.
         invalid_amount: Enter an amount greater than zero and no more than what is still owed.

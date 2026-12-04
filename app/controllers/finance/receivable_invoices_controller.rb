@@ -6,7 +6,10 @@ module Finance
     FIELDS = %w[customer_id number currency amount issued_on due_on collection_hold_until hold_reason note].freeze
 
     before_action { head :not_found unless Receivables.enabled? }
-    before_action :load_invoice, only: [:edit, :update, :destroy, :payment, :write_off, :promise, :promise_missed, :hold, :release_hold]
+    before_action :load_invoice, only: [:edit, :update, :destroy, :payment, :write_off, :promise, :promise_missed, :hold, :release_hold, :recommendation]
+
+    RECOMMENDATION_EVENTS = {"accepted" => "recommendation_accepted", "dismissed" => "recommendation_dismissed",
+      "executed" => "collection_action_executed"}.freeze
 
     def new
       @invoice = ReceivableInvoice.new(user: current_user, currency: @profile.currency, issued_on: finance_today, due_on: finance_today + 30)
@@ -101,6 +104,23 @@ module Finance
       redirect_to finance_receivables_path, notice: t("billie.receivables.flash.on_hold")
     rescue ReceivableInvoice::InvalidOperation => error
       redirect_to finance_receivables_path, alert: t("billie.receivables.errors.#{error.message}", default: t("billie.receivables.errors.generic"))
+    end
+
+    # Collection Assistant action tracking: records what the person actually did with one of
+    # Finance::Receivables::Actions' suggestions (accept/dismiss the suggestion, or mark that they
+    # executed it outside the app, e.g. "I called the customer"). BillieWeather never sends anything
+    # or performs the action itself -- this only logs the person's own decision, via the same
+    # append-only Finance::ReceivableCollectionEvent timeline the rest of the closed loop uses, which
+    # is what feeds the existing BAIE learning worker (accepted is a confirmation signal, dismissed is
+    # deliberately neutral per the event model's own NEUTRAL_KINDS, executed is informational only).
+    def recommendation
+      kind = RECOMMENDATION_EVENTS[params[:response].to_s]
+      action_key = params[:action_key].to_s
+      unless kind && Receivables::Actions::KEYS.include?(action_key)
+        return redirect_to(finance_receivables_path, alert: t("billie.receivables.errors.generic"))
+      end
+      Finance::ReceivableCollectionEvent.record!(@invoice, kind, metadata: {action: action_key}, source: "user")
+      redirect_to finance_receivables_path, notice: t("billie.receivables.flash.recommendation_recorded")
     end
 
     def release_hold

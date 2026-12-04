@@ -134,6 +134,8 @@ ja:
         write_off_help: 貸倒処理すると、残額が貸倒として記録されます。判断するのはあなたです。BillieWeather が自動で貸倒処理することはありません。
         write_off_confirm: 残額を貸倒処理します
         edit: 編集
+        mark_done: 実行済み
+        dismiss: 今はしない
       customers:
         title: 顧客
         intro: 支払履歴は全額支払われた請求書を数えます。履歴を使うには%{minimum}件以上必要です。
@@ -259,6 +261,7 @@ ja:
         match_rejected: 照合を却下しました。
         match_deferred: 照合を後で確認に移動しました。
         match_reversed: 照合を取り消し、入金を削除しました。
+        recommendation_recorded: 記録しました。
       errors:
         not_open: この請求書はすでに支払済みか貸倒処理済みです。
         invalid_amount: 0より大きく、未回収額以下の金額を入力してください。
