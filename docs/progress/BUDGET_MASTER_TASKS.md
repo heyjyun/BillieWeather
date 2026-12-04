@@ -75,6 +75,7 @@ Ownership and coordination, as of 14:20 CST:
 | S1/S4/S6 security fixes: `BudgetRevision#reason` length validation (S1); `BudgetQuery` handler regression test corrected to assert the real contract — never report `spent`/`state` for a non-monitored budget — plus a new dedicated handler test (S4); `BudgetDrafts#source_of` field validation, `retrieved_at`/currency bounded (S6) | f020961e | `budget_security_test.rb` and `budget_handlers_test.rb` green, no skips remaining for S1/S4/S6 |
 | W1: `method_status` rendered per method in the plan panel (new `_method_status` partial + 7 method-shaped sub-partials); Allocations form gated to line methods (`Budget#line_method?`); percentage/forecast sections gated to the budget's actual hybrid components instead of a blanket `hybrid` check; a nil percentage funding basis shows the existing unavailable message instead of implying \$0.00 | 43141b65 | 4 new cases in `finance_budgets_homepage_test.rb` (126 Budget Rails tests total, 0 failures); vitest green |
 | W7: period-specific overrides (`BudgetActions#set_period_override`); `Budget#with_amount` substitutes it into `status_on`/`method_status` in memory only; `BudgetHistory#close_due_periods` bakes it into the closed row's `overrides` column and clears the pending entry; new controller operation + form | 21239e44 | 1 new unit test, 1 new controller test (130 Budget Rails tests total, 0 failures) |
+| W11: duplicate an existing budget reuses the template-draft prefill mechanism rather than persisting an exact copy (scope+period is unique): Rails `#index` builds `@draft` from `BudgetTemplate.from_budget(...)` for `?duplicate_id=`, with a "Duplicate" link in the no-JS fallback table; the shared `BudgetsHome.tsx` gets its own `duplicateBudget()` building the same draft shape from a `BudgetSummary` row already in the snapshot, plus a "Duplicate" button on each budget row and a "Duplicated from: {name}" note in the create panel | 008ad7a2 | 1 new Rails integration test (131 Budget Rails tests total, 0 failures), 1 new `budgetsWeb.test.tsx` case (10/10 passing); `tsc --noEmit` clean |
 
 ## 4. Remaining work, by spec area
 
@@ -92,7 +93,7 @@ The matrix is authoritative for individual requirements. These are the open work
 | W8 | Device sync of the new Rails columns and status; local client writes `budgets.status` | §22, §23 | E | open |
 | W9 | Inline conversation on Web, so Plan with Billie no longer hands off to the Ask Billie panel: needs a cookie or session transport for the shared Conversation (owned by BAIE's history lane) | §3.2 | coordinate with `billieweather-ea` | open, needs coordination |
 | W10 | Template search context passed into Billie; initial-text prop on PlanWithBillie for desktop | §5.2.7 | C/A | open |
-| W11 | Duplicate an existing budget | §5.4.4, §11 | A/D | open |
+| W11 | Duplicate an existing budget | §5.4.4, §11 | A/D | **done, 008ad7a2** (ec711f05) |
 | W12 | Per-line actuals for revenue & expense lines; tag and account scopes for simple limits | §6.6, §6.7, §8 | B/D | open |
 | W13 | Re-score the matrix after all of the above; final integrated regression | §24–26 | F | open (not attempted this reconciliation; see BUDGET_TRACEABILITY.md revision log) |
 
