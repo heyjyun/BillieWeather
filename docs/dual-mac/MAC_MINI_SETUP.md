@@ -1,5 +1,9 @@
 # Mac mini setup (development machine)
 
+**A second physical Mac is optional, not required** (owner decision 2026-12-04) — see
+[SINGLE_MAC_BUILD_USER.md](SINGLE_MAC_BUILD_USER.md) for building Stable with a second local macOS user
+account on the same Mac instead. Everything below still works unchanged if you do have a second Mac.
+
 Short version for any second Mac: [DEVELOPMENT_QUICKSTART.md](DEVELOPMENT_QUICKSTART.md).
 
 Time: about an hour, most of it downloads. Steps marked 👤 need a person at the Mac or an approval.

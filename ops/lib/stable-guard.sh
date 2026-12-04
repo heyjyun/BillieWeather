@@ -13,6 +13,18 @@ STABLE_FORBIDDEN=(
   "billieweather-development" "neon.tech" "BILLIE_ALLOW_LOCAL_SERVERS"
 )
 
+# True (exit 0) when $HOME has never held the real Stable app or its data. This is the isolation
+# guarantee a build or test environment depends on, and it is keyed on $HOME, not on machine identity
+# or hostname — nothing in this repo checks which physical Mac a build runs on. A second local macOS
+# user account on the same Mac satisfies this exactly as well as a second physical Mac, because macOS
+# gives each local user their own $HOME and, by default, no read access to another user's (owner
+# decision 2026-12-04: a second physical Mac is no longer required — docs/dual-mac/SINGLE_MAC_BUILD_USER.md).
+# Covered by test/lib/stable_guard_test.rb, which proves this is $HOME-scoped by swapping $HOME to a
+# synthetic directory rather than by relying on the state of any real machine.
+stable_home_independent() {
+  [[ ! -e "$HOME/Library/Application Support/com.billieweather.client/billieweather.db" ]]
+}
+
 # $1 app bundle → problems on stdout, status 1 if any
 stable_scan_bundle() {
   local app="$1" bad=0 pattern hits
