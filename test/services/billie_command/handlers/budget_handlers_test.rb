@@ -124,4 +124,18 @@ class BudgetHandlersTest < ActiveSupport::TestCase
     assert_equal 1, filtered[:count]
     assert_equal "warning", filtered[:items].first[:state]
   end
+
+  # Finding S4 (spec §12): an archived budget is listed (with its lifecycle) but never as live or over
+  # budget -- Billie must not tell a person they are over a budget they archived.
+  test "budget.query never reports spend or a level for an archived budget" do
+    over_budget = Finance::Budget.create!(user: @user, period: "month", category: "Housing", amount: 1, alert_percent: 90)
+    assert Finance::BudgetActions.new(@user).transition_status(over_budget.id, status: "archived").ok
+    card = handler(BudgetQuery).run(command("budget.query", {})).card
+    item = card[:items].find { |i| i[:lifecycle] == "archived" }
+    assert item, card.inspect
+    assert_equal false, item[:monitored]
+    assert_nil item[:spent]
+    assert_nil item[:state]
+    assert_equal 0, card[:active_count]
+  end
 end

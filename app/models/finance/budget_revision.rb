@@ -9,6 +9,9 @@ module Finance
     belongs_to :budget, class_name: "Finance::Budget", inverse_of: :revisions
     belongs_to :changed_by, class_name: "User"
 
+    # Matches the form's maxlength=255 (finding S1): the column itself has no SQL limit.
+    validates :reason, length: {maximum: 255}, allow_nil: true
+
     before_update { raise ActiveRecord::ReadOnlyRecord, "budget revisions are append-only" }
 
     scope :chronological, -> { reorder(:id) }
