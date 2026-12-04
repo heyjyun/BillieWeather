@@ -56,7 +56,7 @@ export interface BudgetSummary {
   /** The budget's own display view (§2.6/§15); unknown on surfaces that don't store it yet. */
   view?: BudgetView | null;
 }
-export interface ScopeOption { value: string; label: string; group: "total" | "category" | "project"; depth?: number }
+export interface ScopeOption { value: string; label: string; group: "total" | "category" | "project" | "tag" | "account"; depth?: number }
 export interface PeriodOption { value: string; label: string }
 export interface HistoryItem { id: string; at: string; budgetLabel: string; label: string; reason?: string | null }
 export interface BudgetFormDraft { method: PlanningMethod; period: string; scope: string; amount: string; alert: string }
@@ -292,12 +292,15 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
 
   const statusLabel = (value: string) => { const label = (p as unknown as Record<string, unknown>)[value]; return typeof label === "string" ? label : value; };
   const methodLabel = (value: string) => (x.templates.methods as Record<string, string>)[value] ?? value;
+  // Tag and account scopes (W12, §6.6/§8): a single-value §8 compound scope, offered the same way as
+  // the legacy category/project scopes, since the server resolves all four from one `scope` string.
+  const scopeGroupLabel = { category: m.ledger.entry.category, project: m.ledger.entry.project, tag: m.ledger.entry.tags, account: m.ledger.entry.account };
   const scopeOptions = (options: ScopeOption[]) => {
-    const groups = (["category", "project"] as const).map((group) => [group, options.filter((option) => option.group === group)] as const);
+    const groups = (["category", "project", "tag", "account"] as const).map((group) => [group, options.filter((option) => option.group === group)] as const);
     return <>
       {options.filter((option) => option.group === "total").map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       {groups.map(([group, items]) => items.length > 0 && (
-        <optgroup key={group} label={group === "category" ? m.ledger.entry.category : m.ledger.entry.project}>
+        <optgroup key={group} label={scopeGroupLabel[group]}>
           {items.map((option) => <option key={option.value} value={option.value}>{indent(option.label, option.depth)}</option>)}
         </optgroup>
       ))}

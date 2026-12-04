@@ -28,6 +28,42 @@ class Finance::BudgetActionsTest < ActiveSupport::TestCase
     assert_equal 90, result.budget.alert_percent, "column default when not given"
   end
 
+  test "W12: create resolves a tag scope owned by the user, tracked through a compound scope, not the legacy category/project" do
+    tag = Finance::Tag.create!(user: @user, name: "Business trip")
+    spend("Food & dining", "-20")
+    tagged = spend("Travel", "-75")
+    Finance::TransactionTag.create!(finance_transaction: tagged, tag: tag)
+    result = @actions.create(scope: "tag:#{tag.id}", period: "month", amount: "100")
+    assert result.ok, result.errors.inspect
+    budget = result.budget
+    assert_nil budget.category
+    assert_nil budget.project_id
+    assert budget.compound_scope?
+    assert_equal [tag.id], budget.scope_document.dig("include", "tags")
+    status = budget.status_on(@user.finance_today, month_start: Finance::Book.default_for(@user).month_start_day, tree: Finance::CategoryTree.new(@user))
+    assert_equal 75.to_d, status[:spent], "only the tagged entry counts, not the other category's spending"
+  end
+
+  test "W12: create resolves an account scope owned by the user" do
+    other_account = Finance::BankAccount.create!(user: @user, identity_key: "e" * 64, bank_name: "Other Bank", name: "Card", currency: "USD", last4: "9999", kind: "credit")
+    spend("Food & dining", "-20", account: other_account)
+    spend("Travel", "-75")
+    account = @cash
+    result = @actions.create(scope: "account:#{account.id}", period: "month", amount: "100")
+    assert result.ok, result.errors.inspect
+    budget = result.budget
+    assert_equal [account.id], budget.scope_document.dig("include", "accounts")
+    status = budget.status_on(@user.finance_today, month_start: Finance::Book.default_for(@user).month_start_day, tree: Finance::CategoryTree.new(@user))
+    assert_equal 75.to_d, status[:spent], "only the matching account's entry counts"
+  end
+
+  test "W12: create raises RecordNotFound for a tag or account outside the user" do
+    their_tag = Finance::Tag.create!(user: @other, name: "Not yours")
+    assert_raises(ActiveRecord::RecordNotFound) { @actions.create(scope: "tag:#{their_tag.id}", period: "month", amount: "100") }
+    their_account = Finance::BankAccount.create!(user: @other, identity_key: "f" * 64, bank_name: "Other", name: "Not yours", currency: "USD", last4: "0001", kind: "cash")
+    assert_raises(ActiveRecord::RecordNotFound) { @actions.create(scope: "account:#{their_account.id}", period: "month", amount: "100") }
+  end
+
   test "create raises RecordNotFound for a project outside the user, not a validation error" do
     their_trip = Finance::Project.create!(user: @other, name: "Not yours")
     assert_raises(ActiveRecord::RecordNotFound) { @actions.create(scope: "project:#{their_trip.id}", period: "month", amount: "100") }
