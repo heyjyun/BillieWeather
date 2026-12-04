@@ -1,0 +1,21 @@
+{
+  "version": "ledger/1",
+  "status": "provisional",
+  "owner_decision": "D02: credit infrastructure approved. Real-money purchase and charging stay disabled; purchase paths are contracts only. Earned contribution credits never expire by default.",
+  "sources": {
+    "subscription": {"priority": 10, "issuable": false},
+    "promotional": {"priority": 20, "issuable": true},
+    "compensation": {"priority": 30, "issuable": true},
+    "referral": {"priority": 40, "issuable": true},
+    "contribution": {"priority": 50, "issuable": false},
+    "purchased": {"priority": 60, "issuable": false}
+  },
+  "expiry": {
+    "enabled": false,
+    "days_by_source": {"subscription": null, "promotional": null, "compensation": null, "referral": null, "contribution": null, "purchased": null}
+  },
+  "reservations": {"default_ttl_seconds": 900, "max_ttl_seconds": 86400},
+  "subscription_allocations": {"enabled": false},
+  "purchases": {"enabled": false},
+  "free_features": ["feedback_submission", "report_issue", "answer_and_earn", "correction", "system_learning", "ordinary_finance"]
+}

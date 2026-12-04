@@ -1,14 +1,44 @@
 {
   "version": "contributions/1",
+  "status": "provisional",
+  "owner_decision": "D04: PROVISIONAL seed values. Developers change amounts and limits in /supportadmin/credits/policies, which saves a new audited policy version.",
   "contribution_rewards_enabled": true,
+  "eligibility": {"honor_kinds": ["founding_member"]},
   "activities": {
     "basic_feedback": 10,
+    "valid_error_report": 10,
     "detailed_description": 20,
+    "extra_description": 20,
+    "follow_up_answers": 20,
     "expected_behavior": 20,
     "authorized_diagnostics": 20,
+    "useful_correction": 30,
     "supporting_material": 30,
+    "validated_learning_signal": 50,
     "reproducible_bug": 100,
+    "significant_problem_identified": 100,
+    "significant_problem_resolved": 200,
     "systemic_instruction_defect": 200,
     "evaluation_contribution": 300
-  }
+  },
+  "quality_adjustment": {"min_percent": -50, "max_percent": 50},
+  "settlement": {
+    "mode": "manual_review",
+    "auto_settle_activities": ["basic_feedback", "valid_error_report", "detailed_description", "extra_description", "follow_up_answers", "expected_behavior"],
+    "auto_settle_max_units": 50
+  },
+  "limits": {
+    "max_activities_per_claim": 8,
+    "submissions_per_hour": 10,
+    "submissions_per_day": 30,
+    "per_claim_max_units": 600,
+    "daily_issued_units": 1000,
+    "monthly_issued_units": 5000,
+    "duplicate_window_days": 30,
+    "suspicious_daily_claims": 15,
+    "suspicious_repeat_activity_sets": 5
+  },
+  "duplicates": {"handling": "reject"},
+  "review": {"allow_self_review": false},
+  "membership_change": {"issued_credits": "preserve", "open_claims": "hold"}
 }

@@ -16,6 +16,9 @@ module Community
     scope :patrons, -> { where(kind: "founding_patron") }
 
     before_validation :normalize
+    # Billie Credits keeps an audit of every Founding Member grant and revocation, and applies the
+    # membership-change policy to open reward claims (BillieCredits::RewardClaims.membership_changed!).
+    after_commit :record_membership_change, on: [:create, :update]
 
     validates :kind, inclusion: {in: KINDS}
     validates :granted_at, presence: true
@@ -49,6 +52,14 @@ module Community
     end
 
     private
+
+    def record_membership_change
+      return unless previously_new_record? || previous_changes.key?("revoked_at")
+      BillieCredits::RewardClaims.membership_changed!(self)
+    rescue => error
+      # The badge change itself is already committed; never fail the admin action over its audit row.
+      Rails.logger.error("Billie Credits membership audit failed: #{error.class}")
+    end
 
     def normalize
       self.granted_at ||= Time.current
