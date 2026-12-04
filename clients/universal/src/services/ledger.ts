@@ -294,10 +294,11 @@ export interface RecurringTemplate {
   personalOrBusiness?: "personal" | "business" | null;
   /**
    * Cross-currency transfer support. createEntry() (postDue/confirmOccurrence spread `template` into
-   * its EntryInput) now uses this for the destination leg when the two accounts' currencies differ or
-   * a fee is set; see docs/architecture/recurring-bills-redesign.md's Final Closure phase status.
-   * updateEntry() still has the old same-amount-both-legs bug for an already-posted transfer's edits —
-   * documented there, not fixed this phase.
+   * its EntryInput) uses this for the destination leg when the two accounts' currencies differ or a
+   * fee is set; see docs/architecture/recurring-bills-redesign.md's Final Closure phase status.
+   * updateEntry() also honors this now (commit d50f1fff, "Preserve both transfer amounts and bank
+   * fees when editing either leg") — the old same-amount-both-legs bug for editing an already-posted
+   * transfer is fixed, not just createEntry().
    */
   destinationAmountCents?: number | null;
   feeCents?: number | null;

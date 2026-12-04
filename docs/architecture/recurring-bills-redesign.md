@@ -863,9 +863,10 @@ changed; only the write path around it is new.
   `pendingMatches()` silently using `localToday()` internally.
 - **`localBackend.ts` wiring**: `matchSuggestions()`, `confirmMatchSuggestion(suggestion)`,
   `dismissMatchSuggestion(suggestion)` call the above and map the local `PendingMatch` shape into the
-  shared `MatchSuggestion` contract (`recurring/model.ts`). `MatchSuggestion` has no `partialWithIds`
-  field yet (a pre-existing gap in the shared contract, not introduced or fixed this round), so the local
-  mapping correctly omits it rather than inventing a field the contract doesn't define.
+  shared `MatchSuggestion` contract (`recurring/model.ts`). `MatchSuggestion` gained `partialWithIds`/
+  `combinedAmount` in the later commit `6317b9cc` ("Reserve and audit every payment in a recurring
+  match on web and desktop"), so this mapping now carries the combination through to the shared type —
+  see "Confirmed partial payments and correction history" below.
 - **`fxLedger.ts`**: `DenominatedEntry` gained `recurringRuleId?: number | null` and
   `description?: string | null`, sourced from `ledgerEntries()`'s now-extended query
   (`t.recurring_rule_id, t.description`). Local-only additions on the Desktop Local type, not on the
@@ -890,12 +891,15 @@ changed; only the write path around it is new.
   `recurring_matcher_test.rb` instead. The Ruby test creates a fresh `user`/accounts inside its per-case
   loop (not in a shared `setup`) so one case's leftover unlinked transaction can never contaminate the
   next case's candidate pool.
-- **Known gap carried forward, not addressed this round**: `MatchSuggestion` (`recurring/model.ts`) has
-  no field for a partial-payment combination's other member transaction IDs, so a Desktop Local ambiguous
-  partial-payment suggestion cannot surface which other transaction it would combine with to the UI layer
-  today (the underlying `PendingMatch.partialWithIds` is computed and available; only the shared contract
-  is missing the field). Left as a pre-existing contract gap rather than widened here, since it affects
-  the shared type consumed by Web/Desktop Cloud as well and deserves its own deliberate change.
+- **Gap closed in a later commit**: the paragraph above originally flagged that `MatchSuggestion`
+  (`recurring/model.ts`) had no field for a partial-payment combination's other member transaction IDs.
+  Commit `6317b9cc` ("Reserve and audit every payment in a recurring match on web and desktop", landed
+  after this phase's close) added `partialWithIds`/`combinedAmount` to the shared `MatchSuggestion`
+  contract, wired them through `localBackend.ts`'s and `recurringBackend.ts`'s mappings, rendered them in
+  `RecurringPage.tsx` (the `matching.payments` string, localized in all 5 languages), and exposed the
+  Rails equivalent (`Finance::RecurringMatcher::Suggestion#partial_with_ids`/`#combined_amount`) through
+  both `Finance::RecurringRulesController` and `ClientApi::V1::RecurringMatchesController`. See "Confirmed
+  partial payments and correction history" below for the follow-on reservation work.
 
 
 ## Confirmed partial payments and correction history (2026-12-02)
