@@ -10,16 +10,18 @@
 # The agent itself keeps docs/audits/<task>-checkpoint.md in the repo up to date (see the appended
 # instruction below) so any later session, Claude or Codex, can pick up from it.
 #
-# Safety: refuses to run unless this Mac is marked as the development machine
-# (~/.billieweather-dev/role contains "devbox"). Permission mode comes from BILLIE_AGENT_PERMISSION_MODE
-# (default acceptEdits); this script never passes --dangerously-skip-permissions.
+# Safety: refuses to run unless this account is marked as the development account
+# (~/.billieweather-dev/role contains "devbox" in this $HOME -- a second physical Mac or a second
+# local macOS account on one Mac both qualify; see docs/dual-mac/SINGLE_MAC_BUILD_USER.md). Permission
+# mode comes from BILLIE_AGENT_PERMISSION_MODE (default acceptEdits); this script never passes
+# --dangerously-skip-permissions.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO="$PWD"; HOME_DIR="$HOME/.billieweather-dev"; AG="$HOME_DIR/agents"; mkdir -p "$AG"; chmod 700 "$HOME_DIR"
 MAX_ATTEMPTS="${BILLIE_AGENT_MAX_ATTEMPTS:-12}"; LIMIT_WAIT="${BILLIE_AGENT_LIMIT_WAIT:-1800}"
 MODE="${BILLIE_AGENT_PERMISSION_MODE:-acceptEdits}"
 die() { printf 'agent-run: %s\n' "$*" >&2; exit 1; }
-[[ "$(cat "$HOME_DIR/role" 2>/dev/null)" == devbox ]] || die "not the development Mac (echo devbox > ~/.billieweather-dev/role on the Mac mini only)"
+[[ "$(cat "$HOME_DIR/role" 2>/dev/null)" == devbox ]] || die "not the development account (echo devbox > ~/.billieweather-dev/role on the build account only)"
 command -v claude >/dev/null || die "claude CLI not found"
 
 CHECKPOINT_RULE='Work in small verified steps. After each step, commit only your own files on main with ops/main-commit.sh commit billie-TASK -m <msg> <paths> (BillieWeather is main-only: never create branches or worktrees, never stage or commit changes made by other sessions; claim files first with ops/main-commit.sh claim billie-TASK <paths>; see AGENTS.md) and update docs/audits/TASK-checkpoint.md with: goal, done, in progress, next step, how to verify, open questions. Never push, never touch production services, never open the shipped app (com.billieweather.client); use ops/dev-services.sh and QA builds only. If you are resumed, read that checkpoint file first and continue from "next step".'
