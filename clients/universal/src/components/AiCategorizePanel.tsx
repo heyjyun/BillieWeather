@@ -1,6 +1,7 @@
 import { StatusIndicator, useInteractionCopy, useOperation } from "./Interaction";
-// "Categorize with AI": shown on the Categories page and in AI Assistant, so it is reachable whether
-// or not the Categories & Tags module is on. Sends cleaned merchant names only, after consent, to the
+// "Categorize with AI": shown on the Categories page and (AI Insight 2.0 §3, 2026-12-04) as a
+// Transactions toolbar action, visible only while there are uncategorized transactions, so it is
+// reachable whether or not the Categories & Tags module is on. Sends cleaned merchant names only, after consent, to the
 // selected destination shown in the preview. Each classification result is applied locally as one audited,
 // undoable batch (FinanceStore.applyAiCategoriesBatch → Activity › Undo). Categories are sent as full
 // paths. New subcategories the AI proposes are only listed here: each is created (with the name the

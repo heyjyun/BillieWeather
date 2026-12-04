@@ -9,6 +9,7 @@ import { EntryForm } from "../components/EntryForm";
 import { StatusChip, TransactionAmounts } from "../components/TransactionAmounts";
 import { unpostedEntries, type EntryStatus } from "../services/transactionAmounts";
 import { OrganizePanel } from "../components/OrganizePanel";
+import { AiCategorizePanel } from "../components/AiCategorizePanel";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
 import { LedgerError, type EntryDetail } from "../services/ledger";
@@ -19,7 +20,7 @@ import type { TransactionIntent } from "../App";
 /** Rows added to the page at a time: every row has its own category menu, so thousands at once are slow to open. */
 const PAGE_ROWS = 200;
 
-type View = "list" | "trash" | "review" | "organize";
+type View = "list" | "trash" | "review" | "organize" | "ai_categorize";
 const KIND_FILTERS: TransactionKind[] = ["expense", "income", "refund", "transfer", "card_payment", "adjustment"];
 
 /**
@@ -58,6 +59,11 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
   // Deleting for good is confirmed in the page: entries (one row) or the whole trash.
   const [purging, setPurging] = useState<EntryDetail | "all" | null>(null);
   const [suspects, setSuspects] = useState<Awaited<ReturnType<typeof store.ledger.suspectIncome>>>([]);
+  // AI Insight 2.0 §3: the one-click AI classification action, relocated here from the (now retired)
+  // AI Insight page. Visible only while there is something to classify, and hidden again once the
+  // count reaches zero — `transactions` already refreshes after every classification batch.
+  const uncategorizedCount = useMemo(() => transactions.filter((transaction) => transaction.category === "Uncategorized").length, [transactions]);
+  const say = (message: string, isError = false) => (isError ? setError(message) : setStatus(message));
   const codeFor = useMemo(() => currencyLookup(accounts, statements, currency ?? "USD"), [accounts, statements, currency]);
   const cur = currency ?? accounts[0]?.currency ?? "USD";
   const x = m.transactions;
@@ -141,6 +147,7 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
         {!manual && <button type="button" className="bw-button bw-button-outline" aria-expanded={toolsExpanded} onClick={() => setToolsExpanded(!toolsExpanded)}>{m.ledger.manual.title}</button>}
         {manualTools && <button type="button" className="bw-button bw-button-dark" onClick={() => { setView("list"); setForm({ entry: null }); }}>{m.ledger.entry.add}</button>}
         <button type="button" className="bw-button bw-button-outline" aria-pressed={view === "organize"} onClick={() => setView(view === "organize" ? "list" : "organize")}>{m.ledger.organize.button}</button>
+        {uncategorizedCount > 0 && <button type="button" className="bw-button bw-button-outline" aria-pressed={view === "ai_categorize"} onClick={() => setView(view === "ai_categorize" ? "list" : "ai_categorize")}>{m.categoryPage.aiTitle}</button>}
         {manualTools && suspects.length > 0 && <button type="button" className="bw-button bw-button-outline" aria-pressed={view === "review"} onClick={() => setView(view === "review" ? "list" : "review")}>{L.review} ({suspects.length})</button>}
         {manualTools && <button type="button" className="bw-button bw-button-outline" aria-pressed={view === "trash"} onClick={() => setView(view === "trash" ? "list" : "trash")}>{L.trash}</button>}
       </div>
@@ -158,6 +165,8 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
   </>);
 
   if (view === "organize") return <>{heading}{statusLine}<OrganizePanel onClose={() => setView("list")} /></>;
+
+  if (view === "ai_categorize") return <>{heading}{statusLine}<AiCategorizePanel uncategorized={uncategorizedCount} say={say} /></>;
 
   if (view === "trash") {
     return (
