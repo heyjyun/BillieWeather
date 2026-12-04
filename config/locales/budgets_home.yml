@@ -12,6 +12,7 @@ en:
       empty_title: Create your first budget
       empty_body: Start with what matters to you. Billie can help you figure out the rest.
       create_manually: Create manually
+      stale: Someone else changed this budget. Reload the page and try again.
 zh-CN:
   billie:
     budgets_home:
@@ -24,6 +25,7 @@ zh-CN:
       empty_title: 创建你的第一份预算
       empty_body: 从你真正在乎的事情开始。剩下的交给 Billie 帮你想清楚。
       create_manually: 手动创建
+      stale: 这个预算已被其他地方更改。请重新加载页面后重试。
 zh-TW:
   billie:
     budgets_home:
@@ -36,6 +38,7 @@ zh-TW:
       empty_title: 建立你的第一份預算
       empty_body: 從你真正在乎的事情開始。剩下的交給 Billie 幫你想清楚。
       create_manually: 手動建立
+      stale: 這個預算已被其他地方變更。請重新載入頁面後再試一次。
 ja:
   billie:
     budgets_home:
@@ -48,6 +51,7 @@ ja:
       empty_title: 最初の予算を作成しましょう
       empty_body: 大切なことから始めましょう。あとは Billie が一緒に考えます。
       create_manually: 手動で作成する
+      stale: この予算は他の場所で変更されました。ページを再読み込みしてもう一度お試しください。
 ko:
   billie:
     budgets_home:
@@ -60,6 +64,7 @@ ko:
       empty_title: 첫 예산을 만들어 보세요
       empty_body: 당신에게 중요한 것부터 시작하세요. 나머지는 Billie가 함께 정리해 드립니다.
       create_manually: 직접 만들기
+      stale: 다른 곳에서 이 예산이 변경되었습니다. 페이지를 새로고침한 후 다시 시도하세요.
 es:
   billie:
     budgets_home:
@@ -72,3 +77,4 @@ es:
       empty_title: Crea tu primer presupuesto
       empty_body: Empieza por lo que te importa. Billie te ayuda a resolver el resto.
       create_manually: Crear manualmente
+      stale: Otra persona cambió este presupuesto. Recarga la página e inténtalo de nuevo.

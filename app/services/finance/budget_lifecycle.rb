@@ -66,6 +66,8 @@ module Finance
     def self.period_config(budget, month_start_day = 1)
       stored = budget.has_attribute?(:period_config) ? budget[:period_config].presence : nil
       config = stored ? BudgetPeriods.config(stored) : BudgetPeriods.from_legacy(budget.period, month_start_day)
+      # A stored monthly config without its own start day follows the book, like a legacy monthly budget.
+      config[:month_start_day] ||= month_start_day.to_i.clamp(1, 28) if config[:kind] == "month"
       config[:starts_on] ||= budget[:starts_on] if budget.has_attribute?(:starts_on) && budget[:starts_on]
       config[:ends_on] ||= budget[:ends_on] if budget.has_attribute?(:ends_on) && budget[:ends_on]
       config

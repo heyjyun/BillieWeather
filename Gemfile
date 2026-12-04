@@ -188,6 +188,9 @@ end
 group :test do
   gem "minitest"
 
+  # Minitest 6 split Object#stub out of the default library; several specs use it to stub class methods.
+  gem "minitest-mock"
+
   # Helps smooth over flakiness in system tests.
   gem "minitest-retry"
 

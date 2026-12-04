@@ -9,9 +9,14 @@ module Finance
   # active additionally requires a complete plan (Budget#activation_issues: e.g. a balanced zero-based
   # plan). Public signatures stay backward compatible; new arguments are optional keywords.
   class BudgetActions
-    Result = Data.define(:ok, :budget, :errors) do
-      def initialize(ok:, budget: nil, errors: []) = super
+    # `code`: a machine-readable refusal (e.g. a Finance::BudgetLifecycle error such as "transition_not_allowed",
+    # or "period_kind_unavailable"), nil when ok or when only messages are available.
+    Result = Data.define(:ok, :budget, :errors, :code) do
+      def initialize(ok:, budget: nil, errors: [], code: nil) = super
     end
+
+    # The §7/§8/§18 settings create/update accept (columns of migration 20261204010000).
+    LIFECYCLE_KEYS = %w[period_config starts_on ends_on scope_rules rollover_policy notification_preferences automation].freeze
 
     def initialize(user)
       @user = user
@@ -39,9 +44,26 @@ module Finance
     # combined methods of a hybrid budget (§6.8).
     # `status` (default active; zero-based defaults to draft) and `uuid` let callers such as
     # Finance::BudgetDrafts save a draft with a stable identity in the same write.
-    def create(scope:, period:, amount:, alert_percent: nil, planning_method: "simple", currency: nil, name: nil, purpose: nil, components: nil,
-      status: nil, uuid: nil)
-      attrs = resolve_scope(scope).merge(period: period, amount: normalize_amount(amount))
+    #
+    # Periods, scopes and lifecycle (§7, §8, §12, §18), all optional:
+    # - period_config: a Finance::BudgetPeriods config ({kind:, month_start_day:, week_start_day:,
+    #   fiscal_year_start_month:, anchor_date:, starts_on:, ends_on:}); its kind becomes `period` (so `period`
+    #   may be omitted). Kinds the database cannot store yet are refused with code "period_kind_unavailable".
+    # - starts_on / ends_on: ISO dates (or Date); they win over dates inside period_config. A future start makes
+    #   the budget "scheduled" unless a status is given (a given scheduled/active status is checked with
+    #   Finance::BudgetLifecycle.check from draft).
+    # - scope_rules: a Finance::BudgetScopes document; it replaces the legacy scope, so `scope` must be blank.
+    # - rollover_policy, notification_preferences, automation: Finance::BudgetRollover / BudgetNotifications.
+    # Each is validated with the matching .problems; the first problem is returned as `code`.
+    def create(scope: "", period: nil, amount:, alert_percent: nil, planning_method: "simple", currency: nil, name: nil, purpose: nil, components: nil,
+      status: nil, uuid: nil, period_config: nil, starts_on: nil, ends_on: nil, scope_rules: nil, rollover_policy: nil,
+      notification_preferences: nil, automation: nil)
+      settings = lifecycle_settings(period_config: period_config, starts_on: starts_on, ends_on: ends_on, scope_rules: scope_rules,
+        rollover_policy: rollover_policy, notification_preferences: notification_preferences, automation: automation)
+      return settings if settings.is_a?(Result)
+      return refusal("scope_conflict") if settings.key?(:scope_rules) && scope.present?
+      period = settings.delete(:period) || period
+      attrs = resolve_scope(scope).merge(period: period, amount: normalize_amount(amount)).merge(settings)
       attrs[:alert_percent] = alert_percent if alert_percent
       attrs[:currency] = currency.to_s.upcase if currency.present?
       attrs[:name] = name.to_s.strip.first(100) if name.present?
@@ -52,11 +74,17 @@ module Finance
       end
       budget[:method] = planning_method
       budget.status = "draft" if planning_method == "zero_based"
+      config = BudgetLifecycle.period_config(budget, month_start)
       if status.present?
         return invalid unless Budget::TRANSITIONS.key?(status.to_s) && %w[draft scheduled active paused].include?(status.to_s)
         # A zero-based plan has no lines yet at creation, so it can only start as a draft.
         return Result.new(ok: false, errors: issue_messages([BudgetMethods.issue("not_balanced")])) if planning_method == "zero_based" && status.to_s != "draft"
+        if %w[scheduled active].include?(status.to_s) && (code = BudgetLifecycle.check(from: "draft", to: status.to_s, period: config, today: today))
+          return refusal("lifecycle_#{code}", code: code)
+        end
         budget.status = status.to_s
+      elsif budget.status == "active"
+        budget.status = BudgetLifecycle.activation_status(config, today)
       end
       budget.uuid = uuid if uuid.present?
       if planning_method == "hybrid" && components
@@ -75,11 +103,24 @@ module Finance
       Result.new(ok: false, errors: [I18n.t("budget_planning.duplicate")])
     end
 
-    # The scope (category/project) is set only at creation, matching the controller: callers that want
-    # to change scope create a new budget and delete the old one, not update one in place.
-    def update(id, period: nil, amount: nil, alert_percent: nil)
+    # The legacy scope (category/project) is set only at creation, matching the controller: callers that want
+    # to change it create a new budget and delete the old one. A compound scope (scope_rules) can be edited.
+    # New keywords (see #create) are optional; nil keeps the stored value, "" or {} clears it (dates/settings).
+    # Changing `period` alone on a budget with a period_config keeps its other settings under the new kind.
+    def update(id, period: nil, amount: nil, alert_percent: nil, period_config: nil, starts_on: nil, ends_on: nil, scope_rules: nil,
+      rollover_policy: nil, notification_preferences: nil, automation: nil)
+      settings = lifecycle_settings(period_config: period_config, starts_on: starts_on, ends_on: ends_on, scope_rules: scope_rules,
+        rollover_policy: rollover_policy, notification_preferences: notification_preferences, automation: automation)
+      return settings if settings.is_a?(Result)
+      period = settings.delete(:period) || period
       change(id, "update") do |budget|
-        budget.update!({period: period, amount: normalize_amount(amount), alert_percent: alert_percent}.compact)
+        if period && !settings.key?(:period_config) && budget.has_attribute?(:period_config) && budget[:period_config].present?
+          settings[:period_config] = budget[:period_config].merge("kind" => period.to_s)
+        end
+        if settings[:scope_rules].present? && (budget.category.present? || budget.project_id.present?)
+          refuse_code!(budget, "scope_conflict")
+        end
+        budget.update!({period: period, amount: normalize_amount(amount), alert_percent: alert_percent}.compact.merge(settings))
       end
     rescue ActiveRecord::RecordNotUnique
       Result.new(ok: false, errors: [I18n.t("budget_planning.duplicate")])
@@ -305,12 +346,17 @@ module Finance
       end
     end
 
+    # Every move is checked by Finance::BudgetLifecycle.check (§12): the shared transition table plus the date
+    # guards (a scheduled budget needs a future start, activation needs a reached start and an unfinished
+    # period, un-archiving needs an ended period or a reached goal) on the person's own today. A refusal carries
+    # the lifecycle error code in Result#code and changes nothing.
     def transition_status(id, status:, reason: nil)
-      change(id, "transition", reason: reason) do |budget|
-        unless Budget::TRANSITIONS.fetch(budget.status).include?(status)
-          budget.errors.add(:base, I18n.t("budget_planning.invalid"))
-          raise ActiveRecord::RecordInvalid, budget
-        end
+      status = status.to_s
+      code = nil
+      result = change(id, "transition", reason: reason) do |budget|
+        code = BudgetLifecycle.check(from: budget.status, to: status, period: BudgetLifecycle.period_config(budget, month_start), today: today,
+          goal_reached: status == "completed" && budget.goal_reached?(today))
+        refuse_code!(budget, "lifecycle_#{code}") if code
         if %w[scheduled active].include?(status)
           issues = budget.activation_issues(tree: tree)
           issue_messages(issues).each { |message| budget.errors.add(:base, message) }
@@ -318,6 +364,7 @@ module Finance
         end
         budget.update!(status: status)
       end
+      code ? result.with(code: code) : result
     end
 
     # The method-specific dashboard for one budget (§14/§16), as of `on`.
@@ -366,14 +413,18 @@ module Finance
     # Each budget's status as of `on` (today by default), the same computation the Budgets page and
     # BillieCommand::Handlers::BudgetQuery use (Finance::Budget#status_on).
     # Only active budgets are monitored (§12): every row carries `lifecycle` and `monitored`, so callers
-    # never raise alerts for drafts, scheduled, paused, completed or archived budgets; `active_only: true`
-    # leaves them out entirely.
-    def query(on: Date.current, category: nil, active_only: false)
+    # never raise alerts or count totals for drafts, scheduled, paused, completed or archived budgets;
+    # `active_only: true` leaves them out entirely. `tracking` says whether actuals are still matched
+    # (active, paused and completed budgets keep tracking; a paused one is tracked but not monitored).
+    # `on` defaults to the person's own today (their time zone), not the server's.
+    def query(on: nil, category: nil, active_only: false)
+      on ||= today
       budgets = @user.finance_budgets.includes(:project).order(:period, :category, :id).to_a
       budgets = budgets.select { |budget| budget.category == category } if category
-      budgets = budgets.select { |budget| budget.status == "active" } if active_only
+      budgets = budgets.select { |budget| BudgetLifecycle.counts_in_active_totals?(budget.status) } if active_only
       budgets.map do |budget|
-        {budget: budget, status: budget.status_on(on, month_start: month_start, tree: tree), lifecycle: budget.status, monitored: budget.status == "active"}
+        {budget: budget, status: budget.status_on(on, month_start: month_start, tree: tree), lifecycle: budget.status,
+         monitored: BudgetLifecycle.alerts_enabled?(budget.status), tracking: BudgetLifecycle.tracks_transactions?(budget.status)}
       end
     end
 
@@ -384,6 +435,90 @@ module Finance
     end
 
     def tree = @tree ||= Finance::CategoryTree.new(@user)
+
+    def today = @user.finance_today
+
+    # A refusal before anything is written: message key budget_planning.issues.<message_code>.
+    def refusal(message_code, code: message_code)
+      Result.new(ok: false, errors: [lifecycle_message(message_code)], code: code)
+    end
+
+    def lifecycle_message(code)
+      I18n.t("budget_planning.issues.#{code}", default: I18n.t("budget_planning.invalid"))
+    end
+
+    def refuse_code!(budget, message_code)
+      budget.errors.add(:base, lifecycle_message(message_code))
+      raise ActiveRecord::RecordInvalid, budget
+    end
+
+    def plain_hash(value)
+      return value.to_unsafe_h.to_h if value.respond_to?(:to_unsafe_h)
+      value.is_a?(Hash) ? value : nil
+    end
+
+    # Validated attributes for the §7/§8/§18 settings that were passed (nil = not passed), or a refusal Result.
+    # Problems use the same codes as the TypeScript twins, prefixed by area (period_, scope_, rollover_,
+    # notification_). Dates live in the starts_on/ends_on columns; period_config keeps the kind and its settings.
+    # Requirements that depend on stored values (a one-off kind's start date on update) are left to the model.
+    def lifecycle_settings(period_config:, starts_on:, ends_on:, scope_rules:, rollover_policy:, notification_preferences:, automation:)
+      out = {}
+      {starts_on: starts_on, ends_on: ends_on}.each do |key, value|
+        next if value.nil?
+        if value == ""
+          out[key] = nil
+        else
+          date = BudgetPeriods.parse_date(value.is_a?(Date) ? value : value.to_s)
+          return refusal("period_date_invalid") unless date
+          out[key] = date
+        end
+      end
+      unless period_config.nil?
+        raw = plain_hash(period_config)
+        return refusal("period_kind_invalid") unless raw
+        if raw.empty?
+          out[:period_config] = {}
+        else
+          config = BudgetPeriods.config(raw)
+          %i[starts_on ends_on].each { |key| out[key] = config[key] if !out.key?(key) && config.key?(key) }
+          dated = config.merge(out.slice(:starts_on, :ends_on).compact)
+          problems = BudgetPeriods.problems(dated)
+          return refusal("period_#{problems.first}") if problems.any?
+          return refusal("period_kind_unavailable") unless Budget.storable_periods.include?(config[:kind])
+          out[:period_config] = BudgetPeriods.dump(config.except(:starts_on, :ends_on))
+          out[:period] = config[:kind]
+        end
+      end
+      if out[:starts_on].is_a?(Date) && out[:ends_on].is_a?(Date) && out[:ends_on] < out[:starts_on]
+        return refusal("period_ends_before_starts")
+      end
+      unless scope_rules.nil?
+        raw = plain_hash(scope_rules)
+        return refusal("scope_filter_value_invalid") unless raw
+        problems = raw.empty? ? [] : BudgetScopes.problems(raw)
+        return refusal("scope_#{problems.first}") if problems.any?
+        out[:scope_rules] = raw.empty? ? {} : BudgetScopes.normalize(raw)
+      end
+      unless rollover_policy.nil?
+        raw = plain_hash(rollover_policy)
+        problems = raw ? BudgetRollover.problems(raw) : ["mode_invalid"]
+        return refusal("rollover_#{problems.first}") if problems.any?
+        out[:rollover_policy] = raw.deep_stringify_keys
+      end
+      unless notification_preferences.nil?
+        raw = plain_hash(notification_preferences)
+        problems = raw ? BudgetNotifications.problems(raw) : ["kind_invalid"]
+        return refusal("notification_#{problems.first}") if problems.any?
+        out[:notification_preferences] = raw.deep_stringify_keys
+      end
+      unless automation.nil?
+        raw = plain_hash(automation)&.to_h&.transform_keys { |key| key.to_s.underscore }
+        valid = raw && (raw.keys - BudgetNotifications::AUTOMATION_DEFAULTS.keys).empty? && raw.values.all? { |value| value == true || value == false }
+        return refusal("automation_invalid") unless valid
+        out[:automation] = raw
+      end
+      out
+    end
 
     def month_start = @month_start ||= Finance::Book.default_for(@user).month_start_day
 
@@ -455,9 +590,15 @@ module Finance
     end
 
     def plan_snapshot(budget)
-      audit_values(budget).merge("status" => budget.status, "method" => budget[:method], "method_inputs" => budget.method_inputs.deep_dup,
+      audit_values(budget).merge(lifecycle_snapshot(budget)).merge("status" => budget.status, "method" => budget[:method], "method_inputs" => budget.method_inputs.deep_dup,
         "allocations" => budget.allocations.reorder(:id).pluck(:label, :planned_amount).to_h.transform_values { |v| v.to_s("F") },
         "goal" => budget.reload_goal&.attributes&.slice("target_amount", "target_date", "frequency")&.as_json)
+    end
+
+    # The §7/§8/§18 settings in revisions (§12 original plan vs adjustments); empty values are left out so the
+    # snapshots of budgets that never use them are unchanged.
+    def lifecycle_snapshot(budget)
+      LIFECYCLE_KEYS.select { |key| budget.has_attribute?(key) }.to_h { |key| [key, budget[key].is_a?(Date) ? budget[key].iso8601 : budget[key].as_json] }.compact_blank
     end
 
     def normalize_amount(amount)
