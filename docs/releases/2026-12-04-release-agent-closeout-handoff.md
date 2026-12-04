@@ -163,3 +163,14 @@ migrations reviewed safe; feature flags/credentials confirmed) is release-ready.
 interrupting the owner for item 5 — continuing other work and will act the moment either claim clears or an
 explicit owner instruction authorizes the recovery; consolidating into the final report per the owner's
 "maximize independent execution / defer without blocking" instruction.
+
+### Update 2026-12-04 14:xx CST — both bundle blockers cleared
+
+- `public/budgets.js` (item 4): released naturally by `claude-ec711f05-budget-remainder` — no coordination
+  needed, resolved on its own.
+- `public/accounts-table.js` (item 5): owner explicitly authorized recovery of this specific claim. This
+  coordinator independently reverified abandonment before acting — claim was ~23.5h old (since 2026-12-03
+  14:30:32) with no `tasks.tsv` activity from the `claude-fc3986bc-*` family since 17:54 the same day, no
+  live session found via `ListAgents`, and no uncommitted working-tree changes on the path — then ran
+  `ops/main-commit.sh admin-release` (audit entry in `billie-coordination/claim-recovery-audit.log`). Both
+  files are now unclaimed; `claude-aca61274-release` has been told to rebuild both and re-run preflight.
