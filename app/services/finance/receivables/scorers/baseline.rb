@@ -52,6 +52,16 @@ module Finance
           end
           contributions << {factor: "partial_payment", value: true, effect: PARTIAL_WEIGHT} if v[:partially_paid]
           contributions << {factor: "collection_hold", value: v[:hold_days_remaining], effect: 0.0} if v[:on_hold]
+          # Part A: Finance::Receivables::LearnedAdjustments, this customer's own validated
+          # promise-keeping history. nil below its own evidence threshold -- listed for context with
+          # no effect applied, exactly like "payment_history" above when a customer has no settled
+          # invoices at all, rather than silently treating "not enough evidence yet" as "no effect."
+          if v[:learned_promise_reliability_logit_delta]
+            contributions << {factor: "learned_promise_reliability", value: v[:learned_promise_reliability_evidence_count],
+              effect: v[:learned_promise_reliability_logit_delta]}
+          else
+            contributions << {factor: "learned_promise_reliability", value: v[:learned_promise_reliability_evidence_count], effect: nil, status: "insufficient_data"}
+          end
 
           logit = BASE + contributions.sum { |item| item[:effect].to_f }
           eventual = 1.0 / (1.0 + Math.exp(-logit))
@@ -66,7 +76,7 @@ module Finance
           else
             "high"
           end
-          contributions.each { |item| item[:effect] = item[:effect].round(3) }
+          contributions.each { |item| item[:effect] = item[:effect].round(3) if item[:effect] }
           Score.new(scored: true, eventual_probability: eventual.round(4), expected_days: delay.round, risk_level: level, risk_basis: "model",
             confidence: confidence(v[:history_settled_count]), calibrated: false, contributions: contributions, probability_within: within)
         end
