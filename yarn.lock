@@ -252,17 +252,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fullhuman/postcss-purgecss@npm:8.0.0":
-  version: 8.0.0
-  resolution: "@fullhuman/postcss-purgecss@npm:8.0.0"
-  dependencies:
-    purgecss: "npm:^8.0.0"
-  peerDependencies:
-    postcss: ^8.0.0
-  checksum: 10c0/b690ae00b909440e9db644e73b6dcc870e30bfdb2b9911c5e2e7e4e1070f6a4b5e124a91e32f27e20aeea6246b027b5ba40a0cacc4f011212f1cc7c3c9a2524f
-  languageName: node
-  linkType: hard
-
 "@hotwired/stimulus-webpack-helpers@npm:^1.0.0":
   version: 1.0.1
   resolution: "@hotwired/stimulus-webpack-helpers@npm:1.0.1"
@@ -704,7 +693,6 @@ __metadata:
     "@bullet-train/bullet-train-sortable": "npm:1.45.1"
     "@bullet-train/fields": "npm:1.45.1"
     "@esbuild-plugins/node-globals-polyfill": "npm:^0.2.3"
-    "@fullhuman/postcss-purgecss": "npm:8.0.0"
     "@hotwired/stimulus": "npm:^3.2.2"
     "@hotwired/turbo-rails": "npm:^8.0.23"
     "@icon/themify-icons": "npm:^1.0.6"
@@ -935,13 +923,6 @@ __metadata:
   version: 1.1.4
   resolution: "color-name@npm:1.1.4"
   checksum: 10c0/a1a3f914156960902f46f7f56bc62effc6c94e84b2cae157a526b1c1f74b677a47ec602bf68a61abfa2b42d15b7c5651c6dbe72a43af720bc588dff885b10f95
-  languageName: node
-  linkType: hard
-
-"commander@npm:^12.1.0":
-  version: 12.1.0
-  resolution: "commander@npm:12.1.0"
-  checksum: 10c0/6e1996680c083b3b897bfc1cfe1c58dfbcd9842fd43e1aaf8a795fbc237f65efcc860a3ef457b318e73f29a4f4a28f6403c3d653d021d960e4632dd45bde54a9
   languageName: node
   linkType: hard
 
@@ -1911,7 +1892,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss-selector-parser@npm:^7.0.0, postcss-selector-parser@npm:^7.1.7":
+"postcss-selector-parser@npm:^7.1.7":
   version: 7.2.1
   resolution: "postcss-selector-parser@npm:7.2.1"
   dependencies:
@@ -1949,20 +1930,6 @@ __metadata:
   version: 7.0.0
   resolution: "proc-log@npm:7.0.0"
   checksum: 10c0/b89c2d862604f35fec795477b0c7e376feab3ba0d4f4d291c4e959567442697cf451ac557d0623c1cc38af45a78128b983410f397a10c5d3a67f76c33de4754b
-  languageName: node
-  linkType: hard
-
-"purgecss@npm:^8.0.0":
-  version: 8.0.0
-  resolution: "purgecss@npm:8.0.0"
-  dependencies:
-    commander: "npm:^12.1.0"
-    fast-glob: "npm:^3.3.2"
-    postcss: "npm:^8.4.47"
-    postcss-selector-parser: "npm:^7.0.0"
-  bin:
-    purgecss: bin/purgecss.js
-  checksum: 10c0/b1f720462da416ee22fe4899d28944eb9e8660a50c8d1e6881ddd762e3c376a5b7e1fb07501528e48964e7fb478c4345db58fe48f7e934eadd9acde233de9bad
   languageName: node
   linkType: hard
 
