@@ -1,0 +1,12 @@
+{
+  "version": "pricing/1",
+  "status": "provisional",
+  "owner_decision": "D02: no hardcoded prices and no money conversion rate. Developers set tariffs in /supportadmin/credits/policies; charging stays off until active is true",
+  "active": false,
+  "features": {
+    "ask_billie.answer": {"tier": "standard", "units": null},
+    "ask_billie.deep_analysis": {"tier": "advanced", "units": null},
+    "insight.generate": {"tier": "standard", "units": null},
+    "document.extract": {"tier": "standard", "units": null}
+  }
+}

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_050000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -422,6 +422,178 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_050000) do
     t.index ["user_id", "conversation_id", "position"], name: "index_billie_command_turns_on_conversation", unique: true
     t.check_constraint "\"position\" >= 1", name: "billie_command_turns_position"
     t.check_constraint "kind::text = ANY (ARRAY['ANSWER'::character varying::text, 'ACTION'::character varying::text, 'HYBRID'::character varying::text, 'CLARIFICATION'::character varying::text, 'FOLLOW_UP'::character varying::text, 'OTHER'::character varying::text])", name: "billie_command_turns_kind"
+  end
+
+  create_table "billie_credit_audit_events", force: :cascade do |t|
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "user_id"
+    t.bigint "actor_id"
+    t.string "action", limit: 48, null: false
+    t.string "decision", limit: 16, null: false
+    t.string "reason", limit: 80
+    t.bigint "honor_id"
+    t.string "subject_type", limit: 40
+    t.bigint "subject_id"
+    t.string "policy_version", limit: 40
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["action", "created_at"], name: "index_billie_credit_audit_events_on_action_and_created_at"
+    t.index ["public_id"], name: "index_billie_credit_audit_events_on_public_id", unique: true
+    t.index ["subject_type", "subject_id"], name: "idx_on_subject_type_subject_id_5a6ec9a417"
+    t.index ["user_id", "created_at"], name: "index_billie_credit_audit_events_on_user_id_and_created_at"
+    t.check_constraint "decision::text = ANY (ARRAY['allowed'::character varying, 'denied'::character varying, 'recorded'::character varying]::text[])", name: "billie_credit_audit_events_decision"
+  end
+
+  create_table "billie_credit_entries", force: :cascade do |t|
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "wallet_id", null: false
+    t.bigint "operation_id", null: false
+    t.integer "line", null: false
+    t.bigint "grant_id", null: false
+    t.bigint "reservation_id"
+    t.bigint "reverses_entry_id"
+    t.string "kind", limit: 16, null: false
+    t.bigint "units", null: false
+    t.string "memo", limit: 200
+    t.datetime "created_at", null: false
+    t.index ["grant_id"], name: "index_billie_credit_entries_on_grant_id"
+    t.index ["operation_id", "line"], name: "index_billie_credit_entries_on_operation_id_and_line", unique: true
+    t.index ["public_id"], name: "index_billie_credit_entries_on_public_id", unique: true
+    t.index ["reservation_id"], name: "index_billie_credit_entries_on_reservation_id"
+    t.index ["reverses_entry_id"], name: "index_billie_credit_entries_on_reverses_entry_id", unique: true, where: "(reverses_entry_id IS NOT NULL)"
+    t.index ["wallet_id", "id"], name: "index_billie_credit_entries_on_wallet_id_and_id"
+    t.check_constraint "kind::text = ANY (ARRAY['issue'::character varying, 'reserve'::character varying, 'release'::character varying, 'settle'::character varying, 'reverse_charge'::character varying, 'revoke'::character varying, 'expire'::character varying]::text[])", name: "billie_credit_entries_kind"
+    t.check_constraint "units > 0", name: "billie_credit_entries_units_positive"
+  end
+
+  create_table "billie_credit_grants", force: :cascade do |t|
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "wallet_id", null: false
+    t.string "source", limit: 16, null: false
+    t.bigint "units", null: false
+    t.bigint "available_units", null: false
+    t.bigint "reserved_units", default: 0, null: false
+    t.bigint "consumed_units", default: 0, null: false
+    t.bigint "revoked_units", default: 0, null: false
+    t.bigint "expired_units", default: 0, null: false
+    t.string "status", limit: 16, default: "active", null: false
+    t.datetime "expires_at"
+    t.jsonb "restrictions", default: {}, null: false
+    t.string "provenance_type", limit: 40
+    t.string "provenance_ref", limit: 120
+    t.string "allocation_period_key", limit: 40
+    t.string "policy_version", limit: 40
+    t.bigint "reward_claim_id"
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["id", "wallet_id"], name: "index_billie_credit_grants_on_id_and_wallet", unique: true
+    t.index ["public_id"], name: "index_billie_credit_grants_on_public_id", unique: true
+    t.index ["reward_claim_id"], name: "index_billie_credit_grants_on_reward_claim_id", unique: true, where: "(reward_claim_id IS NOT NULL)"
+    t.index ["wallet_id", "source", "allocation_period_key"], name: "index_billie_credit_grants_one_allocation_per_period", unique: true, where: "(allocation_period_key IS NOT NULL)"
+    t.index ["wallet_id", "status"], name: "index_billie_credit_grants_on_wallet_id_and_status"
+    t.check_constraint "source::text <> 'contribution'::text OR reward_claim_id IS NOT NULL", name: "billie_credit_grants_contribution_has_claim"
+    t.check_constraint "source::text = ANY (ARRAY['subscription'::character varying, 'purchased'::character varying, 'contribution'::character varying, 'referral'::character varying, 'promotional'::character varying, 'compensation'::character varying]::text[])", name: "billie_credit_grants_source"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'revoked'::character varying, 'expired'::character varying, 'exhausted'::character varying]::text[])", name: "billie_credit_grants_status"
+    t.check_constraint "units > 0 AND available_units >= 0 AND reserved_units >= 0 AND consumed_units >= 0 AND revoked_units >= 0 AND expired_units >= 0 AND (available_units + reserved_units + consumed_units + revoked_units + expired_units) = units", name: "billie_credit_grants_projection_balanced"
+  end
+
+  create_table "billie_credit_operations", force: :cascade do |t|
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "wallet_id", null: false
+    t.string "kind", limit: 24, null: false
+    t.string "idempotency_key", limit: 160, null: false
+    t.string "request_digest", limit: 64, null: false
+    t.jsonb "result", default: {}, null: false
+    t.bigint "actor_id"
+    t.datetime "created_at", null: false
+    t.index ["public_id"], name: "index_billie_credit_operations_on_public_id", unique: true
+    t.index ["wallet_id", "idempotency_key"], name: "idx_on_wallet_id_idempotency_key_7656e4b8e5", unique: true
+  end
+
+  create_table "billie_credit_policy_versions", force: :cascade do |t|
+    t.string "kind", limit: 16, null: false
+    t.integer "version", null: false
+    t.jsonb "settings", null: false
+    t.string "note", limit: 500
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.index ["kind", "version"], name: "index_billie_credit_policy_versions_on_kind_and_version", unique: true
+    t.check_constraint "(kind::text = ANY (ARRAY['rewards'::character varying, 'ledger'::character varying, 'pricing'::character varying]::text[])) AND version > 1", name: "billie_credit_policy_versions_kind_version"
+  end
+
+  create_table "billie_credit_reservations", force: :cascade do |t|
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "wallet_id", null: false
+    t.string "status", limit: 16, default: "held", null: false
+    t.bigint "units", null: false
+    t.bigint "settled_units", default: 0, null: false
+    t.string "feature_key", limit: 80, null: false
+    t.string "pricing_version", limit: 40
+    t.string "task_ref", limit: 120
+    t.datetime "expires_at", null: false
+    t.datetime "closed_at"
+    t.string "close_reason", limit: 40
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["public_id"], name: "index_billie_credit_reservations_on_public_id", unique: true
+    t.index ["status", "expires_at"], name: "index_billie_credit_reservations_on_status_and_expires_at"
+    t.index ["wallet_id", "status"], name: "index_billie_credit_reservations_on_wallet_id_and_status"
+    t.check_constraint "status::text = ANY (ARRAY['held'::character varying, 'settled'::character varying, 'released'::character varying, 'expired'::character varying]::text[])", name: "billie_credit_reservations_status"
+    t.check_constraint "units > 0 AND settled_units >= 0 AND settled_units <= units", name: "billie_credit_reservations_units"
+  end
+
+  create_table "billie_credit_reward_claims", force: :cascade do |t|
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "user_id", null: false
+    t.string "status", limit: 16, default: "pending", null: false
+    t.string "contribution_type", limit: 40, null: false
+    t.string "contribution_ref", limit: 120, null: false
+    t.string "duplicate_key", limit: 64
+    t.string "policy_version", limit: 40, null: false
+    t.jsonb "activities", default: [], null: false
+    t.jsonb "validated_activities"
+    t.bigint "quoted_units", null: false
+    t.bigint "approved_units"
+    t.jsonb "suspicion_flags", default: [], null: false
+    t.bigint "submitted_honor_id", null: false
+    t.bigint "validated_honor_id"
+    t.bigint "issued_honor_id"
+    t.string "review_mode", limit: 16
+    t.integer "quality_adjustment_percent"
+    t.bigint "reviewer_id"
+    t.datetime "validated_at"
+    t.datetime "issued_at"
+    t.bigint "grant_id"
+    t.datetime "rejected_at"
+    t.string "rejection_reason", limit: 500
+    t.datetime "reversed_at"
+    t.bigint "reversed_by_id"
+    t.string "reversal_reason", limit: 500
+    t.bigint "reversed_units"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["grant_id"], name: "index_billie_credit_reward_claims_on_grant_id", unique: true, where: "(grant_id IS NOT NULL)"
+    t.index ["public_id"], name: "index_billie_credit_reward_claims_on_public_id", unique: true
+    t.index ["status", "created_at"], name: "index_billie_credit_reward_claims_on_status_and_created_at"
+    t.index ["user_id", "contribution_type", "contribution_ref"], name: "index_billie_credit_reward_claims_one_per_contribution", unique: true
+    t.index ["user_id", "created_at"], name: "index_billie_credit_reward_claims_on_user_id_and_created_at"
+    t.index ["user_id", "duplicate_key"], name: "index_billie_credit_reward_claims_content_duplicate", unique: true, where: "((duplicate_key IS NOT NULL) AND ((status)::text <> 'rejected'::text))"
+    t.check_constraint "(status::text <> ALL (ARRAY['validated'::character varying, 'issued'::character varying]::text[])) OR (reviewer_id IS NOT NULL OR review_mode::text = 'automated'::text) AND validated_honor_id IS NOT NULL AND approved_units IS NOT NULL", name: "billie_credit_reward_claims_review_recorded"
+    t.check_constraint "quoted_units >= 0 AND (approved_units IS NULL OR approved_units >= 0)", name: "billie_credit_reward_claims_units"
+    t.check_constraint "status::text <> 'issued'::text OR grant_id IS NOT NULL AND issued_honor_id IS NOT NULL", name: "billie_credit_reward_claims_issue_recorded"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'validated'::character varying, 'issued'::character varying, 'rejected'::character varying, 'reversed'::character varying]::text[])", name: "billie_credit_reward_claims_status"
+  end
+
+  create_table "billie_credit_wallets", force: :cascade do |t|
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "user_id", null: false
+    t.string "status", limit: 16, default: "active", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["public_id"], name: "index_billie_credit_wallets_on_public_id", unique: true
+    t.index ["user_id"], name: "index_billie_credit_wallets_on_user_id", unique: true
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'frozen'::character varying]::text[])", name: "billie_credit_wallets_status"
   end
 
   create_table "community_honors", force: :cascade do |t|
@@ -2792,6 +2964,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_050000) do
   add_foreign_key "billie_command_shadow_results", "billie_command_rules", column: "rule_id", on_delete: :cascade
   add_foreign_key "billie_command_turns", "billie_command_requests", column: "command_request_id", on_delete: :nullify
   add_foreign_key "billie_command_turns", "users", on_delete: :cascade
+  add_foreign_key "billie_credit_audit_events", "users", on_delete: :cascade
+  add_foreign_key "billie_credit_entries", "billie_credit_entries", column: "reverses_entry_id"
+  add_foreign_key "billie_credit_entries", "billie_credit_grants", column: ["grant_id", "wallet_id"], primary_key: ["id", "wallet_id"], name: "fk_billie_credit_entries_grant_in_wallet", on_delete: :cascade
+  add_foreign_key "billie_credit_entries", "billie_credit_operations", column: "operation_id", on_delete: :cascade
+  add_foreign_key "billie_credit_entries", "billie_credit_reservations", column: "reservation_id", on_delete: :cascade
+  add_foreign_key "billie_credit_entries", "billie_credit_wallets", column: "wallet_id", on_delete: :cascade
+  add_foreign_key "billie_credit_grants", "billie_credit_wallets", column: "wallet_id", on_delete: :cascade
+  add_foreign_key "billie_credit_operations", "billie_credit_wallets", column: "wallet_id", on_delete: :cascade
+  add_foreign_key "billie_credit_reservations", "billie_credit_wallets", column: "wallet_id", on_delete: :cascade
+  add_foreign_key "billie_credit_reward_claims", "users", on_delete: :cascade
+  add_foreign_key "billie_credit_wallets", "users", on_delete: :cascade
   add_foreign_key "community_honors", "users", column: "granted_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", column: "revoked_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", on_delete: :cascade
