@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mac mini only. Install with: ops/install-forecast-learning-agent.sh  (a per-user LaunchAgent; no
+     root, no daemon). Runs the Cash Flow Forecast 2.0 reconciliation + learning sweep
+     (finance:forecast_outcomes_sweep, docs/architecture/cash-flow-forecast-2.md Data Loop C/D/E)
+     against the currently-deployed Development runtime once a day, whether or not BillieWeather
+     Dev.app is open, so forecast outcome evaluation and Finance::ForecastPatterns promotion keep
+     advancing even when nobody is at the keyboard. __BIN__ is a copy outside ~/Documents (like
+     ops/receivables-sweep.sh's own agent) because macOS privacy protection does not let launchd jobs
+     read ~/Documents. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.billieweather.forecast-learning</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>__BIN__</string></array>
+  <key>StartInterval</key><integer>86400</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>__HOME__/.billieweather-dev/logs/forecast-learning-sweep.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/.billieweather-dev/logs/forecast-learning-sweep.log</string>
+  <key>ProcessType</key><string>Background</string>
+</dict>
+</plist>

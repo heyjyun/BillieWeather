@@ -56,5 +56,32 @@
   <div class="bw-panel-heading">
     <div><h2><%= t("billie.finance.ui.forecast_performance_learning_title") %></h2></div>
   </div>
-  <p class="bw-caption"><%= t("billie.finance.ui.forecast_performance_learning_pending") %></p>
+  <% [[:baseline, false, Finance::ForecastPatterns::KEYS], [:scenario, true, Finance::ForecastPatterns::SCENARIO_KEYS]].each do |label, scenario, keys| %>
+    <% active = keys.map { |key| @learned_patterns[key] }.find { |row| row[:state] == "active" } %>
+    <div class="bw-learning-row" id="forecast-performance-learning-<%= label %>">
+      <h3><%= t("billie.finance.ui.forecast_performance_learning_#{label}_title") %></h3>
+      <% if active %>
+        <p><%= t("billie.finance.ui.forecast_performance_learning_active", amount: finance_money(active[:daily_bias], @profile.currency), count: active[:evidence_count]) %></p>
+        <%= button_to t("billie.finance.ui.forecast_performance_learning_reject"), finance_forecast_performance_reject_pattern_path,
+          method: :post, params: {scenario: scenario}, class: "bw-text-link", form: {data: {turbo: false}} %>
+      <% else %>
+        <p class="bw-caption"><%= t("billie.finance.ui.forecast_performance_learning_empty") %></p>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<section class="bw-panel" id="forecast-performance-assumptions">
+  <div class="bw-panel-heading">
+    <div><h2><%= t("billie.finance.ui.forecast_assumptions_title") %></h2></div>
+  </div>
+  <% if @assumption_counts.present? %>
+    <ul class="bw-list">
+      <% @assumption_counts.each do |status, count| %>
+        <li><%= t("billie.finance.ui.forecast_assumption_status_#{status}") %>: <%= count %></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="bw-caption"><%= t("billie.finance.ui.forecast_performance_empty") %></p>
+  <% end %>
 </section>

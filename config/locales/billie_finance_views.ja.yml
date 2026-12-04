@@ -145,6 +145,35 @@ ja:
         flag_for_tax_review: 税務確認の対象にする
         flagged_for_tax_review: 税務確認の対象
         flagging_a_transaction_does_not_make_it_deductible_save_receipts_and_supporting: 取引に印を付けても、控除対象になるとは限りません。領収書と証拠書類を保管し、お住まいの地域で適用される取り扱いを確認してください。
+        forecast_assumption_confidence_estimated: 見積り金額
+        forecast_assumption_confidence_high: 信頼度：高
+        forecast_assumption_confidence_insufficient_data: 判定に十分なデータなし
+        forecast_assumption_confidence_known: 確定金額
+        forecast_assumption_confidence_low: 信頼度：低
+        forecast_assumption_confidence_medium: 信頼度：中
+        forecast_assumption_confidence_variable: 変動金額
+        forecast_assumption_confirm: 確認する
+        forecast_assumption_confirmed: 確認済みです
+        forecast_assumption_dispute: 異議を申し立てる
+        forecast_assumption_invalid: 「確認」または「異議を申し立てる」を選んでください。
+        forecast_assumption_kind_expected_collection: 入金予定（売掛金）
+        forecast_assumption_kind_recurring_occurrence: 定期項目
+        forecast_assumption_matched: 実際の取引と一致しました
+        forecast_assumption_reason_already_happened: すでに別の形で発生した
+        forecast_assumption_reason_different_amount: 金額が異なる見込み
+        forecast_assumption_reason_different_date: 別の日付になる見込み
+        forecast_assumption_reason_other: その他
+        forecast_assumption_reason_wont_happen: これは発生しない
+        forecast_assumption_saved: ありがとうございます。この回答は予測との差異を正しく特定するのに役立ちます。
+        forecast_assumption_status_confirmed: 確認済み
+        forecast_assumption_status_disputed: 異議あり
+        forecast_assumption_status_matched: 実際の取引と一致
+        forecast_assumption_status_unconfirmed: 回答待ち
+        forecast_assumption_withdraw: 取り下げる
+        forecast_assumption_withdrawn: 回答を取り下げました。
+        forecast_assumptions_intro: この予測の背後にある個々の将来イベントを確認または異議申し立てすることで、予測と実際の差異を
+          推測ではなく正確に説明できるようになります。
+        forecast_assumptions_title: この予測が見込んでいること
         forecast_chart_description: 本日の残高 %{current} から %{days} 日後の %{projected} までの予測
         forecast_feedback_edit: 回答を変更
         forecast_feedback_explanation_label: "詳しく教えてください（任意）"
@@ -184,13 +213,21 @@ ja:
         forecast_performance_error_attribution_empty: まだ要因が特定された誤差はありません。
         forecast_performance_horizon_days: "%{days}日先の予測"
         forecast_performance_inflow_error: 収入の平均誤差
+        forecast_performance_learning_active: "ご自身の検証済みの予測 %{count} 件に基づき、1日あたり %{amount} の学習済み調整が現在適用されています。"
+        forecast_performance_learning_baseline_title: 通常の予測
+        forecast_performance_learning_empty: 補正を学習するための検証済み予測がまだ十分ではありません。実際の一貫した根拠がそろうまで何も適用されません。
         forecast_performance_learning_pending: 予測結果からの学習機能は現在開発中です。まだ有効なルールへ昇格したものはありません。
+        forecast_performance_learning_reject: これは正しくないので、適用を停止する
+        forecast_performance_learning_scenario_title: シナリオ予測（参考情報のみ）
         forecast_performance_learning_title: BillieWeatherが学習した内容
+        forecast_pattern_rejected: 学習済みの調整を無効にしました。新しい根拠がそろった場合にのみ再度有効になります。
         forecast_performance_mae: 残高の平均誤差
         forecast_performance_mape: 平均誤差率
         forecast_performance_not_enough_data: データがまだ十分ではありません
         forecast_performance_outflow_error: 支出の平均誤差
         forecast_performance_subtitle: BillieWeatherの予測が実際の結果とどれだけ一致していたか。
+        forecast_scenario_learned_bias_note: ご自身が以前に検証したシナリオ予測によると、このようなシナリオでは実際の結果が平均で1日あたり
+          約 %{amount} 異なっていました。この表示は参考情報のみであり、上記の数値に反映されることはありません。
         forecast_performance_title: 予測の精度
         forecast_performance_verified_count: 検証済みの予測数
         forecast_starts_today: 予測は本日、%{date} から始まります。

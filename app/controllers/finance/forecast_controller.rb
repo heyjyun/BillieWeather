@@ -3,13 +3,13 @@ module Finance
     def show
       @forecast = CashFlowForecast.new(user: current_user, days: params.fetch(:days, 30),
         income_adjustment: params.fetch(:income_adjustment, 0), expense_adjustment: params.fetch(:expense_adjustment, 0),
-        engine: params[:engine]).to_h
+        engine: params[:engine], fold_expected_collections: true).to_h
       capture_snapshot
       load_receivables_layer
     rescue CashFlowForecast::InvalidScenario => error
       @forecast_error = error.message
       engine = params[:engine] if %w[prophet chronos linear].include?(params[:engine])
-      @forecast = CashFlowForecast.new(user: current_user, engine: engine).to_h
+      @forecast = CashFlowForecast.new(user: current_user, engine: engine, fold_expected_collections: true).to_h
       render :show, status: :unprocessable_entity
     end
 
@@ -22,10 +22,12 @@ module Finance
       balance_age_days = @balance_summary&.dig(:as_of_start)&.then { |date| (finance_today - date.to_date).to_i }
       @forecast_snapshot = ForecastSnapshotter.capture!(user: current_user, forecast: @forecast, balance_age_days: balance_age_days)
       @forecast_feedback = ForecastFeedback.for_user(current_user).find_by(forecast_snapshot_id: @forecast_snapshot.id)
+      @forecast_assumptions = @forecast_snapshot.forecast_assumptions.order(:expected_on)
     rescue => error
       Rails.logger.error("Forecast snapshot capture failed (#{error.class}).")
       @forecast_snapshot = nil
       @forecast_feedback = nil
+      @forecast_assumptions = []
     end
 
     # Additive: expected receivable collections shown beside the forecast (flag on and invoices only).

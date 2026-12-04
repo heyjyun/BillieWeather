@@ -113,6 +113,8 @@
         "forecast_stale_history": "最新交易日期為 %{date}。平均值使用截至該日的資料；請上傳較新的帳單獲取目前估算。",
         "forecast_recurring_included": "已依各自的排程，將 %{count} 筆即將到來的經常性帳單／收入項目加入此預測，而非來自平均值。",
         "forecast_recurring_unknown_excluded": "%{count} 筆金額未知的即將到來的經常性項目未計入此預測。",
+        "forecast_expected_collections_included": "已將 %{count} 筆按機率加權的預期應收帳款回款（應收帳款智慧）計入此預測。",
+        "forecast_learned_adjustment": "根據您先前已驗證的預測，已套用每天 %{amount} 的學習型調整。",
         "prophet_short_history": "Prophet 至少需要 %{history_days} 天歷史和 %{active_days} 個有交易的日期，現顯示歷史平均值預測。",
         "batch_file_limit": "每次最多上傳 %{count} 個檔案，本批次未匯入任何檔案。",
         "currency_mismatch": "此帳戶使用 %{currency}，匯入其他幣種前請先轉換帳單。",

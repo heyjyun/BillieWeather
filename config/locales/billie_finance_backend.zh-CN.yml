@@ -113,6 +113,8 @@
         "forecast_stale_history": "最新交易日期为 %{date}。平均值使用截至该日的数据；请上传较新的账单获取当前估算。",
         "forecast_recurring_included": "已根据各自的计划，将 %{count} 笔即将到来的经常性账单/收入项加入此预测，而非来自平均值。",
         "forecast_recurring_unknown_excluded": "%{count} 笔金额未知的即将到来的经常性项目未计入此预测。",
+        "forecast_expected_collections_included": "已将 %{count} 笔按概率加权的预期应收账款回款（应收账款智能）计入此预测。",
+        "forecast_learned_adjustment": "根据您此前已验证的预测，已应用每天 %{amount} 的学习型调整。",
         "prophet_short_history": "Prophet 至少需要 %{history_days} 天历史和 %{active_days} 个有交易的日期，现显示历史平均值预测。",
         "batch_file_limit": "每次最多上传 %{count} 个文件，本批次未导入任何文件。",
         "currency_mismatch": "此账户使用 %{currency}，导入其他币种前请先转换账单。",

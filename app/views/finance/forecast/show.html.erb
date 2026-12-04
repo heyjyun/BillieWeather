@@ -102,6 +102,8 @@
 
 <%= render "finance/forecast/feedback", snapshot: @forecast_snapshot, feedback: @forecast_feedback if @forecast_snapshot %>
 
+<%= render "finance/forecast/assumptions", assumptions: @forecast_assumptions if @forecast_snapshot %>
+
 <%= render "finance/forecast/receivables_layer", layer: @receivables_layer if @receivables_layer %>
 <div class="bw-two-column bw-section-gap">
   <section class="bw-panel">

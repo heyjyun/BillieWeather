@@ -12,6 +12,8 @@ module Finance
     belongs_to :user
     has_one :feedback, class_name: "Finance::ForecastFeedback", foreign_key: :forecast_snapshot_id, inverse_of: :forecast_snapshot
     has_one :outcome, class_name: "Finance::ForecastOutcome", foreign_key: :forecast_snapshot_id, inverse_of: :forecast_snapshot
+    # Data Loop B: the individually-confirmable/disputable future events behind this snapshot.
+    has_many :forecast_assumptions, class_name: "Finance::ForecastAssumption", foreign_key: :forecast_snapshot_id, inverse_of: :forecast_snapshot
 
     validates :generated_at, :generated_on, :days, :requested_engine, :method, :currency, :data_readiness, presence: true
     validates :days, numericality: {only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 90}

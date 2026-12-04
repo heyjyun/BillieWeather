@@ -27,4 +27,16 @@ class Finance::ForecastControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_equal 0, Finance::ForecastSnapshot.for_user(@user).count
   end
+
+  # Data Loop B: a recurring rule's future occurrence becomes a confirmable assumption on the same view.
+  test "viewing the forecast builds assumptions for upcoming recurring occurrences" do
+    checking = Finance::BankAccount.create!(user: @user, manual: true, name: "Checking", account_type: "checking", currency: "USD")
+    Finance::RecurringRule.create!(user: @user, name: "Rent", frequency: "monthly", start_on: @user.finance_today + 3,
+      template: {"kind" => "expense", "amount" => "100", "account_id" => checking.id.to_s})
+    get finance_forecast_path(days: 30, engine: "linear")
+    assert_response :success
+    assumption = Finance::ForecastAssumption.for_user(@user).sole
+    assert_equal "recurring_occurrence", assumption.kind
+    assert_select "#forecast-assumptions"
+  end
 end
