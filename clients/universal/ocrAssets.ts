@@ -11,7 +11,7 @@ const modules = fileURLToPath(new URL("./node_modules", import.meta.url));
  * is embedded, so nothing else is fetched) and the eng / chi_sim / chi_tra models. All Apache-2.0
  * (tesseract.js, tesseract.js-core) / MIT (@tesseract.js-data packaging of Apache-2.0 tessdata).
  */
-const TESSERACT_ASSETS: Record<string, string> = {
+export const TESSERACT_ASSETS: Record<string, string> = {
   "ocr/worker.min.js": `${modules}/tesseract.js/dist/worker.min.js`,
   ...Object.fromEntries(["lstm", "simd-lstm", "relaxedsimd-lstm"].map((variant) => [`ocr/core/tesseract-core-${variant}.wasm.js`, `${modules}/tesseract.js-core/tesseract-core-${variant}.wasm.js`])),
   ...Object.fromEntries(["eng", "chi_sim", "chi_tra"].map((lang) => [`ocr/lang/${lang}.traineddata.gz`, `${modules}/@tesseract.js-data/${lang}/4.0.0_best_int/${lang}.traineddata.gz`])),
@@ -64,8 +64,42 @@ export function ppocrAssets(modelDir: string = PPOCR_MODEL_DIR, env: Record<stri
   }
 }
 
-/** On-device OCR assets, served from the app's own origin under /ocr/ (dev server) and copied into the build. */
-export const OCR_ASSETS: Record<string, string> = { ...TESSERACT_ASSETS, ...ppocrAssets() };
+/**
+ * Same rule as src/services/ocrFeature.ts resolveOcrCapabilities() for the two families that run Tesseract
+ * ("tesseract" on desktop, "browser" on the Web): OCR on (VITE_BILLIE_OCR_ENABLED=1) and the engine list,
+ * or the default list when it is unset, names one of them ("all" included, "none" excluded). Never on iOS
+ * or Android. A build that cannot start Tesseract does not ship its worker, WASM cores or models
+ * (~18 MB, and the 2022 native code in TESSERACT_ADVISORY_REVIEW.md): the Dev app (apple-vision,onnx) and
+ * every OCR-off build, Production included.
+ */
+export function tesseractAssetsWanted(env: Record<string, string | undefined>, tauriPlatform: string | undefined = env.TAURI_ENV_PLATFORM): boolean {
+  if (!needsTesseract(tauriPlatform)) return false;
+  if ((env.VITE_BILLIE_OCR_ENABLED ?? env.BILLIE_OCR_ENABLED) !== "1") return false;
+  const raw = (env.VITE_BILLIE_OCR_ENGINES ?? env.BILLIE_OCR_ENGINES ?? "").trim();
+  // DEFAULT_OCR_ENGINES in ocrFeature.ts includes tesseract and browser.
+  if (raw === "") return true;
+  const engines = raw.split(",").map((part) => part.trim().toLowerCase()).filter(Boolean);
+  if (engines.includes("none")) return false;
+  return engines.includes("all") || engines.includes("tesseract") || engines.includes("browser");
+}
+
+export interface OcrAssetOptions {
+  /**
+   * "engines" (default): Tesseract files only when tesseractAssetsWanted(). "always": the Rails website's
+   * browser OCR bundle (vite.rails-ocr.config.ts), whose only engine is Tesseract and which Rails turns on
+   * or off at run time (Finance::LocalOcr.enabled?), not at build time.
+   */
+  tesseract?: "engines" | "always";
+}
+
+/** The OCR assets one build ships, from its environment. */
+export function ocrAssetsFor(env: Record<string, string | undefined> = process.env, options: OcrAssetOptions = {}): Record<string, string> {
+  const tesseract = options.tesseract === "always" || tesseractAssetsWanted(env);
+  return { ...(tesseract ? TESSERACT_ASSETS : {}), ...ppocrAssets(PPOCR_MODEL_DIR, env) };
+}
+
+/** On-device OCR assets of this build, served from the app's own origin under /ocr/ (dev server) and copied into the build. */
+export const OCR_ASSETS: Record<string, string> = ocrAssetsFor();
 
 /**
  * The ONNX build gate (docs/handoff/ocr/agent-4-architecture.md, "ONNX build gate"; DECISIONS.md D-22).
@@ -99,7 +133,8 @@ export function needsTesseract(tauriPlatform: string | undefined): boolean {
   return !["ios", "android"].includes(tauriPlatform ?? "");
 }
 
-export function ocrAssets(): Plugin {
+export function ocrAssets(options: OcrAssetOptions = {}): Plugin {
+  const assets = options.tesseract === "always" ? ocrAssetsFor(process.env, options) : OCR_ASSETS;
   return {
     name: "billie-ocr-assets",
     resolveId(id) {
@@ -114,19 +149,20 @@ export function ocrAssets(): Plugin {
         if (name === OCR_MANIFEST) {
           response.setHeader("Content-Type", "application/json");
           response.setHeader("Cache-Control", "no-store");
-          response.end(JSON.stringify(ocrAssetManifest()));
+          response.end(JSON.stringify(ocrAssetManifest(assets)));
           return;
         }
-        const path = OCR_ASSETS[name];
+        const path = assets[name];
         if (!path) return next();
         response.setHeader("Content-Type", /\.m?js$/.test(path) ? "text/javascript" : path.endsWith(".wasm") ? "application/wasm" : "application/octet-stream");
         response.end(readFileSync(path));
       });
     },
     generateBundle() {
-      if (!needsTesseract(process.env.TAURI_ENV_PLATFORM)) return;
-      for (const [fileName, path] of Object.entries(OCR_ASSETS)) this.emitFile({ type: "asset", fileName, source: readFileSync(path) });
-      this.emitFile({ type: "asset", fileName: OCR_MANIFEST, source: JSON.stringify(ocrAssetManifest()) });
+      // Mobile builds use only the native engine; a build without any OCR asset needs no manifest either.
+      if (!needsTesseract(process.env.TAURI_ENV_PLATFORM) || Object.keys(assets).length === 0) return;
+      for (const [fileName, path] of Object.entries(assets)) this.emitFile({ type: "asset", fileName, source: readFileSync(path) });
+      this.emitFile({ type: "asset", fileName: OCR_MANIFEST, source: JSON.stringify(ocrAssetManifest(assets)) });
     },
   };
 }

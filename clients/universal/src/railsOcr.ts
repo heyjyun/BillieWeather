@@ -1,15 +1,21 @@
 // The file picker has no name. Only the text the person reviews can enter a Rails form.
 import { parseReceiptText, type OcrEngine } from "@billie/finance-core";
+import { purgeLegacyModelCache } from "./services/ocr/legacyModelCache";
 import { MAX_DOCUMENT_BYTES, readLocalDocument, ReceiptError } from "./services/ocr/readLocalDocument";
 
 let engine: OcrEngine | undefined;
 async function browserEngine() {
   if (engine) return engine;
-  const { tesseractEngine } = await import("./services/ocr/tesseractEngine");
+  void purgeLegacyModelCache();
+  const [{ tesseractEngine }, { platformPixelDecoder }] = await Promise.all([import("./services/ocr/tesseractEngine"), import("./services/ocr/pixelInput")]);
   const base = new URL("ocr/", new URL(import.meta.env.BASE_URL, location.origin));
   engine = tesseractEngine({
     workerPath: new URL("worker.min.js", base).href, langPath: new URL("lang", base).href,
-    corePath: new URL("core", base).href, cacheMethod: "write",
+    // No tesseract.js model cache (D-24): models come from this origin, through the browser's HTTP cache
+    // (public files are served with a one-year max-age), so nothing script-writable is ever read back.
+    corePath: new URL("core", base).href, cacheMethod: "none",
+    // Pages reach Tesseract only as pixels decoded by the browser (services/ocr/pixelInput.ts).
+    pixels: platformPixelDecoder(),
   });
   return engine;
 }

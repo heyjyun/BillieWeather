@@ -83,6 +83,23 @@ class Finance::LocalOcrTest < ActiveSupport::TestCase
     end
   end
 
+  # OCR Stage F (F1): the server never looks for a Tesseract (or any other) binary on its own. Only the
+  # command named in BILLIE_LOCAL_OCR_COMMAND can run, so a `tesseract` on PATH is never used.
+  test "a tesseract executable on PATH is never run when no command is configured" do
+    Dir.mktmpdir do |dir|
+      marker = File.join(dir, "ran")
+      %w[tesseract billie-vision-cli].each do |name|
+        File.write(File.join(dir, name), "#!/bin/sh\ntouch #{marker.dump}\necho '{\"pages\":[]}'\n")
+        File.chmod(0o700, File.join(dir, name))
+      end
+      with_env("BILLIE_OCR_ENABLED" => "1", "BILLIE_LOCAL_OCR_COMMAND" => nil, "PATH" => "#{dir}:#{ENV["PATH"]}") do
+        assert_not Finance::LocalOcr.available?
+        assert_nil Finance::LocalOcr.recognize("\x89PNG\r\n\x1A\nsynthetic".b, "image/png")
+      end
+      assert_not File.exist?(marker), "an executable found on PATH was run"
+    end
+  end
+
   private
 
   def with_env(values)
