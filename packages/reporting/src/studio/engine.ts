@@ -3,7 +3,7 @@
 // Pure and deterministic: it only filters, groups, sums and compares Facts. It never reclassifies an entry,
 // never converts currency and never reads the clock (`today`/`generatedAt` are inputs). Ruby never runs this
 // code; parity is kept by running packages/reporting/fixtures/parity/*.json here and checking the Ruby fact
-// provider against the same synthetic records (test/services/finance/reports/parity_test.rb).
+// provider against the same synthetic records (test/services/finance/reports/fact_provider_test.rb).
 //
 // Metric policy (registry/metrics.json):
 // - total_income    = Σ amount of `income` entries.
