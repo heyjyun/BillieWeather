@@ -104,12 +104,18 @@ const categoryFilter = { name: "category", type: "entity" as const, entityKind: 
 /** Every BillieWeather command. `pages` are the navigate options of the platform building it. */
 export function billieActions(pages: EnumOption[]): ActionDefinition[] {
   const navigatePage: ParamSpec = { name: "page", type: "enum", required: true, options: pages, description: "Which page" };
+  // Only ever filled as a direct answer by a BillieCommand navigation.open deep link (desktopController.ts),
+  // to open the Reports Studio at a tab and optionally run a Build-with-AI request immediately. The marker is
+  // a sentinel nobody types; without it, "marker" capture never matches, so ordinary typed phrases (and their
+  // own trailing free text, e.g. "打开报表，看看每月的餐饮支出") can never populate these from local parsing.
+  const navigateTab: ParamSpec = { name: "reportsTab", type: "text", required: false, capture: "marker", markers: ["\u0000reports_tab\u0000"], description: "Reports Studio tab (deep link only)" };
+  const navigateRequest: ParamSpec = { name: "reportsRequest", type: "text", required: false, maxLength: 200, capture: "marker", markers: ["\u0000reports_request\u0000"], description: "Build-with-AI request (deep link only)" };
   return [
     {
       id: "app.navigate", description: "Open a page", risk: "none",
       expressions: ["go to", "open", "navigate to", "take me to", "show page", "switch page", "打开", "进入", "跳转到", "前往", "转到", "去"],
       examples: ["open reports", "go to settings", "打开导入", "去设置"],
-      params: [navigatePage],
+      params: [navigatePage, navigateTab, navigateRequest],
     },
     {
       id: "transactions.find", description: "Find transactions", risk: "none",

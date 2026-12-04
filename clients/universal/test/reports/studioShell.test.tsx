@@ -11,8 +11,8 @@ vi.mock("../../src/reports/charts/echarts", () => ({
   ensureEcharts: () => ({ init: () => ({ setOption: vi.fn(), dispose: vi.fn(), resize: vi.fn(), on: vi.fn(), off: vi.fn() }) }),
 }));
 vi.mock("../../src/reports/builder/ReportBuilder", () => ({
-  ReportBuilder: (props: { initialDefinition?: { title: string; template?: { id: string } }; initialUuid?: string }) => (
-    <p data-testid="builder">builder:{props.initialDefinition?.template?.id ?? props.initialDefinition?.title ?? "new"}:{props.initialUuid ?? "-"}</p>
+  ReportBuilder: (props: { initialDefinition?: { title: string; template?: { id: string } }; initialUuid?: string; initialRequest?: string }) => (
+    <p data-testid="builder">builder:{props.initialDefinition?.template?.id ?? props.initialDefinition?.title ?? "new"}:{props.initialUuid ?? "-"}:{props.initialRequest ?? "-"}</p>
   ),
 }));
 vi.mock("../../src/reports/my/MyReports", () => ({
@@ -77,27 +77,57 @@ describe("Reports Studio tabs", () => {
     expect(screen.getByRole("tab", { name: "My Reports" }).getAttribute("aria-selected")).toBe("true");
   });
 
+  it("opens a BillieCommand navigation.open deep link's tab from the hash", () => {
+    window.history.replaceState(null, "", "/#library");
+    mount();
+    expect(screen.getByRole("tab", { name: "Report Library" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("runs a BillieCommand deep-link Build-with-AI request from the hash, then strips it so reload does not repeat it", async () => {
+    window.history.replaceState(null, "", "/#builder?request=rent%20last%20month");
+    mount();
+    expect(screen.getByRole("tab", { name: "Report Builder" }).getAttribute("aria-selected")).toBe("true");
+    expect((await screen.findByTestId("builder")).textContent).toBe("builder:new:-:rent last month");
+    expect(window.location.hash).toBe("#builder");
+  });
+
+  it("runs a Build-with-AI request passed directly, for desktop (no real URL hash)", async () => {
+    mount({ initialRequest: "coffee spending this year" });
+    expect(screen.getByRole("tab", { name: "Report Builder" }).getAttribute("aria-selected")).toBe("true");
+    expect((await screen.findByTestId("builder")).textContent).toBe("builder:new:-:coffee spending this year");
+  });
+
+  it("a deep link's request takes over even while already on another tab (hashchange)", async () => {
+    mount();
+    expect(screen.getByRole("tab", { name: "General Report" }).getAttribute("aria-selected")).toBe("true");
+    window.history.replaceState(null, "", "/#builder?request=uber");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(screen.getByRole("tab", { name: "Report Builder" }).getAttribute("aria-selected")).toBe("true");
+    expect((await screen.findByTestId("builder")).textContent).toBe("builder:new:-:uber");
+    expect(window.location.hash).toBe("#builder");
+  });
+
   it("opens a Library template in the Builder", async () => {
     mount();
     fireEvent.click(screen.getByRole("tab", { name: "Report Library" }));
     const card = (await screen.findByRole("heading", { name: "Spending Breakdown" })).closest("article")!;
     fireEvent.click(within(card).getByRole("button", { name: "Customize in Report Builder" }));
     expect(screen.getByRole("tab", { name: "Report Builder" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByTestId("builder").textContent).toBe("builder:spending_breakdown:-");
+    expect(screen.getByTestId("builder").textContent).toBe("builder:spending_breakdown:-:-");
   });
 
   it("opens a saved report from My Reports in the Builder with its uuid", () => {
     mount();
     fireEvent.click(screen.getByRole("tab", { name: "My Reports" }));
     fireEvent.click(screen.getByRole("button", { name: "open saved" }));
-    expect(screen.getByTestId("builder").textContent).toBe("builder:Saved one:uuid-1");
+    expect(screen.getByTestId("builder").textContent).toBe("builder:Saved one:uuid-1:-");
   });
 
   it("opens the General Report in the Builder", async () => {
     mount();
     await screen.findByRole("article");
     fireEvent.click(screen.getByRole("button", { name: "Customize in Report Builder" }));
-    await waitFor(() => expect(screen.getByTestId("builder").textContent).toBe("builder:general_financial_report:-"));
+    await waitFor(() => expect(screen.getByTestId("builder").textContent).toBe("builder:general_financial_report:-:-"));
   });
 
   it("renders the business-accounting entry point", async () => {

@@ -7,9 +7,19 @@ import { dataKey, windowKey } from "../../src/reports/useReport";
 import { createWebReportsBackend, withUuid, type ReportsEndpoints } from "../../web/reportsBackend";
 import { facts } from "./studioFixtures";
 
-const local = vi.hoisted(() => ({ buildLocalFacts: vi.fn(), store: { listReports: vi.fn(async () => []), recordExport: vi.fn(async () => undefined) } }));
+const local = vi.hoisted(() => ({
+  buildLocalFacts: vi.fn(),
+  store: {
+    listReports: vi.fn(async () => []), recordExport: vi.fn(async () => undefined),
+    saveReport: vi.fn(async (input: unknown) => ({ ...(input as object), uuid: "u1", revision: 1, updatedAt: "2026-12-03T00:00:00Z", lastOpenedAt: null })),
+    deleteReport: vi.fn(async () => undefined),
+    listSnapshots: vi.fn(async () => []),
+  },
+  sync: { push: vi.fn(), pull: vi.fn(), sync: vi.fn(async () => undefined) },
+}));
 vi.mock("../../src/reports/localFacts", () => ({ buildLocalFacts: local.buildLocalFacts }));
 vi.mock("../../src/reports/localStore", () => ({ createLocalReportStore: () => local.store }));
+vi.mock("../../src/reports/sync", () => ({ createReportsSync: () => local.sync }));
 
 import { createLocalBackend, featuresFromFacts } from "../../src/reports/localBackend";
 
@@ -135,6 +145,26 @@ describe("local ReportsBackend", () => {
   it("derives available features from the data", () => {
     expect(featuresFromFacts(facts({ accounts: [{ id: "a", name: "A", institution: null, side: "asset", type: "checking", balance: 1, originalCurrency: "USD" }], balances: [{ on: "2026-11-30", assets: 1, liabilities: 0, netWorth: 1, missing: 0 }], features: ["projects"] })).sort())
       .toEqual(["accounts", "balances", "projects"]);
+  });
+
+  it("syncs once on creation, again after saving or deleting a report, and on an explicit resync()", async () => {
+    local.sync.sync.mockClear();
+    const backend = createLocalBackend({ store, locale: () => "en", storage: null, getToken: () => "tok" });
+    expect(local.sync.sync).toHaveBeenCalledTimes(1);
+    await backend.saveReport({ kind: "report", status: "saved", title: "T", templateKey: null, definition: studio.definitionFromTemplate("spending_breakdown"), origin: "manual" });
+    expect(local.sync.sync).toHaveBeenCalledTimes(2);
+    await backend.deleteReport("u1");
+    expect(local.sync.sync).toHaveBeenCalledTimes(3);
+    backend.resync?.();
+    expect(local.sync.sync).toHaveBeenCalledTimes(4);
+  });
+
+  it("never syncs after a snapshot change (snapshots are local history only)", async () => {
+    local.sync.sync.mockClear();
+    const backend = createLocalBackend({ store, locale: () => "en", storage: null, getToken: () => "tok" });
+    expect(local.sync.sync).toHaveBeenCalledTimes(1);
+    await backend.listSnapshots();
+    expect(local.sync.sync).toHaveBeenCalledTimes(1);
   });
 });
 

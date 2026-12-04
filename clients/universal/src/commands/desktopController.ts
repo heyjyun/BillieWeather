@@ -163,7 +163,7 @@ export function createDesktopController(o: DesktopControllerOptions): CommandCon
       case "category.rename":
         return interpretAs(text, "categories.rename", { from: await findCategory(p.from), to: p.to }, note);
       case "navigation.open":
-        if (PAGES[p.page]) return interpretAs(text, "app.navigate", { page: PAGES[p.page] }, note);
+        if (PAGES[p.page]) return interpretAs(text, "app.navigate", { page: PAGES[p.page], reportsTab: p.tab, reportsRequest: p.request }, note);
         return unsupported(local, "not_on_this_device", "That command works on the BillieWeather website, not on this device yet.");
       default:
         return unsupported(local, "not_on_this_device", "That command works on the BillieWeather website, not on this device yet.");

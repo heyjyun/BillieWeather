@@ -36,7 +36,8 @@ module BillieCommand
     # Modules (packages/shared-types/schema/module-catalog.json) a page belongs to, for availability checks.
     PAGE_MODULES = {"overview" => "overview", "transactions" => "transactions", "accounts" => "accounts", "fixed_assets" => "fixed_assets",
                     "categories" => "categories", "budgets" => "budgets", "recurring" => "recurring", "reports" => "reports", "forecast" => "forecast",
-                    "import" => "import", "receipts" => "receipts", "data_management" => "data_management", "insights" => "ai_assistant", "tax" => "tax_overview"}.freeze
+                    "import" => "financial_data_hub", "receipts" => "financial_data_hub", "data_management" => "data_management", "insights" => "ai_assistant", "tax" => "tax_overview"}.freeze
+    REPORTS_TABS = %w[library builder my].freeze
     TRANSACTION_TYPES = %w[expense income].freeze
     GROUP_BY = %w[none month category].freeze
     ACCOUNT_TYPES = %w[checking savings credit_card cash loan investment payment_app other].freeze
@@ -219,7 +220,11 @@ module BillieCommand
         params: [P.new(name: "days", type: "integer", min: 7, max: 365)], examples: ["未来90天会不会出现现金短缺？"]),
       # Application
       Command.new(id: "navigation.open", type: "navigation", risk: "read", handler: "NavigationOpen",
-        description: "Open a page of the app.", params: [P.new(name: "page", type: "page", required: true, values: PAGES.keys)], examples: ["打开固定资产管理"]),
+        description: "Open a page of the app. On the Reports page, tab optionally opens a specific Reports tab, and request opens the Report Builder running that Build-with-AI request immediately (tab defaults to builder when request is given).",
+        params: [P.new(name: "page", type: "page", required: true, values: PAGES.keys),
+          P.new(name: "tab", type: "enum", values: REPORTS_TABS, description: "Reports page tab; ignored for other pages"),
+          P.new(name: "request", type: "text", max: 200, description: "a report request to build immediately; only used when page is reports")],
+        examples: ["打开固定资产管理"]),
       Command.new(id: "category.query", type: "query", risk: "read", handler: "CategoryQuery", module_id: "categories",
         description: "List the person's categories.", params: []),
       Command.new(id: "category.create", type: "action", risk: "low", undo: "reversible", handler: "CategoryCreate", module_id: "categories",

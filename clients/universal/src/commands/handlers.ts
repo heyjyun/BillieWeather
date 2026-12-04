@@ -32,7 +32,8 @@ export interface HostDeps {
   /** The device's local date (YYYY-MM-DD); tests pass a fixed one. */
   today?: () => string;
   refresh: () => Promise<void>;
-  navigate: (page: Page, filter?: TransactionFilter) => void;
+  /** reportsTab/reportsRequest only apply when page is "reports" (Reports Studio tab and Build-with-AI request). */
+  navigate: (page: Page, filter?: TransactionFilter, reportsTab?: string, reportsRequest?: string) => void;
   setLanguage: (locale: string) => void;
   setTheme: (theme: "light" | "dark" | "system") => void;
   categoryLabel: (name: string) => string;
@@ -255,7 +256,7 @@ export function createHandlers(deps: HostDeps): Record<string, ActionHandler> {
     "app.navigate": {
       async prepare(args) { return readOnly("navigate", String(args.page)); },
       async execute(_p, args) {
-        deps.navigate(args.page as Page);
+        deps.navigate(args.page as Page, undefined, args.reportsTab as string | undefined, args.reportsRequest as string | undefined);
         return { summary: msg("navigated", "Opened {page}.", { page: String(args.page) }) };
       },
     },

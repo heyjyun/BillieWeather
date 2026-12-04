@@ -24,6 +24,8 @@ export interface ReportBuilderProps {
   initialDefinition?: ReportDefinition;
   /** A saved report or personal template to edit; its revision is loaded for the conflict check. */
   initialUuid?: string;
+  /** A Build-with-AI request to run immediately on mount (a BillieCommand navigation.open deep link). */
+  initialRequest?: string;
   onSaved?: (saved: SavedReport) => void;
   /** Workstream integrations (A/C/E/F); defaults come from context, then honest fallbacks. */
   integrations?: Partial<ReportsIntegrations>;
@@ -37,7 +39,7 @@ const COMPARISONS: studio.ComparisonKind[] = ["none", "previous_period", "previo
 const reportFormats = studio.EXPORT_FORMATS.filter((entry) => entry.scopes.includes("report")).map((entry) => entry.id);
 const blockFormats = studio.EXPORT_FORMATS.filter((entry) => entry.scopes.includes("block")).map((entry) => entry.id);
 
-export function ReportBuilder({ backend, initialDefinition, initialUuid, onSaved, integrations: override }: ReportBuilderProps) {
+export function ReportBuilder({ backend, initialDefinition, initialUuid, initialRequest, onSaved, integrations: override }: ReportBuilderProps) {
   const integrations = useIntegrations(override);
   const m = builderMessages(backend.locale());
   const id = useId();
@@ -151,6 +153,15 @@ export function ReportBuilder({ backend, initialDefinition, initialUuid, onSaved
       setBusy(false);
     }
   };
+  // A deep-linked request (BillieCommand navigation.open) runs once on mount, like typing it into the AI panel.
+  const ranInitialRequest = useRef(false);
+  useEffect(() => {
+    if (ranInitialRequest.current || !initialRequest) return;
+    ranInitialRequest.current = true;
+    setMode("ai");
+    void buildWithAi(initialRequest);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const discardAi = () => {
     if (!ai) return;
     backend.signal("report_rejected", { templateId: ai.outcome.matched?.id });

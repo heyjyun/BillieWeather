@@ -1487,7 +1487,7 @@
       "type": "navigation",
       "module": null,
       "kind": "read",
-      "description": "Open a page of the app.",
+      "description": "Open a page of the app. On the Reports page, tab optionally opens a specific Reports tab, and request opens the Report Builder running that Build-with-AI request immediately (tab defaults to builder when request is given).",
       "risk": "read",
       "confirmation": "none",
       "undo": "none",
@@ -1513,6 +1513,22 @@
             "settings",
             "tax"
           ]
+        },
+        {
+          "name": "tab",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "library",
+            "builder",
+            "my"
+          ]
+        },
+        {
+          "name": "request",
+          "type": "text",
+          "required": false,
+          "max": 200
         }
       ],
       "examples": [

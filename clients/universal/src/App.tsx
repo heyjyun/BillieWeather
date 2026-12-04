@@ -177,14 +177,17 @@ function Shell() {
   const [transactionIntent, setTransactionIntent] = useState<{ key: number; intent: TransactionIntent } | null>(null);
   // A filter set by a typed command ("show coffee last month"); `key` remounts the page with it.
   const [transactionFilter, setTransactionFilter] = useState<{ key: number; filter: TransactionFilter } | null>(null);
-  const openLocation = (location: PageLocation, filter?: TransactionFilter, intent?: TransactionIntent) => {
+  // A Build-with-AI request set by a typed command ("open a report about rent"); `key` remounts Reports with it.
+  const [reportsRequest, setReportsRequest] = useState<{ key: number; text: string } | null>(null);
+  const openLocation = (location: PageLocation, filter?: TransactionFilter, intent?: TransactionIntent, reportsText?: string) => {
     navigation.current.current = location;
     if (!location.part && document.scrollingElement) document.scrollingElement.scrollTop = 0;
     setTransactionFilter(filter ? { key: Date.now(), filter } : null);
     setTransactionIntent(intent ? { key: Date.now(), intent } : null);
+    setReportsRequest(reportsText ? { key: Date.now(), text: reportsText } : null);
     setLocation(location);
   };
-  const go = (target: Page, requestedPart: string | null = null, filter?: TransactionFilter, intent?: TransactionIntent) => {
+  const go = (target: Page, requestedPart: string | null = null, filter?: TransactionFilter, intent?: TransactionIntent, reportsText?: string) => {
     // The Feature Library is Settings › Features & Sidebar, as on the website.
     const next: Page = target === "features" ? "settings" : target;
     const part = target === "features" ? "features" : requestedPart;
@@ -193,7 +196,7 @@ function Shell() {
       history.back.push(history.current);
       history.forward = [];
     }
-    openLocation({ page: next, part }, filter, intent);
+    openLocation({ page: next, part }, filter, intent, reportsText);
   };
   const moveInHistory = (direction: "back" | "forward") => {
     const history = navigation.current;
@@ -425,7 +428,7 @@ function Shell() {
         {page === "import" && <Import onReceipt={() => go("receipt")} />}
         {page === "receipt" && <Receipt />}
         {page === "dataHub" && <FinancialDataHub />}
-        {page === "reports" && <Reports />}
+        {page === "reports" && <Reports key={reportsRequest?.key ?? 0} initialTab={focus} initialRequest={reportsRequest?.text} />}
         {page === "receivables" && <Receivables data={receivables} token={receivablesToken} onChanged={refreshReceivables} />}
         {["dashboard", "accounts", "reports"].includes(page) && <LocalCryptoPortfolio key={JSON.stringify([ownerKey, activeDatabaseId, page])} editable={page === "accounts"} />}
         {page === "data" && <Data focus={focus} />}

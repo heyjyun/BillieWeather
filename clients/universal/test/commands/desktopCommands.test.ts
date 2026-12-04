@@ -16,7 +16,7 @@ import type { Account } from "../../src/services/ledger";
 const TENANT = "jyun@example.com#db-1";
 const TODAY = "2026-12-02";
 
-async function setup(remote?: (text: string) => Promise<Interpretation | null>) {
+async function setup(remote?: (text: string) => Promise<Interpretation | null>, navigate: HostDeps["navigate"] = () => undefined) {
   const { store } = await newStore();
   const card = await store.ledger.createAccount({ name: "Chase Sapphire", type: "credit_card", currency: "USD", institution: "Chase" });
   const checking = await store.ledger.createAccount({ name: "BofA Checking", type: "checking", currency: "USD", institution: "Bank of America" });
@@ -27,7 +27,7 @@ async function setup(remote?: (text: string) => Promise<Interpretation | null>) 
   };
   await refresh();
   const deps: HostDeps = {
-    store, data: () => finance, refresh, navigate: () => undefined, setLanguage: () => undefined, setTheme: () => undefined, categoryLabel: (n) => n, today: () => TODAY,
+    store, data: () => finance, refresh, navigate, setLanguage: () => undefined, setTheme: () => undefined, categoryLabel: (n) => n, today: () => TODAY,
   };
   const registry = billieRegistry();
   const entities = createEntities(deps);
@@ -176,6 +176,52 @@ describe("desktop command routes on a real local database", () => {
     expect(worth.issues[0]?.code, JSON.stringify([worth.status, worth.intent, worth.issues])).toBe("not_on_this_device");
     expect((await env.controller.submit("先弄好那件事再说结果")).issues[0]?.code).toBe("multi_step_not_here");
     expect((await env.controller.submit("something the AI may not do")).issues[0]?.code).toBe("ai_fallback_unavailable");
+  });
+
+  it("a server navigation.open with a Reports tab/request is forwarded to this device's navigate", async () => {
+    const server: Interpretation = {
+      route: "system2", code: null,
+      plan: { schema_version: "1.0", kind: "plan", steps: [{ intent: "navigation.open", parameters: { page: "reports", tab: "builder", request: "dining by month" } }] },
+    };
+    const navigate = vi.fn();
+    const env = await setup(async () => server, navigate);
+    // Nonsense text: no local command (including app.navigate's own "open"/"打开" expressions) can resolve it,
+    // so this device falls through to the server's (mocked) interpretation, the actual thing under test here.
+    const plan = await env.controller.submit("xyzzyflarp quux corge grault");
+    expect(env.controller.lastRoute()).toBe("system2");
+    expect(plan.intent?.actionId).toBe("app.navigate");
+    expect(plan.status).toBe("ready");
+    const previewed = await env.preview(plan);
+    const result = await env.run(previewed);
+    expect(result.status).toBe("succeeded");
+    expect(navigate).toHaveBeenCalledWith("reports", undefined, "builder", "dining by month");
+  });
+
+  it("a server navigation.open with no tab/request still navigates (unaffected by the new params)", async () => {
+    const server: Interpretation = {
+      route: "system2", code: null,
+      plan: { schema_version: "1.0", kind: "plan", steps: [{ intent: "navigation.open", parameters: { page: "transactions" } }] },
+    };
+    const navigate = vi.fn();
+    const env = await setup(async () => server, navigate);
+    const plan = await env.controller.submit("xyzzyflarp quux corge grault");
+    expect(env.controller.lastRoute()).toBe("system2");
+    const result = await env.run(await env.preview(plan));
+    expect(result.status).toBe("succeeded");
+    expect(navigate).toHaveBeenCalledWith("transactions", undefined, undefined, undefined);
+  });
+
+  it("ordinary local navigation never leaks trailing free text into the Reports deep-link params", async () => {
+    const navigate = vi.fn();
+    const env = await setup(async () => null, navigate);
+    // Resolved entirely locally (app.navigate's own "open"/"打开" expression + page alias "报表"): must never
+    // populate reportsTab/reportsRequest from whatever text happens to follow, only a real server deep link may.
+    const plan = await env.controller.submit("打开报表，看看每月的餐饮支出");
+    expect(env.controller.lastRoute()).toBe("local");
+    expect(plan.status).toBe("ready");
+    const result = await env.run(await env.preview(plan));
+    expect(result.status).toBe("succeeded");
+    expect(navigate).toHaveBeenCalledWith("reports", undefined, undefined, undefined);
   });
 
   it("server dates and periods are resolved from this device's today", () => {

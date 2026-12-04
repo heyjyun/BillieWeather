@@ -105,4 +105,7 @@ export interface ReportsBackend {
   signal(signal: ReportSignal, detail: { templateId?: string; reportUuid?: string; visualization?: string; format?: string }): void;
   /** Feature flags / data present in this workspace (budgets, projects, business_accounting, tax, fixed_assets…). */
   features(): Promise<string[]>;
+  /** Desktop cloud sync only (sync.ts): best-effort, non-blocking retry after a reconnection or an auth
+   * change the caller already knows about (saving/deleting/snapshotting already triggers it on their own). */
+  resync?: () => void;
 }

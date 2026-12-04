@@ -30,7 +30,7 @@ const localToday = () => new Date().toLocaleDateString("en-CA");
 /** Translates an engine or host message by code (shared with the website). */
 export { translateCommandMessage };
 
-export function CommandCenter({ go }: { go: (page: Page, part?: string | null, filter?: TransactionFilter) => void }) {
+export function CommandCenter({ go }: { go: (page: Page, part?: string | null, filter?: TransactionFilter, intent?: undefined, reportsRequest?: string) => void }) {
   const { m, locale, setLocale } = useI18n();
   const { account } = useAccount();
   const finance = useFinance();
@@ -46,7 +46,8 @@ export function CommandCenter({ go }: { go: (page: Page, part?: string | null, f
       store,
       data: () => latest.current.finance,
       refresh: () => latest.current.finance.refresh(),
-      navigate: (page: Page, filter?: TransactionFilter) => latest.current.go(page, null, filter),
+      navigate: (page: Page, filter?: TransactionFilter, reportsTab?: string, reportsRequest?: string) =>
+        latest.current.go(page, reportsTab ?? null, filter, undefined, reportsRequest),
       setLanguage: (next: string) => { if (isLocale(next)) latest.current.setLocale(next); },
       setTheme,
       categoryLabel: (name: string) => categoryLabel(latest.current.m, name),

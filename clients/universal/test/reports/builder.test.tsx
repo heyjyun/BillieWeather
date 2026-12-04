@@ -261,6 +261,25 @@ describe("Report Builder — Build with AI (mocked, no real AI)", () => {
     expect(screen.getByRole("button", { name: "Start from scratch" })).toBeTruthy();
     expect(env.backend.signal).toHaveBeenCalledWith("report_rejected", { templateId: undefined });
   });
+
+  it("a BillieCommand deep link's initialRequest runs Build with AI on mount, with no click needed", async () => {
+    const resolve = vi.fn(async (): Promise<ResolveOutcome> => ({ level: 0, definition: studio.definitionFromTemplate("spending_breakdown"), explanation: { key: "matched_template", params: { id: "spending_breakdown" } }, matched: { kind: "system_template", id: "spending_breakdown" } }));
+    const generateDefinition = vi.fn();
+    const env = await mockBackend({ generateDefinition });
+    render(<ReportBuilder backend={env.backend} initialRequest="dining by month" integrations={{ resolve }} />);
+    expect(await screen.findByText("Level 0 — matched an existing template or command")).toBeTruthy();
+    expect(resolve).toHaveBeenCalledWith("dining by month", expect.objectContaining({ locale: "en", today: "2026-12-03" }));
+    expect(generateDefinition).not.toHaveBeenCalled();
+  });
+
+  it("a deep-linked request runs only once even if the Builder re-renders", async () => {
+    const resolve = vi.fn(async (): Promise<ResolveOutcome> => ({ level: 0, definition: studio.definitionFromTemplate("spending_breakdown"), explanation: { key: "matched_template", params: { id: "spending_breakdown" } }, matched: { kind: "system_template", id: "spending_breakdown" } }));
+    const env = await mockBackend({});
+    const { rerender } = render(<ReportBuilder backend={env.backend} initialRequest="dining by month" integrations={{ resolve }} />);
+    await screen.findByText("Level 0 — matched an existing template or command");
+    rerender(<ReportBuilder backend={env.backend} initialRequest="dining by month" integrations={{ resolve }} />);
+    expect(resolve).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("Report Builder — preview and export", () => {
