@@ -56,7 +56,7 @@
                 </td>
                 <td><span class="bw-category-track"><span class="bw-bar <%= status[:level] == 'ok' ? 'bw-bar-income' : 'bw-bar-expense' %>" style="width: <%= [(status[:ratio] * 100).round, 100].min %>%"></span></span>
                   <small class="<%= 'bw-negative' unless status[:level] == 'ok' %>"><%= t("billie.ledger.budgets.levels.#{status[:level]}", percent: (status[:ratio] * 100).round, remaining: finance_money(status[:remaining], @profile.currency)) %></small></td>
-                <td class="bw-text-right"><%= link_to t("budget_planning.plan"), finance_budgets_path(plan: budget.id, anchor: "budget-plan") %> <%= button_to t("billie.ledger.lists.delete"), finance_budget_path(budget), method: :delete, class: "bw-button bw-button-small bw-button-danger-outline", form: {data: {turbo: false, confirm: t("billie.ledger.budgets.delete_confirm")}} %></td>
+                <td class="bw-text-right"><%= link_to t("budget_planning.plan"), finance_budgets_path(plan: budget.id, anchor: "budget-plan") %> <%= link_to t("billie.budgets_home.duplicate"), finance_budgets_path(duplicate_id: budget.id, new: 1, anchor: "budget-new") %> <%= button_to t("billie.ledger.lists.delete"), finance_budget_path(budget), method: :delete, class: "bw-button bw-button-small bw-button-danger-outline", form: {data: {turbo: false, confirm: t("billie.ledger.budgets.delete_confirm")}} %></td>
               </tr>
             <% end %>
           </tbody>

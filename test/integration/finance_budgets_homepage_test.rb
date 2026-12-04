@@ -56,6 +56,20 @@ class FinanceBudgetsHomepageTest < ActionDispatch::IntegrationTest
     assert_select "details#budget-new[open] input[name='budget[amount]'][value=?]", "250.0"
   end
 
+  test "W11: duplicating an existing budget prefills the create flow from its scope, period, method and amount" do
+    project = Finance::Project.create!(user: @user, name: "Renovation")
+    source = Finance::BudgetActions.new(@user).create(scope: "project:#{project.id}", period: "year", amount: "500", alert_percent: 85, planning_method: "envelope").budget
+    get finance_budgets_path(duplicate_id: source.id)
+    assert_select "details#budget-new[open] select[name='budget[scope]'] option[selected][value=?]", "project:#{project.id}"
+    assert_select "details#budget-new[open] select[name='budget[planning_method]'] option[selected][value=?]", "envelope"
+    assert_select "details#budget-new[open] input[name='budget[amount]'][value=?]", "500.0"
+    assert_select "#budget-table a[href=?]", finance_budgets_path(duplicate_id: source.id, new: 1, anchor: "budget-new")
+
+    theirs = Finance::Budget.create!(user: @other, period: "month", amount: 100, alert_percent: 90)
+    get finance_budgets_path(duplicate_id: theirs.id)
+    assert_response :not_found
+  end
+
   test "budgets, the plan panel and history are in the page; the plan stays outside the fallback" do
     budget = Finance::Budget.create!(user: @user, period: "month", category: "Food & dining", amount: 100, alert_percent: 90)
     Finance::BudgetActions.new(@user).allocate(budget.id, label: "Groceries", amount: "60")
