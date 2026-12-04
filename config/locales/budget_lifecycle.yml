@@ -1,0 +1,183 @@
+# Budget periods, compound scopes, lifecycle and notification settings (Budget spec §7, §8, §12, §18):
+# refusal messages for the problem codes of Finance::BudgetPeriods/BudgetScopes/BudgetRollover/
+# BudgetNotifications/BudgetLifecycle, used by Finance::Budget and Finance::BudgetActions.
+en:
+  budget_planning:
+    issues:
+      period_kind_unavailable: This period type is not available yet. Use a monthly or yearly budget for now.
+      period_kind_invalid: Choose a valid budget period.
+      period_date_invalid: Enter a valid date (YYYY-MM-DD).
+      period_starts_on_required: This period needs a start date.
+      period_ends_on_required: A custom range needs an end date.
+      period_ends_before_starts: The end date must not be before the start date.
+      period_month_start_day_invalid: Choose a month start day from 1 to 28.
+      period_week_start_day_invalid: Choose a valid first day of the week.
+      period_fiscal_start_invalid: Choose a fiscal year start month from 1 to 12.
+      period_mismatch: The period settings do not match the budget period.
+      scope_conflict: Use either one category or project, or a combined scope, not both.
+      scope_match_invalid: Choose whether a transaction must match all or any of the filters.
+      scope_filter_value_invalid: One of the scope filters has an invalid value.
+      scope_transaction_both_included_and_excluded: A transaction cannot be both included and excluded.
+      rollover_mode_invalid: Choose a valid rollover option.
+      rollover_cap_invalid: Rollover limits must not be negative.
+      notification_threshold_invalid: Alert thresholds must be whole percentages from 1 to 100.
+      notification_lead_days_invalid: Reminder lead time must be from 0 to 60 days.
+      notification_kind_invalid: Unknown notification type.
+      automation_invalid: Unknown automation setting.
+      lifecycle_status_invalid: Unknown budget status.
+      lifecycle_transition_not_allowed: A budget cannot move to that status from its current status.
+      lifecycle_start_date_required: A scheduled budget needs a start date.
+      lifecycle_start_not_in_future: A scheduled budget needs a start date in the future.
+      lifecycle_start_in_future: This budget starts in the future. Schedule it instead of activating it.
+      lifecycle_period_ended: This budget's period has already ended.
+      lifecycle_unarchive_requires_ended: Only a budget whose period has ended, or whose goal is reached, can be marked completed.
+zh-CN:
+  budget_planning:
+    issues:
+      period_kind_unavailable: 该周期类型暂不可用，目前请使用月度或年度预算。
+      period_kind_invalid: 请选择有效的预算周期。
+      period_date_invalid: 请输入有效日期（YYYY-MM-DD）。
+      period_starts_on_required: 此周期需要开始日期。
+      period_ends_on_required: 自定义区间需要结束日期。
+      period_ends_before_starts: 结束日期不能早于开始日期。
+      period_month_start_day_invalid: 请选择 1 到 28 之间的月起始日。
+      period_week_start_day_invalid: 请选择有效的每周第一天。
+      period_fiscal_start_invalid: 请选择 1 到 12 之间的财年起始月份。
+      period_mismatch: 周期设置与预算周期不一致。
+      scope_conflict: 请使用单一分类或项目，或组合范围，不能同时使用。
+      scope_match_invalid: 请选择交易需匹配全部还是任一筛选条件。
+      scope_filter_value_invalid: 某个范围筛选条件的值无效。
+      scope_transaction_both_included_and_excluded: 同一笔交易不能既被包含又被排除。
+      rollover_mode_invalid: 请选择有效的结转方式。
+      rollover_cap_invalid: 结转上限不能为负数。
+      notification_threshold_invalid: 提醒阈值必须是 1 到 100 之间的整数百分比。
+      notification_lead_days_invalid: 提前提醒天数必须在 0 到 60 天之间。
+      notification_kind_invalid: 未知的通知类型。
+      automation_invalid: 未知的自动化设置。
+      lifecycle_status_invalid: 未知的预算状态。
+      lifecycle_transition_not_allowed: 预算无法从当前状态变更为该状态。
+      lifecycle_start_date_required: 已排期的预算需要开始日期。
+      lifecycle_start_not_in_future: 已排期的预算需要一个未来的开始日期。
+      lifecycle_start_in_future: 该预算将来才开始，请改为排期而不是启用。
+      lifecycle_period_ended: 该预算的周期已经结束。
+      lifecycle_unarchive_requires_ended: 只有周期已结束或目标已达成的预算才能标记为已完成。
+zh-TW:
+  budget_planning:
+    issues:
+      period_kind_unavailable: 此週期類型暫不可用，目前請使用月度或年度預算。
+      period_kind_invalid: 請選擇有效的預算週期。
+      period_date_invalid: 請輸入有效日期（YYYY-MM-DD）。
+      period_starts_on_required: 此週期需要開始日期。
+      period_ends_on_required: 自訂區間需要結束日期。
+      period_ends_before_starts: 結束日期不能早於開始日期。
+      period_month_start_day_invalid: 請選擇 1 到 28 之間的月起始日。
+      period_week_start_day_invalid: 請選擇有效的每週第一天。
+      period_fiscal_start_invalid: 請選擇 1 到 12 之間的財年起始月份。
+      period_mismatch: 週期設定與預算週期不一致。
+      scope_conflict: 請使用單一分類或專案，或組合範圍，不能同時使用。
+      scope_match_invalid: 請選擇交易需符合全部還是任一篩選條件。
+      scope_filter_value_invalid: 某個範圍篩選條件的值無效。
+      scope_transaction_both_included_and_excluded: 同一筆交易不能同時被包含與排除。
+      rollover_mode_invalid: 請選擇有效的結轉方式。
+      rollover_cap_invalid: 結轉上限不能為負數。
+      notification_threshold_invalid: 提醒門檻必須是 1 到 100 之間的整數百分比。
+      notification_lead_days_invalid: 提前提醒天數必須在 0 到 60 天之間。
+      notification_kind_invalid: 未知的通知類型。
+      automation_invalid: 未知的自動化設定。
+      lifecycle_status_invalid: 未知的預算狀態。
+      lifecycle_transition_not_allowed: 預算無法從目前狀態變更為該狀態。
+      lifecycle_start_date_required: 已排程的預算需要開始日期。
+      lifecycle_start_not_in_future: 已排程的預算需要一個未來的開始日期。
+      lifecycle_start_in_future: 此預算將來才開始，請改為排程而非啟用。
+      lifecycle_period_ended: 此預算的週期已經結束。
+      lifecycle_unarchive_requires_ended: 只有週期已結束或目標已達成的預算才能標記為已完成。
+es:
+  budget_planning:
+    issues:
+      period_kind_unavailable: Este tipo de periodo aún no está disponible. Por ahora usa un presupuesto mensual o anual.
+      period_kind_invalid: Elige un periodo de presupuesto válido.
+      period_date_invalid: Introduce una fecha válida (AAAA-MM-DD).
+      period_starts_on_required: Este periodo necesita una fecha de inicio.
+      period_ends_on_required: Un rango personalizado necesita una fecha de fin.
+      period_ends_before_starts: La fecha de fin no puede ser anterior a la de inicio.
+      period_month_start_day_invalid: Elige un día de inicio de mes entre 1 y 28.
+      period_week_start_day_invalid: Elige un primer día de la semana válido.
+      period_fiscal_start_invalid: Elige un mes de inicio del año fiscal entre 1 y 12.
+      period_mismatch: La configuración del periodo no coincide con el periodo del presupuesto.
+      scope_conflict: Usa una categoría o un proyecto, o un alcance combinado, no ambos.
+      scope_match_invalid: Elige si una transacción debe cumplir todos o alguno de los filtros.
+      scope_filter_value_invalid: Uno de los filtros del alcance tiene un valor no válido.
+      scope_transaction_both_included_and_excluded: Una transacción no puede estar incluida y excluida a la vez.
+      rollover_mode_invalid: Elige una opción de traspaso válida.
+      rollover_cap_invalid: Los límites de traspaso no pueden ser negativos.
+      notification_threshold_invalid: Los umbrales de alerta deben ser porcentajes enteros de 1 a 100.
+      notification_lead_days_invalid: La antelación del recordatorio debe ser de 0 a 60 días.
+      notification_kind_invalid: Tipo de notificación desconocido.
+      automation_invalid: Ajuste de automatización desconocido.
+      lifecycle_status_invalid: Estado de presupuesto desconocido.
+      lifecycle_transition_not_allowed: El presupuesto no puede pasar a ese estado desde el actual.
+      lifecycle_start_date_required: Un presupuesto programado necesita una fecha de inicio.
+      lifecycle_start_not_in_future: Un presupuesto programado necesita una fecha de inicio futura.
+      lifecycle_start_in_future: Este presupuesto empieza en el futuro. Prográmalo en lugar de activarlo.
+      lifecycle_period_ended: El periodo de este presupuesto ya terminó.
+      lifecycle_unarchive_requires_ended: Solo un presupuesto cuyo periodo terminó, o cuya meta se alcanzó, puede marcarse como completado.
+ja:
+  budget_planning:
+    issues:
+      period_kind_unavailable: この期間タイプはまだ利用できません。現在は月次または年次の予算をご利用ください。
+      period_kind_invalid: 有効な予算期間を選択してください。
+      period_date_invalid: 有効な日付（YYYY-MM-DD）を入力してください。
+      period_starts_on_required: この期間には開始日が必要です。
+      period_ends_on_required: カスタム期間には終了日が必要です。
+      period_ends_before_starts: 終了日は開始日より前にできません。
+      period_month_start_day_invalid: 月の開始日は 1 から 28 の間で選択してください。
+      period_week_start_day_invalid: 有効な週の開始曜日を選択してください。
+      period_fiscal_start_invalid: 会計年度の開始月は 1 から 12 の間で選択してください。
+      period_mismatch: 期間の設定が予算の期間と一致しません。
+      scope_conflict: 1 つのカテゴリまたはプロジェクトか、組み合わせ範囲のどちらかを使用してください。
+      scope_match_invalid: 取引がすべてのフィルターに一致する必要があるか、いずれかでよいかを選択してください。
+      scope_filter_value_invalid: 範囲フィルターの値が無効です。
+      scope_transaction_both_included_and_excluded: 同じ取引を含めると同時に除外することはできません。
+      rollover_mode_invalid: 有効な繰り越し方法を選択してください。
+      rollover_cap_invalid: 繰り越しの上限は負の値にできません。
+      notification_threshold_invalid: 通知のしきい値は 1 から 100 の整数パーセントにしてください。
+      notification_lead_days_invalid: 事前通知の日数は 0 から 60 日にしてください。
+      notification_kind_invalid: 不明な通知の種類です。
+      automation_invalid: 不明な自動化設定です。
+      lifecycle_status_invalid: 不明な予算ステータスです。
+      lifecycle_transition_not_allowed: 現在のステータスからそのステータスには変更できません。
+      lifecycle_start_date_required: 予約済みの予算には開始日が必要です。
+      lifecycle_start_not_in_future: 予約済みの予算には将来の開始日が必要です。
+      lifecycle_start_in_future: この予算は将来開始します。有効化ではなく予約してください。
+      lifecycle_period_ended: この予算の期間はすでに終了しています。
+      lifecycle_unarchive_requires_ended: 期間が終了した予算、または目標を達成した予算のみ完了にできます。
+ko:
+  budget_planning:
+    issues:
+      period_kind_unavailable: 이 기간 유형은 아직 사용할 수 없습니다. 지금은 월간 또는 연간 예산을 사용하세요.
+      period_kind_invalid: 유효한 예산 기간을 선택하세요.
+      period_date_invalid: 유효한 날짜(YYYY-MM-DD)를 입력하세요.
+      period_starts_on_required: 이 기간에는 시작일이 필요합니다.
+      period_ends_on_required: 사용자 지정 기간에는 종료일이 필요합니다.
+      period_ends_before_starts: 종료일은 시작일보다 앞설 수 없습니다.
+      period_month_start_day_invalid: 월 시작일은 1에서 28 사이로 선택하세요.
+      period_week_start_day_invalid: 유효한 주 시작 요일을 선택하세요.
+      period_fiscal_start_invalid: 회계연도 시작 월은 1에서 12 사이로 선택하세요.
+      period_mismatch: 기간 설정이 예산 기간과 일치하지 않습니다.
+      scope_conflict: 하나의 카테고리나 프로젝트, 또는 조합 범위 중 하나만 사용하세요.
+      scope_match_invalid: 거래가 모든 필터와 일치해야 하는지, 하나라도 일치하면 되는지 선택하세요.
+      scope_filter_value_invalid: 범위 필터 중 하나의 값이 잘못되었습니다.
+      scope_transaction_both_included_and_excluded: 같은 거래를 포함하면서 동시에 제외할 수 없습니다.
+      rollover_mode_invalid: 유효한 이월 방식을 선택하세요.
+      rollover_cap_invalid: 이월 한도는 음수일 수 없습니다.
+      notification_threshold_invalid: 알림 기준은 1에서 100 사이의 정수 퍼센트여야 합니다.
+      notification_lead_days_invalid: 사전 알림 일수는 0에서 60일 사이여야 합니다.
+      notification_kind_invalid: 알 수 없는 알림 유형입니다.
+      automation_invalid: 알 수 없는 자동화 설정입니다.
+      lifecycle_status_invalid: 알 수 없는 예산 상태입니다.
+      lifecycle_transition_not_allowed: 현재 상태에서 해당 상태로 변경할 수 없습니다.
+      lifecycle_start_date_required: 예약된 예산에는 시작일이 필요합니다.
+      lifecycle_start_not_in_future: 예약된 예산에는 미래의 시작일이 필요합니다.
+      lifecycle_start_in_future: 이 예산은 미래에 시작됩니다. 활성화 대신 예약하세요.
+      lifecycle_period_ended: 이 예산의 기간이 이미 끝났습니다.
+      lifecycle_unarchive_requires_ended: 기간이 끝났거나 목표를 달성한 예산만 완료로 표시할 수 있습니다.

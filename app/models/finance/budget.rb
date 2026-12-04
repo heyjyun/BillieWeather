@@ -25,13 +25,30 @@ module Finance
     has_one :goal, class_name: "Finance::BudgetGoal", inverse_of: :budget
     has_many :revisions, -> { order(id: :desc) }, class_name: "Finance::BudgetRevision", inverse_of: :budget
 
-    TRANSITIONS = {
-      "draft" => %w[scheduled active archived], "scheduled" => %w[active archived],
-      "active" => %w[paused completed archived], "paused" => %w[active archived],
-      "completed" => %w[archived], "archived" => []
-    }.freeze
+    # The shared lifecycle table (packages/finance-core/schema/financial-schema.json, Budget spec §12); the guards
+    # (dates, goal reached) are Finance::BudgetLifecycle.check, which BudgetActions#transition_status applies.
+    TRANSITIONS = Domain::BUDGET_TRANSITIONS
 
-    validates :period, inclusion: {in: Domain::BUDGET_PERIODS}
+    # Period kinds the live finance_budgets_period check constraint accepts (read once per process). Until the
+    # reviewed relaxation (docs/handoff/budget-engine/migrations/20261204010100_*) lands this is month/year, and
+    # every other Budget spec §7 kind is refused with the period_kind_unavailable validation error instead of a
+    # database error; once the constraint is widened the new kinds are accepted without a code change.
+    def self.storable_periods
+      @storable_periods ||= begin
+        definition = connection.select_value(<<~SQL.squish)
+          SELECT pg_get_constraintdef(oid) FROM pg_constraint
+          WHERE conname = 'finance_budgets_period' AND conrelid = 'finance_budgets'::regclass
+        SQL
+        (Domain::BUDGET_PERIODS | (definition.to_s.scan(/'([a-z_]+)'/).flatten & Domain::BUDGET_PERIOD_KINDS)).freeze
+      rescue ActiveRecord::ActiveRecordError
+        Domain::BUDGET_PERIODS
+      end
+    end
+
+    def self.reset_storable_periods! = @storable_periods = nil
+
+    validate :period_supported
+    validate :lifecycle_settings_valid
     validates :amount, numericality: {greater_than: 0, less_than: 10**13}
     validates :alert_percent, numericality: {only_integer: true, in: 1..100}
     validate :one_scope
@@ -107,15 +124,52 @@ module Finance
       category.presence
     end
 
+    # The §7 period config: period_config when set, else the legacy period with the book's month start,
+    # plus the starts_on/ends_on columns (Finance::BudgetLifecycle.period_config).
+    def period_config_for(month_start) = BudgetLifecycle.period_config(self, month_start)
+
+    # The §8 scope document: scope_rules when set, else the legacy category/project/everything scope.
+    def scope_document
+      stored = has_attribute?(:scope_rules) ? self[:scope_rules].presence : nil
+      stored ? BudgetScopes.normalize(stored) : BudgetScopes.from_legacy(category: category, project_id: project_id)
+    end
+
+    def compound_scope? = has_attribute?(:scope_rules) && self[:scope_rules].present?
+
+    # The period window containing `on` (Finance::BudgetPeriods.window). Before the budget starts it is the first
+    # window, after it ends the last one; an open-ended window (until_goal_reached, an undated one_time) runs to
+    # `on` and is marked open_ended. Legacy month/year budgets get exactly Domain.period_bounds.
+    def period_window(on, month_start)
+      config = period_config_for(month_start)
+      window = BudgetPeriods.window(on, config)
+      window ||= BudgetPeriods.window(config[:starts_on], config) if config[:starts_on].is_a?(Date) && on < config[:starts_on]
+      window ||= BudgetPeriods.window(config[:ends_on], config) if config[:ends_on].is_a?(Date) && on > config[:ends_on]
+      window ||= {from: on, to: on}
+      {from: window[:from], to: window[:to] || [on, window[:from]].max, open_ended: window[:to].nil?}
+    end
+
     def period_bounds(on, month_start)
-      Domain.period_bounds(on, period, month_start)
+      period_window(on, month_start).values_at(:from, :to)
+    end
+
+    # Whether the goal is reached as of `on` (until_goal_reached completion, §7/§12).
+    def goal_reached?(on)
+      goal.present? && BudgetMethods.goal_plan(goal_input(on))[:achieved] == true
     end
 
     def status_on(on, month_start:, tree:)
-      from, to = period_bounds(on, month_start)
-      values = Fx::LedgerValues.new(currency: planning_currency)
-      spent = -values.sum(spending_scope(from, to, tree))
-      Domain.budget_status(spent, amount, alert_percent).merge(from: from, to: to, missing: values.missing_ids.size)
+      window = period_window(on, month_start)
+      from, to = window[:from], window[:to]
+      if compound_scope?
+        spending = BudgetScopes.new(user, tree: tree).spending(scope_document, currency: planning_currency, window: {from: from, to: to})
+        spent, missing = spending[:spent], spending[:missing_ids].size
+      else
+        values = Fx::LedgerValues.new(currency: planning_currency)
+        spent = -values.sum(spending_scope(from, to, tree))
+        missing = values.missing_ids.size
+      end
+      status = Domain.budget_status(spent, amount, alert_percent).merge(from: from, to: to, missing: missing)
+      window[:open_ended] ? status.merge(open_ended: true) : status
     end
 
     # The method-specific dashboard (§14) and monitoring (§16): planned vs actual, pace forecast,
@@ -123,7 +177,8 @@ module Finance
     # converted into the planning currency through the shared exchange-rate service; transactions without
     # a usable rate are counted in fx[:missing] and never valued 1:1 (§17).
     def method_status(on, month_start:, tree:)
-      from, to = period_bounds(on, month_start)
+      window = period_window(on, month_start)
+      from, to = window[:from], window[:to]
       actuals = Actuals.new(self, from, to, tree, on)
       progress = {elapsed_days: (on < from) ? 0 : ([on, to].min - from).to_i + 1, total_days: (to - from).to_i + 1}
       status = case planning_method
@@ -136,8 +191,9 @@ module Finance
       when "hybrid" then hybrid_status(actuals, progress, on)
       else BudgetMethods.spending_limit_status(limit: amount, actual: actuals.spent, alert_percent: alert_percent, progress: progress, missing_valuations: actuals.missing)
       end
-      status.merge(from: from, to: to, progress: progress, currency: planning_currency,
+      status = status.merge(from: from, to: to, progress: progress, currency: planning_currency,
         fx: {currency: planning_currency, missing: actuals.missing, converted: actuals.converted})
+      window[:open_ended] ? status.merge(open_ended: true) : status
     end
 
     # Errors that make the saved plan contradictory for its method (checked on every plan write).
@@ -198,6 +254,8 @@ module Finance
           values = Fx::LedgerValues.new(currency: @budget.planning_currency)
           scope = Transaction.included.income_kind.where(user_id: @budget.user_id, booked_on: @from..@to)
           scope = scope.where(project_id: @budget.project_id) if @budget.project_id
+          projects = Array(@budget.scope_document.dig("include", "projects"))
+          scope = scope.where(project_id: projects.map(&:to_i)) if @budget.compound_scope? && projects.any?
           sum = values.sum(scope)
           @missing += values.missing_ids.size
           sum
@@ -212,7 +270,10 @@ module Finance
       end
     end
 
+    # Spending rows in the budget's scope: the compound §8 scope (Finance::BudgetScopes) when scope_rules is set,
+    # otherwise the legacy category subtree / project / everything.
     def spending_scope(from, to, tree)
+      return BudgetScopes.new(user, tree: tree).relation(scope_document, window: {from: from, to: to}) if compound_scope?
       entries = Transaction.included.expense_kind.where(user_id: user_id, booked_on: from..to)
       entries = entries.where(category: tree.with_children(category)) if category.present?
       entries = entries.where(project_id: project_id) if project_id
@@ -322,6 +383,44 @@ module Finance
 
     def one_scope
       errors.add(:base, :one_scope) if category.present? && project_id.present?
+      errors.add(:base, lifecycle_message("scope_conflict")) if compound_scope? && (category.present? || project_id.present?)
+    end
+
+    def period_supported
+      if !Domain::BUDGET_PERIOD_KINDS.include?(period.to_s)
+        errors.add(:period, :inclusion)
+      elsif !self.class.storable_periods.include?(period.to_s)
+        errors.add(:period, lifecycle_message("period_kind_unavailable"))
+      end
+    end
+
+    # The §7/§8/§18 settings are checked with the same problem codes as their TypeScript twins.
+    def lifecycle_settings_valid
+      return unless has_attribute?(:period_config)
+      if self[:period_config].present?
+        config = self[:period_config].merge({"starts_on" => starts_on&.iso8601, "ends_on" => ends_on&.iso8601}.compact)
+        BudgetPeriods.problems(config).each { |code| errors.add(:period, lifecycle_message("period_#{code}")) }
+        errors.add(:period, lifecycle_message("period_mismatch")) if BudgetPeriods.config(self[:period_config])[:kind] != period.to_s
+      end
+      errors.add(:ends_on, lifecycle_message("period_ends_before_starts")) if starts_on && ends_on && ends_on < starts_on
+      BudgetScopes.problems(self[:scope_rules]).each { |code| errors.add(:base, lifecycle_message("scope_#{code}")) } if self[:scope_rules].present?
+      BudgetRollover.problems(self[:rollover_policy]).each { |code| errors.add(:base, lifecycle_message("rollover_#{code}")) } if self[:rollover_policy].present?
+      BudgetNotifications.problems(self[:notification_preferences]).each { |code| errors.add(:base, lifecycle_message("notification_#{code}")) } if self[:notification_preferences].present?
+      automation_problems.each { |code| errors.add(:base, lifecycle_message(code)) }
+    end
+
+    def automation_problems
+      raw = self[:automation].to_h
+      return [] if raw.empty?
+      keys = raw.keys.map { |key| key.to_s.underscore }
+      problems = []
+      problems << "automation_invalid" if (keys - BudgetNotifications::AUTOMATION_DEFAULTS.keys).any?
+      problems << "automation_invalid" unless raw.values.all? { |value| value == true || value == false }
+      problems.uniq
+    end
+
+    def lifecycle_message(code)
+      I18n.t("budget_planning.issues.#{code}", default: I18n.t("budget_planning.invalid"))
     end
 
     def same_owner

@@ -35,6 +35,9 @@ end
 require "sidekiq/testing"
 Sidekiq::Testing.inline!
 
+# Minitest 6 split Object#stub into its own gem (see Gemfile).
+require "minitest/mock"
+
 ENV["MINITEST_REPORTERS_REPORTS_DIR"] = "test/reports#{ENV["TEST_ENV_NUMBER"] || ""}"
 require "minitest/reporters"
 

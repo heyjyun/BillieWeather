@@ -9,6 +9,9 @@ module Finance
   # Finance::RecurringRulesController). Every write goes through Finance::BudgetActions.
   class BudgetsController < BaseController
     HISTORY_LIMIT = 8
+    OPERATIONS = %w[allocate remove_allocation transfer goal percentage percentage_preset funding_basis forecast contributed
+      record_contribution components limit envelope_rollover change_method transition].freeze
+    Stale = Data.define(:ok, :budget, :errors, :stale)
 
     def index
       @templates = BudgetTemplate.where(user_id: current_user.id).order(:name, :id)
@@ -46,22 +49,19 @@ module Finance
       respond_with_result(result, finance_budgets_path, :created)
     end
 
+    # Every plan operation is a Finance::BudgetActions method; unknown operations are a 400 for HTML and JSON.
+    # An optional `version` (the budget's updated_at as sent with the form/page) makes the write refuse a
+    # replayed or stale submission (409 / alert) instead of applying it twice (finding S2).
     def update
       values = params.require(:budget).permit(:operation, :period, :amount, :alert_percent, :label, :from_label,
-        :to_label, :target_amount, :target_date, :frequency, :status, :reason, :percent, forecast: Budget::FORECAST_FIELDS)
+        :to_label, :target_amount, :target_date, :frequency, :status, :reason, :percent, :category, :kind, :group,
+        :method, :preset, :basis, :planned_contribution, :on, :window, :version,
+        forecast: Budget::FORECAST_FIELDS, components: [], labels: BudgetMethods::PERCENTAGE_GROUPS)
       id = params[:id]
-      result = case values[:operation]
-      when "allocate" then budget_actions.allocate(id, label: values[:label], amount: values[:amount])
-      when "transfer" then budget_actions.transfer(id, from_label: values[:from_label], to_label: values[:to_label], amount: values[:amount])
-      when "goal" then budget_actions.set_goal(id, target_amount: values[:target_amount], target_date: values[:target_date], frequency: values[:frequency])
-      when "percentage" then budget_actions.percentage(id, label: values[:label], percent: values[:percent])
-      when "forecast" then budget_actions.forecast(id, inputs: values.require(:forecast).to_h)
-      when "contributed" then budget_actions.goal_contribution(id, amount: values[:amount])
-      when "transition" then budget_actions.transition_status(id, status: values[:status], reason: values[:reason])
-      when nil then budget_actions.update(id, period: values[:period], amount: values[:amount], alert_percent: values[:alert_percent])
-      else raise ActionController::BadRequest
-      end
-      destination = values[:operation] ? finance_budgets_path(plan: id, anchor: "budget-plan") : finance_budgets_path
+      operation = values[:operation].presence
+      raise ActionController::BadRequest unless operation.nil? || OPERATIONS.include?(operation)
+      result = with_expected_version(id, values[:version]) { apply_operation(operation, id, values) }
+      destination = operation ? finance_budgets_path(plan: id, anchor: "budget-plan") : finance_budgets_path
       respond_with_result(result, destination, :ok)
     end
 
@@ -75,6 +75,48 @@ module Finance
 
     private
 
+    def apply_operation(operation, id, values)
+      case operation
+      when "allocate" then budget_actions.allocate(id, label: values[:label], amount: values[:amount], category: values[:category].presence, kind: values[:kind].presence)
+      when "remove_allocation" then budget_actions.remove_allocation(id, label: values[:label])
+      when "transfer" then budget_actions.transfer(id, from_label: values[:from_label], to_label: values[:to_label], amount: values[:amount])
+      when "goal"
+        planned = values.key?(:planned_contribution) ? values[:planned_contribution].to_s : :keep
+        budget_actions.set_goal(id, target_amount: values[:target_amount], target_date: values[:target_date], frequency: values[:frequency], planned_contribution: planned)
+      when "percentage" then budget_actions.percentage(id, label: values[:label], percent: values[:percent], group: values[:group].presence, category: values[:category].presence)
+      when "percentage_preset" then budget_actions.apply_percentage_preset(id, preset: values[:preset].presence || "50_30_20", labels: values[:labels].to_h)
+      when "funding_basis" then budget_actions.set_funding_basis(id, basis: values[:basis])
+      when "forecast" then budget_actions.forecast(id, inputs: values.require(:forecast).to_h)
+      when "contributed" then budget_actions.goal_contribution(id, amount: values[:amount])
+      when "record_contribution" then budget_actions.record_contribution(id, amount: values[:amount], on: values[:on].presence)
+      when "components" then budget_actions.set_components(id, components: Array(values[:components]).compact_blank)
+      when "limit" then budget_actions.set_limit(id, amount: values[:amount], window: values[:window])
+      when "envelope_rollover" then budget_actions.set_envelope_rollover(id, label: values[:label], amount: values[:amount])
+      when "change_method" then budget_actions.change_method(id, method: values[:method].to_s)
+      when "transition" then budget_actions.transition_status(id, status: values[:status], reason: values[:reason])
+      else budget_actions.update(id, period: values[:period], amount: values[:amount], alert_percent: values[:alert_percent])
+      end
+    end
+
+    def self.version_of(budget) = budget.updated_at&.utc&.iso8601(6)
+
+    # Holds the budget's row lock across the version check and the write, so two identical submissions
+    # cannot both pass the check. A failed action rolls back everything it did inside this transaction.
+    def with_expected_version(id, version)
+      return yield if version.blank?
+      outcome = nil
+      Budget.transaction do
+        budget = current_user.finance_budgets.lock.find(id)
+        unless self.class.version_of(budget) == version.to_s
+          outcome = Stale.new(ok: false, budget: budget, errors: [I18n.t("billie.budgets_home.stale")], stale: true)
+          raise ActiveRecord::Rollback
+        end
+        outcome = yield
+        raise ActiveRecord::Rollback unless outcome.ok
+      end
+      outcome
+    end
+
     def budget_actions
       @budget_actions ||= Finance::BudgetActions.new(current_user)
     end
@@ -85,6 +127,8 @@ module Finance
           if result.ok
             budget = result.budget.reload
             render json: {budget: budget_json(budget, status_for(budget))}, status: status
+          elsif result.respond_to?(:stale)
+            render json: {errors: result.errors, version: self.class.version_of(result.budget.reload)}, status: :conflict
           else
             render json: {errors: result.errors}, status: :unprocessable_entity
           end
@@ -128,7 +172,7 @@ module Finance
         alert_percent: budget.alert_percent, method: budget[:method], status: budget.status,
         from: status[:from].iso8601, to: status[:to].iso8601, spent_cents: cents(status[:spent]),
         remaining_cents: cents(status[:remaining]), ratio: status[:ratio].finite? ? status[:ratio] : nil, level: status[:level],
-        missing: status[:missing].to_i, updated_at: budget.updated_at&.iso8601
+        missing: status[:missing].to_i, updated_at: budget.updated_at&.iso8601, version: self.class.version_of(budget)
       }
     end
 

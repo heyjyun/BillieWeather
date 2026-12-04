@@ -402,6 +402,7 @@ GEM
     minitest (6.0.6)
       drb (~> 2.0)
       prism (~> 1.5)
+    minitest-mock (5.27.0)
     minitest-reporters (1.8.0)
       ansi
       builder
@@ -769,6 +770,7 @@ DEPENDENCIES
   letter_opener
   magic_test
   minitest
+  minitest-mock
   minitest-reporters
   minitest-retry
   omniauth-google-oauth2 (~> 1.2, >= 1.2.3)
