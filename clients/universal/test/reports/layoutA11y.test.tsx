@@ -86,14 +86,7 @@ describe("Reports Studio shell — accessibility (axe-core)", () => {
       fireEvent.change(screen.getByLabelText("Block type"), { target: { value: type } });
       fireEvent.click(screen.getByRole("button", { name: "Add block" }));
     }
-    // KNOWN, NOT fixed here: ReportBuilder.tsx's own "Start"/"Settings" headings are <h3>, which skips a
-    // level under the Studio shell's <h1> (Library and My Reports had the same bug; fixed in this change by
-    // bumping their headings — see Library.tsx/MyReports.tsx). ReportBuilder.tsx is claimed by the
-    // coordinator session (claude-db65ad4f) for unrelated concurrent work, so it could not be touched here.
-    // The fix is the same pattern: bump the two <h3 className="rb-section-title"> in StartPanel/Settings to
-    // <h2> (ReportBuilder.tsx lines ~371 and ~393 at the time of writing). Left as a documented exception,
-    // not silently suppressed, per instructions.
-    await axeCheck(document.body, ["heading-order"]);
+    await axeCheck(document.body);
   });
 });
 

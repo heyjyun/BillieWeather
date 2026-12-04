@@ -28,7 +28,7 @@ export function Inspector({ block, m, issues, vizOptions, onChange, onVisualizat
 
   return (
     <div className="rb-inspector-body">
-      <h3 className="rb-inspector-heading">{m.blocks[block.type]} · {blockLabel(block, m)}</h3>
+      <h2 className="rb-inspector-heading">{m.blocks[block.type]} · {blockLabel(block, m)}</h2>
       {issues.length > 0 && (
         <div className="rb-issues" role="alert">
           <strong>{m.ui.blockIssues}</strong>
