@@ -25,11 +25,20 @@ export interface ReceivableInvoice {
   confidence: string | null;
   calibrated: false;
   promised_payment_on?: string | null;
+  promised_payment_amount?: string | null;
+  // The exact Finance::ReceivablePredictionSnapshot id behind this row's probabilities right now.
+  // Prediction feedback (writeApi.ts#submitPredictionFeedback) must reference this id, never a
+  // snapshot fetched separately or later, so feedback always matches what was actually shown.
+  prediction_snapshot_id?: number | null;
+  collection_hold_until?: string | null;
+  hold_reason?: string | null;
 }
 
-// Receivables Intelligence 2.0 (docs/architecture/receivables-risk.md successor): read-only on this
-// device, same as the rest of this file (see src/services/webSync.ts) — the person reviews and acts
-// on payment matches, prediction feedback, promises and holds on the website, never here.
+// Receivables Intelligence 2.0 (docs/architecture/receivables-risk.md successor). This analysis
+// payload itself is still fetched read-only through webSync.ts, same as the rest of this file; the
+// person's actions on a pending match, prediction feedback, a promise or a hold go through the
+// separate authenticated write calls in ./writeApi.ts (never through webSync.ts), available on
+// Desktop the same as on the website.
 export interface ReceivablesPendingMatch {
   id: number;
   invoice_id: number;

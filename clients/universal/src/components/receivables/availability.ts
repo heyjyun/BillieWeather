@@ -1,8 +1,16 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchReceivables, type ReceivablesAnalysis } from "./api";
 
-export function useReceivablesAnalysis(token: string | null): ReceivablesAnalysis | null {
+export interface ReceivablesAnalysisState {
+  data: ReceivablesAnalysis | null;
+  /** Re-fetches the analysis — call after any write action (payment, match decision, promise, hold,
+   * feedback) so the view never drifts from what the server actually recorded. */
+  refresh: () => void;
+}
+
+export function useReceivablesAnalysis(token: string | null): ReceivablesAnalysisState {
   const [loaded, setLoaded] = useState<{ token: string; data: ReceivablesAnalysis } | null>(null);
+  const [generation, setGeneration] = useState(0);
 
   useEffect(() => {
     setLoaded(null);
@@ -15,7 +23,8 @@ export function useReceivablesAnalysis(token: string | null): ReceivablesAnalysi
       })
       .catch(() => { /* The optional report stays hidden when the server is unavailable. */ });
     return () => controller.abort();
-  }, [token]);
+  }, [token, generation]);
 
-  return loaded?.token === token ? loaded.data : null;
+  const refresh = useCallback(() => setGeneration((g) => g + 1), []);
+  return { data: loaded?.token === token ? loaded.data : null, refresh };
 }
