@@ -48,7 +48,9 @@
       "list": "List"
     },
     "resumeDraft": "Resume draft",
-    "draftPlanned": "Planned {amount}. Drafts aren't monitored until activated."
+    "draftPlanned": "Planned {amount}. Drafts aren't monitored until activated.",
+    "duplicate": "Duplicate",
+    "duplicatedFrom": "Duplicated from: {name}. Choose a new scope or period before saving."
   },
   "zh-CN": {
     "edit": "编辑",
@@ -99,7 +101,9 @@
       "list": "列表"
     },
     "resumeDraft": "继续编辑草稿",
-    "draftPlanned": "计划 {amount}。草稿在启用前不会被监控。"
+    "draftPlanned": "计划 {amount}。草稿在启用前不会被监控。",
+    "duplicate": "复制",
+    "duplicatedFrom": "复制自：{name}。保存前请选择新的范围或周期。"
   },
   "zh-TW": {
     "edit": "編輯",
@@ -150,7 +154,9 @@
       "list": "清單"
     },
     "resumeDraft": "繼續編輯草稿",
-    "draftPlanned": "計畫 {amount}。草稿在啟用前不會被監控。"
+    "draftPlanned": "計畫 {amount}。草稿在啟用前不會被監控。",
+    "duplicate": "複製",
+    "duplicatedFrom": "複製自：{name}。儲存前請選擇新的範圍或週期。"
   },
   "ja": {
     "edit": "編集",
@@ -201,7 +207,9 @@
       "list": "リスト"
     },
     "resumeDraft": "下書きを再開",
-    "draftPlanned": "計画 {amount}。下書きは有効にするまで監視されません。"
+    "draftPlanned": "計画 {amount}。下書きは有効にするまで監視されません。",
+    "duplicate": "複製",
+    "duplicatedFrom": "複製元：{name}。保存する前に新しい範囲または期間を選んでください。"
   },
   "ko": {
     "edit": "편집",
@@ -252,7 +260,9 @@
       "list": "목록"
     },
     "resumeDraft": "초안 이어서 작업",
-    "draftPlanned": "계획 {amount}. 초안은 활성화하기 전까지 모니터링되지 않습니다."
+    "draftPlanned": "계획 {amount}. 초안은 활성화하기 전까지 모니터링되지 않습니다.",
+    "duplicate": "복제",
+    "duplicatedFrom": "복제됨: {name}. 저장하기 전에 새 범위나 기간을 선택하세요."
   },
   "es": {
     "edit": "Editar",
@@ -303,6 +313,8 @@
       "list": "Lista"
     },
     "resumeDraft": "Retomar borrador",
-    "draftPlanned": "Planificado {amount}. Los borradores no se supervisan hasta activarlos."
+    "draftPlanned": "Planificado {amount}. Los borradores no se supervisan hasta activarlos.",
+    "duplicate": "Duplicar",
+    "duplicatedFrom": "Duplicado de: {name}. Elige un nuevo ámbito o periodo antes de guardar."
   }
 }

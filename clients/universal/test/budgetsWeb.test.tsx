@@ -137,6 +137,19 @@ it("edits period/amount/alert, deletes only after confirmation, and shows server
   await wait(() => expect(headings(doc)).toContain("Create your first budget"));
 });
 
+it("W11: duplicating a budget opens the create flow prefilled from its scope/period/method/amount/alert", async () => {
+  const { doc, wait } = mount({ ...base, budgets: [dining] });
+  await wait(() => expect(button(doc, "Duplicate")).toBeTruthy());
+  button(doc, "Duplicate")!.click();
+  await wait(() => expect(doc.querySelector("form[aria-label='Add budget']")).toBeTruthy());
+  expect(doc.querySelector(".bh-create")?.textContent).toContain("Duplicated from: Food & dining");
+  const form = doc.querySelector<HTMLFormElement>("form[aria-label='Add budget']")!;
+  const selects = [...form.querySelectorAll("select")].map((s) => s.value);
+  expect(selects).toEqual(["category:Food & dining", "month", "simple"]);
+  const inputs = [...form.querySelectorAll("input")].map((i) => i.value);
+  expect(inputs).toEqual(["500.00", "90"]);
+});
+
 it("moves the server-rendered plan panel (?plan=<id>) under its budget", async () => {
   const { doc, wait } = mount({ ...base, budgets: [dining], plan_id: "11" });
   await wait(() => expect(doc.querySelector("[data-budget-plan-slot='11'] #budget-plan")).toBeTruthy());

@@ -16,6 +16,10 @@ module Finance
     def index
       @templates = BudgetTemplate.where(user_id: current_user.id).order(:name, :id)
       @draft = params[:template_id].present? ? @templates.find(params[:template_id]).draft : {}
+      # Duplicate an existing budget (spec §5.4.4/§11): prefills the same quick-create form a template
+      # does, through the same BudgetTemplate#draft shape, so the person picks a new scope or period
+      # (the scope+period combination is unique) before the normal #create path saves it.
+      @draft = BudgetTemplate.from_budget(current_user.finance_budgets.find(params[:duplicate_id])).draft if params[:duplicate_id].present? && @draft.blank?
       # NextStep's overspend/underbudgeted nudges link here with a suggested limit in minor units.
       @draft = @draft.merge("amount" => (BigDecimal(params[:suggestion]) / 100).to_s("F")) if params[:suggestion].to_s.match?(/\A\d{1,15}\z/) && @draft["amount"].blank?
       @creating = params[:new].present? || @draft.present?

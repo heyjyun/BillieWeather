@@ -140,6 +140,7 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
   const [draft, setDraft] = draftState ?? ownDraft;
   const [creating, setCreating] = useState(startCreating || Boolean(initialDraft));
   const [fromTemplate, setFromTemplate] = useState<BudgetTemplate | null>(null);
+  const [duplicatedFrom, setDuplicateFrom] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -197,12 +198,14 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
       setDraft({ ...draft, amount: "" });
       setCreating(false);
       setFromTemplate(null);
+      setDuplicateFrom(null);
     });
   }
 
   function openCreate(next?: Partial<BudgetFormDraft>, template: BudgetTemplate | null = null) {
     setDraft({ ...EMPTY_DRAFT, ...draft, ...(next ?? {}) });
     setFromTemplate(template);
+    setDuplicateFrom(null);
     setCreating(true);
     setEditingId(null);
   }
@@ -210,6 +213,15 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
   function useTemplate(template: BudgetTemplate) {
     const periods = snapshot?.periods.map((option) => option.value) ?? ["month", "year"];
     openCreate({ method: template.recommendedMethod, period: periods.includes(template.recommendedPeriod) ? template.recommendedPeriod : periods[0] ?? "month", scope: "" }, template);
+  }
+
+  // Duplicate an existing budget (§5.4.4/§11): the same quick-create flow a template opens, prefilled
+  // from this budget's own scope/period/method/amount/alert. The scope+period pair is unique, so the
+  // person picks a new one before saving -- duplicateFrom just flags the panel's note, below.
+  function duplicateBudget(budget: BudgetSummary) {
+    const scope = budget.projectId ? `project:${budget.projectId}` : budget.category ? `category:${budget.category}` : "";
+    openCreate({ method: budget.method ?? "simple", period: budget.period, scope, amount: (budget.amountCents / 100).toFixed(2), alert: String(budget.alertPercent) });
+    setDuplicateFrom(budget.label);
   }
 
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView?.({ block: "start" });
@@ -310,6 +322,7 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
           {fromTemplate && <p className="bw-caption">{fill(h.fromTemplate, { name: localizedTemplate(fromTemplate, locale).name })}
             {!(snapshot?.periods ?? []).some((option) => option.value === fromTemplate.recommendedPeriod) && <> · {fill(h.periodHint, { period: periodLabel(fromTemplate.recommendedPeriod) })}</>}
           </p>}
+          {duplicatedFrom && <p className="bw-caption">{fill(h.duplicatedFrom, { name: duplicatedFrom })}</p>}
           {slots.createExtras}
           <form id="budget-create-form" className="bw-form-grid" aria-label={x.addBudget} onSubmit={submitCreate}>
             <label className="bw-field"><span>{x.scope}</span>
@@ -381,6 +394,7 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
                     <div className="bh-budget-actions">
                       <button type="button" className="bw-link-button" onClick={() => scrollTo("plan-with-billie-heading")}>{h.resumeDraft}</button>
                       {slots.plan && <button type="button" className="bw-link-button" aria-expanded={planId === budget.id} onClick={() => setPlanId(planId === budget.id ? null : budget.id)}>{p.plan}</button>}
+                      <button type="button" className="bw-link-button" onClick={() => duplicateBudget(budget)}>{h.duplicate}</button>
                       <button type="button" className="bw-link-button bw-danger" onClick={() => { setConfirmingId(budget.id); setEditingId(null); }}>{h.delete}</button>
                     </div>
                     {confirmingId === budget.id && (
@@ -413,6 +427,7 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
                     <div className="bh-budget-actions">
                       {slots.plan && <button type="button" className="bw-link-button" aria-expanded={planId === budget.id} onClick={() => setPlanId(planId === budget.id ? null : budget.id)}>{p.plan}</button>}
                       <button type="button" className="bw-link-button" aria-expanded={editingId === budget.id} onClick={() => { setEditingId(editingId === budget.id ? null : budget.id); setConfirmingId(null); }}>{h.edit}</button>
+                      <button type="button" className="bw-link-button" onClick={() => duplicateBudget(budget)}>{h.duplicate}</button>
                       <button type="button" className="bw-link-button bw-danger" onClick={() => { setConfirmingId(budget.id); setEditingId(null); }}>{h.delete}</button>
                     </div>
                     {confirmingId === budget.id && (
