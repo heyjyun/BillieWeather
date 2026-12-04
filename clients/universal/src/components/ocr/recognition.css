@@ -16,3 +16,5 @@
 /* Statement review: the cell that needs a look, not only the row. */
 .bw-review-table td[data-status="needs_review"] { box-shadow: inset 3px 0 0 var(--bw-color-warning-border); background: var(--bw-color-warning-soft); }
 .bw-review-table td[data-status="invalid"] { box-shadow: inset 3px 0 0 var(--bw-color-negative-text, var(--bw-color-warning-border)); }
+.bw-recognition-notices p { margin: 0; }
+.bw-recognition-notices p + p { margin-top: 4px; }

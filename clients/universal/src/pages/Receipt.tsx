@@ -21,11 +21,12 @@ import { DocumentTooLarge, receiptExtensions, webDocuments, type LocalDocument }
 import { randomId } from "../services/ids";
 import { LedgerError } from "../services/ledger";
 import {
-  MAX_RECEIPT_BYTES, amountCents, certaintyOf, checkDuplicates, checkReceipt, entryFromReceipt, extractReceipt, fieldCheck, initialValues, localToday, manualRecognition, matchCandidates, ReceiptError, recognizeReceipt, webFields,
+  MAX_RECEIPT_BYTES, REVIEW_FIELDS, amountCents, certaintyOf, checkDuplicates, checkReceipt, entryFromReceipt, extractReceipt, fieldCheck, initialValues, localToday, manualRecognition, matchCandidates, ReceiptError, recognizeReceipt, webFields,
   type Certainty, type ReceiptFieldKey, type ReceiptValues, type RecognizedReceipt,
 } from "../services/receipt";
-import { CheckNote, RecognitionDiagnostics, RecognitionFailure, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
+import { CheckNote, RecognitionDiagnostics, RecognitionFailure, RecognitionNotices, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
 import { advance, START, type RecognitionProgress } from "../components/ocr/progress";
+import { countCorrections, recordOcrCorrections } from "../components/ocr/corrections";
 import { sendReceipt, type WebReceiptResult } from "../services/receiptUpload";
 /** Photos and scans of receipts are read only when the "receipt" OCR workflow is on in this build. */
 const RECEIPT_OCR = ocrWorkflowEnabled("receipt");
@@ -39,6 +40,8 @@ interface Capture {
   file: { bytes: Uint8Array; filename: string; contentType: string };
   /** Filled in by hand: nothing was recognised, so nothing is marked as read and nothing is sent to the website. */
   manual: boolean;
+  /** Read by the on-device backup method, and/or partly without a second check (then every read value needs review). */
+  notice: { fallback: boolean; unverified: boolean };
 }
 
 /** The chosen document, kept in memory until it is saved or discarded, so a failed read can be retried without choosing it again. */
@@ -77,6 +80,8 @@ export function Receipt() {
   const [kept, setKept] = useState<Kept | null>(null);
   const rc = useRecognitionCopy();
   const reader = useRef<AbortController | null>(null);
+  // The progress of the read in flight, folded synchronously so the review can tell how it was read.
+  const live = useRef<RecognitionProgress>(START);
   useEffect(() => () => reader.current?.abort(), []);
   const scan = useOperation();
   const copy = useInteractionCopy();
@@ -126,8 +131,9 @@ export function Receipt() {
     const controller = new AbortController();
     reader.current = controller;
     setReading(controller);
+    live.current = START;
     setProgress(START);
-    const onEvent = (event: Parameters<typeof advance>[1]) => { if (!controller.signal.aborted) setProgress((current) => advance(current, event)); };
+    const onEvent = (event: Parameters<typeof advance>[1]) => { if (!controller.signal.aborted) { live.current = advance(live.current, event); setProgress(live.current); } };
     try {
       const recognized = await recognizeReceipt(document.bytes, document.name, controller.signal, onEvent);
       onEvent({ type: "stage", stage: "identifying" });
@@ -156,7 +162,10 @@ export function Receipt() {
 
   async function prepare(recognized: RecognizedReceipt, extraction: ReturnType<typeof extractReceipt>, document: Kept, manual: boolean) {
     const next = initialValues(extraction);
-    setCapture({ id: randomId(), recognized, extraction, file: { bytes: document.bytes, filename: document.name, contentType: contentTypeOf(document, recognized) }, manual });
+    const warnings = recognized.warnings ?? [];
+    const notice = manual ? { fallback: false, unverified: false }
+      : { fallback: live.current.fallback || warnings.includes("fallback_used"), unverified: live.current.unverified || warnings.includes("unverified_reading") };
+    setCapture({ id: randomId(), recognized, extraction, file: { bytes: document.bytes, filename: document.name, contentType: contentTypeOf(document, recognized) }, manual, notice });
     setValues(next);
     // Account: the card whose last four digits the receipt shows, else the first real account.
     const byCard = next.cardLast4 ? liveAccounts.find((item) => item.last4 === next.cardLast4) : undefined;
@@ -181,7 +190,13 @@ export function Receipt() {
     setGuard(null);
   }
 
-  const certainty = (key: ReceiptFieldKey): Certainty | "edited" => (edited.has(key) ? "edited" : capture ? certaintyOf(capture.extraction, key) : "missing");
+  // A reading the OCR layer could not double-check is never presented as read: each value it gave is uncertain.
+  const certainty = (key: ReceiptFieldKey): Certainty | "edited" => {
+    if (edited.has(key)) return "edited";
+    if (!capture) return "missing";
+    const state = certaintyOf(capture.extraction, key);
+    return state === "read" && capture.notice.unverified ? "uncertain" : state;
+  };
   // The shared financial rules: the receipt's arithmetic, currency precision, dates. Confidence is only a hint.
   const validation = useMemo(() => (capture && values ? checkReceipt(values, capture.extraction, { edited, bookCurrency: book, manual: capture.manual }) : null), [capture, values, edited, book]);
   const statusOf = (key: ReceiptFieldKey) => (validation ? fieldCheck(validation, key) : null);
@@ -236,6 +251,8 @@ export function Receipt() {
       const input = entryFromReceipt(values, { accountId: Number(accountId), category, words: x.note });
       await store.ledger.createEntry(input);
       saved.current.add(capture.id);
+      // Local OCR statistics: how many read values were shown and how many the person corrected (counts only).
+      if (!capture.manual) recordOcrCorrections(capture.recognized.engine, "receipt", countCorrections(initialValues(capture.extraction), values, REVIEW_FIELDS));
       await refresh();
       setGuard(null);
       setDone({ kind: values.direction === "refund" ? "savedRefund" : "saved", description: input.description ?? category, amount: formatMoney(input.amountCents, account?.currency ?? book ?? "USD") });
@@ -342,6 +359,7 @@ export function Receipt() {
         <form className="bw-panel bw-entry-form bw-receipt-review" aria-label={x.review.title} noValidate onSubmit={(e) => { e.preventDefault(); void confirm(); }}>
           <h2 ref={stage} tabIndex={-1}>{x.review.title}</h2>
           <p className="bw-caption">{x.review.intro}</p>
+          <RecognitionNotices progress={capture.notice} />
           {validation && validation.status !== "ok" && <p className="bw-message bw-message-warn" role="status">{rc.stage.review}</p>}
           {issues.length > 0 && (
             <div className="bw-message bw-message-warn" role="status">

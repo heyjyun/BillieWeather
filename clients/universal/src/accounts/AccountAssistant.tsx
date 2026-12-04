@@ -12,7 +12,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type Keybo
 import type { ActionPlan, ArgumentValue } from "@nlae/core";
 import { AccountBatchEditor, CardView, PANEL_STRINGS, PlanInvalid, commandProposalClient, followUp, isCommandProposal, type ActionPlan as ActionLanguagePlan, type CaptureRow, type CommandProposal, type FollowUp } from "@billie/commands";
 import { createEngine, reviewedPlan, finalRows, interpret, LearningStore, newProposal, parseContext, proposalsFromPlan, selectProposal, typeIn, utilizedCredit, type AssistantEnv, type CashUpdate, type Proposal } from "./assistantModel";
-import { BackendError, newKey, toNewAccount, type AccountBackend, type AiProposal, type ExecResult, type Msg, type NewAccount, type Operation, type PreviewResult } from "./backend";
+import { BackendError, newKey, toNewAccount, type AccountBackend, type AiProposal, type ExecResult, type Msg, type NewAccount, type Operation, type PreviewResult, type RecognizeProgress } from "./backend";
 import { CurrencySelect, Field, TextInput, TypeSelect, normalizeAmount } from "./fields";
 import { fill } from "./messages";
 import type { PageMessages } from "./pageMessages";
@@ -29,7 +29,7 @@ type View =
   | { kind: "idle" }
   | { kind: "working" }
   | { kind: "clarify"; plan: ActionPlan; source: Source }
-  | { kind: "review-create"; proposals: Proposal[]; source: Source; updates: Change[]; note?: string; plan?: ActionLanguagePlan; answer?: { summary: Msg; data: unknown } }
+  | { kind: "review-create"; proposals: Proposal[]; source: Source; updates: Change[]; note?: string; plan?: ActionLanguagePlan; answer?: { summary: Msg; data: unknown }; ocr?: ScreenshotReading }
   | { kind: "intent"; text: string }
   | { kind: "review-change"; changes: Change[]; source: Source; note?: string }
   /** Ask Billie proposed Billie Command changes: confirmed (with edits/selection) through the command bar's own pipeline. */
@@ -60,6 +60,31 @@ export interface AssistantProps {
 }
 
 const LIABILITY = new Set(["credit_card", "loan", "mortgage", "auto_loan", "personal_loan"]);
+
+/** How a screenshot was read on this device: the proposals as first read, and what the OCR layer reported. */
+type ScreenshotReading = { initial: Proposal[]; fallback: boolean; unverified: boolean };
+type OcrProgress = { page: number | null; total: number | null; fallback: boolean; unverified: boolean };
+const NO_OCR: OcrProgress = { page: null, total: null, fallback: false, unverified: false };
+/** The review fields a screenshot fills in; a confirmed review reports how many of them the person changed. */
+const SCREENSHOT_FIELDS = ["name", "institution", "type", "currency", "amount", "last4"] as const;
+
+/** Values the screenshot filled in (non-empty when first read) among the saved proposals, and how many were changed. */
+export function screenshotCorrections(initial: readonly Proposal[], confirmed: readonly Proposal[]): { fields: number; changed: number } {
+  const first = new Map(initial.map((p) => [p.key, p]));
+  let fields = 0;
+  let changed = 0;
+  for (const proposal of confirmed) {
+    const read = first.get(proposal.key);
+    if (!read || !proposal.include) continue;
+    for (const key of SCREENSHOT_FIELDS) {
+      const before = String(read[key] ?? "").trim();
+      if (!before) continue;
+      fields += 1;
+      if (before !== String(proposal[key] ?? "").trim()) changed += 1;
+    }
+  }
+  return { fields, changed };
+}
 const READS = new Set(["accounts.find", "accounts.liabilities", "accounts.stale", "accounts.duplicates", "finance.balance"]);
 
 export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, groups, currencies, learningKey, empty, methods, registerScreenshot, registerFocus, money, initialText = "" }: AssistantProps) {
@@ -71,6 +96,8 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
   const [view, setView] = useState<View>({ kind: "idle" });
   const [steps, setSteps] = useState<Step[]>([]);
   const [busy, setBusy] = useState<"interpreting" | "executing" | null>(null);
+  // A local screenshot read in progress (page counts only when the reader knows them).
+  const [ocr, setOcr] = useState<OcrProgress | null>(null);
   const [announce, setAnnounce] = useState("");
   const [aiConsented, setAiConsented] = useState(backend.ai?.consented ?? false);
   const lock = useRef(false);
@@ -316,7 +343,7 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
 
   // ---------- execute ----------
 
-  async function confirmCreate(proposals: Proposal[], updates: Change[], source: Source, plan?: ActionLanguagePlan) {
+  async function confirmCreate(proposals: Proposal[], updates: Change[], source: Source, plan?: ActionLanguagePlan, reading?: ScreenshotReading) {
     // A plan from the Intent Router: the person's edits are applied to it (no model call), it is validated
     // again, and only its selected operations are saved. Otherwise the proposals are the rows.
     let chosen: NewAccount[];
@@ -343,6 +370,8 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
           step("save");
           const created = await backend.createAccounts(chosen, source === "screenshot" ? "screenshot" : source === "ai" ? "ai" : "text", key);
           createdIds = created.ids;
+          // Apps only (local OCR statistics): counts of screenshot values shown and corrected, never the values.
+          if (reading && source === "screenshot") { const counts = screenshotCorrections(reading.initial, proposals); backend.recordCorrection?.(counts.fields, counts.changed); }
           lines.push(fill(a.createdN, { count: created.ids.length }));
         }
         if (updates.length) {
@@ -445,17 +474,26 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
     if (!controller) return;
     setSteps([]);
     setView({ kind: "working" });
+    let seen = NO_OCR;
+    const onProgress = (event: RecognizeProgress) => {
+      if (controller.signal.aborted) return;
+      seen = event.type === "page" ? { ...seen, page: event.page, total: event.total } : event.type === "fallback" ? { ...seen, fallback: true } : { ...seen, unverified: true };
+      setOcr(seen);
+    };
     try {
       step("ocr");
-      const lines = await backend.recognize(selected, controller.signal);
+      setOcr(NO_OCR);
+      const lines = await backend.recognize(selected, controller.signal, onProgress);
+      setOcr(null);
       step("identify");
       // The balance is chosen by the financial reader: never a credit limit or available credit.
       const found = screenshotProposals(lines).proposals;
       finishSteps();
       if (!found.length) { setView({ kind: "message", tone: "info", text: a.notUnderstood }); return; }
       const proposals = (await interpret(found.map((f) => [f.institution, f.type.replace("_", " "), f.last4 ? `ending in ${f.last4}` : "", f.amount].filter(Boolean).join(" ")).join("; "), env, engine));
-      setView({ kind: "review-create", proposals: proposals.kind === "create" ? proposals.proposals.map((p, i) => ({ ...p, amount: found[i]?.amount.replace(/^-/, "") ?? p.amount, currency: found[i]?.currency || p.currency })) : [], source: "screenshot", updates: [] });
-    } catch (error) { fail(error, () => void screenshot(selected)); } finally { end(); if (file.current) file.current.value = ""; }
+      const read = proposals.kind === "create" ? proposals.proposals.map((p, i) => ({ ...p, amount: found[i]?.amount.replace(/^-/, "") ?? p.amount, currency: found[i]?.currency || p.currency })) : [];
+      setView({ kind: "review-create", proposals: read, source: "screenshot", updates: [], ocr: { initial: read, fallback: seen.fallback, unverified: seen.unverified } });
+    } catch (error) { fail(error, () => void screenshot(selected)); } finally { setOcr(null); end(); if (file.current) file.current.value = ""; }
   }
 
   async function showAccounts(type: string | null) {
@@ -527,6 +565,7 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
                 <li key={s.key + i} data-state={s.state}>
                   <span className="ba-step-icon" aria-hidden="true">{s.state === "active" ? <span className="ba-spinner" /> : s.state === "done" ? "✓" : "!"}</span>
                   {a.steps[s.key]}
+                  {s.key === "ocr" && s.state === "active" && ocr?.page && ocr.total && ocr.total > 1 ? ` · ${fill(a.ocrPage, { page: ocr.page, total: ocr.total })}` : null}
                 </li>
               ))}
             </ol>
@@ -547,11 +586,19 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
     switch (view.kind) {
       case "clarify": return <Clarify plan={view.plan} copy={copy} rows={env.rows} typeNames={env.typeNames} onAnswer={(param, value) => void answer(view.plan, view.source, param, value)} onCancel={reset} currency={env.currency} />;
       case "review-create": return (
+        <>
+        {view.ocr && (view.ocr.fallback || view.ocr.unverified) && (
+          <div className="bw-message bw-message-warn ba-ocr-notice" role="status" data-recognition-notice={[view.ocr.fallback && "fallback", view.ocr.unverified && "unverified"].filter(Boolean).join(" ")}>
+            {view.ocr.fallback && <p>{a.ocrFallback}</p>}
+            {view.ocr.unverified && <p>{a.ocrUnverified}</p>}
+          </div>
+        )}
         <CreateReview key={view.proposals.map((p) => p.key).join()} {...view} copy={copy} env={env} groups={groups} groupNames={groupNames} currencies={currencies} money={money}
           sourceLabel={sourceLabel(view.source)} onCancel={() => { setView({ kind: "message", tone: "info", text: a.state.cancelled }); setAnnounce(a.state.cancelled); }}
           onEdit={(proposals) => setView({ ...view, proposals })}
           answerText={view.answer ? tr(view.answer.summary) : undefined} answerData={view.answer?.data}
-          onConfirm={(proposals) => void confirmCreate(proposals, view.updates, view.source, view.plan)} />
+          onConfirm={(proposals) => void confirmCreate(proposals, view.updates, view.source, view.plan, view.ocr)} />
+        </>
       );
       case "review-command": return (
         <CommandReview key={view.proposals.map((p) => p.execution_id).join()} proposals={view.proposals} note={view.note} copy={copy} locale={env.locale}

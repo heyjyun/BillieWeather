@@ -1,20 +1,14 @@
-import { currencyExponent, decimalToMinor, toStorageCents, isLiability, splitType, type DisplayType } from "@billie/finance-core";
+import { isLiability, splitType, type DisplayType } from "@billie/finance-core";
 import { CURRENCIES, type Currency } from "@billie/shared-types";
-import { BackendError, type AccountBackend, type NewAccount } from "./backend";
-import { localBackend } from "./localBackend";
+import { BackendError, type AccountBackend } from "./backend";
+import { batchOrigins, exactStorageCents, localBackend } from "./localBackend";
 import type { AccountInput, AccountCategoryRow } from "../services/ledger";
 
-function legacyCents(value: string | undefined, currency: string): number | null {
-  if (!value?.trim()) return null;
-  const exponent = currencyExponent(currency);
-  const amount = decimalToMinor(value.trim(), exponent);
-  if (!amount.ok) throw new BackendError("invalid");
-  const cents = toStorageCents(amount.minor, exponent);
-  if (cents === null) throw new BackendError("invalid");
-  return cents;
-}
-
-/** Manual entries and reviewed text can hold different native currencies in one private book. */
+/**
+ * Manual entries, reviewed text and reviewed screenshots can hold different native currencies in one private
+ * book: each account keeps its own currency, and its amounts are converted exactly at that currency's
+ * precision (exactStorageCents: JPY/KRW 0 decimals, USD 2, BHD/KWD 3; never a float, never rounded).
+ */
 export function bookAccountBackend(options: Parameters<typeof localBackend>[0]): AccountBackend {
   const backend = localBackend(options);
   const classification = backend.classification && { ...backend.classification, async categories() {
@@ -27,18 +21,17 @@ export function bookAccountBackend(options: Parameters<typeof localBackend>[0]):
     return rows.filter(row => !hidden.has(row.id) && (row.parentId == null || !hidden.has(row.parentId)));
   } };
   return { ...backend, classification, async createAccounts(rows, source, key) {
-    if (source === "screenshot") return backend.createAccounts(rows, source, key);
     const inputs: AccountInput[] = rows.map(row => {
       if (!CURRENCIES.includes(row.currency as Currency)) throw new BackendError("invalid");
       const type = row.type as DisplayType;
-      const amount = legacyCents(row.amount, row.currency);
+      const amount = exactStorageCents(row.amount, row.currency);
       const profile = row.type === "credit_card" && Boolean(row.availableCredit || row.sharedCredit || row.installments || row.cards?.length);
       if (row.cards?.some(card => card.settlement_mode && !["full", "partial"].includes(card.settlement_mode))) throw new BackendError("invalid");
       return {
         name: row.name, type, currency: row.currency, institution: row.institution || null, last4: row.last4 || null,
         openingBalanceCents: amount === null ? null : isLiability(splitType(type).type) ? -amount : amount,
         openingBalanceOn: amount === null ? null : row.date || options.today(), balanceSnapshot: amount !== null && source !== "manual",
-        creditLimitCents: legacyCents(row.creditLimit, row.currency), includeInNetWorth: row.include !== false,
+        creditLimitCents: exactStorageCents(row.creditLimit, row.currency), includeInNetWorth: row.include !== false,
         note: profile ? null : row.note || null,
         creditProfile: profile ? { shared: Boolean(row.sharedCredit), availableCredit: row.availableCredit || null,
           availableCreditOn: row.availableCredit ? row.date || options.today() : null, outstandingKnown: Boolean(row.amount),
@@ -49,8 +42,8 @@ export function bookAccountBackend(options: Parameters<typeof localBackend>[0]):
       };
     });
     try {
-      const origins = rows.map(row => (row as NewAccount & { origins?: Record<string, string> }).origins);
-      const batch = source === "text" ? { key, source: "text" as const, ...(origins.some(Boolean) ? { origins: origins.map(fields => fields ?? {}) } : {}) } : undefined;
+      // Reviewed text and screenshots are keyed batches (idempotent) carrying the reviewed field provenance.
+      const batch = source === "text" || source === "screenshot" ? { key, source, ...batchOrigins(rows, source) } : undefined;
       const created = await options.ledger.createAccounts(inputs, "user", batch);
       return { ids: created.map(account => String(account.id)) };
     } catch (error) {

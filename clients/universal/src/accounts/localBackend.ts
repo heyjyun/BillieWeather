@@ -3,13 +3,13 @@
 // agree with the table. There is no server here and no AI: Billie AI is a website feature, and the
 // assistant says so instead of pretending.
 import type { ActionPlan } from "@nlae/core";
-import { isLiability } from "@billie/finance-core";
+import { currencyExponent, decimalToMinor, isLiability, toStorageCents } from "@billie/finance-core";
 import { BackendError, type AccountBackend, type ClassificationCategory, type ClassificationTag, type ExecResult, type Msg, type NewAccount, type Operation, type PreviewResult } from "./backend";
 import { groupOf, shown, statusOf, daysBetween, type AccountRow } from "./model";
 import { INSTITUTIONS, institutionDisplayName } from "../../../../packages/finance-core/src/institutions";
 import type { Account, AccountInput, UserInstitutionRow } from "../services/ledger";
 import type { CreditFacilityStore } from "../services/creditFacilities";
-import { accountScreenshotRecognizer } from "./screenshotOcr";
+import { accountScreenshotOcr } from "./screenshotOcr";
 
 type Ledger = {
   createAccounts(inputs: AccountInput[], actor?: string, batch?: { key: string; source: "text" | "screenshot"; origins?: Record<string, string>[] }): Promise<Account[]>;
@@ -26,6 +26,25 @@ const msg = (code: string, message: string, vars: Record<string, string | number
 const arg = (plan: ActionPlan, name: string) => plan.arguments[name]?.value;
 const base = (type: string) => ({ term_deposit: "savings", retirement: "investment", mortgage: "loan", auto_loan: "loan", personal_loan: "loan", custom: "other" } as Record<string, string>)[type] ?? type;
 const dec = (minor: number | null) => (minor === null ? null : (minor / 100).toFixed(2));
+
+/**
+ * An amount as reviewed ("1234.5", "-12", "１２３") → the ledger's storage cents for `currency`, exactly:
+ * the decimal is parsed as a string at the currency's ISO 4217 exponent (JPY/KRW 0, USD 2, BHD/KWD 3;
+ * finance-core currencies.json), never through a float, then moved to the ledger's fixed scale of 2
+ * (¥1000 is stored as 100000). A value with more decimals than the currency has ("1.5" JPY, "1.234" USD)
+ * or that the scale of 2 cannot hold exactly ("1.234" BHD) is refused, never rounded. Empty → null.
+ */
+export function exactStorageCents(value: string | undefined | null, currency: string): number | null {
+  // Spaces and thousands separators only ("1,234,567.50", "1 234"); a decimal comma ("4,20") is not guessed: it is refused.
+  const text = (value ?? "").normalize("NFKC").replace(/[\s\u00a0\u202f]/g, "").replace(/[,'](?=\d{3}(?!\d))/g, "");
+  if (!text) return null;
+  const exponent = currencyExponent(currency);
+  const amount = decimalToMinor(text, exponent);
+  if (!amount.ok) throw new BackendError("invalid");
+  const cents = toStorageCents(amount.minor, exponent);
+  if (cents === null) throw new BackendError("invalid");
+  return cents;
+}
 
 /**
  * Reviewed field provenance for the ledger's batch record, only when some row carries it. The review states
@@ -180,12 +199,13 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
       // The local ledger keeps one book currency per device; other currencies are a website feature.
       if (rows.some((r) => r.currency !== book)) throw new BackendError("invalid");
       const inputs: AccountInput[] = rows.map((r) => {
-        const cents = r.amount ? Math.round(Number(r.amount) * 100) : null;
+        // Exact integer conversion in the account's own currency: never a float, never a silent rounding.
+        const cents = exactStorageCents(r.amount, r.currency);
         const liability = isLiability(base(r.type) as never);
         return { name: r.name, type: r.type as never, currency: r.currency, institution: r.institution || null, last4: r.last4 || null,
           openingBalanceCents: cents === null ? null : liability ? -cents : cents, openingBalanceOn: cents === null ? null : r.date || options.today(),
           // Typed by hand (Quick Add): an opening balance that later entries move, like the account form. Read from a document: a dated snapshot.
-          balanceSnapshot: cents !== null && source !== "manual", creditLimitCents: r.creditLimit ? Math.round(Number(r.creditLimit) * 100) : null, includeInNetWorth: r.include !== false,
+          balanceSnapshot: cents !== null && source !== "manual", creditLimitCents: exactStorageCents(r.creditLimit, r.currency), includeInNetWorth: r.include !== false,
           // One liability per credit line: its cards become payment instruments with their currency subledgers, and what is
           // known about the line is saved as a structured profile below (credit_facility_profiles, migration 0019). The
           // note is written only when there is no profile store, or the structured save fails (then nothing is lost).
@@ -216,8 +236,9 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
         throw new BackendError((error as { code?: string }).code === "name_taken" ? "duplicate" : "invalid");
       }
     },
-    // On-device OCR for account screenshots; undefined (no screenshot button) when OCR is off in this build.
-    recognize: accountScreenshotRecognizer(),
+    // On-device OCR for account screenshots and its correction statistics; both absent (no screenshot
+    // button, nothing recorded) when OCR is off in this build.
+    ...accountScreenshotOcr(),
     refresh: options.refresh,
     classification: {
       async institutionNames() {

@@ -22,13 +22,28 @@ import { importPdfReview, previewPdfFile, type PdfReview as Review } from "../se
 import { DocumentTooLarge, statementExtensions, type LocalDocument } from "../services/documentInput";
 import { StoreError, type FinanceStore } from "../services/store";
 import { usePersonal } from "../hooks/usePersonal";
-import { RecognitionFailure, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
-import { START } from "../components/ocr/progress";
+import { RecognitionFailure, RecognitionNotices, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
+import { advance as advanceProgress, START, type RecognitionProgress } from "../components/ocr/progress";
+import { recordOcrCorrections } from "../components/ocr/corrections";
+import type { RecognitionEvent } from "../services/ocr/readLocalDocument";
 import { commitDraft, detectDraftRegion, ImportBlockedError, importContext, importDraftFile, importScannedPdf, UNIVERSAL_ACCEPT } from "../services/universalImport";
 
 type History = Awaited<ReturnType<FinanceStore["importHistory"]>>;
 /** A file waiting for review. The region in effect is `context.categorizer.region`; `region` says how it was decided and what detection found. */
-type Waiting = { draft: ImportDraft; context: ImportContext; region: { source: RegionSource | null; detection: RegionDetection } };
+/** `notice`: how an OCR draft was read (on-device backup method, readings without a second check). */
+type Waiting = { draft: ImportDraft; context: ImportContext; region: { source: RegionSource | null; detection: RegionDetection }; notice?: Pick<RecognitionProgress, "fallback" | "unverified"> };
+
+/**
+ * Local OCR statistics for a committed OCR draft: each row's date, description and amount were read, and
+ * the person's edits of those fields are the corrections (counts only, nothing about the rows themselves).
+ */
+function recordDraftCorrections(draft: ImportDraft): void {
+  if (!draft.ocr || (draft.format !== "image" && draft.format !== "pdf_scanned")) return;
+  const rows = draft.rows.filter((row) => row.status !== "rejected");
+  const ids = new Set(rows.map((row) => row.id));
+  const changed = Object.entries(draft.edits).reduce((sum, [id, edit]) => sum + (ids.has(id) && edit ? (["transactionDate", "description", "amount"] as const).filter((key) => edit[key] !== undefined).length : 0), 0);
+  recordOcrCorrections(draft.ocr.engine.id, "statement", { fields: rows.length * 3, changed });
+}
 
 const importCurrencies = currencyOptions(CURRENCIES);
 
@@ -69,6 +84,8 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     return () => { mounted.current = false; reader.current?.abort(); };
   }, []);
   const [recognition, setRecognition] = useState<AbortController | null>(null);
+  // Progress of the file being read (real page counts, the automatic switch to the backup method).
+  const [progress, setProgress] = useState<RecognitionProgress>(START);
   // Files that could not be read stay in memory (never on disk) so they can be retried without choosing them again.
   const [failed, setFailed] = useState<Array<{ name: string; bytes: Uint8Array; message: string }>>([]);
   const rc = useRecognitionCopy();
@@ -106,8 +123,9 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     const cur = deviceCurrency ?? currency;
     const chosenRegion = normalizeRegion(region);
     const chosenSource: RegionSource | null = chosenRegion ? "user" : null;
-    const waitingItem = async (draft: ImportDraft): Promise<Waiting> => ({
+    const waitingItem = async (draft: ImportDraft, notice?: Waiting["notice"]): Promise<Waiting> => ({
       draft, context: await importContext(store, chosenRegion), region: { source: chosenSource, detection: detectDraftRegion(draft) },
+      ...(notice && (notice.fallback || notice.unverified) ? { notice: { fallback: notice.fallback, unverified: notice.unverified } } : {}),
     });
 
     try {
@@ -120,15 +138,18 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
           if (!mounted.current) break;
           const controller = new AbortController();
           reader.current = controller;
+          let live = START;
+          setProgress(START);
+          const onEvent = (event: RecognitionEvent) => { if (!controller.signal.aborted) { live = advanceProgress(live, event); setProgress(live); } };
           if (ocrWorkflowEnabled("scanned_pdf")) setRecognition(controller);
           try {
             if (isPdf(bytes, file.name)) {
-              const scanned = await importScannedPdf(store, bytes, file.name, cur, controller.signal, chosenRegion);
-              if (scanned) pending.push(await waitingItem(scanned.draft));
+              const scanned = await importScannedPdf(store, bytes, file.name, cur, controller.signal, chosenRegion, onEvent);
+              if (scanned) pending.push(await waitingItem(scanned.draft, live));
               if (!scanned?.allPages) pendingPdf.push(await previewPdfFile(store, bytes, file.name, cur, chosenRegion, chosenSource));
             } else {
-              const draft = await importDraftFile(store, bytes, file.name, cur, controller.signal, chosenRegion);
-              pending.push(await waitingItem(draft));
+              const draft = await importDraftFile(store, bytes, file.name, cur, controller.signal, chosenRegion, onEvent);
+              pending.push(await waitingItem(draft, live));
             }
           } finally {
             reader.current = null;
@@ -173,6 +194,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
           mapping: draft.mapping, conventions: { ...draft.conventions, decimal: draft.effective.decimal, currency: draft.effective.currency }, now: new Date().toISOString() }));
       }
       const result = await commitDraft(store, draft, context, { source: regionInfo.source, detection: regionInfo.detection });
+      recordDraftCorrections(draft);
       await refresh();
       const skipped = draft.rows.filter((row) => row.status !== "rejected").length - result.transactions;
       setMessage({ tone: "ok", text: interpolate(u.result, { file: draft.filename, count: result.transactions, skipped, rejected: draft.summary.rejected }), imported: result.transactions > 0 });
@@ -317,6 +339,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
           {drafts.length + reviews.length > 1 && <p className="bw-message bw-message-warn" role="status">{interpolate(u.waiting, { count: drafts.length + reviews.length - 1 })}</p>}
           <RegionNotice selected={current.context.categorizer.region} source={current.region.source} detection={current.region.detection} busy={busy}
             onAccept={(code) => void acceptDraftRegion(code)} onKeep={keepDraftRegion} />
+          {current.notice && <RecognitionNotices progress={current.notice} />}
           <ImportPreview key={current.draft.fileSha256} draft={current.draft} context={current.context} categories={allCategories(customCategories)} busy={busy} error={reviewError}
             onChange={(draft) => setDrafts((list) => [{ ...list[0], draft }, ...list.slice(1)])}
             onConfirm={(draft, template) => void confirmDraft(draft, current.context, current.region, template)} onCancel={() => cancelDraft(current.draft)} />
@@ -349,7 +372,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
           <DocumentPicker extensions={statementExtensions} accept={UNIVERSAL_ACCEPT + ",.pdf,application/pdf"} multiple busy={busy}
             label={recognition ? u.ocr.reading : busy ? x.importing : u.choose} help={u.requirements} onChoose={onFiles}
             onError={() => setMessage({ tone: "error", text: x.genericError })} />
-          {recognition && <RecognitionStatus progress={START} onCancel={() => recognition.abort()} />}
+          {recognition && <RecognitionStatus progress={progress} onCancel={() => recognition.abort()} />}
           {!busy && failed.map((item, index) => (
             <RecognitionFailure key={`${item.name}-${index}`} message={item.message} fileName={item.name}
               onRetry={() => { setFailed((list) => list.filter((entry) => entry !== item)); void onFiles([{ name: item.name, type: "", read: async () => item.bytes }]); }}
