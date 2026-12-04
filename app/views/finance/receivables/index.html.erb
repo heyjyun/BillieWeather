@@ -217,15 +217,20 @@
   <div class="bw-table-scroll"><table class="bw-table">
     <thead><tr><th scope="col"></th><% [30, 60, 90].each do |horizon| %><th scope="col" class="bw-text-right"><%= t("billie.receivables.performance.horizon_days", days: horizon) %></th><% end %></tr></thead>
     <tbody>
-      <% if ev.dig(:by_horizon, 30, :status) == "insufficient_data" %>
+      <% if [30, 60, 90].all? { |horizon| ev.dig(:by_horizon, horizon, :status) == "insufficient_data" } %>
         <tr><td colspan="4"><%= t("billie.receivables.performance.insufficient_data") %></td></tr>
       <% else %>
+        <%# Audit fix (item 7): each horizon's status is independent -- 30 days of history matures
+            long before 90, so 30-day metrics are routinely available while 90-day ones still are not.
+            The old gate on horizon 30 alone hid every horizon's real numbers whenever 30 wasn't ready
+            yet; each cell below now shows its own horizon's "insufficient_data" label (never a blank
+            cell, never a fabricated number) instead of all three horizons living or dying together. %>
         <tr><th scope="row"><%= t("billie.receivables.performance.brier_score") %></th>
-          <% [30, 60, 90].each do |horizon| %><td class="bw-text-right"><%= number_with_precision(ev.dig(:by_horizon, horizon, :brier_score), precision: 3) %></td><% end %></tr>
+          <% [30, 60, 90].each do |horizon| %><td class="bw-text-right"><%= ev.dig(:by_horizon, horizon, :brier_score) ? number_with_precision(ev.dig(:by_horizon, horizon, :brier_score), precision: 3) : t("billie.receivables.insufficient_data") %></td><% end %></tr>
         <tr><th scope="row"><%= t("billie.receivables.performance.collection_rate_label") %></th>
-          <% [30, 60, 90].each do |horizon| %><td class="bw-text-right"><%= t("billie.receivables.performance.collection_rate", predicted: receivable_percent(ev.dig(:by_horizon, horizon, :predicted_collection_rate)), observed: receivable_percent(ev.dig(:by_horizon, horizon, :observed_collection_rate))) %></td><% end %></tr>
+          <% [30, 60, 90].each do |horizon| %><td class="bw-text-right"><%= (ev.dig(:by_horizon, horizon, :status) == "ok") ? t("billie.receivables.performance.collection_rate", predicted: receivable_percent(ev.dig(:by_horizon, horizon, :predicted_collection_rate)), observed: receivable_percent(ev.dig(:by_horizon, horizon, :observed_collection_rate))) : t("billie.receivables.insufficient_data") %></td><% end %></tr>
         <tr><th scope="row"><%= t("billie.receivables.performance.loss_label") %></th>
-          <% [30, 60, 90].each do |horizon| %><td class="bw-text-right"><%= t("billie.receivables.performance.loss", estimated: receivable_money(ev.dig(:by_horizon, horizon, :estimated_loss), cur), realized: receivable_money(ev.dig(:by_horizon, horizon, :realized_loss), cur)) %></td><% end %></tr>
+          <% [30, 60, 90].each do |horizon| %><td class="bw-text-right"><%= (ev.dig(:by_horizon, horizon, :status) == "ok") ? t("billie.receivables.performance.loss", estimated: receivable_money(ev.dig(:by_horizon, horizon, :estimated_loss), cur), realized: receivable_money(ev.dig(:by_horizon, horizon, :realized_loss), cur)) : t("billie.receivables.insufficient_data") %></td><% end %></tr>
       <% end %>
     </tbody>
   </table></div>
