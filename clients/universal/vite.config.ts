@@ -34,6 +34,9 @@ export default defineConfig({
       "@nlae/core": `${packages}/nl-action-engine/src/index.ts`,
       "@nlae/react/commandBar.css": `${packages}/nl-action-react/src/commandBar.css`,
       "@nlae/react": `${packages}/nl-action-react/src/index.ts`,
+      // packages/reporting (Reports 2.0 export) imports these; they are installed only in this app.
+      "pdf-lib": `${appRoot}node_modules/pdf-lib`,
+      "@pdf-lib/fontkit": `${appRoot}node_modules/@pdf-lib/fontkit`,
     },
     // packages/nl-action-react and packages/billie-commands (and its tests) import React from outside
     // this folder; always use this app's copy.
