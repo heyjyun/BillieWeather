@@ -78,7 +78,12 @@ describe("data isolation", () => {
   // never financial records); snapshots and export history stay on the device. Best-effort and
   // fire-and-forget from localBackend.ts, so a signed-out device or a network failure never blocks Reports.
   const REPORTS_SYNC = join(ROOT, "src/reports/sync.ts");
-  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, RECEIVABLES_WRITE_API, REPORTS_SYNC, join(ROOT, "src/services/assistantPreferences.ts")];
+  // insightSuggestion.ts: AI Insight 2.0 §7, GET api/client/v1/insights/suggestion only. Returns one
+  // already-computed, already-localized placeholder question (Finance::InsightSuggestion); the
+  // request body carries nothing but the bearer token, and the response is plain text, never a raw
+  // financial record.
+  const INSIGHT_SUGGESTION = join(ROOT, "src/services/insightSuggestion.ts");
+  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, RECEIVABLES_WRITE_API, REPORTS_SYNC, INSIGHT_SUGGESTION, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
@@ -360,8 +365,10 @@ describe("data isolation", () => {
     expect(callersOfGateway).toEqual(["AiCategorizePanel", "OrganizePanel", "ReceiptSuggestion"].map(name => join(ROOT, `src/components/${name}.tsx`)));
     expect(readFileSync(join(ROOT, "src/components/ReceiptSuggestion.tsx"), "utf8")).toContain("cleanForAi(merchant)");
     expect(readFileSync(join(ROOT, "src/components/AiCategorizePanel.tsx"), "utf8")).toMatch(/store\.aiCandidates\(\)/);
+    // AI Insight 2.0 §3: relocated from the (now retired) AI Insight page cards to Categories and the
+    // Transactions toolbar — never a second implementation, the same AiCategorizePanel both places.
     const panelUsers = all.filter((file) => /<AiCategorizePanel\b/.test(readFileSync(file, "utf8"))).sort();
-    expect(panelUsers).toEqual([join(ROOT, "src/pages/Assistant.tsx"), join(ROOT, "src/pages/Categories.tsx")]);
+    expect(panelUsers).toEqual([join(ROOT, "src/pages/Categories.tsx"), join(ROOT, "src/pages/Transactions.tsx")]);
     expect(readFileSync(join(ROOT, "src/components/OrganizePanel.tsx"), "utf8")).toMatch(/cloud && token && target[\s\S]+runClassification\(owner, "classification", target, token, items, custom, signal\)/);
     expect(readFileSync(join(ROOT, "src/services/organize.ts"), "utf8")).toMatch(/aiGroups\(leftover/);
   });

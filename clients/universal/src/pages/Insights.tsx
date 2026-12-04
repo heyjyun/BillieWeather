@@ -1,11 +1,16 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
+import "../insights/insightsPage.css";
 import {useI18n} from "../i18n";
 import {useInsightsCopy} from "../i18n/insights";
 import {InsightCard} from "../insights/InsightCard";
 import {createInsightsClient, InsightsApiError} from "../insights/api";
 import type {InsightCardData, InsightEventKind, InsightRating} from "../insights/types";
 import {LearningPanel} from "../insights/LearningPanel";
+import {PageHeading} from "../components/common";
+import {openAskBillie} from "../components/AskBilliePanel";
+import {useAskBillieCopy} from "../i18n/askBillie";
 import {loadToken} from "../services/session";
+import {fetchInsightSuggestion} from "../services/insightSuggestion";
 
 type View = "for_you" | "history" | "learning";
 
@@ -16,16 +21,27 @@ function formatMoney(amountCents: number, currency: string, locale: string): str
 /** Financial Intelligence Center: For You / History / Learning. Desktop (Tauri) page — the Web
  * equivalent is clients/universal/web/insights.tsx, sharing the InsightCard/FeedbackControls
  * components but talking to the Rails session-based /app/insights/* routes instead of the bearer-token
- * ones used here (see insights/api.ts). */
+ * ones used here (see insights/api.ts). Since AI Insight 2.0 (2026-12-04) this is the app's one AI
+ * Insight page — packages/shared-types/schema/module-catalog.json's ai_assistant module and the
+ * Dashboard's "insight" quick action both land here, matching Web, instead of the retired
+ * pages/Assistant.tsx cards. */
 export function Insights() {
-  const {locale} = useI18n();
+  const {m, locale} = useI18n();
   const copy = useInsightsCopy();
+  const askBillieCopy = useAskBillieCopy();
   const [view, setView] = useState<View>("for_you");
   const [cards, setCards] = useState<InsightCardData[] | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
 
   const client = useMemo(() => null as ReturnType<typeof createInsightsClient> | null, []);
   const [resolvedClient, setResolvedClient] = useState<ReturnType<typeof createInsightsClient> | null>(client);
+
+  // §6: Ask Billie opens by default on entering AI Insight — the existing global floating panel
+  // (components/AskBilliePanel.tsx), never a second chat implementation. Fires once per mount, so
+  // navigating away and back reopens it (a fresh "visit"), but a tab switch inside this page (view
+  // state below) never re-triggers it, and closing it here does not fight back open.
+  useEffect(() => { openAskBillie(); }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,6 +49,9 @@ export function Insights() {
       if (cancelled) return;
       if (!token) { setUnavailable(true); return; }
       setResolvedClient(createInsightsClient(token));
+      // §7: the same personalized, cached Finance::InsightSuggestion Web uses. Prefetched once per
+      // visit, independent of the cards request above, and never blocks the rest of the page.
+      void fetchInsightSuggestion(token).then((text) => { if (!cancelled) setSuggestion(text); });
     });
     return () => { cancelled = true; };
   }, []);
@@ -75,8 +94,14 @@ export function Insights() {
   }
 
   return (
-    <section className="bw-panel fic-page" aria-labelledby="insights-title">
-      <div className="bw-panel-heading"><h1 id="insights-title">{copy.forYou}</h1></div>
+    <>
+      <PageHeading eyebrow={m.modules.groups.intelligence} title={m.modules.names.ai_assistant} />
+      {suggestion && <div className="fic-suggestion" role="status">
+        <p>{suggestion}</p>
+        <button type="button" className="bw-link-button" onClick={openAskBillie}>{askBillieCopy.launcher}</button>
+      </div>}
+      <section className="bw-panel fic-page" aria-labelledby="insights-title">
+      <h2 className="bw-sr-only" id="insights-title">{copy.forYou}</h2>
       <nav className="fic-tabs" aria-label="Insights views">
         {(["for_you", "history", "learning"] as View[]).map((v) => (
           <button key={v} type="button" className={`bw-pill${view === v ? " fic-tab-active" : ""}`} aria-current={view === v} onClick={() => setView(v)}>
@@ -112,6 +137,7 @@ export function Insights() {
           ))}
         </div>
       )}
-    </section>
+      </section>
+    </>
   );
 }
