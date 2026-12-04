@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "../../../../public/billie-response.mjs";
+import { readEvents, monthlyLabels, renderMonthly, renderNarrative, renderResponse, responseBlocks, type BlockAction } from "../../../../public/billie-response.mjs";
 import { useAccount } from "../hooks/useAccount";
 import { useI18n } from "../i18n";
 import { useAskBillieCopy, type AskBillieCopy } from "../i18n/askBillie";
 import { askWebsiteLedger, type ChatAnswer, type ChatMessage } from "../services/aiConversation";
 import { fetchAiStatus, writeAskBilliePermission, type AiStatus, type AskBillieState } from "../services/aiStatus";
 import { openExternal } from "../services/session";
+import { API_ORIGIN } from "../services/account";
 import { DEVELOPER_AI } from "../services/ai/contract";
 import { BrandMark } from "./BrandMark";
 import { VoiceInputButton } from "./VoiceInputButton";
@@ -33,6 +34,21 @@ function Narrative({ answer, monthly, layout }: Pick<ChatAnswer, "answer" | "mon
     if (labels && monthly) renderMonthly(node, labels, monthly.currency, monthly.rows);
   }, [answer, monthly, layout]);
   return <div className="abw-bubble" ref={ref} />;
+}
+
+/** One assistant turn rendered from billie-response/1 blocks with the website's component registry
+ * (public/billie-response.mjs): the same stored payload renders the same components on both. Blocks render
+ * only for a final answer (final=false while streaming); restored turns (historical) have inert options. */
+export function ResponseView({ answer, response, final, historical, onAction }: { answer: string; response?: unknown; final: boolean; historical?: boolean; onAction?: (action: BlockAction) => void }) {
+  const ref = useCallback((node: HTMLDivElement | null) => {
+    if (node) renderResponse(node, answer, response, { final, historical: historical === true, onAction });
+  }, [answer, response, final, historical, onAction]);
+  return <div className="abw-bubble" ref={ref} />;
+}
+
+/** Whether a result carries structured blocks this client renders (otherwise the legacy fields are shown). */
+export function hasBlocks(result: Pick<ChatAnswer, "response">) {
+  return responseBlocks(result.response).length > 0;
 }
 
 export function AskBilliePanel() {
@@ -100,7 +116,12 @@ type Turn = { question: string; result: ChatAnswer };
  * the floating widget above and the inline "Plan with Billie" panel (components/PlanWithBillie.tsx) —
  * one assistant architecture, two places to show it (spec §3.2: "do not introduce a second independent
  * assistant architecture"). */
-export function Conversation({ token, active, t, openSettings, suggestions: suggestionsOverride }: { token: string; active: boolean; t: AskBillieCopy; openSettings?: () => void; suggestions?: readonly string[] }) {
+export function Conversation({ token, active, t, openSettings, suggestions: suggestionsOverride, seed, onSeedUsed }: {
+  token: string; active: boolean; t: AskBillieCopy; openSettings?: () => void; suggestions?: readonly string[];
+  /** Pre-fills the compose box from elsewhere on the page (e.g. a template's "Ask Billie" action) and
+   * focuses it; never sent automatically, so a person always reviews it first. */
+  seed?: string | null; onSeedUsed?: () => void;
+}) {
   const { locale } = useI18n();
   const [status, setStatus] = useState<AiStatus | null | undefined>(undefined);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -115,6 +136,8 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
   // What was typed before voice input started, restored if it ends without a result (denied,
   // failed, or cancelled) so a person's half-written question is never silently lost.
   const stashedDraft = useRef<string | null>(null);
+  const sendRef = useRef<((question: string) => Promise<void>) | null>(null);
+  const questionInput = useRef<HTMLTextAreaElement>(null);
 
   const load = useCallback(async () => {
     const request = new AbortController();
@@ -132,6 +155,16 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
   const unavailable = status === null ? t.reasons.unavailable
     : ask && !ask.available && ask.reason !== "permission_required" ? t.reasons[ask.reason ?? "unavailable"]
     : status && !ask ? t.reasons.unavailable : "";
+
+  useEffect(() => {
+    // Waits for the compose box to actually be usable (status loaded, permission decided) before
+    // consuming the seed -- focusing a disabled textarea is a silent no-op, and consuming it earlier
+    // would drop the text with no way to recover it once the box opens up.
+    if (seed === null || seed === undefined || !canSend) return;
+    setDraft(seed);
+    questionInput.current?.focus({ preventScroll: true });
+    onSeedUsed?.();
+  }, [seed, canSend]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function decide(state: "allowed" | "denied") {
     if (busy) return;
@@ -180,6 +213,13 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
     }
   }
 
+  // Block actions (public/billie-response.mjs ACTIONS): ask a clarification option, open a same-site source.
+  const onAction = useCallback((action: BlockAction) => {
+    if (action.type === "ask") void sendRef.current?.(action.text);
+    else if (action.type === "open_source") openExternal(new URL(action.url, API_ORIGIN).href);
+  }, []);
+  sendRef.current = send;
+
   const money = (micros: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(micros / 1_000_000);
   return <>
     {decided && ask && <p className={`abw-perm${ask.financialAccess ? " is-on" : ""}`} role="status">{t.status[ask.permission]}</p>}
@@ -199,19 +239,23 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
           <div className="abw-message abw-message-user"><span className="abw-author">{t.you}</span><div className="abw-bubble">{question}</div></div>
           <div className="abw-message abw-message-assistant">
             <span className="abw-author">{t.billie}{result.financial && <span className="abw-badge">{t.financialOn}</span>}</span>
-            <Narrative answer={result.answer} monthly={result.monthly} layout={result.layout} />
-            {result.monthly && result.layout === undefined && <table className="bw-table"><caption>{result.monthly.currency}</caption><tbody>
-              {result.monthly.rows.map((row) => <tr key={row.month}><td>{row.month}</td><td>{row.income}</td><td>{row.expenses}</td></tr>)}
-            </tbody></table>}
-            {result.notices.map((notice) => <p key={notice} className="abw-notice" role="note">{notice}</p>)}
+            {hasBlocks(result)
+              ? <ResponseView answer={result.answer} response={result.response} final historical={index < turns.length - 1} onAction={onAction} />
+              : <>
+                <Narrative answer={result.answer} monthly={result.monthly} layout={result.layout} />
+                {result.monthly && result.layout === undefined && <table className="bw-table"><caption>{result.monthly.currency}</caption><tbody>
+                  {result.monthly.rows.map((row) => <tr key={row.month}><td>{row.month}</td><td>{row.income}</td><td>{row.expenses}</td></tr>)}
+                </tbody></table>}
+                {result.notices.map((notice) => <p key={notice} className="abw-notice" role="note">{notice}</p>)}
+                {result.sources.map((url) => <button key={url} type="button" className="bw-link-button" onClick={() => openExternal(url)}>↗</button>)}
+              </>}
             {result.disclaimer && <p className="abw-disclaimer" role="note">{result.disclaimer}</p>}
-            {result.sources.map((url) => <button key={url} type="button" className="bw-link-button" onClick={() => openExternal(url)}>↗</button>)}
             <p className="abw-notice">{result.provider}{result.tokens !== undefined && ` · ${result.tokens} tokens`}{result.costMicros !== undefined && ` · ${result.costKind === "actual" ? t.reportedCost : t.estimatedCost} ${money(result.costMicros)}`}</p>
           </div>
         </div>)}
         {asking !== null && <div className="abw-turn abw-pending">
           <div className="abw-message abw-message-user"><span className="abw-author">{t.you}</span><div className="abw-bubble">{asking}</div></div>
-          <div className="abw-message abw-message-assistant"><span className="abw-author">{t.billie}</span><div className="abw-bubble">{partial || <span className="abw-typing" role="status" aria-label={t.thinking}><i /><i /><i /></span>}</div></div>
+          <div className="abw-message abw-message-assistant"><span className="abw-author">{t.billie}</span>{partial ? <ResponseView answer={partial} final={false} /> : <div className="abw-bubble"><span className="abw-typing" role="status" aria-label={t.thinking}><i /><i /><i /></span></div>}</div>
         </div>}
       </div>
       {turns.length === 0 && canSend && (suggestionsOverride ?? status?.suggestions ?? []).length > 0 && <div className="abw-suggestions">
@@ -220,7 +264,7 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
     </div>
     <form className="abw-form" onSubmit={(event) => { event.preventDefault(); void send(draft); }}>
       <label className="bw-sr-only" htmlFor="abw-question">{t.placeholder}</label>
-      <textarea id="abw-question" rows={2} maxLength={2000} value={draft} placeholder={t.placeholder} disabled={!canSend || busy}
+      <textarea id="abw-question" ref={questionInput} rows={2} maxLength={2000} value={draft} placeholder={t.placeholder} disabled={!canSend || busy}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(draft); } }} />
       <VoiceInputButton className="abw-voice" disabled={!canSend || busy}
