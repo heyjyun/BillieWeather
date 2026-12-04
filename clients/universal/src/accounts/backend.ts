@@ -79,9 +79,16 @@ export interface AccountBackend {
   ai?: { available: boolean; consented: boolean; interpret(text: string, signal?: AbortSignal): Promise<AiAnswer> };
   /**
    * Text lines read from an account screenshot (OCR): server OCR on the website, on-device OCR in the
-   * apps (screenshotOcr.ts). `signal` cancels a local read; the web backend ignores it.
+   * apps (screenshotOcr.ts). `signal` cancels a local read and `onProgress` reports it (pages, the
+   * automatic switch to the on-device backup method, a reading without a second check); the web
+   * backend ignores both.
    */
-  recognize?(file: File, signal?: AbortSignal): Promise<string>;
+  recognize?(file: File, signal?: AbortSignal, onProgress?: (event: RecognizeProgress) => void): Promise<string>;
+  /**
+   * Apps only: the local OCR statistics' correction signal for a confirmed screenshot review: how many
+   * values the screenshot filled in and how many the person changed (counts only, never values).
+   */
+  recordCorrection?(fields: number, changed: number): void;
   /** Reloads accounts and the summary after a change. */
   refresh(): Promise<void>;
   /**
@@ -95,6 +102,9 @@ export interface AccountBackend {
     tags(): Promise<ClassificationTag[]>;
   };
 }
+
+/** Progress of a local screenshot read, for the assistant's step list (no document content). */
+export type RecognizeProgress = { type: "page"; page: number; total: number } | { type: "fallback" } | { type: "unverified" };
 
 export const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`.padEnd(36, "0"));
 

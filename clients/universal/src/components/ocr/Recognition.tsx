@@ -39,6 +39,21 @@ export function RecognitionStatus({ progress, onCancel }: { progress: Recognitio
   );
 }
 
+/**
+ * After a read: says when the on-device backup method produced it, and when part of it could not be
+ * double-checked (then every read value is marked for review). Nothing is shown for an ordinary read.
+ */
+export function RecognitionNotices({ progress }: { progress: Pick<RecognitionProgress, "fallback" | "unverified"> }) {
+  const copy = useRecognitionCopy();
+  if (!progress.fallback && !progress.unverified) return null;
+  return (
+    <div className="bw-message bw-message-warn bw-recognition-notices" role="status" data-recognition-notice={[progress.fallback && "fallback", progress.unverified && "unverified"].filter(Boolean).join(" ")}>
+      {progress.fallback && <p>{copy.stage.fallbackUsed}</p>}
+      {progress.unverified && <p>{copy.stage.unverified}</p>}
+    </div>
+  );
+}
+
 /** A read that failed or was cancelled. The document stays; nothing was saved. */
 export function RecognitionFailure({ message, fileName, onRetry, onManual, onDiscard, focusRef }: {
   message: string; fileName: string; onRetry?: () => void; onManual?: () => void; onDiscard: () => void; focusRef?: Ref<HTMLParagraphElement>;

@@ -6,6 +6,7 @@ import { ocrWorkflowEnabled } from "./ocrFeature";
 import { CURRENCIES, type Currency } from "@billie/shared-types";
 import { commitPlan, createDraft, createOcrDraft, detectImage, detectRegion, ImportPipelineError, regionInputFromDraft, sha256Hex, statementHashes, type CommitBlocker, type ImportContext, type ImportDraft, type RegionDetection } from "@billie/finance-core";
 import { initOcrEngine, ocrEngine } from "./ocrEngine";
+import { observedEngine, type RecognitionListener } from "./ocr/readLocalDocument";
 import type { FinanceStore, RegionMeta } from "./store";
 
 /** Statement photos and scanned statement PDFs are read only when the "scanned_pdf" OCR workflow is on in this build. */
@@ -36,23 +37,30 @@ export async function importContext(store: FinanceStore, region: string | null =
  * Upload -> ... -> Preview. `chosenCurrency` is the currency picked on the Import page; it is only
  * a fallback when the file and the database say nothing.
  */
-export async function importDraftFile(store: FinanceStore, bytes: Uint8Array, filename: string, chosenCurrency: Currency, signal?: AbortSignal, region: string | null = null): Promise<ImportDraft> {
+export async function importDraftFile(store: FinanceStore, bytes: Uint8Array, filename: string, chosenCurrency: Currency, signal?: AbortSignal, region: string | null = null, onEvent?: RecognitionListener): Promise<ImportDraft> {
   const context = await importContext(store, region);
   const ctx = { ...context, deviceCurrency: context.deviceCurrency ?? chosenCurrency };
   // Photos go to the on-device OCR engine (with cancellation); everything else is read directly.
   const image = detectImage(bytes);
   if (image && !STATEMENT_OCR) throw new ImportPipelineError("ocr_unavailable");
-  if (image) return createOcrDraft({ bytes, filename, format: "image", images: [{ page: 1, bytes, kind: image }], signal }, { ...ctx, ocr: ctx.ocr ?? await initOcrEngine("scanned_pdf") });
+  if (image) {
+    const ocr = ctx.ocr ?? await initOcrEngine("scanned_pdf");
+    onEvent?.({ type: "page", page: 1, total: 1 });
+    return createOcrDraft({ bytes, filename, format: "image", images: [{ page: 1, bytes, kind: image }], signal }, { ...ctx, ocr: ocr && observedEngine(ocr, onEvent) });
+  }
   return createDraft(bytes, filename, ctx);
 }
 
 /**
+ * `onEvent` (optional) receives the recognition's progress: engine page events, the automatic switch to
+ * the on-device backup method, and the unverified-reading warning (services/ocr/readLocalDocument.ts).
+ *
  * Scanned PDFs. Pages that have a text layer keep the regular PDF extraction; the pages without
  * one are rendered on this device and read by the OCR engine. Returns null when every page has text.
  * `allPages` is true when the whole document is scanned (then the text extraction is skipped).
  * A partly scanned PDF gets its own hash for the OCR part so both parts can be stored.
  */
-export async function importScannedPdf(store: FinanceStore, bytes: Uint8Array, filename: string, chosenCurrency: Currency, signal?: AbortSignal, region: string | null = null): Promise<{ draft: ImportDraft; allPages: boolean } | null> {
+export async function importScannedPdf(store: FinanceStore, bytes: Uint8Array, filename: string, chosenCurrency: Currency, signal?: AbortSignal, region: string | null = null, onEvent?: RecognitionListener): Promise<{ draft: ImportDraft; allPages: boolean } | null> {
   if (!STATEMENT_OCR) return null;
   const { findScannedPages, renderPages } = await import("./ocr/pdfRaster");
   let pages;
@@ -75,7 +83,7 @@ export async function importScannedPdf(store: FinanceStore, bytes: Uint8Array, f
     if ((error as { name?: string } | null)?.name === "AbortError") throw new ImportPipelineError("ocr_cancelled");
     throw new ImportPipelineError("ocr_failed");
   }
-  const draft = await createOcrDraft({ bytes, filename, format: "pdf_scanned", images, signal }, { ...context, ocr, deviceCurrency: context.deviceCurrency ?? chosenCurrency }, sha);
+  const draft = await createOcrDraft({ bytes, filename, format: "pdf_scanned", images, signal }, { ...context, ocr: observedEngine(ocr, onEvent), deviceCurrency: context.deviceCurrency ?? chosenCurrency }, sha);
   return { draft, allPages };
 }
 

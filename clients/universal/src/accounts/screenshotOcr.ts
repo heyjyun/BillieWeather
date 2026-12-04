@@ -11,15 +11,16 @@
 // workflow is off in this build (Production default), so the backend has no `recognize` and the
 // assistant shows no screenshot affordance; behaviour is then exactly as before.
 import type { OcrEngine } from "@billie/finance-core";
-import { BackendError } from "./backend";
+import { BackendError, type RecognizeProgress } from "./backend";
+import { recordOcrCorrections } from "../components/ocr/corrections";
 import { initOcrEngine, ocrEngine } from "../services/ocrEngine";
 import { ocrWorkflowEnabled } from "../services/ocrFeature";
-import { readLocalDocument, ReceiptError, type RecognitionListener } from "../services/ocr/readLocalDocument";
+import { readLocalDocument, ReceiptError, type RecognitionEvent, type RecognitionListener } from "../services/ocr/readLocalDocument";
 
 /** Same limit as the shared policy for account screenshots (finance-core ocr/policy.ts). */
 export const ACCOUNT_SCREENSHOT_PAGE_LIMIT = 5;
 
-export type AccountScreenshotRecognizer = (file: File, signal?: AbortSignal) => Promise<string>;
+export type AccountScreenshotRecognizer = (file: File, signal?: AbortSignal, onProgress?: (event: RecognizeProgress) => void) => Promise<string>;
 
 export interface AccountScreenshotOcrOptions {
   /** Test seam; defaults to this platform's on-device OCR for the account_screenshot workflow. */
@@ -74,11 +75,43 @@ export async function recognizeAccountScreenshot(file: File, signal?: AbortSigna
   }
 }
 
+/** The assistant's view of a recognition event: pages, the backup method, an unverified reading. */
+export function progressOf(event: RecognitionEvent): RecognizeProgress | null {
+  switch (event.type) {
+    case "page": return { type: "page", page: event.page, total: event.total };
+    case "fallback": return { type: "fallback" };
+    case "warning": return event.code === "unverified_reading" ? { type: "unverified" } : null;
+    default: return null;
+  }
+}
+
 /**
- * The value for `AccountBackend.recognize`: undefined when OCR or the account_screenshot workflow is
- * off in this build, so no screenshot button is shown and nothing changes.
+ * The values for `AccountBackend.recognize` and `AccountBackend.recordCorrection`: both undefined when
+ * OCR or the account_screenshot workflow is off in this build, so no screenshot button is shown and
+ * nothing changes. The engine that read the last screenshot is remembered (its id only) so that the
+ * confirmed review's correction counts go to that engine's statistics.
  */
+export function accountScreenshotOcr(options: AccountScreenshotOcrOptions = {}): { recognize?: AccountScreenshotRecognizer; recordCorrection?: (fields: number, changed: number) => void } {
+  if (!(options.enabled ?? ocrWorkflowEnabled("account_screenshot"))) return {};
+  let engine: string | null = null;
+  return {
+    recognize: (file, signal, onProgress) => {
+      engine = null;
+      return recognizeAccountScreenshot(file, signal, {
+        ...options,
+        onEvent: (event) => {
+          options.onEvent?.(event);
+          if (event.type === "engine") engine = event.id;
+          const progress = progressOf(event);
+          if (progress) onProgress?.(progress);
+        },
+      });
+    },
+    recordCorrection: (fields, changed) => { recordOcrCorrections(engine, "account_screenshot", { fields, changed }); },
+  };
+}
+
+/** `AccountBackend.recognize` alone (see accountScreenshotOcr); undefined when OCR is off in this build. */
 export function accountScreenshotRecognizer(options: AccountScreenshotOcrOptions = {}): AccountScreenshotRecognizer | undefined {
-  if (!(options.enabled ?? ocrWorkflowEnabled("account_screenshot"))) return undefined;
-  return (file, signal) => recognizeAccountScreenshot(file, signal, options);
+  return accountScreenshotOcr(options).recognize;
 }
