@@ -32,7 +32,7 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 - [ ] Studio shell + General Report + Library + web island + desktop page (A)
 - [ ] Builder + My Reports + local persistence (D)
 - [x] Resolver L0–L3 client (e38c9e62) and server, commentary, learning signals (migration 20261204050000), desktop sync API (3b49d10a)
-- [ ] BillieCommand report.open command registration (shared registry; pending)
+- [ ] BillieCommand report.open command: deferred. Ask Billie already opens Reports via navigation.open(page: reports); report requests typed in Reports go through resolve.ts. A dedicated command needs edits in app/services/billie_command/**, which claude-4f5bc6f7 has many uncommitted changes in (2026-12-04)
 - [ ] Layout/visual regression + a11y (G)
 - [ ] Full regression (vitest, Rails, cargo), Dev deploy verified, release readiness
 
