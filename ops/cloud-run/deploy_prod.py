@@ -177,6 +177,32 @@ def secret_value(ref, headers):
     return base64.b64decode(payload["payload"]["data"], validate=True).decode().strip()
 
 
+def verify_public_bundles(root, commit):
+    """Byte-compare every live public/*.js bundle on the public Rails origin against the committed
+    source right after a deploy makes the new revision live. /up and the account-401 smoke check only
+    prove the process is healthy, not which commit's static files it is serving — the gap that let
+    billieweather.com keep serving a stale Cloud Run revision's bundles undetected (2026-12-03)."""
+    files = subprocess.check_output(["git", "ls-tree", "-r", commit, "--name-only", "--", "public"],
+                                     cwd=root, text=True).splitlines()
+    files = sorted(f for f in files if f.endswith(".js"))
+    mismatches = []
+    for path in files:
+        name = path.split("/", 1)[1]
+        expected = hashlib.sha256(subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=root)).hexdigest()
+        try:
+            req = Request(PUBLIC_ORIGINS["rails"] + "/" + name, headers={"User-Agent": "billie-activation"})
+            with build_opener(NoRedirect).open(req, timeout=45) as response:
+                body, status = response.read(), response.status
+        except HTTPError as error:
+            body, status = error.read(), error.code
+        actual = hashlib.sha256(body or b"").hexdigest()
+        if status != 200 or actual != expected:
+            mismatches.append(f"{name}: HTTP {status}, sha256 {actual[:12]} != committed {expected[:12]}")
+    if mismatches:
+        raise RuntimeError("public bundle mismatch after deploy (stale origin?): " + "; ".join(mismatches))
+    print(f"public bundles verified against {commit[:12]}: {len(files)} files match", flush=True)
+
+
 def deploy(settings, images, private_service=None, policy_version=None):
     bodies = configs(settings, images, private_service, policy_version)
     headers = {"Authorization": "Bearer " + token("access"), "Content-Type": "application/json",
@@ -287,6 +313,8 @@ def main():
     deploy(settings, images, args.private_service, approved_web_policy(root, args.commit))
     services = f"private {args.private_service} candidate" if args.private_service else "Rails and Identity"
     print(f"Cloud Run Production {args.commit}: {services} ready")
+    if not args.private_service and settings.get("rails", {}).get("origin") == PUBLIC_ORIGINS["rails"]:
+        verify_public_bundles(root, args.commit)
 
 
 if __name__ == "__main__":
