@@ -139,3 +139,27 @@ avoid redundant handoff docs.
 
 None of the three block Development, Production, or GitHub sync — only Stable's signed/notarized build path.
 This session will keep working other items; these three stay queued for the owner, not re-raised per message.
+
+### Update 2026-12-04 07:14 CST — fontsync done, release blocked on a stale file claim
+
+`claude-aca61274-fontsync`: **done.** Exact-path+blob allowlist for the font added in `ops/lib/git-sync-guard.sh`
+(not a size exemption), regression test `test/lib/git_sync_guard_test.rb` (3/3), commit `3dd1c137`, pushed
+`79712665..510ec89f`. `origin/main == local main`, confirmed independently by this coordinator via `git fetch`.
+
+`claude-aca61274-release`: preflight found 6 committed JS bundles stale at the release candidate (esbuild
+minifier tie-break differs between a live checkout and the `git archive` copy the checker itself uses — not
+a race; confirmed the pre-fontsync base commit `74faa68bac0b` passes cleanly). Fixed 4/6 (`d7c6f46f`:
+financial-overview, recurring-bills, categories, insights). The remaining 2 are blocked by other sessions'
+active file claims, and correctly not force-released:
+
+| # | File | Held by | Claimed | Status | Recommendation |
+| --- | --- | --- | --- | --- | --- |
+| 4 | `public/budgets.js` | `claude-ec711f05-budget-remainder` | 2026-12-04 07:07 (fresh, ~7 min old at check time) | Genuinely live — do not touch | Wait for natural release; no owner action needed yet |
+| 5 | `public/accounts-table.js` | `claude-fc3986bc-f5` | 2026-12-03 14:30 (no refresh since, ~16h45m stale) | No matching live session found via this coordinator's own `ListAgents` check; very likely abandoned (a third session's 2026-12-03 17:54 note already called it stale then) | Owner-authorize `ops/main-commit.sh admin-release <acting-owner> claude-fc3986bc-f5 -m "<reason>" public/accounts-table.js` so the release fork can rebuild this one bundle, **or** wait longer if the owner knows this session is still working | Blocks `ops/release.sh preflight` until resolved |
+
+Everything else for this release (regression suite re-verified clean at `510ec89f`: 2507 tests/48963
+assertions/8 failures/1 error/4 skips, all individually matched to already-documented pre-existing issues;
+migrations reviewed safe; feature flags/credentials confirmed) is release-ready. This session is not
+interrupting the owner for item 5 — continuing other work and will act the moment either claim clears or an
+explicit owner instruction authorizes the recovery; consolidating into the final report per the owner's
+"maximize independent execution / defer without blocking" instruction.
