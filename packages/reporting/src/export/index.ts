@@ -18,6 +18,9 @@ import { reportHtml } from "./html";
 import { reportJson, stableJson } from "./json";
 import { reportXlsx } from "./workbook";
 import { reportPdf } from "./pdf";
+import { reportDocx } from "./docx";
+import { reportPptx } from "./pptx";
+import { reportPackage } from "./package";
 import { exportFilename, renderChartSafely, sanitizeSvg, utf8, type ExportFile, type ExportInput } from "./shared";
 
 export type { ExportFormatId } from "../studio/definition";
@@ -31,6 +34,9 @@ export { reportHtml, inlineSvg } from "./html";
 export { reportXlsx, columnName } from "./workbook";
 export { reportPdf, collectText } from "./pdf";
 export * from "./fonts";
+export { reportDocx } from "./docx";
+export { reportPptx } from "./pptx";
+export { reportPackage, reportPackageFiles, type PackageEntry } from "./package";
 export { renderCharts, chartKey, chartPlaceholders, type ChartImages } from "./charts";
 
 function mimeOf(format: ExportFormatId): string {
@@ -58,6 +64,13 @@ export async function exportReport(format: ExportFormatId, input: ExportInput): 
     case "html": return file(doc, format, utf8(reportHtml(doc, await renderCharts(doc, input.renderChart))));
     case "xlsx": return file(doc, format, reportXlsx(doc));
     case "pdf": return file(doc, format, await reportPdf(doc, await renderCharts(doc, input.renderChart), input.loadFont));
+    case "docx": return file(doc, format, reportDocx(doc, await renderCharts(doc, input.renderChart)));
+    case "pptx": return file(doc, format, reportPptx(doc, await renderCharts(doc, input.renderChart)));
+    case "zip": {
+      // Inner names stay ASCII ("report.pdf", …) so every unzip tool extracts them, whatever the title.
+      const bytes = await reportPackage(doc, await renderCharts(doc, input.renderChart), { definition: input.definition, result: input.result, loadFont: input.loadFont, baseName: "report" });
+      return file(doc, format, bytes);
+    }
     default: throw new ExportError("unsupported_format", { format });
   }
 }
