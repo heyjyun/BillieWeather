@@ -72,7 +72,7 @@ module Finance
       "fixed_assets" => "fixed_assets", "fixed_asset_records" => "fixed_assets", "financing" => "fixed_assets",
       "categories" => "categories", "category_proposals" => "categories", "dimensions" => "categories", "tag_rules" => "categories",
       "budgets" => "budgets",
-      "budget_templates" => "budgets", "budget_drafts" => "budgets",
+      "budget_templates" => "budgets", "budget_drafts" => "budgets", "budget_notifications" => "budgets",
       "ledger_reports" => "reports", "reports" => "reports", "reports_ai" => "reports", "reports_studio" => "reports",
       "recurring_rules" => "recurring",
       "forecast" => "forecast", "forecast_scenarios" => "forecast", "receivables" => "forecast", "receivable_invoices" => "forecast",

@@ -109,7 +109,7 @@ class Finance::ModuleCatalogTest < ActiveSupport::TestCase
   end
 
   test "the catalog lists the approved modules; two start in the sidebar (catalog version 7)" do
-    assert_equal %w[overview ai_assistant transactions accounts fixed_assets categories budgets recurring reports forecast tax_overview tax_profile tax_planning tax_preparation tax_advisor tax_filing import receipts data_management ledgers goals household multi_currency], Finance::ModuleCatalog::IDS
+    assert_equal %w[overview ai_assistant transactions accounts fixed_assets categories budgets recurring reports forecast tax_overview tax_profile tax_planning tax_preparation tax_advisor tax_filing financial_data_hub data_management ledgers goals household multi_currency], Finance::ModuleCatalog::IDS
     assert_equal %w[overview ai_assistant], Finance::ModuleCatalog::MODULES.select(&:default_sidebar_visible).map(&:id)
     refute Finance::ModuleCatalog::MODULES.first.respond_to?(:default_enabled), "sidebar defaults are not called 'enabled'"
     refute_includes Finance::ModuleCatalog::IDS, "settings"
@@ -130,7 +130,7 @@ class Finance::ModuleCatalogTest < ActiveSupport::TestCase
   end
 
   test "platform status: built modules are usable everywhere they are built; Forecast is website-only" do
-    assert_equal %w[overview ai_assistant transactions accounts fixed_assets categories budgets recurring reports forecast tax_overview tax_profile tax_planning tax_preparation tax_advisor tax_filing import receipts data_management], Finance::ModuleCatalog.enabled_modules.map(&:id)
+    assert_equal %w[overview ai_assistant transactions accounts fixed_assets categories budgets recurring reports forecast tax_overview tax_profile tax_planning tax_preparation tax_advisor tax_filing financial_data_hub data_management], Finance::ModuleCatalog.enabled_modules.map(&:id)
     forecast = Finance::ModuleCatalog.find("forecast")
     assert forecast.available?("web")
     assert forecast.unsupported?("app"), "not built in the app: 'unsupported', not 'coming soon' and not switched off"
