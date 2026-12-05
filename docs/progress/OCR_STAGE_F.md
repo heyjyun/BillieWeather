@@ -48,6 +48,16 @@ Defect register: [DEFECTS.md](../qa/ocr/DEFECTS.md).
 
 ## 3. Decisions log
 
+- 2026-12-05 04:20: owner's closeout instruction.
+  - **Gradual Tesseract retirement:** it stays disabled, with no legacy core rebuild unless a platform requires it. PP-OCRv6 is qualified as the browser, Windows and Linux replacement. The website OCR moves off Tesseract where feasible. Dependencies, assets and code are removed only after the replacements are verified.
+  - Queue, at most 2 at once:
+    1. F3 orientation and quality (running)
+    2. F5 UX (running)
+    3. F4 platforms, D-05/D-06/D-20, plus real browser/WebView qualification of the ONNX engine
+    4. Website OCR migration from tesseract.js to PP-OCRv6 (railsOcr.ts)
+    5. Performance task (worker reuse, prewarm, resolution, native ORT assessment)
+    6. Temporary independent QA, plus a check of the installed Dev package
+
 - 2026-12-04 00:55: all six agents stopped on the 5-hour usage limit (12-03 ~15:00), and nothing was committed. Per the owner's lean-architecture instruction, at most 2 subagents run at once, each ends after its deliverable, and the lead integrates and verifies. F2 and F6 ended; F1 and F3 resumed; F5 and F4 queued.
 
 - 2026-12-03 14:06: Stage F runs live in session fc3986bc; the launchd job is retired.
@@ -66,3 +76,13 @@ Defect register: [DEFECTS.md](../qa/ocr/DEFECTS.md).
 ## 6. Evidence log
 
 (Each agent appends its commits and test runs here through the lead.)
+- **F1 done** (4c98cfef, 125cd637; handoff agent-f1-security.md):
+  - Tesseract assets are emitted only when the tesseract or browser engine is enabled. Side effect: OCR-off Production builds drop about 17 MB of unused Tesseract files. The Rails bundle (vite.rails-ocr.config.ts) always keeps them.
+  - Guard in tesseractForThisApp.
+  - D-24 fixed: cacheMethod "none", legacy IndexedDB copies deleted. Tamper test PASS.
+  - Pixel-only input (pixelInput.ts, BMP from decoded pixels) makes the libjpeg 9a CVEs and libpng/zlib unreachable from documents.
+  - Rails LocalOcr never uses a PATH tesseract (test).
+  - Open where Tesseract runs: GHSA-jrf4, GHSA-fhxm, GHSA-xwwv.
+  - Core rebuild BLOCKED(disk): needs ≥19 GiB free (peak about 3.3 GB) plus a port of 31 fork patches onto 5.5.5.
+  - **Recommendation: remove Tesseract permanently** once ONNX is qualified on Windows, Linux and Web. The Rails browser OCR is still Tesseract-only, so move it to ONNX or accept the risk before Rails OCR is enabled in Production.
+  - NOT TESTED: Dev.app contents after deploy, browser.real/railsBrowser.real with the pixel decoder (F6), the dormant Vision-fallback branch (needs a F4 hook).
