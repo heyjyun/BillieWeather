@@ -67,3 +67,16 @@ Statuses in the table above are now the Stage D state. Evidence (all synthetic; 
 | d327183c (ws 8.23.1) | `npm audit --omit=dev`: 0 |
 | ONNX engine f50d1207, C2 routing b6716686, ONNX build gate 38f9ac90 (landed during Stage D; re-tested at **317726ba**, export with the verified models copied in) | `test/ocrOnnx` **50/50** incl. real-model runs on synthetic English and simplified-Chinese statements; orchestrator (real) **89/90** (D-22 only); appleVision.real 12/12, chain.real 7/7, tesseract.real 12/12, visionUnavailable.real 4/4; financial + deferral + build gate + desktopOcr 204/206 (2 = non-OCR privacy, `src/insights/*`); acceptance **69/69** with the app binary (Vision 100 MP 36 ms, 10 sequential 0.99–1.64 s, 0 workers left). ONNX in a real browser/WebView: NOT TESTED (no browser ONNX suite exists yet) |
 | c010ff90 (ONNX registered from the build gate), minimal export of `clients/universal packages public` | `test/ocrOnnx` + `test/ocrOrchestrator` (real) + deferral + build gate + desktopOcr + `test/financial`: **all pass**: 276 OCR tests (real orchestrator incl. the cancel case this time) and 139 financial tests (the first attempt lacked `public/`, an export artefact); `tsc --noEmit` clean |
+
+## Stage F — Agent B (bugs and regressions, 2026-12-05)
+
+Method: a full `git archive HEAD` export (with `git init` so `git grep` tests work) and a real copy of `node_modules`, then the same suites on the live shared tree.
+
+| Run | Result |
+|---|---|
+| HEAD export: OCR/import/receipt/financial/account/privacy/welcome suites | 51 files passed, 636 tests passed, 6 skipped; 1 failure: `test/ocr/browser.real.test.ts` `scanned-statement.pdf` (`Invalid workerSrc type`) |
+| Same failing test with `node_modules` copied instead of symlinked | passes. **Test-environment artifact, not a product bug**: a symlinked `node_modules` outside the Vite root makes `pdf.worker.min.mjs?url` not resolve to a string. Export recipe: copy `node_modules`, do not symlink it |
+| `packages/finance-core/test` through clients/universal config (HEAD export) | 33 files, 804 tests passed |
+| Live shared tree (dirty), same OCR set | 57 files passed, 688 tests passed, 6 skipped, 0 failed |
+
+Items from the task list: `privacy.test.ts` (Reports.tsx / insights `fetch(`), `welcome.test.tsx` hex colours and the `receiptCapture` "reads a receipt on the device" category mismatch all pass at HEAD and in the live tree on 2026-12-05; earlier failures came from other sessions' uncommitted files that have since been committed or fixed. No product bug found, no code changed. D-05/D-06 (mobile) stay with F4; D-15/D-20/D-22/D-24 unchanged and not mine (D-22 test belongs to A4). Earlier export failures (`public/`, `ops/dev-ocr.env`, `git grep`) were only an incomplete export.
