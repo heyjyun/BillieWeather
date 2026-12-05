@@ -32,7 +32,10 @@ export interface ReportBuilderProps {
 }
 
 type Status = { tone: "info" | "success" | "error"; text: string; conflict?: boolean } | null;
-type AiState = { outcome: ResolveOutcome; previous: ReportDefinition | null } | null;
+/** `refinement`: the outcome modified the already-loaded definition in place (studio.refine) rather than
+ * replacing it with an unrelated one (a template/AI match) — so discarding restores exactly what was there,
+ * without disturbing `saved`/the dirty flag the way starting over from a brand-new report should. */
+type AiState = { outcome: ResolveOutcome; previous: ReportDefinition | null; refinement?: boolean } | null;
 
 const PRESETS: studio.PeriodPresetId[] = ["this_month", "last_month", "last_3_months", "last_6_months", "last_12_months", "year_to_date", "last_year", "all_time", "custom"];
 const COMPARISONS: studio.ComparisonKind[] = ["none", "previous_period", "previous_year"];
@@ -102,25 +105,38 @@ export function ReportBuilder({ backend, initialDefinition, initialUuid, initial
   const startFromScratch = () => { load(blankDefinition(m.ui.untitled)); setAi(null); };
 
   // ---- Build with AI: Level 0/1 deterministic first, Level 2 only when insufficient, Level 3 explained.
+  // Editing an already-loaded definition tries studio.refine() first — a deterministic modification of
+  // THIS definition ("make this a pie chart", "only last quarter", "add income") — before falling back to
+  // studio.resolve()/AI, which treat the text as naming a different report entirely. refine() itself
+  // recognizes "switch to the cash flow report" as the latter (delegating to resolve() internally) and
+  // returns level 2 ("not a refinement I understood") for anything else it can't place, so only its
+  // confident outcomes (a successful change, or an explicit, explained refusal) short-circuit the rest.
   const buildWithAi = async (text: string) => {
     const request = text.trim();
     if (!request) return;
     setBusy(true);
     setStatus(null);
     try {
+      const [reports, features] = await Promise.all([backend.listReports().catch(() => []), backend.features().catch(() => [])]);
+      const personalTemplates = reports.filter((r) => r.kind === "template");
       let outcome: ResolveOutcome | null = null;
-      if (integrations.resolve) {
-        const [reports, features] = await Promise.all([backend.listReports().catch(() => []), backend.features().catch(() => [])]);
-        outcome = (await integrations.resolve(request, { locale: backend.locale(), today: backend.today(), personalTemplates: reports.filter((r) => r.kind === "template"), features })) ?? null;
+      let refinement = false;
+      if (definition) {
+        const refined = studio.refine(definition, request, { locale: backend.locale(), today: backend.today(), personalTemplates, features, blockId: selected ?? undefined });
+        if (refined.level < 2 || refined.level === 3) { outcome = refined; refinement = refined.level < 2; }
+      }
+      if (outcome === null && integrations.resolve) {
+        outcome = (await integrations.resolve(request, { locale: backend.locale(), today: backend.today(), personalTemplates, features })) ?? null;
       }
       const sufficient = outcome !== null && outcome.level < 2 && outcome.definition !== null;
-      // Level 3 from the client resolver is an explicit, final refusal (unsupported capability, unavailable
-      // data, not a report request) — never re-ask the server model something already explained.
+      // Level 3 (from refine() or the client resolver) is an explicit, final refusal (unsupported
+      // capability, unavailable data, not a report request) — never re-ask the server model something
+      // already explained.
       const explicitlyRefused = outcome !== null && outcome.level === 3;
       if (!sufficient && !explicitlyRefused && backend.generateDefinition) {
         try {
           const generated = await backend.generateDefinition({ text: request, locale: backend.locale(), context: { templates: studio.TEMPLATES.map((t) => t.id) } });
-          if (generated) outcome = generated;
+          if (generated) { outcome = generated; refinement = false; }
         } catch {
           setStatus({ tone: "error", text: m.ui.aiFailed });
           return;
@@ -141,12 +157,17 @@ export function ReportBuilder({ backend, initialDefinition, initialUuid, initial
         backend.signal("report_rejected", { templateId: outcome.matched?.id });
         return;
       }
-      const loaded: ReportDefinition = {
-        ...structuredClone(outcome.definition),
-        origin: { kind: outcome.level === 2 ? "ai" : outcome.definition.origin?.kind ?? "system", level: outcome.level as 0 | 1 | 2, command: outcome.definition.origin?.command },
-      };
-      setAi({ outcome, previous: definition });
-      load(loaded);
+      setAi({ outcome, previous: definition, refinement });
+      if (refinement) {
+        // The same definition, tweaked: keep its saved/dirty identity, exactly like any other manual edit.
+        change(outcome.definition);
+      } else {
+        const loaded: ReportDefinition = {
+          ...structuredClone(outcome.definition),
+          origin: { kind: outcome.level === 2 ? "ai" : outcome.definition.origin?.kind ?? "system", level: outcome.level as 0 | 1 | 2, command: outcome.definition.origin?.command },
+        };
+        load(loaded);
+      }
       setMode("manual");
       if (outcome.matched?.kind === "system_template" || outcome.matched?.kind === "personal_template") backend.signal("template_selected", { templateId: outcome.matched.id });
     } finally {
@@ -165,7 +186,11 @@ export function ReportBuilder({ backend, initialDefinition, initialUuid, initial
   const discardAi = () => {
     if (!ai) return;
     backend.signal("report_rejected", { templateId: ai.outcome.matched?.id });
-    if (ai.previous) load(ai.previous); else setDefinition(null);
+    // A refinement only ever changed the loaded definition in place: undo it exactly, without disturbing
+    // `saved`/the dirty flag (load() would, since every other caller uses it to start over as a draft).
+    if (ai.refinement && ai.previous) setDefinition(ai.previous);
+    else if (ai.previous) load(ai.previous);
+    else setDefinition(null);
     setAi(null);
   };
 

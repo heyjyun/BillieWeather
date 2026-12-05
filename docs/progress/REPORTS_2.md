@@ -306,6 +306,47 @@ code reaching the initial page load that's wrong (ECharts/pdf-lib bundled eagerl
 bundle is rebuilt from clean source and this check goes green. No fix attempted here beyond the gate itself, since
 the real fix belongs to `billieweather-a6`'s in-flight work, not a from-scratch reimplementation of it.
 
+Item 4 (verify the actual Ask Billie NL → Report Builder flow, including local rules prematurely consuming a
+report request): **confirmed a real, reproducible bug, BLOCKED on a stale cross-session claim, not fixed here.**
+
+Traced the full pipeline (`BillieCommand::Gateway#route`): the unified Intent Router (`intelligence/intent_router.rb`)
+and `AnswerPlanner` correctly let report-phrased text through (neither "build"/"generate"/"a report of" trips the
+ACTION or QUESTION regexes, and `AnswerPlanner.step` only answers account/net-worth/debt questions) — so the
+concern is not in those two files. The actual interception is in **System One's server-side rule engine**
+(`config/billie_command/seed_rules.yml`'s `spending_query`/`income_query` rules): `any_keywords` matches on the
+bare presence of "spending"/"expenses"/"income" etc. with no `none_keywords` guard for "report"/"报告"/"报表",
+so it fires before the request can ever reach System 2 (BAIE), where the `navigation.open` tool (tab/request,
+ca34ba1e) actually lives.
+
+Verified empirically, not just by reading the regexes: a scratch Minitest file (same pattern as
+`test/services/billie_command/system_one_test.rb`'s `NO_AI = ->(_u,_c) { raise }"` interpreter double, written,
+run, and deleted — never committed) ran 7 phrases through a real `BillieCommand::Gateway#interpret` with a real
+user and System 1 enabled, and NO_AI wired to raise the instant System 2 would be invoked. Every single explicit
+report-generation phrase was answered locally by `spending.query`/`income.query` and never escalated:
+```
+"show me a report of my spending by category"   => {route: "system1_server", intent: "spending.query", ...}
+"build me a report of my spending by category"  => {route: "system1_server", intent: "spending.query", ...}
+"generate a report of my income this year"      => {route: "system1_server", intent: "income.query", ...}
+"create a spending report for last month"       => {route: "system1_server", intent: "spending.query", ...}
+"I want a report showing my spending trends"    => {route: "system1_server", intent: "spending.query", ...}
+```
+Impact: today, nobody can reach the Report Builder's AI flow by asking Ask Billie in plain language for "a
+report" of anything spending- or income-related — they silently get a bare number/table answer instead, with no
+error or sign anything went wrong (the correct-looking but wrong-feature answer is the worst kind of silent
+failure here). The fix is narrow and does not touch Reports' own code: add `none_keywords: ["report", "报告",
+"报表", "报告表"]` (or similar) to the `spending_query`/`income_query` rules (and check `budget_query`/
+`recurring_query`/`fixed_asset_query`/`category_query`/`transaction_query` for the same gap) in
+`config/billie_command/seed_rules.yml`.
+
+**Not fixed here**: every file on the fix path — `config/billie_command/seed_rules.yml`, every
+`app/services/billie_command/system_one/*.rb`, and `app/services/billie_command/gateway.rb` — is claimed by
+`claude-4f5bc6f7-nlp`/`claude-4f5bc6f7-memory` (`.git/billie-coordination/claims.tsv`, claimed 2026-12-03, ~2
+days stale; that coordinator is not in this machine's current `ListAgents` listing). `ops/main-commit.sh
+admin-release` could mechanically recover a claim this old, but its own usage note is explicit: "Only use this
+under an explicit owner instruction to recover a specific stale claim — it does not ask for confirmation
+itself." No such instruction was given this session, so this is left as a documented, reproducible, BLOCKED BY
+OWNER ACTION finding rather than worked around (e.g. by duplicating the fix client-side) or forced through.
+
 Item 3 (harden the Reports sync lifecycle): `clients/universal/src/reports/sync.ts` already had conflict
 handling, tombstones, pagination, and account isolation via backend-instance recreation on auth change (see the
 2026-12-04 entries above); hardened the remaining gaps:
@@ -331,3 +372,37 @@ handling, tombstones, pagination, and account isolation via backend-instance rec
 - Covered by 5 new tests in `sync.test.ts` (serialization, retry-then-succeed, retry-exhausted-then-throw,
   `cancel()`, `onDataChanged` incl. unsubscribe) plus the existing 16; `tsc --noEmit` clean; full
   `clients/universal/test/reports` suite (208 tests) green.
+
+Item 5 (complete the remaining Report Builder NL refinement wiring): `packages/reporting/src/studio/refine.ts`
+(6cde8b8a, 2026-12-04) was fully implemented, multilingual, and tested end to end against its own fixtures, but
+**never called from anywhere in the product** — confirmed by grep (only its own test file referenced it) before
+touching anything. The master task list's §10 "Builder wiring of refine() pending (A)" was accurate, not stale.
+
+Wired it into `ReportBuilder.buildWithAi`: when a definition is already loaded (editing, not starting fresh),
+the typed AI-panel text now tries `studio.refine(definition, text, {..., blockId: selected})` first — a
+deterministic, local modification of THAT definition ("make this a pie chart", "only last quarter", "add
+income") — before falling back to `resolve()`/server AI, which treat the text as naming an unrelated report.
+`refine()` already delegates to `resolve()` internally when the text names a whole different template, so this
+never blocks starting over; only its own "not a refinement I understood" (level 2) or no-current-definition
+falls through to the existing resolve()/AI path unchanged. A successful refinement applies via the same `change()`
+path as any manual edit (keeps the loaded report's `saved` binding and revision, so Save still updates the SAME
+report instead of forking an unsaved draft); `AiState` gained a `refinement` flag so `discardAi()` undoes it
+exactly (`setDefinition(ai.previous)`) instead of resetting `saved`/the dirty flag the way discarding a *fresh*
+AI/template result correctly does.
+
+`packages/reporting/src/studio/index.ts` now re-exports `refine`/`RefineContext` (it exported neither before);
+`resolve` stays wired through `clients/universal/src/reports/deps.ts` only, by that file's existing convention —
+not changed to match, purely because deps.ts has the unrelated, unclaimed, in-progress edit noted under item 2
+above, and this avoids touching it. Noted as a loose end worth tidying once deps.ts is free again.
+
+3 new tests in `builder.test.tsx` (refine succeeds and keeps the saved binding — verified by saving and
+confirming the same uuid/incremented revision, not a second row; discarding a refinement restores the exact
+original content; refine returns "not understood" and the existing Level 2 AI fallback still runs) plus the
+existing 20; `tsc --noEmit` clean; full `clients/universal/test/reports` (211 tests) and `packages/reporting/test`
+(224 tests) green.
+
+Not done (separate, larger enhancement, not requested by "complete the wiring"): Level 2 from `refine()` currently
+falls back to the *same* `generateDefinition` call `buildWithAi` already made for a fresh build — plain text, no
+knowledge of the definition being edited. Richer context-aware server-side refinement (sending the current
+definition alongside the text so BAIE can target THAT report) would need a `generateDefinition` contract change
+across web/local backends; not attempted here to avoid scope creep into unrequested backend-contract work.
