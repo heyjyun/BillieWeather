@@ -71,7 +71,10 @@ export default defineConfig({
     // contention, spurious UI timeouts, and slower large-import tests on developer machines.
     maxWorkers: 2,
     setupFiles: ["./test/setup.ts"],
-    testTimeout: 10_000,
+    // Whole-app jsdom tests (render(<App />): sign-in, a database, several pages) take 6-9 s on an idle machine.
+    // With 10 s they failed whenever other jobs loaded the Mac (load 40 on 10 cores, 2026-12-05), and a timed-out
+    // test kept running into the next one's shared state (manualMode). The limit only bounds a hang.
+    testTimeout: 30_000,
     environment: "node",
     include: ["test/**/*.test.{ts,tsx}", "../../packages/*/test/**/*.test.{ts,tsx}"],
     root: fileURLToPath(new URL(".", import.meta.url)),

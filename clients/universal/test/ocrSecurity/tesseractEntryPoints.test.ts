@@ -1,8 +1,8 @@
 // Every code path that can start the bundled Tesseract, proved closed while the build's engine list leaves
 // the "tesseract" and "browser" families out (the Dev app: apple-vision,onnx; Production: OCR off).
 // Inventory and reasoning: docs/handoff/ocr/agent-f1-security.md. Mocked engines and synthetic bytes only.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, sep } from "node:path";
 import { OcrOrchestrator } from "../../src/services/ocr/orchestrator/orchestrator";
 import { registerPlatformEngines, VISION_EMBEDS_TESSERACT_FALLBACK, type PlatformEngineDeps } from "../../src/services/ocr/orchestrator/platformEngines";
 import { ocrEngineFamilyEnabled, resolveOcrCapabilities } from "../../src/services/ocrFeature";
@@ -123,9 +123,12 @@ describe("Tesseract entry points with the tesseract and browser families off", (
   });
 
   it("6. the only other importers of the Tesseract adapter are the Rails page (its own bundle, switched by Rails) and the e2e harness", () => {
-    const { execFileSync } = require("node:child_process") as typeof import("node:child_process");
-    const hits = execFileSync("git", ["grep", "-l", "-E", "tesseractEngine\\(|from \"tesseract\\.js\"|import\\(\"tesseract\\.js\"\\)|tesseractForThisApp\\(", "--", "src", "e2e"], { cwd: join(__dirname, "../.."), encoding: "utf8" })
-      .trim().split("\n").sort();
+    // A plain file walk, not `git grep`: the suite also runs on a `git archive` export, which has no .git.
+    const root = join(__dirname, "../..");
+    const importer = /tesseractEngine\(|from "tesseract\.js"|import\("tesseract\.js"\)|tesseractForThisApp\(/;
+    const hits = ["src", "e2e"].flatMap((dir) => (readdirSync(join(root, dir), { recursive: true }) as string[])
+      .filter((file) => /\.(ts|tsx|js|mjs)$/.test(file) && importer.test(readFileSync(join(root, dir, file), "utf8")))
+      .map((file) => `${dir}/${file.split(sep).join("/")}`)).sort();
     expect(hits).toEqual(["e2e/ocrHarness.ts", "src/railsOcr.ts", "src/services/ocr/tesseractEngine.ts", "src/services/ocrEngine.ts"]);
   });
 });

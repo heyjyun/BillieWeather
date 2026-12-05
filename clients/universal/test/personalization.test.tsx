@@ -10,7 +10,7 @@ import { normalizeNickname, preferredName, validateNickname } from "../src/servi
 let account: { email: string; nickname: string | null } | null = null;
 const savePreferences = vi.fn(async (preferences: { nickname?: string }) => { if (account && preferences.nickname) account = { ...account, nickname: preferences.nickname }; });
 vi.mock("../src/hooks/useAccount", () => ({
-  useAccount: () => ({ account: account && { ...account, usageRegion: "US", registeredAt: null, locale: "en", timeZone: null, badges: [], ownerId: null }, offline: false, signOut: vi.fn(), savePreferences }),
+  useAccount: () => ({ account: account && { ...account, usageRegion: "US", registeredAt: null, locale: "en", timeZone: null, badges: [], ownerId: null }, offline: false, signOut: vi.fn(), savePreferences, getToken: () => null }),
 }));
 vi.mock("../src/hooks/useFinance", () => ({ useFinance: () => ({ store: {}, refresh: vi.fn(), rules: [] }) }));
 const { GreetingHeader } = await import("../src/components/Greeting");
