@@ -65,3 +65,28 @@ it("acceptReview is unchanged: still posts only the category to the accept endpo
   await backend.acceptReview("9", "Pets");
   expect(calls).toEqual([["/app/categories/review/9/accept", expect.objectContaining({ method: "POST", body: JSON.stringify({ category: "Pets" }) })]]);
 });
+
+// Production defect (/app/categories threw "Cannot read properties of undefined (reading 'every')"): the
+// embedded data-page is Rails' snake_case page_json, but the page read it as camelCase PageData.
+it("pageDataFromJson maps the server's snake_case page_json so the page's first render has every field", async () => {
+  const { pageDataFromJson } = await import("../../web/categoriesBackend");
+  const data = pageDataFromJson({
+    tree: [{ id: "1", name: "Pets", kind: "expense", depth: 0, count: 2, spent: "9.00", last_on: "2026-01-03", children: [] }],
+    category_rows: [{ id: "1", name: "Pets", depth: 0, count: 2, spent: "9.00", last_on: "2026-01-03" }],
+    uncategorized_count: 3, proposals: [{ id: 7, parent_name: "Pets", name: "Vet", count: 1, examples: ["x"] }],
+    missing_suggestions: 1, ai_available: true, report_currency: "EUR", review_count: 4, locale: "es", today: "2026-01-05",
+    accounts: [{ id: "a", name: "A", currency: "USD" }], merchants: [], projects: [], tags: [{ id: "t", name: "T", count: 1 }],
+  });
+  expect(data.categoryRows.every((r) => r.count === 0)).toBe(false);
+  expect(data.categoryRows[0].lastOn).toBe("2026-01-03");
+  expect(data).toMatchObject({ uncategorizedCount: 3, reportCurrency: "EUR", reviewCount: 4, aiAvailable: true, locale: "es" });
+  expect(data.proposals[0]).toMatchObject({ id: "7", parentName: "Pets" });
+});
+
+it("pageDataFromJson tolerates an empty/partial payload (demo account with no data) without undefined collections", async () => {
+  const { pageDataFromJson } = await import("../../web/categoriesBackend");
+  const data = pageDataFromJson({});
+  expect(data.categoryRows).toEqual([]);
+  expect(data.categoryRows.every((r) => r.count === 0)).toBe(true);
+  expect(data.tree).toEqual([]);
+});

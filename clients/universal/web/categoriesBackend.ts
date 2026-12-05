@@ -9,6 +9,7 @@
 // no server-side wiring of its own for this (see CategoriesAssistant.tsx).
 import { commandEndpoints, createCommandClient } from "@billie/commands";
 import { BackendError, type AiApplyResult, type AiPreviewResult, type CategoriesBackend, type TreeData } from "../src/categories/backend";
+import type { PageData } from "../src/categories/CategoriesPage";
 import type { CategoryNode, CategoryRow, Filters, Proposal, ReviewRow, SuggestionRow, TagRow, TransactionRow } from "../src/categories/model";
 
 export interface CategoriesEndpoints {
@@ -96,6 +97,20 @@ function reviewRowFromJson(j: any): ReviewRow {
 
 function proposalFromJson(j: any): Proposal {
   return { id: String(j.id), parentName: j.parent_name, name: j.name, count: j.count ?? 0, examples: j.examples ?? [] };
+}
+
+/** The server embeds Finance::CategoriesController#page_json (snake_case, same JSON as `GET /app/categories.json`)
+ * in the page's `data-page`; the React page wants camelCase `PageData`. Without this mapping `categoryRows`,
+ * `uncategorizedCount`, `reportCurrency`, `aiAvailable`, … were all undefined on first render and
+ * `categoryRows.every(...)` threw. Missing collections default to empty so a partial payload cannot crash the page. */
+export function pageDataFromJson(j: any): PageData {
+  return {
+    tree: (j.tree ?? []).map(treeNodeFromJson), categoryRows: (j.category_rows ?? []).map(categoryRowFromJson),
+    uncategorizedCount: j.uncategorized_count ?? 0, proposals: (j.proposals ?? []).map(proposalFromJson),
+    missingSuggestions: j.missing_suggestions ?? 0, aiAvailable: !!j.ai_available, reportCurrency: j.report_currency ?? "USD",
+    reviewCount: j.review_count ?? 0, locale: j.locale ?? "en", today: j.today ?? "",
+    accounts: j.accounts ?? [], merchants: j.merchants ?? [], projects: j.projects ?? [], tags: j.tags ?? [],
+  };
 }
 
 function query(filters: Filters): string {
