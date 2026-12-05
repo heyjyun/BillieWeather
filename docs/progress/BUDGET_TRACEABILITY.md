@@ -103,7 +103,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R5.2.4 | User-created templates are searchable | D | done | GET /app/budget_templates/library searches system and personal templates (376d2a1c). test/controllers/finance/budget_templates_controller_test.rb "library lists and searches system and personal templates" |
 | R5.2.5 | "vacation", "holiday", "Japan trip" find travel; "new laptop" finds electronics | D | done | budget.test.ts "'japan trip' and 'new laptop' match…" |
 | R5.2.6 | No match offers "Create a custom budget with Billie" | A | partial | `UB`:192-196 offers the button, Universal only |
-| R5.2.7 | The search context is passed into Billie | A/C | missing | `UB`:195 only scrolls. The query is not handed to the Conversation |
+| R5.2.7 | The search context is passed into Billie | A/C | done | `UB`:530 `askBillie(fill(h.customPrompt,{query}))` feeds the search text into the shared `seed`/`onSeedUsed` prop pair; Desktop's `Conversation`/`PlanWithBillie.tsx` consumes it (ede22fb9), Web's `WebPlanWithBillie`/`askGlobalBillie` consumes the same prop separately. Verified end-to-end (Desktop): test/budgets.test.tsx "W10: creating a custom budget with Billie after an unmatched search…" (e29bd83a); Web's consumer not retested this session |
 | R5.3.1 | Compact cards in a responsive grid with icon, name, description and category | A | partial | `UB`:198-206 has name and description. The `icon` field is not rendered and there is no category chip |
 | R5.3.2 | Horizontal category filters | A | done | `UB`:186-191, test budgets.test.tsx "the category filter narrows…" |
 | R5.3.3 | Limited initial set plus View All | A | done | `UB`:21,92,209-211 |
@@ -423,7 +423,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R24.3 | No misleading stats before activation | A | partial | `UB` empty state. Web empty table |
 | R24.4 | Persistent Billie interface available | A | partial | budgets.test.tsx (Universal). Web missing |
 | R24.5 | Travel and shopping searches; synonyms and localized terms; category filters | D | done | budget.test.ts §5, budgets.test.tsx |
-| R24.6 | No-match search passed to Billie | A/C | partial | Button only (R5.2.7) |
+| R24.6 | No-match search passed to Billie | A/C | done | Same evidence as R5.2.7 |
 | R24.7 | Create, customize, save and reuse personal templates | D | done | finance_budget_templates_test.rb, budgetTemplates.test.ts |
 | R24.8 | Each method has a functional creation workflow | B | partial | Creation records the method. Method-specific creation fields are missing |
 | R24.9 | Multiple independent budgets | B | done | finance_budgets_controller_test.rb (category and project budgets) |
