@@ -90,12 +90,23 @@ export interface OcrAssetOptions {
    * or off at run time (Finance::LocalOcr.enabled?), not at build time.
    */
   tesseract?: "engines" | "always";
+  /**
+   * "engines" (default): the PP-OCR files only when ppocrAssetsWanted(). "always": the Rails website bundle ships
+   * them whenever every verified model is present (Rails decides at run time whether OCR is on at all), and
+   * ships nothing of them when one is missing, so the site then reads with Tesseract only.
+   */
+  ppocr?: "engines" | "always";
+  /** Where the verified PP-OCR models are looked for (default PPOCR_MODEL_DIR; tests point it elsewhere). */
+  modelDir?: string;
 }
+
+/** The environment that makes ppocrAssets() ship: what `ppocr: "always"` stands for. */
+export const PPOCR_ALWAYS_ENV = { VITE_BILLIE_OCR_ENABLED: "1", VITE_BILLIE_OCR_ENGINES: "onnx" } as const;
 
 /** The OCR assets one build ships, from its environment. */
 export function ocrAssetsFor(env: Record<string, string | undefined> = process.env, options: OcrAssetOptions = {}): Record<string, string> {
   const tesseract = options.tesseract === "always" || tesseractAssetsWanted(env);
-  return { ...(tesseract ? TESSERACT_ASSETS : {}), ...ppocrAssets(PPOCR_MODEL_DIR, env) };
+  return { ...(tesseract ? TESSERACT_ASSETS : {}), ...ppocrAssets(options.modelDir ?? PPOCR_MODEL_DIR, options.ppocr === "always" ? PPOCR_ALWAYS_ENV : env) };
 }
 
 /** On-device OCR assets of this build, served from the app's own origin under /ocr/ (dev server) and copied into the build. */
@@ -134,14 +145,15 @@ export function needsTesseract(tauriPlatform: string | undefined): boolean {
 }
 
 export function ocrAssets(options: OcrAssetOptions = {}): Plugin {
-  const assets = options.tesseract === "always" ? ocrAssetsFor(process.env, options) : OCR_ASSETS;
+  const custom = options.tesseract === "always" || options.ppocr === "always";
+  const assets = custom ? ocrAssetsFor(process.env, options) : OCR_ASSETS;
   return {
     name: "billie-ocr-assets",
     resolveId(id) {
       return id === OCR_ONNX_MODULE ? OCR_ONNX_MODULE_ID : null;
     },
     load(id) {
-      return id === OCR_ONNX_MODULE_ID ? ocrOnnxModuleSource() : null;
+      return id === OCR_ONNX_MODULE_ID ? ocrOnnxModuleSource(assets) : null;
     },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
