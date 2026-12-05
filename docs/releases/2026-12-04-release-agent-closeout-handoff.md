@@ -203,3 +203,41 @@ prior "3 prerequisites unmet" framing conflated personal-use and external-distri
 | # | Item | Recommendation |
 | --- | --- | --- |
 | 6 | `billieweather.db` unreadable via `sqlite3` CLI during `install-stable.sh --check` (`unable to open database file (14)`) | Owner should check System Settings → Privacy & Security → Full Disk Access for Terminal/the shell this runs in, and confirm whether Stable.app was running (holding the file) at the time. Low urgency — doesn't block Dev/Production, only a future real Stable install on this Mac. |
+
+## 11. Closeout — all 3 workstreams complete (2026-12-05 00:38Z deploy)
+
+**Workstream A (font/GitHub sync): done.** See §Update above — `3dd1c137`, pushed `79712665..510ec89f`.
+
+**Workstream B (Production release): done, independently verified by the coordinator.**
+- Deployed commit `9c0c8ab3` (now on `origin/main`). Gates: preflight → backup
+  (`production-20261205T003228Z.dump.gpg`) → rehearse (full restore + migration rehearsal, 13 new tables,
+  existing rows unchanged) → migrate (Rails migrations 228→233, Neon restore point
+  `release-restore-20261205-003316`) → deploy (Render `srv-dbngjbrrjlhs738oms5g`, finished `2026-12-05T00:38:47Z`)
+  → identity (`id.billieweather.com` healthy).
+- Coordinator's own independent check (not self-reported): `curl api.billieweather.com/up` → 200,
+  `id.billieweather.com/health` → 200, both re-confirmed after the deploy fork's own report.
+- Found and fixed one real pre-existing regression: a new AI Insight 2.0 route
+  (`/api/client/v1/insights/suggestion`) missing from the session-revocation coverage manifest (manifest gap,
+  not a live auth hole — same class as the original 5 fixes). Fixed in `44ecfaef`.
+- Final regression suite at the deployed commit: 2527 tests / 49074 assertions / 8 failures / 1 error / 1
+  skip — every one traced to the already-documented pre-existing/out-of-scope issues. Zero new regressions.
+- Acceptance/recovery gates in `ops/release.sh` are coupled to the desktop `stable-build`/`install` gates and
+  couldn't run standalone — doesn't block the backend; rollback path is recorded (redeploy the prior Render
+  revision, or restore from the Neon point above; schema changes are additive so old code runs fine on it).
+- Both stale-bundle blockers (items 4/5 above) resolved before this deploy.
+
+**Workstream C (desktop/single-Mac): done**, re-opened and re-scoped per the owner's clarified objective
+(personal local use, not external distribution) — see the Update section above for the concrete build
+result (`~/BillieWeather-Releases/personal-builds/0.9.1-local.0c53b29d/`) and the new `billieweather.db`
+sqlite3-open finding (item 6).
+
+### Final Owner Decision Queue (none urgent, none blocking Dev/Production)
+
+| # | Item | Blocks | Recommendation |
+| --- | --- | --- | --- |
+| 1 | Second local macOS account | Only formal Developer-ID-signed/notarized Stable distribution (not personal use — already achieved without it) | Create when/if external distribution is actually needed |
+| 2 | Codesigning identity + notarization credential profile | Same as #1 | Install together once #1 is decided |
+| 3 | `billieweather.db` unreadable via `sqlite3` CLI (`unable to open database file (14)`) | Trusting `install-stable.sh --check`/rollback tooling on this Mac | Check Full Disk Access for Terminal, confirm Stable.app wasn't holding the file open |
+| 4 | (Not this session's workstream, FYI only) `claude-3d283536-cleanup` found a real `tsc` TS2305 compile break on `main` from a dead session's (`claude-4f5bc6f7-history`) incomplete commit; fix is ready (4 files, already tested) pending owner authorization to admin-release those specific files, or that session resuming on its own | Development's `tsc`-checked build path (did not block this Production release, which uses esbuild bundling, not `tsc`) | Owner's call — not acted on by this session, outside what was authorized here |
+
+All sub-agent claims released. This handoff remains the authoritative record; no redundant report created.
