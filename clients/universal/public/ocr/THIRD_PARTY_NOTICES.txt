@@ -17,7 +17,8 @@ Contents
   Part 2  Apache License, Version 2.0 (full text, applies to every component
           marked Apache-2.0 in Part 1)
   Part 3  Other licence texts (MIT, BSD, zlib, libpng, IJG, libtiff, giflib,
-          libwebp, OpenLibm, musl, Emscripten)
+          libwebp, OpenLibm, musl, Emscripten; MIT texts of the Tesseract.js
+          worker's bundled libraries)
   Part 4  ONNX Runtime THIRD PARTY SOFTWARE NOTICES AND INFORMATION
           (Microsoft's file, text unmodified)
 
@@ -204,6 +205,41 @@ Files:      pdfjs-dist/legacy/build/pdf.mjs and pdf.worker.mjs (bundled into
             the app's JavaScript). The CMap and standard-font data files are
             not shipped.
 Modifications: none.
+
+
+--------------------------------------------------------------------------
+1.7  JavaScript libraries bundled into ocr/worker.min.js (Tesseract.js
+     dependencies)
+--------------------------------------------------------------------------
+Files:      ocr/worker.min.js (minified together with Tesseract.js 7.0.0,
+            section 1.3). Versions are those resolved in the app's lockfile.
+Modifications: none by us (minified by the Tesseract.js build).
+
+  bmp-js 0.1.0
+    Licence:   MIT (Part 3, section 3.13)
+    Copyright: Copyright (c) 2014 @丝刀口
+    Source:    https://github.com/shaozilee/bmp-js
+  idb-keyval 6.3.0
+    Licence:   Apache License, Version 2.0 (Part 2)
+    Copyright: Copyright 2016, Jake Archibald
+    Source:    https://github.com/jakearchibald/idb-keyval
+  is-url 1.2.4
+    Licence:   MIT (Part 3, section 3.14; the package's LICENSE-MIT carries
+               no copyright line)
+    Copyright: the is-url authors (Segment)
+    Source:    https://github.com/segmentio/is-url
+  regenerator-runtime 0.13.11
+    Licence:   MIT (Part 3, section 3.15)
+    Copyright: Copyright (c) 2014-present, Facebook, Inc.
+    Source:    https://github.com/facebook/regenerator (packages/runtime)
+  wasm-feature-detect 1.10.0
+    Licence:   Apache License, Version 2.0 (Part 2)
+    Copyright: Copyright 2017 Google Inc.
+    Source:    https://github.com/GoogleChromeLabs/wasm-feature-detect
+  zlibjs 0.3.1
+    Licence:   MIT (Part 3, section 3.16)
+    Copyright: Copyright (c) 2012 imaya
+    Source:    https://github.com/imaya/zlib.js
 
 
 ==========================================================================
@@ -1260,6 +1296,120 @@ to be subject to copyright, resulting in confusion over whether it
 negated the permissions granted in the license. In the spirit of
 permissive licensing, and of not having licensing issues being an
 obstacle to adoption, that text has been removed.
+
+
+--------------------------------------------------------------------------
+3.13  MIT License - bmp-js 0.1.0
+--------------------------------------------------------------------------
+Source: LICENSE in the bmp-js 0.1.0 npm package (reproduced unmodified).
+
+The MIT License (MIT)
+
+Copyright (c) 2014 @丝刀口
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------
+3.14  MIT License - is-url 1.2.4
+--------------------------------------------------------------------------
+Source: LICENSE-MIT in the is-url 1.2.4 npm package (reproduced unmodified).
+
+MIT LICENSE
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+--------------------------------------------------------------------------
+3.15  MIT License - regenerator-runtime 0.13.11
+--------------------------------------------------------------------------
+Source: LICENSE in the regenerator-runtime 0.13.11 npm package (reproduced unmodified).
+
+MIT License
+
+Copyright (c) 2014-present, Facebook, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------
+3.16  MIT License - zlibjs 0.3.1
+--------------------------------------------------------------------------
+Source: LICENSE in the zlibjs 0.3.1 npm package (reproduced unmodified).
+
+/**
+ * @license
+ * zlib.js
+ * JavaScript Zlib Library
+ * https://github.com/imaya/zlib.js
+ *
+ * The MIT License
+ *
+ * Copyright (c) 2012 imaya
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 
 
 ==========================================================================

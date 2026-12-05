@@ -66,7 +66,8 @@
       "incompatible": { "en": "Update required", "zh-CN": "需要更新", "zh-TW": "需要更新", "ja": "更新が必要", "ko": "업데이트 필요", "es": "Actualización necesaria" },
       "unavailable": { "en": "Not available", "zh-CN": "不可用", "zh-TW": "無法取得", "ja": "利用できません", "ko": "사용할 수 없음", "es": "No disponible" },
       "check": { "en": "Check server", "zh-CN": "检查服务器", "zh-TW": "檢查伺服器", "ja": "サーバーを確認", "ko": "서버 확인", "es": "Comprobar servidor" },
-      "diagnostics": { "en": "Developer diagnostics", "zh-CN": "开发者诊断", "zh-TW": "開發者診斷", "ja": "開発者向け診断", "ko": "개발자 진단", "es": "Diagnóstico para desarrolladores" }
+      "diagnostics": { "en": "Developer diagnostics", "zh-CN": "开发者诊断", "zh-TW": "開發者診斷", "ja": "開発者向け診断", "ko": "개발자 진단", "es": "Diagnóstico para desarrolladores" },
+      "licences": { "en": "Open-source licences", "zh-CN": "开源许可", "zh-TW": "開源授權", "ja": "オープンソースライセンス", "ko": "오픈 소스 라이선스", "es": "Licencias de código abierto" }
     },
     "environments": {
       "development": { "en": "Development", "zh-CN": "开发", "zh-TW": "開發", "ja": "開発", "ko": "개발", "es": "Desarrollo" },

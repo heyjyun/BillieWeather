@@ -14,7 +14,9 @@
   <%# The published policies (docs/legal) live on the public website, which serves them in every environment. %>
   <p class="bw-about-legal">
     <%= link_to t("billie.web_registration.privacy"), "https://billieweather.com/privacy", target: "_blank", rel: "noopener" %> ·
-    <%= link_to t("billie.web_registration.terms"), "https://billieweather.com/terms", target: "_blank", rel: "noopener" %>
+    <%= link_to t("billie.web_registration.terms"), "https://billieweather.com/terms", target: "_blank", rel: "noopener" %> ·
+    <%# Licences of the OCR and PDF components the browser reader (/finance-ocr) and the apps ship; same path as in the apps. %>
+    <%= link_to label.("fields.licences"), "/ocr/THIRD_PARTY_NOTICES.txt", target: "_blank", rel: "noopener" %>
   </p>
   <% if BillieRelease.developer_diagnostics?(current_user) %>
     <% dev = BillieRelease.developer_info %>

@@ -24,6 +24,7 @@ About › licences screen, no `NOTICE` or `THIRD_PARTY*` file, and no Tauri bund
 | tesseract.js-core | 7.0.0 | Apache-2.0 | tesseract.js-core contributors | `ocr/core/tesseract-core-{lstm,simd-lstm,relaxedsimd-lstm}.wasm.js` | none by us. Its Tesseract fork was modified upstream; changes are listed in the TXT file. |
 | — compiled in: Tesseract (Balearica fork 2a9c1c49), Leptonica, libjpeg (IJG), libpng, zlib, libtiff, giflib, libwebp, OpenLibm, Emscripten runtime and musl | pinned submodule commits | Apache-2.0, BSD-2, IJG, libpng-2, zlib, libtiff, MIT, BSD-3 with patent grant, MIT/BSD/ISC, MIT or NCSA, MIT | see the TXT file | inside the WASM | none by us |
 | Tesseract trained data eng, chi_sim, chi_tra | `@tesseract.js-data/*` 1.0.0, `4.0.0_best_int` | Apache-2.0 (the npm wrapper declares MIT) | Tesseract OCR authors | `ocr/lang/*.traineddata.gz` (SHA-256 in the TXT file) | none by us. The packagers converted the data to integer form and gzipped it. |
+| — bundled into `ocr/worker.min.js` with Tesseract.js: bmp-js, idb-keyval, is-url, regenerator-runtime, wasm-feature-detect, zlibjs | 0.1.0, 6.3.0, 1.2.4, 0.13.11, 1.10.0, 0.3.1 (lockfile) | MIT, Apache-2.0, MIT, MIT, Apache-2.0, MIT | © 2014 @丝刀口; © 2016 Jake Archibald; is-url authors (no copyright line); © 2014-present Facebook, Inc.; © 2017 Google Inc.; © 2012 imaya | `ocr/worker.min.js` | none by us (TXT §1.7; MIT texts §3.13–3.16, taken unmodified from each package in `node_modules`). Added 2026-12-03 (F5) after F1 found them in the worker bundle. |
 | PDF.js (`pdfjs-dist`) | 4.10.38, legacy build | Apache-2.0 | Mozilla Foundation | `pdf.mjs` and `pdf.worker.mjs`, bundled into the app's JavaScript. CMaps and standard fonts are not shipped. | none |
 
 Not covered because nothing is redistributed: Apple Vision (an OS framework), and the Rails server's
@@ -75,14 +76,14 @@ Update both files whenever an OCR component, model or version changes: `package.
 the ONNX asset list, or `models.lock.json`. If a model is quantised or re-exported, change its modification
 statement.
 
-## Suggested UI link (for the lead; UI files are claimed by others)
+## Where the link is (2026-12-03, Agent F5)
 
-Add one row or link to `clients/universal/src/settings/AboutSection.tsx`, after the `<dl>`:
-
-```tsx
-<a className="bw-link" href="/ocr/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">Open-source licences</a>
-```
-
-The label needs a localized `ABOUT_LABELS` entry. On the website, add the same link to
-`app/views/finance/settings/sections/_about.html.erb`. If the WebApp is served from a different origin than the
-client build, point it at the client's `/ocr/THIRD_PARTY_NOTICES.txt` or copy the file to Rails `public/`.
+- Apps and client web build: Settings › Account › About BillieWeather shows "Open-source licences"
+  (`ABOUT_LABELS.fields.licences`, six locales) linking to `/ocr/THIRD_PARTY_NOTICES.txt`. Vite copies `public/`
+  into every client build. In the Tauri apps a link would navigate the whole window away and the opener plugin
+  only opens `https://` URLs, so `AboutSection.tsx` reads the bundled file from the app's own origin and shows it
+  inline; browsers open the file in a new tab.
+- Website: `_about.html.erb` links the same path. `public/ocr/THIRD_PARTY_NOTICES.txt` is a tracked symlink to
+  this client file (the Rails image contains `clients/universal`), so there is one copy of the text. The website's
+  browser reader (`/finance-ocr/`, built by `vite.rails-ocr.config.ts` with `publicDir: false`) ships Tesseract.js,
+  its worker libraries and PDF.js, which is why the website needs the link too.

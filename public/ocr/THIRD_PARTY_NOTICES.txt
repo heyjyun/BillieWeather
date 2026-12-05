@@ -1,0 +1,1 @@
+../../clients/universal/public/ocr/THIRD_PARTY_NOTICES.txt

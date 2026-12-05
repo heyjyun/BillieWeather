@@ -11,12 +11,14 @@ vi.mock("../src/services/about", async (original) => ({
   appBuild: vi.fn(async () => about.build),
   serverRelease: vi.fn(async () => { if (!about.server) throw new Error("offline"); return about.server; }),
 }));
+const shell = vi.hoisted(() => ({ tauri: false }));
+vi.mock("../src/services/platform", async (original) => ({ ...(await original<typeof import("../src/services/platform")>()), isTauri: () => shell.tauri }));
 vi.mock("../src/hooks/useFinance", () => ({ useFinance: () => ({ lastChecked: null }) }));
 vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ status: "signed_in", getToken: () => "synthetic-token" }) }));
 
 const { AboutSection } = await import("../src/settings/AboutSection");
 const { compatible } = await import("../src/services/about");
-afterEach(() => { cleanup(); vi.clearAllMocks(); about.build = null; about.server = null; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.restoreAllMocks(); about.build = null; about.server = null; shell.tauri = false; });
 
 const show = () => render(<I18nProvider><AboutSection /></I18nProvider>);
 const server = { version: "0.9.0", revision: "6812bd00b0f01bdcce4579ac263601fedacd2d02", environment: "development",
@@ -59,4 +61,40 @@ it("lists developer diagnostics only when the server includes them", async () =>
   expect(await screen.findByText("Developer diagnostics")).toBeTruthy();
   expect(screen.getByText("20261201000100")).toBeTruthy();
   expect(screen.getByText("gemini-3.1-flash-lite · disabled · no key")).toBeTruthy();
+});
+
+describe("Open-source licences (OCR third-party notices)", () => {
+  it("links the bundled notices in every locale; a browser opens the file itself and nothing is fetched", async () => {
+    for (const locale of ["en", "zh-CN", "zh-TW", "ja", "ko", "es"] as const) expect(ABOUT_LABELS.fields.licences[locale]).toBeTruthy();
+    const fetcher = vi.spyOn(globalThis, "fetch");
+    show();
+    const link = await screen.findByRole("link", { name: "Open-source licences" });
+    expect(link.getAttribute("href")).toBe("/ocr/THIRD_PARTY_NOTICES.txt");
+    expect(link.getAttribute("rel")).toBe("noopener");
+    fireEvent.click(link);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("in the apps the notices open in place, in a frame of the app's own files (a link would leave the app)", async () => {
+    shell.tauri = true;
+    const fetcher = vi.spyOn(globalThis, "fetch");
+    show();
+    expect(document.querySelector("iframe")).toBeNull(); // opening Settings loads nothing
+    fireEvent.click(await screen.findByRole("link", { name: "Open-source licences" }));
+    const frame = await screen.findByTitle("Open-source licences");
+    expect(frame.tagName).toBe("IFRAME");
+    expect(frame.getAttribute("src")).toBe("/ocr/THIRD_PARTY_NOTICES.txt");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("the notices file ships in the client's public folder with the worker libraries' licences", async () => {
+    const { readFileSync, lstatSync, realpathSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const text = readFileSync(join(__dirname, "../public/ocr/THIRD_PARTY_NOTICES.txt"), "utf8");
+    for (const name of ["bmp-js 0.1.0", "idb-keyval 6.3.0", "is-url 1.2.4", "regenerator-runtime 0.13.11", "wasm-feature-detect 1.10.0", "zlibjs 0.3.1"]) expect(text).toContain(name);
+    // The website serves the same file at the same path (Rails public/ symlink, one copy of the text).
+    const web = join(__dirname, "../../../public/ocr/THIRD_PARTY_NOTICES.txt");
+    expect(lstatSync(web).isSymbolicLink()).toBe(true);
+    expect(realpathSync(web)).toBe(realpathSync(join(__dirname, "../public/ocr/THIRD_PARTY_NOTICES.txt")));
+  });
 });
