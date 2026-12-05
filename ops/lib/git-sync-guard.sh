@@ -10,7 +10,10 @@
 # Reports 2.0 export engine's bundled OFL-licensed Noto Sans CJK report-font subset
 # (packages/reporting/assets/fonts/{OFL.txt,README.md}); owner-authorized exception, see
 # docs/releases/2026-12-04-release-agent-closeout-handoff.md §4, resolution path 3.
-LARGE_FILE_ALLOWLIST='packages/reporting/assets/fonts/NotoSansCJK-Report-Regular.ttf	449ee32aefb69bc373557387e9df9e2d44dbd5b9'
+# The same font, byte-identical (same blob, stored once by Git), as served by the built Web Reports
+# Studio bundle (e28b6d04): covered by the same owner authorization for this specific font asset.
+LARGE_FILE_ALLOWLIST='packages/reporting/assets/fonts/NotoSansCJK-Report-Regular.ttf	449ee32aefb69bc373557387e9df9e2d44dbd5b9
+public/reports-studio/fonts/NotoSansCJK-Report-Regular.ttf	449ee32aefb69bc373557387e9df9e2d44dbd5b9'
 
 # $1 path $2 git ref to resolve the blob at (the "new" side of a diff range, e.g. HEAD) →
 # exit 0 when that exact path+blob is allowlisted, 1 otherwise.

@@ -22,6 +22,18 @@ class GitSyncGuardTest < ActiveSupport::TestCase
     assert status.success?, "the production allowlist entry must match the real committed font blob"
   end
 
+  test "the served Web Reports copy of the same font blob is allowed" do
+    _out, _err, status = run_guard("public/reports-studio/fonts/NotoSansCJK-Report-Regular.ttf", "HEAD")
+    assert status.success?, "the public copy must be the identical blob of the authorized font"
+  end
+
+  test "every allowlist entry names the one authorized font blob" do
+    out, _err, status = Open3.capture3("bash", "-c", "source #{GUARD} && printf '%s\\n' \"$LARGE_FILE_ALLOWLIST\"")
+    assert status.success?
+    blobs = out.lines.map { |line| line.chomp.split("\t", 2).last }.reject(&:empty?)
+    assert_equal ["449ee32aefb69bc373557387e9df9e2d44dbd5b9"], blobs.uniq
+  end
+
   test "an unrelated path is never allowlisted" do
     _out, _err, status = run_guard("some/other/large-file.bin", "HEAD")
     refute status.success?
