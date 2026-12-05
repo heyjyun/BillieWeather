@@ -84,14 +84,17 @@ module Finance
       {text: item.content["summary"].truncate(450), date: item.generated_at.in_time_zone(@user.time_zone).to_date}
     end
 
-    # Project movements from a zero baseline; the client adds the same scoped available funds
-    # shown on its balance card. The existing local average engine has no provider dependency.
+    # Movements from a zero baseline; the client adds the same scoped available funds shown on its
+    # balance card. Computed by Finance::CashFlowForecast itself (never a second formula): for the whole
+    # single-currency ledger that is the Forecast page's own projection, otherwise the same method applied
+    # to this account/currency slice — see CashFlowForecast#movements. The evidence threshold below only
+    # decides whether the tile shows a line at all.
     def forecast
-      history = rows.included.where(booked_on: (@today - 89)..@today)
-      days = history.distinct.pluck(:booked_on).sort
+      days = rows.included.where(booked_on: (@today - 89)..@today).distinct.pluck(:booked_on).sort
       return [] if days.size < 3 || days.last - days.first < 13
-      daily = history.sum(Amounts::Sql.basis_amount) / ((@today - days.first).to_i + 1)
-      CashFlowForecast.linear_points(@today, 90, 0, daily).map { |p| {date: p[:date], balance: cents(p[:balance])} }
+      engine = CashFlowForecast.new(user: @user, days: 90, fold_expected_collections: whole_ledger?)
+      points = whole_ledger? ? engine.movements : engine.movements(scope: rows, currency: @currency, account_ids: scoped_accounts.map(&:id))
+      points.map { |p| {date: p[:date], balance: cents(p[:balance])} }
     end
 
     # Each account in this currency with the balance the overview uses today (nil when unknown).
@@ -123,6 +126,13 @@ module Finance
     end
 
     private
+
+    # The scope CashFlowForecast#to_h itself forecasts: every account, in the one reporting currency.
+    def whole_ledger?
+      return @whole_ledger if defined?(@whole_ledger)
+      @whole_ledger = @account.nil? && @currency == @profile.currency && Fx::Preferences.new(@user).read[:base_currency] == @currency &&
+        !CashFlowForecast.multiple_units?(@user, @profile.currency)
+    end
 
     def scoped_accounts
       @accounts.select { |a| (@account.nil? || a == @account) && (a.currency.presence || @profile.currency) == @currency }

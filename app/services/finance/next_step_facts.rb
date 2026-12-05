@@ -12,7 +12,7 @@ module Finance
         .group(Arel.sql("to_char(booked_on, 'YYYY-MM')")).sum(:amount).transform_values { |amount| (-100 * amount).to_i }
       active_days = counted.where(booked_on: (today - 89)..today).distinct.pluck(:booked_on).sort
       ready = profile.balance_available? && active_days.size >= 3 && (active_days.last - active_days.first) >= 13 && active_days.last >= today - 45
-      forecast = CashFlowForecast.new(user: user, engine: "linear").to_h if ready
+      forecast = CashFlowForecast.new(user: user).to_h if ready
       shortfall = forecast&.fetch(:points)&.drop(1)&.find { |point| point[:balance].negative? }
       links = user.finance_transaction_links.suggested.joins(:from_transaction).merge(Transaction.live)
       overview = OverviewData.new(user: user, profile: profile, accounts: accounts, account: nil, currency: profile.currency, period: nil, today: today)

@@ -443,8 +443,11 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
     with_managed do
       get finance_insights_path
       assert_response :success
-      # Billie Insights consent and the Ask Billie chat consent.
-      assert_select "label", text: /Google Gemini/, count: 2
+      # Billie Insights consent. Ask Billie's own consent is the global widget's account-level
+      # permission (one conversation per page), so the embedded chat and its checkbox are not rendered.
+      assert_select "label", text: /Google Gemini/, count: 1
+      assert_select "[data-ask-billie-widget]", count: 1
+      assert_select "section#ask-billie", count: 0
       get finance_tax_preparation_path(tab: "review")
       assert_response :success
       assert_select "label", text: /Google Gemini/, count: 1

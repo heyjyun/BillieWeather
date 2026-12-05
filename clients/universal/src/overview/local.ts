@@ -1,8 +1,10 @@
 import { convertFx, buildSnapshot, isCounted, kindOf, newestFirst } from "@billie/finance-core";
 import type { Transaction, Statement, Currency } from "@billie/shared-types";
 import type { useFinance } from "../hooks/useFinance";
-import type { Account } from "../services/ledger";
-import { project, position, schedule, within, type Sources, type Scope, type Day, type Position } from "./model";
+import type { Account, RecurringRule } from "../services/ledger";
+
+const LIQUID = ["cash", "checking", "savings", "payment_app"];
+import { project, position, recurringSteps, schedule, within, type ForecastRule, type Sources, type Scope, type Day, type Position } from "./model";
 
 import { localCryptoValues } from "../services/localCryptoPortfolio";
 import { FxCache } from "../services/fxCache";
@@ -40,11 +42,9 @@ export function localSources(
       currency: scope.currency as Currency,
       period: scope.period,
     });
-  let days: Day[] | undefined;
-  function flow() {
-    if (days) return days;
+  function aggregate(rows: Transaction[]): Day[] {
     const grouped = new Map<string, Day>();
-    for (const tx of scoped) {
+    for (const tx of rows) {
       const day = grouped.get(tx.bookedOn) ?? { date: tx.bookedOn, income: 0, expenses: 0, counted: false };
       if (isCounted(tx)) {
         day.counted = true;
@@ -53,8 +53,37 @@ export function localSources(
       }
       grouped.set(tx.bookedOn, day);
     }
-    days = [...grouped.values()].sort((a, b) => a.date.localeCompare(b.date));
-    return days;
+    return [...grouped.values()].sort((a, b) => a.date.localeCompare(b.date));
+  }
+  let days: Day[] | undefined;
+  function flow() {
+    return (days ??= aggregate(scoped));
+  }
+  // Rows posted from (or matched to) a recurring rule: real history, but CashFlowForecast keeps them
+  // out of the average because the rule's own schedule projects them.
+  async function recurringPosted(): Promise<Set<number>> {
+    if (!store?.sql) return new Set(scoped.filter((t) => t.origin === "recurring").map((t) => t.id));
+    const rows = await store.sql.select<{ id: number }>("SELECT id FROM transactions WHERE recurring_rule_id IS NOT NULL");
+    return new Set(rows.map((r) => Number(r.id)));
+  }
+  // The rules CashFlowForecast#recurring_projection counts, limited to this scope: income and expense
+  // rules, plus a liquid-to-loan transfer (a repayment leaves the tracked cash). Other transfers stay
+  // inside the balance; unknown amounts are left out rather than coerced to zero.
+  function forecastRule(rule: RecurringRule): ForecastRule | null {
+    const t = rule.template;
+    const account = byId.get(t.accountId);
+    if (rule.paused || !account || (account.currency ?? currency) !== scope.currency || (scope.account && String(account.id) !== scope.account)) return null;
+    const to = t.toAccountId == null ? undefined : byId.get(t.toAccountId);
+    const repayment = t.kind === "transfer" && LIQUID.includes(account.type) && to?.type === "loan";
+    if (t.kind !== "income" && t.kind !== "expense" && !repayment) return null;
+    const kind = t.amountKind ?? "fixed";
+    if (kind === "unknown") return null;
+    const amount = (kind === "variable" || kind === "estimated") && t.estimatedMinCents != null && t.estimatedMaxCents != null
+      ? (t.estimatedMinCents + t.estimatedMaxCents) / 2
+      : t.amountCents;
+    if (!Number.isFinite(amount)) return null;
+    const cents = t.kind === "income" ? Math.abs(amount) : -Math.abs(amount);
+    return { startOn: rule.startOn, nextOn: rule.nextOn, endOn: rule.endOn, frequency: rule.frequency, interval: rule.interval, cents };
   }
   function holdings(): Position {
     const future = new Map<number, number>();
@@ -152,7 +181,14 @@ export function localSources(
         }).expensesCents;
       return b.amountCents - spent;
     },
-    forecast: async () => project(flow(), position(holdings()).available, today),
+    forecast: async () => {
+      const posted = await recurringPosted();
+      const rules = (await store.ledger.recurringRules()).flatMap((rule) => forecastRule(rule) ?? []);
+      return project(flow(), position(holdings()).available, today, {
+        baseline: aggregate(scoped.filter((t) => !posted.has(t.id))),
+        recurring: recurringSteps(rules, today),
+      });
+    },
     insight: async () => null,
   };
 }

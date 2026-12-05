@@ -39,23 +39,54 @@ module Finance
       (0..days).map { |day| {date: today + day, balance: (opening + daily_net * day).round(2)} }
     end
 
+    # Accounts in more than one currency (or FX pockets): the forecast then values everything in the
+    # reporting currency through Fx::Portfolio instead of reading one ledger's balance.
+    def self.multiple_units?(user, profile_currency)
+      user.finance_bank_accounts.where.not(currency: profile_currency).exists? ||
+        Fx::Portfolio::Pocket.where(bank_account: user.finance_bank_accounts).exists?
+    end
+
+    # This forecast as movements from a zero baseline, for summary surfaces that add the balance they
+    # already show (Finance::OverviewData#forecast). Without a scope it is exactly #to_h's projection —
+    # same engine, recurring overlay, expected collections and learned correction — so a whole-ledger
+    # summary can never disagree with the Forecast page. With a scope (one account, or one currency of a
+    # multi-currency ledger) it applies the same baseline exclusions and recurring overlay to that slice
+    # only, with the linear engine: Prophet/Chronos fits, the learned correction and expected collections
+    # are calibrated on the whole ledger in its reporting currency and do not transfer to a slice.
+    def movements(scope: nil, currency: nil, account_ids: nil)
+      @relative = true
+      @slice = scope ? {scope: scope, currency: currency, account_ids: account_ids} : nil
+      to_h(sync_balance: false)[:points].map { |point| {date: point[:date], balance: point[:balance]} }
+    ensure
+      @relative = false
+      @slice = nil
+    end
+
     def to_h(sync_balance: true)
       today = @user.finance_today
-      balance_summary = sync_balance ? BalanceSync.call(user: @user) : BalanceSync.summary(user: @user)
       profile = Profile.find_by(user_id: @user.id)
-      balance = sync_balance ? (profile.current_balance if profile&.balance_available?) : profile&.displayed_balance(balance_summary)
-      currency = Fx::Preferences.new(@user).read[:base_currency]
+      currency = @slice ? @slice[:currency] : Fx::Preferences.new(@user).read[:base_currency]
+      # An account without its own currency is denominated in the ledger's (as Finance::OverviewData reads it).
+      @profile_currency = profile&.currency || currency
       sheet = @fx_assumption || Fx::Store.new.latest(on: today)
       @fx_cache_key = [currency, sheet&.id]
       @fx_values = Fx::LedgerValues.new(currency: currency, assumption_on: today, snapshot: sheet)
-      multiple_units = @user.finance_bank_accounts.where.not(currency: profile&.currency || currency).exists? ||
-        Fx::Portfolio::Pocket.where(bank_account: @user.finance_bank_accounts).exists?
-      if multiple_units
-        funds = Fx::Portfolio.new(user: @user, on: today).value(to: currency, snapshot: sheet)
-        balance = funds[:available_funds]&.to_d
-        balance_summary = balance_summary.merge(complete: !balance.nil? && funds[:liquid_balances_missing].to_i.zero?)
-      elsif balance && profile && profile.currency != currency
-        balance = Fx::Valuation.new(snapshot: sheet, on: today).convert(amount: balance, from: profile.currency, to: currency)[:converted_amount]&.to_d
+      if @relative
+        # Movements only: the caller supplies its own balance, so none is read or synchronized here.
+        balance_summary = {complete: true}
+        balance = BigDecimal(0)
+        multiple_units = false
+      else
+        balance_summary = sync_balance ? BalanceSync.call(user: @user) : BalanceSync.summary(user: @user)
+        balance = sync_balance ? (profile.current_balance if profile&.balance_available?) : profile&.displayed_balance(balance_summary)
+        multiple_units = self.class.multiple_units?(@user, @profile_currency)
+        if multiple_units
+          funds = Fx::Portfolio.new(user: @user, on: today).value(to: currency, snapshot: sheet)
+          balance = funds[:available_funds]&.to_d
+          balance_summary = balance_summary.merge(complete: !balance.nil? && funds[:liquid_balances_missing].to_i.zero?)
+        elsif balance && profile && profile.currency != currency
+          balance = Fx::Valuation.new(snapshot: sheet, on: today).convert(amount: balance, from: profile.currency, to: currency)[:converted_amount]&.to_d
+        end
       end
       balance_available = !balance.nil?
       balance_complete = balance_available && ((!multiple_units && profile&.manual_balance?) || balance_summary[:complete])
@@ -69,18 +100,18 @@ module Finance
       # (Financing::LoanPayments#forecast_exclusion_ids). Only one entry of a repayment carries the rule occurrence;
       # without this the others would enter the average and the same payment would be counted twice.
       @loan_payment_ids = Financing::LoanPayments.new(@user, today: today).forecast_exclusion_ids
-      transactions = baseline(Transaction.where(user_id: @user.id).included.where(booked_on: (today - 89)..today, recurring_rule_id: nil))
+      transactions = baseline(ledger.included.where(booked_on: (today - 89)..today, recurring_rule_id: nil))
       first_date = transactions.minimum(:booked_on)
       # Historical average: normally the last 90 days up to today. If the data is stale (nothing in
       # those 90 days), use the 90 days ending at the latest transaction instead, so a gap with no
       # uploaded statements is never counted as zero income and spending.
-      known = baseline(Transaction.where(user_id: @user.id).included.where(booked_on: ..today, recurring_rule_id: nil))
+      known = baseline(ledger.included.where(booked_on: ..today, recurring_rule_id: nil))
       last_known = known.maximum(:booked_on)
       # Whether there is any ledger history at all (for has_history/no_transactions/stale-history
       # messaging) still looks at every transaction, recurring-posted ones included: those rows are
       # real history, only excluded above from the statistical average itself.
-      last_known_overall = Transaction.where(user_id: @user.id).included.where(booked_on: ..today).maximum(:booked_on)
-      first_date_overall = Transaction.where(user_id: @user.id).included.where(booked_on: (today - 89)..today).minimum(:booked_on)
+      last_known_overall = ledger.included.where(booked_on: ..today).maximum(:booked_on)
+      first_date_overall = ledger.included.where(booked_on: (today - 89)..today).minimum(:booked_on)
       window_end = (last_known && last_known >= today - 89) ? today : last_known
       avg_scope = window_end ? known.where(booked_on: (window_end - 89)..window_end) : known.none
       avg_first = avg_scope.minimum(:booked_on)
@@ -96,7 +127,7 @@ module Finance
       method = :linear
       @model_notice = nil
 
-      if @engine == "prophet" && (projection = prophet_projection(today))
+      if !@slice && @engine == "prophet" && (projection = prophet_projection(today))
         method = :prophet
         first_date = projection[:first_date]
         history_days = (today - first_date).to_i + 1
@@ -104,7 +135,7 @@ module Finance
         daily_income = days.sum { |day| BigDecimal(day.income.to_s) } / @days * income_factor
         daily_expenses = days.sum { |day| BigDecimal(day.expenses.to_s) } / @days * expense_factor
         points = balance_available ? prophet_points(days, current_balance, today, income_factor, expense_factor) : []
-      elsif @engine == "chronos" && (projection = chronos_projection(transactions, first_date, today, current_balance, balance_available, currency))
+      elsif !@slice && @engine == "chronos" && (projection = chronos_projection(transactions, first_date, today, current_balance, balance_available, currency))
         method = :chronos
         # BillieForecast has already applied the scenario percentages and cent rounding.
         days = projection.fetch("points")
@@ -126,7 +157,7 @@ module Finance
       # from this person's own verified Finance::ForecastOutcome history by Finance::ForecastPatterns
       # (reusing Finance::Knowledge — no second learning engine), only ever applied once it has reached
       # "active" with real, current evidence (never a single lucky outcome, never fabricated).
-      learned_daily_bias = points.any? ? ForecastPatterns.daily_bias(@user) : nil
+      learned_daily_bias = (points.any? && !@slice) ? ForecastPatterns.daily_bias(@user) : nil
       points = apply_daily_bias(points, learned_daily_bias) if learned_daily_bias && !learned_daily_bias.zero?
 
       assumptions = [
@@ -184,6 +215,11 @@ module Finance
 
     private
 
+    # Every transaction the forecast may read: the whole ledger, or the slice #movements was given.
+    def ledger
+      @slice ? @slice[:scope] : Transaction.where(user_id: @user.id)
+    end
+
     # The statistical baseline without the entries of loan repayments the recurring projection already counts.
     def baseline(scope)
       ids = @loan_payment_ids || []
@@ -228,7 +264,9 @@ module Finance
         template = rule.template.is_a?(Hash) ? rule.template : {}
         account = @user.finance_bank_accounts.find_by(id: template["account_id"])
         next unless account
-        converted = (account.currency == currency) ? amount : Fx::Valuation.new(snapshot: sheet, on: today).convert(amount: amount, from: account.currency, to: currency)[:converted_amount]&.to_d
+        next if @slice && !@slice[:account_ids].include?(account.id)
+        account_currency = account.currency.presence || @profile_currency
+        converted = (account_currency == currency) ? amount : Fx::Valuation.new(snapshot: sheet, on: today).convert(amount: amount, from: account_currency, to: currency)[:converted_amount]&.to_d
         unless converted
           unvalued += 1
           next
@@ -258,7 +296,7 @@ module Finance
     # collection". Disabled by default (see #initialize); never raises into the forecast page.
     def fold_expected_collections(today:, currency:, sheet:, horizon_end:)
       empty = {deltas: Hash.new(BigDecimal(0)), entries: [], included_count: 0}
-      return empty unless @fold_expected_collections && defined?(Finance::Receivables) && Finance::Receivables.enabled?
+      return empty unless @fold_expected_collections && !@slice && defined?(Finance::Receivables) && Finance::Receivables.enabled?
       raw = Finance::Receivables::ExpectedCollectionsProvider.call(user: @user, as_of: today, horizon_days: @days)
       deltas = Hash.new(BigDecimal(0))
       entries = []
@@ -357,7 +395,7 @@ module Finance
     end
 
     def prophet_projection(today)
-      scope = baseline(Transaction.where(user_id: @user.id).included.where(booked_on: ..today, recurring_rule_id: nil))
+      scope = baseline(ledger.included.where(booked_on: ..today, recurring_rule_id: nil))
       daily_income = @fx_values.grouped(forecast_income(scope), :booked_on)
       daily_expenses = @fx_values.grouped(scope.expense_kind, :booked_on).transform_values(&:-@)
       unless ProphetProjector.eligible?(daily_income, daily_expenses, today: today)

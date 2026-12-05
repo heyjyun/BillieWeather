@@ -224,19 +224,54 @@ export function schedule(
   }
   return dates;
 }
-/** Local counterpart to CashFlowForecast's historical-average engine. */
-export function project(days: Day[], opening: number | null, today: string): Projection[] {
-  const history = days.filter((d) => d.counted && d.date >= shift(today, -89) && d.date <= today);
+/** One active recurring rule, already scoped to the Overview's account/currency, as the forecast reads it. */
+export interface ForecastRule {
+  startOn: string;
+  nextOn: string | null;
+  endOn: string | null;
+  frequency: Frequency;
+  interval: number;
+  /** Signed: income adds, an expense or a loan repayment leaves the tracked balance. */
+  cents: number;
+}
+
+/** Known occurrences as dated balance steps — Finance::CashFlowForecast#recurring_projection's local
+ * counterpart: future ones on their date within the horizon, overdue-but-unposted ones today. Posted
+ * occurrences are already behind next_on, so they are never counted again here. */
+export function recurringSteps(rules: ForecastRule[], today: string, horizon = 90): { date: string; cents: number }[] {
+  return rules.flatMap((rule) => {
+    const overdue: string[] = [];
+    for (let date = rule.nextOn; date && date < today && (!rule.endOn || date <= rule.endOn); date = nextOccurrence(rule.startOn, date, rule.frequency, rule.interval))
+      overdue.push(today);
+    return [...overdue, ...schedule(rule.startOn, rule.nextOn, rule.endOn, rule.frequency, rule.interval, today, horizon)]
+      .map((date) => ({ date, cents: rule.cents }));
+  });
+}
+
+/** Local counterpart to Finance::CashFlowForecast's linear engine (the desktop app has no server-side
+ * Prophet/Chronos fit or learned correction). `days` decides only whether there is enough recent history
+ * to draw a line; the average itself reads `baseline` — the same rows minus those posted from a recurring
+ * rule, whose occurrences `recurring` re-adds on their dates instead of smoothing them into the average. */
+export function project(
+  days: Day[],
+  opening: number | null,
+  today: string,
+  { baseline = days, recurring = [] }: { baseline?: Day[]; recurring?: { date: string; cents: number }[] } = {},
+): Projection[] {
+  const inWindow = (d: Day) => d.counted && d.date >= shift(today, -89) && d.date <= today;
+  const history = days.filter(inWindow);
   if (
     opening === null ||
     history.length < 3 ||
     dateMs(history.at(-1)!.date) - dateMs(history[0].date) < 13 * 86400000
   )
     return [];
-  const elapsed = (dateMs(today) - dateMs(history[0].date)) / 86400000 + 1;
-  const daily = history.reduce((s, r) => s + r.income - r.expenses, 0) / elapsed;
-  return Array.from({ length: 91 }, (_, n) => ({
-    date: shift(today, n),
-    balance: Math.round(opening + daily * n),
-  }));
+  const base = baseline.filter(inWindow);
+  const elapsed = base.length ? (dateMs(today) - dateMs(base[0].date)) / 86400000 + 1 : 0;
+  const daily = elapsed ? base.reduce((s, r) => s + r.income - r.expenses, 0) / elapsed : 0;
+  return Array.from({ length: 91 }, (_, n) => {
+    const date = shift(today, n);
+    const steps = recurring.reduce((s, step) => (step.date <= date ? s + step.cents : s), 0);
+    return { date, balance: Math.round(opening + daily * n + steps) };
+  });
 }
