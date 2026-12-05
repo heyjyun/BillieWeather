@@ -87,6 +87,8 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     get finance_categories_path
     assert_response :success
     assert_select "a.bw-nav-link.is-active", text: "Categories"
+    # The React page's own stylesheet (public/categories.css, built by build-overview.mjs) must be linked.
+    assert_select "link[href^='/categories.css']", count: 1
     # Every category in tree order (defaults, their own) plus Uncategorized.
     assert_select ".bw-table tbody tr", count: 84 + 1 + 1
     assert_select ".bw-table tbody tr", text: /Party supplies/
