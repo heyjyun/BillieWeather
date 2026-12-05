@@ -1,7 +1,7 @@
 // The file picker has no name. Only the text the person reviews can enter a Rails form.
 import { parseReceiptText, type OcrEngine } from "@billie/finance-core";
 import { modules as onnxBuildModules } from "virtual:billie-ocr-onnx";
-import { selectRailsEngine, type RailsEngineSources } from "./railsOcrEngine";
+import { selectRailsEngine, type RailsEngineSources } from "./services/ocr/railsOcrEngine";
 import { purgeLegacyModelCache } from "./services/ocr/legacyModelCache";
 import { MAX_DOCUMENT_BYTES, readLocalDocument, ReceiptError } from "./services/ocr/readLocalDocument";
 

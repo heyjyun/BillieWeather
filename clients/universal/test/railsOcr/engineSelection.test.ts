@@ -1,8 +1,8 @@
-// The Rails website reader's engine choice (src/railsOcrEngine.ts): PP-OCRv6 when the bundle shipped it and the
+// The Rails website reader's engine choice (src/services/ocr/railsOcrEngine.ts): PP-OCRv6 when the bundle shipped it and the
 // browser can run it, Tesseract otherwise. Stand-in engines only; no model is loaded.
 import type { OcrEngine } from "@billie/finance-core";
 import { describe, expect, it, vi } from "vitest";
-import { selectRailsEngine, type OnnxEngineModule } from "../../src/railsOcrEngine";
+import { selectRailsEngine, type OnnxEngineModule } from "../../src/services/ocr/railsOcrEngine";
 
 const fake = (id: string): OcrEngine => ({ info: { id, location: "device", languages: ["en"] }, recognize: async () => ({ pages: [], errors: [] }) as never });
 

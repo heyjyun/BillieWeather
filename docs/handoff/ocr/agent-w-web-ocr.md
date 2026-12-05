@@ -6,7 +6,7 @@ Label `claude-fc3986bc-w`. Stage F, owner's gradual Tesseract retirement. Status
 
 - `clients/universal/ocrAssets.ts`: new options `ppocr: "always"` (ship the PP-OCR files whenever every model verifies against `models.lock.json`, whatever the app build's OCR switches say) and `modelDir` (tests). The plugin's `virtual:billie-ocr-onnx` module now follows the plugin's own asset list (it used the app build's global list before, which would have stayed empty for the website).
 - `clients/universal/vite.rails-ocr.config.ts`: `ocrAssets({ tesseract: "always", ppocr: "always" })`. Models present: PP-OCR models, dictionary, ort wasm and glue, the ONNX engine chunk and its Worker, plus manifest entries. Models absent or one wrong: output identical to before (Tesseract only).
-- `clients/universal/src/railsOcrEngine.ts` (new): `selectRailsEngine`. ONNX when the bundle has the module and `ppocrAssetsInManifest` is true (needs Worker and WebAssembly); otherwise Tesseract.
+- `clients/universal/src/services/ocr/railsOcrEngine.ts` (new; moved there by the lead so the Production source archive, which lists `src/services/ocr`, includes it): `selectRailsEngine`. ONNX when the bundle has the module and `ppocrAssetsInManifest` is true (needs Worker and WebAssembly); otherwise Tesseract.
 - `clients/universal/src/railsOcr.ts`: uses `selectRailsEngine`. Everything Rails sees is unchanged (the `_browser_ocr` partial, data attributes, `[data-ocr-*]` hooks, status messages, cancel, `pagehide`/Turbo cleanup). Pixel-only input is kept: the ONNX Worker decodes with `createImageBitmap`; Tesseract still uses `platformPixelDecoder`. No IndexedDB model cache for either (D-24); `purgeLegacyModelCache` stays.
 - Tests: `test/railsOcr/engineSelection.test.ts`, `test/railsOcr/bundleManifest.test.ts`.
 
@@ -41,7 +41,7 @@ Label `claude-fc3986bc-w`. Stage F, owner's gradual Tesseract retirement. Status
 Also required, in the same release:
 
 1. `bin/build-web-ocr` PREBUILT check (`BILLIE_WEB_OCR_PREBUILT=1`): add `public/finance-ocr/ocr/onnx/PP-OCRv6_{det,rec}_small.onnx` to the asset list, so a prebuilt bundle without models fails.
-2. `ops/cloud-run/source.sh` line 9 `ocr_inputs`: add `clients/universal/src/railsOcrEngine.ts` (new source file the reader depends on) and, for Option A, `clients/universal/src/services/ocr/onnx` (already covered by `src/services/ocr`) plus the lock file (inside it). Without this the source fingerprint ignores the new file. `ops/cloud-run/*` is held by codex-release-integration, so I did not edit it.
+2. `ops/cloud-run/source.sh` line 9 `ocr_inputs`: no longer needed for the engine file (moved under `src/services/ocr`); for Option A, `clients/universal/src/services/ocr/onnx` (already covered by `src/services/ocr`) plus the lock file (inside it). Without this the source fingerprint ignores the new file. `ops/cloud-run/*` is held by codex-release-integration, so I did not edit it.
 
 Image size impact: about +46-47 MB uncompressed in `public/finance-ocr` (gzip transfer to a browser is far less for wasm; models are about 31 MB, fetched only on first read and cached by the HTTP cache). OCR stays off in Production (`Finance::LocalOcr.enabled?`), so nobody downloads them until it is turned on.
 
