@@ -237,7 +237,7 @@ sqlite3-open finding (item 6).
 | --- | --- | --- | --- |
 | 1 | Second local macOS account | Only formal Developer-ID-signed/notarized Stable distribution (not personal use — already achieved without it) | Create when/if external distribution is actually needed |
 | 2 | Codesigning identity + notarization credential profile | Same as #1 | Install together once #1 is decided |
-| 3 | `billieweather.db` unreadable via `sqlite3` CLI (`unable to open database file (14)`) | Trusting `install-stable.sh --check`/rollback tooling on this Mac | Check Full Disk Access for Terminal, confirm Stable.app wasn't holding the file open |
+| 3 | `billieweather.db` unreadable via `sqlite3` CLI (`unable to open database file (14)`) | Trusting `install-stable.sh --check`/rollback tooling on this Mac | **Superseded (§13):** cause was Claude Code's command sandbox, not TCC; no owner action |
 | 4 | (Not this session's workstream, FYI only) `claude-3d283536-cleanup` found a real `tsc` TS2305 compile break on `main` from a dead session's (`claude-4f5bc6f7-history`) incomplete commit; fix is ready (4 files, already tested) pending owner authorization to admin-release those specific files, or that session resuming on its own | Development's `tsc`-checked build path (did not block this Production release, which uses esbuild bundling, not `tsc`) | Owner's call — not acted on by this session, outside what was authorized here |
 
 All sub-agent claims released. This handoff remains the authoritative record; no redundant report created.
@@ -317,3 +317,94 @@ both name `74faa68bac0b`. Read from source, not from the README's prose:
 - Residual gap, not a bug in this run: the deploy path did not previously print which image digest each
   service ended up with relative to the release commit. `build-release.sh <release> <prev> <prev> --plan`
   prints the selection read-only; the release-verification work below records it in the audit log.
+
+## 13. Final closeout 2026-12-05 (claude-aca61274) — real Cloud Run release done; supersedes §11/§12 queues
+
+### Production (LIVE VERIFIED on Cloud Run, owner-authorized, run through the normal gates)
+
+| Service | Revision (100% traffic) | Image | Built from |
+| --- | --- | --- | --- |
+| `billie-prod-rails` | `billie-prod-rails-00020-5m8` | `rails@sha256:c34c0bc5a4f5…`, tag `9c0c8ab352a3…` | fresh, Cloud Build `197f6e31` |
+| `billie-prod-identity` | `billie-prod-identity-00013-f62` | `identity@sha256:6beb2bf39f26…`, tag `00fe49049f9e…` | reused (inputs unchanged) |
+
+- Release commit `9c0c8ab352a3692d12fa85a6d8d13a5c7fdf1996`, approval label `auto-9c0c8ab352a3`.
+- `activate_prod.py smoke --commit`: 28 PASS, 1 PENDING (synthetic account register/email-code acceptance),
+  0 FAIL; 21/21 public bundles byte-match the commit; direct `*.run.app` origins return 403 (edge-only).
+  `identity` gate re-passed; `verify-deploy` passed. Rollback target: `billie-prod-rails-00019-69z`.
+- **§12a correction:** the identity baseline was *not* `74faa68b`. The live identity image is tagged
+  `00fe4904…` (identity inputs unchanged since then), so the first run failed closed with "Image not found";
+  rerun with `--identity-image-commit 00fe4904…` succeeded. Rails baseline `74faa68b` was correct. 502af1a2
+  now derives baselines from the live digest → tag, so this can't be guessed wrong again.
+- Signed-in acceptance (demo account): all `/app/*` pages 200; `/app/categories` had a client JS error
+  (`.every` on undefined, present since f97376d0, all users) — fixed on main, **not yet in Production**.
+
+### Release infrastructure (502af1a2)
+
+`ops/release.sh deploy` targets Cloud Run by default and fails closed; Render is only reachable through
+`deploy-render-fallback`, which is never reported as a Production release. New `verify-deploy` stage checks
+serving revision, traffic, image digest and commit (`ops/cloud-run/release_verify.py`). Regression tests:
+`ops/cloud-run/test_release_verify.py`, `ops/test_release_targets.py` (88 pytest + 11 unittest pass). Render
+service untouched.
+
+### Fixes committed on main after 9c0c8ab3 (in Development, not Production)
+
+- `cce2a3b5` + `b0fd0340` Categories page-data mapping (35 tests); `7de1651c` Categories stylesheet link.
+- `4b7d935a` Billie Command manifest/bundle regenerated (82/82 Vitest).
+- `099cb518` module catalog `budget_notifications` → `budgets` (59/59). Note: the commit also carried an
+  unclaimed 2026-12-03 Financial Data Hub edit to `module_catalog_test.rb` (verified correct, logged).
+- `8164c241` localization plural-form check; fixed English tax `scenario_create` copy ("1 planning scenario").
+- `c7eb30e4` MACBOOK_STABLE.md: sqlite CANTOPEN (14) under `--check` is Claude Code's command sandbox.
+- `be33218d` Stable upgrade test (schema-11 ledger → current chain).
+
+### Regression (clean `git archive`, isolated test DB)
+
+Full Rails suite at `8874816d`: 2532 tests, 2 failures, 0 errors, 1 skip (was 9 F + 1 E). Re-run of
+affected files at `4b7d935a`: 131 tests, 1 failure. Remaining, each with its specific blocker:
+
+1. `ClientApiModulePreferencesTest` — stale test still sends removed `import` module; fix is an unclaimed
+   uncommitted 3-line edit in the shared tree (passes 20/20 when applied). Needs owner OK to commit it.
+2. `BudgetLifecycleTest` skip — needs the non-additive
+   `docs/handoff/budget-engine/migrations/20261204010100_relax_budget_period_and_scope_constraints.rb`
+   (header requests review). Needs owner sign-off.
+3. `UserUsageRegionIntegrationTest` "application.js not found" — clean-archive runs must run `yarn build`
+   and `yarn build:css` first (CI does); passes after. Procedure fix, no code bug.
+4. Feedback models/routes are untracked, never committed — not a failure on main; needs that workstream's
+   schema design.
+`tsc --noEmit` (clients/universal) exit 0 at HEAD; fails at `9c0c8ab3` (TS2305 fix `93768f10` landed after),
+which affects only a Stable build at that commit, not the web bundles.
+
+### Reports Studio source/bundle mismatch — unresolved, owner decision
+
+Uncommitted, unclaimed edits to `clients/universal/src/reports/deps.ts`, `download.ts`,
+`packages/reporting/src/index.ts` (verified in scratch: build guard OK, tsc clean, 211/211 + 224/224). Reports
+agent billieweather-f5 asked that they not be committed by others. Until resolved,
+`ops/check_bundle_freshness.py` fails at every newer HEAD, so **no newer commit (including the Categories
+hotfix) can pass preflight**.
+
+### Stable personal build (not installed — owner installs)
+
+`~/BillieWeather-Releases/personal-builds/0.9.1-local.93768f10/` — 0.9.1 build 1294, embedded commit
+`93768f106bc8`, backend `9c0c8ab3`, DMG sha256 `4c1c76f3…`, ad-hoc signed. Rust 65+3 pass; Vitest 3279 pass /
+17 fail (14 pre-existing, 3 flaky, 1 manifest fixed by 4b7d935a); migrations byte-identical superset; copies
+of all three ledger slots upgrade 11→36 with integrity ok; install/rollback rehearsed in scratch. Installed
+Stable 0.9.0 build 179 untouched. Owner, in a normal Terminal:
+
+```sh
+cd ~/Documents/Developer/Developping/BillieWeather/billieweather
+R=~/BillieWeather-Releases/personal-builds/0.9.1-local.93768f10
+ops/install-stable.sh --status && ops/install-stable.sh --check "$R"
+# quit BillieWeather, then:
+ops/install-stable.sh "$R"          # rollback if needed: ops/install-stable.sh --rollback
+```
+
+Expect a fresh sign-in and possibly one keychain prompt.
+
+### Owner Decision Queue (authoritative; replaces §10/§11/§12 queues)
+
+1. Reports Studio edits: let billieweather-f5 commit them, or authorize commit → unblocks freshness/preflight.
+2. Then authorize a Categories hotfix Production release (HEAD after #1).
+3. Install the personal Stable build (commands above), when convenient.
+4. Authorize committing the `ClientApiModulePreferencesTest` stale-test edit.
+5. Review/approve the budget-period constraint migration.
+6. Synthetic account acceptance (register/email code) — the one PENDING smoke item.
+7. Deferred by instruction: second macOS account, Developer ID signing, notarization, Production continuous learning.
