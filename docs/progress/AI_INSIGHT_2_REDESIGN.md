@@ -225,9 +225,27 @@ subagent and never retried after a refusal). One new item replaces them:
       `webInsightsBundle.test.tsx` — no prior test covered `public/insights.js` at all) all passing;
       `tsc --noEmit` clean except an unrelated, pre-existing, uncommitted file actively claimed by another
       session (`packages/finance-core/src/budget/methods/revenueExpense.ts`), not touched.
-- [ ] Broader cross-platform regression sweep beyond the suites above, and confirming
-      `ops/dev-update.sh status` reflects this commit range as deployed to Development — not yet run this
-      round.
-- [ ] Release handoff / final consolidated report to the owner — not yet written; no Stable/Production
-      release action taken or planned, per explicit instruction not to initiate one independently.
+- [x] Broader regression sweep: `bin/rails test test/controllers/finance/ test/services/finance/insight_suggestion_test.rb test/services/finance/insight_generator_test.rb test/i18n/locale_completeness_test.rb`
+      → 217/218 (the 1 failure is the same pre-existing, untracked `billie_feedback.zh-CN` file, unrelated
+      to anything on `main`); full `npx vitest run` (3376 tests) → 6 failures, all investigated and
+      confirmed unrelated to this workstream and pre-existing on `main`'s current uncommitted state, not
+      caused or touched by anything here:
+      - `packages/billie-commands/test/webBuild.test.ts` (×2) — Reports Studio's `reportsTab`/`reportsRequest`
+        BillieCommand markers, from another session's uncommitted Reports 2.0 work.
+      - `test/history.test.ts`, `test/historyNative.test.ts` — the budgets table's `view` column, from
+        another session's uncommitted Budget 2.0 work (matches `app/models/finance/budget.rb` etc. showing
+        modified-uncommitted in `git status`).
+      - `test/personalization.test.tsx` — `PlanCreditsSection.tsx`'s `getToken is not a function`, a Billie
+        Credits component, no relation to AI Insight.
+      - `test/workflow.test.tsx` — Reports' "Export CSV" button missing from a sign-in/language-switch
+        smoke test, same Reports 2.0 in-flight work as the webBuild failures above.
+      None reference `insights`, `AskBilliePanel`, `FeedbackControls`, `devSwitch`, `ai/router.ts`, or
+      `i18n/insights.ts`. Confirmed via `ops/dev-update.sh status`: Development's Web (:3000) and runtime
+      are already serving this session's latest functional commit (`f24e903e`); Stable.app untouched
+      (0.9.0 build 179), as required — no release action taken or planned.
+- [x] Release handoff: this doc is the durable handoff record; see the final consolidated report given to
+      the owner in this session's conversation for the IMPLEMENTED/TESTED/DEPLOYED/LIVE
+      VERIFIED/BLOCKED-BY-OWNER-ACTION breakdown. No Stable/Production release action taken or planned,
+      per explicit instruction not to initiate one independently — Production deploys/Stable builds remain
+      for an explicit owner instruction.
 - [ ] Handoff to Release Agent — no commit here has been deployed; see final session report.
