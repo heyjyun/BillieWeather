@@ -152,6 +152,27 @@
             }
           ],
           "description": "Which page"
+        },
+        {
+          "name": "reportsTab",
+          "type": "text",
+          "required": false,
+          "capture": "marker",
+          "markers": [
+            "\u0000reports_tab\u0000"
+          ],
+          "description": "Reports Studio tab (deep link only)"
+        },
+        {
+          "name": "reportsRequest",
+          "type": "text",
+          "required": false,
+          "maxLength": 200,
+          "capture": "marker",
+          "markers": [
+            "\u0000reports_request\u0000"
+          ],
+          "description": "Build-with-AI request (deep link only)"
         }
       ]
     },
