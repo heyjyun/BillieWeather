@@ -445,6 +445,42 @@ mod tests {
         let _ = std::fs::remove_file(path);
     }
 
+    /// Installed Stable 0.9.0 build 179 ledgers are at schema 11: upgrading one to the current chain keeps
+    /// every row and the checksums sqlx recorded for 1-11, and a second run changes nothing.
+    #[test]
+    fn a_build_179_schema_11_book_upgrades_to_the_current_chain() {
+        let path = book("build-179-upgrade");
+        tauri::async_runtime::block_on(async {
+            let eleven = Migrator { migrations: migrator().migrations.iter().filter(|migration| migration.version <= 11).cloned().collect::<Vec<_>>().into(), ..Migrator::DEFAULT };
+            let pool = sqlx::SqlitePool::connect_with(SqliteConnectOptions::new().filename(&path).create_if_missing(true)).await.unwrap();
+            eleven.run(&pool).await.unwrap();
+            sqlx::raw_sql("INSERT INTO statements (id, filename, currency, sha256, transaction_count, imported_at) VALUES (1, 's.csv', 'USD', 's', 2, '2026-11-20');
+                INSERT INTO transactions (id, statement_id, booked_on, description, amount_cents, category, updated_at) VALUES
+                    (1, 1, '2026-11-20', 'Synthetic income', 250000, 'Income', '2026-11-20'),
+                    (2, 1, '2026-11-21', 'Synthetic rent', -120000, 'Housing', '2026-11-21');")
+                .execute(&pool).await.unwrap();
+            let rows = "SELECT id, statement_id, booked_on, description, amount_cents, category FROM transactions ORDER BY id";
+            let before: Vec<(i64, i64, String, String, i64, String)> = sqlx::query_as(rows).fetch_all(&pool).await.unwrap();
+            let checksums = "SELECT version, checksum FROM _sqlx_migrations WHERE version <= 11 ORDER BY version";
+            let recorded: Vec<(i64, Vec<u8>)> = sqlx::query_as(checksums).fetch_all(&pool).await.unwrap();
+            assert_eq!(recorded.len(), 11);
+
+            migrator().run(&pool).await.unwrap();
+            migrator().run(&pool).await.unwrap();
+            let applied: i64 = sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations WHERE success").fetch_one(&pool).await.unwrap();
+            assert_eq!(applied as usize, super::migrations().len());
+            let after: Vec<(i64, i64, String, String, i64, String)> = sqlx::query_as(rows).fetch_all(&pool).await.unwrap();
+            assert_eq!(after, before);
+            let kept: Vec<(i64, Vec<u8>)> = sqlx::query_as(checksums).fetch_all(&pool).await.unwrap();
+            assert_eq!(kept, recorded);
+            assert!(sqlx::query("PRAGMA foreign_key_check").fetch_all(&pool).await.unwrap().is_empty());
+            let integrity: String = sqlx::query_scalar("PRAGMA integrity_check").fetch_one(&pool).await.unwrap();
+            assert_eq!(integrity, "ok");
+            pool.close().await;
+        });
+        let _ = std::fs::remove_file(path);
+    }
+
     /// Downgrade fence (audit A-01): a schema-10 book is refused by a build that only knows versions
     /// 1-9, on every attempt, and keeps its rows. The SQL plugin now runs the migrator on every load
     /// (vendor/tauri-plugin-sql/src/commands.rs), so a retry meets this same refusal.
