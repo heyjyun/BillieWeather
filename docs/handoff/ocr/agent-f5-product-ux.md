@@ -8,7 +8,7 @@ Label `claude-fc3986bc-f5`. Lead `claude-fc3986bc`. Status: **done** (2026-12-05
 | --- | --- |
 | `4464d2e1` | Recognition states across receipt, statement and account-screenshot import; correction statistics; exact native-currency account amounts |
 | `9105d4db` | Settings › About "Open-source licences" (apps and website); notices for the Tesseract.js worker's bundled libraries |
-| (this commit) | `public/accounts-table.js` rebuilt from committed source at `9105d4db`; this note |
+| `ac8185d4` | `public/accounts-table.js` rebuilt from committed source at `9105d4db`; this note |
 
 ## 1. Entry points (Data Hub direction)
 
