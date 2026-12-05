@@ -40,8 +40,8 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | ID | Requirement (short) | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R1.1 | Replace the spending-limit form with an AI-native planning and management system | A | partial | Universal `UB` has Plan with Billie, My Budgets and Templates (a12d73e5). The Web route still renders the legacy form and table: `RV`:4-13, `RC#index` |
-| R1.2 | "Discover and create before you manage": the planning flow comes first | A/C | partial | `UB`:106-118 shows the empty state and Plan with Billie. Web `RV` does not |
+| R1.1 | Replace the spending-limit form with an AI-native planning and management system | A | partial | Universal `UB` has Plan with Billie, My Budgets and Templates (a12d73e5), now mounted on Web too (609cb1b2) — `RV`'s form/table is the no-JS fallback only. Remaining gaps are not about Web vs. Desktop: no dashboard (R14), limited proactive monitoring (R16) |
+| R1.2 | "Discover and create before you manage": the planning flow comes first | A/C | done | `UB`:106-118 shows the empty state and Plan with Billie — now shared and mounted on Web too (609cb1b2); `RV` is the no-JS fallback only. Test: budgetsWeb.test.tsx "mounts the homepage for a first-time user: header, Plan with Billie, empty state, template library; fallback hidden" |
 | R1.3 | Billie takes part in the whole lifecycle, not only Q&A | C | partial | budget.create/update/delete/query/allocate/transfer/set_goal are registered (registry.rb:130-158), plus (6433ebde) budget.plan_create/plan_create_and_activate, budget.draft_activate/draft_discard, budget.dashboard, remove_allocation/change_method/apply_percentage_preset/set_funding_basis/record_contribution/set_components/set_limit/set_envelope_rollover (registry.rb:161-217). Billie now drafts, activates, discards and monitors, not just create/update/delete/query. Still missing: an explicit end-of-period review/renew command and automatic (non-Billie) rollover/recurrence (R7) |
 | R1.4 | One unified engine supports personal, household, travel, shopping, goals, freelance, business and custom | B | partial | One `Finance::Budget` model plus `BE`/`TSE`. Purpose is only a column (`M1`:9) that nothing writes |
 
@@ -66,28 +66,28 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R3.1 | Order: header, Billie, My Budgets, Templates, insights | A | partial | `UB`:98-212 has header, Billie, (empty state), My Budgets, Templates. No insights section. Web `RV` has none of it |
-| R3.1.1 | Header "Budgets / Plan your money around what matters to you." | A | partial | `UB`:98-101 (x.title, x.subtitle). Web `RV`:3 uses the legacy intro |
-| R3.1.2 | Primary action "+ New Budget" | A | partial | `UB`:99. Missing on Web |
+| R3.1 | Order: header, Billie, My Budgets, Templates, insights | A | partial | `UB`:98-212 has header, Billie, (empty state), My Budgets, Templates — shared, now mounted on Web too (609cb1b2; `RV` is the no-JS fallback only). No insights section on either platform |
+| R3.1.1 | Header "Budgets / Plan your money around what matters to you." | A | done | `UB`:98-101 (x.title, x.subtitle), shared component now rendered on Web too (609cb1b2); `RV`'s own intro text is the no-JS fallback only |
+| R3.1.2 | Primary action "+ New Budget" | A | done | `UB`:99 — now present on Web too (609cb1b2), same shared component |
 | R3.1.3 | Secondary actions: search, history, view preferences | A | missing | Only template search exists. No budget search, history or view-preference action |
-| R3.1.4 | No permanent creation form; remove Applies to/Period/Limit/Warn at from the page | A | partial | `UB` hides the form behind `creating`. Web `RV`:4-13 still shows it permanently |
-| R3.1.5 | These fields stay available inside the create/edit workflow | A | partial | `UB`:120-149 (Universal only) |
-| R3.2.1 | Persistent "Plan with Billie" right below the header, in every state | A | partial | `UB`:106 renders it unconditionally (test: clients/universal/test/budgets.test.tsx). Not on Web |
-| R3.2.2 | Placeholder "What are you planning for? I'll help you build a budget." | A | partial | `UB`:106 passes x.billie.placeholder (Universal only) |
+| R3.1.4 | No permanent creation form; remove Applies to/Period/Limit/Warn at from the page | A | done | `UB` hides the form behind `creating` — same shared behavior on Web now (609cb1b2); `RV`'s permanent form is the no-JS fallback only. Test: budgetsWeb.test.tsx "with active budgets renders all five sections, keeps Plan with Billie, and has no permanent creation form" |
+| R3.1.5 | These fields stay available inside the create/edit workflow | A | done | `UB`:120-149, shared, now on Web too (609cb1b2) |
+| R3.2.1 | Persistent "Plan with Billie" right below the header, in every state | A | done | `UB`:106 renders it unconditionally (test: clients/universal/test/budgets.test.tsx) — shared, now on Web too (609cb1b2; `web/budgets.tsx`'s `WebPlanWithBillie`). Test: budgetsWeb.test.tsx "with active budgets renders all five sections, keeps Plan with Billie…" |
+| R3.2.2 | Placeholder "What are you planning for? I'll help you build a budget." | A | done | `UB`:106 passes x.billie.placeholder — shared, passed through `WebPlanWithBillie`'s `placeholder` prop, now on Web too (609cb1b2) |
 | R3.2.3 | Horizontal suggested prompts | A | partial | `UB`:94 passes suggestions to the Conversation component |
 | R3.2.4 | Suggestions adapt to budget state (empty vs active) | A | partial | `UB`:94 has only two sets (empty / any budgets) |
 | R3.2.5 | Reuse the existing Billie conversation; no second assistant | A/C | done | clients/universal/src/components/PlanWithBillie.tsx:1-28 reuses `Conversation` from AskBilliePanel |
 | R3.2.6 | Compact when idle, expands on interaction | A | missing | No idle or expanded state in PlanWithBillie.tsx |
-| R3.2.7 | Not replaced by a generic banner or "Add account" | A | done | `UB`:106 (Universal) |
+| R3.2.7 | Not replaced by a generic banner or "Add account" | A | done | `UB`:106 — same shared component, so also true on Web since 609cb1b2 |
 
 ## 4. First-time experience
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R4.1 | Compact empty state "Create your first budget" | A | partial | `UB`:108-118, test budgets.test.tsx "shows the first-time empty state". Web `RV`:39 shows "empty" in the table |
-| R4.2 | Three entry points: Create with Billie, Explore templates, Create manually | A | partial | `UB`:112-116 (Universal only). "Create with Billie" only scrolls the page |
+| R4.1 | Compact empty state "Create your first budget" | A | done | `UB`:108-118, test budgets.test.tsx "shows the first-time empty state" — shared, now on Web too (609cb1b2). Test: budgetsWeb.test.tsx "mounts the homepage for a first-time user: header, Plan with Billie, empty state, template library; fallback hidden" |
+| R4.2 | Three entry points: Create with Billie, Explore templates, Create manually | A | partial | `UB`:112-116 — shared, now on Web too (609cb1b2). "Create with Billie" only scrolls the page, on both platforms |
 | R4.3 | The AI path is recommended but optional | A | partial | `UB`:113 is the dark (primary) button |
-| R4.4 | No zero-valued analytics before a budget exists | A | partial | `UB`:154 hides My Budgets when there are none. Web `RV` shows an empty table |
+| R4.4 | No zero-valued analytics before a budget exists | A | done | `UB`:154 hides My Budgets when there are none — shared, now on Web too (609cb1b2); `RV`'s empty table is the no-JS fallback only |
 | R4.5 | No bank, import or onboarding prerequisite | A/C | partial | `BA#create` needs no account. Not tested for a user with no accounts or transactions |
 | R4.6 | Without history, Billie builds the budget from conversation and estimates | C | done | app/services/billie_command/handlers/budget_plan_create.rb (6433ebde): `budget.plan_create` builds a whole structured plan from the conversation via `Finance::BudgetDrafts#propose`, with per-line `source.kind` (user/estimate/unknown) passed through unchanged (ba9adad3/b6b4feeb). Tests: budget_plan_create_test.rb "a whole plan is previewed without any write, saved as a draft only after confirmation…" (14/14 passing); source.kind specifics at the BudgetDrafts layer: budget_drafts_test.rb "irregular income and unknown values are explicit" |
 | R4.7 | Keep uncertainty; never invent values or treat unknown as zero | B/C | partial | `BE` returns nil instead of guessing. Draft lines with `source.kind: unknown` may omit an amount (budget_drafts.rb normalize). Status shows the `missing` FX count |
@@ -98,17 +98,17 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 |---|---|---|---|---|
 | R5.1.1 | The 11 categories with the named examples | D | done | `TPL`:14-39 (11 categories), 37 templates. Test packages/finance-core/test/budget.test.ts "every system template belongs to a declared category" |
 | R5.1.2 | Extensible through structured definitions, not per-template UI | D | done | `TPL` is data. `UB`:198-206 is one generic card |
-| R5.2.1 | Prominent search field with the spec placeholder | A | partial | `UB`:182-185 (Universal). Not on Web |
+| R5.2.1 | Prominent search field with the spec placeholder | A | done | `UB`:182-185 — shared, now on Web too (609cb1b2) |
 | R5.2.2 | Search by name, category, keywords, synonyms and description | D | partial | `TPL#searchTemplates`:126-139 matches name, keywords and description. A category-name query doesn't match the category label |
 | R5.2.3 | Localized search terms | D | done | `TPL` keywords in zh/es/ja/ko. Tests: budget.test.ts "every system template has a Simplified Chinese…", "…Japanese and Korean…" |
 | R5.2.4 | User-created templates are searchable | D | done | GET /app/budget_templates/library searches system and personal templates (376d2a1c). test/controllers/finance/budget_templates_controller_test.rb "library lists and searches system and personal templates" |
 | R5.2.5 | "vacation", "holiday", "Japan trip" find travel; "new laptop" finds electronics | D | done | budget.test.ts "'japan trip' and 'new laptop' match…" |
-| R5.2.6 | No match offers "Create a custom budget with Billie" | A | partial | `UB`:192-196 offers the button, Universal only |
+| R5.2.6 | No match offers "Create a custom budget with Billie" | A | done | `UB`:192-196 offers the button — shared, now on Web too (609cb1b2) |
 | R5.2.7 | The search context is passed into Billie | A/C | done | `UB`:530 `askBillie(fill(h.customPrompt,{query}))` feeds the search text into the shared `seed`/`onSeedUsed` prop pair; Desktop's `Conversation`/`PlanWithBillie.tsx` consumes it (ede22fb9), Web's `WebPlanWithBillie`/`askGlobalBillie` consumes the same prop separately. Verified end-to-end (Desktop): test/budgets.test.tsx "W10: creating a custom budget with Billie after an unmatched search…" (e29bd83a); Web's consumer not retested this session |
 | R5.3.1 | Compact cards in a responsive grid with icon, name, description and category | A | partial | `UB`:198-206 has name and description. The `icon` field is not rendered and there is no category chip |
 | R5.3.2 | Horizontal category filters | A | done | `UB`:186-191, test budgets.test.tsx "the category filter narrows…" |
 | R5.3.3 | Limited initial set plus View All | A | done | `UB`:21,92,209-211 |
-| R5.4.1 | Start a budget from a predefined template | D | partial | Method-specific system drafts (`/budget_templates/system/:id/draft`, 376d2a1c; fixtures budget-template-drafts.json e742c275). The Universal page still applies only method and period (`UB#useTemplate`) |
+| R5.4.1 | Start a budget from a predefined template | D | partial | Method-specific system drafts (`/budget_templates/system/:id/draft`, 376d2a1c; fixtures budget-template-drafts.json e742c275). The shared `UB#useTemplate` (now on Web too, 609cb1b2) still applies only method and period |
 | R5.4.2 | Customize every template | D | partial | The form fields are editable after use. Templates carry no allocation lines to customize |
 | R5.4.3 | Save an existing budget as a personal template | D | done | `BudgetTemplatesController#create` (Web), `budgetTemplates.ts#savePersonalTemplate` (device). Tests finance_budget_templates_test.rb, budgetTemplates.test.ts |
 | R5.4.4 | Duplicate a previous budget | D | done | W11, 008ad7a2 (ec711f05): `?duplicate_id=` prefills the create flow via `BudgetTemplate.from_budget(...).draft`, same as a template; `BudgetsHome.tsx#duplicateBudget` for the shared React component. Tests: finance_budgets_homepage_test.rb, budgetsWeb.test.tsx |
@@ -264,9 +264,9 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
 | R13.1 | Dedicated section with multiple simultaneous budgets | A | done | Dedicated My Budgets section, now the shared `BudgetsHome.tsx` (clients/universal/src/pages/BudgetsHome.tsx:154-178) on both Universal and Web (609cb1b2 mounts it on `/app/budgets`; `RV`'s own table is now the no-JS fallback only). Remaining real constraint, unrelated to Web/Universal parity: the unique scope index still allows one budget per (period, category, project) (`M1`:35) |
-| R13.2 | Search and filter by name, purpose, status, period, method, currency, categories/tags | A | missing | — |
-| R13.3 | Sort: recent, upcoming, ending soon, name, amount, remaining | A | missing | Fixed order `period, category, id` |
-| R13.4 | Card and list presentations | A | missing | List only |
+| R13.2 | Search and filter by name, purpose, status, period, method, currency, categories/tags | A | partial | `BudgetsHome.tsx`'s My Budgets section (introduced in 609cb1b2, same commit as the Web mount) has a search field (`budgetQuery`) plus status/method/period filters (lines ~183-187, ~418-424), shared on both Universal and Web. This row was flagged "missing" in error — the earlier full pass never re-checked it against 609cb1b2's actual diff. Not by purpose, currency or categories/tags, and no automated test exercises these controls yet |
+| R13.3 | Sort: recent, upcoming, ending soon, name, amount, remaining | A | partial | A `sort` dropdown exists (`BudgetsHome.tsx`, `h.sorts`: recent/ending/name/amount/remaining — not "upcoming"), same 609cb1b2 commit, shared on both platforms. Previously flagged "missing" in error, same as R13.2. No automated test |
+| R13.4 | Card and list presentations | A | partial | A cards/list toggle exists (`BudgetsHome.tsx`'s `view` state, `chooseView`, persisted to `localStorage`), same 609cb1b2 commit, shared on both platforms. Previously flagged "missing" in error, same as R13.2. No automated test |
 | R13.5 | Method-specific summaries (spending, savings goal, business) | A/B | missing | Every row shows spent / limit |
 
 ## 14. Active budget dashboard
@@ -361,7 +361,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R20.1 | Existing visual identity and design system | A | partial | `bw-*` classes (Universal) |
+| R20.1 | Existing visual identity and design system | A | partial | `bw-*` classes, shared component now mounted on Web too (609cb1b2), not Universal-exclusive |
 | R20.2 | Clean, compact, AI-native, responsive, beginner-friendly | A | partial | — |
 | R20.3 | Avoid the listed anti-patterns (permanent forms, tall lists, duplicate metrics, …) | A | partial | The Web-permanent-form instance of this anti-pattern is gone (609cb1b2 — `RV`'s form is now the no-JS fallback only, same toggle-based flow as Universal). Other anti-patterns in the list (tall lists, duplicate metrics) not verified either way |
 | R20.4 | Accessibility, keyboard navigation, focus states, chart labels, contrast | A | partial | aria labels and role=status in `UB`. No charts yet |
