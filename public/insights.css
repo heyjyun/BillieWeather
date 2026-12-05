@@ -5,6 +5,24 @@
    not Rails' Tailwind-processed views. */
 .fic-tabs { display: flex; gap: 8px; margin: 8px 0 16px; }
 .fic-tab-active { background: var(--bw-color-accent, var(--accent, currentColor)); color: var(--bw-color-on-accent, #fff); }
+/* .bw-pill (the tab buttons above) had no base styling anywhere on Web either — same gap as the desktop
+   app, fixed the same way: scoped to this page's own stylesheet instead of the shared billie.css. */
+.fic-page .bw-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bw-tap-target, 44px);
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--bw-color-border, var(--border));
+  background: var(--bw-color-surface, var(--card, #fff));
+  color: inherit;
+  font: inherit;
+  font-weight: var(--bw-font-weight-medium);
+  cursor: pointer;
+}
+.fic-page .bw-pill:hover { background: var(--bw-color-surface-muted, var(--muted)); }
+.fic-page .bw-pill.fic-tab-active { border-color: transparent; }
+.fic-page .fic-summary { margin: 4px 0 18px; }
 .fic-card-list { display: flex; flex-direction: column; gap: 12px; }
 .fic-card { padding: 14px 16px; }
 .fic-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }

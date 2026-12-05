@@ -114,6 +114,27 @@ export function Insights() {
         ))}
       </nav>
 
+      {view === "for_you" && cards && cards.length > 0 ? (
+        // §4 (visual/IA redesign): a glance at how many cards need attention before reading any one of
+        // them — reuses the app's existing bw-metrics/bw-metric tiles (Dashboard, Financial Overview)
+        // rather than inventing a new summary-strip component. Derived entirely from cards already
+        // loaded above: no extra request, nothing fabricated.
+        <div className="bw-metrics fic-summary">
+          <div className="bw-metric">
+            <span>{copy.summary.priority}</span>
+            <strong>{cards.filter((c) => c.priority === "high").length}</strong>
+          </div>
+          <div className="bw-metric">
+            <span>{copy.summary.actions}</span>
+            <strong>{cards.filter((c) => c.recommended_action).length}</strong>
+          </div>
+          <div className="bw-metric">
+            <span>{copy.summary.risksAndOpportunities}</span>
+            <strong>{cards.filter((c) => c.impact.direction === "risk" || c.impact.direction === "savings").length}</strong>
+          </div>
+        </div>
+      ) : null}
+
       {view === "learning" ? (
         <LearningPanel client={resolvedClient} copy={copy} />
       ) : unavailable ? (

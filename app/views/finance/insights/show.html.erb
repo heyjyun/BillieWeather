@@ -18,6 +18,7 @@
   notePlaceholder: t("billie.finance.ui.anything_else_to_add", default: "Anything else to add?"), submit: t("billie.finance.ui.submit_feedback", default: "Submit feedback"),
   cancel: t("billie.finance.ui.cancel", default: "Cancel"), freshnessAsOf: t("billie.finance.ui.as_of", default: "As of"),
   priority: {high: t("billie.finance.ui.high_priority", default: "High priority"), medium: t("billie.finance.ui.medium_priority", default: "Medium priority"), low: t("billie.finance.ui.low_priority", default: "Low priority")},
+  summary: {priority: t("billie.finance.ui.summary_priority_insights", default: "Priority insights"), actions: t("billie.finance.ui.summary_recommended_actions", default: "Recommended actions"), risksAndOpportunities: t("billie.finance.ui.summary_risks_and_opportunities", default: "Risks & opportunities")},
   positiveReasons: Finance::AssistantFeedback::POSITIVE_REASONS.index_with { |r| t("billie.finance.ui.feedback_reason.#{r}", default: r.humanize) },
   negativeReasons: Finance::AssistantFeedback::NEGATIVE_REASONS.index_with { |r| t("billie.finance.ui.feedback_reason.#{r}", default: r.humanize) },
 }.to_json %>"></div>

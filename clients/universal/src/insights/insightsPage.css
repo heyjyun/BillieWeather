@@ -1,3 +1,29 @@
 /* AI Insight 2.0 (2026-12-04): scoped to pages/Insights.tsx so this doesn't need to share a claim on
    the large shared styles.css. Reuses existing design tokens (--card/--line/--accent/--bw-radius-*),
    introduces no new ones. */
+
+/* .bw-pill is used by Insights.tsx's view tabs (and elsewhere) but has no base styling anywhere in the
+   app — confirmed by grep across styles.css and every page CSS file. Scoped here under .fic-page rather
+   than fixed globally in styles.css, which this session doesn't hold a claim on; .bw-pill usages outside
+   this page are unaffected. */
+.fic-page .bw-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bw-tap-target, 44px);
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  font-weight: var(--bw-font-weight-medium);
+  cursor: pointer;
+}
+.fic-page .bw-pill:hover { background: var(--bw-color-surface-muted, var(--muted)); }
+.fic-page .bw-pill.fic-tab-active {
+  background: var(--bw-color-accent, var(--accent, currentColor));
+  color: var(--bw-color-text-on-accent);
+  border-color: transparent;
+}
+
+.fic-page .fic-summary { margin: 4px 0 18px; }

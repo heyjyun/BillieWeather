@@ -2,6 +2,41 @@ zh-CN:
   billie:
     finance:
       ui:
+        for_you: 为你推荐
+        history: 历史记录
+        learning: 学习情况
+        no_insights_yet: 暂时还没有洞察。下次导入或更新预算后再回来看看。
+        why_am_i_seeing_this: 为什么会看到这个？
+        later: 稍后
+        dismiss: 忽略
+        helpful: 有帮助
+        not_helpful: 没有帮助
+        change_feedback: 更改你的反馈
+        withdraw_feedback: 撤回反馈
+        add_detail: 添加详情（可选）
+        anything_else_to_add: 还有什么想补充的吗？
+        submit_feedback: 提交反馈
+        as_of: 更新于
+        high_priority: 高优先级
+        medium_priority: 中优先级
+        low_priority: 低优先级
+        summary_priority_insights: 优先洞察
+        summary_recommended_actions: 推荐操作
+        summary_risks_and_opportunities: 风险与机会
+        feedback_reason:
+          accurate_information: 信息准确
+          relevant_to_my_goals: 与我的目标相关
+          actionable_advice: 建议具有可操作性
+          new_information: 新信息
+          clear_explanation: 解释清晰
+          incorrect_information: 信息不准确
+          not_relevant_to_me: 与我无关
+          already_knew_this: 我已经知道了
+          unrealistic_suggestion: 建议不切实际
+          too_repetitive: 内容太重复
+          poor_timing: 时机不合适
+          unclear_explanation: 解释不清楚
+          other: 其他
         a_clearer_financial_picture: 财务全貌，一目了然。
         a_clearer_outlook_starts_here: 从这里开始，看清财务走势。
         a_fresh_perspective: 换个角度看财务

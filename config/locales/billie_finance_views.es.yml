@@ -2,6 +2,41 @@ es:
   billie:
     finance:
       ui:
+        for_you: Para ti
+        history: Historial
+        learning: Aprendizaje
+        no_insights_yet: Aún no hay información. Vuelve a consultar después de tu próxima importación o actualización de presupuesto.
+        why_am_i_seeing_this: ¿Por qué veo esto?
+        later: Más tarde
+        dismiss: Descartar
+        helpful: Útil
+        not_helpful: No útil
+        change_feedback: Cambiar tu valoración
+        withdraw_feedback: Retirar valoración
+        add_detail: Agregar detalle (opcional)
+        anything_else_to_add: ¿Algo más que agregar?
+        submit_feedback: Enviar valoración
+        as_of: Actualizado el
+        high_priority: Prioridad alta
+        medium_priority: Prioridad media
+        low_priority: Prioridad baja
+        summary_priority_insights: Información prioritaria
+        summary_recommended_actions: Acciones recomendadas
+        summary_risks_and_opportunities: Riesgos y oportunidades
+        feedback_reason:
+          accurate_information: Información precisa
+          relevant_to_my_goals: Relevante para mis objetivos
+          actionable_advice: Consejo práctico
+          new_information: Información nueva
+          clear_explanation: Explicación clara
+          incorrect_information: Información incorrecta
+          not_relevant_to_me: No es relevante para mí
+          already_knew_this: Ya lo sabía
+          unrealistic_suggestion: Sugerencia poco realista
+          too_repetitive: Demasiado repetitivo
+          poor_timing: Momento inoportuno
+          unclear_explanation: Explicación poco clara
+          other: Otro
         a_clearer_financial_picture: Una visión más clara de tus finanzas.
         a_clearer_outlook_starts_here: Una perspectiva más clara empieza aquí.
         a_fresh_perspective: UNA NUEVA PERSPECTIVA

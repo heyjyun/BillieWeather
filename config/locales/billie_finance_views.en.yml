@@ -2,6 +2,46 @@ en:
   billie:
     finance:
       ui:
+        # AI Insight 2.0 (2026-12-04): app/views/finance/insights/show.html.erb's data-copy JSON — these
+        # keys were previously missing from every locale, so the Web Financial Intelligence Center always
+        # fell back to the t() `default:` English text regardless of locale. feedback_reason matches
+        # Finance::AssistantFeedback::POSITIVE_REASONS/NEGATIVE_REASONS exactly (clients/universal's
+        # src/i18n/insights.ts uses the same reason codes for the desktop app's identical feature).
+        for_you: For You
+        history: History
+        learning: Learning
+        no_insights_yet: No insights yet. Check back after your next import or budget update.
+        why_am_i_seeing_this: Why am I seeing this?
+        later: Later
+        dismiss: Dismiss
+        helpful: Helpful
+        not_helpful: Not helpful
+        change_feedback: Change your feedback
+        withdraw_feedback: Withdraw feedback
+        add_detail: Add detail (optional)
+        anything_else_to_add: Anything else to add?
+        submit_feedback: Submit feedback
+        as_of: As of
+        high_priority: High priority
+        medium_priority: Medium priority
+        low_priority: Low priority
+        summary_priority_insights: Priority insights
+        summary_recommended_actions: Recommended actions
+        summary_risks_and_opportunities: Risks & opportunities
+        feedback_reason:
+          accurate_information: Accurate information
+          relevant_to_my_goals: Relevant to my goals
+          actionable_advice: Actionable advice
+          new_information: New information
+          clear_explanation: Clear explanation
+          incorrect_information: Incorrect information
+          not_relevant_to_me: Not relevant to me
+          already_knew_this: Already knew this
+          unrealistic_suggestion: Unrealistic suggestion
+          too_repetitive: Too repetitive
+          poor_timing: Poor timing
+          unclear_explanation: Unclear explanation
+          other: Other
         a_clearer_financial_picture: A clearer financial picture.
         a_clearer_outlook_starts_here: A clearer outlook starts here.
         a_fresh_perspective: A FRESH PERSPECTIVE

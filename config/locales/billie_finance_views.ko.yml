@@ -3,6 +3,41 @@ ko:
   billie:
     finance:
       ui:
+        for_you: 맞춤 정보
+        history: 기록
+        learning: 학습
+        no_insights_yet: 아직 인사이트가 없습니다. 다음 가져오기나 예산 업데이트 후 다시 확인하세요.
+        why_am_i_seeing_this: 왜 이것이 표시되나요?
+        later: 나중에
+        dismiss: 닫기
+        helpful: 도움이 됨
+        not_helpful: 도움이 되지 않음
+        change_feedback: 피드백 변경
+        withdraw_feedback: 피드백 철회
+        add_detail: 세부 정보 추가(선택 사항)
+        anything_else_to_add: 추가할 내용이 있나요?
+        submit_feedback: 피드백 제출
+        as_of: 기준일
+        high_priority: 우선순위 높음
+        medium_priority: 우선순위 보통
+        low_priority: 우선순위 낮음
+        summary_priority_insights: 우선 인사이트
+        summary_recommended_actions: 추천 조치
+        summary_risks_and_opportunities: 위험 및 기회
+        feedback_reason:
+          accurate_information: 정확한 정보
+          relevant_to_my_goals: 내 목표와 관련 있음
+          actionable_advice: 실행 가능한 조언
+          new_information: 새로운 정보
+          clear_explanation: 명확한 설명
+          incorrect_information: 부정확한 정보
+          not_relevant_to_me: 나와 관련 없음
+          already_knew_this: 이미 알고 있던 내용
+          unrealistic_suggestion: 비현실적인 제안
+          too_repetitive: 너무 반복적임
+          poor_timing: 시점이 적절하지 않음
+          unclear_explanation: 불명확한 설명
+          other: 기타
         a_clearer_financial_picture: 더 명확해지는 나의 재무 현황.
         a_clearer_outlook_starts_here: 더 선명한 재무 전망, 여기서 시작하세요.
         a_fresh_perspective: 새로운 관점

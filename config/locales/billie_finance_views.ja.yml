@@ -3,6 +3,41 @@ ja:
   billie:
     finance:
       ui:
+        for_you: あなたへ
+        history: 履歴
+        learning: 学習
+        no_insights_yet: まだインサイトはありません。次回のインポートまたは予算の更新後に確認してください。
+        why_am_i_seeing_this: なぜ表示されているのですか？
+        later: 後で
+        dismiss: 閉じる
+        helpful: 役に立った
+        not_helpful: 役に立たなかった
+        change_feedback: フィードバックを変更
+        withdraw_feedback: フィードバックを取り消す
+        add_detail: 詳細を追加（任意）
+        anything_else_to_add: 他に追加することはありますか？
+        submit_feedback: フィードバックを送信
+        as_of: 更新日
+        high_priority: 優先度：高
+        medium_priority: 優先度：中
+        low_priority: 優先度：低
+        summary_priority_insights: 優先インサイト
+        summary_recommended_actions: 推奨アクション
+        summary_risks_and_opportunities: リスクとチャンス
+        feedback_reason:
+          accurate_information: 正確な情報
+          relevant_to_my_goals: 自分の目標に関連している
+          actionable_advice: 実行可能なアドバイス
+          new_information: 新しい情報
+          clear_explanation: 分かりやすい説明
+          incorrect_information: 不正確な情報
+          not_relevant_to_me: 自分には関係ない
+          already_knew_this: すでに知っていた
+          unrealistic_suggestion: 非現実的な提案
+          too_repetitive: 繰り返しが多い
+          poor_timing: タイミングが悪い
+          unclear_explanation: 分かりにくい説明
+          other: その他
         a_clearer_financial_picture: 家計の全体像を、もっと明確に。
         a_clearer_outlook_starts_here: 見通しを立てる第一歩。
         a_fresh_perspective: 新しい視点で

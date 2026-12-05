@@ -54,6 +54,25 @@ function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: strin
           </button>
         ))}
       </nav>
+      {view === "for_you" && cards && cards.length > 0 ? (
+        // Same bw-metrics/bw-metric summary strip as the desktop page (src/pages/Insights.tsx) — reuses
+        // the app's existing tiles rather than a second, platform-specific component.
+        <div className="bw-metrics fic-summary">
+          <div className="bw-metric">
+            <span>{copy.summary.priority}</span>
+            <strong>{cards.filter((c) => c.priority === "high").length}</strong>
+          </div>
+          <div className="bw-metric">
+            <span>{copy.summary.actions}</span>
+            <strong>{cards.filter((c) => c.recommended_action).length}</strong>
+          </div>
+          <div className="bw-metric">
+            <span>{copy.summary.risksAndOpportunities}</span>
+            <strong>{cards.filter((c) => c.impact.direction === "risk" || c.impact.direction === "savings").length}</strong>
+          </div>
+        </div>
+      ) : null}
+
       {view === "learning" ? (
         <LearningPanel client={client} copy={copy} />
       ) : cards === null || cards.length === 0 ? (
