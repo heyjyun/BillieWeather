@@ -113,7 +113,7 @@ class BillieLocalizationTest < ActionDispatch::IntegrationTest
       value.each_with_object({}) do |(key, item), result|
         path = prefix + [key.to_s]
         if item.is_a?(Hash) && item.key?("other") && (item.keys - %w[zero one two few many other]).empty?
-          result[path.join(".")] = item.values
+          result[path.join(".")] = item
         elsif item.is_a?(Hash)
           result.merge!(flatten.call(item, path))
         else
@@ -127,12 +127,24 @@ class BillieLocalizationTest < ActionDispatch::IntegrationTest
         translated_path = english_path.sub(/\.en\.yml\z/, ".#{locale}.yml")
         assert File.exist?(translated_path), "Missing #{translated_path}"
         translated = flatten.call(YAML.safe_load_file(translated_path).fetch(locale))
-        english.each do |key, values|
+        variables = ->(text) { text.scan(/%\{(\w+)\}/).flatten.sort }
+        english.each do |key, source|
           assert translated.key?(key), "Missing #{locale} key #{key} in #{translated_path}"
-          variables = values.first.scan(/%\{(\w+)\}/).sort
-          translated.fetch(key).each do |value|
-            assert_equal variables, value.scan(/%\{(\w+)\}/).sort,
-              "Interpolation mismatch for #{locale}.#{key}"
+          target = translated.fetch(key)
+          if source.is_a?(Hash)
+            # Plural forms may differ per language ("Last day" vs "最近 %{count} 天"); I18n always passes
+            # count, so a form may use any variable some English form uses, and "other" keeps them all.
+            target = {"other" => target.first} unless target.is_a?(Hash) # a single form serves every count
+            allowed = source.values.flat_map { |text| variables.call(text) }.uniq.sort
+            target.each do |form, text|
+              assert_empty variables.call(text) - allowed, "Interpolation mismatch for #{locale}.#{key}.#{form}"
+            end
+            assert_equal variables.call(source.fetch("other")), variables.call(target.fetch("other")),
+              "Interpolation mismatch for #{locale}.#{key}.other"
+          else
+            target.each do |value|
+              assert_equal variables.call(source.first), variables.call(value), "Interpolation mismatch for #{locale}.#{key}"
+            end
           end
         end
       end

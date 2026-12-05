@@ -632,7 +632,7 @@ en:
             other: "%{count} transactions to review"
           scenario_create:
             one: "1 planning scenario"
-            other: "%{count} planning scenario fields"
+            other: "1 planning scenario"
         applied:
           profile_update:
             one: "%{count} profile change confirmed."
