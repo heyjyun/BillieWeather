@@ -86,3 +86,47 @@ Defect register: [DEFECTS.md](../qa/ocr/DEFECTS.md).
   - Core rebuild BLOCKED(disk): needs ≥19 GiB free (peak about 3.3 GB) plus a port of 31 fork patches onto 5.5.5.
   - **Recommendation: remove Tesseract permanently** once ONNX is qualified on Windows, Linux and Web. The Rails browser OCR is still Tesseract-only, so move it to ONNX or accept the risk before Rails OCR is enabled in Production.
   - NOT TESTED: Dev.app contents after deploy, browser.real/railsBrowser.real with the pixel decoder (F6), the dormant Vision-fallback branch (needs a F4 hook).
+
+## 7. 15-hour execution window (2026-12-05 04:55 → 19:55 CST, new account)
+
+Owner instruction: `~/.billieweather-dev/ocr-stagef/instructions.md` (verbatim).
+
+**Agent U** is a deterministic script plus launchd. There is no model and no inference beyond one Haiku probe at most every 5–30 minutes.
+- Script: `~/.billieweather-dev/ocr-stagef/usage-guard.sh`.
+- Jobs:
+  - `com.billieweather.ocr-stagef.usage`: every 5 min, adaptive probing.
+  - `com.billieweather.ocr-stagef.resume`: one-shot 2026-12-05 09:29, with duplicate guard.
+- Usage source: Claude Code's `rate_limit_event` for the default `~/.claude` account, which is the one this session uses.
+  - The five_hour utilization is reported.
+  - The seven_day window was not present in the response at 04:53, so weekly usage is not observable here (limitation).
+- At ≥95 % it writes `~/.billieweather-dev/ocr-stagef/STOP` (the content is the reset epoch). **Every agent and the main agent check STOP before each new task, build or deployment**, update their checkpoint, and stop.
+- Limitation: a request already in flight inside the VS Code session cannot be pre-empted by the script.
+- At 09:29 the resume job:
+  - clears STOP after reset;
+  - if this session is idle, resumes it headlessly with `resume-prompt.md`;
+  - invents no further restart time.
+- Reading at 04:53: five_hour 35 %, resets 09:30.
+
+**Agents (model per complexity):**
+
+| Agent | Model | Task | Status |
+| --- | --- | --- | --- |
+| Main (fc3986bc) | Opus 5.5 | integration, review, website OCR migration design, performance, deploy, report | active |
+| F3 (resumed) | Opus | orientation/deskew, degraded rows, worker/bench interface | running |
+| F5 (resumed) | Opus | About link, worker.min.js notices, accounts-table.js parity, remaining UX | running |
+| B | Sonnet | bug fixing: defect register, failing tests, import regressions | running |
+| C | Haiku | cleanup and hygiene: stale files, caches, superseded docs (deletes only with strong evidence) | running |
+| F4 (queued) | Opus | D-05/D-06/D-20 mobile, platform work, real browser/WebView ONNX qualification | after F5 |
+
+**Backlog (≥15 h):**
+1. F3 completion: orientation, deskew, uncertain pages to review, degraded rows, thermal receipts (≈3 h)
+2. F5 completion: notices, About, bundle parity (≈2 h)
+3. F4: mobile cancellation, ML Kit isolation, D-20, offline and fallback tests (≈3 h)
+4. Real-browser ONNX qualification: Chromium/WebKit/Firefox headless, module Worker, extern wasm (≈2 h)
+5. Website OCR migration: railsOcr.ts from tesseract.js to PP-OCRv6 behind the existing Rails flag (≈3 h)
+6. Performance: persistent Worker, prewarm, resolution selection for receipts and screenshots, rec batching, paired benchmark (≈3 h)
+7. Korean and multilingual: assessment of a model with licence and size; routing (≈1.5 h)
+8. Bug fixing, Agent B: failing suites, DEFECTS register (≈3 h)
+9. Cleanup, Agent C (≈1.5 h)
+10. Independent QA, temporary agent: real engines, malformed input, integrity, isolation, zero unconfirmed writes, installed Dev package (≈2 h)
+11. Dev deploy verification, Production readiness and rollback plan, final Chinese report (≈1.5 h)
