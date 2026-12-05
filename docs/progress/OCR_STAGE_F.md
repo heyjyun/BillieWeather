@@ -148,3 +148,9 @@ Owner instruction: `~/.billieweather-dev/ocr-stagef/instructions.md` (verbatim).
     - `$TMPDIR/billie-a1-qa` (45 MB, cited as acceptance evidence);
     - `$TMPDIR/billie-vision-*` and `billie-chain-*` (about 24 MB, test leftovers that the tests themselves should clean up; follow-up for Agent B);
     - tracked `tools/ocr-bench/results/vision-app.failed-run1.perf.json` (unreferenced).
+- **W done** (Sonnet). 146102f5: the website reader prefers PP-OCRv6 when the bundle ships its assets and falls back to Tesseract otherwise.
+  - ocrAssets `ppocr: "always"`; fixed the virtual module, which used the global asset list.
+  - Headless Chromium: ONNX ready in about 4.5 s, exact text, 0 off-site requests, no IndexedDB. The Tesseract fallback also passed.
+  - The bundle grows from 18 to 64 MB with models.
+  - **Lead fix f08c0353:** W's new `src/railsOcrEngine.ts` was outside the Production source archive list (ops/cloud-run/source.sh `ocr_inputs`, build-release.sh `rails_paths`), so the next Production image build would have failed. Moved under `src/services/ocr/`. Verified by building the rails-ocr bundle from exactly the archived paths: 19 MB, Tesseract-only, because the archive contains no models.
+  - The D2 Docker patch (fetch-models plus `--check` in the browser_ocr stage, and the bin/build-web-ocr PREBUILT check) is in docs/handoff/ocr/agent-w-web-ocr.md and is not applied.
