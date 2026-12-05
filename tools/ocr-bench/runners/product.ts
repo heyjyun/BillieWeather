@@ -39,8 +39,9 @@ for (const job of JSON.parse(readFileSync(args[0], "utf8")) as Array<{ id: strin
   for (const [i, file] of job.files.entries()) {
     try {
       const rgba = decode(new Uint8Array(readFileSync(file)));
-      const result = await recognizePage(rgbaToBgr(rgba.data, rgba.width, rgba.height), models, tensor, { maxSide });
-      pages.push({ page: i + 1, width: rgba.width, height: rgba.height, lines: result.lines.map((line) => {
+      const result = await recognizePage(rgbaToBgr(rgba.data, rgba.width, rgba.height), models, tensor, { maxSide, orient: process.env.OCR_BENCH_ORIENT !== "0" });
+      // the upright frame: width/height swap after a quarter turn (page orientation, Stage F3)
+      pages.push({ page: i + 1, width: result.width, height: result.height, rotation: result.rotation, skew: result.skew, orientationUncertain: result.orientation.uncertain, lines: result.lines.map((line) => {
         const xs = line.polygon.map((p) => p[0]); const ys = line.polygon.map((p) => p[1]);
         return { text: line.text, conf: line.confidence, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
       }) });

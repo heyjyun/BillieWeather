@@ -11,9 +11,13 @@
 //   - detection long side is capped at DET_MAX_SIDE = 1536 (benchmark sweep: best amount and row
 //     accuracy of all sizes, less memory than the 2000 default);
 //   - crops are bicubic (OpenCV INTER_CUBIC, a = -0.75), as the reference does;
-//   - no page-orientation step: sideways pages are not this engine's job (the orchestrator sends
-//     them to an engine with a quarter-turn probe).
+//   - page orientation and skew (orientation.ts, Stage F3): after detection and the 0/180 classifier,
+//     a sideways, upside-down or tilted page is turned upright and detected again before anything is
+//     recognised, so lines come back in the upright frame (OcrPage.rotation semantics). A line whose
+//     classifier vote disagrees with its upright page is read both ways and the more confident
+//     reading is kept.
 // Nothing here guesses text: a line is what the recogniser decoded, with its mean confidence.
+import { decideOrientation, rotateImage, type OrientationDecision, type QuarterTurn } from "./orientation";
 
 export const DET_MIN_SIDE = 736;
 export const DET_MAX_SIDE = 1536;
@@ -27,7 +31,7 @@ export const REC_BATCH = 6;
 export const CLS_WIDTH = 192;
 export const CLS_THRESHOLD = 0.9;
 export const TEXT_SCORE = 0.5;
-export const PIPELINE_VERSION = 1;
+export const PIPELINE_VERSION = 2;
 
 export type Point = [number, number];
 
@@ -51,7 +55,22 @@ export interface PipelineLine {
   polygon: Point[];
 }
 
-export interface PipelineTiming { prepare: number; detect: number; boxes: number; classify: number; recognize: number }
+export interface PipelineTiming { prepare: number; detect: number; boxes: number; classify: number; recognize: number; /** Present when the page was turned: the time spent turning it (its second detection is in detect/boxes/classify). */ orient?: number }
+
+/** The frame the lines are in, and how it was obtained from the decoded image. */
+export interface PipelinePage {
+  lines: PipelineLine[];
+  timing: PipelineTiming;
+  /** Size of the upright frame (width and height are swapped after a quarter turn). */
+  width: number;
+  height: number;
+  /** Clockwise quarter turn applied to make the page upright. */
+  rotation: QuarterTurn;
+  /** Clockwise tilt in degrees that was removed after the quarter turn (0 when none). */
+  skew: number;
+  /** The orientation decision: `uncertain` pages must be reviewed. */
+  orientation: Pick<OrientationDecision, "confidence" | "uncertain">;
+}
 
 /** Thrown between stages when the caller's `shouldStop` turns true. */
 export class PipelineStopped extends Error {
@@ -409,14 +428,15 @@ export interface PipelineOptions {
   /** Checked between stages and between recognition batches; true stops the page with PipelineStopped. */
   shouldStop?: () => boolean;
   now?: () => number;
+  /** Page orientation and deskew (default true). */
+  orient?: boolean;
 }
 
-/** One page: decoded pixels in, text lines out. */
-export async function recognizePage(image: BgrImage, models: PipelineModels, tensor: TensorFactory, options: PipelineOptions = {}): Promise<{ lines: PipelineLine[]; timing: PipelineTiming }> {
-  const now = options.now ?? (() => performance.now());
-  const check = () => { if (options.shouldStop?.()) throw new PipelineStopped(); };
+interface DetectedPass { image: BgrImage; quads: Point[][]; crops: BgrImage[]; p180: number[] }
+
+async function detectPass(image: BgrImage, models: PipelineModels, tensor: TensorFactory, maxSide: number, check: () => void, now: () => number, timing: PipelineTiming): Promise<DetectedPass> {
   const t0 = now();
-  const size = detectionSize(image.width, image.height, options.maxSide ?? DET_MAX_SIDE);
+  const size = detectionSize(image.width, image.height, maxSide);
   const resized = size.width === image.width && size.height === image.height ? image : resizeBilinear(image, size.width, size.height);
   const input = new Float32Array(3 * size.width * size.height);
   normalizeInto(resized, input, 0, size.width, size.height);
@@ -428,25 +448,67 @@ export async function recognizePage(image: BgrImage, models: PipelineModels, ten
   const t2 = now();
   // Boxes are mapped straight to the original pixels; crops are taken from the original image.
   const quads = boxesFromProbability(map.data, map.dims[3], map.dims[2], image.width, image.height);
-  let crops = quads.map((quad) => cropQuad(image, quad));
+  const crops = quads.map((quad) => cropQuad(image, quad));
   check();
   const t3 = now();
-  crops = await classify(crops, models.classifier, tensor, check);
+  const p180 = await classify(crops, models.classifier, tensor, check);
   const t4 = now();
-  const decoded = await read(crops, models.recognizer, models.alphabet, tensor, check);
+  timing.prepare += t1 - t0; timing.detect += t2 - t1; timing.boxes += t3 - t2; timing.classify += t4 - t3;
+  return { image, quads, crops, p180 };
+}
+
+/** One page: decoded pixels in, text lines out (in the upright frame). */
+export async function recognizePage(image: BgrImage, models: PipelineModels, tensor: TensorFactory, options: PipelineOptions = {}): Promise<PipelinePage> {
+  const now = options.now ?? (() => performance.now());
+  const check = () => { if (options.shouldStop?.()) throw new PipelineStopped(); };
+  const maxSide = options.maxSide ?? DET_MAX_SIDE;
+  const timing: PipelineTiming = { prepare: 0, detect: 0, boxes: 0, classify: 0, recognize: 0 };
+  let pass = await detectPass(image, models, tensor, maxSide, check, now, timing);
+  let rotation: QuarterTurn = 0;
+  let skew = 0;
+  let orientation: PipelinePage["orientation"] = { confidence: 1, uncertain: false };
+  if (options.orient !== false && pass.quads.length > 0) {
+    const t0 = now();
+    const decision = decideOrientation(pass.quads, pass.p180);
+    orientation = { confidence: decision.confidence, uncertain: decision.uncertain };
+    // An uncertain decision is not acted on: the page stays as decoded and is flagged for review instead of guessed.
+    if (!decision.uncertain && (decision.rotation !== 0 || decision.skew !== 0)) {
+      rotation = decision.rotation;
+      skew = decision.skew;
+      // One resampling: the quarter turn and the tilt correction together (exact when there is no tilt).
+      const upright = rotateImage(image, rotation - skew);
+      check();
+      timing.orient = now() - t0;
+      pass = await detectPass(upright, models, tensor, maxSide, check, now, timing);
+      // The turned page must now look upright; if it does not, the turn is reported as uncertain.
+      const after = decideOrientation(pass.quads, pass.p180);
+      if (after.rotation !== 0 || after.uncertain) orientation = { confidence: Math.min(decision.confidence, after.confidence), uncertain: true };
+    }
+  }
   const t5 = now();
-  const lines = quads.map((polygon, index) => ({ text: decoded[index].text, confidence: decoded[index].confidence, polygon }))
+  // Lines the classifier turned on a page that is upright are read both ways (the more confident reading
+  // wins): one stained or damaged line must not be read upside down when the page around it is upright.
+  const crops = pass.crops.map((crop, index) => (pass.p180[index] > CLS_THRESHOLD ? rotateHalf(crop) : crop));
+  const dissenters = options.orient === false ? [] : pass.p180.map((p, index) => (p > CLS_THRESHOLD ? index : -1)).filter((index) => index >= 0);
+  const decoded = await read([...crops, ...dissenters.map((index) => pass.crops[index])], models.recognizer, models.alphabet, tensor, check);
+  dissenters.forEach((index, k) => {
+    const unturned = decoded[crops.length + k];
+    if (unturned.confidence > decoded[index].confidence) decoded[index] = unturned;
+  });
+  timing.recognize += now() - t5;
+  const lines = pass.quads.map((polygon, index) => ({ text: decoded[index].text, confidence: decoded[index].confidence, polygon }))
     .filter((line) => line.text.trim() !== "" && line.confidence >= TEXT_SCORE);
-  return { lines, timing: { prepare: t1 - t0, detect: t2 - t1, boxes: t3 - t2, classify: t4 - t3, recognize: t5 - t4 } };
+  return { lines, timing, width: pass.image.width, height: pass.image.height, rotation, skew, orientation };
 }
 
 function byAspect(crops: BgrImage[]): number[] {
   return crops.map((crop, index) => [crop.width / crop.height, index] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, index]) => index);
 }
 
-async function classify(crops: BgrImage[], session: OrtSessionLike, tensor: TensorFactory, check: () => void): Promise<BgrImage[]> {
+/** Per crop, the classifier's probability that the crop is upside down (crops are not changed). */
+async function classify(crops: BgrImage[], session: OrtSessionLike, tensor: TensorFactory, check: () => void): Promise<number[]> {
   const order = byAspect(crops);
-  const out = crops.slice();
+  const out: number[] = new Array(crops.length).fill(0);
   const plane = 3 * REC_HEIGHT * CLS_WIDTH;
   for (let start = 0; start < order.length; start += REC_BATCH) {
     check();
@@ -459,7 +521,8 @@ async function classify(crops: BgrImage[], session: OrtSessionLike, tensor: Tens
     });
     const result = await session.run({ [session.inputNames[0]]: tensor(data, [ids.length, 3, REC_HEIGHT, CLS_WIDTH]) });
     const scores = result[session.outputNames[0]].data;
-    ids.forEach((id, k) => { if (scores[k * 2 + 1] > scores[k * 2] && scores[k * 2 + 1] > CLS_THRESHOLD) out[id] = rotateHalf(crops[id]); });
+    // A crop is turned when "180" wins and exceeds the threshold (as before); the probability is kept for the page vote.
+    ids.forEach((id, k) => { out[id] = scores[k * 2 + 1] > scores[k * 2] ? scores[k * 2 + 1] : 1 - scores[k * 2]; });
   }
   return out;
 }

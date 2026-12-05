@@ -17,7 +17,7 @@ export type OnnxWorkerFailure = "decode_failed" | "recognition_failed" | "too_la
 
 export type OnnxWorkerResponse =
   | { type: "ready"; runtime: string }
-  | { type: "page"; id: number; width: number; height: number; lines: PipelineLine[]; timing: PipelineTiming }
+  | { type: "page"; id: number; width: number; height: number; rotation?: number; skew?: number; orientation?: { confidence: number; uncertain: boolean }; lines: PipelineLine[]; timing: PipelineTiming }
   | { type: "failed"; id: number | null; code: OnnxWorkerFailure; native: string };
 
 export interface OnnxRuntime {
@@ -74,7 +74,10 @@ export function createOnnxWorkerHandler(deps: OnnxWorkerDeps): (request: OnnxWor
     }
     try {
       const result = await recognizePage(rgbaToBgr(image.rgba, image.width, image.height), loaded.models, loaded.runtime.tensor);
-      deps.post({ type: "page", id: request.id, width: image.width, height: image.height, lines: result.lines, timing: result.timing });
+      // The pipeline reports the upright frame (width/height swap after a quarter turn) and how it got there.
+      const message: OnnxWorkerResponse = { type: "page", id: request.id, width: result.width, height: result.height, rotation: result.rotation, skew: result.skew,
+        orientation: { confidence: result.orientation.confidence, uncertain: result.orientation.uncertain }, lines: result.lines, timing: result.timing };
+      deps.post(message);
     } catch {
       deps.post({ type: "failed", id: request.id, code: "recognition_failed", native: "onnx_inference_failed" });
     }

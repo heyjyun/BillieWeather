@@ -468,6 +468,23 @@ def degrade(page, kind, rng):
         noise = seeded_noise((w, h), 14, rng).filter(ImageFilter.GaussianBlur(0.6))
         g = Image.blend(g, noise, 0.10)
         img = Image.merge("RGB", (g, g, Image.eval(g, lambda v: max(0, v - 6))))
+    elif kind in ("faded", "fadedheavy"):
+        # Stage F3: a low-contrast thermal receipt (worn print, greyish paper, uneven fade, sensor
+        # noise and a slight blur). "fadedheavy" leaves about 12 % of the ink contrast.
+        heavy = kind == "fadedheavy"
+        paper_level = 222 if heavy else 228
+        keep = 0.12 if heavy else 0.22
+        # ink keeps `keep` of its contrast against greyish paper
+        g = Image.eval(img.convert("L"), lambda v: int(paper_level - (255 - v) * keep * paper_level / 255))
+        fade = Image.linear_gradient("L").resize((w, h))
+        if rng.random() < 0.5:
+            fade = fade.transpose(Image.FLIP_TOP_BOTTOM)
+        lighter = Image.eval(g, lambda v: min(255, v + (14 if heavy else 10)))
+        g = Image.composite(lighter, g, fade)
+        noise = seeded_noise((w, h), 22 if heavy else 18, rng).filter(ImageFilter.GaussianBlur(0.7))
+        g = Image.blend(g, noise, 0.12)
+        g = g.filter(ImageFilter.GaussianBlur(0.8 if heavy else 0.6))
+        img = Image.merge("RGB", (g, g, Image.eval(g, lambda v: max(0, v - 8))))
     elif kind == "crop":
         rows = sorted({s["row"] for s in page.segments})
         cut_row = rows[int(len(rows) * 0.72)]
@@ -702,6 +719,41 @@ def catalogue():
     return items
 
 
+def catalogue_f3():
+    """Stage F3 stress set (tier "stress"): quarter turns the main set lacks (270), other skew angles
+    and directions, and low-contrast thermal receipts. Separate ids, so the 121-document set is unchanged."""
+    items = []
+    rot = [
+        ("en-statement-rot270", dict(doc="statement", lang="en", neg="minus", degradation="rot270")),
+        ("en-statement-crdr-rot90", dict(doc="statement", lang="en", neg="crdr", degradation="rot90")),
+        ("de-statement-rot180", dict(doc="statement", lang="de", neg="columns", degradation="rot180")),
+        ("en-receipt-retail-rot270", dict(doc="receipt", lang="en", kind="retail", degradation="rot270")),
+        ("zh-Hans-receipt-rot270", dict(doc="receipt", lang="zh-Hans", kind="grocery", degradation="rot270")),
+        ("es-receipt-rot270", dict(doc="receipt", lang="es", kind="restaurant", degradation="rot270")),
+        ("en-screen-bank-rot270", dict(doc="screen", lang="en", kind="bank", theme="light", degradation="rot270")),
+    ]
+    skew = [
+        ("en-statement-skew-2", dict(doc="statement", lang="en", neg="minus", degradation="skew-2")),
+        ("en-statement-skew5", dict(doc="statement", lang="en", neg="paren", degradation="skew5")),
+        ("en-statement-skew8", dict(doc="statement", lang="en", neg="columns", degradation="skew8")),
+        ("fr-statement-skew-4", dict(doc="statement", lang="fr", neg="columns", degradation="skew-4")),
+        ("en-receipt-retail-skew5", dict(doc="receipt", lang="en", kind="retail", degradation="skew5")),
+        ("zh-Hans-receipt-skew-4", dict(doc="receipt", lang="zh-Hans", kind="grocery", degradation="skew-4")),
+    ]
+    faded = []
+    for deg in ("faded", "fadedheavy"):
+        for bid, args in (("en-receipt-retail", dict(doc="receipt", lang="en", kind="retail")),
+                          ("en-receipt-grocery", dict(doc="receipt", lang="en", kind="grocery")),
+                          ("en-receipt-restaurant", dict(doc="receipt", lang="en", kind="restaurant", neg="paren")),
+                          ("zh-Hans-receipt", dict(doc="receipt", lang="zh-Hans", kind="grocery")),
+                          ("ja-receipt", dict(doc="receipt", lang="ja", kind="restaurant")),
+                          ("es-receipt", dict(doc="receipt", lang="es", kind="restaurant"))):
+            faded.append((f"{bid}-{deg}", dict(args, degradation=deg)))
+    for item_id, args in rot + skew + faded:
+        items.append((item_id, "stress", args))
+    return items
+
+
 NUMBER_FORMAT = {"en": "1,234.56", "zh-Hans": "1,234.56", "zh-Hant": "1,234 (no decimals)", "ja": "1,234 (no decimals)", "ko": "1,234 (no decimals)",
                  "es": "1.234,56", "de": "1.234,56", "fr": "1 234,56"}
 
@@ -774,11 +826,14 @@ def main():
     ap.add_argument("--seed", default="20261201")
     ap.add_argument("--tiers", default="clean,multilingual,degraded,complex")
     ap.add_argument("--only", default="")
+    ap.add_argument("--catalogue", default="main", choices=["main", "f3"], help="f3: the Stage F3 stress set (tier stress)")
     a = ap.parse_args()
+    if a.catalogue == "f3" and a.tiers == "clean,multilingual,degraded,complex":
+        a.tiers = "stress"
     os.makedirs(a.out, exist_ok=True)
     tiers = set(a.tiers.split(","))
     truth = {}
-    for item_id, tier, args in catalogue():
+    for item_id, tier, args in (catalogue_f3() if a.catalogue == "f3" else catalogue()):
         if tier not in tiers or (a.only and a.only not in item_id):
             continue
         k, v = build(item_id, tier, args, a.seed, a.out)

@@ -45,6 +45,16 @@ export interface OcrPage {
   height: number;
   /** Clockwise rotation applied to make the page upright (EXIF or detected). Boxes are in the upright frame. */
   rotation: 0 | 90 | 180 | 270;
+  /**
+   * Optional: clockwise tilt in degrees (within +-20) that the engine removed after `rotation` (deskew).
+   * Boxes are in the corrected frame. Absent or 0 when the engine did not deskew.
+   */
+  skew?: number;
+  /**
+   * Optional: the engine could not establish which way up the page is (its evidence disagreed). Every
+   * value read from such a page is reviewed: layoutToTable caps its cells' confidence below the review line.
+   */
+  orientationUncertain?: boolean;
   lines: OcrLine[];
   /** Contract v2, optional: the page's dominant language as detected by the engine. */
   language?: string;
@@ -156,7 +166,12 @@ export function parseOcrResult(value: unknown): OcrResult {
         ...(block !== null && Number.isInteger(block) && block >= 0 ? { block } : {}),
       }];
     });
-    return [{ page: index, width, height, rotation, lines, ...(language(page.language) ? { language: language(page.language)! } : {}) }];
+    const skew = number(page.skew);
+    return [{
+      page: index, width, height, rotation, lines, ...(language(page.language) ? { language: language(page.language)! } : {}),
+      ...(skew !== null && skew !== 0 && Math.abs(skew) <= 20 ? { skew } : {}),
+      ...(page.orientationUncertain === true ? { orientationUncertain: true } : {}),
+    }];
   });
   const engine = (object.engine ?? {}) as Record<string, unknown>;
   const codes: OcrErrorCode[] = ["decode_failed", "recognition_failed", "too_large", "cancelled", "unsupported_format", "engine_unavailable"];
@@ -192,6 +207,9 @@ export function mergeOcrResults(results: readonly OcrResult[]): OcrResult {
     unsupported: [...new Set(results.flatMap((result) => result.unsupported))],
   };
 }
+
+/** Cell confidence on a page with uncertain orientation: below LOW_CONFIDENCE, so every row is reviewed. */
+export const ORIENTATION_UNCERTAIN_CONFIDENCE = 0.5;
 
 /** Words of a page; a line without word boxes counts as one word. Small skew is removed first. */
 function pageWords(page: OcrPage): OcrElement[] {
@@ -253,6 +271,8 @@ export function layoutToTable(pages: readonly OcrPage[], format: "image" | "pdf_
   const pageNumbers: number[] = [];
   const rowBoxes: OcrBox[] = [];
   for (const page of pages) {
+    // A page whose orientation the engine could not establish: every cell is reviewed, nothing is trusted.
+    const pageCap = page.orientationUncertain ? ORIENTATION_UNCERTAIN_CONFIDENCE : 1;
     const words = pageWords(page).filter((word) => word.text.trim() !== "").sort((a, b) => a.y - b.y || a.x - b.x);
     const lines: OcrElement[][] = [];
     for (const word of words) {
@@ -300,7 +320,7 @@ export function layoutToTable(pages: readonly OcrPage[], format: "image" | "pdf_
         if (taken.has(column)) certain = false;
         taken.add(column);
         const existing = out[column];
-        const confidence = Math.min(existing.confidence ?? 1, cell.confidence, certain ? 1 : 0.5);
+        const confidence = Math.min(existing.confidence ?? 1, cell.confidence, certain ? 1 : 0.5, pageCap);
         out[column] = { text: existing.text ? `${existing.text} ${cell.text}` : cell.text, confidence };
       }
       rows.push(out);

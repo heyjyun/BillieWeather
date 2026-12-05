@@ -138,7 +138,11 @@ describe("PP-OCRv6 engine: recognition", () => {
     expect(line.words).toHaveLength(1);
     expect(line.polygon).toHaveLength(4);
     expect(output.languages).toEqual(["en"]);
-    expect(output.unsupported).toEqual(expect.arrayContaining(["language:ko", "rotation_detection", "word_boxes", "word_confidence"]));
+    expect(output.unsupported).toEqual(expect.arrayContaining(["language:ko", "word_boxes", "word_confidence"]));
+    expect(output.unsupported).not.toContain("rotation_detection"); // pages are turned upright since Stage F3 (orientation.ts)
+    expect(output.pages[0]).toMatchObject({ rotation: 0 });
+    expect(output.pages[0]).not.toHaveProperty("orientationUncertain");
+    expect(output.reread).toBeUndefined();
     expect(output.health).toBeUndefined();
     expect(events).toEqual([{ type: "engine", id: "ppocr-v6-small", version: expect.any(String) }, { type: "page", page: 1, total: 2 }, { type: "page", page: 2, total: 2 }]);
     expect(workers).toHaveLength(1);
@@ -229,5 +233,58 @@ describe("PP-OCRv6 engine: recognition", () => {
       ocr.recognize({ images: [image(2)], languages: ["en"], documentType: "statement" }),
     ]);
     expect(order).toEqual(["start 1", "end 1", "start 2", "end 2"]);
+  });
+});
+
+describe("PP-OCRv6 engine: page orientation (Stage F3)", () => {
+  /** Five text lines: tall columns when the page is landscape (sideways text), wide rows otherwise; `vote` scripts the 0/180 classifier per crop. */
+  function oriented(vote: (crop: number) => number): Omit<OnnxWorkerDeps, "post"> {
+    const base = deps();
+    return {
+      ...base,
+      runtime: async () => ({
+        version: "test",
+        tensor: (data, dims) => ({ data, dims }),
+        createSession: async (model) => {
+          const kind = new TextDecoder().decode(model) as "det" | "cls" | "rec";
+          if (kind === "rec") return session("rec");
+          if (kind === "cls") return { inputNames: ["x"], outputNames: ["y"], run: async (feeds) => {
+            const n = (feeds.x as { dims: number[] }).dims[0];
+            return { y: { data: new Float32Array(n * 2).map((_, i) => (i % 2 ? vote(Math.floor(i / 2)) : 1 - vote(Math.floor(i / 2)))), dims: [n, 2] } };
+          } };
+          return { inputNames: ["x"], outputNames: ["y"], run: async (feeds) => {
+            const [, , h, w] = (feeds.x as { dims: number[] }).dims;
+            const map = new Float32Array(w * h);
+            for (let k = 0; k < 5; k += 1) {
+              if (h < w) for (let y = Math.round(h * 0.1); y < Math.round(h * 0.8); y += 1) for (let x = 40 + k * 60; x < 60 + k * 60; x += 1) map[y * w + x] = 0.9;
+              else for (let y = 40 + k * 60; y < 60 + k * 60; y += 1) for (let x = Math.round(w * 0.1); x < Math.round(w * 0.8); x += 1) map[y * w + x] = 0.9;
+            }
+            return { y: { data: map, dims: [1, 1, h, w] } };
+          } };
+        },
+      }),
+    };
+  }
+  const landscape = { rgba: new Uint8Array(1200 * 800 * 4).fill(255), width: 1200, height: 800 };
+
+  it("a sideways page comes back upright: rotation set, width and height swapped, nothing to review for orientation", async () => {
+    const ocr = engine({ ...oriented(() => 0.02), decode: async () => landscape });
+    const output = await ocr.recognize({ images: [image(1)], languages: ["en"], documentType: "statement" });
+    expect(output.pages[0]).toMatchObject({ rotation: 270, width: 800, height: 1200 });
+    expect(output.pages[0].lines).toHaveLength(5);
+    expect(output.pages[0]).not.toHaveProperty("orientationUncertain");
+    expect(output.warnings ?? []).not.toContain("orientation_uncertain");
+  });
+
+  it("split orientation evidence: the page is marked, sent for a second reading and warned about (v2); unverified on the v1 face", async () => {
+    const split = oriented((crop) => (crop % 2 === 0 ? 0.99 : 0.01));
+    const output = await engine(split).recognize({ images: [image(1)], languages: ["en"], documentType: "statement" });
+    expect(output.pages[0]).toMatchObject({ rotation: 0, orientationUncertain: true });
+    expect(output.reread).toEqual([1]);
+    expect(output.warnings).toContain("orientation_uncertain");
+    const legacy = ppocrV6SmallEngine({ assetBase: "./", documentUrl: "https://app.example.test/index.html", createWorker: () => inProcessWorker(split) });
+    const v1 = await legacy.recognize({ images: [image(1)], languages: ["en"] }) as { warnings?: string[]; pages: Array<{ orientationUncertain?: boolean }> };
+    expect(v1.pages[0].orientationUncertain).toBe(true);
+    expect(v1.warnings).toEqual(expect.arrayContaining(["orientation_uncertain", "unverified_reading"]));
   });
 });

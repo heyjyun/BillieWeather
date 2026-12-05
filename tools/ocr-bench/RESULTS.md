@@ -431,3 +431,93 @@ latency subset was run back to back for both 1-thread WASM routes (`results/raw/
 The shipped pipeline costs about the same as the spike (it ran under the higher load); no regression. On a quiet
 machine expect the section 5 figure for 1 WASM thread (about 4.9 s per receipt, 10.7 s per statement page):
 **FAIL** against the 2 s target, as accepted in the Stage B selection (correctness over speed).
+
+## 12. Page orientation, deskew and degraded rows (Stage F3, 2026-12-04)
+
+Agent F3 (`claude-fc3986bc-f3`). Handoff: `docs/handoff/ocr/agent-f3-quality.md`. Summary JSON:
+[results/f3-quality.json](results/f3-quality.json).
+
+**Root cause of the 66.0 % degraded statement rows.** This comes from the per-row output of `product-wasm`. Of
+144 rows, 49 were lost:
+
+| rows lost | cause |
+| ---: | --- |
+| 32 | page orientation was missing (rot90, rot180): text read correctly in the wrong frame |
+| 13 | skew3: rows grouped across a 3° tilt, and dates misread on tilted crops |
+| 3 | blur: the decimal point recognised as `-` (`82,525-38`) |
+| 1 | damage: a stained line turned 180° by the line classifier |
+
+Detection, column reconstruction and the parsers were not involved.
+
+**Fix** (`clients/universal/src/services/ocr/onnx/orientation.ts`, `pipeline.ts`, PIPELINE_VERSION 2; no new
+model):
+- The quarter turn and the skew are decided from the detected line boxes and the 0/180 classifier votes.
+  - A confident page is turned once (exact for quarter turns, bilinear when it is also tilted) and detected
+    again before recognition. The recogniser still runs once.
+  - An uncertain page is not turned. It is flagged: `OcrPage.orientationUncertain`, `reread`, the warning
+    `orientation_uncertain`, and finance-core caps its cells below the review line.
+- Lines voted 180 are read both ways, and the more confident recogniser output is kept.
+
+**Before/after, the shipped configuration** (`product-wasm`: onnxruntime-web, 1 thread). Before is
+`results/raw/product-wasm.jsonl` (§11); after is `product-wasm@f3after`.
+
+| Tier (docs) | amounts exact % | statement rows exact % | CER % | critical fields % |
+| --- | --- | --- | --- | --- |
+| clean (18) | 100.0 → 100.0 | 100.0 → 100.0 | 0.12 → 0.12 | 100.0 → 100.0 |
+| multilingual (35) | 99.8 → 100.0 | 98.2 → 100.0 | 3.87 → 3.80 | 90.5 → 90.5 |
+| degraded (54) | 99.2 → 99.4 | **66.0 → 97.9** | 21.04 → 5.64 | 92.2 → 98.7 |
+| complex (14) | 100.0 → 100.0 | 100.0 → 100.0 | 0.19 → 0.15 | 97.2 → 100.0 |
+
+| degraded sub-tier | rows before → after | amounts before → after | critical before → after |
+| --- | --- | --- | --- |
+| rot90 | 0.0 → 100.0 | 97.6 → 100.0 | 66.7 → 100.0 |
+| rot180 | 0.0 → 100.0 | 100.0 → 100.0 | 94.4 → 100.0 |
+| skew3 | 18.8 → 100.0 | 100.0 → 100.0 | 83.3 → 100.0 |
+| damage | 93.8 → 100.0 | 100.0 → 100.0 | 88.9 → 88.9 |
+| blur | 81.2 → 81.2 | 95.2 → 95.2 | 100.0 → 100.0 |
+| jpeg, lowres, scan, crop, thermal | unchanged (100.0 or no rows) | unchanged (100.0) | unchanged |
+
+No document got worse on any metric: per-document amounts, rows and fields were compared one by one, with 0
+regressions. The multilingual gains come from the two-way reading of lines voted 180: ko-statement and
+zh-Hant-statement each gained one row.
+
+**Stress tier** (25 new documents, `gen/generate.py --catalogue f3` -> `fixtures-f3/`, 6.4 MB, deterministic; the
+121-document catalogue is byte-identical). Before = the same build with `OCR_BENCH_ORIENT=0`.
+
+| Sub-tier (docs) | rows before → after | amounts before → after | CER before → after | critical before → after |
+| --- | --- | --- | --- | --- |
+| all (25) | 1.8 → 100.0 | 99.0 → 100.0 | 35.94 → 8.82 | 85.3 → 100.0 |
+| rot270 (5) | 0.0 → 100.0 | 97.1 → 100.0 | 57.38 → 17.08 | 73.3 → 100.0 |
+| rot90, rot180 (1 + 1) | 0.0 → 100.0 | 100.0 → 100.0 | 80.6 / 73.0 → 30.6 / 37.7 | 66.7 / 100 → 100.0 |
+| skew −4, −2, 5, 8 (2 + 1 + 2 + 1) | 0–12.5 → 100.0 | 95.2–100 → 100.0 | 23.9–57.7 → 0.0–0.19 | 66.7 → 100.0 |
+| faded thermal, 22 % contrast (6) | no rows | 100.0 → 100.0 | 0.95 → 0.95 | 100.0 → 100.0 |
+| faded thermal, 12 % contrast (6) | no rows | 100.0 → 100.0 | 0.80 → 0.80 | 100.0 → 100.0 |
+
+- Every rotated page got the right quarter turn: 90 → 270, 180 → 180, 270 → 90, 19 of 19.
+- The residual CER on rotated pages is a truth artefact. The generator's reading-order text for geometric
+  degradations follows the rotated frame (for 180°: right to left, e.g. `20:24 Date: 10/28/2026`), while the
+  engine now returns the upright order. Amounts, rows and fields are frame-independent and are all exact.
+- Low-contrast thermal receipts down to 12 % ink contrast were already read exactly by PP-OCRv6 small. No
+  contrast normalisation or binarisation was added: nothing to fix, and every extra image step is a risk for
+  the other tiers.
+
+**Cost.** Only turned or tilted pages pay. They get a second detection + classification and one resampling;
+recognition runs once.
+- Turned pages: median 6.2 s → 7.9 s on the stress tier (load 6–7).
+- Upright pages: unchanged. The orientation decision is arithmetic on the boxes.
+- Full run at load 10 → 7: 1,591 s for 121 documents, peak RSS 861 MB. The §11 run took 1,964 s at load 16 → 31,
+  so the two are not comparable.
+
+**Decisions on all 146 pages** (121 + 25; recorded with the native backend, 2 threads):
+- 19 quarter turns, all correct.
+- 12 deskews, all within 0.25° of the true tilt, from −3.9 to 8.0°. The 0.6° scans were left alone.
+- 1 page reported uncertain and not turned: `ko-screen-card-dark`, a Korean page, which PP-OCRv6 does not support
+  anyway. It goes to review.
+- No upright page was turned.
+
+**Still open:**
+- blur: the decimal point is read as `-`. finance-core refuses such text as unreadable, so the row is
+  reviewed, never re-parsed (`packages/finance-core/test/ocrQuality.test.ts`).
+- Perspective, curl and real photos: NOT TESTED.
+- Korean is unchanged. `korean_PP-OCRv5_mobile_rec` is 13.49 MB, Apache-2.0, already in the lab.
+- The 6.8 MB `PP-LCNet_x1_0_doc_ori` page-orientation model (Apache-2.0) is not needed for these fixtures.
