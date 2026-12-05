@@ -108,9 +108,9 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 | 15 | My Reports, live vs snapshot | D | done (060dc855) |
 | 16 | Export engine, 10 formats, CJK PDF | E | done (b21a92e3, 0edf5732, 6f17bb75) |
 | 17 | UI/UX standards | A + C + D | in progress |
-| 18 | Automated layout + visual regression | G | done 2026-12-04 (a0794b8d): axe-core a11y + jsdom-structural layout; no pixel baselines (see checklist above) |
+| 18 | Automated layout + visual regression | G | done 2026-12-04 (a0794b8d): axe-core a11y + jsdom-structural layout; extended 2026-12-04 (e28b6d04) with a real headless-Chromium responsive smoke test (`reports-web-smoke.mjs`) covering the actual `@media` breakpoint and live rendering; no pixel-diff screenshot baselines (no tooling in the repo for that, see checklist above) |
 | 19 | Financial data integrity | B | engine/sections/localFacts/FactProvider reviewed; fixes + integrity tests 6434ecf2; UI i18n note-key/param mismatches (balances_as_of, rows_limited) and the missing fx_*/contributors_capped translations fixed 2026-12-04 (all 6 locales) |
-| 20 | Cross-platform parity + sync | A + D + F + G | server sync tested (a69baa07); desktop sync client + full lifecycle (resync on local change, reconnection, auth change) done 2026-12-04 (18a0b76f, ca34ba1e); layout parity structural tests done 2026-12-04 (a0794b8d); BillieCommand report.open deep link done 2026-12-04 (ca34ba1e); real cross-platform runtime verification (vs. shared-code/structural) across Web/macOS/Windows/iOS/Android still outstanding |
+| 20 | Cross-platform parity + sync | A + D + F + G | server sync tested (a69baa07); desktop sync client + full lifecycle (resync on local change, reconnection, auth change) done 2026-12-04 (18a0b76f, ca34ba1e); layout parity structural tests done 2026-12-04 (a0794b8d); BillieCommand report.open deep link done 2026-12-04 (ca34ba1e); real-vs-structural cross-platform runtime verification answered app-wide by docs/architecture/platform-parity-web-macos-windows-ios-android.md (cbbc7908): Web/macOS/Windows CI-verified running, Reports included; iOS/Android never built as a running app at all, owner-only blocker (signing, mobile Tauri project, device/sim infra), not attemptable here |
 | 21 | Performance + cost | all | done (re-verified 2026-12-04, not just designed): clients/universal/src/reports/useReport.ts has a real per-backend, per-window LRU facts cache (`MAX_WINDOWS`) and a `dataKey` that excludes visualization/title so switching chart type never recomputes facts (asserted by a test); cost is bounded by library-first resolution (L0/L1 client-side keyword/registry match before any AI call, per docs/architecture/reports-2.md), and by resolver.rb/commentary.rb's fixed `max_output_tokens`/`timeout` and reliance on the shared Ai::Router's existing metering — no separate Reports-specific metering needed |
 | 22 | Testing | all | ongoing |
 | 23 | Integration + release | coord | pending; Production needs an explicit owner instruction |
@@ -232,8 +232,37 @@ proven to skip recompute on a pure visualization change. Updated the table in pl
 anything. §17 (UI/UX standards, owned by A+C+D, not part of item 3's BAIE/learning/perf/cost scope) was left
 untouched.
 
-Still outstanding from the owner's resume instruction, not started this session: (4) real cross-platform
-*runtime* verification (vs. shared-code/structural) across Web, macOS, Windows, iOS, Android; (5) browser-based
-(non-jsdom) responsive visual regression; (6) a from-scratch flaky-test re-investigation beyond what this
-session's own changed files needed; confirming Development deploys ca34ba1e/f389ac56 green once the unrelated
-AskBilliePanel.tsx build failure (owned by another session) is fixed.
+Item 5 (real browser-based responsive verification) found a genuine, previously-undetected production gap:
+`scripts/build-reports.mjs` had never been committed, and the `public/reports-studio.js`/`.css` bundle it
+produces — required by `app/views/finance/ledger_reports/show.html.erb` since bb5b4a5a — had never been built
+or committed either, so Web's `/app/reports` has been silently broken (missing script/stylesheet) since the
+web mount landed; neither the jsdom suites nor the Rails integration tests can catch a missing static asset.
+Found while writing and running `clients/universal/scripts/reports-web-smoke.mjs`, a real headless-Chromium
+smoke test against a disposable local Rails test-env server (own scratch database, `TEST_ENV_NUMBER`-suffixed,
+dropped after the run; no shared/Production resources touched) — this project's established playwright-core
+pattern (see `overview-web-smoke.mjs`), the first thing to actually load Reports in a browser. Fixed by running
+the build and committing its output plus the build script itself (e28b6d04). The smoke test, now committed and
+rerunnable, also proved real things jsdom cannot: the `reports.css` `@media (max-width: 760px)` grid collapse
+actually fires in a real layout engine across 1440→360px with no horizontal scroll, and General
+Report/Library/Builder all render live data from a real Rails backend. Not wired into CI/a package.json script
+(matching every other `*-smoke.mjs` in this repo, which are run manually per their own QA docs) — reproduce
+with the commands in this entry's commit message or by re-reading this file section.
+
+Item 4 (real cross-platform runtime verification vs. shared-code/structural) is already answered at the
+whole-app level, not Reports-specific, by [docs/architecture/platform-parity-web-macos-windows-ios-android.md](../architecture/platform-parity-web-macos-windows-ios-android.md)
+(committed cbbc7908, same day): Web/macOS/Windows are CI-verified running builds (Reports 2.0 included, listed
+by name in its parity matrix as "full (CI-verified for web/macOS/Windows)"); iOS/Android have **never been
+built as a running app at all** — `src-tauri/gen/` has no `android`/`apple` project on disk, mobile CI is a
+manual opt-in that has never run as part of normal CI, and no Apple signing team is configured — so no amount
+of source-level Reports work can produce "actual runtime verification" there. That document names this
+correctly as an owner-only blocker (signing credentials, committing real mobile Tauri projects, device/simulator
+infra this environment doesn't have — confirmed here too: no `xcrun simctl`, no `adb`/`emulator` on this
+machine), not something to attempt. Nothing further to do for Reports specifically beyond what that survey
+already states.
+
+Development: the unrelated AskBilliePanel.tsx build failure was fixed by its owning session; `ops/dev-update.sh
+status` now shows a clean deploy a few commits behind this session's e28b6d04 (the fix above was committed
+right after), expected to catch up on its own via the commit-triggered build.
+
+Still outstanding from the owner's resume instruction, not started this session: (6) a from-scratch flaky-test
+re-investigation beyond what this session's own changed files needed.
