@@ -21,7 +21,9 @@ export const RECORDED_LEDGER: Recorded<LedgerStore> = {
   setCategoryMeta: "category_list", reorderCategories: "category_list", moveCategoryStep: "category_list",
   createEntry: "create", updateEntry: "edit", duplicateEntry: "duplicate", deleteEntries: "delete", restoreEntries: "restore",
   batchUpdate: "batch_edit", setTags: "edit", setKind: "kind", linkRefund: "link", linkTransfer: "link", markDuplicate: "link", undoBatch: "organize_undo",
-  saveBudget: "budget", deleteBudget: "budget", saveRecurringRule: "schedule", setRecurringPaused: "schedule", deleteRecurringRule: "schedule", skipOccurrence: "schedule", confirmOccurrence: "schedule",
+  // setBudgetView (W8): budgets.view is a recorded history column (history/tables.ts), like Rails, where
+  // BudgetActions#set_view goes through the same `change` revision as every other budget edit.
+  saveBudget: "budget", setBudgetView: "budget", deleteBudget: "budget", saveRecurringRule: "schedule", setRecurringPaused: "schedule", deleteRecurringRule: "schedule", skipOccurrence: "schedule", confirmOccurrence: "schedule",
   // Smart-match reconciliation (Finance::RecurringMatcher's desktop-local counterpart): linking/unlinking
   // a transaction to a recurring occurrence, same category as the other transfer/refund links above;
   // confirming a pending match advances the schedule, same category as confirmOccurrence. unlinkMatch is
