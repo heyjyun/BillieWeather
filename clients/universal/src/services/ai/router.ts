@@ -8,10 +8,12 @@
 //   person chooses whether to use BillieWeather AI instead.
 // - The model receives the question, the recent conversation and a deterministic summary. No tools.
 import {
-  AiProviderError, DEVELOPER_AI, aiDeviceRouteKey, developerAiSwitchKey, nativeError,
+  AiProviderError, DEVELOPER_AI, aiDeviceRouteKey, developerAiLedgerEvent, developerAiSwitchKey, nativeError,
   type AiDeviceRoute, type AiMessage, type AiProvider, type AiProviderId, type AiProviderStatus, type AiStreamRequest, type AiStreamResult,
 } from "./contract";
 import { deviceProvider, providerConfig, PROVIDER_INFO, type ProviderConfig } from "./registry";
+import { assertLedgerGrant, verifyLedgerAccess, type LedgerGrant } from "./ledgerAccess";
+import { SESSION_EVENT } from "../session";
 import { SENSITIVE_CONTENT, sensitive } from "./sensitive";
 
 /**
@@ -201,9 +203,6 @@ export interface DeviceAskRequest {
   locale: string;
   signal?: AbortSignal;
   onDelta?: (text: string) => void;
-  /** See DeviceAskOptions.requireAdmin/isAdmin. */
-  requireAdmin?: boolean;
-  isAdmin?: boolean;
 }
 
 export interface DeviceAskOptions {
@@ -212,15 +211,16 @@ export interface DeviceAskOptions {
   currentConfig?: (provider: AiProviderId) => Promise<ProviderConfig | null>;
   /** Called with the account's route key holder when a stale route must be dropped. */
   onStaleRoute?: () => void;
-  /** AI Insight 2.0 §6 (Developer AI Ledger Access): when true, `isAdmin` must also be true at every
-   * check inside `execute` — at the start AND again after every await, not only when the caller first
-   * renders — or the request refuses with `unavailable_here`, the same error an unrelated
-   * capability-mismatch would use so a refusal here does not itself announce "an admin check failed."
-   * `isAdmin` must be the server-verified `account.developmentOperator` flag, never a client-only guess;
-   * callers that never set `requireAdmin` (every device-AI use before this) are unaffected. */
-  requireAdmin?: boolean;
-  isAdmin?: boolean;
 }
+
+/**
+ * AI Insight 2.0 §6 (Developer AI Ledger Access): every feature except the research tasks, which send
+ * only fixed synthetic fixtures, hands ledger-derived data (the financial summary, merchant labels) to
+ * the device provider. Those executions always require ledgerAccess.ts's server-verified operator check
+ * plus the account's ledger switch. It is not an option a caller can omit, and no caller-supplied admin
+ * flag is read: an `isAdmin`/`requireAdmin` field passed in by anyone is ignored.
+ */
+export const readsLedger = (feature: Feature) => !isResearchTask(feature);
 
 /**
  * One answer through the device route. Rejects with a classified AiProviderError; never tries another
@@ -237,7 +237,7 @@ export async function askDevice(request: DeviceAskRequest, options: DeviceAskOpt
   return executeDevice(request.route, request.feature ?? "insight", {
     model: request.route.model, instructions: instructionsFor(request.summary, request.locale) + (request.feature ? `\nTask: ${FEATURES[request.feature]}.` : ""),
     input, signal: request.signal, onDelta: request.onDelta,
-  }, request.owner, { ...opts, requireAdmin: opts.requireAdmin ?? request.requireAdmin, isAdmin: opts.isAdmin ?? request.isAdmin });
+  }, request.owner, opts);
 }
 
 export interface ExecutionEvent {
@@ -262,24 +262,42 @@ export function executeStructured<T>(route: StoredRoute, feature: Feature, reque
 
 async function execute<T>(route: StoredRoute, feature: Feature, request: AiStreamRequest,
   owner: string | undefined, opts: DeviceAskOptions, parse: (result: AiStreamResult) => T): Promise<T> {
+  const ledger = readsLedger(feature);
+  let grant: LedgerGrant | null = null;
+  // For ledger features the route must belong to the account the server confirmed, whatever `owner` says.
+  const subject = () => (ledger ? grant?.ownerKey : owner);
   const assertCurrent = () => {
     if (!developerAiOn()) throw new AiProviderError("unavailable_here");
-    if (opts.requireAdmin && !opts.isAdmin) throw new AiProviderError("unavailable_here");
+    if (ledger) assertLedgerGrant(grant, owner);
     if (!compatible(route.provider, feature) || (cliProvider(route.provider) && request.task !== (feature === "statistics" ? "fixture_statistics" : "fixture_evaluation"))) {
       throw new AiProviderError("unsupported_capability");
     }
     if (cliProvider(route.provider) && (request.input.length || request.instructions)) throw new AiProviderError("unsupported_capability");
-    if (owner && JSON.stringify(resolveFeature(owner, feature)) !== JSON.stringify(route)) {
+    const account = subject();
+    if (account && JSON.stringify(resolveFeature(account, feature)) !== JSON.stringify(route)) {
       throw new AiProviderError("consent_required", "consent_required", "config_changed");
     }
   };
-  assertCurrent();
+  // Re-asks the server (or the short-lived cache) for the same account; used after every await.
+  const reverify = async () => { if (ledger) grant = await verifyLedgerAccess(grant?.ownerKey ?? owner); };
+  if (!ledger) assertCurrent();
+  else if (!developerAiOn()) throw new AiProviderError("unavailable_here");
   if ([request.instructions, ...request.input.map(message => message.content)].some(sensitive)) {
     throw new AiProviderError("consent_required", "consent_required", SENSITIVE_CONTENT);
   }
+  if (ledger) {
+    // Nothing from the ledger is handed to a provider before the server has confirmed the operator.
+    await reverify();
+    assertCurrent();
+  }
   const controller = new AbortController();
   const cancel = () => controller.abort();
-  const unsubscribe = subscribeRoute(() => { try { assertCurrent(); } catch { cancel(); } });
+  const recheck = () => { try { assertCurrent(); } catch { cancel(); } };
+  const unsubscribeRoute = subscribeRoute(recheck);
+  // Sign-out, account switch, a cleared verification or the ledger switch turning off stop the answer.
+  const ledgerEvents = ledger ? [SESSION_EVENT, developerAiLedgerEvent, "storage"] : [];
+  for (const name of ledgerEvents) window.addEventListener(name, recheck);
+  const unsubscribe = () => { unsubscribeRoute(); for (const name of ledgerEvents) window.removeEventListener(name, recheck); };
   request.signal?.addEventListener("abort", cancel, { once: true });
   const started = Date.now();
   let status = "failed";
@@ -300,10 +318,12 @@ async function execute<T>(route: StoredRoute, feature: Feature, request: AiStrea
         throw new AiProviderError("consent_required", "consent_required", "config_changed");
       }
     }
+    await reverify();
     assertCurrent();
     if (controller.signal.aborted) throw new AiProviderError("cancelled");
     const provider = opts.provider ?? deviceProvider(route.provider, route);
     const result = await provider.stream({ ...request, feature, model: route.model, configRevision: route.configRevision, signal: controller.signal });
+    await reverify();
     assertCurrent();
     if (controller.signal.aborted) throw new AiProviderError("cancelled");
     if (!result.text || result.text.length > 100000) throw new AiProviderError("invalid_response");
@@ -319,10 +339,11 @@ async function execute<T>(route: StoredRoute, feature: Feature, request: AiStrea
   } finally {
     unsubscribe();
     request.signal?.removeEventListener("abort", cancel);
-    if (owner) {
+    const account = subject() ?? owner;
+    if (account) {
       const event = { feature, provider: route.provider, model: route.model, at: new Date(started).toISOString(),
         durationMs: Date.now() - started, status, inputTokens: usage?.inputTokens, outputTokens: usage?.outputTokens };
-      historyByOwner.set(owner, [event, ...executionHistory(owner)].slice(0, 50));
+      historyByOwner.set(account, [event, ...executionHistory(account)].slice(0, 50));
     }
   }
 }

@@ -250,8 +250,13 @@ export const aiDeviceRouteKey = (accountId: string) => `billie.aiRoute.v2:${acco
 /** The Dev app's local AI Connections switch (device-only; never synced to the server). */
 export const developerAiSwitchKey = "billie.devAiConnections.v1";
 /** AI Insight 2.0 §5: Settings › AI Connections' "Developer AI Ledger Access" switch — device-only,
- * off by default, and only ever read/written by an authenticated development-operator account (the
- * UI that reads/writes it must itself check `account.developmentOperator` first; this key alone is
- * not an authorization check). Separate from `developerAiSwitchKey`, which only shows or hides the
+ * off by default, stored per account (`developerAiLedgerKeyFor`) and cleared on sign-out
+ * (services/session.ts#clearSession). This key alone is not an authorization check: the execution
+ * boundary (services/ai/ledgerAccess.ts) reads it only for the account the server has just confirmed
+ * is a Development operator. Separate from `developerAiSwitchKey`, which only shows or hides the
  * whole AI Connections page and carries no admin requirement of its own. */
 export const developerAiLedgerSwitchKey = "billie.devAiLedger.v1";
+/** The ledger switch's storage key for one account (`ownerId`, or `email:<address>` from older servers). */
+export const developerAiLedgerKeyFor = (ownerKey: string) => `${developerAiLedgerSwitchKey}:${ownerKey}`;
+/** Fired in this window when the ledger switch changes or its verification cache is cleared. */
+export const developerAiLedgerEvent = "billie:ai-ledger";

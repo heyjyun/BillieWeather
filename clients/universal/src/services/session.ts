@@ -2,9 +2,20 @@
 // Token: system keychain (via Rust commands) in the app; sessionStorage in the browser preview.
 // Account details (email, nickname, language…) are cached so the app works offline.
 import type { Account } from "./account";
+import { DEVELOPER_AI, developerAiLedgerSwitchKey } from "./ai/contract";
 import { isTauri } from "./platform";
 
 const ACCOUNT_KEY = "billie.account";
+
+/** Fired in this window whenever the saved token changes (sign-in, account switch, sign-out, expiry). */
+export const SESSION_EVENT = "billie:session-changed";
+let epoch = 0;
+/** Increases on every token save or clear, so anything cached for the previous session can tell it is stale. */
+export const sessionEpoch = (): number => epoch;
+function sessionChanged() {
+  epoch += 1;
+  try { window.dispatchEvent(new Event(SESSION_EVENT)); } catch { /* no window (tests, workers) */ }
+}
 
 export async function loadToken(): Promise<string | null> {
   if (isTauri()) {
@@ -15,20 +26,40 @@ export async function loadToken(): Promise<string | null> {
 }
 
 export async function saveToken(token: string): Promise<void> {
-  if (isTauri()) {
-    const { invoke } = await import("@tauri-apps/api/core");
-    await invoke("session_save", { token });
-    return;
+  try {
+    if (isTauri()) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("session_save", { token });
+      return;
+    }
+    sessionStorage.setItem("billie.token", token);
+  } finally {
+    sessionChanged();
   }
-  sessionStorage.setItem("billie.token", token);
 }
 
 export async function clearSession(): Promise<void> {
-  if (isTauri()) {
-    const { invoke } = await import("@tauri-apps/api/core");
-    await invoke("session_clear");
-  } else {
-    sessionStorage.removeItem("billie.token");
+  try {
+    if (isTauri()) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("session_clear");
+    } else {
+      sessionStorage.removeItem("billie.token");
+    }
+  } finally {
+    // Even when the keychain could not be cleared: Developer AI Ledger Access (Mac Dev app only; this
+    // block is dropped from public builds) is off again for every account after a sign-out, so the next
+    // session (this account or another) starts default-off.
+    if (DEVELOPER_AI) {
+      try {
+        const prefix = `${developerAiLedgerSwitchKey}:`;
+        const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+        for (const key of keys) if (key?.startsWith(prefix)) localStorage.removeItem(key);
+      } catch {
+        // storage unavailable
+      }
+    }
+    sessionChanged();
   }
   try {
     localStorage.removeItem(ACCOUNT_KEY);

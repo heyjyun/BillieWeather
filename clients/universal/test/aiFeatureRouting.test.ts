@@ -9,12 +9,16 @@ vi.mock("../src/services/ai/registry", async original => ({
 }));
 const managed = vi.hoisted(() => vi.fn());
 const development = vi.hoisted(() => vi.fn());
+// Developer AI Ledger Access (ledgerAccess.ts): the session token and the server's account answer, mocked.
+const verify = vi.hoisted(() => vi.fn());
 vi.mock("../src/services/account", async original => ({
-  ...await original<typeof import("../src/services/account")>(), developmentRequest: development,
+  ...await original<typeof import("../src/services/account")>(), developmentRequest: development, fetchAccount: verify,
 }));
+vi.mock("../src/services/session", async original => ({ ...await original<typeof import("../src/services/session")>(), loadToken: async () => "synthetic-session" }));
 vi.mock("../src/services/aiCategorize", () => ({ requestAiCategories: managed }));
 
-import { aiDeviceRouteKey, developerAiSwitchKey, type AiProviderId } from "../src/services/ai/contract";
+import { aiDeviceRouteKey, developerAiLedgerKeyFor, developerAiSwitchKey, type AiProviderId } from "../src/services/ai/contract";
+import { clearLedgerAccessCache } from "../src/services/ai/ledgerAccess";
 import { classifyFeature, evaluateFixture, evaluateStatistics, forecastHoldout, previewRoute } from "../src/services/ai/featureTasks";
 import { executionHistory, restoreManaged, saveDeviceRoute, selectPolicy, resolveFeature, clearProviderRoutes, type Scope } from "../src/services/ai/router";
 import { PROVIDER_INFO } from "../src/services/ai/registry";
@@ -30,6 +34,9 @@ beforeEach(() => {
   vi.resetAllMocks(); localStorage.clear(); localStorage.setItem(developerAiSwitchKey, "1");
   vi.stubGlobal("fetch", vi.fn(() => { throw new Error("Unexpected network"); }));
   native.config.mockResolvedValue({ configRevision: "fixture-verification" });
+  verify.mockResolvedValue({ email: "fixture@example.test", ownerId: owner, developmentOperator: true, badges: [] });
+  localStorage.setItem(developerAiLedgerKeyFor(owner), "1");
+  clearLedgerAccessCache();
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -90,6 +97,15 @@ describe("reviewed financial tasks", () => {
     expect(executionHistory(owner)[0].status).toBe("invalid_response");
     expect(managed).not.toHaveBeenCalled();
   });
+  it("merchant labels reach a device provider only for a server-verified operator with the ledger switch on", async () => {
+    assign("rules");
+    const preview = previewRoute(owner, "rules");
+    verify.mockResolvedValueOnce({ email: "fixture@example.test", ownerId: owner, badges: [] });
+    await expect(classifyFeature(owner, "rules", preview.revision, "mock-session", items, ["Food"])).rejects.toMatchObject({ code: "not_eligible", detail: "ledger_not_operator" });
+    localStorage.removeItem(developerAiLedgerKeyFor(owner));
+    await expect(classifyFeature(owner, "rules", preview.revision, "mock-session", items, ["Food"])).rejects.toMatchObject({ code: "not_eligible", detail: "ledger_switch_off" });
+    expect(native.stream).not.toHaveBeenCalled(); expect(managed).not.toHaveBeenCalled();
+  });
   it("cancels an in-flight device answer on revocation and never reroutes it", async () => {
     assign("classification");
     const preview = previewRoute(owner, "classification");
@@ -121,7 +137,10 @@ it("exposes CLI execution solely through the native fixed synthetic fixture and 
 it("uses only built-in merchant fixtures for the managed evaluation", async () => {
   managed.mockResolvedValue([{ key: "1", category: "Food & dining" }]);
   const preview = previewRoute(owner, "evaluation");
+  localStorage.removeItem(developerAiLedgerKeyFor(owner));
   const result = await evaluateFixture(owner, preview.revision, "mock-session");
+  // Synthetic research fixtures carry no ledger data: no ledger switch or operator check is involved.
+  expect(verify).not.toHaveBeenCalled();
   expect(result).toEqual({ correct: 1, total: 3, proposal: null });
   expect(managed.mock.calls[0][1].map((row: { text: string }) => row.text)).toEqual([
     "Coffee purchase", "Transfer between own accounts", "Ambiguous merchant",

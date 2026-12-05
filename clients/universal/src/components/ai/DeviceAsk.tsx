@@ -9,15 +9,18 @@ import { askDevice, selectPolicy, developerAiOn, conversationTasks, FEATURES, re
 import { useI18n } from "../../i18n";
 import { fill, useAiDevCopy } from "../../i18n/aiDev";
 import { ErrorDetail, errorText, SummaryPreview, useDeviceRoute, useFinancialSummary, useRouteAccount } from "./shared";
+import { useAccount } from "../../hooks/useAccount";
+import { useDeveloperAiLedgerSwitch } from "./devSwitch";
 
-export default function DeviceAsk({ server, requireAdmin, isAdmin }: { server: ReactNode;
-  /** AI Insight 2.0 §6: set by an admin-only caller (Developer AI Ledger Access) so the actual
-   * execution boundary (services/ai/router.ts#execute), not just whether this component got rendered,
-   * refuses a non-admin. `isAdmin` must be the server-verified account flag. Every other caller of this
-   * shared component leaves both unset and is unaffected. */
-  requireAdmin?: boolean; isAdmin?: boolean }) {
+/** AI Insight 2.0 §6: the device conversation hands the ledger summary to a device provider, so it is
+ * Developer AI Ledger Access. It is shown only while the account looks like an operator with the ledger
+ * switch on (a UI hint from the cached account); the authorization itself happens at the execution
+ * boundary (services/ai/router.ts#execute → ledgerAccess.ts), which re-verifies with the server. */
+export default function DeviceAsk({ server }: { server: ReactNode }) {
   const x = useAiDevCopy();
   const accountId = useRouteAccount();
+  const { account, offline } = useAccount();
+  const [ledgerOn] = useDeveloperAiLedgerSwitch(Boolean(account?.developmentOperator && !offline), accountId);
   const [feature, setFeature] = useState<ConversationFeature>("insight");
   const route = useDeviceRoute(accountId, feature);
   const [, redraw] = useState(0);
@@ -29,7 +32,7 @@ export default function DeviceAsk({ server, requireAdmin, isAdmin }: { server: R
   const [useServer, setUseServer] = useState(false);
   useEffect(() => { setUseServer(false); }, [accountId, feature, route?.provider, route?.model]);
   if (choice === "disabled") return <>{selector}<p>Optional AI is disabled for this task.</p></>;
-  if (!route) return <>{selector}{server}</>;
+  if (!route || !ledgerOn) return <>{selector}{server}</>;
   if (useServer) {
     return (
       <>
@@ -39,11 +42,11 @@ export default function DeviceAsk({ server, requireAdmin, isAdmin }: { server: R
     );
   }
   return <>{selector}<DeviceConversation key={JSON.stringify([accountId, feature, route])} owner={accountId!} feature={feature} route={route}
-    requireAdmin={requireAdmin} isAdmin={isAdmin} onUseServer={() => setUseServer(true)} onStale={() => { if (accountId) selectPolicy(accountId, feature, "managed"); }} /></>;
+    onUseServer={() => setUseServer(true)} onStale={() => { if (accountId) selectPolicy(accountId, feature, "managed"); }} /></>;
 }
 
-function DeviceConversation({ route, owner, feature, requireAdmin, isAdmin, onUseServer, onStale }: {
-  owner: string; feature: ConversationFeature; route: StoredRoute; requireAdmin?: boolean; isAdmin?: boolean; onUseServer: () => void; onStale: () => void;
+function DeviceConversation({ route, owner, feature, onUseServer, onStale }: {
+  owner: string; feature: ConversationFeature; route: StoredRoute; onUseServer: () => void; onStale: () => void;
 }) {
   const x = useAiDevCopy();
   const { m, locale } = useI18n();
@@ -71,7 +74,7 @@ function DeviceConversation({ route, owner, feature, requireAdmin, isAdmin, onUs
     const history: AiMessage[] = turns.slice(-5).flatMap((turn) => [{ role: "user" as const, content: turn.question }, { role: "assistant" as const, content: turn.answer }]);
     try {
       const result = await askDevice({
-        owner, feature, route, question, history, summary, locale, signal: controller.signal, requireAdmin, isAdmin,
+        owner, feature, route, question, history, summary, locale, signal: controller.signal,
         onDelta: (delta) => setStreaming((current) => (current ? { ...current, answer: current.answer + delta } : current)),
       }, { onStaleRoute: () => staleRoute.current = true });
       setTurns((previous) => [...previous.slice(-5), { question, answer: result.text }]);

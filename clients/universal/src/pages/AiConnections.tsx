@@ -152,12 +152,10 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
   );
 }
 
-/** AI Insight 2.0 §5: the three-condition gate (Development.app via this module's own dynamic-import
- * boundary + DEVELOPER_AI, Development operator via `isAdmin`, and this dedicated switch) for the
- * local-device "ask about your ledger" conversation that used to live, unrestricted beyond
- * DEVELOPER_AI, on the AI Insight page. Renders nothing (not even the switch) for a non-admin — the
- * caller only mounts this component at all when `isAdmin` is true, and the switch itself refuses to
- * turn on for anyone else regardless. */
+/** AI Insight 2.0 §5: the panel for the local-device "ask about your ledger" conversation. `isAdmin`
+ * (the cached `account.developmentOperator`) only decides whether the panel is shown. Authorization is
+ * enforced at execution by services/ai/ledgerAccess.ts: DEVELOPER_AI, a fresh server confirmation that
+ * this account is a Development operator, and this account's switch, re-checked after every await. */
 function LedgerAccessSection({ isAdmin }: { isAdmin: boolean }) {
   const x = useAiDevCopy();
   const accountId = useRouteAccount();
@@ -180,7 +178,7 @@ function LedgerAccessSection({ isAdmin }: { isAdmin: boolean }) {
       </ul>
       {ledgerOn && <div data-ai-ledger-chat>
         <h3>{x.ledger.chatTitle}</h3>
-        <DeviceAsk server={<LedgerServerFallback />} requireAdmin isAdmin={isAdmin} />
+        <DeviceAsk server={<LedgerServerFallback />} />
       </div>}
     </section>
   );

@@ -16,7 +16,13 @@ const tauri = vi.hoisted(() => ({
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (command: string, args?: Record<string, unknown>) => tauri.invoke(command, args) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async (event: string, handler: (message: { payload: unknown }) => void) => { tauri.listeners.set(event, handler); return () => { tauri.listeners.delete(event); }; } }));
 const emit = (event: string, payload: unknown) => tauri.listeners.get(event)?.({ payload });
-vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ account: { ownerId: "owner-1", email: "dev@example.com" }, getToken: () => "synthetic-token", offline: false }) }));
+const signedIn = vi.hoisted(() => ({ operator: true }));
+vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ account: { ownerId: "owner-1", email: "dev@example.com", developmentOperator: signedIn.operator || undefined }, getToken: () => "synthetic-token", offline: false }) }));
+// The device route hands the ledger summary over, so it is Developer AI Ledger Access: execution
+// re-verifies the operator with the server (mocked here, no network) and needs the account's switch.
+vi.mock("../src/services/session", async (original) => ({ ...(await original<typeof import("../src/services/session")>()), loadToken: async () => "synthetic-token" }));
+vi.mock("../src/services/account", async (original) => ({ ...(await original<typeof import("../src/services/account")>()),
+  fetchAccount: async () => ({ email: "dev@example.com", ownerId: "owner-1", badges: [], ...(signedIn.operator ? { developmentOperator: true } : {}) }) }));
 const transactions = [
   { id: 1, statementId: 1, bookedOn: "2026-11-02", amountCents: 300_000, category: "Salary", kind: "income", taxReview: false, excluded: false, description: "PAYROLL 123456789", accountId: 1 },
   { id: 2, statementId: 1, bookedOn: "2026-11-03", amountCents: -4_500, category: "Groceries", kind: "expense", taxReview: false, excluded: false, description: "MART 4111111111111111", accountId: 1 },
@@ -25,12 +31,16 @@ vi.mock("../src/hooks/useFinance", () => ({ useFinance: () => ({ transactions, a
 
 const { I18nProvider } = await import("../src/i18n");
 const { AskBilliePanel } = await import("../src/components/AskBilliePanel");
-const { CHATGPT_COMMANDS, CHATGPT_EVENTS, aiDeviceRouteKey, developerAiSwitchKey } = await import("../src/services/ai/contract");
+const { CHATGPT_COMMANDS, CHATGPT_EVENTS, aiDeviceRouteKey, developerAiLedgerKeyFor, developerAiSwitchKey } = await import("../src/services/ai/contract");
+const { clearLedgerAccessCache } = await import("../src/services/ai/ledgerAccess");
 
 const route = { configRevision: "synthetic-account|synthetic-model|fixture", provider: "chatgpt", model: "synthetic-model", destination: "openai", consentAt: "2026-11-30T12:00:00.000Z", verifiedAt: "2026-11-30T11:59:00.000Z" };
 const view = () => render(<I18nProvider initial="en"><AskBilliePanel /></I18nProvider>);
 
-beforeEach(() => { localStorage.clear(); localStorage.setItem(developerAiSwitchKey, "1"); tauri.listeners.clear(); tauri.invoke = async () => undefined; });
+beforeEach(() => {
+  localStorage.clear(); localStorage.setItem(developerAiSwitchKey, "1"); localStorage.setItem(developerAiLedgerKeyFor("owner-1"), "1");
+  signedIn.operator = true; clearLedgerAccessCache(); tauri.listeners.clear(); tauri.invoke = async () => undefined;
+});
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 async function ask(question: string) {
@@ -106,6 +116,20 @@ it("without a device route (or with the switch off) the server conversation is s
   view();
   expect(await screen.findByRole("button", { name: "Ask Billie" })).toBeTruthy();
   expect(screen.queryByText(/on this Mac/)).toBeNull();
+});
+
+it("without Developer AI Ledger Access (switch off, or not an operator) the ledger summary stays on the server path", async () => {
+  localStorage.setItem(aiDeviceRouteKey("owner-1"), JSON.stringify(route));
+  localStorage.removeItem(developerAiLedgerKeyFor("owner-1"));
+  view();
+  expect(await screen.findByRole("button", { name: "Ask Billie" })).toBeTruthy();
+  expect(screen.queryByText(/on this Mac/)).toBeNull();
+  cleanup();
+  localStorage.setItem(developerAiLedgerKeyFor("owner-1"), "1");
+  signedIn.operator = false;
+  view();
+  expect(await screen.findByRole("button", { name: "Ask Billie" })).toBeTruthy();
+  expect(document.querySelector("[data-ai-preview]")).toBeNull();
 });
 
 it("a message with an account number or credential is refused before anything is sent", async () => {

@@ -2,7 +2,8 @@
 // device's localStorage only and never sent to the server. Always off in public builds: DEVELOPER_AI is
 // replaced at build time, so there the hook is a constant `false`.
 import { useCallback, useEffect, useState } from "react";
-import { DEVELOPER_AI, developerAiLedgerSwitchKey, developerAiSwitchKey } from "../../services/ai/contract";
+import { DEVELOPER_AI, developerAiLedgerEvent, developerAiLedgerKeyFor, developerAiSwitchKey } from "../../services/ai/contract";
+import { SESSION_EVENT } from "../../services/session";
 
 const EVENT = "billie:ai-route";
 
@@ -55,43 +56,46 @@ export function useDeveloperAiSwitch(): [boolean, (on: boolean) => void] {
   return [DEVELOPER_AI && on, set];
 }
 
-const LEDGER_EVENT = "billie:ai-ledger";
 // Per-account, same convention as modulePreferences.ts's preferencesKey: one Mac can have more than one
 // signed-in account over time, and an admin's choice for one must never leak as the default for another
-// (or for a signed-out/device-only state) on the same machine.
-const ledgerKeyFor = (ownerKey: string | null) => `${developerAiLedgerSwitchKey}:${ownerKey ?? "device"}`;
-
+// (or for a signed-out/device-only state, which has no switch at all) on the same machine. Sign-out
+// clears every account's switch (services/session.ts#clearSession).
+//
+// `isAdmin` here is a UI-visibility hint only (the cached `account.developmentOperator`). It is NOT the
+// authorization boundary: services/ai/ledgerAccess.ts re-verifies the operator against the server and
+// reads this switch for the server-confirmed account at every device-AI execution that carries ledger data.
 function readLedger(isAdmin: boolean, ownerKey: string | null): boolean {
-  if (!DEVELOPER_AI || !isAdmin) return false;
-  try { return localStorage.getItem(ledgerKeyFor(ownerKey)) === "1"; } catch { return false; }
+  if (!DEVELOPER_AI || !isAdmin || !ownerKey) return false;
+  try { return localStorage.getItem(developerAiLedgerKeyFor(ownerKey)) === "1"; } catch { return false; }
 }
 
-/** AI Insight 2.0 §5: writes the Developer AI Ledger Access preference. A no-op unless `isAdmin` is
- * true — the caller must pass the server-verified `account.developmentOperator` flag, never a
- * client-only guess, so a non-admin flipping this in devtools still persists nothing. */
+/** AI Insight 2.0 §5: writes the Developer AI Ledger Access preference for one account. A no-op unless
+ * `isAdmin` is true and there is a signed-in account; a value written any other way (devtools) is still
+ * refused at execution unless the server confirms this account is a Development operator. */
 export function writeDeveloperAiLedgerSwitch(isAdmin: boolean, ownerKey: string | null, on: boolean) {
-  if (!DEVELOPER_AI || !isAdmin) return;
+  if (!DEVELOPER_AI || !isAdmin || !ownerKey) return;
   try {
-    if (on) localStorage.setItem(ledgerKeyFor(ownerKey), "1");
-    else localStorage.removeItem(ledgerKeyFor(ownerKey));
+    if (on) localStorage.setItem(developerAiLedgerKeyFor(ownerKey), "1");
+    else localStorage.removeItem(developerAiLedgerKeyFor(ownerKey));
   } catch { /* storage blocked: stays as it was */ }
-  window.dispatchEvent(new Event(LEDGER_EVENT));
+  window.dispatchEvent(new Event(developerAiLedgerEvent));
 }
 
-/** Whether the Developer AI Ledger Access panel may run on this device for this signed-in account, and
- * a setter. Always false for a non-admin or a non-Dev build; persisted in this device's localStorage
- * only, keyed per account (never synced to the server, never seen by Web or Stable). */
+/** Whether the Developer AI Ledger Access panel may be shown on this device for this signed-in account,
+ * and a setter. Always false for a non-admin, a signed-out state or a non-Dev build; persisted in this
+ * device's localStorage only, keyed per account (never synced to the server, never seen by Web or Stable). */
 export function useDeveloperAiLedgerSwitch(isAdmin: boolean, ownerKey: string | null): [boolean, (on: boolean) => void] {
   const [on, setOn] = useState(() => readLedger(isAdmin, ownerKey));
   useEffect(() => {
     if (!DEVELOPER_AI) return;
     const update = () => setOn(readLedger(isAdmin, ownerKey));
     update();
-    const onStorage = (event: StorageEvent) => { if (!event.key || event.key === ledgerKeyFor(ownerKey)) update(); };
-    window.addEventListener(LEDGER_EVENT, update);
+    const onStorage = (event: StorageEvent) => { if (!event.key || (ownerKey && event.key === developerAiLedgerKeyFor(ownerKey))) update(); };
+    window.addEventListener(developerAiLedgerEvent, update);
+    window.addEventListener(SESSION_EVENT, update);
     window.addEventListener("storage", onStorage);
-    return () => { window.removeEventListener(LEDGER_EVENT, update); window.removeEventListener("storage", onStorage); };
+    return () => { window.removeEventListener(developerAiLedgerEvent, update); window.removeEventListener(SESSION_EVENT, update); window.removeEventListener("storage", onStorage); };
   }, [isAdmin, ownerKey]);
   const set = useCallback((next: boolean) => { writeDeveloperAiLedgerSwitch(isAdmin, ownerKey, next); setOn(readLedger(isAdmin, ownerKey)); }, [isAdmin, ownerKey]);
-  return [DEVELOPER_AI && isAdmin && on, set];
+  return [DEVELOPER_AI && isAdmin && Boolean(ownerKey) && on, set];
 }

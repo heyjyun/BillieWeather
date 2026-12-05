@@ -128,6 +128,32 @@ it("the Dev app's local switch shows and hides AI Connections; it is saved on th
   expect(navigation.getByRole("button", { name: "AI Insight" })).toBeTruthy();
 });
 
+it("Developer AI Ledger Access is default-off, per account, and shown only to a Development operator", async () => {
+  const { developerAiLedgerKeyFor } = await import("../src/services/ai/contract");
+  const ownerKey = "12345678-1234-4123-8123-1234567890fe";
+  localStorage.setItem(developerAiSwitchKey, "1");
+  // Another account's (or the signed-out device's) "on" is never inherited.
+  localStorage.setItem(developerAiLedgerKeyFor("other-account"), "1");
+  localStorage.setItem(developerAiLedgerKeyFor("device"), "1");
+  mockWebsite(true);
+  render(<App />);
+  await click(await (await sidebar()).findByRole("button", { name: "AI Connections" }));
+  const ledger = await screen.findByRole("switch", { name: "Developer AI Ledger Access" }, { timeout: 5000 });
+  expect(ledger.getAttribute("aria-checked")).toBe("false");
+  expect(document.querySelector("[data-ai-ledger-chat]")).toBeNull();
+  await click(ledger);
+  expect(localStorage.getItem(developerAiLedgerKeyFor(ownerKey))).toBe("1");
+  await waitFor(() => expect(document.querySelector("[data-ai-ledger-chat]")).toBeTruthy());
+  cleanup();
+
+  vi.restoreAllMocks();
+  mockWebsite(false);
+  render(<App />);
+  await click(await (await sidebar()).findByRole("button", { name: "AI Connections" }));
+  expect(await screen.findByRole("heading", { name: "AI Connections", level: 1 })).toBeTruthy();
+  expect(screen.queryByRole("switch", { name: "Developer AI Ledger Access" })).toBeNull();
+});
+
 it("local providers show detection honestly; a cloud key goes straight to the native layer and the field is cleared", async () => {
   mockWebsite();
   localStorage.setItem(developerAiSwitchKey, "1");
