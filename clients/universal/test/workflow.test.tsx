@@ -139,13 +139,21 @@ it("signs in, works with local data, switches language, and signs out", async ()
   await act(async () => fireEvent.change(select, { target: { value: "Business" } }));
   await screen.findByText(/"amazon services" will be Business from now on/);
 
+  // Reports 2.0: the Reports page is the shared Reports Studio over the local backend; its General Report
+  // exports the whole report (Download menu) and each section's dataset (that section's Export menu).
   await nav("Reports");
-  const exportCsv = await screen.findByRole("button", { name: "Export CSV" });
-  await act(async () => fireEvent.click(exportCsv));
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Export Excel" })));
+  await screen.findByRole("article", undefined, { timeout: 8000 });
+  fireEvent.click(screen.getByRole("button", { name: "Download" }));
+  await act(async () => { fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /Excel/ })); });
+  await waitFor(() => expect(saved.length).toBe(1));
+  expect(saved[0].filename).toMatch(/\.xlsx$/);
+  expect(unzipStored(saved[0].bytes).has("xl/workbook.xml")).toBe(true);
+  const section = document.querySelector<HTMLElement>("[data-section='spending_composition']")!;
+  fireEvent.click(within(section).getAllByRole("button", { name: /^Export / })[0]);
+  await act(async () => { fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /CSV/ })); });
   await waitFor(() => expect(saved.length).toBe(2));
-  expect(new TextDecoder().decode(saved[0].bytes)).toContain("AMAZON WEB SERVICES AWS.AMAZON.CO,Business,-61.2,USD,true,false,true");
-  expect(unzipStored(saved[1].bytes).has("xl/worksheets/sheet3.xml")).toBe(true);
+  expect(saved[1].filename).toMatch(/\.csv$/);
+  expect(new TextDecoder().decode(saved[1].bytes)).toContain("Business"); // the category picked above
 
   // Switch to Simplified Chinese: the whole UI follows and the choice is saved to the account.
   await nav("Settings");
@@ -159,10 +167,12 @@ it("signs in, works with local data, switches language, and signs out", async ()
 
   // Excel follows the language too.
   await nav("报表");
-  await act(async () => fireEvent.click(await screen.findByRole("button", { name: "导出 Excel" })));
+  await screen.findByRole("article", undefined, { timeout: 8000 });
+  fireEvent.click(screen.getByRole("button", { name: "下载" }));
+  await act(async () => { fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /Excel/ })); });
   await waitFor(() => expect(saved.length).toBe(3));
   const workbook = new TextDecoder().decode(unzipStored(saved[2].bytes).get("xl/workbook.xml")!);
-  expect(workbook).toContain('name="概览"');
+  expect(workbook).toMatch(/[一-鿿]/); // sheet names follow the interface language
 
   // Delete local financial data (account untouched).
   // Manage data one statement at a time (no "delete everything" button anywhere).
@@ -191,8 +201,16 @@ it("signs in, works with local data, switches language, and signs out", async ()
   const aiStatus = requests.filter(({ url }) => url === API_ORIGIN + "/api/client/v1/ai");
   // The sign-in screen asks the identity service whether "Sign in with Google" is offered (GET, no body).
   const identityConfig = requests.filter(({ url, init }) => url === IDENTITY_ORIGIN + "/v1/config" && (init.method ?? "GET") === "GET" && !init.body);
+  // Reports 2.0 sync of saved report definitions (src/reports/sync.ts); with nothing saved it only pulls.
+  const reportsSync = requests.filter(({ url }) => url.startsWith(API_ORIGIN + "/api/client/v1/reports/sync"));
   expect(aiStatus.length).toBeGreaterThan(0);
-  expect(finance.length + metadata.length + preferences.length + aiStatus.length + identityConfig.length).toBe(requests.length);
+  // Billie Credits balance/history/rewards for the account's plan section: account-level reads.
+  const credits = requests.filter(({ url }) => url.startsWith(API_ORIGIN + "/api/client/v1/credits"));
+  expect(finance.length + metadata.length + preferences.length + aiStatus.length + identityConfig.length + reportsSync.length + credits.length).toBe(requests.length);
+  for (const { init } of [...reportsSync, ...credits]) {
+    expect(init.method ?? "GET").toBe("GET");
+    expect(init.body).toBeUndefined();
+  }
   for (const { init } of aiStatus) {
     expect(init).toMatchObject({method: "GET", credentials: "omit", redirect: "error", cache: "no-store",
       headers: {Authorization: "Bearer tok", Accept: "application/json"}});
