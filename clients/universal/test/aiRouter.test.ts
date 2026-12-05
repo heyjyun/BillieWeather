@@ -125,6 +125,23 @@ describe("asking through the device route", () => {
     expect(String(args.instructions)).toContain('"ja"');
   });
 
+  // AI Insight 2.0 §6: Developer AI Ledger Access's own admin check is enforced here, at the actual
+  // execution boundary -- not only by whether AiConnections.tsx chose to render the switch -- so a
+  // direct call with requireAdmin set still fails closed for a non-admin, even with a valid, tested,
+  // consented route and the general developer switch on.
+  it("requireAdmin refuses a non-admin at the execution boundary, independent of rendering", async () => {
+    const invoke = vi.fn(async (_command: string) => ({ text: "ok" }));
+    tauri.invoke = invoke;
+    await expect(askDevice({ route, question: "q", history: [], summary: "s", locale: "en", requireAdmin: true, isAdmin: false }))
+      .rejects.toMatchObject({ code: "unavailable_here" });
+    await expect(askDevice({ route, question: "q", history: [], summary: "s", locale: "en", requireAdmin: true }))
+      .rejects.toMatchObject({ code: "unavailable_here" });
+    expect(invoke).not.toHaveBeenCalled();
+    await expect(askDevice({ route, question: "q", history: [], summary: "s", locale: "en", requireAdmin: true, isAdmin: true })).resolves.toMatchObject({ text: "ok" });
+    // Every caller that never opts in is unaffected: the existing non-ledger device route still works.
+    await expect(askDevice({ route, question: "q", history: [], summary: "s", locale: "en" })).resolves.toMatchObject({ text: "ok" });
+  });
+
   it("outside the native shell, ChatGPT is unavailable_here and never invoked", async () => {
     tauri.shell = false;
     const invoke = vi.fn(async () => undefined);

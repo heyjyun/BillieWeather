@@ -10,7 +10,12 @@ import { useI18n } from "../../i18n";
 import { fill, useAiDevCopy } from "../../i18n/aiDev";
 import { ErrorDetail, errorText, SummaryPreview, useDeviceRoute, useFinancialSummary, useRouteAccount } from "./shared";
 
-export default function DeviceAsk({ server }: { server: ReactNode }) {
+export default function DeviceAsk({ server, requireAdmin, isAdmin }: { server: ReactNode;
+  /** AI Insight 2.0 §6: set by an admin-only caller (Developer AI Ledger Access) so the actual
+   * execution boundary (services/ai/router.ts#execute), not just whether this component got rendered,
+   * refuses a non-admin. `isAdmin` must be the server-verified account flag. Every other caller of this
+   * shared component leaves both unset and is unaffected. */
+  requireAdmin?: boolean; isAdmin?: boolean }) {
   const x = useAiDevCopy();
   const accountId = useRouteAccount();
   const [feature, setFeature] = useState<ConversationFeature>("insight");
@@ -33,10 +38,13 @@ export default function DeviceAsk({ server }: { server: ReactNode }) {
       </>
     );
   }
-  return <>{selector}<DeviceConversation key={JSON.stringify([accountId, feature, route])} owner={accountId!} feature={feature} route={route} onUseServer={() => setUseServer(true)} onStale={() => { if (accountId) selectPolicy(accountId, feature, "managed"); }} /></>;
+  return <>{selector}<DeviceConversation key={JSON.stringify([accountId, feature, route])} owner={accountId!} feature={feature} route={route}
+    requireAdmin={requireAdmin} isAdmin={isAdmin} onUseServer={() => setUseServer(true)} onStale={() => { if (accountId) selectPolicy(accountId, feature, "managed"); }} /></>;
 }
 
-function DeviceConversation({ route, owner, feature, onUseServer, onStale }: { owner: string; feature: ConversationFeature; route: StoredRoute; onUseServer: () => void; onStale: () => void }) {
+function DeviceConversation({ route, owner, feature, requireAdmin, isAdmin, onUseServer, onStale }: {
+  owner: string; feature: ConversationFeature; route: StoredRoute; requireAdmin?: boolean; isAdmin?: boolean; onUseServer: () => void; onStale: () => void;
+}) {
   const x = useAiDevCopy();
   const { m, locale } = useI18n();
   const text = m.modules.assistant.chat;
@@ -63,7 +71,7 @@ function DeviceConversation({ route, owner, feature, onUseServer, onStale }: { o
     const history: AiMessage[] = turns.slice(-5).flatMap((turn) => [{ role: "user" as const, content: turn.question }, { role: "assistant" as const, content: turn.answer }]);
     try {
       const result = await askDevice({
-        owner, feature, route, question, history, summary, locale, signal: controller.signal,
+        owner, feature, route, question, history, summary, locale, signal: controller.signal, requireAdmin, isAdmin,
         onDelta: (delta) => setStreaming((current) => (current ? { ...current, answer: current.answer + delta } : current)),
       }, { onStaleRoute: () => staleRoute.current = true });
       setTurns((previous) => [...previous.slice(-5), { question, answer: result.text }]);

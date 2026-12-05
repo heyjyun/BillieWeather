@@ -201,6 +201,9 @@ export interface DeviceAskRequest {
   locale: string;
   signal?: AbortSignal;
   onDelta?: (text: string) => void;
+  /** See DeviceAskOptions.requireAdmin/isAdmin. */
+  requireAdmin?: boolean;
+  isAdmin?: boolean;
 }
 
 export interface DeviceAskOptions {
@@ -209,6 +212,14 @@ export interface DeviceAskOptions {
   currentConfig?: (provider: AiProviderId) => Promise<ProviderConfig | null>;
   /** Called with the account's route key holder when a stale route must be dropped. */
   onStaleRoute?: () => void;
+  /** AI Insight 2.0 §6 (Developer AI Ledger Access): when true, `isAdmin` must also be true at every
+   * check inside `execute` — at the start AND again after every await, not only when the caller first
+   * renders — or the request refuses with `unavailable_here`, the same error an unrelated
+   * capability-mismatch would use so a refusal here does not itself announce "an admin check failed."
+   * `isAdmin` must be the server-verified `account.developmentOperator` flag, never a client-only guess;
+   * callers that never set `requireAdmin` (every device-AI use before this) are unaffected. */
+  requireAdmin?: boolean;
+  isAdmin?: boolean;
 }
 
 /**
@@ -226,7 +237,7 @@ export async function askDevice(request: DeviceAskRequest, options: DeviceAskOpt
   return executeDevice(request.route, request.feature ?? "insight", {
     model: request.route.model, instructions: instructionsFor(request.summary, request.locale) + (request.feature ? `\nTask: ${FEATURES[request.feature]}.` : ""),
     input, signal: request.signal, onDelta: request.onDelta,
-  }, request.owner, opts);
+  }, request.owner, { ...opts, requireAdmin: opts.requireAdmin ?? request.requireAdmin, isAdmin: opts.isAdmin ?? request.isAdmin });
 }
 
 export interface ExecutionEvent {
@@ -253,6 +264,7 @@ async function execute<T>(route: StoredRoute, feature: Feature, request: AiStrea
   owner: string | undefined, opts: DeviceAskOptions, parse: (result: AiStreamResult) => T): Promise<T> {
   const assertCurrent = () => {
     if (!developerAiOn()) throw new AiProviderError("unavailable_here");
+    if (opts.requireAdmin && !opts.isAdmin) throw new AiProviderError("unavailable_here");
     if (!compatible(route.provider, feature) || (cliProvider(route.provider) && request.task !== (feature === "statistics" ? "fixture_statistics" : "fixture_evaluation"))) {
       throw new AiProviderError("unsupported_capability");
     }

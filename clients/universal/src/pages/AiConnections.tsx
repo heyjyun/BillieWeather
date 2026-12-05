@@ -160,7 +160,8 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
  * turn on for anyone else regardless. */
 function LedgerAccessSection({ isAdmin }: { isAdmin: boolean }) {
   const x = useAiDevCopy();
-  const [ledgerOn, setLedgerOn] = useDeveloperAiLedgerSwitch(isAdmin);
+  const accountId = useRouteAccount();
+  const [ledgerOn, setLedgerOn] = useDeveloperAiLedgerSwitch(isAdmin, accountId);
   return (
     <section className="bw-panel" id="ai-section-ledger" aria-labelledby="ai-section-ledger-heading" data-ai-section="ledger">
       <h2 id="ai-section-ledger-heading">{x.ledger.title}</h2>
@@ -179,7 +180,7 @@ function LedgerAccessSection({ isAdmin }: { isAdmin: boolean }) {
       </ul>
       {ledgerOn && <div data-ai-ledger-chat>
         <h3>{x.ledger.chatTitle}</h3>
-        <DeviceAsk server={<LedgerServerFallback />} />
+        <DeviceAsk server={<LedgerServerFallback />} requireAdmin isAdmin={isAdmin} />
       </div>}
     </section>
   );
