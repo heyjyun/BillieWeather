@@ -294,3 +294,26 @@ commands (or grant this session's permission classifier the ability to) to actua
 traffic to `9c0c8ab3`. Until then, real users are still on `74faa68bac0b` — the 5 original regression fixes,
 the AI Insight manifest fix, and the bundle-freshness fixes are live on Development and on Render's fallback
 copy, but **not yet live for real traffic**.
+
+### §12a. Why the deploy command passes `74faa68b` as both image commits (owner question, 2026-12-05) — verified correct
+
+The owner asked why the command deploys `9c0c8ab3` while `--rails-image-commit`/`--identity-image-commit`
+both name `74faa68bac0b`. Read from source, not from the README's prose:
+
+- `activate_prod.py deploy` only exports them as `BILLIE_CLOUD_RUN_{RAILS,IDENTITY}_IMAGE_COMMIT` and calls
+  `ops/release.sh deploy <commit>`, which passes them to `ops/cloud-run/deploy_prod.py`, which calls
+  `ops/cloud-run/build-release.sh <release> <previous-rails> <previous-identity>` (its own usage line names
+  them **previous**).
+- `build-release.sh` uses them only as a **build-skip baseline**: for each service it runs `git diff --quiet
+  <previous> <release> -- <that service's image inputs>`. If the inputs differ, it builds a fresh image from
+  the **release** commit's source (`_REVISION=$revision`); only if they are byte-identical does it reuse the
+  previous commit's existing immutable image. The baselines' digests are also used as the Cloud Build layer
+  cache. It never deploys "the previous commit" in place of the release.
+- Concretely for `74faa68b..9c0c8ab3` (checked by the coordinator): Rails inputs (`app`, `db`, `public`,
+  `config`, `Gemfile.lock`, …) **differ** → a fresh Rails image is built from `9c0c8ab3`. Identity inputs
+  (`services/identity-api/identity_api`, `pyproject.toml`, `uv.lock`, `identity.Dockerfile`) are
+  **identical** → the existing Identity image is correctly reused; its revision still rolls with the new
+  settings. The correct baseline is therefore the currently-live image commit, i.e. `74faa68b`.
+- Residual gap, not a bug in this run: the deploy path did not previously print which image digest each
+  service ended up with relative to the release commit. `build-release.sh <release> <prev> <prev> --plan`
+  prints the selection read-only; the release-verification work below records it in the audit log.
