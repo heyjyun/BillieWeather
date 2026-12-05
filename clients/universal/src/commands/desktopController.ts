@@ -13,6 +13,7 @@ import type { Account } from "../services/ledger";
 import type { Interpretation, ServerPlan, ServerStep } from "../services/commandApi";
 import { entryAccounts } from "./handlers";
 import { entriesText, readQuickEntry, type QuickItem } from "./quickEntry";
+import { reportRequest } from "./reportRequest";
 
 export interface DesktopControllerOptions {
   base: CommandController;
@@ -174,6 +175,13 @@ export function createDesktopController(o: DesktopControllerOptions): CommandCon
     ...o.base,
     lastRoute: () => route,
     async submit(text) {
+      // Explicit "make a … report" requests open the Report Builder with the text as its Build-with-AI
+      // request, before the local rules can read them as a spending query or a transaction search.
+      const report = reportRequest(text);
+      if (report) {
+        route = "local";
+        return interpretAs(text, "app.navigate", { page: PAGES.reports, reportsTab: "builder", reportsRequest: report });
+      }
       const local = await o.base.submit(text);
       route = "local";
       if (local.status !== "unsupported" && local.status !== "invalid") return local;

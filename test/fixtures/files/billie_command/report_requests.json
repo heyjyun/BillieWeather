@@ -1,0 +1,42 @@
+{
+  "_comment": "Shared corpus for the explicit report-request matcher: app/services/billie_command/report_request.rb (server) and clients/universal/src/commands/reportRequest.ts (desktop) must agree on every line. 'report' = open the Report Builder with the text as its Build-with-AI request; 'other' = leave it to the ordinary rules (queries, navigation, entry).",
+  "report": [
+    "make a spending report for last month",
+    "create a report of my income this year",
+    "generate a report on dining by month",
+    "build me a report comparing spending and income",
+    "show me a spending report",
+    "I want a report of my groceries spending",
+    "can you prepare a monthly cash flow report",
+    "give me an income report for 2026",
+    "给我做一份上个月的支出报告",
+    "生成今年收入报表",
+    "帮我做一个餐饮支出的报告",
+    "制作一份本季度的现金流报表",
+    "幫我做一份上個月的支出報告",
+    "生成今年收入報表",
+    "支出のレポートを作成して",
+    "先月の支出レポートを作って",
+    "지난달 지출 보고서 만들어줘",
+    "crear un informe de gastos del mes pasado",
+    "genera un reporte de ingresos de este año",
+    "haz un informe de gastos por categoría"
+  ],
+  "other": [
+    "how much did I spend last month",
+    "how much did I earn this year",
+    "open reports",
+    "go to reports",
+    "打开报表",
+    "上个月花了多少",
+    "今年收入多少",
+    "show my transactions from Amazon",
+    "lunch $25",
+    "午饭25刀",
+    "don't make a report",
+    "不要生成报告",
+    "open the report library",
+    "what's in my latest report",
+    "delete my monthly report"
+  ]
+}

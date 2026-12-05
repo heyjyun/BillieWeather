@@ -268,6 +268,14 @@ module BillieCommand
       if (followed = conversation_route(request))
         return (followed == :stopped) ? nil : followed
       end
+      # Explicit "make a … report" requests open the Report Builder; checked before the intent router and
+      # System One so their spending/income/navigation rules cannot answer them as ordinary queries.
+      if (report = ReportRequest.plan(request.normalized))
+        @record.update!(route: "system1_server", rule_id: ReportRequest::RULE_ID, rule_version: "report_request/1")
+        @events.emit("intent.resolving", status: "interpreting", params: {route: "system1_server"})
+        shadow(report, "system1_server")
+        return report
+      end
       if (routed = intelligence(request))
         return routed
       end

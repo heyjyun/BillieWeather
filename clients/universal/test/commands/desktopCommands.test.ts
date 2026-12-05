@@ -197,6 +197,28 @@ describe("desktop command routes on a real local database", () => {
     expect(navigate).toHaveBeenCalledWith("reports", undefined, "builder", "dining by month");
   });
 
+  it("an explicit report request opens the Report Builder locally, before the spending/search rules and without the server", async () => {
+    const navigate = vi.fn();
+    const remote = vi.fn(async () => null);
+    const env = await setup(remote, navigate);
+    for (const text of ["show me a spending report", "给我做一份上个月的支出报告", "crear un informe de gastos del mes pasado"]) {
+      navigate.mockClear();
+      const plan = await env.controller.submit(text);
+      expect(env.controller.lastRoute()).toBe("local");
+      expect(plan.intent?.actionId).toBe("app.navigate");
+      expect(plan.status).toBe("ready");
+      const result = await env.run(await env.preview(plan));
+      expect(result.status).toBe("succeeded");
+      expect(navigate).toHaveBeenCalledWith("reports", undefined, "builder", text);
+    }
+    expect(remote).not.toHaveBeenCalled();
+    // Ordinary queries and plain navigation keep their own rules.
+    expect((await env.controller.submit("how much did I spend last month")).intent?.actionId).toBe("finance.spending");
+    const open = await env.controller.submit("open reports");
+    expect(open.intent?.actionId).toBe("app.navigate");
+    expect(open.arguments.reportsRequest).toBeUndefined();
+  });
+
   it("a server navigation.open with no tab/request still navigates (unaffected by the new params)", async () => {
     const server: Interpretation = {
       route: "system2", code: null,
