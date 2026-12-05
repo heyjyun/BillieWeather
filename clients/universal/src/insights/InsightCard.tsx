@@ -22,7 +22,6 @@ interface Props {
 /** One persistent, individually identifiable insight — never an unstructured text blob. Compact by
  * design: evidence and the "why am I seeing this" explanation are disclosed, not always-open panels. */
 export function InsightCard({card, copy, locale, onEvent, onRate, onWithdrawRating, formatMoney, onProposeAction, onConfirmAction, onActionCardUpdated}: Props) {
-  const [expanded, setExpanded] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
   const [reviewedEvidence, setReviewedEvidence] = useState(false);
   const [commandState, setCommandState] = useState<PanelState | null>(null);
@@ -84,11 +83,16 @@ export function InsightCard({card, copy, locale, onEvent, onRate, onWithdrawRati
         <h3 id={`fic-title-${card.id}`}>{card.title}</h3>
       </div>
       <p className="fic-description">{card.description}</p>
-      {card.impact.amount_cents != null && card.impact.currency ? (
-        <p className="fic-impact">{formatMoney(card.impact.amount_cents, card.impact.currency)}</p>
+      {(card.impact.amount_cents != null && card.impact.currency) || card.confidence != null ? (
+        <div className="fic-card-meta">
+          {card.impact.amount_cents != null && card.impact.currency ? (
+            <span className={`fic-impact fic-impact-${card.impact.direction ?? "neutral"}`}>{formatMoney(card.impact.amount_cents, card.impact.currency)}</span>
+          ) : null}
+          {card.confidence != null ? <span className="bw-caption fic-confidence">{copy.confidence} {Math.round(card.confidence * 100)}%</span> : null}
+        </div>
       ) : null}
-      {card.confidence != null ? <span className="bw-caption fic-confidence">{Math.round(card.confidence * 100)}%</span> : null}
 
+      <div className="fic-card-footer">
       <div className="fic-card-actions">
         {card.recommended_action ? (
           hasExecutableAction ? (
@@ -113,6 +117,8 @@ export function InsightCard({card, copy, locale, onEvent, onRate, onWithdrawRati
         </button>
         <button type="button" className="bw-chat-clear" onClick={() => void onEvent("deferred")}>{copy.later}</button>
         <button type="button" className="bw-chat-clear" onClick={() => void onEvent("dismissed")}>{copy.dismiss}</button>
+      </div>
+      <FeedbackControls card={card} copy={copy} onRate={onRate} onWithdraw={onWithdrawRating} />
       </div>
 
       {commandState && commandState.phase === "confirm" && commandState.confirmation ? (
@@ -155,11 +161,9 @@ export function InsightCard({card, copy, locale, onEvent, onRate, onWithdrawRati
           {card.data_freshness.as_of ? (
             <p className="bw-caption">{copy.freshnessAsOf} {new Date(card.data_freshness.as_of).toLocaleDateString()}{card.data_freshness.coverage ? ` · ${card.data_freshness.coverage}` : ""}</p>
           ) : null}
-          <button type="button" className="bw-chat-clear" onClick={() => setExpanded((v) => !v)}>{expanded ? copy.cancel : copy.reviewAction}</button>
         </div>
       ) : null}
 
-      <FeedbackControls card={card} copy={copy} onRate={onRate} onWithdraw={onWithdrawRating} />
     </article>
   );
 }

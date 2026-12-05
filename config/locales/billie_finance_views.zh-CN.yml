@@ -5,7 +5,7 @@ zh-CN:
         for_you: 为你推荐
         history: 历史记录
         learning: 学习情况
-        no_insights_yet: 暂时还没有洞察。下次导入或更新预算后再回来看看。
+        no_insights_yet: "暂时还没有洞察。"
         why_am_i_seeing_this: 为什么会看到这个？
         later: 稍后
         dismiss: 忽略
@@ -20,9 +20,21 @@ zh-CN:
         high_priority: 高优先级
         medium_priority: 中优先级
         low_priority: 低优先级
-        summary_priority_insights: 优先洞察
-        summary_recommended_actions: 推荐操作
-        summary_risks_and_opportunities: 风险与机会
+        insight_group_priority: "优先洞察"
+        insight_group_actionable: "可执行洞察"
+        insight_group_recommendations: "建议"
+        insight_group_risks_and_opportunities: "风险与机会"
+        insight_group_trends: "趋势与观察"
+        insight_summary_title: "财务智能摘要"
+        insight_empty_hint: "下次导入或更新预算后，洞察会显示在这里。你随时可以提问。"
+        insight_loading: "正在加载洞察…"
+        insight_confidence: "置信度"
+        insight_learning_confirmed_title: "Billie 已确认的内容"
+        insight_learning_pending_title: "仍在学习"
+        insight_learning_history_title: "学习历史"
+        insight_learning_empty: "Billie 还没有从你的交易中学到任何东西。"
+        insight_learning_reject: "这个不对"
+        insight_learning_feedback_summary: "洞察反馈"
         feedback_reason:
           accurate_information: 信息准确
           relevant_to_my_goals: 与我的目标相关

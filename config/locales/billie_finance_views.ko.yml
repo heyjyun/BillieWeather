@@ -6,7 +6,7 @@ ko:
         for_you: 맞춤 정보
         history: 기록
         learning: 학습
-        no_insights_yet: 아직 인사이트가 없습니다. 다음 가져오기나 예산 업데이트 후 다시 확인하세요.
+        no_insights_yet: "아직 인사이트가 없습니다."
         why_am_i_seeing_this: 왜 이것이 표시되나요?
         later: 나중에
         dismiss: 닫기
@@ -21,9 +21,21 @@ ko:
         high_priority: 우선순위 높음
         medium_priority: 우선순위 보통
         low_priority: 우선순위 낮음
-        summary_priority_insights: 우선 인사이트
-        summary_recommended_actions: 추천 조치
-        summary_risks_and_opportunities: 위험 및 기회
+        insight_group_priority: "우선 인사이트"
+        insight_group_actionable: "실행 가능한 인사이트"
+        insight_group_recommendations: "추천"
+        insight_group_risks_and_opportunities: "위험 및 기회"
+        insight_group_trends: "추세 및 관찰"
+        insight_summary_title: "재무 인텔리전스 요약"
+        insight_empty_hint: "다음 가져오기나 예산 업데이트 후 여기에 인사이트가 표시됩니다. 언제든지 질문할 수 있습니다."
+        insight_loading: "인사이트를 불러오는 중…"
+        insight_confidence: "신뢰도"
+        insight_learning_confirmed_title: "Billie가 확인한 내용"
+        insight_learning_pending_title: "학습 중"
+        insight_learning_history_title: "학습 기록"
+        insight_learning_empty: "Billie가 아직 거래 내역에서 학습한 내용이 없습니다."
+        insight_learning_reject: "이건 맞지 않아요"
+        insight_learning_feedback_summary: "인사이트 피드백"
         feedback_reason:
           accurate_information: 정확한 정보
           relevant_to_my_goals: 내 목표와 관련 있음

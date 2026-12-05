@@ -9,9 +9,42 @@ import {InsightCard} from "../src/insights/InsightCard";
 import type {InsightCardData, InsightEventKind, InsightRating} from "../src/insights/types";
 import type {InsightsCopy} from "../src/i18n/insights";
 import {LearningPanel} from "../src/insights/LearningPanel";
+import {InsightList} from "../src/insights/InsightList";
 import {webInsightsClient} from "./insightsBackend";
 
 type View = "for_you" | "history" | "learning";
+
+// The page has exactly one conversation: the global Ask Billie widget when the layout renders it (Rails
+// then omits the embedded chat — see app/views/finance/insights/show.html.erb), otherwise that embedded
+// #ask-billie chat. Only the widget's public DOM contract (its launcher button) is used here.
+const askBillieWidget = () => document.querySelector<HTMLElement>("[data-ask-billie-widget]");
+
+function openAskBillie() {
+  const widget = askBillieWidget();
+  if (widget) {
+    const launcher = widget.querySelector<HTMLButtonElement>("[data-abw-launcher]");
+    if (launcher && launcher.getAttribute("aria-expanded") !== "true") launcher.click();
+    return;
+  }
+  const input = document.getElementById("ask-billie-input");
+  input?.scrollIntoView?.({behavior: "smooth", block: "center"});
+  input?.focus({preventScroll: true});
+}
+
+// Same as Desktop's pages/Insights.tsx: open Ask Billie on arriving, with the personalized suggestion as
+// the input's gray placeholder (never its value). The widget's module script may set itself up after this
+// bundle runs, so wait for it rather than racing it.
+function openWidgetOnArrival(suggestion: string | undefined) {
+  const run = () => {
+    const widget = askBillieWidget();
+    if (widget?.dataset.abwReady !== "1") return;
+    const input = widget.querySelector<HTMLTextAreaElement>("[data-abw-input]");
+    if (suggestion && input) input.placeholder = suggestion;
+    openAskBillie();
+  };
+  if (askBillieWidget()?.dataset.abwReady === "1") run();
+  else window.addEventListener("load", run, {once: true});
+}
 
 function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: string}) {
   const client = webInsightsClient();
@@ -49,37 +82,16 @@ function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: strin
     <div className="fic-page">
       <nav className="fic-tabs" aria-label="Insights views">
         {(["for_you", "history", "learning"] as View[]).map((v) => (
-          <button key={v} type="button" className={`bw-pill${view === v ? " fic-tab-active" : ""}`} aria-current={view === v} onClick={() => setView(v)}>
+          <button key={v} type="button" className={`bw-pill${view === v ? " fic-tab-active" : ""}`} aria-current={view === v} onClick={() => { if (v !== view) { setCards(null); setView(v); } }}>
             {v === "for_you" ? copy.forYou : v === "history" ? copy.history : copy.learning}
           </button>
         ))}
       </nav>
-      {view === "for_you" && cards && cards.length > 0 ? (
-        // Same bw-metrics/bw-metric summary strip as the desktop page (src/pages/Insights.tsx) — reuses
-        // the app's existing tiles rather than a second, platform-specific component.
-        <div className="bw-metrics fic-summary">
-          <div className="bw-metric">
-            <span>{copy.summary.priority}</span>
-            <strong>{cards.filter((c) => c.priority === "high").length}</strong>
-          </div>
-          <div className="bw-metric">
-            <span>{copy.summary.actions}</span>
-            <strong>{cards.filter((c) => c.recommended_action).length}</strong>
-          </div>
-          <div className="bw-metric">
-            <span>{copy.summary.risksAndOpportunities}</span>
-            <strong>{cards.filter((c) => c.impact.direction === "risk" || c.impact.direction === "savings").length}</strong>
-          </div>
-        </div>
-      ) : null}
-
       {view === "learning" ? (
         <LearningPanel client={client} copy={copy} />
-      ) : cards === null || cards.length === 0 ? (
-        <p className="bw-caption">{copy.empty}</p>
       ) : (
-        <div className="fic-card-list">
-          {cards.map((card) => (
+        <InsightList view={view} cards={cards} copy={copy} onAskBillie={openAskBillie}
+          renderCard={(card) => (
             <InsightCard key={card.id} card={card} copy={copy} locale={currencyLocale} formatMoney={formatMoney}
               onEvent={(kind) => handleEvent(card, kind)}
               onRate={(rating, reasons, note) => handleRate(card, rating, reasons, note)}
@@ -87,8 +99,7 @@ function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: strin
               onProposeAction={() => client.proposeAction(card.id)}
               onConfirmAction={(executionId, token, acknowledged) => client.confirmAction(card.id, executionId, token, acknowledged)}
               onActionCardUpdated={handleActionCardUpdated} />
-          ))}
-        </div>
+          )} />
       )}
     </div>
   );
@@ -111,6 +122,7 @@ export function mountInsights(host: HTMLElement) {
   const currencyLocale = host.dataset.locale || "en";
   try {
     createRoot(host, { onUncaughtError: showSafeEmpty }).render(<Root copy={copy} currencyLocale={currencyLocale} />);
+    openWidgetOnArrival(host.dataset.askSuggestion || undefined);
   } catch {
     showSafeEmpty();
   }

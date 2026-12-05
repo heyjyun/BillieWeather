@@ -6,6 +6,7 @@ import {InsightCard} from "../insights/InsightCard";
 import {createInsightsClient, InsightsApiError} from "../insights/api";
 import type {InsightCardData, InsightEventKind, InsightRating} from "../insights/types";
 import {LearningPanel} from "../insights/LearningPanel";
+import {InsightList} from "../insights/InsightList";
 import {PageHeading} from "../components/common";
 import {openAskBillie, setAskBilliePlaceholder} from "../components/AskBilliePanel";
 import {loadToken} from "../services/session";
@@ -104,48 +105,25 @@ export function Insights() {
   return (
     <>
       <PageHeading eyebrow={m.modules.groups.intelligence} title={m.modules.names.ai_assistant} />
-      <section className="bw-panel fic-page" aria-labelledby="insights-title">
+      <section className="fic-page" aria-labelledby="insights-title">
       <h2 className="bw-sr-only" id="insights-title">{copy.forYou}</h2>
       <nav className="fic-tabs" aria-label="Insights views">
         {(["for_you", "history", "learning"] as View[]).map((v) => (
-          <button key={v} type="button" className={`bw-pill${view === v ? " fic-tab-active" : ""}`} aria-current={view === v} onClick={() => setView(v)}>
+          <button key={v} type="button" className={`bw-pill${view === v ? " fic-tab-active" : ""}`} aria-current={view === v} onClick={() => { if (v !== view) { setCards(null); setView(v); } }}>
             {v === "for_you" ? copy.forYou : v === "history" ? copy.history : copy.learning}
           </button>
         ))}
       </nav>
 
-      {view === "for_you" && cards && cards.length > 0 ? (
-        // §4 (visual/IA redesign): a glance at how many cards need attention before reading any one of
-        // them — reuses the app's existing bw-metrics/bw-metric tiles (Dashboard, Financial Overview)
-        // rather than inventing a new summary-strip component. Derived entirely from cards already
-        // loaded above: no extra request, nothing fabricated.
-        <div className="bw-metrics fic-summary">
-          <div className="bw-metric">
-            <span>{copy.summary.priority}</span>
-            <strong>{cards.filter((c) => c.priority === "high").length}</strong>
-          </div>
-          <div className="bw-metric">
-            <span>{copy.summary.actions}</span>
-            <strong>{cards.filter((c) => c.recommended_action).length}</strong>
-          </div>
-          <div className="bw-metric">
-            <span>{copy.summary.risksAndOpportunities}</span>
-            <strong>{cards.filter((c) => c.impact.direction === "risk" || c.impact.direction === "savings").length}</strong>
-          </div>
-        </div>
-      ) : null}
-
       {view === "learning" ? (
         <LearningPanel client={resolvedClient} copy={copy} />
-      ) : unavailable ? (
-        <p className="bw-caption">{copy.empty}</p>
-      ) : cards === null ? (
-        <p className="bw-caption" role="status">…</p>
-      ) : cards.length === 0 ? (
-        <p className="bw-caption">{copy.empty}</p>
       ) : (
-        <div className="fic-card-list">
-          {cards.map((card) => (
+        <InsightList
+          view={view}
+          cards={unavailable ? [] : cards}
+          copy={copy}
+          onAskBillie={() => openAskBillie()}
+          renderCard={(card) => (
             <InsightCard
               key={card.id}
               card={card}
@@ -159,8 +137,8 @@ export function Insights() {
               onConfirmAction={resolvedClient ? (executionId, token, acknowledged) => resolvedClient.confirmAction(card.id, executionId, token, acknowledged) : undefined}
               onActionCardUpdated={handleActionCardUpdated}
             />
-          ))}
-        </div>
+          )}
+        />
       )}
       </section>
     </>

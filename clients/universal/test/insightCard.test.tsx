@@ -39,7 +39,7 @@ it("renders title, description, and formatted impact, but never a fabricated con
 
 it("renders a confidence badge only when a confidence value is actually present", () => {
   render(<InsightCard card={card({confidence: 0.87})} copy={copy} locale="en" onEvent={vi.fn()} onRate={vi.fn()} onWithdrawRating={vi.fn()} formatMoney={formatMoney} />);
-  expect(screen.getByText("87%")).toBeTruthy();
+  expect(screen.getByText(`${copy.confidence} 87%`)).toBeTruthy();
 });
 
 it("'Why am I seeing this?' discloses the explanation and evidence, and records evidence_reviewed once", () => {

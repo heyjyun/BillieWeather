@@ -21,8 +21,6 @@
   cursor: pointer;
 }
 .fic-page .bw-pill:hover { background: var(--bw-color-surface-muted, var(--muted)); }
-.fic-page .bw-pill.fic-tab-active { border-color: transparent; }
-.fic-page .fic-summary { margin: 4px 0 18px; }
 .fic-card-list { display: flex; flex-direction: column; gap: 12px; }
 .fic-card { padding: 14px 16px; }
 .fic-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
@@ -52,3 +50,49 @@
 .fic-learning-section h2 { margin: 0 0 6px; text-transform: none; }
 .fic-learning-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .fic-learning-list li { padding: 10px 12px; border: 1px solid var(--bw-color-border, var(--border)); border-radius: var(--bw-radius-md); }
+
+/* Layout/hierarchy (shared verbatim with the other platform's stylesheet — keep the two in sync).
+   The page itself is not a panel: each card is, so cards never sit in a panel-inside-a-panel. */
+.fic-page .fic-tabs { flex-wrap: wrap; }
+.fic-page .bw-chat-clear { padding: 0; border: 0; background: none; color: var(--bw-color-text-muted, var(--muted)); font: inherit; font-size: var(--bw-font-size-sm, .875rem); text-decoration: underline; cursor: pointer; }
+.fic-page .bw-chat-clear:hover { color: var(--bw-color-text, inherit); }
+.fic-page .fic-summary { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 4px 0 28px; }
+.fic-page .fic-summary-tile { display: grid; gap: 6px; text-align: start; font: inherit; color: inherit; cursor: pointer; }
+.fic-page .fic-summary-tile > span { margin-bottom: 0; }
+.fic-page .fic-summary-tile:hover { border-color: var(--bw-color-border-strong, var(--bw-color-text-muted, var(--muted))); }
+.fic-page .fic-summary-tile:focus-visible { outline: 2px solid var(--bw-color-accent, var(--accent, currentColor)); outline-offset: 2px; }
+.fic-page .fic-group + .fic-group { margin-top: 28px; }
+.fic-page .fic-group > h2 { margin: 0 0 10px; font-size: var(--bw-font-size-sm, .875rem); font-weight: var(--bw-font-weight-semibold, 600); color: var(--bw-color-text-muted, var(--muted)); text-transform: none; letter-spacing: 0; }
+.fic-page .fic-group > h2:focus { outline: none; }
+.fic-page .fic-card { padding: 16px 18px; }
+.fic-page .fic-priority-high { box-shadow: inset 3px 0 0 var(--bw-color-negative, var(--danger, #c43d48)), var(--bw-shadow-sm, none); }
+.fic-page .fic-priority-medium { box-shadow: inset 3px 0 0 var(--bw-color-warning, var(--warning, #a66b12)), var(--bw-shadow-sm, none); }
+.fic-page .fic-card-head { flex-wrap: wrap; gap: 6px 10px; margin-bottom: 6px; }
+.fic-page .fic-card-head h3 { flex: 1 1 16rem; line-height: 1.35; font-weight: var(--bw-font-weight-semibold, 600); }
+.fic-page .fic-description { max-width: 72ch; line-height: 1.55; }
+.fic-page .fic-card-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 2px 0 4px; }
+.fic-page .fic-impact { margin: 0; font-size: var(--bw-font-size-lg, 1.125rem); font-variant-numeric: tabular-nums; }
+.fic-page .fic-impact-savings { color: var(--bw-color-positive-text, var(--positive, #1a7f37)); }
+.fic-page .fic-impact-risk, .fic-page .fic-impact-cost { color: var(--bw-color-negative-text, var(--danger, #cf222e)); }
+.fic-page .fic-confidence { margin: 0; color: var(--bw-color-text-muted, var(--muted)); }
+.fic-page .fic-card-actions { align-items: center; gap: 8px 12px; }
+.fic-page .bw-pill.fic-tab-active { background: var(--bw-color-accent, var(--accent, currentColor)); color: var(--bw-color-text-on-accent, #fff); border-color: transparent; }
+.fic-page .fic-badge-high { background: var(--bw-color-negative-soft, transparent); color: var(--bw-color-negative-text, var(--danger, #c43d48)); }
+.fic-page .fic-badge-medium { background: var(--bw-color-warning-soft, transparent); color: var(--bw-color-warning-text, var(--warning, #a66b12)); }
+.fic-page .fic-badge-low { background: var(--bw-color-surface-muted, transparent); color: var(--bw-color-text-muted, var(--muted)); }
+.fic-page .fic-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; }
+.fic-page .fic-card-footer > .fic-card-actions, .fic-page .fic-card-footer > .fic-feedback { margin-top: 0; }
+.fic-page .fic-card-footer > .fic-feedback-picking { flex-basis: 100%; }
+.fic-page .fic-status { padding: 12px 0; }
+.fic-page .fic-empty { display: grid; justify-items: start; gap: 8px; padding: 28px 24px; border: 1px dashed var(--bw-color-border, var(--line)); border-radius: var(--bw-radius-lg, 12px); }
+.fic-page .fic-empty-title { margin: 0; color: var(--bw-color-text, inherit); font-size: var(--bw-font-size-md, 1rem); font-weight: var(--bw-font-weight-semibold, 600); }
+.fic-page .fic-empty .bw-caption { max-width: 60ch; }
+@media (max-width: 640px) {
+  .fic-page .fic-summary { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 2px; scrollbar-width: none; }
+  .fic-page .fic-summary-tile { flex: 0 0 auto; display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; }
+  .fic-page .fic-summary-tile > strong { font-size: var(--bw-font-size-lg, 1.125rem); }
+  .fic-page .fic-card { padding: 14px; }
+  .fic-page .fic-evidence { grid-template-columns: 1fr; }
+  .fic-page .fic-evidence dd { margin-bottom: 6px; }
+  .fic-page .fic-empty { padding: 20px 16px; }
+}

@@ -5,7 +5,7 @@ es:
         for_you: Para ti
         history: Historial
         learning: Aprendizaje
-        no_insights_yet: Aún no hay información. Vuelve a consultar después de tu próxima importación o actualización de presupuesto.
+        no_insights_yet: "Aún no hay información."
         why_am_i_seeing_this: ¿Por qué veo esto?
         later: Más tarde
         dismiss: Descartar
@@ -20,9 +20,21 @@ es:
         high_priority: Prioridad alta
         medium_priority: Prioridad media
         low_priority: Prioridad baja
-        summary_priority_insights: Información prioritaria
-        summary_recommended_actions: Acciones recomendadas
-        summary_risks_and_opportunities: Riesgos y oportunidades
+        insight_group_priority: "Información prioritaria"
+        insight_group_actionable: "Información accionable"
+        insight_group_recommendations: "Recomendaciones"
+        insight_group_risks_and_opportunities: "Riesgos y oportunidades"
+        insight_group_trends: "Tendencias y observaciones"
+        insight_summary_title: "Resumen de inteligencia financiera"
+        insight_empty_hint: "Billie añadirá información aquí después de tu próxima importación o actualización de presupuesto. Puedes hacer una pregunta en cualquier momento."
+        insight_loading: "Cargando información…"
+        insight_confidence: "Confianza"
+        insight_learning_confirmed_title: "Lo que Billie ha confirmado"
+        insight_learning_pending_title: "Aún aprendiendo"
+        insight_learning_history_title: "Historial de aprendizaje"
+        insight_learning_empty: "Billie todavía no ha aprendido nada de tus transacciones."
+        insight_learning_reject: "Esto no es correcto"
+        insight_learning_feedback_summary: "Comentarios sobre la información"
         feedback_reason:
           accurate_information: Información precisa
           relevant_to_my_goals: Relevante para mis objetivos

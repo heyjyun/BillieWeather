@@ -7,18 +7,27 @@
     without JavaScript: the existing analysis below stays the no-JS fallback; this adds the For You /
     History / Learning tabs and per-card feedback once the bundle loads. data-copy is already localized
     server-side for the current locale, so the bundle needs no client-side translation dictionary. %>
-<div id="insight-cards" class="bw-section-gap" data-locale="<%= I18n.locale %>" data-copy="<%= {
+<%# One conversation per page: when the layout's global Ask Billie widget is shown (same condition as
+    layouts/billie.html.erb), the embedded chat below is omitted and insights.js opens the widget with the
+    personalized suggestion as its placeholder instead — matching the desktop app. %>
+<% global_ask_billie = Finance::AskBillieGlobal.visible_to?(current_user) %>
+<div id="insight-cards" class="bw-section-gap" data-locale="<%= I18n.locale %>"<% if global_ask_billie && @insight_suggestion.present? %> data-ask-suggestion="<%= @insight_suggestion %>"<% end %> data-copy="<%= {
   forYou: t("billie.finance.ui.for_you", default: "For You"), history: t("billie.finance.ui.history", default: "History"),
   learning: t("billie.finance.ui.learning", default: "Learning"), empty: t("billie.finance.ui.no_insights_yet", default: "No insights yet."),
   whyAmISeeingThis: t("billie.finance.ui.why_am_i_seeing_this", default: "Why am I seeing this?"),
-  reviewAction: t("billie.finance.ui.review", default: "Review"), later: t("billie.finance.ui.later", default: "Later"),
+  later: t("billie.finance.ui.later", default: "Later"),
   dismiss: t("billie.finance.ui.dismiss", default: "Dismiss"), helpful: t("billie.finance.ui.helpful", default: "Helpful"),
   notHelpful: t("billie.finance.ui.not_helpful", default: "Not helpful"), changeRating: t("billie.finance.ui.change_feedback", default: "Change your feedback"),
   withdrawRating: t("billie.finance.ui.withdraw_feedback", default: "Withdraw feedback"), addDetail: t("billie.finance.ui.add_detail", default: "Add detail (optional)"),
   notePlaceholder: t("billie.finance.ui.anything_else_to_add", default: "Anything else to add?"), submit: t("billie.finance.ui.submit_feedback", default: "Submit feedback"),
   cancel: t("billie.finance.ui.cancel", default: "Cancel"), freshnessAsOf: t("billie.finance.ui.as_of", default: "As of"),
   priority: {high: t("billie.finance.ui.high_priority", default: "High priority"), medium: t("billie.finance.ui.medium_priority", default: "Medium priority"), low: t("billie.finance.ui.low_priority", default: "Low priority")},
-  summary: {priority: t("billie.finance.ui.summary_priority_insights", default: "Priority insights"), actions: t("billie.finance.ui.summary_recommended_actions", default: "Recommended actions"), risksAndOpportunities: t("billie.finance.ui.summary_risks_and_opportunities", default: "Risks & opportunities")},
+  emptyHint: t("billie.finance.ui.insight_empty_hint"), askBillie: t("billie.ask_billie_global.launcher"), loading: t("billie.finance.ui.insight_loading"),
+  confidence: t("billie.finance.ui.insight_confidence"), summaryTitle: t("billie.finance.ui.insight_summary_title"),
+  learningConfirmedTitle: t("billie.finance.ui.insight_learning_confirmed_title"), learningPendingTitle: t("billie.finance.ui.insight_learning_pending_title"),
+  learningHistoryTitle: t("billie.finance.ui.insight_learning_history_title"), learningEmpty: t("billie.finance.ui.insight_learning_empty"),
+  learningReject: t("billie.finance.ui.insight_learning_reject"), learningFeedbackSummary: t("billie.finance.ui.insight_learning_feedback_summary"),
+  groups: %w[priority actionable recommendations risks_and_opportunities trends].to_h { |g| [g.camelize(:lower), t("billie.finance.ui.insight_group_#{g}")] },
   positiveReasons: Finance::AssistantFeedback::POSITIVE_REASONS.index_with { |r| t("billie.finance.ui.feedback_reason.#{r}", default: r.humanize) },
   negativeReasons: Finance::AssistantFeedback::NEGATIVE_REASONS.index_with { |r| t("billie.finance.ui.feedback_reason.#{r}", default: r.humanize) },
 }.to_json %>"></div>
@@ -32,7 +41,7 @@
   </section>
 <% end %>
 <%= render "finance/shared/analysis_summary" %>
-<%= render "finance/insights/chat" %>
+<%= render "finance/insights/chat" unless global_ask_billie %>
 <% if @insight.present? && @insight_stale %><div class="bw-stale-notice" role="status"><%= t("billie.finance.ui.your_records_or_profile_changed_since_this_analysis_was_generated_generate_a_new") %></div><% end %>
 <% if @insight.present? %>
   <% content = @insight.content.with_indifferent_access %>

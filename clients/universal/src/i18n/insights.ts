@@ -1,4 +1,5 @@
 // AI Insight 2.0 card and feedback copy for the desktop app.
+import type {InsightGroup} from "../insights/groups";
 import { useI18n, type Locale } from "./index";
 
 export interface InsightsCopy {
@@ -7,7 +8,6 @@ export interface InsightsCopy {
   learning: string;
   empty: string;
   whyAmISeeingThis: string;
-  reviewAction: string;
   later: string;
   dismiss: string;
   helpful: string;
@@ -18,7 +18,6 @@ export interface InsightsCopy {
   notePlaceholder: string;
   submit: string;
   cancel: string;
-  confidenceUnavailable: string;
   freshnessAsOf: string;
   priority: {high: string; medium: string; low: string};
   learningConfirmedTitle: string;
@@ -29,18 +28,20 @@ export interface InsightsCopy {
   learningFeedbackSummary: string;
   positiveReasons: Record<string, string>;
   negativeReasons: Record<string, string>;
-  // §8: the "For You" view's own small summary strip, derived from the cards already loaded (no extra
-  // request, nothing fabricated) — a glance at how many need attention before reading any one of them.
-  summary: {priority: string; actions: string; risksAndOpportunities: string};
+  emptyHint: string;
+  askBillie: string;
+  loading: string;
+  confidence: string;
+  summaryTitle: string;
+  groups: Record<InsightGroup, string>;
 }
 
 const en: InsightsCopy = {
   forYou: "For You",
   history: "History",
   learning: "Learning",
-  empty: "No insights yet. Check back after your next import or budget update.",
+  empty: "No insights yet.",
   whyAmISeeingThis: "Why am I seeing this?",
-  reviewAction: "Review",
   later: "Later",
   dismiss: "Dismiss",
   helpful: "Helpful",
@@ -51,7 +52,6 @@ const en: InsightsCopy = {
   notePlaceholder: "Anything else to add?",
   submit: "Submit feedback",
   cancel: "Cancel",
-  confidenceUnavailable: "",
   freshnessAsOf: "As of",
   priority: {high: "High priority", medium: "Medium priority", low: "Low priority"},
   learningConfirmedTitle: "What Billie has confirmed",
@@ -78,16 +78,20 @@ const en: InsightsCopy = {
     unclear_explanation: "Unclear explanation",
     other: "Other",
   },
-  summary: {priority: "Priority insights", actions: "Recommended actions", risksAndOpportunities: "Risks & opportunities"},
+  emptyHint: "Billie adds insights here after your next import or budget update. You can ask a question at any time.",
+  askBillie: "Ask Billie",
+  loading: "Loading insights…",
+  confidence: "Confidence",
+  summaryTitle: "Financial Intelligence Summary",
+  groups: {priority: "Priority insights", actionable: "Actionable insights", recommendations: "Recommendations", risksAndOpportunities: "Risks & opportunities", trends: "Trends & observations"},
 };
 
 const es: InsightsCopy = {
   forYou: "Para ti",
   history: "Historial",
   learning: "Aprendizaje",
-  empty: "Aún no hay información. Vuelve a consultar después de tu próxima importación o actualización de presupuesto.",
+  empty: "Aún no hay información.",
   whyAmISeeingThis: "¿Por qué veo esto?",
-  reviewAction: "Revisar",
   later: "Más tarde",
   dismiss: "Descartar",
   helpful: "Útil",
@@ -98,7 +102,6 @@ const es: InsightsCopy = {
   notePlaceholder: "¿Algo más que agregar?",
   submit: "Enviar valoración",
   cancel: "Cancelar",
-  confidenceUnavailable: "",
   freshnessAsOf: "Actualizado el",
   priority: {high: "Prioridad alta", medium: "Prioridad media", low: "Prioridad baja"},
   learningConfirmedTitle: "Lo que Billie ha confirmado",
@@ -125,16 +128,20 @@ const es: InsightsCopy = {
     unclear_explanation: "Explicación poco clara",
     other: "Otro",
   },
-  summary: {priority: "Información prioritaria", actions: "Acciones recomendadas", risksAndOpportunities: "Riesgos y oportunidades"},
+  emptyHint: "Billie añadirá información aquí después de tu próxima importación o actualización de presupuesto. Puedes hacer una pregunta en cualquier momento.",
+  askBillie: "Pregunta a Billie",
+  loading: "Cargando información…",
+  confidence: "Confianza",
+  summaryTitle: "Resumen de inteligencia financiera",
+  groups: {priority: "Información prioritaria", actionable: "Información accionable", recommendations: "Recomendaciones", risksAndOpportunities: "Riesgos y oportunidades", trends: "Tendencias y observaciones"},
 };
 
 const ja: InsightsCopy = {
   forYou: "あなたへ",
   history: "履歴",
   learning: "学習",
-  empty: "まだインサイトはありません。次回のインポートまたは予算の更新後に確認してください。",
+  empty: "まだインサイトはありません。",
   whyAmISeeingThis: "なぜ表示されているのですか？",
-  reviewAction: "確認する",
   later: "後で",
   dismiss: "閉じる",
   helpful: "役に立った",
@@ -145,7 +152,6 @@ const ja: InsightsCopy = {
   notePlaceholder: "他に追加することはありますか？",
   submit: "フィードバックを送信",
   cancel: "キャンセル",
-  confidenceUnavailable: "",
   freshnessAsOf: "更新日",
   priority: {high: "優先度：高", medium: "優先度：中", low: "優先度：低"},
   learningConfirmedTitle: "Billie が確認したこと",
@@ -172,16 +178,20 @@ const ja: InsightsCopy = {
     unclear_explanation: "分かりにくい説明",
     other: "その他",
   },
-  summary: {priority: "優先インサイト", actions: "推奨アクション", risksAndOpportunities: "リスクとチャンス"},
+  emptyHint: "次回のインポートまたは予算の更新後、ここにインサイトが表示されます。質問はいつでもできます。",
+  askBillie: "Billie に質問",
+  loading: "インサイトを読み込み中…",
+  confidence: "信頼度",
+  summaryTitle: "ファイナンシャル・インテリジェンスの概要",
+  groups: {priority: "優先インサイト", actionable: "実行できるインサイト", recommendations: "おすすめ", risksAndOpportunities: "リスクとチャンス", trends: "傾向と所見"},
 };
 
 const ko: InsightsCopy = {
   forYou: "맞춤 정보",
   history: "기록",
   learning: "학습",
-  empty: "아직 인사이트가 없습니다. 다음 가져오기나 예산 업데이트 후 다시 확인하세요.",
+  empty: "아직 인사이트가 없습니다.",
   whyAmISeeingThis: "왜 이것이 표시되나요?",
-  reviewAction: "검토",
   later: "나중에",
   dismiss: "닫기",
   helpful: "도움이 됨",
@@ -192,7 +202,6 @@ const ko: InsightsCopy = {
   notePlaceholder: "추가할 내용이 있나요?",
   submit: "피드백 제출",
   cancel: "취소",
-  confidenceUnavailable: "",
   freshnessAsOf: "기준일",
   priority: {high: "우선순위 높음", medium: "우선순위 보통", low: "우선순위 낮음"},
   learningConfirmedTitle: "Billie가 확인한 내용",
@@ -219,16 +228,20 @@ const ko: InsightsCopy = {
     unclear_explanation: "불명확한 설명",
     other: "기타",
   },
-  summary: {priority: "우선 인사이트", actions: "추천 조치", risksAndOpportunities: "위험 및 기회"},
+  emptyHint: "다음 가져오기나 예산 업데이트 후 여기에 인사이트가 표시됩니다. 언제든지 질문할 수 있습니다.",
+  askBillie: "Billie에게 묻기",
+  loading: "인사이트를 불러오는 중…",
+  confidence: "신뢰도",
+  summaryTitle: "재무 인텔리전스 요약",
+  groups: {priority: "우선 인사이트", actionable: "실행 가능한 인사이트", recommendations: "추천", risksAndOpportunities: "위험 및 기회", trends: "추세 및 관찰"},
 };
 
 const zhCN: InsightsCopy = {
   forYou: "为你推荐",
   history: "历史记录",
   learning: "学习情况",
-  empty: "暂时还没有洞察。下次导入或更新预算后再回来看看。",
+  empty: "暂时还没有洞察。",
   whyAmISeeingThis: "为什么会看到这个？",
-  reviewAction: "查看",
   later: "稍后",
   dismiss: "忽略",
   helpful: "有帮助",
@@ -239,7 +252,6 @@ const zhCN: InsightsCopy = {
   notePlaceholder: "还有什么想补充的吗？",
   submit: "提交反馈",
   cancel: "取消",
-  confidenceUnavailable: "",
   freshnessAsOf: "更新于",
   priority: {high: "高优先级", medium: "中优先级", low: "低优先级"},
   learningConfirmedTitle: "Billie 已确认的内容",
@@ -266,16 +278,20 @@ const zhCN: InsightsCopy = {
     unclear_explanation: "解释不清楚",
     other: "其他",
   },
-  summary: {priority: "优先洞察", actions: "推荐操作", risksAndOpportunities: "风险与机会"},
+  emptyHint: "下次导入或更新预算后，洞察会显示在这里。你随时可以提问。",
+  askBillie: "问问 Billie",
+  loading: "正在加载洞察…",
+  confidence: "置信度",
+  summaryTitle: "财务智能摘要",
+  groups: {priority: "优先洞察", actionable: "可执行洞察", recommendations: "建议", risksAndOpportunities: "风险与机会", trends: "趋势与观察"},
 };
 
 const zhTW: InsightsCopy = {
   forYou: "為你推薦",
   history: "歷史記錄",
   learning: "學習情況",
-  empty: "目前還沒有洞察。下次匯入或更新預算後再回來看看。",
+  empty: "目前還沒有洞察。",
   whyAmISeeingThis: "為什麼會看到這個？",
-  reviewAction: "查看",
   later: "稍後",
   dismiss: "忽略",
   helpful: "有幫助",
@@ -286,7 +302,6 @@ const zhTW: InsightsCopy = {
   notePlaceholder: "還有什麼想補充的嗎？",
   submit: "提交回饋",
   cancel: "取消",
-  confidenceUnavailable: "",
   freshnessAsOf: "更新於",
   priority: {high: "高優先順序", medium: "中優先順序", low: "低優先順序"},
   learningConfirmedTitle: "Billie 已確認的內容",
@@ -313,7 +328,12 @@ const zhTW: InsightsCopy = {
     unclear_explanation: "解釋不清楚",
     other: "其他",
   },
-  summary: {priority: "優先洞察", actions: "建議操作", risksAndOpportunities: "風險與機會"},
+  emptyHint: "下次匯入或更新預算後，洞察會顯示在這裡。你隨時可以提問。",
+  askBillie: "問問 Billie",
+  loading: "正在載入洞察…",
+  confidence: "信賴度",
+  summaryTitle: "財務智慧摘要",
+  groups: {priority: "優先洞察", actionable: "可執行洞察", recommendations: "建議", risksAndOpportunities: "風險與機會", trends: "趨勢與觀察"},
 };
 
 export const insightsMessages: Record<Locale, InsightsCopy> = {en, es, ja, ko, "zh-CN": zhCN, "zh-TW": zhTW};

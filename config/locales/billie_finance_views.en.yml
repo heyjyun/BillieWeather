@@ -10,7 +10,7 @@ en:
         for_you: For You
         history: History
         learning: Learning
-        no_insights_yet: No insights yet. Check back after your next import or budget update.
+        no_insights_yet: "No insights yet."
         why_am_i_seeing_this: Why am I seeing this?
         later: Later
         dismiss: Dismiss
@@ -25,9 +25,21 @@ en:
         high_priority: High priority
         medium_priority: Medium priority
         low_priority: Low priority
-        summary_priority_insights: Priority insights
-        summary_recommended_actions: Recommended actions
-        summary_risks_and_opportunities: Risks & opportunities
+        insight_group_priority: "Priority insights"
+        insight_group_actionable: "Actionable insights"
+        insight_group_recommendations: "Recommendations"
+        insight_group_risks_and_opportunities: "Risks & opportunities"
+        insight_group_trends: "Trends & observations"
+        insight_summary_title: "Financial Intelligence Summary"
+        insight_empty_hint: "Billie adds insights here after your next import or budget update. You can ask a question at any time."
+        insight_loading: "Loading insights…"
+        insight_confidence: "Confidence"
+        insight_learning_confirmed_title: "What Billie has confirmed"
+        insight_learning_pending_title: "Still learning"
+        insight_learning_history_title: "Learning history"
+        insight_learning_empty: "Billie hasn't learned anything from your transactions yet."
+        insight_learning_reject: "This isn't right"
+        insight_learning_feedback_summary: "Insight feedback"
         feedback_reason:
           accurate_information: Accurate information
           relevant_to_my_goals: Relevant to my goals

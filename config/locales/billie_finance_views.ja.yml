@@ -6,7 +6,7 @@ ja:
         for_you: あなたへ
         history: 履歴
         learning: 学習
-        no_insights_yet: まだインサイトはありません。次回のインポートまたは予算の更新後に確認してください。
+        no_insights_yet: "まだインサイトはありません。"
         why_am_i_seeing_this: なぜ表示されているのですか？
         later: 後で
         dismiss: 閉じる
@@ -21,9 +21,21 @@ ja:
         high_priority: 優先度：高
         medium_priority: 優先度：中
         low_priority: 優先度：低
-        summary_priority_insights: 優先インサイト
-        summary_recommended_actions: 推奨アクション
-        summary_risks_and_opportunities: リスクとチャンス
+        insight_group_priority: "優先インサイト"
+        insight_group_actionable: "実行できるインサイト"
+        insight_group_recommendations: "おすすめ"
+        insight_group_risks_and_opportunities: "リスクとチャンス"
+        insight_group_trends: "傾向と所見"
+        insight_summary_title: "ファイナンシャル・インテリジェンスの概要"
+        insight_empty_hint: "次回のインポートまたは予算の更新後、ここにインサイトが表示されます。質問はいつでもできます。"
+        insight_loading: "インサイトを読み込み中…"
+        insight_confidence: "信頼度"
+        insight_learning_confirmed_title: "Billie が確認したこと"
+        insight_learning_pending_title: "学習中"
+        insight_learning_history_title: "学習履歴"
+        insight_learning_empty: "Billie はまだあなたの取引から学習していません。"
+        insight_learning_reject: "これは正しくありません"
+        insight_learning_feedback_summary: "インサイトへのフィードバック"
         feedback_reason:
           accurate_information: 正確な情報
           relevant_to_my_goals: 自分の目標に関連している
