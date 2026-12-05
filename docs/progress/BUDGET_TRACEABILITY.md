@@ -478,7 +478,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R26.1 | Structured report covering the 14 listed topics, separating done / partial / blocked | orchestrator | missing | Produced at the end. This matrix is its source |
+| R26.1 | Structured report covering the 14 listed topics, separating done / partial / blocked | orchestrator | done | [BUDGET_FINAL_REPORT.md](BUDGET_FINAL_REPORT.md) (ec711f05, 2026-12-04 ~20:20), structured as IMPLEMENTED/TESTED/DEPLOYED/LIVE VERIFIED/BLOCKED BY OWNER ACTION per CLAUDE.md's autonomous-execution policy; this matrix and BUDGET_MASTER_TASKS.md are its cited sources, not duplicated |
 | R26.2 | Don't describe placeholders or mocks as complete | all | done | Status rules at the top of this file |
 
 ## Totals
