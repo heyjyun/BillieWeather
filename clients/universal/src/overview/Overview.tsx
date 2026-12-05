@@ -140,12 +140,14 @@ function Forecast({
   c,
   fmt,
   today,
+  basis,
 }: {
   points: Projection[];
   bills: Bill[];
   c: Copy;
   fmt: Formats;
   today: string;
+  basis?: "canonical" | "device";
 }) {
   const [h, setH] = useState(30);
   if (!points.length) return <p className="fo-empty">{c.emptyForecast}</p>;
@@ -188,7 +190,7 @@ function Forecast({
         </p>
       )}
       <small>
-        {c.asOf} {fmt.date(today)} · {c.estimate}
+        {c.asOf} {fmt.date(today)} · {basis === "device" ? c.deviceEstimate : c.estimate}
       </small>
     </>
   );
@@ -531,7 +533,7 @@ export function Overview(host: Host) {
             : action("forecast", c.openForecast)
         }
       >
-        {() => <Forecast points={forecast.value!} bills={bills.value ?? []} today={ctx.today} c={c} fmt={fmt} />}
+        {() => <Forecast points={forecast.value!} bills={bills.value ?? []} today={ctx.today} c={c} fmt={fmt} basis={src.forecastBasis} />}
       </WidgetCard>
     ),
     accounts: (

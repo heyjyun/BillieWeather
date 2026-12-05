@@ -5,7 +5,7 @@ module BillieCommand
     class ForecastRun < Base
       def run(step)
         days = step.params["days"] || 30
-        result = Finance::CashFlowForecast.new(user: user, days: days).to_h(sync_balance: false)
+        result = Finance::CashFlowForecast.canonical(user: user, days: days).to_h(sync_balance: false)
         points = result[:points]
         lowest = points.min_by { |point| point[:balance] }
         shortfall = points.find { |point| point[:balance].negative? }

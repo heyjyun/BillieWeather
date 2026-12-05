@@ -44,7 +44,7 @@ export function useFinancialSummary(scope: Scope = "insight", today = localToday
     source.forecast().then(points => {
       if (!live) return;
       const milestones = [0, 30, 90].flatMap(i => points[i] ? [`${points[i].date}: ${formatMinor(points[i].balance)} ${code}`] : []);
-      record(milestones.length ? "Local historical-average cash-flow projection (estimated balances): " + milestones.join(", ") : "Local forecast unavailable.");
+      record(milestones.length ? "Device estimate of cash flow from this local book (recent average plus scheduled income, bills and loan payments; not the website's forecast model): " + milestones.join(", ") : "Local forecast unavailable.");
     }, () => record("Local forecast unavailable."));
     return () => { live = false; };
   }, [scope, accounts, transactions, statements, currency, store, today]);

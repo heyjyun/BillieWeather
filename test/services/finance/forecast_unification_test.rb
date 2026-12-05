@@ -1,8 +1,11 @@
 require "test_helper"
+require_relative "../../support/billie_method_stub"
 
 # Finance::CashFlowForecast is the one forecasting method. These reconcile every other surface that
 # shows a forecast of the same balance against it, and pin the double-counting rules it applies.
 class Finance::ForecastUnificationTest < ActiveSupport::TestCase
+  include BillieMethodStub
+
   setup do
     @user = create(:user)
     @profile = Finance::Profile.create!(user: @user, current_balance: "1000")
@@ -82,6 +85,36 @@ class Finance::ForecastUnificationTest < ActiveSupport::TestCase
     entry("income", "300", @checking, @today - 2)
     entry("expense", "10", @checking, @today)
     assert_equal [], overview.forecast
+  end
+
+  test "Ask Billie, BillieCommand and Next Step quote the Forecast page's own projection, engine included" do
+    entry("income", "300", @checking, @today - 20)
+    entry("expense", "100", @checking, @today - 5)
+    entry("expense", "50", @checking, @today)
+    # A deterministic stand-in for a Prophet fit, so the default engine is actually exercised here.
+    fit = Object.new
+    fit.define_singleton_method(:call) do
+      (1..Finance::ProphetProjector::MAX_HORIZON).map do |n|
+        Finance::ProphetProjector::Day.new(date: Date.current + n, income: 50, income_lower: 40, income_upper: 60, expenses: 10, expenses_lower: 5, expenses_upper: 15)
+      end
+    end
+    previous_engine = ENV.delete("FORECAST_ENGINE") # the shipped default (prophet), whatever this shell sets
+    stub_method(Finance::ProphetProjector, :eligible?, true) do
+      stub_method(Finance::ProphetProjector, :new, ->(**) { fit }) do
+        page = Finance::CashFlowForecast.new(user: @user, days: 30, fold_expected_collections: true).to_h(sync_balance: false)
+        assert_equal :prophet, page[:method]
+
+        ask = Ai::FinancialReads.new(@user).call("billie_forecast", {"days" => 30})[:data]
+        assert_equal page.slice(:method, :projected_balance, :daily_income, :daily_expenses), ask.slice(:method, :projected_balance, :daily_income, :daily_expenses)
+
+        step = Struct.new(:params).new({"days" => 30})
+        card = BillieCommand::Handlers::ForecastRun.new(user: @user, context: nil, resolver: nil, urls: ->(*) { "/" }).run(step).card
+        assert_equal "prophet", card[:method]
+        assert_equal page[:points].min_by { |p| p[:balance] }[:date].iso8601, card[:lowest][:date]
+      end
+    end
+  ensure
+    previous_engine.nil? ? ENV.delete("FORECAST_ENGINE") : ENV["FORECAST_ENGINE"] = previous_engine
   end
 
   private

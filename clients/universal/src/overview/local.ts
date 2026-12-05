@@ -61,10 +61,25 @@ export function localSources(
   }
   // Rows posted from (or matched to) a recurring rule: real history, but CashFlowForecast keeps them
   // out of the average because the rule's own schedule projects them.
-  async function recurringPosted(): Promise<Set<number>> {
+  //
+  // Also, like Financing::LoanPayments#forecast_exclusion_ids: the entries a recorded repayment wrote
+  // (interest / fees / escrow expenses, principal transfer) for a loan whose payments an active
+  // repayment rule projects. The rule's step already carries the whole payment once.
+  async function recurringPosted(rules: RecurringRule[]): Promise<Set<number>> {
     if (!store?.sql) return new Set(scoped.filter((t) => t.origin === "recurring").map((t) => t.id));
     const rows = await store.sql.select<{ id: number }>("SELECT id FROM transactions WHERE recurring_rule_id IS NOT NULL");
-    return new Set(rows.map((r) => Number(r.id)));
+    const ids = new Set(rows.map((r) => Number(r.id)));
+    const projected = new Set(rules.filter((rule) => !rule.paused && (rule.endOn == null || rule.endOn >= today)).flatMap((rule) => {
+      const from = byId.get(rule.template.accountId), to = rule.template.toAccountId == null ? undefined : byId.get(rule.template.toAccountId);
+      return rule.template.kind === "transfer" && from && LIQUID.includes(from.type) && to?.type === "loan" ? [to.id] : [];
+    }));
+    if (projected.size) {
+      const written = await store.sql.select<{ id: number; loan: number }>(
+        "SELECT t.id AS id, json_extract(s.value, '$.loanAccountId') AS loan FROM settings s, json_each(s.value, '$.created') c " +
+          "JOIN transactions t ON t.uuid = c.value WHERE s.key LIKE 'loan_repayment:%'");
+      for (const row of written) if (projected.has(Number(row.loan))) ids.add(Number(row.id));
+    }
+    return ids;
   }
   // The rules CashFlowForecast#recurring_projection counts, limited to this scope: income and expense
   // rules, plus a liquid-to-loan transfer (a repayment leaves the tracked cash). Other transfers stay
@@ -181,9 +196,11 @@ export function localSources(
         }).expensesCents;
       return b.amountCents - spent;
     },
+    forecastBasis: "device",
     forecast: async () => {
-      const posted = await recurringPosted();
-      const rules = (await store.ledger.recurringRules()).flatMap((rule) => forecastRule(rule) ?? []);
+      const all = await store.ledger.recurringRules();
+      const posted = await recurringPosted(all);
+      const rules = all.flatMap((rule) => forecastRule(rule) ?? []);
       return project(flow(), position(holdings()).available, today, {
         baseline: aggregate(scoped.filter((t) => !posted.has(t.id))),
         recurring: recurringSteps(rules, today),

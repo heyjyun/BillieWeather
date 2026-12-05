@@ -74,3 +74,40 @@ describe("localSources forecast", () => {
     expect(points.find((p) => p.date === shift(today, 5))!.balance).toBe(Math.round(daily * 5 - 10_000));
   });
 });
+
+describe("localSources forecast on a real local book", () => {
+  // Financing::LoanPayments#forecast_exclusion_ids on the desktop: an allocated repayment's interest and fees are
+  // expenses, but the active repayment schedule already projects the whole payment, so they leave the average.
+  it("keeps an allocated loan repayment's interest and fees out of the average while its schedule projects the payment", async () => {
+    const { newStore } = await import("./helpers");
+    const { localBackend } = await import("../src/recurring/localBackend");
+    const { allocatePending, pendingLoanRepayments, withLoanRepayments } = await import("../src/recurring/loanRepayment");
+    const { store } = await newStore();
+    await store.ledger.setBookCurrency("USD");
+    const checking = await store.ledger.createAccount({ name: "Checking", type: "checking", openingBalanceCents: 500000 });
+    const loan = await store.ledger.createAccount({ name: "Car loan", type: "loan", openingBalanceCents: -1200000 });
+    const host = { ledger: store.ledger, recurringOccurrenceEntries: (ids: readonly number[]) => store.recurringOccurrenceEntries(ids) };
+    const accounts = () => [checking, loan].map((a) => ({ id: String(a.id), name: a.name, currency: "USD" }));
+    const backend = withLoanRepayments(localBackend({ store, ledger: store.ledger, accounts, today: () => "2027-01-01", getToken: () => null }), host, () => "2027-01-01",
+      { financingUrl: "https://example.test/app/financing", openFinancing: () => undefined });
+    const rule = await backend.create({ name: "Car loan payment", kind: "transfer", amount: "300.00", currency: "USD", accountId: String(checking.id), toAccountId: String(loan.id),
+      amountKind: "fixed", recordingMethod: "confirm_before_recording", frequency: "monthly", interval: 1, startOn: "2027-01-01" });
+    await backend.confirmOccurrence(rule.id);
+    const [pending] = await pendingLoanRepayments(host);
+    await allocatePending(host, pending, { interestCents: 6000, feesCents: 500 });
+    await store.ledger.createEntry({ kind: "income", amountCents: 21000, occurredOn: "2027-01-02", accountId: checking.id, category: "Income", description: "Pay" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 100, occurredOn: "2027-01-10", accountId: checking.id, category: "Shopping", description: "A" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 100, occurredOn: "2027-01-20", accountId: checking.id, category: "Shopping", description: "B" });
+
+    const day = "2027-01-20";
+    const finance = { transactions: await store.transactions(), statements: await store.statements(), accounts: await store.ledger.accounts({ includeArchived: true }),
+      currency: "USD", categoryTree: { ancestors: () => [] }, store };
+    const points = await localSources(finance as never, { account: "", currency: "USD", period: { startDate: null, endDate: null } } as never, day, (n) => n).forecast();
+    expect(points.length).toBeGreaterThan(0);
+    // 20,800 over the 19 days from the first baseline row; with the interest and fees it would be 14,300 over 20.
+    expect(points[1].balance - points[0].balance).toBe(Math.round(20_800 / 19));
+    // The schedule's next payment (Feb 1) is the one place the 300.00 appears.
+    const feb1 = points.findIndex((p) => p.date === "2027-02-01");
+    expect(points[feb1].balance - points[feb1 - 1].balance).toBe(Math.round((20_800 / 19) * 12) - Math.round((20_800 / 19) * 11) - 30_000);
+  });
+});

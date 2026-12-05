@@ -105,6 +105,8 @@ export interface Sources {
   budget: () => Promise<number | null>;
   insight: () => Promise<{ text: string; date: string } | null>;
   forecast: () => Promise<Projection[]>;
+  /** "device": an estimate computed on this device's local book, not Finance::CashFlowForecast's canonical forecast. */
+  forecastBasis?: "canonical" | "device";
 }
 export type Activity = "income" | "spending" | "counted";
 export interface Host {

@@ -236,7 +236,7 @@ module Ai
     def forecast(arguments)
       days = arguments.fetch("days", 30)
       raise Finance::CashFlowForecast::InvalidScenario unless [30, 60, 90].include?(days)
-      result = Finance::CashFlowForecast.new(user: @user, days: days, engine: "linear").to_h(sync_balance: false)
+      result = Finance::CashFlowForecast.canonical(user: @user, days: days).to_h(sync_balance: false)
       first_shortfall = result[:points].find { |point| point[:balance].negative? }
       result.slice(:currency, :current_balance, :projected_balance, :balance_available, :balance_complete, :daily_income, :daily_expenses,
         :history_days, :days, :has_history, :method, :missing_valuations, :unvalued_recurring_rules, :evidence_warnings, :assumptions).merge(first_shortfall: first_shortfall)

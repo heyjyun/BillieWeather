@@ -7,12 +7,13 @@ module Finance
     # Accounts whose balance is the tracked cash (same set as Fx::Portfolio's available funds).
     LIQUID_TYPES = %w[cash checking savings payment_app].freeze
 
-    # fold_expected_collections: opt-in only (default false — every existing caller is unaffected).
+    # fold_expected_collections: opt-in only (default false). Turned on by the Forecast page's primary
+    # view and by .canonical (the same view, read by Ask Billie, BillieCommand and Next Step).
     # When true, probability-weighted expected receivable collections from
     # Finance::Receivables::ExpectedCollectionsProvider (the agreed Receivables<->Forecast seam) are
     # added directly into the projected balance, the same way a known recurring rule occurrence is —
-    # not just shown as a side annotation. Only Finance::ForecastController's primary forecast view
-    # turns this on, so Finance::Receivables::ForecastLayer's own separate risk-adjusted overlay (a
+    # not just shown as a side annotation. The Scenario Analysis tab never turns it on, so
+    # Finance::Receivables::ForecastLayer's own separate risk-adjusted overlay (a
     # pre-existing, differently-scoped computation for the Scenario Analysis tab) never double-counts
     # against it; see docs comment on Finance::Receivables::ExpectedCollectionsProvider.
     def initialize(user:, days: 30, income_adjustment: 0, expense_adjustment: 0, engine: nil, fx_snapshot: nil, excluded_income_ids: [],
@@ -33,6 +34,14 @@ module Finance
       end
     rescue ArgumentError, TypeError
       raise InvalidScenario, I18n.t("billie.backend.invalid_scenario")
+    end
+
+    # The forecast every read-only surface quotes (Ask Billie, BillieCommand, Next Step): exactly the
+    # Forecast page's primary view at its default engine — same engine choice, recurring overlay, loan
+    # exclusion, expected collections and learned correction — so a number quoted in a conversation is
+    # the number the page shows. Scenario adjustments stay page-only.
+    def self.canonical(user:, days: 30)
+      new(user: user, days: days, fold_expected_collections: true)
     end
 
     def self.linear_points(today, days, opening, daily_net)
