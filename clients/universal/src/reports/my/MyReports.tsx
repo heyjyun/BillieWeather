@@ -48,6 +48,9 @@ export function MyReports({ backend, onOpenInBuilder, integrations: override }: 
     }
   }, [backend]);
   useEffect(() => { void refresh(); }, [refresh]);
+  // Desktop only: a background cloud sync (sync.ts) can pull in, or resolve a conflict over, a report
+  // this device did not just save itself while this tab is sitting open — refetch so the list stays live.
+  useEffect(() => backend.onDataChanged?.(() => void refresh()), [backend, refresh]);
 
   const act = async (work: () => Promise<unknown>, success: string) => {
     try {

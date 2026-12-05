@@ -368,3 +368,100 @@ describe("reports sync — combined and scope", () => {
     }
   });
 });
+
+describe("reports sync — hardening: serialization, retry, cancel, change notifications", () => {
+  it("never runs two of this instance's push/pull/sync rounds concurrently", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1" });
+    await insertRow(sql, { uuid: "a2" });
+    let concurrent = 0;
+    let maxConcurrent = 0;
+    const fetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      concurrent++;
+      maxConcurrent = Math.max(maxConcurrent, concurrent);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      concurrent--;
+      return init?.method === "POST"
+        ? Response.json({ applied: [], conflicts: [], rejected: [], serverTime: "s" })
+        : Response.json({ definitions: [], serverTime: "s", more: false });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const sync = createReportsSync(sql, () => "token", { now, uuid });
+
+    await Promise.all([sync.sync(), sync.sync()]);
+
+    expect(maxConcurrent).toBe(1);
+    expect(fetch).toHaveBeenCalledTimes(4); // two syncs, each one push + one pull, none overlapping
+  });
+
+  it("retries a failed round with the given backoff schedule, then succeeds", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1" });
+    let calls = 0;
+    const fetch = vi.fn(async () => {
+      calls++;
+      if (calls < 3) throw new Error("network down");
+      return Response.json({ applied: [{ uuid: "a1", revision: 0 }], conflicts: [], rejected: [], serverTime: "s1" });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const wait = vi.fn(async () => undefined);
+
+    const result = await createReportsSync(sql, () => "token", { now, uuid, wait, retryDelaysMs: [10, 20, 30] }).push();
+
+    expect(result.applied).toBe(1);
+    expect(calls).toBe(3);
+    expect(wait).toHaveBeenNthCalledWith(1, 10);
+    expect(wait).toHaveBeenNthCalledWith(2, 20);
+  });
+
+  it("gives up once the retry schedule is exhausted and surfaces the error to the caller", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1" });
+    const fetch = vi.fn(async () => { throw new Error("network down"); });
+    vi.stubGlobal("fetch", fetch);
+    const wait = vi.fn(async () => undefined);
+    const sync = createReportsSync(sql, () => "token", { now, uuid, wait, retryDelaysMs: [10, 20] });
+
+    await expect(sync.push()).rejects.toThrow("network down");
+
+    expect(fetch).toHaveBeenCalledTimes(3); // the first attempt plus one per scheduled retry
+    expect(wait).toHaveBeenCalledTimes(2);
+  });
+
+  it("cancel() resolves a pending retry wait immediately instead of letting it run out", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1" });
+    const fetch = vi.fn(async () => { throw new Error("network down"); });
+    vi.stubGlobal("fetch", fetch);
+    const sync = createReportsSync(sql, () => "token", { now, uuid, retryDelaysMs: [5000] });
+
+    const pending = sync.push();
+    await new Promise((resolve) => setTimeout(resolve, 20)); // let the first attempt fail and its backoff wait start
+    const start = Date.now();
+    sync.cancel();
+
+    await expect(pending).rejects.toThrow("network down");
+    expect(Date.now() - start).toBeLessThan(1000); // cancelled well before the 5s backoff would have elapsed
+    expect(fetch).toHaveBeenCalledTimes(1); // the scheduled retry never actually ran
+  });
+
+  it("notifies onDataChanged subscribers only when a round actually applies or conflicts, and stops after unsubscribe", async () => {
+    const { sql, now, uuid } = await setup();
+    const sync = createReportsSync(sql, () => "token", { now, uuid });
+    const listener = vi.fn();
+    const unsubscribe = sync.onDataChanged(listener);
+
+    queueFetch([{ definitions: [], serverTime: "s0", more: false }]);
+    await sync.pull(); // nothing new: no notification
+    expect(listener).not.toHaveBeenCalled();
+
+    queueFetch([{ definitions: [serverDefinition({ uuid: "b1" })], serverTime: "s1", more: false }]);
+    await sync.pull(); // picks up a server row this device never had
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
+    queueFetch([{ definitions: [serverDefinition({ uuid: "b2" })], serverTime: "s2", more: false }]);
+    await sync.pull();
+    expect(listener).toHaveBeenCalledTimes(1); // unsubscribed: no further notifications
+  });
+});

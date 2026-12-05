@@ -266,3 +266,68 @@ right after), expected to catch up on its own via the commit-triggered build.
 
 Still outstanding from the owner's resume instruction, not started this session: (6) a from-scratch flaky-test
 re-investigation beyond what this session's own changed files needed.
+
+## Resumed a third time (2026-12-05, `claude-db65ad4f`, owner instruction re-scoping remaining gaps again)
+
+Item 1 (confirm Development actually runs the latest Reports commits, not just a queued build): verified via
+`ops/dev-update.sh status` — `committed main` and `deployed` are both `8372dbbf...` and `Dev.app` reports
+"embeds deployed commit: yes"; `ca34ba1e`..`8e1aa2b1` (this workstream's last session's five commits) are all
+ancestors of that deployed commit (`git merge-base --is-ancestor`, checked individually). Not just queued:
+actually running.
+
+Item 2 (wire the Reports web bundle into the existing build/verification pipeline): added `public/reports-studio.*`
+to `ops/check_bundle_freshness.py` (the gate already used for `public/budgets.js` etc., run by the existing
+`.github/workflows/_bundle_freshness.yml` job, unconditional on every CI run). Since Reports' output is a whole
+directory tree with content-hashed chunk names rather than one named file, added a `snapshot_reports_bundle()`
+that diffs every file under `public/reports-studio.js`/`.css`/`public/reports-studio/` rather than a single path.
+
+Running it turned up a real, pre-existing problem, not caused by this session: rebuilding `public/reports-studio.*`
+from a **clean** `git archive HEAD` (not the live working tree) throws inside build-reports.mjs's own guard —
+"lazy dependencies reached the initial load: echarts, zrender, @pdf-lib, pdf-lib" — meaning the committed bundle
+does not match a clean build of committed source at all, and committed source itself cannot currently produce a
+passing build. Root cause: `clients/universal/src/reports/deps.ts`/`download.ts` (committed) still re-export the
+chart SSR renderer from the `./charts` index, which pulls ECharts into the initial bundle; there is an
+uncommitted, in-progress fix for exactly this on disk (restructuring deps.ts to import `ReportChart`/
+`ChartDataTable` directly and lazy-load the renderer via a new `loadChartRenderer()`) in deps.ts, download.ts,
+and packages/reporting/src/index.ts. Owner unknown: asked `billieweather-a6` (the only other session that
+looked plausible) and it confirmed none of its workstreams touch Reports and there is no claim on file for
+these 3 paths either — whoever is doing this restructure did not claim first. Left the files untouched
+either way (AGENTS.md "assume uncommitted changes you did not make belong to someone else") and will pick it
+back up if it is still unclaimed and uncommitted next time this workstream resumes.
+
+This also means the `public/reports-studio.*` bundle this session committed earlier today (e28b6d04) does not
+actually match clean committed source either — confirmed by running the same check against that commit directly
+(`python3 ops/check_bundle_freshness.py e28b6d04`, same failure). It was almost certainly built against a working
+tree that already had the other session's uncommitted lazy-loading fix present at build time, rather than a clean
+`git archive` snapshot as AGENTS.md's testing section calls for. Not a functional break — the real-browser smoke
+test it was verified with still passed, because the Studio works correctly either way, it is only the amount of
+code reaching the initial page load that's wrong (ECharts/pdf-lib bundled eagerly instead of lazily) — but the
+"Development deploy verified green" / clean-bundle claims in that entry should be read with this caveat until the
+bundle is rebuilt from clean source and this check goes green. No fix attempted here beyond the gate itself, since
+the real fix belongs to `billieweather-a6`'s in-flight work, not a from-scratch reimplementation of it.
+
+Item 3 (harden the Reports sync lifecycle): `clients/universal/src/reports/sync.ts` already had conflict
+handling, tombstones, pagination, and account isolation via backend-instance recreation on auth change (see the
+2026-12-04 entries above); hardened the remaining gaps:
+- **Serialized execution**: `push()`/`pull()`/`sync()` now share one execution queue — a call never starts
+  reading/writing local rows until every call ahead of it (from any of the three methods) has finished, so an
+  overlapping save-triggered resync and a reconnect-triggered resync (or two `sync()` calls firing moments apart)
+  never race on the same rows. New test proves two concurrent `sync()` calls never overlap in-flight.
+- **Bounded retry with backoff**: a failed push/pull round (the only way it can fail while signed in: a real
+  network/API error) now retries with a backoff schedule (`retryDelaysMs`, default `[1000, 4000, 10000]`, test-
+  injectable) before giving up and propagating the error — previously a transient failure just sat there until
+  the next externally-triggered resync. `cancel()` stops a pending retry immediately (for a backend about to be
+  discarded) rather than making the caller wait out the full backoff.
+- **Account-switch isolation**: already correct structurally — `store` itself is per-account (useFinance.tsx only
+  ever opens a database this account owns; see `decide()`/`resolveDatabase()`), and `Reports.tsx` recreates the
+  whole backend (a new `sync` instance over the new store) on every `getToken` identity change — but a stale
+  retry loop from the *old* backend instance had nowhere to be told to stop. Added `ReportsBackend.dispose?()`
+  (→ `sync.cancel()`) and a cleanup effect in Reports.tsx so the old instance's retry loop always stops before
+  the new one's first sync runs, never two retry loops live over what could be the same local database file.
+- **Refresh of visible data after sync**: My Reports' list (`listReports`/`listSnapshots`/`listExports`) only
+  ever refetched on mount — a background sync that pulled in a changed/new report while the tab sat open never
+  updated it. Added `ReportsBackend.onDataChanged?()` (sync.ts: fires only when a round actually applied a pull
+  change or resolved a push conflict, never on a no-op round) and subscribed My Reports' `refresh()` to it.
+- Covered by 5 new tests in `sync.test.ts` (serialization, retry-then-succeed, retry-exhausted-then-throw,
+  `cancel()`, `onDataChanged` incl. unsubscribe) plus the existing 16; `tsc --noEmit` clean; full
+  `clients/universal/test/reports` suite (208 tests) green.

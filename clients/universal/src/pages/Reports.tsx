@@ -60,6 +60,10 @@ export function Reports({ initialTab, initialRequest }: { initialTab?: string | 
   // Sync already retries on backend creation (an auth change recreates it) and after every local save/delete;
   // this is the one case neither covers: sitting on the page, signed in, while the connection itself recovers.
   useEffect(() => { if (!offline) backend?.resync?.(); }, [offline, backend]);
+  // An auth change replaces `backend` with a fresh instance (its own resync already ran above); this
+  // instance's own background retry loop, if any was still waiting, must stop so it never keeps running,
+  // or races the new instance, against the same local database.
+  useEffect(() => () => backend?.dispose?.(), [backend]);
   const today = localToday();
   const business = (
     <section className="rs-business" aria-label={reportsCopy(locale).business.title}>

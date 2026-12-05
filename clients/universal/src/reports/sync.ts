@@ -79,6 +79,11 @@ export interface ReportsSyncOptions {
   uuid?: () => string;
   /** Server origin (tests point this at a mock). */
   origin?: string;
+  /** Backoff schedule (ms) after a failed round: one retry per entry, in order, then give up. Default
+   * backs off a flaky connection instead of hammering it; tests override to an empty/instant schedule. */
+  retryDelaysMs?: number[];
+  /** Replaces the real timer for a scheduled retry (tests pin it to resolve immediately). */
+  wait?: (ms: number) => Promise<void>;
 }
 
 export interface ReportsSyncResult {
@@ -94,6 +99,15 @@ export interface ReportsSync {
   pull(): Promise<ReportsSyncResult["pull"]>;
   /** `push()` then `pull()`, as one result. */
   sync(): Promise<ReportsSyncResult>;
+  /** Stops any retry this instance has scheduled and makes the next one fail immediately instead of
+   * backing off again; an attempt already in flight on the network still finishes on its own. Call this
+   * when the caller is about to discard the instance (e.g. an auth change replaces the whole backend),
+   * so a stale retry loop never keeps running, or races a new instance, against the same local rows. */
+  cancel(): void;
+  /** Notified after a `push`/`pull`/`sync` call actually changes a local row's visible content (a pulled
+   * change, or a conflict resolved during push) — never merely because a call ran. UI that lists saved
+   * reports can use this to refetch without polling. Returns an unsubscribe function. */
+  onDataChanged(listener: () => void): () => void;
 }
 
 function schemaVersionOf(definition: unknown): string {
@@ -274,30 +288,91 @@ function emptyResult(): ReportsSyncResult {
 
 /** Best-effort cloud sync of saved report definitions/personal templates for one local database.
  * `getToken` returning null (signed out / no cloud) makes every method a no-op: this never requires
- * network access, and callers that want desktop Reports to stay fully offline-capable must still catch
- * errors themselves, since a real network failure while signed in is not swallowed here. */
+ * network access. A real network failure while signed in is retried (with backoff) a bounded number of
+ * times by this function itself; a caller that wants desktop Reports to stay fully offline-capable must
+ * still catch the error after that, since it is not swallowed here. Every method (push/pull/sync) shares
+ * one execution queue, so overlapping calls — a save and a reconnect firing resync() moments apart, say —
+ * never run their reads/writes over the same local rows concurrently; each queued call still runs in
+ * full, in the order it arrived. */
 export function createReportsSync(sql: SqlDriver, getToken: () => string | null, options: ReportsSyncOptions = {}): ReportsSync {
   const now = options.now ?? (() => new Date().toISOString());
   const uuidFn = options.uuid ?? randomId;
   const origin = options.origin ?? API_ORIGIN;
-  return {
-    async push() {
-      const result = emptyResult();
-      if (getToken()) await pushImpl(sql, now, uuidFn, origin, getToken, result);
-      return result.push;
-    },
-    async pull() {
-      const result = emptyResult();
-      if (getToken()) await pullImpl(sql, now, uuidFn, origin, getToken, result);
-      return result.pull;
-    },
-    async sync() {
-      const result = emptyResult();
-      if (getToken()) {
-        await pushImpl(sql, now, uuidFn, origin, getToken, result);
-        await pullImpl(sql, now, uuidFn, origin, getToken, result);
+  const retryDelaysMs = options.retryDelaysMs ?? [1000, 4000, 10000];
+  const listeners = new Set<() => void>();
+  let cancelled = false;
+  const pendingWaits = new Set<() => void>();
+  const defaultWait = (ms: number) => new Promise<void>((resolve) => {
+    const timer = setTimeout(finish, ms);
+    function finish() { clearTimeout(timer); pendingWaits.delete(finish); resolve(); }
+    pendingWaits.add(finish);
+  });
+  const wait = options.wait ?? defaultWait;
+
+  /** Retries `attempt` (a full push+pull round, idempotent: a retried push resends only rows the first
+   * try never marked synced) on failure, backing off per `retryDelaysMs` before giving up. */
+  async function withRetry<T>(attempt: () => Promise<T>): Promise<T> {
+    for (let i = 0; ; i++) {
+      try {
+        return await attempt();
+      } catch (error) {
+        if (cancelled || i >= retryDelaysMs.length) throw error;
+        await wait(retryDelaysMs[i]);
+        if (cancelled) throw error;
       }
-      return result;
+    }
+  }
+
+  // One shared queue for push/pull/sync: a call never starts until every call ahead of it (whichever
+  // method it came from) has finished, so two of this instance's methods never race on the same rows.
+  let queue: Promise<unknown> = Promise.resolve();
+  function serialized<T>(work: () => Promise<T>): Promise<T> {
+    const run = queue.then(work, work);
+    queue = run.then(() => undefined, () => undefined);
+    return run;
+  }
+
+  function notifyIfChanged(result: ReportsSyncResult): void {
+    if (result.pull.applied > 0 || result.pull.conflicts > 0 || result.push.conflicts > 0) {
+      for (const listener of listeners) listener();
+    }
+  }
+
+  return {
+    push() {
+      return serialized(() => withRetry(async () => {
+        const result = emptyResult();
+        if (getToken()) await pushImpl(sql, now, uuidFn, origin, getToken, result);
+        notifyIfChanged(result);
+        return result.push;
+      }));
+    },
+    pull() {
+      return serialized(() => withRetry(async () => {
+        const result = emptyResult();
+        if (getToken()) await pullImpl(sql, now, uuidFn, origin, getToken, result);
+        notifyIfChanged(result);
+        return result.pull;
+      }));
+    },
+    sync() {
+      return serialized(() => withRetry(async () => {
+        const result = emptyResult();
+        if (getToken()) {
+          await pushImpl(sql, now, uuidFn, origin, getToken, result);
+          await pullImpl(sql, now, uuidFn, origin, getToken, result);
+        }
+        notifyIfChanged(result);
+        return result;
+      }));
+    },
+    cancel() {
+      cancelled = true;
+      for (const finish of [...pendingWaits]) finish();
+    },
+    onDataChanged(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
   };
 }

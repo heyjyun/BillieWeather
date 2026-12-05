@@ -119,5 +119,7 @@ export function createLocalBackend(options: LocalBackendOptions): ReportsBackend
       try { return featuresFromFacts(await facts({ start: day, end: day })); } catch { return []; }
     },
     resync,
+    onDataChanged: sync.onDataChanged,
+    dispose: () => sync.cancel(),
   };
 }

@@ -108,4 +108,12 @@ export interface ReportsBackend {
   /** Desktop cloud sync only (sync.ts): best-effort, non-blocking retry after a reconnection or an auth
    * change the caller already knows about (saving/deleting/snapshotting already triggers it on their own). */
   resync?: () => void;
+  /** Desktop cloud sync only: a sync pulled in, or resolved a conflict over, a saved report/template this
+   * device did not just write itself. A page listing saved reports (My Reports) should refetch; returns
+   * an unsubscribe function. Never fires for a sync that found nothing new. */
+  onDataChanged?: (listener: () => void) => () => void;
+  /** Desktop cloud sync only: stops this backend's background retry loop. The caller (Reports.tsx) calls
+   * this when it is about to replace the backend instance (an auth change), so the old instance's pending
+   * retry never keeps running, or races the new instance, against the same local database. */
+  dispose?: () => void;
 }
