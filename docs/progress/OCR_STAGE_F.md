@@ -154,3 +154,5 @@ Owner instruction: `~/.billieweather-dev/ocr-stagef/instructions.md` (verbatim).
   - The bundle grows from 18 to 64 MB with models.
   - **Lead fix f08c0353:** W's new `src/railsOcrEngine.ts` was outside the Production source archive list (ops/cloud-run/source.sh `ocr_inputs`, build-release.sh `rails_paths`), so the next Production image build would have failed. Moved under `src/services/ocr/`. Verified by building the rails-ocr bundle from exactly the archived paths: 19 MB, Tesseract-only, because the archive contains no models.
   - The D2 Docker patch (fetch-models plus `--check` in the browser_ocr stage, and the bin/build-web-ocr PREBUILT check) is in docs/handoff/ocr/agent-w-web-ocr.md and is not applied.
+
+- 2026-12-05 09:31 CST: usage reset (Agent U resume, utilization 0%); STOP cleared; F3, F4, B resumed from checkpoints.
