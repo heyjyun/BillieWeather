@@ -349,7 +349,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 |---|---|---|---|---|
 | R19.1 | S0: calculations, validation, matching, aggregation, rollover, recurrence, FX, transitions, rules, execution | B/D | partial | `BE`/`BA` are deterministic. Rollover and recurrence are missing |
 | R19.2 | S1: intent, purpose, template recommendation, association suggestions, anomalies | C | partial | Intent classification and entity resolution (codex-baie budget entity evals, test/services/billie_command/budget_entity_runner_test.rb). No purpose or template recommendation |
-| R19.3 | S2: explanations, summaries, conversational planning, draft generation | C | partial | Answers only. No draft generation |
+| R19.3 | S2: explanations, summaries, conversational planning, draft generation | C | done | `budget.plan_create` (6433ebde, `BudgetPlanCreate` handler) generates a structured draft conversationally via `Finance::BudgetDrafts#propose`, not just answers. Test: budget_plan_create_test.rb (14/14 passing) |
 | R19.4 | S3: complex, irregular-income, business, trade-offs, affordability, scenarios, research | C | missing | — |
 | R19.5 | No LLM for deterministic calculations | B/C | done | Amounts are computed in `BE`/`BA`/handlers (budget_set.rb:40) |
 | R19.6 | All AI plans pass application validation | C | done | Handlers call `BA`, which validates (budget_plan.rb:32) |
@@ -363,7 +363,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 |---|---|---|---|---|
 | R20.1 | Existing visual identity and design system | A | partial | `bw-*` classes (Universal) |
 | R20.2 | Clean, compact, AI-native, responsive, beginner-friendly | A | partial | — |
-| R20.3 | Avoid the listed anti-patterns (permanent forms, tall lists, duplicate metrics, …) | A | partial | Web permanent form violates this |
+| R20.3 | Avoid the listed anti-patterns (permanent forms, tall lists, duplicate metrics, …) | A | partial | The Web-permanent-form instance of this anti-pattern is gone (609cb1b2 — `RV`'s form is now the no-JS fallback only, same toggle-based flow as Universal). Other anti-patterns in the list (tall lists, duplicate metrics) not verified either way |
 | R20.4 | Accessibility, keyboard navigation, focus states, chart labels, contrast | A | partial | aria labels and role=status in `UB`. No charts yet |
 | R20.5 | Selected language incl. English and Chinese; no hardcoded English | A/E | partial | clients/universal/src/i18n/budgetPlanning.json has en, zh-CN, zh-TW, es, ja, ko. `TPL` names and descriptions are English only (`TPL`:44-47 notes the fallback) and are rendered raw in `UB`:201-202 |
 | A08.5 | Keep all six supported languages | A/E | partial | Same as R20.5 |
@@ -384,7 +384,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R22.3 | Decimal-safe money | B | done | BigDecimal (`BE`), integer cents (`TSE`, `BP`:51-53) |
 | R22.4 | Explicit currency handling | B | partial | R17 |
 | R22.5 | Consistent rounding | B | done | `round(2)` / `ceil(2)` in `BE`, mirrored in `TSE`. Tests budget_engine_test.rb ↔ budget.test.ts |
-| R22.6 | Server-side validation | B/F | partial | Model plus `BA#planning_amount`. Gaps: see the security findings (transition reason length) |
+| R22.6 | Server-side validation | B/F | done | Model plus `BA#planning_amount`. All 6 Budget security findings (S1-S6) opened by this effort are fixed and regression-tested (see "Security review (Agent F)" below this matrix) — including S1, the transition-reason-length gap this row used to cite (`BudgetRevision` `validates :reason, length: {maximum: 255}`, app/models/finance/budget_revision.rb:13, confirmed present) |
 | R22.7 | Tenant and user isolation | F | done | Every query goes through `@user.finance_budgets` / `templates.find` scoped to user_id. Tests finance_budgets_controller_test.rb, finance_budget_templates_test.rb, budget_security_test.rb (F) |
 | R22.8 | Authorization checks | F | done | `authenticate_user!` (app/controllers/finance/base_controller.rb:4). Test budget_security_test.rb (F) |
 | R22.9 | Referential integrity | D | done | FKs with cascade (`M1`:16,56,70,82,93-94) |
@@ -404,16 +404,16 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R23.1 | Web application | A/E | partial | Legacy view on Web (Milestone 1 target) |
+| R23.1 | Web application | A/E | done | Web's primary (JS) experience for `/app/budgets` is the same shared `BudgetsHome.tsx` component as Universal (609cb1b2 "mount the approved Universal homepage on Web /app/budgets"); `web/budgets.tsx`:127 renders `<BudgetsHome backend={backend} .../>`. `RV`'s own table is now the no-JS fallback only |
 | R23.2 | Development desktop app | E | partial | `UB` with SQLite `budget_plans` (0023) and settings-key templates (0025). Tests budgetPlanning.test.ts, budgetTemplates.test.ts |
 | R23.3 | Local SQLite | E | partial | Same |
-| R23.4 | Shared TS components | E | partial | `UB`/`BPP`/`BMP` are shared, but not mounted on Web |
+| R23.4 | Shared TS components | E | done | `UB` is shared and now mounted on Web too (609cb1b2) — the "not mounted on Web" half of this claim is gone. `BPP`/`BMP` (the Plan panel) remain Desktop/Universal-only by design: Web's plan panel is the server-rendered Rails partial, relocated into the mount point (R9.4.3's PlanWithBillie.tsx note) |
 | R23.5 | Backend services | E | partial | `BA`/`BE` |
 | R23.6 | Shared contracts and fixtures prevent discrepancies | E/B | done | packages/finance-core/fixtures/budget-platform-parity.json run by test/services/finance/budget_platform_parity_test.rb and clients/universal/test/budgetPlatformParity.test.ts (b2ebd610). Method calc parity: budgetMethodsParity.test.ts (c1f39554) |
 | R23.7 | Respect offline and sync behavior | E | partial | No budget sync. Website-book budgets are edited through WebsiteBookEditor (a link out) |
 | R23.8 | No Developer-only AI Connections in budget UIs | E/F | done | `UB` and PlanWithBillie don't reference AI Connections (grep) |
 | R23.9 | Dev and Prod isolated; don't replace Stable | F | done | Process rule. This effort does no deploys |
-| A08.5b / A09.5 | Web and Dev desktop parity verified | E | partial | Not verified (Web lacks the Universal page) |
+| A08.5b / A09.5 | Web and Dev desktop parity verified | E | partial | Web now has the Universal page (609cb1b2) — the "Web lacks the Universal page" premise is gone. Not yet fully verified as dedicated Web/Desktop parity testing beyond the shared component itself: budgetsWeb.test.tsx and the budget-platform-parity fixture tests cover data/logic parity, not a pixel/behavior parity pass across the two mounts |
 
 ## 24. Testing and acceptance
 
@@ -421,8 +421,8 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 |---|---|---|---|---|
 | R24.1 | A user with no accounts or transactions can create a budget | F | done | budget_security_test.rb "a brand-new user with no accounts or transactions can create a budget" (F) |
 | R24.2 | Billie guides without bank connections | C | missing | Depends on R9.4 |
-| R24.3 | No misleading stats before activation | A | partial | `UB` empty state. Web empty table |
-| R24.4 | Persistent Billie interface available | A | partial | budgets.test.tsx (Universal). Web missing |
+| R24.3 | No misleading stats before activation | A | done | `UB` empty state, now also Web's via the shared `BudgetsHome.tsx` (609cb1b2). Test: budgetsWeb.test.tsx "mounts the homepage for a first-time user: header, Plan with Billie, empty state, template library; fallback hidden" |
+| R24.4 | Persistent Billie interface available | A | done | budgets.test.tsx (Universal) and budgetsWeb.test.tsx (Web, same test as R24.3) both cover the persistent Billie interface — no longer "Web missing" since 609cb1b2 |
 | R24.5 | Travel and shopping searches; synonyms and localized terms; category filters | D | done | budget.test.ts §5, budgets.test.tsx |
 | R24.6 | No-match search passed to Billie | A/C | done | Same evidence as R5.2.7 |
 | R24.7 | Create, customize, save and reuse personal templates | D | done | finance_budget_templates_test.rb, budgetTemplates.test.ts |
@@ -469,8 +469,8 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R25.3 | Parallelize the streams | orchestrator | done | Agents A–F |
 | R25.4 | No unnecessary deps, queries or paid services | all | done | — |
 | R25.5 | Programmatic verification, no GUI | F | done | Headless runner |
-| R25.6 | Deploy to Development through the authorized workflow; no Prod without authorization | orchestrator | missing | Not done in this effort yet (see the release checklist) |
-| A08.6 / A12.9 | Verify the Development deployment actually runs the commit | orchestrator | missing | — |
+| R25.6 | Deploy to Development through the authorized workflow; no Prod without authorization | orchestrator | done | `ops/dev-update.sh status` (run live, 2026-12-04 ~19:50): committed main 461d3b9c, deployed 461d3b9c, Dev.app build 1318 embeds it, Web :3000 and identity :8100 both 200, 0 recovery failures. The authorized automatic-Development-deploy workflow (AGENTS.md, docs/dual-mac/DEV_UPDATES.md) runs on every commit and was verified live, not just described. No Prod deploy attempted (out of scope, correctly) |
+| A08.6 / A12.9 | Verify the Development deployment actually runs the commit | orchestrator | done | Same `ops/dev-update.sh status` output: "Dev.app: build 1318, embeds deployed commit: yes" directly verifies the deployment runs the commit, not an older one |
 | A12.8 / A13.7 | Full repository-wide regression after integration | F/orchestrator | partial | Budget-scoped regression only (see the results below) |
 
 ## 26. Final report
