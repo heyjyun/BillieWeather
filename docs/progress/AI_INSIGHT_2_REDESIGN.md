@@ -99,153 +99,50 @@ entry point.
 | `2fcefd2d` | §4 Developer AI Ledger Access hardened: account-scoped localStorage key (`modulePreferences.ts`'s convention replicated in `devSwitch.ts`), and real enforcement at the device-AI execution boundary (`router.ts`'s `execute()`/`assertCurrent()`, new opt-in `requireAdmin`/`isAdmin`) — closes the "client-side visibility isn't authorization" gap the owner's brief called out explicitly |
 | `b24e911a` | `clients/universal/src/i18n/insights.ts` localized for es/ja/ko/zh-CN/zh-TW (was English-only — self-documented as such in the file's own header) |
 | `f24e903e` | Visual/IA redesign (partial, see Owner Decision Queue/Not Attempted below): `.bw-pill` view-tab styling (had zero base CSS anywhere in the app, confirmed by grep, on both Desktop and Web), a `bw-metrics`/`bw-metric` summary strip (Priority insights / Recommended actions / Risks & opportunities, derived from already-loaded cards) on both platforms, and the matching Rails-side fix: `app/views/finance/insights/show.html.erb`'s entire `data-copy` JSON (`for_you`, `history`, `high_priority`, `no_insights_yet`, `feedback_reason.*`, ~19 keys) had **no translation in any of the 6 locale files**, so Web's AI Insight page silently fell back to the `t()` `default:` English text regardless of locale — the Rails-side mirror of the same gap just fixed in `insights.ts` for Desktop. New `clients/universal/test/webInsightsBundle.test.tsx` (no prior test existed for `public/insights.js` at all). |
+| `e89d822d` | **Round 3 (owner brief 2026-12-05) — visual/IA redesign completed.** For You grouped into Priority / Actionable / Recommendations / Risks & opportunities / Trends & observations (`src/insights/groups.ts`: first match wins, so each card appears exactly once, derived only from server fields `priority`, `recommended_action.steps`, `recommended_action`, `impact.direction`). Summary tiles equal the section counts, jump to their section, are omitted when only one group exists. History stays one chronological list. Shared `src/insights/InsightList.tsx` replaces the duplicated Desktop/Web list code; real loading and empty states (empty state's Ask Billie button opens the page's one conversation). **Web had two competing chats** (embedded `#ask-billie` + the global widget): `show.html.erb` now omits the embedded chat whenever `Finance::AskBillieGlobal.visible_to?` (same condition as the layout) and `insights.js` opens the widget on arrival with the personalized suggestion as its placeholder (never its value), via the widget's public launcher only — `_ask_billie_widget.html.erb`/`ask-billie-widget.*` remain under a stale claim and were not edited. Bugs found by screenshotting both platforms (headless Chromium, real stylesheets, fixture cards, light/dark, 1200px/390px): Web's active tab and High-priority badge were invisible (`--bw-color-danger`/`--bw-color-on-accent` don't exist in the design tokens; correct names are `--bw-color-negative`/`--bw-color-text-on-accent`); Desktop's Why/Later/Dismiss/feedback/Learning secondary buttons rendered as raw native buttons (`.bw-chat-clear` existed only in Web's `billie.css`). Page no longer a panel wrapping panels; feedback moved into the action row; impact colored by direction; confidence labelled; dead Review/Cancel toggle and unused `confidenceUnavailable` removed. Web's Learning tab headings were never sent by Rails (rendered blank) — fixed; all new strings in all 6 locales. Identical layout CSS block in `insightsPage.css` (Desktop) and `public/insights.css` (Web). Tests: `webInsightsBundle.test.tsx` rewritten (7), `insightCard.test.tsx`, 3 new Rails tests in `insights_controller_test.rb` (widget vs. embedded chat, localized copy payload). |
+| `9c932505` | **§4 Developer AI Ledger Access, real authorization boundary** (subagent `claude-e754da8a-ledger`, reviewed). New `services/ai/ledgerAccess.ts`: every device-AI execution carrying ledger-derived data verifies, at `router.ts#execute`, a fresh authenticated `GET /account` with `development_operator: true` (server: `User#developer?`, `BILLIE_ADMIN_OWNER_IDS`, emitted only in Rails development), binds the route and the ledger switch to the account the **server** names, fails closed on no token / offline / network / non-OK / non-operator / other account / switch off, re-checks after every await, 30 s cache keyed by token + session epoch, cleared on every token save/clear; sign-out clears every account's switch and cancels in-flight answers. Caller `requireAdmin`/`isAdmin` removed as authorization inputs (UI hint only). Public Vite build (no `VITE_BILLIE_DEVELOPER_AI`) checked: zero ledger/developer-AI strings. `test/integration/client_api_development_operator_test.rb` pins the server side (allowlist, same-token revocation, absent in production, 401 forged/missing). **Behaviour change:** device-AI classification/rules/document tasks also need operator + switch now (they send ledger-derived data); everyone else falls back to server AI. **Honest limit:** code inside the person's own Dev app can patch client checks — that only exposes their own local ledger; the real boundary is the server's operator answer plus the Dev-only build. |
+| `cff8ee19` | **Cash-flow forecast unification** — see "Financial data consistency" below. Also `finance_workflow_test.rb` updated to the one-conversation page (global widget, no embedded `#ask-billie`). |
 
-Verified after each batch: `npx tsc --noEmit -p clients/universal` clean (the only `tsc` errors present at
-any point were in `packages/finance-core/src/budget/methods/revenueExpense.ts`, pre-existing, uncommitted,
-actively claimed by another session — not touched); `npx vitest run` on `privacy.test.ts`,
-`featureLibrary.test.tsx`, `modules.test.ts`, `about.test.tsx`, `aiDevConnections.test.tsx`,
-`aiRouter.test.ts`, `insightsPage.test.tsx`, `feedbackControls.test.tsx`, `insightCard.test.tsx`,
-`learningPanel.test.tsx`, `webInsightsBundle.test.tsx` → all passing after `privacy.test.ts` gained
-`billieCredits.ts` in `NETWORK_FILES` (confirmed via `git log` that this predates this session, now fixed
-anyway since it's squarely in this area); `bin/rails test test/services/finance/insight_suggestion_test.rb`
-→ 7/7; `bin/rails test test/controllers/finance/insights_controller_test.rb
-test/controllers/finance/insight_cards_controller_test.rb` → 23/23; `bin/rails test
-test/i18n/locale_completeness_test.rb` → 52/53, `billie_modules.zh-CN`'s missing `financial_data_hub` now
-fixed (along with the same gap in es/ja/ko/zh-TW, not just zh-CN as first discovered) — the one remaining
-failure, `billie_feedback.zh-CN`, is an **untracked file** belonging to another session's in-flight,
-unstable work (confirmed via `git status`/`git log --all`); never committed, so not a regression of
-anything on `main`.
+Verified (round 3): `tsc --noEmit` clean (only the pre-existing, other-session `revenueExpense.ts` errors); Vitest AI Insight set 115/115, forecast/overview set 184/185 (the 1 = pre-existing Reports "Export CSV" in `workflow.test.tsx`); Rails insights/insight_cards/locale 79/80 (the 1 = pre-existing untracked `billie_feedback.zh-CN`), forecast suites 131/131 (+1 order-dependent "email already taken" factory collision in `forecast_performance_controller_test.rb` that passes alone, twice), new `forecast_unification_test.rb` 6/6. Broad Rails run (727): every remaining failure/error is `finance_assistant_messages.book_key` or `feedback_reports` missing from the test schema — other sessions' uncommitted migrations / untracked `app/models/feedback/` (incl. both `privacy_data_deletion_test.rb` account-deletion failures); none in files changed here.
 
-## Financial data consistency (spec §10) — spot-checked, not a full audit
+## Financial data consistency (spec §10)
 
-`Finance::Snapshot` (what `InsightSuggestion`/AI Insight read) and `Finance::OverviewData` (what the
-Dashboard reads) are two independent aggregation paths, not a shared one. Traced the one place they
-could plausibly disagree — refund netting — through `packages/finance-core/schema/financial-schema.json`
-(`refund` kind `counts: "expense"`, so `Transaction.expense_kind` already includes refunds, and
-`Snapshot#to_h`'s `expenses = -values.sum(included.expense_kind)` nets them the same way
-`OverviewData#flow`'s explicit `- cents(sums[[date,"refund"]])` does) and found them consistent for that
-case. A pre-existing, more thorough regression test for this exact concern already exists —
-`test/integration/baie_tool_verification/overview_parity_test.rb`, reconciling the Dashboard page,
-`billie_financial_summary` and BillieCommand's `spending.query`/`income.query` — but its whole directory
-is currently **untracked, uncommitted work from another session**, and its `support.rb` has a real bug
-independent of anything here (`include Devise::Test::IntegrationHelpers` at module level, so Devise's
-`included` hook calls `setup` on a plain `Module`, which doesn't have one — `NoMethodError` whether run
-alone or as a directory). Not mine to fix or commit. Recommend whoever owns that workstream fixes the
-`setup` call (wrap it in `included do ... end` scoped to the including test class) before relying on it.
-No other cross-module divergence found or introduced by this session; a full audit of every amount
-computed by Reports, Budgets and BillieCommand against Snapshot was out of scope for the remaining time
-in this session.
+**Owner decision (2026-12-05): `Finance::CashFlowForecast` is the canonical forecasting method.** Implemented:
 
-**New finding this round**: `Finance::CashFlowForecast` (the dedicated forecast service) and
-`Finance::OverviewData#forecast` (`app/services/finance/overview_data.rb:89-95` — the Dashboard's forecast
-tile) disagree on recurring-transaction handling. `CashFlowForecast#historical_cushion`/`#project` (e.g.
-`app/services/finance/cash_flow_forecast.rb:72,77,360`) explicitly scope their historical baseline to
-`recurring_rule_id: nil` before projecting forward (avoiding double-counting a transaction that's both a
-real past charge and the source of a recurring projection); `OverviewData#forecast`'s `history` scope
-(line 90, `rows.included.where(booked_on: ...)`) has no equivalent exclusion. This means
-the Dashboard's forecast figure and the dedicated Cash-flow Forecast page's figure can genuinely differ for
-any account with recurring rules attached to historical transactions — not a rendering bug, a real
-methodology divergence between two services computing "the same" number. Whether `OverviewData#forecast`
-should gain the same exclusion, or whether the two are intentionally answering slightly different
-questions (quick dashboard glance vs. a dedicated, more careful forecast), is a product call, not
-something to patch blindly — added to the Owner Decision Queue below rather than changed unilaterally.
+- **What actually diverged** (investigated, not assumed): `OverviewData#forecast` (Dashboard tile, Web + Desktop-online) averaged *every* counted row, so a bill posted from a recurring rule was smoothed into a lower daily slope and never appeared as a step on its due date; it ignored recurring rules entirely, did not exclude loan-repayment split entries (`Financing::LoanPayments#forecast_exclusion_ids`), and never applied the Forecast page's engine, expected collections or learned correction. Transfers were *not* a divergence (`included` already covers only income/expense kinds on both sides); refunds net identically (`expense_kind` includes `refund`); both use `Amounts::Sql::BASIS_AMOUNT`.
+- **Shared computation, not a second formula:** new `CashFlowForecast#movements` (projection from a zero baseline; the Dashboard adds the balance its own card shows). Whole single-currency ledger in the reporting currency → literally `#to_h`'s projection (same engine, recurring overlay, loan exclusion, expected collections, learned correction), so the Dashboard tile and the Forecast page cannot disagree. Account slice or one currency of a multi-currency ledger → the same `#to_h` code path over that slice (`ledger` scope + account filter on the recurring overlay), linear engine only, no learned correction/expected collections (both are whole-ledger, reporting-currency calibrations — documented in code). The Dashboard's minimum-evidence threshold (≥3 active days spanning ≥13 days in the last 90) is kept as a display rule only.
+- **Real engine bug found and fixed:** a recurring rule on an account with no currency of its own (legacy/imported accounts; manual ones get one on create) was counted as "unvalued" and silently dropped from the Forecast page itself (`account.currency == currency` with `nil`). Now valued in the ledger's currency, as `OverviewData` already read such accounts. Test proven to fail on the old code.
+- **Desktop:** the Desktop Overview always uses local sources (`overview/local.ts`), so its forecast was a third copy of the old formula, also used by Next Step and AI context. `overview/model.ts#project` + new `recurringSteps` now mirror the engine's linear method: rows posted from/matched to a rule (`recurring_rule_id`, via the local SQLite driver; `origin === "recurring"` fallback) leave the average, rule occurrences are added on their dates (overdue-unposted folded into today, posted ones already behind `next_on`), income/expense rules plus liquid→loan repayments, other transfers excluded, unknown amounts skipped, estimated/variable at range midpoint. Desktop has no Prophet/Chronos/learned correction (server-only) and no local equivalent of the loan split-entry exclusion — documented limits.
+- **Other consumers:** BillieCommand `forecast.run`, Forecast page, scenarios, snapshots already called the engine. `next_step_facts.rb` switched from a hard-coded `engine: "linear"` to the page's default engine. `Ai::FinancialReads#forecast` (Ask Billie's forecast read) also hard-codes `engine: "linear"` but is under a stale claim — see Owner Decision Queue. Budget's `forecast_end_of_period` is a pace metric (different quantity), Reports has no forecast computation — nothing to unify.
+- **Tests:** `test/services/finance/forecast_unification_test.rb` (whole-ledger tile == Forecast page to the cent; posted recurring bill projected once, on its date; account slice; currency slice; no-currency account; threshold) — 5 of 6 fail against the previous code, verified by loading the old files. `clients/universal/test/overviewForecast.test.ts` mirrors the same scenario numbers on Desktop.
+
+Earlier finding still open, not mine: `test/integration/baie_tool_verification/` (untracked, another session) has a real `support.rb` bug (`include Devise::Test::IntegrationHelpers` at module level).
 
 ## Owner Decision Queue
 
-The two items formerly listed here (placeholder-in-input wiring, feedback-icon SVGs) are **done** — see
-the Implementation summary table (`claude-4f5bc6f7-feedback`'s stale claim on `AskBilliePanel.tsx` /
-`FeedbackControls.tsx` was recovered via owner-authorized `admin-release`, obtained through
-`AskUserQuestion` after a subagent attempt at that specific action was refused by the auto-mode classifier
-— ownership overrides of another session's claim are a human-owner decision, never delegated to a
-subagent and never retried after a refusal). One new item replaces them:
+1. **`app/services/ai/financial_reads.rb` stale claim** (`claude-4f5bc6f7-memory`, 2026-12-03, session not reachable). Ask Billie's forecast read hard-codes `engine: "linear"` (line 239) while the Forecast page defaults to `FORECAST_ENGINE`/Prophet, so for people with ≥60 days of history Ask Billie can quote a different projection than the page. One-word fix (drop `engine: "linear"`); needs an owner `admin-release` of that claim.
+2. **Release scan marker list** — `scripts/developer-ai-scan.mjs`'s markers don't include the new `ledgerAccess.ts` strings. The public-build exclusion was verified directly this round, but adding markers changes a release gate, which an agent must not edit on its own.
+3. **Windows / iOS / Android runtime verification** — see Cross-platform below; needs build infrastructure that does not exist.
 
-1. **Cash-flow Forecast tile vs. the dedicated Cash-flow Forecast page: reconcile or keep as intentionally
-   different?** (see Financial data consistency, above). `OverviewData#forecast`
-   (`app/services/finance/overview_data.rb:89-95`) and `CashFlowForecast` disagree specifically on whether
-   a transaction with a `recurring_rule_id` counts toward the historical daily-average baseline used to
-   project forward. Two reasonable resolutions, both reversible:
-   - **Make them agree**: add `.where(recurring_rule_id: nil)` to `OverviewData#forecast`'s `history`
-     scope (line 90), matching `CashFlowForecast`'s own baseline scopes exactly. Lowest-risk, one-line
-     change; the Dashboard tile becomes a strict subset of what the dedicated page already computes.
-   - **Keep them different, but say so**: if the Dashboard tile is meant to be a cruder, faster glance
-     (no `CashFlowForecast`-style recurring-rule awareness by design), add a one-line caption/tooltip
-     distinguishing it from the dedicated page's more careful projection, so the difference reads as
-     intentional rather than as a bug the next person has to re-discover.
-   Not applied either way this session — it changes a number someone may already be relying on, and
-   "which one is right" is a product call about what the Dashboard tile is *for*, not a correctness bug
-   with one obvious fix.
+## Cross-platform (spec §11)
 
-## Not attempted this session (explicitly, not silently dropped)
-
-- **Comprehensive visual/IA redesign** (spec §8) — now partial, not complete. Done: `.bw-pill` view-tab
-  styling (previously unstyled everywhere in the app) and a `bw-metrics` summary strip (Priority
-  insights / Recommended actions / Risks & opportunities) on both Web and Desktop, reusing the app's
-  existing design-system components rather than inventing new ones. Not done: a broader
-  typography/spacing/card-proportion pass, and the full IA consolidation across
-  Priority Insights/Risks & Opportunities/Recommendations/Trends/Actionable Insights the brief describes
-  as distinct groupings — `InsightCard` already renders every one of those card *types* through one
-  component (not duplicated pages), so what's left is presentation grouping/ordering within the existing
-  `for_you`/`history` lists, not a structural change. Deferred again this round because it's the one
-  remaining piece genuinely best done with owner-reviewed visual direction rather than more unilateral
-  guessing, now that the two highest-value, lowest-risk fixes (tab styling, summary strip) are in.
-- Cross-platform **Stable.app** verification: everything above was verified against Web (Rails
-  integration tests) and the Desktop Vitest suite / `tsc`; nothing was built, installed, or run as an
-  actual macOS app bundle (disallowed by `AGENTS.md`'s testing rules outside `ops/dev-update.sh`).
-  Development.app picks this commit range up automatically on its next `dev-update.sh` run (status
-  check, not a manual rebuild — see Status below); Stable.app only changes on an explicit owner-approved
-  release, which this session was explicitly told not to initiate independently.
-- **Cash-flow Forecast vs. Dashboard forecast tile reconciliation** — see Owner Decision Queue; a product
-  decision, not applied either way.
+| Platform | Shared source | Real build target | Runtime verified this round |
+| --- | --- | --- | --- |
+| Web (Rails + `public/insights.js`) | yes | yes (Development :3000 via `ops/dev-update.sh`) | headless Chromium with the real stylesheets and bundle, fixture data; Rails integration tests |
+| macOS Dev.app | yes (`pages/Insights.tsx`, same `InsightList`/`InsightCard`) | yes (auto-built on commit) | Vitest + desktop stylesheets rendered in headless Chromium; Dev.app picks up each commit through `ops/dev-update.sh` |
+| macOS Stable.app | yes | yes (owner release only) | not touched — no Stable/Production release initiated |
+| Windows | yes (Tauri, zero platform-conditional code in AI Insight) | **no** — CI `cargo test` compile check only, no release pipeline (`docs/progress/BUDGET_PLATFORM_PARITY.md`) | not possible |
+| iOS / Android | yes at source level | **no** — no `gen/apple`/`gen/android` project, no mobile bundle config, no CI | not possible |
 
 ## Status
 
-- [x] Audited current implementation and root cause (module-catalog destination bug).
-- [x] Root-cause fix + card retirement (§1-§3), committed.
-- [x] Transactions toolbar classification action (§3), committed.
-- [x] Developer AI Ledger Access gate: Dev app + admin + toggle, account-scoped storage key, and real
-      enforcement at the device-AI execution boundary (§4), committed.
-- [x] Personalized, cached, non-AI suggestion, shown as the Ask Billie panel's actual `placeholder`
-      attribute on both Web and Desktop, not a banner (§6-§7), committed.
-- [x] Ask Billie opens by default on AI Insight, respects in-visit dismissal (§6), committed.
-- [x] Feedback icons: two original SVGs (`ThumbIcon`) replacing 👍/👎, same behavior/accessibility (§9),
-      committed.
-- [x] Settings → Transactions & Classification Rules confirmed already correct (§3).
-- [x] `clients/universal/src/i18n/insights.ts` localized (was English-only), committed.
-- [x] Web's `finance/insights` page localized: the entire `data-copy` JSON was silently falling back to
-      English `default:` text in every locale (19 keys + the 13-entry `feedback_reason` map, across all 6
-      locale files) — fixed, committed, `locale_completeness_test.rb` passing for `billie_finance_views`.
-- [x] Visual/IA redesign — partial: `.bw-pill` tabs styled, `bw-metrics` summary strip added to both
-      platforms. Full typography/spacing/IA-grouping pass not done; see above.
-- [x] Financial-data-consistency spot check (§10) — see above; not an exhaustive audit. New finding this
-      round (Cash-flow Forecast vs. Dashboard forecast tile) recorded in the Owner Decision Queue, not
-      applied.
-- [x] Tests: Rails (`insight_suggestion_test.rb`, `insights_controller_test.rb`,
-      `insight_cards_controller_test.rb`, `locale_completeness_test.rb`) and Vitest (`insightsPage`,
-      `feedbackControls`, `insightCard`, `learningPanel`, `aiRouter`, `privacy`, and the new
-      `webInsightsBundle.test.tsx` — no prior test covered `public/insights.js` at all) all passing;
-      `tsc --noEmit` clean except an unrelated, pre-existing, uncommitted file actively claimed by another
-      session (`packages/finance-core/src/budget/methods/revenueExpense.ts`), not touched.
-- [x] Broader regression sweep: `bin/rails test test/controllers/finance/ test/services/finance/insight_suggestion_test.rb test/services/finance/insight_generator_test.rb test/i18n/locale_completeness_test.rb`
-      → 217/218 (the 1 failure is the same pre-existing, untracked `billie_feedback.zh-CN` file, unrelated
-      to anything on `main`); full `npx vitest run` (3376 tests) → 6 failures, all investigated and
-      confirmed unrelated to this workstream and pre-existing on `main`'s current uncommitted state, not
-      caused or touched by anything here:
-      - `packages/billie-commands/test/webBuild.test.ts` (×2) — Reports Studio's `reportsTab`/`reportsRequest`
-        BillieCommand markers, from another session's uncommitted Reports 2.0 work.
-      - `test/history.test.ts`, `test/historyNative.test.ts` — the budgets table's `view` column, from
-        another session's uncommitted Budget 2.0 work (matches `app/models/finance/budget.rb` etc. showing
-        modified-uncommitted in `git status`).
-      - `test/personalization.test.tsx` — `PlanCreditsSection.tsx`'s `getToken is not a function`, a Billie
-        Credits component, no relation to AI Insight.
-      - `test/workflow.test.tsx` — Reports' "Export CSV" button missing from a sign-in/language-switch
-        smoke test, same Reports 2.0 in-flight work as the webBuild failures above.
-      None reference `insights`, `AskBilliePanel`, `FeedbackControls`, `devSwitch`, `ai/router.ts`, or
-      `i18n/insights.ts`. Confirmed via `ops/dev-update.sh status`: Development's Web (:3000) and runtime
-      are already serving this session's latest functional commit (`f24e903e`); Stable.app untouched
-      (0.9.0 build 179), as required — no release action taken or planned.
-- [x] Release handoff: this doc is the durable handoff record; see the final consolidated report given to
-      the owner in this session's conversation for the IMPLEMENTED/TESTED/DEPLOYED/LIVE
-      VERIFIED/BLOCKED-BY-OWNER-ACTION breakdown. No Stable/Production release action taken or planned,
-      per explicit instruction not to initiate one independently — Production deploys/Stable builds remain
-      for an explicit owner instruction.
-- [ ] Handoff to Release Agent — no commit here has been deployed; see final session report.
+- [x] §1-§3 card retirement, root-cause catalog fix, Transactions toolbar classification (round 1).
+- [x] §4 Developer AI Ledger Access — server-verified at the execution boundary (`9c932505`).
+- [x] §6-§7 Ask Billie open by default with the personalized placeholder — Desktop and Web, one conversation per page (`30594bdb`, `e89d822d`).
+- [x] §8 Visual/IA redesign — complete (`e89d822d`), screenshot-verified light/dark, desktop/phone, both platforms.
+- [x] §9 Feedback SVG icons (`21d1926e`).
+- [x] §10 Forecast unification on `CashFlowForecast` (`cff8ee19`); Ask Billie read blocked on a stale claim (Owner Decision Queue 1).
+- [x] §11 Cross-platform — shared source everywhere; Web + macOS verified; Windows/iOS/Android not buildable (owner/infra).
+- [x] Localization — every AI Insight string, both platforms, 6 locales.
+- [x] Regression coordination — remaining failures are other workstreams' uncommitted work (Reports 2.0 webBuild ×2 + workflow "Export CSV"; Budget 2.0 `budgets.view` in history ×2; Billie Credits `PlanCreditsSection` getToken; untracked `billie_feedback.zh-CN`). Sent a factual note with file/line evidence to both reachable peer sessions (`billieweather-f5`, `billieweather-a6`); none of those files edited here.
+- [x] Release handoff — everything is committed on `main` and flows to Development automatically; no Stable/Production release initiated (owner instruction required).
