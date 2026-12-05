@@ -40,6 +40,12 @@ Use the [shared interaction components and behavior](packages/design-tokens/READ
 | Universal Client | `cd clients/universal && npx tsc --noEmit && npx vitest run && npx vite build` |
 | Native shell | `cd clients/universal/src-tauri && cargo test` |
 
+To test exactly what is committed, export it into a scratch directory (`git archive <sha> | tar -x -C
+<dir>`), symlink `node_modules` and `clients/universal/node_modules` from the checkout, and run
+`yarn build && yarn build:css` in the export before the Rails suite, as CI does. `app/assets/builds` is
+gitignored build output, so an export without it fails every page test that renders the layout
+(for example `UserUsageRegionIntegrationTest`: "application.js not found").
+
 There is no QA environment, QA app, QA server, or QA database branch. Tests run against the current
 `main` code on disposable resources (the Rails test database, temporary local PostgreSQL clusters,
 synthetic fixtures, headless browsers, temporary SQLite files) and clean up after themselves. Two

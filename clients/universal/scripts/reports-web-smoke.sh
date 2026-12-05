@@ -29,10 +29,12 @@ export CHROMIUM_EXECUTABLE
 git -C "$ROOT" archive "$SHA" | tar -x -C "$EXPORT"
 ln -s "$ROOT/node_modules" "$EXPORT/node_modules"
 ln -s "$ROOT/clients/universal/node_modules" "$EXPORT/clients/universal/node_modules"
-# Compiled Rails assets are gitignored build output, not source: reuse the checkout's (like node_modules).
-mkdir -p "$EXPORT/app/assets/builds" && cp -R "$ROOT/app/assets/builds/." "$EXPORT/app/assets/builds/" 2>/dev/null || true
 cd "$EXPORT"
 echo "commit $SHA, database suffix $TEST_ENV_NUMBER"
+# Compiled Rails assets are gitignored build output: build them from the exported source, as CI does
+# (copying the checkout's would serve whatever another session last built from its working tree).
+yarn build >"$EXPORT/assets-build.log" 2>&1 && yarn build:css >>"$EXPORT/assets-build.log" 2>&1 \
+  || { tail -40 "$EXPORT/assets-build.log" >&2; exit 1; }
 
 bin/rails db:create db:schema:load >/dev/null
 REPORTS_SMOKE_PASSWORD="Smoke-Only-$(openssl rand -hex 8)"

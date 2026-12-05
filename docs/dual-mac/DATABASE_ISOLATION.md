@@ -66,7 +66,9 @@ bin/billie-dev-db db:abort_if_pending_migrations
 The first step also pins the ignored Neon CLI context to the Development project. Keep the credentials
 on each Mac and run the local services on loopback. To test a committed snapshot, export it with
 `git archive` into a scratch directory without dotenv files and use the socket-only
-`bin/billie-local` runner; delete the directory afterwards.
+`bin/billie-local` runner; build the gitignored Rails assets in the export first (`yarn build && yarn
+build:css`, as CI does; see [CONTRIBUTING.md](../../CONTRIBUTING.md#tests)) and delete the directory
+afterwards.
 
 Rebuild Development from Rails migrations and the identity schema migrations if a fresh target is
 needed. Use an independently provisioned project and a new role and marker. The old Development branch
