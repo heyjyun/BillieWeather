@@ -137,8 +137,22 @@ async function request<T>(origin: string, getToken: () => string | null, suffix:
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) throw new Error("reports_sync_failed");
-  return (await response.json()) as T;
+  const data = (await response.json()) as T;
+  // The answer belongs to the account whose token sent the request. If the person signed out, switched
+  // account, or the instance was cancelled (getToken is wrapped to return null then) while it was on the
+  // network, nothing in it may be written into this device's rows.
+  if (getToken() !== token) throw new Error(ACCOUNT_CHANGED);
+  return data;
 }
+
+const ACCOUNT_CHANGED = "account_changed";
+
+/** The local row as it was when the sync read it: a local save bumps `revision`, a save or delete moves
+ * `updated_at`. Sync writes are made conditional on it, so an edit made while a request was in flight is
+ * never overwritten or marked as synced. */
+type Snapshot = Pick<LocalRow, "uuid" | "revision" | "updated_at">;
+const UNCHANGED = "uuid = ? AND revision = ? AND updated_at = ?";
+const unchanged = (row: Snapshot) => [row.uuid, row.revision, row.updated_at];
 
 async function getCursor(sql: SqlDriver): Promise<string | null> {
   const [row] = await sql.select<{ value: string }>("SELECT value FROM settings WHERE key = ?", [CURSOR_KEY]);
@@ -166,21 +180,28 @@ function buildChange(row: LocalRow): Record<string, unknown> {
 }
 
 /** Writes (or inserts) the row for `server.uuid` to match the server's copy exactly. `bumpRevision` advances
- * the local optimistic-concurrency counter so an in-flight local save against the old content is refused. */
-async function upsertFromServer(sql: SqlDriver, now: () => string, server: ServerDefinition, bumpRevision: boolean): Promise<void> {
+ * the local optimistic-concurrency counter so an in-flight local save against the old content is refused.
+ * An existing row is only overwritten if it is still exactly `expected` (the snapshot the decision was made
+ * on); returns false, writing nothing, when a local edit landed in between. */
+async function upsertFromServer(sql: SqlDriver, now: () => string, server: ServerDefinition, bumpRevision: boolean, expected?: Snapshot): Promise<boolean> {
   const parsed = (server.definition && typeof server.definition === "object") ? { ...(server.definition as Record<string, unknown>) } : {};
   parsed.id = server.uuid;
   const document = JSON.stringify(parsed);
   const schemaVersion = schemaVersionOf(parsed);
-  const at = now();
-  const [existing] = await sql.select<{ revision: number }>("SELECT revision FROM report_definitions WHERE uuid = ?", [server.uuid]);
+  // Never earlier than the server's updated_at, which becomes the row's: a device clock behind the server's
+  // would otherwise leave a row that matches the server looking locally edited (updated_at > synced_at).
+  const local = now();
+  const at = server.updatedAt > local ? server.updatedAt : local;
+  const [existing] = await sql.select<Snapshot>("SELECT uuid, revision, updated_at FROM report_definitions WHERE uuid = ?", [server.uuid]);
   if (existing) {
-    const nextRevision = bumpRevision ? Number(existing.revision) + 1 : Number(existing.revision);
-    await sql.execute(
+    const basis = expected ?? existing;
+    const nextRevision = bumpRevision ? Number(basis.revision) + 1 : Number(basis.revision);
+    const written = await sql.execute(
       `UPDATE report_definitions SET kind = ?, status = ?, title = ?, schema_version = ?, template_key = ?, template_version = ?, origin = ?,
-         definition = ?, revision = ?, remote_revision = ?, synced_at = ?, deleted_at = ?, updated_at = ? WHERE uuid = ?`,
+         definition = ?, revision = ?, remote_revision = ?, synced_at = ?, deleted_at = ?, updated_at = ? WHERE ${UNCHANGED}`,
       [server.kind, server.status, server.title, schemaVersion, server.templateKey, server.templateVersion, server.origin, document,
-        nextRevision, server.revision, at, server.deletedAt, server.updatedAt, server.uuid]);
+        nextRevision, server.revision, at, server.deletedAt, server.updatedAt, ...unchanged(basis)]);
+    return written.rowsAffected === 1;
   } else {
     await sql.execute(
       `INSERT INTO report_definitions (uuid, kind, status, title, schema_version, template_key, template_version, origin, definition,
@@ -189,6 +210,7 @@ async function upsertFromServer(sql: SqlDriver, now: () => string, server: Serve
       [server.uuid, server.kind, server.status, server.title, schemaVersion, server.templateKey, server.templateVersion, server.origin, document,
         server.revision, server.revision, at, server.deletedAt, server.updatedAt, server.updatedAt]);
   }
+  return true;
 }
 
 /** Preserves a local edit that lost a conflict as an independent, still-unsynced row. */
@@ -212,9 +234,24 @@ async function insertLocalCopy(sql: SqlDriver, now: () => string, uuidFn: () => 
 /** A conflict (push or pull): the server's copy wins for `local.uuid`; whatever this device had that lost
  * is kept as a new, still-unsynced row — unless the losing local change was itself a delete, in which case
  * there is no edit worth preserving and the row simply converges to the server's (newer) live content. */
-async function resolveConflict(sql: SqlDriver, now: () => string, uuidFn: () => string, local: LocalRow, server: ServerDefinition): Promise<void> {
-  await upsertFromServer(sql, now, server, true);
-  if (!local.deleted_at) await insertLocalCopy(sql, now, uuidFn, local);
+async function resolveConflict(sql: SqlDriver, now: () => string, uuidFn: () => string, uuid: string, server: ServerDefinition): Promise<boolean> {
+  // Re-read: the copy kept must be the row's latest content, including an edit made while the request
+  // that reported the conflict was on the network, never the older snapshot that request carried.
+  const [current] = await sql.select<LocalRow>(`SELECT ${LOCAL_COLUMNS} FROM report_definitions WHERE uuid = ?`, [uuid]);
+  if (!current) return false;
+  if (!(await upsertFromServer(sql, now, server, true, current))) return false; // edited again just now: next sync
+  if (!current.deleted_at) await insertLocalCopy(sql, now, uuidFn, current);
+  return true;
+}
+
+/** Whether a dirty local row's content is already what the server holds (so overwriting it loses nothing). */
+function sameContent(local: LocalRow, server: ServerDefinition): boolean {
+  let mine: Record<string, unknown>;
+  try { mine = JSON.parse(local.definition) as Record<string, unknown>; } catch { return false; }
+  const theirs = (server.definition && typeof server.definition === "object") ? { ...(server.definition as Record<string, unknown>) } : {};
+  mine = { ...mine, id: server.uuid };
+  theirs.id = server.uuid;
+  return JSON.stringify(mine) === JSON.stringify(theirs) && local.title === server.title && local.status === server.status && !local.deleted_at === !server.deletedAt;
 }
 
 async function pushImpl(sql: SqlDriver, now: () => string, uuidFn: () => string, origin: string, getToken: () => string | null, result: ReportsSyncResult): Promise<void> {
@@ -225,12 +262,16 @@ async function pushImpl(sql: SqlDriver, now: () => string, uuidFn: () => string,
     const response = await request<PushResponse>(origin, getToken, "", "POST", { changes: batch.map(buildChange) });
     const at = now();
     for (const applied of response.applied) {
-      await sql.execute("UPDATE report_definitions SET remote_revision = ?, synced_at = ? WHERE uuid = ?", [applied.revision, at, applied.uuid]);
+      const sent = byUuid.get(applied.uuid);
+      // Marked synced only if the row is still exactly what was sent. Edited (or deleted) while the push was
+      // on the network: record the server's new revision as the basis, but leave it dirty so the newer
+      // edit goes up next time instead of being taken for synced.
+      const marked = sent ? await sql.execute(`UPDATE report_definitions SET remote_revision = ?, synced_at = ? WHERE ${UNCHANGED}`, [applied.revision, at, ...unchanged(sent)]) : { rowsAffected: 0 };
+      if (marked.rowsAffected !== 1) await sql.execute("UPDATE report_definitions SET remote_revision = ? WHERE uuid = ?", [applied.revision, applied.uuid]);
       result.push.applied++;
     }
     for (const conflict of response.conflicts) {
-      const local = byUuid.get(conflict.uuid);
-      if (local) await resolveConflict(sql, now, uuidFn, local, conflict.server);
+      if (byUuid.has(conflict.uuid)) await resolveConflict(sql, now, uuidFn, conflict.uuid, conflict.server);
       result.push.conflicts++;
     }
     for (const rejected of response.rejected) {
@@ -258,11 +299,12 @@ async function pullPage(sql: SqlDriver, now: () => string, uuidFn: () => string,
     }
     const dirty = local.synced_at === null || local.updated_at > local.synced_at;
     const sameBasis = local.remote_revision === server.revision;
-    if (!dirty || sameBasis) {
-      await upsertFromServer(sql, now, server, true);
-      result.pull.applied++;
-    } else {
-      await resolveConflict(sql, now, uuidFn, local, server);
+    if (!dirty || sameContent(local, server)) {
+      if (await upsertFromServer(sql, now, server, true, local)) result.pull.applied++;
+    } else if (sameBasis) {
+      // Edited here since this device last synced, and the server hasn't moved since: the local edit is
+      // the newer one. Keep it; the next push sends it on that basis.
+    } else if (await resolveConflict(sql, now, uuidFn, local.uuid, server)) {
       result.pull.conflicts++;
     }
   }
@@ -308,6 +350,10 @@ export function createReportsSync(sql: SqlDriver, getToken: () => string | null,
     pendingWaits.add(finish);
   });
   const wait = options.wait ?? defaultWait;
+  // Every request re-checks the token after its answer arrives (request()): a cancelled instance (an auth
+  // change replaced it) reads as signed out, so nothing it still had in flight is written locally.
+  const rawGetToken = getToken;
+  getToken = () => (cancelled ? null : rawGetToken());
 
   /** Retries `attempt` (a full push+pull round, idempotent: a retried push resends only rows the first
    * try never marked synced) on failure, backing off per `retryDelaysMs` before giving up. */
@@ -316,7 +362,8 @@ export function createReportsSync(sql: SqlDriver, getToken: () => string | null,
       try {
         return await attempt();
       } catch (error) {
-        if (cancelled || i >= retryDelaysMs.length) throw error;
+        // A changed account is final for this instance; retrying would only re-send under the new one.
+        if (cancelled || i >= retryDelaysMs.length || (error instanceof Error && error.message === ACCOUNT_CHANGED)) throw error;
         await wait(retryDelaysMs[i]);
         if (cancelled) throw error;
       }

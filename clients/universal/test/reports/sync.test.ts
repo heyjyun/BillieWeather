@@ -465,3 +465,107 @@ describe("reports sync — hardening: serialization, retry, cancel, change notif
     expect(listener).toHaveBeenCalledTimes(1); // unsubscribed: no further notifications
   });
 });
+
+describe("reports sync — edits and account changes while a request is in flight", () => {
+  /** A fetch that runs `during` (a local edit, an account switch, …) while the request is "on the network". */
+  function fetchDuring(during: () => unknown, responses: unknown[]) {
+    const queue = [...responses];
+    const fn = vi.fn(async () => {
+      await during();
+      return Response.json(queue.shift());
+    });
+    vi.stubGlobal("fetch", fn);
+    return fn;
+  }
+
+  const editRow = (sql: ReturnType<typeof sqljsDriver>, uuid: string, title: string, at: string) =>
+    sql.execute("UPDATE report_definitions SET title = ?, revision = revision + 1, updated_at = ? WHERE uuid = ?", [title, at, uuid]);
+
+  it("never marks a newer local edit, made while its push was on the network, as synced — it goes up next time", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1", title: "v1" });
+    fetchDuring(() => editRow(sql, "a1", "v2", "2026-12-03T12:00:00.000Z"),
+      [{ applied: [{ uuid: "a1", revision: 0 }], conflicts: [], rejected: [], serverTime: "s1" }]);
+    const sync = createReportsSync(sql, () => "token", { now, uuid });
+    await sync.push();
+    const row = await readRow(sql, "a1");
+    expect(row?.title).toBe("v2");
+    expect(row?.remote_revision).toBe(0); // the server's revision of v1 is the basis for sending v2
+    expect(row?.synced_at === null || row!.updated_at > row!.synced_at).toBe(true); // still dirty
+
+    const next = queueFetch([{ applied: [{ uuid: "a1", revision: 1 }], conflicts: [], rejected: [], serverTime: "s2" }]);
+    await sync.push();
+    const sent = JSON.parse(String(next.mock.calls[0][1]?.body)).changes[0];
+    expect([sent.title, sent.baseRevision]).toEqual(["v2", 0]);
+  });
+
+  it("a delete made while the push was on the network also stays dirty", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1", title: "v1" });
+    fetchDuring(() => sql.execute("UPDATE report_definitions SET deleted_at = ?, updated_at = ? WHERE uuid = 'a1'", ["2026-12-03T12:00:00.000Z", "2026-12-03T12:00:00.000Z"]),
+      [{ applied: [{ uuid: "a1", revision: 0 }], conflicts: [], rejected: [], serverTime: "s1" }]);
+    await createReportsSync(sql, () => "token", { now, uuid }).push();
+    const row = await readRow(sql, "a1");
+    expect(row?.deleted_at).not.toBeNull();
+    expect(row?.synced_at === null || row!.updated_at > row!.synced_at).toBe(true);
+  });
+
+  it("a pull never overwrites a local edit the server hasn't seen (same basis, server unchanged)", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1", title: "edited here", remote_revision: 2, synced_at: "2026-12-01T00:00:00.000Z", updated_at: "2026-12-02T00:00:00.000Z" });
+    queueFetch([{ definitions: [serverDefinition({ uuid: "a1", title: "older cloud copy", revision: 2 })], serverTime: "s1", more: false }]);
+    const result = await createReportsSync(sql, () => "token", { now, uuid }).pull();
+    expect(result).toEqual({ applied: 0, conflicts: 0 });
+    expect((await allRows(sql)).map((row) => row.title)).toEqual(["edited here"]);
+  });
+
+  it("a conflict keeps the latest local content as the local copy, including an edit made during the request", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1", title: "v1", remote_revision: 1, synced_at: "2026-12-01T00:00:00.000Z", updated_at: "2026-12-02T00:00:00.000Z" });
+    fetchDuring(() => editRow(sql, "a1", "v2 (during push)", "2026-12-03T12:00:00.000Z"),
+      [{ applied: [], conflicts: [{ uuid: "a1", server: serverDefinition({ uuid: "a1", title: "cloud", revision: 5 }) }], rejected: [], serverTime: "s1" }]);
+    await createReportsSync(sql, () => "token", { now, uuid }).push();
+    expect((await allRows(sql)).map((row) => row.title)).toEqual(["cloud", "v2 (during push) (local copy)"]);
+  });
+
+  it("an account switch while a pull is in flight writes nothing from the previous account's answer", async () => {
+    const { sql, now, uuid } = await setup();
+    let token: string | null = "token-account-a";
+    fetchDuring(() => { token = "token-account-b"; }, [{ definitions: [serverDefinition({ uuid: "from-a", title: "Account A's report" })], serverTime: "s1", more: false }]);
+    const wait = vi.fn(async () => undefined);
+    await expect(createReportsSync(sql, () => token, { now, uuid, wait }).pull()).rejects.toThrow("account_changed");
+    expect(await allRows(sql)).toEqual([]);
+    expect(await sql.select("SELECT value FROM settings WHERE key LIKE '%reports%'")).toEqual([]); // cursor untouched
+    expect(wait).not.toHaveBeenCalled(); // not retried under the new account
+  });
+
+  it("an account switch while a push is in flight does not mark the rows synced", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1", title: "v1" });
+    let token: string | null = "token-account-a";
+    fetchDuring(() => { token = null; }, [{ applied: [{ uuid: "a1", revision: 0 }], conflicts: [], rejected: [], serverTime: "s1" }]);
+    await expect(createReportsSync(sql, () => token, { now, uuid, wait: async () => undefined }).push()).rejects.toThrow("account_changed");
+    const row = await readRow(sql, "a1");
+    expect([row?.remote_revision, row?.synced_at]).toEqual([null, null]);
+  });
+
+  it("a cancelled instance (replaced after an auth change) discards the answer of a request it had in flight", async () => {
+    const { sql, now, uuid } = await setup();
+    let sync: ReturnType<typeof createReportsSync> | null = null;
+    fetchDuring(() => sync!.cancel(), [{ definitions: [serverDefinition({ uuid: "late", title: "late answer" })], serverTime: "s1", more: false }]);
+    sync = createReportsSync(sql, () => "token", { now, uuid });
+    await expect(sync.pull()).rejects.toThrow("account_changed");
+    expect(await allRows(sql)).toEqual([]);
+  });
+
+  it("a queued call from a replaced instance never starts once cancelled", async () => {
+    const { sql, now, uuid } = await setup();
+    await insertRow(sql, { uuid: "a1" });
+    const fetch = queueFetch([]);
+    const sync = createReportsSync(sql, () => "token", { now, uuid });
+    sync.cancel();
+    await sync.push(); // signed-out no-op
+    expect(fetch).not.toHaveBeenCalled();
+    expect((await readRow(sql, "a1"))?.synced_at).toBeNull();
+  });
+});
