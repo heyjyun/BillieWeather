@@ -10,10 +10,16 @@ import { I18nProvider } from "../src/i18n";
 
 const finance = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("../src/hooks/useFinance", () => ({ useFinance: () => finance.current, useOptionalCategoryTree: () => null }));
-// offline (or no token) keeps "Plan with Billie" on its simple unavailable message, so these tests
-// never need to mock the AI status/conversation network calls.
-vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ account: null, offline: true, getToken: () => null }) }));
-afterEach(cleanup);
+// offline (or no token) keeps "Plan with Billie" on its simple unavailable message, so most tests
+// never need to mock the AI status/conversation network calls. The W10 seed test below overrides
+// this to an "allowed" account so the embedded compose box actually becomes usable.
+const account = vi.hoisted(() => ({ current: { account: null as unknown, offline: true, getToken: () => null as string | null } }));
+vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => account.current }));
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  account.current = { account: null, offline: true, getToken: () => null };
+});
 
 function budget(id: number, overrides: Partial<Record<string, unknown>> = {}) {
   return {
@@ -96,6 +102,23 @@ it("an unmatched search offers to create a custom budget with Billie instead of 
   fireEvent.change(search, { target: { value: "zzz-not-a-real-budget-topic" } });
   expect(await screen.findByText("No matching templates.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Create a custom budget with Billie" })).toBeTruthy();
+});
+
+it("W10: creating a custom budget with Billie after an unmatched search seeds the embedded conversation with that search", async () => {
+  account.current = { account: { ownerId: "a", email: "a@example.test" }, offline: false, getToken: () => "synthetic-a" };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({
+    managed: { configured: true, plan_name: "Free" }, providers: [], connections: [], preferences: { local_only: false }, usage: { requests: 0, tokens: 0 },
+    conversation: { provider: "BillieWeather AI (Test provider)", route_key: "a".repeat(64) },
+    ask_billie: { permission: { state: "allowed", changed_at: null }, available: true, reason: null, financial_access: true },
+  }));
+  setup([]);
+  render(<I18nProvider><Budgets /></I18nProvider>);
+  const search = await screen.findByPlaceholderText("Search travel, shopping, wedding, business, or anything you're planning...");
+  fireEvent.change(search, { target: { value: "zzz-not-a-real-budget-topic" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Create a custom budget with Billie" }));
+  const input = await screen.findByLabelText("What are you planning for? I'll help you build a budget.") as HTMLTextAreaElement;
+  await waitFor(() => expect(input.value).toBe("Help me create a budget for: zzz-not-a-real-budget-topic"));
+  expect(document.activeElement).toBe(input);
 });
 
 it("the category filter narrows the template grid to just that category", async () => {
