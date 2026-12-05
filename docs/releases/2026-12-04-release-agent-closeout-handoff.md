@@ -408,3 +408,81 @@ Expect a fresh sign-in and possibly one keychain prompt.
 5. Review/approve the budget-period constraint migration.
 6. Synthetic account acceptance (register/email code) — the one PENDING smoke item.
 7. Deferred by instruction: second macOS account, Developer ID signing, notarization, Production continuous learning.
+
+## 14. Categories hotfix release + personal Stable c4034493 (2026-12-05, claude-aca61274) — supersedes §13 queue
+
+### Integration (owner-authorized recovery, 2026-12-05)
+
+- Reports Studio: the files were re-claimed and finished by their owner (claude-db65ad4f / billieweather-f5), not
+  recovered: `6d3be8b0` (source + `public/reports-studio.*` from a clean archive), `378a27f4` (five stale bundles).
+- `69bba9a9`: the orphaned 3-line `client_api_module_preferences_test.rb` edit (verified unclaimed, unchanged
+  mtime, exact diff; 20/20).
+- `c4034493`: clean-archive test procedure builds assets (`yarn build && yarn build:css`) as CI does.
+- `e0dc49e2`: git-sync large-file allowlist gains `public/reports-studio/fonts/NotoSansCJK-Report-Regular.ttf`
+  — the identical blob `449ee32a` of the owner-authorized font (served copy from e28b6d04); test asserts every
+  entry names that one blob. Pushed `9c0c8ab3..e0dc49e2`.
+
+### Production (LIVE VERIFIED) — release `c4034493385908f89f6b597535ee6b91b54d8649`, approval `auto-c40344933859`
+
+| Service | Revision (100%) | Image digest | Source |
+| --- | --- | --- | --- |
+| billie-prod-rails | `billie-prod-rails-00021-qj9` | `sha256:557495c217bcf548285d276b1210db45c852c34b401630fb3213a035b1070f7f` (tag `c4034493…`) | fresh, Cloud Build `0845ae87` |
+| billie-prod-identity | `billie-prod-identity-00013-f62` | `sha256:6beb2bf39f26…` (tag `00fe4904…`) | reused, inputs unchanged |
+
+Gates: preflight, backup (`production-20261205T154056Z.dump.gpg`), rehearse (application release, reused
+verified evidence), migrate (no pending; 233 migrations, rows unchanged), deploy (baselines derived from
+serving revisions; 30/30 bundles match), identity — all PASSED. Smoke 37 PASS / 1 PENDING (synthetic account
+acceptance) / 0 FAIL. `gcloud` independently confirms revision, 100% traffic and digest ↔ tag. Signed-in demo
+on billieweather.com: `/app`, `/app/categories`, `/app/insights`, `/app/reports`, `/app/transactions`,
+`/app/budgets` all 200 with zero console/page errors; `#categories-app` renders, `/categories.css` linked, 200,
+applied (`.cat-page` flex). Rollback: `billie-prod-rails-00020-5m8` (9c0c8ab3). Render untouched. `acceptance`
+gate is sequenced after `install` (owner's Stable install). Owners of AI Insight 2.0 and Reports 2.0 confirmed
+c4034493 OK to ship.
+
+### Regression at exactly c4034493 (clean archive, assets built, PG18 scratch)
+
+- Rails 3513 tests, 4 failures, 0 errors, 3 skips:
+  `Baie::ToolContractsTest` (stale `config/baie/tool_contracts.json`, already stale in Prod since 6433ebde;
+  `config/baie` claimed by inactive claude-4f5bc6f7-tools), `BudgetEntityRunnerTest` (eval fixture; owner
+  claude-4f5bc6f7-entity, uncommitted edits), `FinanceInsightChatTest` (intended behavior change, test fixed in
+  `feea4ae5` after the candidate), `GitSyncGuardTest` HEAD-blob (no `.git` in an archive; passes in checkout).
+- tsc clean. Vitest 3363: 3347 pass / 10 fail — fixed on main after the candidate by `9e3f4a25` (runtime:
+  `setBudgetView` recorded in undo history + native fixture) and `f6015638` (tests/timeouts); 2 remain, each
+  fixed only by an orphaned unclaimed working-tree edit: `modules.test.ts` (Financial Data Hub, mtime 12-03
+  11:12) and `tauri.conf.json` `wix.version` 0.9.0→0.9.1 (mtime 12-03 06:08; Windows-only).
+- Budget migration `20261204010100_relax_budget_period_and_scope_constraints.rb` reviewed and rehearsed (not
+  landed): strict superset, existing data valid, forward 0.02s; `down` fails once relaxed rows exist (atomic, no
+  half-revert). Must land together with `financial-schema.json` `budget_periods` widening, the
+  `FinanceBudgetsHomepageTest` update and only the `finance_budgets` hunks of schema.rb. `dev-update.sh` does
+  not flag `remove_index`/`remove_check_constraint` (gate gap, not self-edited).
+
+### Stable personal build (NOT installed)
+
+`~/BillieWeather-Releases/personal-builds/0.9.1-local.c4034493/` — 0.9.1 build 1349, embedded + backend commit
+`c4034493`, DMG sha256 `720a00c7cb116248d42167aeb925302c24e0c5e06d930b1aa93b8de4cdcc0272`, ad-hoc, schema 37
+(1–36 byte-identical to 93768f10, new 0037_budget_view). Isolation scans, identity check (connect = api/id
+billieweather.com only), codesign verify, cargo 65+4 (incl. schema-11 upgrade) pass. Known gap: 9e3f4a25 not
+included. Isolated runtime: variant `com.billieweather.client.isolatedtest` (own data dir, WebKit, prefs,
+keychain service, URL scheme) launched hidden twice; lock held, pre-migration backup made, lsof showed only
+isolatedtest paths, no prompts, desktop undisturbed; stopped by PID, fully removed (LaunchServices, Library
+folders, bundle). Limit: signed-out app opens no ledger and makes no network call, so in-app DB migration and
+Production reachability are covered by tests, not by the run. Install/rollback rehearsed in scratch.
+
+**`/Applications/BillieWeather.app` is absent** (found 2026-12-05 ~09:4x CST, before any launch; no agent touched
+/Applications). Real data folder `~/Library/Application Support/com.billieweather.client` intact (mtime 02:54).
+The original 0.9.0/179 build output remains at `clients/universal/src-tauri/target-stable-local/…`.
+
+### Owner Decision Queue (authoritative)
+
+1. Confirm whether you removed `/Applications/BillieWeather.app`; then install `0.9.1-local.c4034493`
+   (`ops/install-stable.sh --status`, `--check "$R"`, install, `--rollback`), which also completes the
+   `install`/`acceptance` gates.
+2. Authorize committing the two orphaned edits (`clients/universal/test/modules.test.ts`,
+   `clients/universal/src-tauri/tauri.conf.json` wix version) — note tauri.conf.json also carries OCR Stage F
+   uncommitted edits; only the wix line would be taken.
+3. Approve the budget constraint migration change set (owner: Budget 2.0 workstream), and decide whether
+   dev-update.sh should also stop on `remove_index`/`remove_check_constraint`.
+4. Recover `config/baie` from inactive claude-4f5bc6f7-tools to regenerate `tool_contracts.json`.
+5. Synthetic account acceptance (register/email code) — the one PENDING smoke item.
+6. Next release will carry 9e3f4a25 (undo for budget view) and later work.
+7. Deferred by instruction: second macOS account, Developer ID, notarization, Production continuous learning.
