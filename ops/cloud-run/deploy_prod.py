@@ -15,6 +15,7 @@ from urllib.request import Request, build_opener
 
 from deploy_dev import API, LOCATION, NoRedirect, request, smoke, token
 from service import NUMBER, PROJECT, REGION, manifest
+import release_verify  # noqa: E402
 
 SERVICES = ("rails", "identity")
 # Served through the Cloudflare Worker (ops/cloudflare, docs/infrastructure/DOMAIN_AND_CLOUDFLARE.md).
@@ -309,12 +310,36 @@ def main():
     settings = json.loads(args.settings.read_text())
     command = [str(root / "ops/cloud-run/build-release.sh"), args.commit,
                args.rails_image_commit, args.identity_image_commit]
+    # Which commit each service's image is built at: a service whose image inputs are unchanged since its
+    # baseline reuses the baseline's image, so the release commit and the image build commit can differ.
+    build_commits = dict(line.split() for line in subprocess.check_output(command + ["--plan"], text=True).splitlines())
+    for kind in SERVICES:
+        how = "fresh image from the release commit" if build_commits[kind] == args.commit else \
+            f"reuses the image built at {build_commits[kind][:12]} (image inputs unchanged)"
+        print(f"plan {kind}: {how}", flush=True)
+    get = make_get()
+    previous = {kind: release_verify.live_state(kind, get) for kind in SERVICES} if not args.private_service else {}
     images = dict(line.split() for line in subprocess.check_output(command, text=True).splitlines())
     deploy(settings, images, args.private_service, approved_web_policy(root, args.commit))
-    services = f"private {args.private_service} candidate" if args.private_service else "Rails and Identity"
-    print(f"Cloud Run Production {args.commit}: {services} ready")
-    if not args.private_service and settings.get("rails", {}).get("origin") == PUBLIC_ORIGINS["rails"]:
-        verify_public_bundles(root, args.commit)
+    if args.private_service:
+        # Deliberately not "Cloud Run Production …": a private candidate must never satisfy the deploy gate.
+        print(f"Cloud Run private {args.private_service} candidate {args.commit[:12]} ready (not public Production)")
+        return
+    if settings.get("rails", {}).get("origin") != PUBLIC_ORIGINS["rails"]:
+        print(f"Cloud Run direct-origin candidate {args.commit[:12]} ready (not public Production)")
+        return
+    record = release_verify.verify(args.commit, images, build_commits, get, previous=previous)
+    verify_public_bundles(root, args.commit)
+    record["public_bundles"] = "match"
+    out = args.audit / args.commit / "cloud-run-release.json"
+    out.write_text(json.dumps(record, indent=2) + "\n")
+    os.chmod(out, 0o600)
+    print(release_verify.summary(record), flush=True)
+
+
+def make_get():
+    headers = {"Authorization": "Bearer " + token("access"), "x-goog-user-project": PROJECT}
+    return lambda url: request(url, headers)
 
 
 if __name__ == "__main__":

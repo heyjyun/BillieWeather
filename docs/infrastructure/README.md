@@ -41,7 +41,7 @@ are held back from Production until the owner reviews the AI runtime (release no
 
 | Service | ID | Plan / region | Purpose | Decision |
 | --- | --- | --- | --- | --- |
-| `web` | `srv-dbngjbrrjlhs738oms5g` | **free / oregon**, Auto-Deploy off, start `./bin/render-start.sh`, health `/up` | Production Rails API, live `34a5f6d` | retain (see stability notes) |
+| `web` | `srv-dbngjbrrjlhs738oms5g` | **free / oregon**, Auto-Deploy off, start `./bin/render-start.sh`, health `/up` | Production Rails API until the Cloud Run cutover; since then a preserved fallback that public traffic never reaches (2026-12-05: Production is Cloud Run behind `billie-prod-edge`) | retain (see stability notes) |
 | `redis` (Key Value) | `red-dbngj83rjlhs738omi80` | free, persistence off | Production Rails cache/jobs | retain |
 | env group `settings` | `evg-dbngj83rjlhs738omi6g` | | `BILLIE_SECRET_KEY_BASE`, `SECRET_KEY_BASE` (rollback fence), `HIDE_THINGS` | retain |
 | `FinRx`, `jyunzhou` static sites | `srv-dbd3kug…`, `srv-db9b55v…` | free | unrelated projects | out of scope |

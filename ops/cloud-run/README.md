@@ -1,5 +1,14 @@
 # BillieWeather on Cloud Run
 
+## Current state (2026-12-05)
+
+Cloud Run **is** Production: the Cloudflare Worker `billie-prod-edge` forwards `billieweather.com`, `api.` and `id.`
+to `billie-prod-rails`/`billie-prod-identity` only. Render `web` is a preserved fallback outside the request path.
+`ops/release.sh deploy` targets Cloud Run, derives the image baselines from the serving digests' registry tags
+(`release_verify.py baselines`; an unchanged service serves an image built at an older commit), and records the
+verified result in `<audit>/<commit>/cloud-run-release.json`. `release_verify.py live` shows what is serving now.
+The sections below are the takeover history; where they call Render the default, this section supersedes them.
+
 ## Takeover status, November 30, 2026 (evening)
 
 Redis is replaced by PostgreSQL (`d7444cf`, `03adf7e`), the release pipeline applies Identity migrations
@@ -122,9 +131,9 @@ secret, so nobody types version numbers by hand.
 ```sh
 BILLIE_RELEASE_APPROVAL="$approval_reference" \
 BILLIE_CLOUD_RUN_SETTINGS="$settings_json" \
-BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT="$previous_rails_image_commit" \
-BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT="$previous_identity_image_commit" \
   ops/release.sh deploy "$release_commit"
+# Optional overrides of the derived build-skip baselines (the commit each serving image was BUILT at):
+#   BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT=… BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT=…
 ```
 
 The command prepares the immutable digests and checks both private services with the operator's invoker token. For the first cutover, use the direct Cloud Run origins for private verification. Reconcile Production uploads, test authentication and mail, and approve public routing before exposing the candidate. The existing Render services and their routes remain available during this stage.
@@ -137,7 +146,7 @@ services/identity-api/.venv/bin/python ops/cloud-run/production_plan.py
 
 The generated review transaction pins the Production marker and ends with ROLLBACK. Reconcile the plan with the actual release commit, deployed grants, schema history and backups. Production already has runtime roles from its Render release. Preserve those credentials and existing sessions. Review any future grants with the migrations that introduce their objects.
 
-1. Keep the owner-controlled `ops/release.sh` gates for the approved commit, including preflight, recoverable backup, isolated restore rehearsal, and separately approved Production migrations. The deploy stage defaults to Render and selects the private Cloud Run candidate when `BILLIE_CLOUD_RUN_SETTINGS` is set. The Development deploy command only accepts Development names.
+1. Keep the owner-controlled `ops/release.sh` gates for the approved commit, including preflight, recoverable backup, isolated restore rehearsal, and separately approved Production migrations. The deploy stage targets Cloud Run and refuses without `BILLIE_CLOUD_RUN_SETTINGS` (since 2026-12-05; Render is `deploy-render-fallback`). `ops/release.sh verify-deploy <commit>` re-checks a deployed release by identity without rolling anything out, and `ops/cloud-run/release_verify.py live` prints what serves now. The Development deploy command only accepts Development names.
 2. Provision Production-only runtime identities, numbered secrets and durable storage under the approved change. Validate the private candidate, redirects, cookies, CORS, login/logout, verification email, uploads, FX freshness, rate limiting and live AI. Record image digests, original Cloudflare routing, the live Render revision and any writes made during the cutover window. A vendor-owned `.onrender.com` origin cannot be repointed through Cloudflare DNS.
 3. The owner separately approves Production routing, domain changes, presentation minimum instances, Stable build/install and final acceptance. If one warm Rails instance is approved, set the service-level minimum to one for the presentation window and restore zero afterwards.
 4. Before cutover, rollback consists of continuing to use Render. After an approved routing change, pause affected writes if consistency is uncertain. Restore the recorded Cloudflare origin/routing or the previously approved client endpoint. Confirm Render `/up` returns 200, the account API returns 401 without a token, and Identity, shared Redis, session revocation and uploads still work. Preserve new files and reconcile any writes. For a schema-compatible Cloud Run revision, the owner can instead restore its traffic allocation by the recorded revision name.

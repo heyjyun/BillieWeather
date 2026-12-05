@@ -12,8 +12,8 @@ owner's approval of public routing ([RELEASE_WORKFLOW.md](../dual-mac/RELEASE_WO
 | Apex, `www`, `api`, `id`, any name | Proxied Cloudflare addresses (a wildcard). Every host answers `302 → https://billieweather-com.l.ink`, issued at the Cloudflare edge (redirect rule, page rule or wildcard target) |
 | Mail | Cloudflare Email Routing since 2026-11-30: MX `route1/2/3.mx.cloudflare.net`, SPF `include:_spf.mx.cloudflare.net`, DKIM `cf2024-1._domainkey`. Postmark DKIM `20261201014525pm._domainkey` (TXT) and Return-Path `pm-bounces` → `pm.mtasv.net` (CNAME, DNS only) added 2026-12-01. See `EMAIL.md` |
 | CAA, DMARC | none |
-| Production API today | `https://web-68wd.onrender.com` (Render). It is not on billieweather.com, and `/up` returns 200 |
-| Cloud Run Production | `billie-prod-rails` exists, is IAM-private, and its candidate is not ready yet. `billie-prod-identity` does not exist yet |
+| Production API today (2026-12-05) | Cloud Run `billie-prod-rails`/`billie-prod-identity` behind the Worker `billie-prod-edge` (`billieweather.com`, `api.`, `id.`). Public responses carry `x-cloud-trace-context`, not Render's `rndr-id` |
+| Render `web` | `https://web-68wd.onrender.com`: a preserved fallback that public traffic never reaches; deploys to it are `ops/release.sh deploy-render-fallback`, never a Production release |
 | Cloudflare API | earlier attempts returned HTTP 403. This track used no Cloudflare credentials |
 
 ## Decision: a Cloudflare Worker proxy to the run.app origins

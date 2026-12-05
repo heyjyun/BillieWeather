@@ -7,8 +7,12 @@
                                                write the deploy settings JSON (0600) with pinned versions;
                                                limits are optional (0 = no limit), Production AI is on unless
                                                --disable-production-ai
-  activate_prod.py deploy SHA SETTINGS --rails-image-commit C --identity-image-commit C
-                                               ops/release.sh deploy (needs BILLIE_RELEASE_APPROVAL)
+  activate_prod.py deploy SHA SETTINGS [--rails-image-commit C --identity-image-commit C]
+                                               ops/release.sh deploy (Cloud Run; needs BILLIE_RELEASE_APPROVAL).
+                                               The image commits are build-skip baselines: the commit each live
+                                               service's image was BUILD at (derived from its digest's registry
+                                               tag when omitted) — not the release commit, and not necessarily
+                                               the last release (an unchanged service keeps an older image)
   activate_prod.py open-origins [--apply]      grant allUsers run.invoker on both services (domain cutover)
   activate_prod.py smoke [--commit SHA]        public end-to-end checks through billieweather.com; with
                                                --commit, also byte-compares every live public/*.js bundle
@@ -162,6 +166,21 @@ def check(args):
         for stage in ("preflight", "backup", "rehearse", "migrate"):
             report("PASS" if passed.get(stage) == "passed" else "PENDING", f"release gate {stage} for {args.commit[:12]}",
                    "" if passed.get(stage) == "passed" else "run ops/release.sh " + stage + " " + args.commit)
+        report("PASS" if production_deploy_recorded(log) else "PENDING", f"Cloud Run Production deploy for {args.commit[:12]}",
+               "" if production_deploy_recorded(log) else "no verified Cloud Run deploy recorded (a Render fallback deploy does not count)")
+
+
+def production_deploy_recorded(log):
+    """The latest `deploy`/`verify-deploy` gate passed with the Cloud Run release-verification evidence. Render
+    fallback deploys are `deploy-render-fallback`; pre-2026-12-05 Render deploys carry `Render web live …`."""
+    if not log.exists():
+        return False
+    latest = None
+    for line in log.read_text().splitlines():
+        event = json.loads(line)
+        if event.get("stage") in ("deploy", "verify-deploy"):
+            latest = event
+    return bool(latest) and latest.get("result") == "passed" and str(latest.get("evidence", "")).startswith("Cloud Run Production ")
 
 
 def credentials(args):
@@ -256,9 +275,14 @@ def settings(args):
 def deploy(args):
     if not os.environ.get("BILLIE_RELEASE_APPROVAL", "").strip():
         raise SystemExit("Set BILLIE_RELEASE_APPROVAL to the owner's approval reference for this commit")
-    env = dict(os.environ, BILLIE_CLOUD_RUN_SETTINGS=str(Path(args.settings).resolve()),
-               BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT=args.rails_image_commit,
-               BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT=args.identity_image_commit)
+    env = dict(os.environ, BILLIE_CLOUD_RUN_SETTINGS=str(Path(args.settings).resolve()))
+    env.pop("BILLIE_RELEASE_TARGET", None)
+    for key, value in (("BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT", args.rails_image_commit),
+                       ("BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT", args.identity_image_commit)):
+        if value:
+            env[key] = value
+        else:
+            env.pop(key, None)
     result = subprocess.run([str(ROOT / "ops/release.sh"), "deploy", args.commit], cwd=ROOT, env=env)
     report("PASS" if result.returncode == 0 else "FAIL", "ops/release.sh deploy", f"exit {result.returncode}")
 
@@ -368,8 +392,8 @@ def main():
     d = sub.add_parser("deploy")
     d.add_argument("commit")
     d.add_argument("settings")
-    d.add_argument("--rails-image-commit", required=True)
-    d.add_argument("--identity-image-commit", required=True)
+    d.add_argument("--rails-image-commit", help="override the derived Rails image baseline (build commit)")
+    d.add_argument("--identity-image-commit", help="override the derived Identity image baseline (build commit)")
     o = sub.add_parser("open-origins")
     o.add_argument("--apply", action="store_true")
     m = sub.add_parser("smoke")

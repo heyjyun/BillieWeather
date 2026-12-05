@@ -5,7 +5,7 @@
 #
 #   ops/release.sh <stage> <commit> [options]
 #
-#   preflight      commit is on origin/main; Render web on main with Auto-Deploy Off; pinned targets; tools
+#   preflight      commit is on origin/main; Render fallback web on main with Auto-Deploy Off; pinned targets; tools
 #   backup         Production identity, owner-only (or --recipient GPG) backup with manifest (always fresh;
 #                  encrypting needs only the public key, so no GPG unlock)
 #   rehearse       database releases: full restore of that backup into a disposable cluster + the exact
@@ -15,7 +15,16 @@
 #                  to the full rehearsal when no such evidence exists. BILLIE_RELEASE_FULL_REHEARSAL=1 forces it.
 #                  Policy: docs/operations/RELEASE_POLICY.md
 #   migrate        Neon restore point, marker, Rails migrations, runtime roles (BILLIE_RELEASE_APPROVAL optional audit label)
-#   deploy         Render manual deploy of <commit>, health, database identity, no-token 401
+#   deploy         Cloud Run Production (the live backend behind the Cloudflare Worker billie-prod-edge):
+#                  BILLIE_CLOUD_RUN_SETTINGS from ops/cloud-run/activate_prod.py settings; image baselines are
+#                  derived from the serving revisions unless BILLIE_CLOUD_RUN_{RAILS,IDENTITY}_IMAGE_COMMIT are set.
+#                  Verified by identity, not HTTP 200: serving revision, 100% traffic, image digest + build-commit
+#                  tag, public host answered by Cloud Run, live bundles byte-identical. Refuses without settings.
+#   verify-deploy  read-only re-verification of the same identity checks for an already-deployed release (no
+#                  rollout); its passed record satisfies the deploy requirement like a verified deploy does.
+#   deploy-render-fallback
+#                  Render web (a preserved fallback public traffic never reaches). Recorded under its own stage;
+#                  it never satisfies `deploy`, so it can never be reported as a Production release.
 #   identity       hosted Identity: https, /health, /v1/config (open registration, required email
 #                  verification, Postmark), CORS for the app, pinned in ops/release-targets.env.
 #                  Create/deploy it first: POSTMARK_API_TOKEN=… MAIL_FROM=… ops/release_identity.py create --commit <sha>
@@ -33,6 +42,8 @@ cd "$(dirname "$0")/.."
 ROOT="$PWD"
 die() { printf 'release: %s\n' "$*" >&2; exit 1; }
 STAGES=(preflight backup rehearse migrate deploy identity stable-build install acceptance recovery)
+# A Production deploy is a passed `deploy` whose evidence is the Cloud Run release verification line.
+PRODUCTION_DEPLOY_EVIDENCE="Cloud Run Production "
 STAGE="${1:-}"; COMMIT="${2:-}"; shift 2 2>/dev/null || true
 [[ -n "$STAGE" ]] || { sed -n 2,30p "$0"; exit 2; }
 [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || die "give the full 40-character release commit"
@@ -55,11 +66,25 @@ passed() { grep "\"stage\":\"$1\"" "$GATES" | tail -1 | grep -q '"result":"passe
 last_evidence() { grep "\"stage\":\"$1\",\"result\":\"passed\"" "$GATES" | tail -1 | python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["evidence"])'; }
 # The backup file named by the backup gate (also inside evidence carried over from a tree-identical commit).
 backup_file() { last_evidence backup | grep -oE '/[^ ;]+/production-[0-9TZ]+\.dump(\.gpg)?' | head -1; }
+production_deployed() {  # the latest deploy/verify-deploy event passed with the Cloud Run identity verification
+  grep -E '"stage":"(deploy|verify-deploy)"' "$GATES" | tail -1 | python3 -c '
+import json, sys
+line = sys.stdin.read().strip()
+event = json.loads(line) if line else {}
+sys.exit(not (event.get("result") == "passed" and event.get("evidence", "").startswith(sys.argv[1])))' "$PRODUCTION_DEPLOY_EVIDENCE"
+}
 require_previous() {
-  local i
+  local i previous
+  [[ "$STAGE" == deploy-render-fallback ]] && { passed migrate || die "gate 'migrate' has not passed for ${COMMIT:0:12}"; return 0; }
+  [[ "$STAGE" == verify-deploy ]] && { passed deploy || die "gate 'deploy' has not passed for ${COMMIT:0:12}"; return 0; }
   for i in "${!STAGES[@]}"; do
     if [[ "${STAGES[$i]}" == "$STAGE" ]]; then
-      (( i == 0 )) || passed "${STAGES[$((i - 1))]}" || die "gate '${STAGES[$((i - 1))]}' has not passed for ${COMMIT:0:12}"
+      (( i == 0 )) && return 0
+      previous="${STAGES[$((i - 1))]}"
+      passed "$previous" || die "gate '$previous' has not passed for ${COMMIT:0:12}"
+      if [[ "$previous" == deploy ]] && ! production_deployed; then
+        die "the last passed deploy for ${COMMIT:0:12} is not a verified Cloud Run Production release ($(last_evidence deploy | cut -c1-80)); run ops/release.sh deploy"
+      fi
       return 0
     fi
   done
@@ -94,7 +119,7 @@ for i in json.load(sys.stdin):
   [[ "$BILLIE_PROD_API_URL" == https://* ]] || { echo "BILLIE_PROD_API_URL must be https"; return 1; }
   local pending; pending="$(git ls-tree --name-only "$COMMIT" db/migrate/ | wc -l | tr -d ' ')"
   python3 -I ops/check_bundle_freshness.py "$COMMIT" || return 1
-  echo "commit ${COMMIT:0:12} on origin/main ($(git log -1 --format=%s "$COMMIT" | cut -c1-60)); Render web on main, Auto-Deploy off; $pending Rails migration files; tools ok; committed JS bundles fresh"
+  echo "commit ${COMMIT:0:12} on origin/main ($(git log -1 --format=%s "$COMMIT" | cut -c1-60)); Render fallback web on main, Auto-Deploy off; $pending Rails migration files; tools ok; committed JS bundles fresh"
 }
 
 stage_backup() {
@@ -132,31 +157,54 @@ stage_migrate() {
 }
 
 stage_deploy() {
+  # Production is Cloud Run behind the Cloudflare Worker billie-prod-edge. There is no silent Render default:
+  # without Cloud Run settings this refuses (Render is reachable only as deploy-render-fallback).
+  [[ -z "${BILLIE_RELEASE_TARGET:-}" || "$BILLIE_RELEASE_TARGET" == cloud-run ]] || {
+    echo "BILLIE_RELEASE_TARGET=$BILLIE_RELEASE_TARGET is not a Production target; Render is ops/release.sh deploy-render-fallback"
+    return 1
+  }
+  [[ -n "${BILLIE_CLOUD_RUN_SETTINGS:-}" && -f "${BILLIE_CLOUD_RUN_SETTINGS:-}" ]] || {
+    echo "Production deploys to Cloud Run: set BILLIE_CLOUD_RUN_SETTINGS (ops/cloud-run/activate_prod.py settings OUT); refusing, no Render fallback"
+    return 1
+  }
   # Same deterministic audit reference as stage_migrate, so deploy_prod.py matches the migration record.
   export BILLIE_RELEASE_APPROVAL="${BILLIE_RELEASE_APPROVAL:-auto-${COMMIT:0:12}}"
-  if [[ -n "${BILLIE_CLOUD_RUN_SETTINGS:-}" ]]; then
-    [[ -n "${BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT:-}" && -n "${BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT:-}" ]] || {
-      echo "set both BILLIE_CLOUD_RUN_*_IMAGE_COMMIT baseline commits"
-      return 1
-    }
-    # Approved Production features (ops/production-features.json) must be in the settings before rollout.
-    python3 -B ops/production_features.py settings "$BILLIE_CLOUD_RUN_SETTINGS" || return 1
-    python3 -B ops/cloud-run/deploy_prod.py "$COMMIT" "$BILLIE_CLOUD_RUN_SETTINGS" \
-      "$BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT" "$BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT" --audit "$(dirname "$AUDIT")"
-    return $?
+  local rails_base="${BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT:-}" identity_base="${BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT:-}" bases
+  if [[ -z "$rails_base" || -z "$identity_base" ]]; then
+    # The build commit of the image each service is serving now (its digest's registry tag), never assumed.
+    bases="$(python3 -B ops/cloud-run/release_verify.py baselines "$COMMIT")" || { echo "could not derive image baselines: $bases"; return 1; }
+    rails_base="${rails_base:-$(awk '$1=="rails"{print $2}' <<<"$bases")}"
+    identity_base="${identity_base:-$(awk '$1=="identity"{print $2}' <<<"$bases")}"
   fi
+  echo "image baselines: rails ${rails_base:0:12}, identity ${identity_base:0:12}"
+  # Approved Production features (ops/production-features.json) must be in the settings before rollout.
+  python3 -B ops/production_features.py settings "$BILLIE_CLOUD_RUN_SETTINGS" || return 1
+  python3 -B ops/cloud-run/deploy_prod.py "$COMMIT" "$BILLIE_CLOUD_RUN_SETTINGS" \
+    "$rails_base" "$identity_base" --audit "$(dirname "$AUDIT")"
+}
+
+stage_deploy_render_fallback() {
+  # Render web is kept as a rollback path; public traffic goes to Cloud Run through the Worker. This records
+  # under its own stage and is never a Production release.
+  export BILLIE_RELEASE_APPROVAL="${BILLIE_RELEASE_APPROVAL:-auto-${COMMIT:0:12}}"
   python3 -B ops/release_db.py ensure-signing-key
   # infrastructure.py verifies the Production pins read-only (owner URL from the Neon CLI, never printed).
   DATABASE_URL_UNPOOLED="$(python3 -c 'import sys; sys.dont_write_bytecode=True; sys.path.insert(0,"ops"); import release_db; print(release_db.production_url())')" \
     BILLIE_DB_ENV=production BILLIE_DB_HOST=ep-raspy-sound-bdlg3br7.c-8.us-east-2.aws.neon.tech BILLIE_DB_NAME=neondb \
     BILLIE_DB_TARGET_ID=billieweather-production-sparkling-sun-34139417 \
     python3 -B ops/infrastructure.py deploy "$COMMIT"
-  local up account
-  up="$(http "$BILLIE_PROD_API_URL/up")"; account="$(http "$BILLIE_PROD_API_URL/api/client/v1/account")"
+  local up account render_url="${BILLIE_RENDER_FALLBACK_URL:-https://web-68wd.onrender.com}"
+  up="$(http "$render_url/up")"; account="$(http "$render_url/api/client/v1/account")"
   [[ "$up" == 200 && "$account" == 401 ]] || { echo "after deploy: /up $up, /account $account"; return 1; }
   local live; live="$(render deploys list "$BILLIE_PROD_RENDER_WEB" -o json | python3 -c 'import json,sys; d=[r.get("deploy",r) for r in json.load(sys.stdin)]; l=[x for x in d if x["status"]=="live"]; print(l[0]["commit"]["id"] if l else "")')"
   [[ "$live" == "$COMMIT" ]] || { echo "Render live commit is $live"; return 1; }
-  echo "Render web live at ${COMMIT:0:12}; /up 200; /account without token 401"
+  echo "Render fallback web live at ${COMMIT:0:12} (NOT Production: public traffic is served by Cloud Run)"
+}
+
+stage_verify_deploy() {
+  # Read-only: re-verify that Cloud Run serves this release by identity (revision, traffic, digest, build commit,
+  # public platform, public bundles), e.g. for a deploy recorded before 2026-12-05 without that evidence.
+  python3 -B ops/cloud-run/release_verify.py verify "$COMMIT" "$AUDIT"
 }
 
 stage_identity() {
@@ -225,8 +273,9 @@ stage_recovery() {
     verified="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["recovery_evidence"]["backup"])' "$file.rehearsal-${COMMIT:0:12}.json" 2>/dev/null || true)"
   fi
   [[ -f "$file" && -f "$verified.verified.json" ]] || { echo "verified backup missing"; return 1; }
-  local previous; previous="$(render deploys list "$BILLIE_PROD_RENDER_WEB" -o json | python3 -c 'import json,sys,os; d=[r.get("deploy",r) for r in json.load(sys.stdin)]; c=os.environ["C"]; print(next((x["commit"]["id"] for x in d if x["status"] in ("deactivated",) and x["commit"]["id"]!=c), ""))' C="$COMMIT")"
-  echo "rollback: backend → ops/infrastructure.py rollback ${previous:-<previous live commit>} (schema is additive, older code runs on it); database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $verified (latest encrypted backup $file); Stable → ops/install-stable.sh --rollback"
+  local previous=""
+  [[ -f "$AUDIT/cloud-run-release.json" ]] && previous="$(python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["previous"]; print(", ".join(s["service"] + " -> " + s["revision"] for s in p.values()))' "$AUDIT/cloud-run-release.json")"
+  echo "rollback: backend → gcloud run services update-traffic <service> --to-revisions=<revision>=100 for ${previous:-<previous serving revisions, see cloud-run-release.json>} (schema is additive, older code runs on it); database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $verified (latest encrypted backup $file); Stable → ops/install-stable.sh --rollback"
 }
 
 case "$STAGE" in
@@ -238,9 +287,9 @@ import json, sys
 latest = {}
 for line in open(sys.argv[1]):
     row = json.loads(line); latest[row["stage"]] = row
-for stage in ["preflight","backup","rehearse","migrate","deploy","identity","stable-build","install","acceptance","recovery"]:
+for stage in ["preflight","backup","rehearse","migrate","deploy","verify-deploy","deploy-render-fallback","identity","stable-build","install","acceptance","recovery","annotation"]:
     row = latest.get(stage)
-    print(f"{stage:13} {row['result'] if row else 'not run':8} {row['at'] if row else '':21} {(row or {}).get('evidence','')[:110]}")
+    print(f"{stage:22} {row['result'] if row else 'not run':8} {row['at'] if row else '':21} {(row or {}).get('evidence','')[:110]}")
 PY
     ;;
   *) require_previous; run_stage ;;

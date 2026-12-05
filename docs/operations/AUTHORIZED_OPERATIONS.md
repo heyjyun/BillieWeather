@@ -15,6 +15,15 @@ Owner policy, 2026-12-01. It supersedes older conflicting text in release docs a
   releases get a fresh backup and full rehearsal. Application releases (docs, UI, localization, legal, configuration)
   reuse recent verified recovery evidence, with no GPG unlock.
 
+## Where a Production deploy goes (2026-12-05)
+
+Production is Cloud Run behind the Cloudflare Worker `billie-prod-edge`. `ops/release.sh deploy` targets it (via
+`ops/cloud-run/activate_prod.py settings`/`deploy`) and refuses without Cloud Run settings; a deploy counts only
+when the serving revision, 100% traffic, image digest/build commit and public bundles are verified. Render `web` is
+a preserved fallback: `ops/release.sh deploy-render-fallback` is never a Production release. HTTP 200 alone is not
+evidence of a release. The final rollout can still meet Claude Code's own permission prompt; present it to the
+owner, never route around it.
+
 ## Removed operational gates
 
 | Gate | Where | Now |

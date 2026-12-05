@@ -9,11 +9,13 @@ to run unless the stage before it passed for the same commit. `ops/release.sh st
 
 | # | Stage | What it proves | Tooling |
 | --- | --- | --- | --- |
-| 1 | `preflight` | the commit is on `origin/main`; Render `web` tracks `main` with Auto-Deploy **off**; PostgreSQL 18 client tools; pinned targets | `render`, `git` |
+| 1 | `preflight` | the commit is on `origin/main`; the Render fallback `web` tracks `main` with Auto-Deploy **off**; PostgreSQL 18 client tools; pinned targets | `render`, `git` |
 | 2 | `backup` | Production identity (verify-full TLS: host, project, branch, `neondb`/`neondb_owner`, marker, users, both migration histories), then an owner-only (0600 in a 0700 folder) or GPG-encrypted dump with a manifest of checksums and exact row counts | `ops/release_db.py identity`, `backup` |
 | 3 | `rehearse` | the backup restores completely into a disposable socket-only PostgreSQL 18 cluster and matches the manifest; the exact Production procedure (marker → `bin/billie-release rails` → runtime roles → `billie:release:check` as the restricted role → Identity schema check) succeeds there; no existing table changes rows; runtime privileges are no wider than required | `verify-backup`, `rehearse` |
-| 4 | `migrate` | Neon no-compute restore branch, then marker, Rails migrations and runtime roles on Production, only for the backup and commit that passed 2–3; the Rails runtime URL goes straight into Render, never to disk or the terminal; existing rows unchanged afterwards | `ops/release_db.py migrate` (needs `BILLIE_RELEASE_APPROVAL`) |
-| 5 | `deploy` | Render manual deploy of exactly that commit, database identity verified read-only first, `/up` 200, `/account` 401 without a token, Render reports that commit live | `ops/infrastructure.py deploy` |
+| 4 | `migrate` | Neon no-compute restore branch, then marker, Rails migrations and runtime roles on Production, only for the backup and commit that passed 2–3; the Rails runtime URL goes straight into Secret Manager/the service, never to disk or the terminal; existing rows unchanged afterwards | `ops/release_db.py migrate` (needs `BILLIE_RELEASE_APPROVAL`) |
+| 5 | `deploy` | **Cloud Run Production** (the live backend behind the Cloudflare Worker `billie-prod-edge`): per-service image plan (fresh image from the release commit, or the unchanged image reused from its build commit), rollout, then verification by identity — not HTTP 200: `latestReadyRevision` settled with 100% traffic, its image digest equals the resolved digest and is tagged with the expected build commit, the public host is answered by Cloud Run, every live `public/*.js` matches the commit. Record: `cloud-run-release.json` (release commit, each service's revision, digest, build commit, previous revisions). Refuses without `BILLIE_CLOUD_RUN_SETTINGS`; image baselines are derived from the serving digests' registry tags | `ops/cloud-run/activate_prod.py settings`/`deploy`, `deploy_prod.py`, `release_verify.py` |
+| 5a | `verify-deploy` | Read-only re-verification of an already-deployed release by the same identity checks (no rollout). A passed record satisfies the deploy requirement; used for 9c0c8ab3, whose Cloud Run deploy record predates those checks | `ops/cloud-run/release_verify.py verify` |
+| 5b | `deploy-render-fallback` | Render `web` only (a preserved rollback path; public traffic never reaches it). Its own stage: it never satisfies `deploy`, so `identity` and later gates refuse after it | `ops/infrastructure.py deploy` |
 | 6 | `identity` | the hosted Identity service is https, `/health` 200, `/v1/config` has open registration, **required** email verification and **Postmark** delivery, and the app's CORS origin is allowed | `curl` |
 | 7 | `stable-build` | `ops/release-build.sh` at the release tag: tests, two identical builds, and the isolation gates below | `ops/release-build.sh` |
 | 8 | `install` | `install-stable.sh --check`, then install with a full backup of the app and its data first; the same isolation gates run on the DMG's app | `ops/install-stable.sh` |
@@ -60,8 +62,9 @@ Two separate pipelines start from `main`:
    never had the real Stable app installed — a second physical Mac (the Mac mini) or, equally safely, a
    second local macOS user account on the same Mac (owner decision 2026-12-04; see
    [SINGLE_MAC_BUILD_USER.md](SINGLE_MAC_BUILD_USER.md)). A second physical Mac is no longer required.
-2. **Hosted web service (Render + Neon)**: deployed by Render from `main`. Its behavior is described
-   separately below because it is **not** controlled by the Git workflow.
+2. **Hosted web service (Cloud Run + Neon)**: Production is Cloud Run behind the Cloudflare Worker
+   `billie-prod-edge` (ops/cloud-run/README.md). Render `web` stays as a fallback described below; neither is
+   controlled by the Git workflow.
 
 ## Desktop app
 
@@ -108,7 +111,13 @@ Personal builds are ad hoc signed, hardened, not notarized (`manifest.json` list
 `package.mjs` exits 2). For a distributable build: 👤 a paid Apple Developer ID on the mini,
 `BILLIE_SIGN_IDENTITY` and `BILLIE_NOTARY_PROFILE` (`xcrun notarytool store-credentials`).
 
-## Render deployment (separate from Git sync)
+## Render fallback deployment (separate from Git sync)
+
+Since the Cloud Run cutover (2026-12-04) Render `web` is not in the public request path: the Worker
+`billie-prod-edge` forwards `billieweather.com`, `api.` and `id.` only to Cloud Run. Render is kept, unchanged,
+as a rollback path. A Render deploy is `ops/release.sh deploy-render-fallback` and is never reported as a
+Production release (on 2026-12-05 a Render-only deploy of `9c0c8ab3` was mistaken for one; see
+`docs/releases/2026-12-04-release-agent-closeout-handoff.md` §12). The policy below still applies to it.
 
 ### Policy (owner decision, 2026-11-26): production deploys are manual
 
