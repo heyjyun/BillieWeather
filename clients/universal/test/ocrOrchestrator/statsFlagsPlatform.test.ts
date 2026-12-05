@@ -83,20 +83,31 @@ describe("capability controls", () => {
     }
   });
 
-  it("default to every workflow and every engine family except ONNX when on", () => {
+  it("default to every workflow and every engine family except ONNX and ML Kit when on", () => {
     const capabilities = resolveOcrCapabilities({ VITE_BILLIE_OCR_ENABLED: "1" });
     expect(capabilities).toEqual({
       enabled: true,
       workflows: { receipt: true, account_screenshot: true, scanned_pdf: true },
-      engines: { "apple-vision": true, onnx: false, tesseract: true, browser: true, mobile: true },
+      engines: { "apple-vision": true, onnx: false, tesseract: true, browser: true, mobile: true, mlkit: false },
     });
     expect(ocrEngineFamilyEnabled("custom", capabilities)).toBe(true);
+    expect(ocrEngineFamilyEnabled("mlkit", capabilities)).toBe(false);
+  });
+
+  it("turn ML Kit on only when it is named: never by default or by \"all\" (D-23)", () => {
+    const all = resolveOcrCapabilities({ VITE_BILLIE_OCR_ENABLED: "1", VITE_BILLIE_OCR_ENGINES: "all" });
+    expect(all.engines).toEqual({ "apple-vision": true, onnx: true, tesseract: true, browser: true, mobile: true, mlkit: false });
+    expect(resolveOcrCapabilities({ VITE_BILLIE_OCR_ENABLED: "1", VITE_BILLIE_OCR_ENGINES: "all,mlkit" }).engines.mlkit).toBe(true);
+    const named = resolveOcrCapabilities({ VITE_BILLIE_OCR_ENABLED: "1", VITE_BILLIE_OCR_ENGINES: " MLKit " });
+    expect(named.engines).toEqual({ "apple-vision": false, onnx: false, tesseract: false, browser: false, mobile: false, mlkit: true });
+    expect(named.enabled).toBe(true);
+    expect(resolveOcrCapabilities({ VITE_BILLIE_OCR_ENABLED: "0", VITE_BILLIE_OCR_ENGINES: "mlkit" }).engines.mlkit).toBe(false);
   });
 
   it("narrow workflows and engines by name, case-insensitively, ignoring unknown names", () => {
     const capabilities = resolveOcrCapabilities({ VITE_BILLIE_OCR_ENABLED: "1", VITE_BILLIE_OCR_WORKFLOWS: " Receipt , scanned_pdf, bogus", VITE_BILLIE_OCR_ENGINES: "onnx,TESSERACT,cloud" });
     expect(capabilities.workflows).toEqual({ receipt: true, account_screenshot: false, scanned_pdf: true });
-    expect(capabilities.engines).toEqual({ "apple-vision": false, onnx: true, tesseract: true, browser: false, mobile: false });
+    expect(capabilities.engines).toEqual({ "apple-vision": false, onnx: true, tesseract: true, browser: false, mobile: false, mlkit: false });
     expect(ocrWorkflowEnabled("account_screenshot", capabilities)).toBe(false);
     expect(ocrDocumentTypeEnabled("statement", capabilities)).toBe(true);
     expect(ocrDocumentTypeEnabled("account_screenshot", capabilities)).toBe(false);

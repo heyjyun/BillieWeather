@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-recognize-job"
+description = "Enables the recognize_job command without any pre-configured scope."
+commands.allow = ["recognize_job"]
+
+[[permission]]
+identifier = "deny-recognize-job"
+description = "Denies the recognize_job command without any pre-configured scope."
+commands.deny = ["recognize_job"]

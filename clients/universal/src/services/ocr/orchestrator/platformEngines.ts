@@ -4,7 +4,7 @@ import { adaptLegacyEngine, OCR_DOCUMENT_TYPES, OCR_LANGUAGES, type OcrEngine, t
 
 import type { VisionStatus } from "../nativeEngines";
 import type { OcrDeadlines, OcrOrchestrator, OcrRegistrationOptions } from "./orchestrator";
-import { visionDesktopEngine } from "./visionEngine";
+import { visionDesktopEngine, visionOutputHealth } from "./visionEngine";
 
 /**
  * Since Stage C (2026-12-02) this is false: Vision runs without its embedded fallback
@@ -42,8 +42,13 @@ export const ENGINE_DEADLINES: Record<"visionWithFallback" | "vision" | "tessera
   vision: { initMs: 30_000, recognizeBaseMs: 30_000, recognizePerPageMs: 25_000 },
   // The Tesseract adapter loads its worker inside recognize() (60 s limit) and allows 90 s per page.
   tesseract: { initMs: 60_000, recognizeBaseMs: 60_000, recognizePerPageMs: 100_000 },
+  // The plugin answers each page by its own native deadline (MOBILE_NATIVE_TIMEOUT_MS, 25 s) and the
+  // adapter gives up 5 s after that; this sits above both.
   mobile: { initMs: 30_000, recognizeBaseMs: 60_000, recognizePerPageMs: 60_000 },
 };
+
+/** Mobile engines are the only engine on their platform: a busy plugin is passed over only briefly. */
+export const MOBILE_UNAVAILABLE_HOLD_MS = 5_000;
 
 export interface PlatformEngineDeps {
   platform: OcrPlatform;
@@ -63,6 +68,11 @@ export interface PlatformEngineDeps {
    * availability probe, health and cancellation) or a v1 engine. Loaded on first use. Desktop and Web only.
    */
   onnx?: () => Promise<OcrEngineV2 | OcrEngine>;
+  /**
+   * Overrides VISION_EMBEDS_TESSERACT_FALLBACK for this registration, so tests can exercise the dormant
+   * arrangement (requested by F1). The app never passes it.
+   */
+  visionEmbedsTesseractFallback?: boolean;
 }
 
 const isV2 = (engine: OcrEngineV2 | OcrEngine): engine is OcrEngineV2 => "descriptor" in engine && typeof (engine as OcrEngineV2).initialize === "function";
@@ -96,6 +106,23 @@ function descriptor(id: string, family: OcrEngineFamily, platforms: OcrPlatform[
   return { id, version: "unknown", family, location: "device", platforms, languages: [...languages], documentTypes: [...OCR_DOCUMENT_TYPES], maxConcurrency: 1, readingOrder: "geometric" };
 }
 
+/**
+ * The billie-ocr mobile plugin (../nativeEngines.ts mobilePluginEngine) as a v2 engine. The plugin answers
+ * a native deadline as page code `recognition_failed` with `native` "ocr_timeout", and a full queue as
+ * `engine_unavailable` / "ocr_busy": the first is a fault for the circuit breaker, the second a short hold.
+ */
+export function mobileEngine(load: () => Promise<OcrEngine>, engineDescriptor: OcrEngineDescriptor): OcrEngineV2 {
+  const inner = adaptLegacyEngine(load, engineDescriptor);
+  return {
+    ...inner,
+    async recognize(request) {
+      const output = await inner.recognize(request);
+      const health = visionOutputHealth(output);
+      return health ? { ...output, health } : output;
+    },
+  };
+}
+
 /** Registers this platform's engines. Returns the ids registered, in priority order. */
 export async function registerPlatformEngines(orchestrator: OcrOrchestrator, deps: PlatformEngineDeps): Promise<string[]> {
   const { platform, allowed } = deps;
@@ -107,8 +134,13 @@ export async function registerPlatformEngines(orchestrator: OcrOrchestrator, dep
   };
 
   if (platform === "android" || platform === "ios") {
+    // Android's ML Kit is its own family, off unless named (DECISIONS.md D-23); iOS Vision is "mobile".
     const id = platform === "android" ? "mlkit-text-v2" : "apple-vision";
-    add(id, "mobile", async () => (await deps.nativeEngines()).mobilePluginEngine(id), 0, ENGINE_DEADLINES.mobile);
+    const family: OcrEngineFamily = platform === "android" ? "mlkit" : "mobile";
+    if (!allowed(family)) return registered;
+    orchestrator.register(mobileEngine(async () => (await deps.nativeEngines()).mobilePluginEngine(id), descriptor(id, family, [platform])),
+      { priority: 0, deadlines: ENGINE_DEADLINES.mobile, unavailableHoldMs: MOBILE_UNAVAILABLE_HOLD_MS });
+    registered.push(id);
     return registered;
   }
   // Tesseract.js: last resort only, and never for Japanese or Korean, which it cannot read.
@@ -130,7 +162,7 @@ export async function registerPlatformEngines(orchestrator: OcrOrchestrator, dep
     // A failing capability probe means no Vision, not no OCR: Tesseract still reads the document.
     vision = await deps.desktopVision().catch(() => false);
   }
-  if (vision && VISION_EMBEDS_TESSERACT_FALLBACK) {
+  if (vision && (deps.visionEmbedsTesseractFallback ?? VISION_EMBEDS_TESSERACT_FALLBACK)) {
     const fallback = allowed("tesseract") ? deps.tesseract : undefined;
     add("apple-vision", "apple-vision", async () => (await deps.nativeEngines()).appleVisionDesktopEngine(fallback), 0, ENGINE_DEADLINES.visionWithFallback);
     add("tesseract-js", "tesseract", deps.tesseract, 10, ENGINE_DEADLINES.tesseract, { standbyFor: "apple-vision" });

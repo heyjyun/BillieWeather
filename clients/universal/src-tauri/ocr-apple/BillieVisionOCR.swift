@@ -16,6 +16,46 @@ import Foundation
 import ImageIO
 import Vision
 
+/// Stops a recognition in progress (iOS plugin deadlines and cancel, QA D-05): marks it cancelled and
+/// cancels the Vision request that is running (`VNRequest.cancel()`), so `perform` returns early and no
+/// further request of that recognition starts. Thread-safe; cancelling twice is harmless.
+public final class BillieVisionCancellation {
+    private let lock = NSLock()
+    private var cancelled = false
+    private var current: VNRequest?
+
+    public init() {}
+
+    public var isCancelled: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return cancelled
+    }
+
+    public func cancel() {
+        lock.lock()
+        cancelled = true
+        let request = current
+        current = nil
+        lock.unlock()
+        request?.cancel()
+    }
+
+    /// Registers the request about to run; false if the recognition was already cancelled.
+    fileprivate func begin(_ request: VNRequest) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if cancelled { return false }
+        current = request
+        return true
+    }
+
+    fileprivate func end() {
+        lock.lock(); defer { lock.unlock() }
+        current = nil
+    }
+}
+
+struct BillieVisionCancelled: Error {}
+
 public enum BillieVision {
     /// Images larger than this are refused, from the image's properties, before they are decoded
     /// (any format ImageIO reads, HEIC and TIFF included). Same values as the shared document policy,
@@ -23,7 +63,9 @@ public enum BillieVision {
     public static let maxPixels = 50_000_000
     public static let maxSide = 16_384
 
-    public static func recognize(data: Data, languages requested: [String], page: Int) -> [String: Any] {
+    /// `cancellation` (optional; the macOS paths pass none): when it is cancelled, the running Vision
+    /// request is cancelled and the result is the page error `cancelled`.
+    public static func recognize(data: Data, languages requested: [String], page: Int, cancellation: BillieVisionCancellation? = nil) -> [String: Any] {
         var result: [String: Any] = [
             "engine": ["id": "apple-vision", "version": engineVersion()],
             "languages": requested,
@@ -50,6 +92,10 @@ public enum BillieVision {
         if tooLarge(image.width, image.height) {
             return refuse("too_large", "The image has too many pixels.")
         }
+        let cancelled = { () -> [String: Any] in
+            result["errors"] = [["page": page, "code": "cancelled", "message": "Cancelled.", "native": "cancelled"]]
+            return result
+        }
         let exif = CGImagePropertyOrientation(rawValue: (properties?[kCGImagePropertyOrientation] as? UInt32) ?? 1) ?? .up
         let supported = supportedLanguages(requested)
         // Vision weighs languages by order. Orientation is probed with the requested order
@@ -63,8 +109,9 @@ public enum BillieVision {
         // orientation in which a quick pass reads the most confident text.
         var best: (rotation: Int, orientation: CGImagePropertyOrientation, score: Double) = (0, exif, -1)
         for rotation in [0, 90, 180, 270] {
+            if cancellation?.isCancelled == true { return cancelled() }
             let orientation = rotate(exif, by: rotation)
-            let observations = (try? run(image: image, orientation: orientation, languages: supported, level: .accurate)) ?? []
+            let observations = (try? run(image: image, orientation: orientation, languages: supported, level: .accurate, cancellation: cancellation)) ?? []
             // Vision can read sideways text without rotating it, so a good orientation must also make
             // the lines horizontal (wider than tall in that orientation's pixel space).
             let swapped = [CGImagePropertyOrientation.left, .right, .leftMirrored, .rightMirrored].contains(orientation)
@@ -79,14 +126,16 @@ public enum BillieVision {
             if rotation == 0 && isConfidentlyUpright(observations, width: width, height: height) { break }
         }
 
+        if cancellation?.isCancelled == true { return cancelled() }
         if chineseFirst.first?.hasPrefix("zh") == true {
-            let probe = (try? run(image: image, orientation: best.orientation, languages: chineseFirst, level: .accurate)) ?? []
+            let probe = (try? run(image: image, orientation: best.orientation, languages: chineseFirst, level: .accurate, cancellation: cancellation)) ?? []
             let text = probe.compactMap { $0.topCandidates(1).first?.string }.joined()
             let cjk = text.unicodeScalars.filter { (0x3400...0x9FFF).contains($0.value) || (0xF900...0xFAFF).contains($0.value) }.count
             if cjk > 0 { languages = chineseFirst }
         }
         do {
-            let observations = try run(image: image, orientation: best.orientation, languages: languages, level: .accurate)
+            if cancellation?.isCancelled == true { return cancelled() }
+            let observations = try run(image: image, orientation: best.orientation, languages: languages, level: .accurate, cancellation: cancellation)
             let swapped = [CGImagePropertyOrientation.left, .right, .leftMirrored, .rightMirrored].contains(best.orientation)
             let width = Double(swapped ? image.height : image.width)
             let height = Double(swapped ? image.width : image.height)
@@ -112,6 +161,7 @@ public enum BillieVision {
             }
             result["pages"] = [["page": page, "width": width, "height": height, "rotation": best.rotation, "lines": lines]]
         } catch {
+            if cancellation?.isCancelled == true { return cancelled() }
             result["errors"] = [["page": page, "code": "recognition_failed", "message": "Text recognition failed."]]
         }
         if languages.count < requested.count {
@@ -153,13 +203,17 @@ public enum BillieVision {
         return text
     }
 
-    private static func run(image: CGImage, orientation: CGImagePropertyOrientation, languages: [String], level: VNRequestTextRecognitionLevel) throws -> [VNRecognizedTextObservation] {
+    private static func run(image: CGImage, orientation: CGImagePropertyOrientation, languages: [String], level: VNRequestTextRecognitionLevel,
+                            cancellation: BillieVisionCancellation? = nil) throws -> [VNRecognizedTextObservation] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = level
         request.usesLanguageCorrection = false
         if !languages.isEmpty { request.recognitionLanguages = languages }
+        if let token = cancellation, !token.begin(request) { throw BillieVisionCancelled() }
+        defer { cancellation?.end() }
         let handler = VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:])
         try handler.perform([request])
+        if cancellation?.isCancelled == true { throw BillieVisionCancelled() }
         return request.results ?? []
     }
 

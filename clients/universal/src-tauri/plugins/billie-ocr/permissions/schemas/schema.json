@@ -295,6 +295,18 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the cancel command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-cancel",
+          "markdownDescription": "Enables the cancel command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the cancel command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-cancel",
+          "markdownDescription": "Denies the cancel command without any pre-configured scope."
+        },
+        {
           "description": "Enables the recognize command without any pre-configured scope.",
           "type": "string",
           "const": "allow-recognize",
@@ -307,10 +319,22 @@
           "markdownDescription": "Denies the recognize command without any pre-configured scope."
         },
         {
-          "description": "Allows the on-device OCR command `recognize` (Android: ML Kit bundled model, iOS: Apple Vision).\nOn desktop the command exists but always fails with `unsupported_platform`.\n\n#### This default permission set includes:\n\n- `allow-recognize`",
+          "description": "Enables the recognize_job command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-recognize-job",
+          "markdownDescription": "Enables the recognize_job command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the recognize_job command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-recognize-job",
+          "markdownDescription": "Denies the recognize_job command without any pre-configured scope."
+        },
+        {
+          "description": "Allows the on-device OCR commands `recognize`, `recognize_job` and `cancel` (Android: ML Kit bundled model, iOS: Apple Vision).\nOn desktop `recognize` exists but always fails with `unsupported_platform`.\n\n#### This default permission set includes:\n\n- `allow-recognize`\n- `allow-recognize-job`\n- `allow-cancel`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Allows the on-device OCR command `recognize` (Android: ML Kit bundled model, iOS: Apple Vision).\nOn desktop the command exists but always fails with `unsupported_platform`.\n\n#### This default permission set includes:\n\n- `allow-recognize`"
+          "markdownDescription": "Allows the on-device OCR commands `recognize`, `recognize_job` and `cancel` (Android: ML Kit bundled model, iOS: Apple Vision).\nOn desktop `recognize` exists but always fails with `unsupported_platform`.\n\n#### This default permission set includes:\n\n- `allow-recognize`\n- `allow-recognize-job`\n- `allow-cancel`"
         }
       ]
     }

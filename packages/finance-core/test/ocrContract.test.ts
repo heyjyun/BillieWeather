@@ -109,7 +109,9 @@ describe("v1 engines through the adapter", () => {
   it("describes a v1 engine and guesses its family", () => {
     expect(ocrFamilyForId("apple-vision")).toBe("apple-vision");
     expect(ocrFamilyForId("apple-vision", "ios")).toBe("mobile");
-    expect(ocrFamilyForId("mlkit-text-v2", "android")).toBe("mobile");
+    expect(ocrFamilyForId("mlkit-text-v2", "android")).toBe("mlkit"); // own family: never on by default (D-23)
+    expect(ocrFamilyForId("mlkit-text-v2")).toBe("mlkit");
+    expect(ocrFamilyForId("tesseract-js", "android")).toBe("custom");
     expect(ocrFamilyForId("tesseract-js")).toBe("tesseract");
     expect(ocrFamilyForId("tesseract-js", "web")).toBe("browser");
     expect(ocrFamilyForId("onnx-ppocr-v5")).toBe("onnx");

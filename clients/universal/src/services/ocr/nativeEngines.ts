@@ -1,7 +1,8 @@
 // Native on-device OCR engines reached through Tauri:
 // - macOS: Apple Vision, command `ocr_recognize_image` (src-tauri/src/ocr.rs), raw image bytes.
 // - iOS (Apple Vision) / Android (ML Kit, bundled models): plugin `billie-ocr`
-//   (src-tauri/plugins/billie-ocr), base64 image because mobile plugin arguments are JSON.
+//   (src-tauri/plugins/billie-ocr), base64 image because mobile plugin arguments are JSON. Commands
+//   `recognize_job` and `cancel` have no Rust handler: Tauri forwards them to the native plugin.
 // Both return the shared OcrResult contract; nothing is sent over the network.
 import { mergeOcrResults, OCR_LANGUAGES, parseOcrResult, type OcrEngine, type OcrImage, type OcrResult } from "@billie/finance-core";
 
@@ -77,14 +78,14 @@ export async function visionStatus(): Promise<VisionStatus> {
   return invoke<VisionStatus>("ocr_status");
 }
 
-function waitForDesktopOcr<T>(response: Promise<T>, cancel: () => void, signal?: AbortSignal): Promise<T> {
+function waitForDesktopOcr<T>(response: Promise<T>, cancel: () => void, signal?: AbortSignal, timeoutMs = 20_000): Promise<T> {
   return new Promise((resolve, reject) => {
     const finish = () => {
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
     };
     const abort = () => { finish(); cancel(); reject(new Error("OCR cancelled")); };
-    const timer = setTimeout(() => { finish(); cancel(); reject(new DesktopOcrTimeout("OCR timed out")); }, 20_000);
+    const timer = setTimeout(() => { finish(); cancel(); reject(new DesktopOcrTimeout("OCR timed out")); }, timeoutMs);
     signal?.addEventListener("abort", abort, { once: true });
     response.then((result) => { finish(); resolve(result); }, (error: unknown) => { finish(); reject(error); });
     if (signal?.aborted) abort();
@@ -142,14 +143,34 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/**
+ * Per-page deadline the mobile plugin enforces natively (OcrJobs.kt / OcrPlugin.swift, QA D-05): at the
+ * deadline it answers the page as `recognition_failed` with `native: "ocr_timeout"` and stops the native work.
+ */
+export const MOBILE_NATIVE_TIMEOUT_MS = 25_000;
+/** The adapter stops waiting this long after the native deadline (a plugin that never answers at all). */
+export const MOBILE_RESPONSE_GRACE_MS = 5_000;
+
+/**
+ * The billie-ocr plugin. Each page is a job with its own id and native deadline. On cancellation or when the
+ * plugin does not answer in time, the adapter releases the caller at once, tells the plugin to stop that job
+ * (`cancel`), and ignores a late answer; the orchestrator therefore never has to force-shut the engine.
+ */
 export function mobilePluginEngine(id: "apple-vision" | "mlkit-text-v2"): OcrEngine {
   return {
     info: { id, location: "device", languages: [...OCR_LANGUAGES] },
     async recognize({ images, languages, signal }) {
       const { invoke } = await import("@tauri-apps/api/core");
       const codes = id === "apple-vision" ? languages.map((language) => VISION_LANGUAGES[language] ?? language) : languages;
-      return each(images, signal, async (image) => parseOcrResult(await invoke("plugin:billie-ocr|recognize", { image: base64(image.bytes), page: image.page, languages: codes })),
-        { id, version: "unknown" });
+      return each(images, signal, async (image) => {
+        const job = randomId();
+        const cancel = () => { void invoke("plugin:billie-ocr|cancel", { job }).catch(() => {}); };
+        const response = invoke("plugin:billie-ocr|recognize_job", { image: base64(image.bytes), page: image.page, languages: codes, job, timeoutMs: MOBILE_NATIVE_TIMEOUT_MS });
+        return parseOcrResult(await waitForDesktopOcr(response, cancel, signal, MOBILE_NATIVE_TIMEOUT_MS + MOBILE_RESPONSE_GRACE_MS));
+      }, { id, version: "unknown" }, mobilePageCode);
     },
   };
 }
+
+/** A full plugin queue is "not ready", not a failed page; everything else (incl. the adapter's own deadline) fails the page. */
+const mobilePageCode: PageCode = (error) => (error === "ocr_busy" ? "engine_unavailable" : "recognition_failed");

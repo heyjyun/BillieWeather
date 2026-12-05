@@ -118,7 +118,10 @@ describe("platform registration", () => {
     expect((await ids("macos", { off: ["apple-vision"] })).registered).toEqual(["tesseract-js"]);
     expect((await ids("web", { off: ["browser"] })).registered).toEqual([]);
     expect((await ids("windows", { off: ["tesseract"] })).registered).toEqual([]);
-    expect((await ids("android", { off: ["mobile"] })).registered).toEqual([]);
+    expect((await ids("android", { off: ["mlkit"] })).registered).toEqual([]); // ML Kit is its own family (D-23)
+    expect((await ids("android", { off: ["mobile"] })).registered).toEqual(["mlkit-text-v2"]);
+    expect((await ids("ios", { off: ["mobile"] })).registered).toEqual([]);
+    expect((await ids("ios", { off: ["mlkit"] })).registered).toEqual(["apple-vision"]);
   });
 
   it("reads through the registered engine lazily and returns the unified result", async () => {

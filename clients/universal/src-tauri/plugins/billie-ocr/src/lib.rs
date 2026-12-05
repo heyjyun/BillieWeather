@@ -11,6 +11,12 @@
 //! unchanged from the native side: per-page problems (`decode_failed`, `too_large`,
 //! `recognition_failed`) are reported inside `errors`, not as a rejected promise. A rejected
 //! promise means the call itself failed (bad arguments, unsupported platform, plugin bridge).
+//!
+//! Deadlines and cancellation (QA D-05): the app calls `recognize_job` { image, page, languages, job,
+//! timeoutMs } and `cancel` { job }. Neither has a Rust handler: on mobile, Tauri forwards plugin
+//! commands without one straight to the native plugin, which enforces the deadline and stops the
+//! native work (Android `OcrJobs.kt`, iOS `OcrPlugin.swift`). Their permissions come from `build.rs`.
+//! `recognize` below stays for callers without a job id (native default deadline, 25 s).
 
 use serde::{Deserialize, Serialize};
 use tauri::{

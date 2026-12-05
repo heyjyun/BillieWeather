@@ -14,8 +14,10 @@
 //! - `ocr_crashed`: the worker died from a signal (Vision crashed);
 //! - `recognition_failed`, `too_large`: everything else.
 //!
-//! The first five mean "Vision is not answering now": the caller reads the whole document with the
-//! on-device fallback engine. The others concern one page.
+//! Four of them mean "Vision is not answering now" (`VISION_NOT_ANSWERING` in nativeEngines.ts):
+//! `ocr_timeout`, `ocr_preparing`, `ocr_busy` and `engine_unavailable`. The caller then reads the whole
+//! document with the on-device fallback engine. `cancelled` ends the request without a fallback, and
+//! `ocr_crashed`, `recognition_failed` and `too_large` concern one page.
 use super::{
     preparation::{Phase, Preparation},
     recognize, MAX_IMAGE_BYTES,

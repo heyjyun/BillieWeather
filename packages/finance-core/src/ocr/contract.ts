@@ -32,10 +32,13 @@ export type OcrDocumentType = (typeof OCR_DOCUMENT_TYPES)[number];
  * - "onnx": an ONNX Runtime engine such as RapidOCR / PP-OCR, in the WebView or in Rust.
  * - "tesseract": Tesseract WebAssembly inside the installed desktop app.
  * - "browser": any engine running in a plain browser tab (the WebApp).
- * - "mobile": the billie-ocr mobile plugin (Apple Vision on iOS, ML Kit on Android).
+ * - "mobile": the billie-ocr mobile plugin with Apple Vision on iOS.
+ * - "mlkit": the billie-ocr mobile plugin with Google ML Kit on Android. Its own family because ML Kit
+ *   sends usage metrics to Google (no documented opt-out), so it is never on by default and must be
+ *   named explicitly (docs/architecture/ocr/DECISIONS.md D-23).
  * - "custom": engines registered by tests or experiments; governed by the overall switch only.
  */
-export const OCR_ENGINE_FAMILIES = ["apple-vision", "onnx", "tesseract", "browser", "mobile", "custom"] as const;
+export const OCR_ENGINE_FAMILIES = ["apple-vision", "onnx", "tesseract", "browser", "mobile", "mlkit", "custom"] as const;
 export type OcrEngineFamily = (typeof OCR_ENGINE_FAMILIES)[number];
 
 /** Engine ids are short technical names; this also keeps them safe to use as statistics keys. */
@@ -360,7 +363,8 @@ export function unifyOcrResults(contributions: readonly OcrEngineContribution[],
 
 /** Guesses the family of a v1 engine from its id; anything unknown is "custom". */
 export function ocrFamilyForId(id: string, platform?: OcrPlatform): OcrEngineFamily {
-  if (platform === "ios" || platform === "android" || /^mlkit/.test(id)) return /^(apple-vision|mlkit)/.test(id) ? "mobile" : "custom";
+  if (/^mlkit/.test(id)) return "mlkit";
+  if (platform === "ios" || platform === "android") return id === "apple-vision" ? "mobile" : "custom";
   if (id === "apple-vision") return "apple-vision";
   if (/^tesseract/.test(id)) return platform === "web" ? "browser" : "tesseract";
   if (/onnx|rapidocr|ppocr|paddle/.test(id)) return "onnx";

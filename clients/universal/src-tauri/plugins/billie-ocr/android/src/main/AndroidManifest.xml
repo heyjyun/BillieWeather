@@ -5,16 +5,25 @@
     <!--
       Privacy: ML Kit's bundled text model runs on-device, but ML Kit (com.google.mlkit:common)
       depends on Google Data Transport (com.google.android.datatransport:transport-runtime and
-      transport-backend-cct), which can upload ML Kit usage/diagnostic events to Google.
+      transport-backend-cct), which can upload ML Kit usage/diagnostic events to Google. Google's
+      ML Kit terms and Android data disclosure say the APIs "send metrics about the performance and
+      utilization" and document NO switch to turn that off (checked 2026-12-03: ml-kit/terms,
+      ml-kit/android-data-disclosure, text-recognition/v2/android). Firebase Analytics switches
+      (firebase_analytics_collection_*) do not apply: ML Kit does not use Firebase Analytics.
 
-      The component names below were checked against the AndroidManifest.xml inside the published
-      AARs (transport-backend-cct 2.3.3, the version com.google.mlkit:common:18.11.0 requests,
-      and 5.0.0): transport-backend-cct registers its uploader ("cct" backend) as this meta-data
-      on the TransportBackendDiscovery service. Removing that meta-data leaves the transport
-      runtime with no backend, so events are never sent. This is NOT documented by Google as an
-      opt-out (there is no official ML Kit telemetry switch); it is a manifest-level workaround.
+      What this block does, and the evidence (2026-12-03, AARs from Google Maven, sha256 in
+      docs/handoff/ocr/agent-f4-platforms.md): text-recognition-chinese 16.0.1 -> com.google.mlkit:common
+      18.11.0 -> transport-runtime 2.2.6 + transport-backend-cct 2.3.3. The only network backend in
+      that tree is cct, and transport-backend-cct registers it as exactly this meta-data on the
+      TransportBackendDiscovery service. Removing it leaves the transport runtime with no backend, so
+      events are never sent. The bundled OCR pipeline itself (libmlkit_google_ocr_pipeline.so, Java
+      classes) has no socket/HTTP client. This is a manifest-level workaround, NOT a documented
+      opt-out. clients/universal/test/ocrPlatforms/androidPrivacyConfig.test.ts keeps it in place.
 
-      TODO(verify on device, not done):
+      ML Kit is also not the default Android engine (it must be named in BILLIE_OCR_ENGINES as
+      `mlkit`), so a default build never calls it.
+
+      TODO(verify on device, BLOCKED: no Android SDK/JDK/device on the build Mac):
         1. Build the app and confirm the merged manifest
            (app/build/intermediates/merged_manifest/<variant>/.../AndroidManifest.xml) no longer
            contains "CctBackendFactory". Library-manifest removal markers apply to lower-priority

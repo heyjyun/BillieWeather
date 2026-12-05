@@ -40,9 +40,11 @@ kotlin {
 
 dependencies {
     implementation("com.google.mlkit:text-recognition-chinese:$mlkitTextChineseVersion")
-    // Tasks.await(...) is used on the plugin's background executor. Already a transitive
+    // Tasks.await(task, timeout, unit) is used on the plugin's background executor. Already a transitive
     // dependency of ML Kit; declared so it is on the compile classpath explicitly.
     implementation("com.google.android.gms:play-services-tasks:18.2.0")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
     implementation(project(":tauri-android"))
+    // JVM tests of the deadline/cancellation core (src/test/.../OcrJobsTest.kt, QA D-05).
+    testImplementation("junit:junit:4.13.2")
 }
