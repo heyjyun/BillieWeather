@@ -28,6 +28,14 @@ development. No Homebrew, Ruby, Node or Rust is needed to install or use release
    It verifies SHA-256 checksums, the DMG's identifier, version and executable hash, the code signature,
    database compatibility (no downgrade) and integrity; copies the current app and the whole data folder
    to `~/BillieWeather-Backups/<time>-<old version>/`; then replaces the app.
+
+   Gotcha: `--check` reads the real `billieweather.db` under `~/Library/Application Support/`. Running it
+   from a sandboxed command-execution tool (e.g. a restrictive `sandbox-exec` profile applied to that
+   tool's shell calls) can make `sqlite3` report "unable to open database file" even though the file
+   itself is healthy — confirmed 2026-12-05: the exact same file opened fine via plain `sqlite3`/a
+   read-only copy once run outside that restriction, and no lock was held (the app was not running).
+   Run `--check` directly in a normal Terminal/iTerm session, not through a tool with its own file-access
+   sandbox.
 5. Open BillieWeather. Check: your entries count, categories, rules, budgets, theme; Settings shows the new
    version.
 
