@@ -63,3 +63,32 @@ def test_a_pinned_traffic_split_is_not_reported_as_deployed():
     assert not deploy_prod.serves_latest(dict(latest, trafficStatuses=[{"revision": "rails-00006", "percent": 100}]))
     assert not deploy_prod.serves_latest(dict(latest, trafficStatuses=[{"revision": "rails-00008", "percent": 50},
                                                                       {"revision": "rails-00006", "percent": 50}]))
+
+
+ADMIN = "22aeef3a-184c-4609-80f8-01917b26d94a"
+
+
+def test_administrator_access_is_part_of_the_deploy_settings():
+    # 2026-12-04: a deploy rebuilt the environment without BILLIE_ADMIN_OWNER_IDS (set by hand on 2026-12-01) and every
+    # admin page answered 404 (docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md).
+    bodies = deploy_prod.configs(settings(admin_owner_ids=[ADMIN]), IMAGES)
+    assert env(bodies["billie-prod-rails"])["BILLIE_ADMIN_OWNER_IDS"] == ADMIN
+    assert "BILLIE_ADMIN_OWNER_IDS" not in env(bodies["billie-prod-identity"])
+    assert "BILLIE_ADMIN_OWNER_IDS" not in env(deploy_prod.configs(settings(), IMAGES)["billie-prod-rails"])
+    for bad in ("admin@billieweather.com", "9", ADMIN.upper(), None):
+        with pytest.raises(ValueError, match="admin_owner_ids"):
+            deploy_prod.configs(settings(admin_owner_ids=[bad]), IMAGES)
+    with pytest.raises(ValueError, match="admin_owner_ids"):
+        deploy_prod.configs(settings(admin_owner_ids=ADMIN), IMAGES)
+    with pytest.raises(ValueError, match="admin_owner_ids"):
+        deploy_prod.configs(settings(admin_owner_ids=[ADMIN, ADMIN]), IMAGES)
+
+
+def test_a_deploy_names_the_live_environment_variables_it_would_drop():
+    body = deploy_prod.configs(settings(), IMAGES)["billie-prod-rails"]
+    live_names = [entry["name"] for entry in body["template"]["containers"][0]["env"]]
+    existing = {"template": {"containers": [{"env": [{"name": n, "value": "x"} for n in live_names]
+                                             + [{"name": "BILLIE_ADMIN_OWNER_IDS", "value": ADMIN}]}]}}
+    assert deploy_prod.dropped_env(existing, body) == ["BILLIE_ADMIN_OWNER_IDS"]
+    kept = deploy_prod.configs(settings(admin_owner_ids=[ADMIN]), IMAGES)["billie-prod-rails"]
+    assert deploy_prod.dropped_env(existing, kept) == []

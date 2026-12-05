@@ -48,6 +48,15 @@ compared with live Rails `billie-prod-rails-00016-mjk`.
 
 Result: Receivables Risk was the only completed feature unintentionally excluded from Production.
 
+## Administrator access, 2026-12-05
+
+`BILLIE_ADMIN_OWNER_IDS` (User#developer?) is not a feature flag, but it gates every admin page: Support Admin,
+Login History, Account Sync, AI catalog, Insight metrics, Billie Credits admin, Demo Data Studio, Avo and Sidekiq.
+It was set by hand on `billie-prod-rails-00016-mjk` (2026-12-01) and dropped by the scripted deploy that created
+`00019-69z` (2026-12-04 06:15Z, v0.9.1), because the deploy template replaces the whole environment. Since then it
+is a deploy setting: `activate_prod.py settings --admin-owner-id <finance_owner_uid>`. Audit:
+`docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md`.
+
 ## Desktop Stable
 
 The Stable app shows the Receivables tab under Reports only when the server answers

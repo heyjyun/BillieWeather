@@ -342,7 +342,12 @@ python3 -I ops/cloud-run/activate_prod.py check --commit "$REL"      # expect FA
 python3 -I ops/cloud-run/activate_prod.py settings ~/BillieWeather-Releases/$REL-cloudrun.json \
   --s3-limits RPM,MONTHLY_REQUESTS,MONTHLY_TOKENS,MONTHLY_COST_MICROS \
   --s2-model gemini-3.1-flash-lite --s2-limits RPM,MONTHLY_REQUESTS,MONTHLY_TOKENS,MONTHLY_COST_MICROS \
-  --s1-limits RPM,MONTHLY_REQUESTS,MONTHLY_TOKENS,MONTHLY_COST_MICROS
+  --s1-limits RPM,MONTHLY_REQUESTS,MONTHLY_TOKENS,MONTHLY_COST_MICROS \
+  --enable-receivables --enable-ask-billie-global \
+  --admin-owner-id 22aeef3a-184c-4609-80f8-01917b26d94a   # admin@billieweather.com (AUTHORIZED_OPERATIONS.md)
+# The settings file is the whole Rails environment: a variable set by hand with `gcloud run services update` is
+# dropped by the next deploy. Without --admin-owner-id every admin page answers 404 (2026-12-04 regression,
+# docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md). deploy_prod.py prints a WARNING naming any live variable it drops.
 # Names only (values are version numbers, never secrets): confirm the Google bindings are present.
 python3 -I -c 'import json,sys; s=json.load(open(sys.argv[1])); [print(k, s[k]["origin"], " ".join(sorted(s[k]["secret_versions"]))) for k in s]' \
   ~/BillieWeather-Releases/$REL-cloudrun.json

@@ -20,6 +20,7 @@ import release_verify  # noqa: E402
 SERVICES = ("rails", "identity")
 # Served through the Cloudflare Worker (ops/cloudflare, docs/infrastructure/DOMAIN_AND_CLOUDFLARE.md).
 PUBLIC_ORIGINS = {"rails": "https://api.billieweather.com", "identity": "https://id.billieweather.com"}
+OWNER_UID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
 def approved_web_policy(root, commit):
@@ -90,6 +91,16 @@ def configs(settings, images, private_service=None, policy_version=None):
             raise ValueError("receivables must be a Rails boolean setting")
         if receivables:
             entries.append({"name": "BILLIE_FEATURE_RECEIVABLES", "value": "1"})
+        # Administrator access (User#developer?, docs/operations/AUTHORIZED_OPERATIONS.md): the per-environment list of
+        # finance_owner_uid values. The template replaces the whole environment, so a variable set by hand with
+        # `gcloud run services update` is dropped by the next deploy; on 2026-12-04 that removed it and every admin
+        # page (Support Admin, Login History, Demo Data Studio) answered 404 (docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md).
+        admins = config.get("admin_owner_ids", [])
+        if (not isinstance(admins, list) or (admins and kind != "rails") or len(set(admins)) != len(admins)
+                or any(not isinstance(uid, str) or not OWNER_UID.fullmatch(uid) for uid in admins)):
+            raise ValueError("admin_owner_ids must be a Rails list of distinct lowercase finance_owner_uid UUIDs")
+        if admins:
+            entries.append({"name": "BILLIE_ADMIN_OWNER_IDS", "value": ",".join(admins)})
         if policy_version and origin == PUBLIC_ORIGINS[kind]:
             entries.append({"name": "BILLIE_WEB_POLICY_VERSION", "value": policy_version})
         if kind == "rails" and origin == PUBLIC_ORIGINS["rails"]:
@@ -124,6 +135,13 @@ def policy_allowed(existing, policy, body, private_service=None):
         guarded = any(entry.get("name") == "BILLIE_ORIGIN_AUTH_SECRET" for entry in body["template"]["containers"][0].get("env", []))
         return guarded and not private_service
     return True
+
+
+def dropped_env(existing, body):
+    """Environment variable names the live service template has and the new template lacks (names only, never values)."""
+    def names(template):
+        return {entry["name"] for container in template.get("containers", []) for entry in container.get("env", [])}
+    return sorted(names(existing.get("template", {})) - names(body["template"]))
 
 
 def serves_latest(service):
@@ -242,6 +260,10 @@ def deploy(settings, images, private_service=None, policy_version=None):
             public_invoker = any("allUsers" in binding.get("members", []) for binding in policy.get("bindings", []))
             if not policy_allowed(existing, policy, body, private_service):
                 raise RuntimeError(f"{name} has an unexpected Production service policy")
+            dropped = dropped_env(existing, body)
+            if dropped:
+                print(f"WARNING {name}: this deploy removes environment variables the live revision has: "
+                      f"{', '.join(dropped)}. Add each one that is still needed to the deploy settings.", flush=True)
             # A deploy makes the new revision live: traffic always follows the latest ready revision, so a
             # manual pin (gcloud run services update-traffic) cannot leave the previous code serving.
             body["traffic"] = [{"type": "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST", "percent": 100}]

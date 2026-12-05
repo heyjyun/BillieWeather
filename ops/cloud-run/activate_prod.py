@@ -262,6 +262,15 @@ def settings(args):
         body["rails"]["receivables"] = True
     if args.enable_ask_billie_global:
         body["rails"]["ask_billie_global"] = True
+    admins = [uid.strip().lower() for uid in (getattr(args, "admin_owner_id", None) or [])]
+    if any(not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", uid) for uid in admins):
+        raise SystemExit("--admin-owner-id takes an account's finance_owner_uid (a UUID), not an email or user id")
+    if admins:
+        body["rails"]["admin_owner_ids"] = list(dict.fromkeys(admins))
+        report("PASS", "Administrator access", f"{len(body['rails']['admin_owner_ids'])} finance_owner_uid value(s)")
+    else:
+        report("PENDING", "Administrator access", "no --admin-owner-id: the deploy removes BILLIE_ADMIN_OWNER_IDS "
+               "and every admin page (Support Admin, Login History, Demo Data Studio) answers 404")
     # Production AI is on by default (owner instruction, 2026-12-01); --disable-production-ai writes the off switch.
     body["rails"]["production_ai_live"] = not getattr(args, "disable_production_ai", False)
     if missing:
@@ -385,6 +394,8 @@ def main():
     s.add_argument("--enable-receivables", action="store_true", help="enable Receivables Risk on Production Rails")
     s.add_argument("--enable-ask-billie-global", action="store_true",
                    help="enable the approved Ask Billie panel on Production Rails")
+    s.add_argument("--admin-owner-id", action="append", metavar="FINANCE_OWNER_UID",
+                   help="administrator account (User#developer?); repeat per account. Production: admin@'s uid")
     s.add_argument("--enable-production-ai", action="store_true",
                    help="accepted for older runbooks; Production AI is on by default")
     s.add_argument("--disable-production-ai", action="store_true",

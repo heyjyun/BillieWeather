@@ -44,6 +44,28 @@ class SettingsTest(unittest.TestCase):
     def test_receivables_is_opt_in_for_production_rails(self):
         run_settings(ALL, enable_receivables=True)
 
+    def test_administrator_access_is_written_for_rails_only_and_flagged_when_missing(self):
+        uid = "22aeef3a-184c-4609-80f8-01917b26d94a"
+        _, reports = run_settings(ALL)
+        self.assertIn(("PENDING", "Administrator access"), [r[:2] for r in reports])
+        with mock.patch.object(activate_prod, "latest_enabled", lambda secret: 1), \
+             mock.patch.object(activate_prod, "secret_value", lambda secret, version: "gemini-3.6-flash"), \
+             mock.patch.object(activate_prod, "report", lambda *a: None):
+            args = types.SimpleNamespace(s3_limits="0,0,0,0", s2_model=None, s2_limits=None, s1_model="gemini-decision-1",
+                                         s1_limits=None, google_project=None, enable_ask_billie_global=False,
+                                         enable_receivables=False, enable_web_google=False,
+                                         admin_owner_id=[uid.upper(), uid])
+            out = Path(tempfile.mkdtemp()) / "settings.json"
+            args.out = str(out)
+            activate_prod.settings(args)
+            written = json.loads(out.read_text())
+            self.assertEqual(written["rails"]["admin_owner_ids"], [uid])
+            self.assertNotIn("admin_owner_ids", written["identity"])
+            args.admin_owner_id = ["admin@billieweather.com"]
+            args.out = str(Path(tempfile.mkdtemp()) / "settings.json")
+            with self.assertRaises(SystemExit):
+                activate_prod.settings(args)
+
     def test_google_sign_in_secrets_are_audited_and_bound_per_service(self):
         rails, identity = activate_prod.RAILS_SA, activate_prod.IDENTITY_SA
         self.assertEqual(activate_prod.SECRETS["billie-prod-google-oauth-client-id"], ({rails, identity}, True))
