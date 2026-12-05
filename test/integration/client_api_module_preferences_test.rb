@@ -76,16 +76,16 @@ class ClientApiModulePreferencesTest < ActionDispatch::IntegrationTest
 
   test "a second device sees the restored website defaults, including data management" do
     sign_in @user
-    send_update(request_body(change("data_management", true), change("ai_assistant", false), change("import", true)))
+    send_update(request_body(change("data_management", true), change("ai_assistant", false), change("financial_data_hub", true)))
     assert_response :ok
-    assert_equal %w[ai_assistant data_management import], response.parsed_body.fetch("applied")
+    assert_equal %w[ai_assistant data_management financial_data_hub], response.parsed_body.fetch("applied")
     post finance_reset_feature_library_path
     assert_redirected_to finance_feature_library_path
     get PATH, headers: headers_for(@user)
     assert_response :ok
     assert_equal [false, 2], response.parsed_body.dig("modules", "data_management").values_at("sidebar_visible", "revision")
     assert_equal [true, 2], response.parsed_body.dig("modules", "ai_assistant").values_at("sidebar_visible", "revision")
-    assert_equal [false, 2], response.parsed_body.dig("modules", "import").values_at("sidebar_visible", "revision")
+    assert_equal [false, 2], response.parsed_body.dig("modules", "financial_data_hub").values_at("sidebar_visible", "revision")
   end
 
   test "idempotent replay is scoped to the account and does not overwrite later changes" do
