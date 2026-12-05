@@ -7,8 +7,7 @@ import {createInsightsClient, InsightsApiError} from "../insights/api";
 import type {InsightCardData, InsightEventKind, InsightRating} from "../insights/types";
 import {LearningPanel} from "../insights/LearningPanel";
 import {PageHeading} from "../components/common";
-import {openAskBillie} from "../components/AskBilliePanel";
-import {useAskBillieCopy} from "../i18n/askBillie";
+import {openAskBillie, setAskBilliePlaceholder} from "../components/AskBilliePanel";
 import {loadToken} from "../services/session";
 import {fetchInsightSuggestion} from "../services/insightSuggestion";
 
@@ -28,7 +27,6 @@ function formatMoney(amountCents: number, currency: string, locale: string): str
 export function Insights() {
   const {m, locale} = useI18n();
   const copy = useInsightsCopy();
-  const askBillieCopy = useAskBillieCopy();
   const [view, setView] = useState<View>("for_you");
   const [cards, setCards] = useState<InsightCardData[] | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -55,6 +53,16 @@ export function Insights() {
     });
     return () => { cancelled = true; };
   }, []);
+
+  // §7: shown as the floating panel's gray placeholder text, not a second, redundant card or banner —
+  // so it is always editable and never overwrites anything already typed there. Set again once the
+  // fetch above resolves, independent of openAskBillie() above, so a slow suggestion never delays
+  // opening the panel and never fights back open a panel the person already dismissed this visit.
+  // Cleared on leaving the page, so a different page's Ask Billie never shows AI Insight's own hint.
+  useEffect(() => {
+    setAskBilliePlaceholder(suggestion ?? undefined);
+    return () => setAskBilliePlaceholder(undefined);
+  }, [suggestion]);
 
   const refresh = useCallback(async (nextView: View) => {
     if (!resolvedClient || nextView === "learning") return;
@@ -96,10 +104,6 @@ export function Insights() {
   return (
     <>
       <PageHeading eyebrow={m.modules.groups.intelligence} title={m.modules.names.ai_assistant} />
-      {suggestion && <div className="fic-suggestion" role="status">
-        <p>{suggestion}</p>
-        <button type="button" className="bw-link-button" onClick={openAskBillie}>{askBillieCopy.launcher}</button>
-      </div>}
       <section className="bw-panel fic-page" aria-labelledby="insights-title">
       <h2 className="bw-sr-only" id="insights-title">{copy.forYou}</h2>
       <nav className="fic-tabs" aria-label="Insights views">

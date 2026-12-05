@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // AI Insight 2.0 (spec §6, §7): the unified Financial Intelligence Center opens Ask Billie by default
 // on entry, and offers a genuinely personalized suggestion (Finance::InsightSuggestion, server-side,
-// never an independent AI call) as the chat's placeholder — shown as a gray placeholder/banner, never
-// auto-submitted and never overwriting anything the person typed.
+// never an independent AI call) as the floating panel's own compose-box placeholder — gray hint text,
+// never auto-submitted, never the actual value, so it can never overwrite anything the person typed.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import initSqlJs from "sql.js";
 import { fixtureBytes, migrate } from "./helpers";
@@ -55,11 +55,17 @@ function mockAccount(suggestion: string | null = "I have 3 uncategorized transac
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); files.clear(); resetInsightSuggestionCache(); sessionStorage.setItem("billie.token", "tok"); localStorage.setItem("billie.locale", "en"); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-const sidebar = async () => within(await screen.findByRole("navigation"));
+// Not screen.findByRole("navigation"): the Financial Intelligence Center's own "Insights views" tabs
+// are a second <nav> landmark while on that page, which makes a bare role query ambiguous. #bw-nav is
+// the app shell's one sidebar (App.tsx), regardless of which page is showing.
+const sidebar = async () => within(await waitFor(() => {
+  const nav = document.getElementById("bw-nav");
+  if (!nav) throw new Error("sidebar not mounted yet");
+  return nav;
+}));
 const click = async (element: HTMLElement) => act(async () => { fireEvent.click(element); });
-// The floating launcher's accessible name ("Ask Billie") collides with the suggestion banner's own
-// link of the same name, so it is found by its distinct class instead of a role query.
 const launcher = () => document.querySelector(".abw-launcher") as HTMLElement;
+const composeBox = () => document.querySelector("#abw-question") as HTMLTextAreaElement;
 
 it("opens Ask Billie by default on entering AI Insight", async () => {
   mockAccount();
@@ -82,22 +88,31 @@ it("does not fight back open after the person dismisses it during the same visit
   expect(launcher().getAttribute("aria-expanded")).toBe("false");
 });
 
-it("shows the personalized suggestion as a banner with a link into Ask Billie, never auto-submitted", async () => {
+it("shows the personalized suggestion as the floating panel's own placeholder, never a second chat UI", async () => {
   mockAccount("I have 3 uncategorized transactions — can you help me sort them out?");
   render(<App />);
   await click((await sidebar()).getByRole("button", { name: "AI Insight" }));
-  const text = await screen.findByText("I have 3 uncategorized transactions — can you help me sort them out?");
-  const banner = text.closest(".fic-suggestion") as HTMLElement;
-  expect(banner).toBeTruthy();
-  // It is a link into the real Ask Billie panel, not a second chat implementation.
-  expect(within(banner).getByRole("button", { name: "Ask Billie" })).toBeTruthy();
+  await waitFor(() => expect(composeBox().getAttribute("placeholder")).toBe("I have 3 uncategorized transactions — can you help me sort them out?"));
+  // Never pre-filled as the actual value: always empty, always editable, never overwriting anything typed.
+  expect(composeBox().value).toBe("");
+  fireEvent.change(composeBox(), { target: { value: "My own question" } });
+  expect(composeBox().value).toBe("My own question");
+  expect(composeBox().getAttribute("placeholder")).toBe("I have 3 uncategorized transactions — can you help me sort them out?");
 });
 
-it("shows no suggestion banner when the server has no personalized signal yet", async () => {
+it("falls back to the default placeholder when the server has no personalized signal yet", async () => {
   mockAccount(null);
   render(<App />);
   await click((await sidebar()).getByRole("button", { name: "AI Insight" }));
-  await screen.findByRole("heading", { name: "AI Insight", level: 1 });
   await waitFor(() => expect(launcher().getAttribute("aria-expanded")).toBe("true"));
-  expect(document.querySelector(".fic-suggestion")).toBeNull();
+  expect(composeBox().getAttribute("placeholder")).toBe("Ask a question…");
+});
+
+it("clears AI Insight's placeholder once the person leaves the page", async () => {
+  mockAccount("I have 3 uncategorized transactions — can you help me sort them out?");
+  render(<App />);
+  await click((await sidebar()).getByRole("button", { name: "AI Insight" }));
+  await waitFor(() => expect(composeBox().getAttribute("placeholder")).toBe("I have 3 uncategorized transactions — can you help me sort them out?"));
+  await click((await sidebar()).getByRole("button", { name: "Financial Overview" }));
+  expect(composeBox().getAttribute("placeholder")).toBe("Ask a question…");
 });

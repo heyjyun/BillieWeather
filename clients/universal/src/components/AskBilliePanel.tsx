@@ -25,6 +25,17 @@ const OPEN_EVENT = "billie:ask-billie-open";
 /** Opens the floating assistant from anywhere in the app (e.g. the Assistant page). */
 export function openAskBillie() { window.dispatchEvent(new Event(OPEN_EVENT)); }
 
+const PLACEHOLDER_EVENT = "billie:ask-billie-placeholder";
+/** AI Insight 2.0 §7: shows `text` as the floating panel's compose-box placeholder (gray hint text —
+ * never the actual value, so it is always editable and never overwrites anything typed) for as long as
+ * the calling page stays mounted; pass `undefined` (or let the component unmount) to go back to the
+ * default placeholder. Deliberately separate from `openAskBillie()`: a page may want to refresh the
+ * suggestion once it finishes loading without re-opening a panel the person already dismissed this
+ * visit. */
+export function setAskBilliePlaceholder(text: string | undefined) {
+  window.dispatchEvent(new CustomEvent<string | undefined>(PLACEHOLDER_EVENT, { detail: text }));
+}
+
 /** The Assistant page's Ask Billie card: opens the floating assistant (and, in the Dev app, the device route). */
 function Narrative({ answer, monthly, layout }: Pick<ChatAnswer, "answer" | "monthly" | "layout">) {
   const ref = useCallback((node: HTMLDivElement | null) => {
@@ -70,15 +81,19 @@ export function AskBilliePanel() {
 /** The floating launcher and panel, mounted once by the signed-in shell. */
 export function AskBillieFloating({ openSettings }: { openSettings?: () => void }) {
   const { account, getToken, offline } = useAccount();
-  const t = useAskBillieCopy();
+  const baseCopy = useAskBillieCopy();
+  const [placeholderOverride, setPlaceholderOverride] = useState<string | undefined>(undefined);
+  const t = placeholderOverride ? { ...baseCopy, placeholder: placeholderOverride } : baseCopy;
   const [open, setOpen] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const token = offline ? null : getToken?.() ?? null;
   useEffect(() => {
     const show = () => setOpen(true);
+    const setPlaceholder = (event: Event) => setPlaceholderOverride((event as CustomEvent<string | undefined>).detail);
     window.addEventListener(OPEN_EVENT, show);
-    return () => window.removeEventListener(OPEN_EVENT, show);
+    window.addEventListener(PLACEHOLDER_EVENT, setPlaceholder);
+    return () => { window.removeEventListener(OPEN_EVENT, show); window.removeEventListener(PLACEHOLDER_EVENT, setPlaceholder); };
   }, []);
   const close = () => { setOpen(false); launcher.current?.focus({ preventScroll: true }); };
   return (
