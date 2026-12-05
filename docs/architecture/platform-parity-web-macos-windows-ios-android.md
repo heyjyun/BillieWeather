@@ -27,7 +27,7 @@ device build has ever happened for iOS.
 | Feature | Web | macOS | Windows | iOS | Android |
 |---|---|---|---|---|---|
 | Financial Overview / navigation / design system | full | full | full | native-not-built | native-not-built |
-| AI Insight 2.0 / BAIE | full (server-side) | full | full | native-not-built | native-not-built |
+| AI Insight 2.0 / BAIE | full (server-side; runtime-verified in Development) | full (Dev.app runtime-verified) | shared source, CI build only — not runtime-verified (see AI Insight section) | native-not-built | native-not-built |
 | Transactions, Accounts & Assets, Fixed Assets, Categories | full | full | full | native-not-built | native-not-built |
 | Budget 2.0, Recurring & Bills, Reports 2.0, Cash-flow Forecast, Tax Department, Data Management, Settings, Authentication, BillieCommand | full (CI-verified for web/macOS/Windows) | full | full | native-not-built | native-not-built |
 | Statements Import | full | full | full | native-not-built | native-not-built |
@@ -48,6 +48,27 @@ device build has ever happened for iOS.
    second-class path relative to macOS.
 4. No feature flags or admin/Development-only gates restrict any business feature (Budget, Tax, Reports, etc.) by
    platform. Every gap in the matrix above traces back to the mobile-build gap, not intentional product scoping.
+
+## AI Insight 2.0: what each platform still needs (2026-12-05)
+
+Recorded here, in this workstream, rather than as separate platform tasks. Shared source is not a platform
+implementation; each item below needs a running build on that platform.
+
+- **Windows.** The `universal-client.yml` Windows job builds an unsigned Dev-identifier NSIS/MSI and runs the
+  public-build developer-AI scan, but it is skipped whenever the shared `test` job fails. On GitHub (`9c0c8ab3`
+  and the two runs before it), `test` failed, so no Windows build of the AI Insight 2.0 commits exists yet. Needs:
+  a green `test` job (the remaining Vitest failures belong to other workstreams; see
+  `docs/progress/AI_INSIGHT_2_REDESIGN.md`), then a manual walkthrough of AI Insight (For You groups, summary
+  tiles, History, Learning, feedback, Ask Billie launch) and the Overview forecast label ("device estimate") on
+  a Windows machine. Developer AI (device providers, Ledger Access) is compiled only for macOS
+  (`cfg(all(feature = "developer-ai", target_os = "macos"))`) and must stay absent on Windows.
+- **iOS / Android.** Blocked on the app-shell items below. When a shell exists: the AI Insight layout
+  already collapses for phones (≤640px: summary tiles become a horizontal scroll row; verified only in
+  headless Chromium at 390px), the Overview forecast is the device estimate, and Developer AI must not exist
+  (no `developer-ai` feature on mobile targets).
+- **Every platform.** The Overview forecast's device estimate (`overview/local.ts`) shares its method with
+  `Finance::CashFlowForecast`'s linear engine; Prophet/Chronos and the learned correction are server-only by
+  design (they need the server ledger and its forecast history).
 
 ## Blockers to closing the iOS/Android gap (owner-only)
 
