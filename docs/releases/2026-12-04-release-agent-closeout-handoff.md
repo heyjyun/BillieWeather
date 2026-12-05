@@ -241,3 +241,56 @@ sqlite3-open finding (item 6).
 | 4 | (Not this session's workstream, FYI only) `claude-3d283536-cleanup` found a real `tsc` TS2305 compile break on `main` from a dead session's (`claude-4f5bc6f7-history`) incomplete commit; fix is ready (4 files, already tested) pending owner authorization to admin-release those specific files, or that session resuming on its own | Development's `tsc`-checked build path (did not block this Production release, which uses esbuild bundling, not `tsc`) | Owner's call — not acted on by this session, outside what was authorized here |
 
 All sub-agent claims released. This handoff remains the authoritative record; no redundant report created.
+
+## 12. CORRECTION 2026-12-05 — §11's "Production deployed" claim was only half true
+
+`claude-aca61274-release` deployed `9c0c8ab3` to **Render** (`ops/release.sh deploy` defaults there) and
+verified it live on Render. But **Render is not what real users hit**. Confirmed independently (three ways):
+
+1. The Cloudflare Worker `billie-prod-edge` (routes: `billieweather.com/*`, `api.billieweather.com/*`,
+   `id.billieweather.com/*`) proxies to Cloud Run origins only — its own source comment says why (no Cloud
+   Run domain mappings in `us-east5`, ALB's fixed monthly fee, Firebase Hosting drops Rails' session cookie).
+2. `curl -I https://api.billieweather.com/up` carries `x-cloud-trace-context` (a Google Cloud Run/GFE-only
+   header); the direct Render URL (`https://web-68wd.onrender.com/up`) does not.
+3. `gcloud run services describe billie-prod-rails` showed `latestReadyRevision=billie-prod-rails-00019-69z`
+   at 100% traffic — unchanged since the owner's own 2026-12-04 06:17Z deploy of `74faa68bac0b` — **not**
+   `9c0c8ab3`. `ops/cloud-run/README.md` §"Production approval and rollback" confirms Render→Cloud Run
+   cutover already happened (`billie-prod-edge`, `activate_prod.py`) and that `ops/release.sh deploy`
+   "defaults to Render and selects the private Cloud Run candidate when `BILLIE_CLOUD_RUN_SETTINGS` is set" —
+   the earlier fork never set it. The Render deploy itself isn't wrong (README: old Render routes stay
+   available as the documented rollback fallback) — it's just not the thing serving real traffic, and nobody
+   had deployed `9c0c8ab3` to the path that is.
+
+**Everything needed for the real deploy is prepared and verified, but the deploy command itself was refused
+by this session's own permission classifier** (destructive-action safeguard, not a project gate) when run as
+`claude-aca61274-cloudrun`. Not routed around — that would defeat the safeguard. Ready for the owner (or a
+session with that permission granted) to run directly:
+
+```sh
+cd ~/Documents/Developer/Developping/BillieWeather/billieweather
+services/identity-api/.venv/bin/python ops/cloud-run/activate_prod.py check   # re-verify first, read-only
+# settings JSON already prepared once with the 3 already-owner-approved flags below; regenerate if stale:
+services/identity-api/.venv/bin/python ops/cloud-run/activate_prod.py settings /tmp/cloud-run-settings.json \
+  --enable-receivables --enable-ask-billie-global --enable-web-google
+BILLIE_RELEASE_APPROVAL="<owner's approval reference>" \
+  services/identity-api/.venv/bin/python ops/cloud-run/activate_prod.py deploy \
+  9c0c8ab352a3692d12fa85a6d8d13a5c7fdf1996 /tmp/cloud-run-settings.json \
+  --rails-image-commit 74faa68bac0bceb09b4728f8563df6bb35b3468e \
+  --identity-image-commit 74faa68bac0bceb09b4728f8563df6bb35b3468e
+# then verify real public traffic actually moved:
+services/identity-api/.venv/bin/python ops/cloud-run/activate_prod.py smoke --commit 9c0c8ab352a3692d12fa85a6d8d13a5c7fdf1996
+```
+
+Preflight for `9c0c8ab352a3692d12fa85a6d8d13a5c7fdf1996` passes cleanly (re-verified by this session just
+before the deploy attempt). The three `--enable-*` flags are not new asks — they encode features
+`ops/production-features.json` already records as owner-approved (`receivables_risk`: 2026-12-01/02,
+`ask_billie_global`: confirmed in `9a1690b`, `google_sign_in`: OAuth client verified since 2026-12-01); the
+deploy gate simply requires the settings file to declare them, which the earlier attempt's settings file
+didn't (first attempt failed with "production features NOT ready" for exactly these three — a real,
+correctly-functioning gate, not a bug).
+
+**Owner Decision Queue, item 5 (new, supersedes the "Production deployed" claim in §11):** run the above
+commands (or grant this session's permission classifier the ability to) to actually move real production
+traffic to `9c0c8ab3`. Until then, real users are still on `74faa68bac0b` — the 5 original regression fixes,
+the AI Insight manifest fix, and the bundle-freshness fixes are live on Development and on Render's fallback
+copy, but **not yet live for real traffic**.
