@@ -1,6 +1,6 @@
 // Real-browser (not jsdom) responsive layout verification for Reports Studio (docs/progress/REPORTS_2.md
 // item 5). Headless Chromium against a disposable Rails `test`-env server (own database, set up by the
-// caller; see docs/progress/REPORTS_2.md "Browser smoke" for the exact commands). Checks what jsdom cannot:
+// caller; or run it end to end with scripts/reports-web-smoke.sh). Checks what jsdom cannot:
 // real computed CSS, real viewport resizing, and that the narrow-width grid collapse in reports.css
 // (`@media (max-width: 760px)`) actually fires and never causes horizontal page scroll.
 import assert from "node:assert/strict";

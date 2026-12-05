@@ -129,6 +129,14 @@ When a workstream agent stops on a usage limit, its on-disk work is kept (uncomm
 
 1. Production enablement of Reports 2.0 (set BILLIE_FEATURE_REPORTS_STUDIO=1 and deploy) and any Stable desktop release: need an explicit owner instruction (AUTHORIZED_OPERATIONS.md). Until then Reports 2.0 stays Development-only.
 2. Global template promotion across users stays off while BILLIE_COMMAND_CROSS_USER_LEARNING is intentionally off.
+3. (2026-12-05) Ask Billie answers "show me a report of my spending…" as a bare `spending.query` instead of
+   opening the Report Builder (proof and the one-line fix are under the 2026-12-05 entry, item 4). Every file
+   that needs to change is held by stale `claude-4f5bc6f7-nlp`/`-memory` claims. It needs either an owner
+   instruction to `admin-release` them, or that session to make the change itself.
+4. (2026-12-05) public/reports-studio.* does not match a clean build of committed source, and
+   ops/check_bundle_freshness.py fails on it (item 2). The source fix is uncommitted, unclaimed work in deps.ts,
+   download.ts and packages/reporting/src/index.ts. Whoever owns those edits should commit them; then rebuild
+   from a clean git archive and commit the bundle.
 
 ## Execution architecture (2026-12-04)
 
@@ -400,6 +408,32 @@ confirming the same uuid/incremented revision, not a second row; discarding a re
 original content; refine returns "not understood" and the existing Level 2 AI fallback still runs) plus the
 existing 20; `tsc --noEmit` clean; full `clients/universal/test/reports` (211 tests) and `packages/reporting/test`
 (224 tests) green.
+
+Item 6 (native regression + automate the browser smoke test):
+- Native: `cargo test` in clients/universal/src-tauri — 68 passed, 0 failed (no Reports-specific Rust code;
+  migration 0035 is applied by the generic runner those tests cover).
+- Rails Reports set (test/services/finance/reports, reports_studio_test.rb, navigation_open_test.rb,
+  report_definition_test.rb, finance_report_export_test.rb): 130 tests, 0 failures, 1 error not caused by
+  Reports — `report_definition_test.rb`'s `@user.destroy!` cascades into `Feedback::Report`, whose
+  `app/models/feedback/` directory is entirely untracked (someone's uncommitted work) and whose
+  `feedback_reports` table is not in db/schema.rb. Belongs to the feedback workstream; left alone.
+- TS: clients/universal/test/reports 211/211, packages/reporting/test 224/224.
+- Browser smoke, now one command: `clients/universal/scripts/reports-web-smoke.sh [<commit>]`. It follows the
+  existing `docs/qa/ocr/scripts/run-acceptance.sh` pattern: a git-archive export of committed code (never the
+  working tree, which is exactly how e28b6d04's bundle got contaminated), node_modules and the gitignored
+  app/assets/builds reused from the checkout, its own `TEST_ENV_NUMBER=_rsmoke<pid>` database (created,
+  seeded with one synthetic user and 6 months of synthetic ledger rows, dropped), a Rails test server on a
+  random free loopback port, headless Chromium, and full teardown on exit. Passed against c8f12a73; verified
+  afterwards that no server process, export directory or `rsmoke` database was left behind. This also adds
+  the "Browser smoke" commands that reports-web-smoke.mjs's header promised but REPORTS_2.md never had.
+  Not wired into GitHub CI: no other `*-smoke.mjs` is, CI has no Postgres+Rails-server+Chromium job to hang
+  it on, and building one is new CI infrastructure nobody asked for.
+
+Item 7 (mobile / platform parity): nothing duplicated. docs/architecture/platform-parity-web-macos-windows-ios-android.md
+(cbbc7908) remains the authoritative cross-platform record: Web/macOS/Windows CI-verified, iOS/Android never
+built as a running app (owner-only: signing, committed mobile Tauri projects, device/simulator infra). Reports
+adds no mobile-specific code; the shared Studio and the desktop sync client run unchanged wherever the
+universal client eventually ships.
 
 Not done (separate, larger enhancement, not requested by "complete the wiring"): Level 2 from `refine()` currently
 falls back to the *same* `generateDefinition` call `buildWithAi` already made for a fresh build — plain text, no
