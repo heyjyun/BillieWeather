@@ -4,7 +4,7 @@
 // Exports are generated client-side from the finished Result, so they never recompute a figure.
 import { studio } from "@billie/reporting";
 import type { ReportsBackend } from "./backend";
-import { loadExportEngine, renderChartSvg, svgToPng, type ChartLabels, type LoadFont, type RenderChart } from "./deps";
+import { loadChartRenderer, loadExportEngine, type ChartLabels, type LoadFont, type RenderChart } from "./deps";
 import { chartDataset } from "./view/format";
 import { sectionChart } from "./view/sectionSpecs";
 
@@ -52,6 +52,7 @@ export function chartRenderer(definition: ReportDefinition, result: ReportResult
     } else {
       throw new Error(`No chart for ${blockId}`);
     }
+    const { renderChartSvg, svgToPng } = await loadChartRenderer();
     const svg = renderChartSvg({ spec, query, dataset: chartDataset(dataset), currency: result.currency, exponent: result.exponent, locale, theme: "light", labels, animation: false, width: size.width, height: size.height });
     let png: Uint8Array;
     try { png = await svgToPng(svg, size.width, size.height); } catch { png = new Uint8Array(); }

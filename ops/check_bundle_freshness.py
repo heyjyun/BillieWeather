@@ -105,7 +105,13 @@ def main():
                 stale.append(bundle)
 
         reports_before = snapshot_reports_bundle(scratch)
-        if reports_before:  # the bundle (or scripts/build-reports.mjs itself) not present at this commit: nothing to check
+        # Keyed on the build script, not on the bundle: a commit whose bundle went missing entirely (the
+        # Web Reports page then 404s its script) must fail here, not be skipped as "nothing to check".
+        # Only commits from before Reports Studio existed (no build script) skip this.
+        if os.path.exists(os.path.join(scratch, "clients/universal/scripts/build-reports.mjs")):
+            missing = [rel for rel in REPORTS_BUNDLE_PATHS if not os.path.exists(os.path.join(scratch, rel))]
+            if missing:
+                stale.append("public/reports-studio.* missing from the commit (" + ", ".join(missing) + ")")
             result = subprocess.run(
                 ["node", "clients/universal/scripts/build-reports.mjs"],
                 cwd=scratch, capture_output=True, text=True,
@@ -114,7 +120,7 @@ def main():
                 print(f"rebuilding public/reports-studio.* failed:\n{result.stderr}")
                 return 1
             reports_after = snapshot_reports_bundle(scratch)
-            if reports_before != reports_after:
+            if not missing and reports_before != reports_after:
                 stale.append("public/reports-studio.* (" + ", ".join(REPORTS_BUNDLE_PATHS) + ")")
 
         if stale:

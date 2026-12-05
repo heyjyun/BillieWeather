@@ -1,12 +1,23 @@
 // The Reports Studio shell's (workstream A) integration points with the other Reports 2.0 workstreams, in
 // one place so a changed interface is fixed here only:
 //   B  runReport, factsWindow (packages/reporting/src/studio, exported through `studio`)
-//   C  ReportChart, ChartDataTable, renderChartSvg, svgToPng (src/reports/charts)
+//   C  ReportChart, ChartDataTable; renderChartSvg, svgToPng via loadChartRenderer (src/reports/charts)
 //   E  exportReport, exportBlock (packages/reporting/src/export; loaded on first download so pdf-lib,
 //      fontkit and the OOXML writers stay out of the initial bundle) and exportLabels (static, small)
 //   F  resolve (packages/reporting/src/studio/resolve.ts, Level 0/1 natural language)
-export { ReportChart, ChartDataTable, renderChartSvg, svgToPng, useDocumentTheme } from "./charts";
-export type { ChartLabels, ChartTheme } from "./charts";
+// Imported from the modules, not the charts index: the index re-exports the SSR renderer, which loads
+// ECharts eagerly. On screen ReportChart imports ECharts on first draw; exports load the renderer on demand.
+export { ReportChart, useDocumentTheme } from "./charts/ReportChart";
+export { ChartDataTable } from "./charts/ChartDataTable";
+export type { ChartLabels } from "./charts/model";
+export type { ChartTheme } from "./charts/palette";
+
+/** The ECharts SSR renderer (renderChartSvg / svgToPng), loaded on the first export that draws a chart. */
+let chartRenderer: Promise<typeof import("./charts/render")> | null = null;
+export function loadChartRenderer() {
+  chartRenderer ??= import("./charts/render").catch((error) => { chartRenderer = null; throw error; });
+  return chartRenderer;
+}
 export { exportLabels } from "../../../../packages/reporting/src/export/labels";
 export type { ExportLabels } from "../../../../packages/reporting/src/export/labels";
 export type { RenderChart, ExportFile, ExportInput } from "../../../../packages/reporting/src/export/shared";
