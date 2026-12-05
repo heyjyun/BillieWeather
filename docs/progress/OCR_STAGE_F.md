@@ -1,6 +1,6 @@
 # OCR program — Stage F master task list
 
-Lead: `claude-fc3986bc`. Started 2026-12-03 14:06 CST. Owner instruction: `~/.billieweather-dev/ocr-20261203/spec.md`
+Lead: `claude-fc3986bc`. Started 2026-12-03 14:06 CST. Owner instruction: `~/.billieweather-dev/ocr-stagef/archive/spec.md` (moved from ocr-20261203)
 (local, verbatim). Earlier stages: [OCR_PROGRAM.md](OCR_PROGRAM.md). Agent rules: [COMMON_RULES.md](../handoff/ocr/COMMON_RULES.md).
 Defect register: [DEFECTS.md](../qa/ocr/DEFECTS.md).
 
@@ -130,3 +130,21 @@ Owner instruction: `~/.billieweather-dev/ocr-stagef/instructions.md` (verbatim).
 9. Cleanup, Agent C (≈1.5 h)
 10. Independent QA, temporary agent: real engines, malformed input, integrity, isolation, zero unconfirmed writes, installed Dev package (≈2 h)
 11. Dev deploy verification, Production readiness and rollback plan, final Chinese report (≈1.5 h)
+
+### Checkpoint 2026-12-05 ~06:00
+- **F5 done:**
+  - 4464d2e1: fallback and unverified notices, page progress, recordCorrection, exactStorageCents.
+  - 9105d4db: About link in app and Rails, worker.min.js notices.
+  - ac8185d4, 64724308: accounts-table.js rebuilt; the only change is the licence strings.
+  - Claims released. NOT TESTED: real engines and WebView look, finance_assistant_test.rb, full vite build.
+- **Owner decision queue:**
+  - D1: the ledger stores only 10 currencies, so KRW, BHD and KWD accounts are refused. Adding them needs a SQLite migration plus a Rails currency list change. **Recommended: add them**, since the converter already handles them exactly.
+  - D2: the website OCR (`/finance-ocr/`) is built in the Production Docker image (ops/cloud-run/rails.Dockerfile, claimed by codex-release-integration). Moving it to PP-OCRv6 adds about 47 MB of models to the image, and they can't be committed to the public repo. **Recommended:** fetch-models with lock-file verification inside the Docker build stage, done with that pipeline's owner; Rails OCR stays off in Production until then.
+- **For other owners:** privacy.test.ts fails on main because of `src/services/billieCredits.ts` (c7923bdd). The test file is claimed by claude-fc42ea16-receivables.
+- **Agent C done** (Haiku). It freed about 18 MB of OCR scratch and archived the retired scheduler's spec and prompt to `~/.billieweather-dev/ocr-stagef/archive/`; no repo changes.
+  - **Incident:** it deleted live scratch dirs. F3's running bench output (scratchpad/f3) and F4's swift/maven scratch were lost; both agents were told to rebuild them.
+  - **Lesson:** cleanup must treat any lsof hit as blocking, and must not touch another agent's scratch.
+  - Owner candidates, not deleted:
+    - `$TMPDIR/billie-a1-qa` (45 MB, cited as acceptance evidence);
+    - `$TMPDIR/billie-vision-*` and `billie-chain-*` (about 24 MB, test leftovers that the tests themselves should clean up; follow-up for Agent B);
+    - tracked `tools/ocr-bench/results/vision-app.failed-run1.perf.json` (unreferenced).
