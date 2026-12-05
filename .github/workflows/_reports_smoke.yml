@@ -1,0 +1,71 @@
+# Real-browser smoke of the Web Reports page (Reports Studio): clients/universal/scripts/reports-web-smoke.sh
+# against the commit under test. Headless Chromium, a disposable test database seeded with one synthetic
+# user, a Rails test server on a free loopback port. Checks what the jsdom suites cannot: the committed
+# public/reports-studio.* bundle actually loads and renders, the responsive layout, axe-core with real
+# rendered colours, and the Ask Billie deep link (#builder?request=…) resolving deterministically (no AI).
+name: "📊 ~ Reports Web Smoke"
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04 # Ruby (.ruby-version) has no prebuilt for ubuntu-26.04, as in _run_tests.yml
+    services:
+      postgres:
+        image: postgres:18-alpine # same major version as _run_tests.yml
+        ports:
+          - "5432:5432"
+        env:
+          POSTGRES_USER: rails
+          POSTGRES_PASSWORD: password
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis
+        ports:
+          - "6379:6379"
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      RAILS_ENV: test
+      DATABASE_HOST: localhost
+      DATABASE_USERNAME: rails
+      PGPASSWORD: password
+      AUTH_ENDPOINT: https://no-site.nowhere
+      AWS_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - run: yarn install --frozen-lockfile
+
+      - run: npm ci
+        working-directory: clients/universal
+
+      - name: Install headless Chromium (the playwright-core version pinned in clients/universal)
+        run: npx playwright-core install --with-deps chromium
+        working-directory: clients/universal
+
+      # Same workaround as _run_tests.yml (https://github.com/rails/rails/issues/53661).
+      - name: Generate a fake secret
+        run: echo $(ruby -e "require 'securerandom'; puts SecureRandom.hex(64)") > tmp/local_secret.txt
+
+      - name: Reports Studio real-browser smoke
+        run: clients/universal/scripts/reports-web-smoke.sh HEAD

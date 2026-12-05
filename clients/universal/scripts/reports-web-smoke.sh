@@ -5,7 +5,8 @@
 # working tree other sessions are editing), node_modules symlinked from the checkout, and only disposable
 # resources — its own TEST_ENV_NUMBER-suffixed local test database (created, seeded with one synthetic user,
 # dropped), a Rails test server on a free loopback port, headless Chromium. Everything is torn down on exit.
-# Optional env: CHROMIUM_EXECUTABLE (else a cached Playwright Chromium is used).
+# Optional env: CHROMIUM_EXECUTABLE (else a cached Playwright Chromium is used); REPORTS_SMOKE_MJS, a
+# checks file to run instead of the exported one (iterating on the checks themselves; the app stays <commit>).
 set -euo pipefail
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 SHA="$(git -C "$ROOT" rev-parse "${1:-HEAD}")"
@@ -21,7 +22,9 @@ cleanup() {
 trap cleanup EXIT
 
 if [[ -z "${CHROMIUM_EXECUTABLE:-}" ]]; then
-  CHROMIUM_EXECUTABLE="$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium-*/chrome-mac*/"Google Chrome for Testing.app"/Contents/MacOS/"Google Chrome for Testing" 2>/dev/null | tail -1 || true)"
+  # Playwright's browser cache: macOS, then Linux (CI installs it with `npx playwright-core install chromium`).
+  CHROMIUM_EXECUTABLE="$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium-*/chrome-mac*/"Google Chrome for Testing.app"/Contents/MacOS/"Google Chrome for Testing" \
+    "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | tail -1 || true)"
   [[ -n "$CHROMIUM_EXECUTABLE" ]] || { echo "No Chromium found; set CHROMIUM_EXECUTABLE" >&2; exit 1; }
 fi
 export CHROMIUM_EXECUTABLE
@@ -63,4 +66,5 @@ for _ in $(seq 1 90); do
   sleep 1
 done
 
+if [[ -n "${REPORTS_SMOKE_MJS:-}" ]]; then cp "$REPORTS_SMOKE_MJS" clients/universal/scripts/reports-web-smoke.mjs; fi
 REPORTS_SMOKE_ORIGIN="http://127.0.0.1:$PORT" node clients/universal/scripts/reports-web-smoke.mjs

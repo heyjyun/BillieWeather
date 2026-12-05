@@ -97,10 +97,10 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 | 4 | Four tabs, General Report default | A | done (728718cd Studio shell, f48bdce4 desktop, bb5b4a5a web) |
 | 5 | General Report toolbar, sections, prefs, direct download, no LLM needed | A + B + E | done |
 | 6 | Report Library (22 templates, adaptive, search incl. NL) | A + F | done (registry + UI) |
-| 7 | Report Builder manual + AI, blocks, a11y, preview | D | done (060dc855); a11y automated coverage pending (G) |
+| 7 | Report Builder manual + AI, blocks, a11y, preview | D | done (060dc855); a11y automated: axe-core in jsdom (layoutA11y.test.tsx) and, since 2026-12-05, in the real browser on every tab incl. a Build-with-AI result (reports-web-smoke.mjs) |
 | 8 | 20 visualizations, compatibility, per-chart export | C | done (77790d97: all 20 types, compatibility refusals, SSR PNG/SVG) |
 | 9 | Metric/Dimension registries, granularity, no double counting | coord + B | done |
-| 10 | Library-first L0–L3 | F | resolver + server L2/L3 done; refine() for modification requests done (6cde8b8a); cross-platform L0→L3 test done; Builder wiring of refine pending (A) |
+| 10 | Library-first L0–L3 | F | resolver + server L2/L3 done; refine() for modification requests done (6cde8b8a); cross-platform L0→L3 test done; Builder wiring of refine done (7fc4e004) |
 | 11 | Shared registries | coord | done |
 | 12 | BAIE integration, no hardcoded models, mocks in tests | F | done (re-verified 2026-12-04): resolver.rb/commentary.rb only ever call `Ai::Gateway`/`Ai::Router.available?` with a symbolic `Ai::Tasks::COMMAND`/`INSIGHTS` task, never a model id; both bound tokens/timeout; resolver_test.rb/learning_test.rb mock the gateway (`FakeGateway`), no provider ever contacted |
 | 13 | Versioned definition + validation/security | coord + F | TS + Ruby validator parity on fixtures/validation done; security tests c0e706b1 |
@@ -129,14 +129,8 @@ When a workstream agent stops on a usage limit, its on-disk work is kept (uncomm
 
 1. Production enablement of Reports 2.0 (set BILLIE_FEATURE_REPORTS_STUDIO=1 and deploy) and any Stable desktop release: need an explicit owner instruction (AUTHORIZED_OPERATIONS.md). Until then Reports 2.0 stays Development-only.
 2. Global template promotion across users stays off while BILLIE_COMMAND_CROSS_USER_LEARNING is intentionally off.
-3. (2026-12-05) Ask Billie answers "show me a report of my spending…" as a bare `spending.query` instead of
-   opening the Report Builder (proof and the one-line fix are under the 2026-12-05 entry, item 4). Every file
-   that needs to change is held by stale `claude-4f5bc6f7-nlp`/`-memory` claims. It needs either an owner
-   instruction to `admin-release` them, or that session to make the change itself.
-4. (2026-12-05) public/reports-studio.* does not match a clean build of committed source, and
-   ops/check_bundle_freshness.py fails on it (item 2). The source fix is uncommitted, unclaimed work in deps.ts,
-   download.ts and packages/reporting/src/index.ts. Whoever owns those edits should commit them; then rebuild
-   from a clean git archive and commit the bundle.
+3. ~~Ask Billie report routing~~ resolved 2026-12-05 (975e6fba) under the owner's admin-release instruction.
+4. ~~Stale Reports bundle / unowned lazy-loading edits~~ resolved 2026-12-05 (6d3be8b0, 79119363).
 
 ## Execution architecture (2026-12-04)
 
@@ -440,3 +434,32 @@ falls back to the *same* `generateDefinition` call `buildWithAi` already made fo
 knowledge of the definition being edited. Richer context-aware server-side refinement (sending the current
 definition alongside the text so BAIE can target THAT report) would need a `generateDefinition` contract change
 across web/local backends; not attempted here to avoid scope creep into unrequested backend-contract work.
+
+## Closed out (2026-12-05, `claude-db65ad4f`, owner instruction: recover stale claims, adopt unowned edits)
+
+- Claims: `admin-release`d only the stale `claude-4f5bc6f7-nlp`/`-memory` paths this needed (seed_rules.yml,
+  quickEntry.ts/test, system_one_paraphrase_families_test.rb, gateway.rb; session not live, files clean,
+  untouched since 2026-12-03; logged in claim-recovery-audit.log). seed_rules.yml and quickEntry.ts ended up
+  unchanged.
+- Ask Billie → Report Builder (975e6fba): a deterministic matcher (report noun + creation cue, no negation;
+  en/zh-Hans/zh-Hant/ja/ko/es) runs before the intent router/System One on the server (rule `report_request`,
+  never System 2) and before the local engine on desktop (no server call), emitting navigation.open
+  reports/builder/request. Desktop had the same bug in its own engine ("show me a spending report" →
+  transactions.find, "给我做一份…支出报告" → finance.spending). One shared corpus
+  (test/fixtures/files/billie_command/report_requests.json) holds both matchers; plain navigation and ordinary
+  questions keep their rules. The Web deep link is verified in a real browser (smoke, Level 0/1, no AI).
+- Lazy loading + bundle (6d3be8b0, 79119363): adopted the unclaimed deps.ts/download.ts/reporting index edits
+  (ECharts SSR renderer loaded on first chart export; eager `exporters` re-export dropped); bundle rebuilt
+  from a clean archive; check_bundle_freshness.py now fails when the Reports bundle is missing entirely (keyed
+  on build-reports.mjs, not on the bundle's presence).
+- Sync (3753358d): an edit or delete made while a push is in flight is never marked synced; a pull never
+  overwrites an unpushed local edit when the server hasn't moved; conflict copies keep the latest content;
+  every answer is discarded if the account changed, the user signed out, or the instance was cancelled while
+  it was in flight (`account_changed`, not retried). 8 tests, all failing on the previous sync.ts.
+- Desktop workflow test followed the Studio page (b80f2f6d).
+- Browser smoke is now CI: `.github/workflows/_reports_smoke.yml` (both pipelines) runs
+  reports-web-smoke.sh, now also axe-core in the real browser on every tab and the Ask Billie deep link.
+  Locally verified; the CI job itself first runs on the next owner-authorized push.
+- Known, not Reports: budget_entity_runner_test "budget previews distinguish missing categories…" fails at
+  HEAD (that test file has another session's uncommitted edits); workflow.test.tsx exceeds the 10 s default
+  only under heavy machine load (it passes in ~6 s otherwise).

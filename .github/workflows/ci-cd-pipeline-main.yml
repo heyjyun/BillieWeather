@@ -43,6 +43,11 @@ jobs:
     uses: ./.github/workflows/_bundle_freshness.yml
     secrets: inherit
     needs: calculate_matrix
+  reports_smoke:
+    name: 📊 Reports Web Smoke
+    uses: ./.github/workflows/_reports_smoke.yml
+    secrets: inherit
+    needs: calculate_matrix
   combine_runtime_logs:
     name: 🪵 Combine Runtime Logs for Parallel Tests
     uses: ./.github/workflows/_combine_runtime_logs.yml
