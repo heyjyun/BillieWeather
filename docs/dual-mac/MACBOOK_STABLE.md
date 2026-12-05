@@ -29,13 +29,13 @@ development. No Homebrew, Ruby, Node or Rust is needed to install or use release
    database compatibility (no downgrade) and integrity; copies the current app and the whole data folder
    to `~/BillieWeather-Backups/<time>-<old version>/`; then replaces the app.
 
-   Gotcha: `--check` reads the real `billieweather.db` under `~/Library/Application Support/`. Running it
-   from a sandboxed command-execution tool (e.g. a restrictive `sandbox-exec` profile applied to that
-   tool's shell calls) can make `sqlite3` report "unable to open database file" even though the file
-   itself is healthy — confirmed 2026-12-05: the exact same file opened fine via plain `sqlite3`/a
-   read-only copy once run outside that restriction, and no lock was held (the app was not running).
-   Run `--check` directly in a normal Terminal/iTerm session, not through a tool with its own file-access
-   sandbox.
+   Gotcha: `--check` reads the live `billieweather.db` under `~/Library/Application Support/`. Commands run by
+   an AI coding session go through Claude Code's command sandbox, which restricts file access to allowed
+   directories; there `sqlite3` can fail with "unable to open database file" (14) even though the file is
+   healthy. This is not a macOS Full Disk Access (TCC) problem and needs no System Settings change, and no
+   lock is involved (Stable was not running). Run `--check` in a normal Terminal; an AI session may run it
+   only with explicit owner-approved unsandboxed execution. A CANTOPEN (14) under an AI session is not
+   evidence of a real problem.
 5. Open BillieWeather. Check: your entries count, categories, rules, budgets, theme; Settings shows the new
    version.
 
