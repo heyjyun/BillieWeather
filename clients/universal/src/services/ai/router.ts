@@ -214,13 +214,18 @@ export interface DeviceAskOptions {
 }
 
 /**
- * AI Insight 2.0 §6 (Developer AI Ledger Access): every feature except the research tasks, which send
- * only fixed synthetic fixtures, hands ledger-derived data (the financial summary, merchant labels) to
- * the device provider. Those executions always require ledgerAccess.ts's server-verified operator check
- * plus the account's ledger switch. It is not an option a caller can omit, and no caller-supplied admin
- * flag is read: an `isAdmin`/`requireAdmin` field passed in by anyone is ignored.
+ * AI Insight 2.0 §6 (Developer AI Ledger Access): the conversation tasks hand the person's financial
+ * summary (balances, flows, budgets, forecast) to the device provider. Those executions always require
+ * ledgerAccess.ts's server-verified operator check plus the account's ledger switch. It is not an option
+ * a caller can omit, and no caller-supplied admin flag is read: an `isAdmin`/`requireAdmin` field passed
+ * in by anyone is ignored.
+ *
+ * Classification, rule proposals and receipt fields are not ledger access: each call sends only the
+ * minimized fields the managed API accepts (a merchant label and a direction, never amounts, accounts or
+ * the summary), after a per-call destination preview the person confirms (featureTasks.ts#previewRoute),
+ * exactly as before §6. Research tasks send fixed synthetic fixtures only.
  */
-export const readsLedger = (feature: Feature) => !isResearchTask(feature);
+export const readsLedger = (feature: Feature) => (conversationTasks as readonly string[]).includes(feature);
 
 /**
  * One answer through the device route. Rejects with a classified AiProviderError; never tries another
@@ -278,8 +283,10 @@ async function execute<T>(route: StoredRoute, feature: Feature, request: AiStrea
       throw new AiProviderError("consent_required", "consent_required", "config_changed");
     }
   };
-  // Re-asks the server (or the short-lived cache) for the same account; used after every await.
-  const reverify = async () => { if (ledger) grant = await verifyLedgerAccess(grant?.ownerKey ?? owner); };
+  // Re-asks the server (or the short-lived cache) for the same account; used after every await. The checks
+  // right before the provider is called and right before its answer is returned always ask the server, so a
+  // revoked operator never starts another send and an answer in flight at revocation is withheld.
+  const reverify = async (fresh = false) => { if (ledger) grant = await verifyLedgerAccess(grant?.ownerKey ?? owner, { fresh }); };
   if (!ledger) assertCurrent();
   else if (!developerAiOn()) throw new AiProviderError("unavailable_here");
   if ([request.instructions, ...request.input.map(message => message.content)].some(sensitive)) {
@@ -318,12 +325,12 @@ async function execute<T>(route: StoredRoute, feature: Feature, request: AiStrea
         throw new AiProviderError("consent_required", "consent_required", "config_changed");
       }
     }
-    await reverify();
+    await reverify(true);
     assertCurrent();
     if (controller.signal.aborted) throw new AiProviderError("cancelled");
     const provider = opts.provider ?? deviceProvider(route.provider, route);
     const result = await provider.stream({ ...request, feature, model: route.model, configRevision: route.configRevision, signal: controller.signal });
-    await reverify();
+    await reverify(true);
     assertCurrent();
     if (controller.signal.aborted) throw new AiProviderError("cancelled");
     if (!result.text || result.text.length > 100000) throw new AiProviderError("invalid_response");

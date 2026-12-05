@@ -247,10 +247,11 @@ describe("Developer AI Ledger Access at the execution boundary", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
-  it("allows a server-verified operator with the switch on, and caches the answer briefly", async () => {
+  it("allows a server-verified operator with the switch on; the server is asked right before each send and each answer", async () => {
     await expect(ask({ ...request, owner: OWNER })).resolves.toMatchObject({ text: "ok" });
+    expect(server.fetchAccount).toHaveBeenCalledTimes(3); // early check, before the send, before the answer
     await expect(ask(request)).resolves.toMatchObject({ text: "ok" });
-    expect(server.fetchAccount).toHaveBeenCalledTimes(1);
+    expect(server.fetchAccount).toHaveBeenCalledTimes(5); // the early check is served by the short cache
   });
 
   it("fails closed without a token, offline, on a network error or a non-OK answer", async () => {
@@ -270,11 +271,14 @@ describe("Developer AI Ledger Access at the execution boundary", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
-  it("honors a mid-session revocation once the short cache expires or is cleared", async () => {
+  it("honors a mid-session revocation on the very next send, inside the cache window", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-05T10:00:00Z"));
     await expect(ask(request)).resolves.toMatchObject({ text: "ok" });
     server.fetchAccount.mockResolvedValue(synthetic(OWNER, false)); // removed from BILLIE_ADMIN_OWNER_IDS
+    vi.setSystemTime(Date.now() + 1_000); // well within LEDGER_ACCESS_TTL_MS
+    await expect(ask(request)).rejects.toMatchObject({ code: "not_eligible", detail: "ledger_not_operator" });
+    expect(invoke).toHaveBeenCalledTimes(1);
     vi.setSystemTime(Date.now() + LEDGER_ACCESS_TTL_MS + 1);
     await expect(ask(request)).rejects.toMatchObject({ code: "not_eligible", detail: "ledger_not_operator" });
     expect(invoke).toHaveBeenCalledTimes(1);
@@ -290,8 +294,7 @@ describe("Developer AI Ledger Access at the execution boundary", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-05T10:00:00Z"));
     const slow = { ...deviceProvider("chatgpt"), stream: async () => {
-      server.fetchAccount.mockResolvedValue(synthetic(OWNER, false));
-      vi.setSystemTime(Date.now() + LEDGER_ACCESS_TTL_MS + 1);
+      server.fetchAccount.mockResolvedValue(synthetic(OWNER, false)); // revoked while answering, no cache expiry needed
       return { text: "late answer" };
     } };
     await expect(ask(request, slow)).rejects.toMatchObject({ code: "not_eligible", detail: "ledger_not_operator" });
@@ -318,11 +321,12 @@ describe("Developer AI Ledger Access at the execution boundary", () => {
 
   it("sign-out clears the verification cache and every account's ledger switch", async () => {
     await expect(ask(request)).resolves.toMatchObject({ text: "ok" });
+    const asked = server.fetchAccount.mock.calls.length;
     tauri.shell = false;
     await clearSession();
     expect(localStorage.getItem(developerAiLedgerKeyFor(OWNER))).toBeNull();
     await expect(ask(request)).rejects.toMatchObject({ detail: "ledger_switch_off" });
-    expect(server.fetchAccount).toHaveBeenCalledTimes(2); // re-asked the server: the cache did not survive
+    expect(server.fetchAccount).toHaveBeenCalledTimes(asked + 1); // re-asked the server: the cache did not survive
     server.token = null;
     await expect(ask(request)).rejects.toMatchObject({ detail: "ledger_no_session" });
   });

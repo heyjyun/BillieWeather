@@ -11,8 +11,9 @@
 // Any failure (no token, offline, network error, non-OK answer, not an operator, other account, switch
 // off) refuses with `not_eligible` and a `ledger_*` detail before any ledger data is handed over.
 //
-// The server answer is cached for LEDGER_ACCESS_TTL_MS per (token, session epoch), so a revoked operator
-// loses access within that window. The cache is dropped on every token save or clear (sign-in, account
+// The server answer is cached for LEDGER_ACCESS_TTL_MS per (token, session epoch) for the cheap early
+// checks only: router.ts asks with `fresh` right before a provider is called and right before an answer is
+// returned, so revocation on the server stops the next send and withholds an answer in flight. The cache is dropped on every token save or clear (sign-in, account
 // switch, sign-out, expiry: session.ts bumps its epoch) and by clearLedgerAccessCache().
 import { fetchAccount, type Account } from "../account";
 import { loadToken, sessionEpoch } from "../session";
@@ -49,11 +50,12 @@ export function ledgerSwitchOn(ownerKey: string): boolean {
   try { return localStorage.getItem(developerAiLedgerKeyFor(ownerKey)) === "1"; } catch { return false; }
 }
 
-async function operatorFor(token: string, epoch: number): Promise<string> {
+async function operatorFor(token: string, epoch: number, fresh: boolean): Promise<string> {
   const now = Date.now();
-  if (cached && cached.token === token && cached.epoch === epoch && cached.generation === generation &&
+  if (!fresh && cached && cached.token === token && cached.epoch === epoch && cached.generation === generation &&
       now >= cached.at && now - cached.at < LEDGER_ACCESS_TTL_MS) return cached.ownerKey;
   cached = null;
+  // A fresh check shares a request already out (it is at most one round trip old).
   if (inflight && inflight.token === token && inflight.epoch === epoch && inflight.generation === generation) return inflight.promise;
   const started = generation;
   const promise = (async () => {
@@ -73,16 +75,16 @@ async function operatorFor(token: string, epoch: number): Promise<string> {
 /**
  * Verifies, against the server, that the signed-in account may let device AI read its ledger now.
  * `expectedOwner`, when given, must be the account the server names (a route or caller for another
- * account is refused). Resolves with a grant for `assertLedgerGrant`; rejects with `not_eligible`.
+ * account is refused); `fresh` skips the cache. Resolves with a grant for `assertLedgerGrant`; rejects with `not_eligible`.
  */
-export async function verifyLedgerAccess(expectedOwner?: string): Promise<LedgerGrant> {
+export async function verifyLedgerAccess(expectedOwner?: string, { fresh = false }: { fresh?: boolean } = {}): Promise<LedgerGrant> {
   if (!DEVELOPER_AI) throw deny("ledger_unavailable");
   if (typeof navigator !== "undefined" && navigator.onLine === false) throw deny("ledger_unverified");
   const epoch = sessionEpoch();
   const token = await loadToken().catch(() => null);
   if (!token) throw deny("ledger_no_session");
   if (sessionEpoch() !== epoch) throw deny("ledger_unverified");
-  const ownerKey = await operatorFor(token, epoch);
+  const ownerKey = await operatorFor(token, epoch, fresh);
   const grant: LedgerGrant = { ownerKey, epoch, generation };
   assertLedgerGrant(grant, expectedOwner);
   return grant;

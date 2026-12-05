@@ -20,7 +20,7 @@ vi.mock("../src/services/aiCategorize", () => ({ requestAiCategories: managed })
 import { aiDeviceRouteKey, developerAiLedgerKeyFor, developerAiSwitchKey, type AiProviderId } from "../src/services/ai/contract";
 import { clearLedgerAccessCache } from "../src/services/ai/ledgerAccess";
 import { classifyFeature, evaluateFixture, evaluateStatistics, forecastHoldout, previewRoute } from "../src/services/ai/featureTasks";
-import { executionHistory, restoreManaged, saveDeviceRoute, selectPolicy, resolveFeature, clearProviderRoutes, type Scope } from "../src/services/ai/router";
+import { executionHistory, readsLedger, restoreManaged, saveDeviceRoute, selectPolicy, resolveFeature, clearProviderRoutes, type Scope } from "../src/services/ai/router";
 import { PROVIDER_INFO } from "../src/services/ai/registry";
 
 const owner = "synthetic-owner";
@@ -97,14 +97,21 @@ describe("reviewed financial tasks", () => {
     expect(executionHistory(owner)[0].status).toBe("invalid_response");
     expect(managed).not.toHaveBeenCalled();
   });
-  it("merchant labels reach a device provider only for a server-verified operator with the ledger switch on", async () => {
+  it("classification, rules and receipt fields are not Ledger Access: minimized labels go after the per-call preview, without the ledger switch", async () => {
+    // Only conversation tasks (which send the financial summary) need the operator check and the ledger switch.
+    expect(["classification", "rules", "document"].map((f) => readsLedger(f as never))).toEqual([false, false, false]);
+    expect(["insight", "assistant", "forecast"].map((f) => readsLedger(f as never))).toEqual([true, true, true]);
+    verify.mockResolvedValue({ email: "fixture@example.test", ownerId: owner, badges: [] }); // not an operator
+    localStorage.removeItem(developerAiLedgerKeyFor(owner));
     assign("rules");
     const preview = previewRoute(owner, "rules");
-    verify.mockResolvedValueOnce({ email: "fixture@example.test", ownerId: owner, badges: [] });
-    await expect(classifyFeature(owner, "rules", preview.revision, "mock-session", items, ["Food"])).rejects.toMatchObject({ code: "not_eligible", detail: "ledger_not_operator" });
-    localStorage.removeItem(developerAiLedgerKeyFor(owner));
-    await expect(classifyFeature(owner, "rules", preview.revision, "mock-session", items, ["Food"])).rejects.toMatchObject({ code: "not_eligible", detail: "ledger_switch_off" });
-    expect(native.stream).not.toHaveBeenCalled(); expect(managed).not.toHaveBeenCalled();
+    native.stream.mockResolvedValueOnce({ text: JSON.stringify({ assignments: [{ key: items[0].key, category: "Food" }] }) });
+    await expect(classifyFeature(owner, "rules", preview.revision, "mock-session", items, ["Food"])).resolves.toEqual([{ key: items[0].key, category: "Food" }]);
+    expect(verify).not.toHaveBeenCalled(); expect(managed).not.toHaveBeenCalled();
+    // Their own gates still hold: a destination changed since the preview is refused before anything is sent.
+    assign("rules", "openai");
+    await expect(classifyFeature(owner, "rules", preview.revision, "mock-session", items, ["Food"])).rejects.toThrow(/consent_required/);
+    expect(native.stream).toHaveBeenCalledTimes(1);
   });
   it("cancels an in-flight device answer on revocation and never reroutes it", async () => {
     assign("classification");
