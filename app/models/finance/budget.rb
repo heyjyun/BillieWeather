@@ -235,7 +235,7 @@ module Finance
       when "percentage" then BudgetMethods.validate_percentage_lines(percentage_lines)
       when "zero_based" then BudgetMethods.validate_zero_based_lines(amount, zero_based_lines(nil))
       when "goal" then goal ? BudgetMethods.validate_goal(goal_input(Date.current)) : []
-      when "revenue_expense" then BudgetMethods.validate_revenue_expense(forecast_lines)
+      when "revenue_expense" then BudgetMethods.validate_revenue_expense(forecast_lines) + BudgetMethods.validate_revenue_expense_lines(forecast_line_rows(nil))
       when "hybrid" then hybrid_issues(tree)
       else []
       end
@@ -280,16 +280,24 @@ module Finance
         @by_category.sum(0.to_d) { |name, value| covered.include?(name) ? 0 : value }
       end
 
-      def income
-        @income ||= begin
+      def income = income_by_category.values.sum(0.to_d)
+
+      # The income-side mirror of `subtree`, for a revenue & expense line's actual (§6.7).
+      def income_subtree(category)
+        names = @tree.subtree(category).to_set
+        income_by_category.sum(0.to_d) { |name, value| names.include?(name) ? value : 0 }
+      end
+
+      def income_by_category
+        @income_by_category ||= begin
           values = Fx::LedgerValues.new(currency: @budget.planning_currency)
           scope = Transaction.included.income_kind.where(user_id: @budget.user_id, booked_on: @from..@to)
           scope = scope.where(project_id: @budget.project_id) if @budget.project_id
           projects = Array(@budget.scope_document.dig("include", "projects"))
           scope = scope.where(project_id: projects.map(&:to_i)) if @budget.compound_scope? && projects.any?
-          sum = values.sum(scope)
+          grouped = values.grouped(scope, :category)
           @missing += values.missing_ids.size
-          sum
+          grouped
         end
       end
 
@@ -352,6 +360,15 @@ module Finance
       end
     end
 
+    # Named revenue/expense lines (§6.7): a line's actual is its own category's subtree, on the revenue
+    # or expense side depending on `kind` -- a line with no category is tracked manually (no actual).
+    def forecast_line_rows(actuals)
+      allocations.map do |line|
+        actual = (actuals && line.category) ? (line.kind == "revenue" ? actuals.income_subtree(line.category) : actuals.subtree(line.category)) : nil
+        {label: line.label, kind: line.kind, category: line.category, planned: line.planned_amount, actual: actual}
+      end
+    end
+
     def category_status(actuals, progress)
       lines = category_lines(actuals)
       BudgetMethods.category_plan(total: amount, lines: lines, unplanned_actual: actuals.unplanned(lines.map { |line| line[:category] }),
@@ -374,7 +391,7 @@ module Finance
 
     def revenue_expense_status(actuals, progress)
       BudgetMethods.revenue_expense_plan(planned: forecast_lines, actual_revenue: actuals.income, actual_expenses: actuals.spent,
-        progress: progress, missing_valuations: actuals.missing)
+        lines: forecast_line_rows(actuals), progress: progress, missing_valuations: actuals.missing)
     end
 
     def hybrid_input(actuals, progress, on, tree = actuals&.tree)
@@ -392,7 +409,7 @@ module Finance
       end
       input[:goal] = goal_input(on) if parts.include?("goal") && goal
       if parts.include?("revenue_expense")
-        input[:revenue_expense] = {planned: forecast_lines, actual_revenue: actuals&.income, actual_expenses: actuals&.spent}
+        input[:revenue_expense] = {planned: forecast_lines, actual_revenue: actuals&.income, actual_expenses: actuals&.spent, lines: forecast_line_rows(actuals)}
       end
       if parts.include?("simple") && (limit = method_inputs["limit"])
         window = limit.fetch("window", "period")

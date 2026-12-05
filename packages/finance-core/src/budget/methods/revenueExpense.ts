@@ -3,7 +3,7 @@
 // expenditures, financing obligations (loan principal), owner distributions and cash reserves are
 // non-operating outflows and never count as operating expenses. Actuals compare recorded revenue and
 // operating spending in the budget's scope with the plan, with a pace forecast for both.
-import { isNonNegativeMinor, issue, mulDivRound, paceForecast, sumMinor, type BudgetMethodLevel, type MethodIssue, type PaceForecast, type PeriodProgress } from "./common";
+import { categoryOverlapIssues, isNonNegativeMinor, issue, labelIssues, mulDivRound, paceForecast, sumMinor, type BudgetMethodLevel, type MethodIssue, type PaceForecast, type PeriodProgress } from "./common";
 
 export const REVENUE_EXPENSE_FIELDS = [
   "expected_revenue", "cost_of_goods", "fixed_operating_expenses", "variable_operating_expenses",
@@ -13,11 +13,48 @@ export type RevenueExpenseField = (typeof REVENUE_EXPENSE_FIELDS)[number];
 /** Only expected revenue is required; every other line is optional (0). */
 export type RevenueExpenseLines = Record<RevenueExpenseField, number>;
 
+/** Named lines (§6.6/§6.7/§8) breaking the totals above down further, e.g. "Salary" within expected
+ * revenue or "Rent" within the operating expense fields; optional, each with its own actual when it
+ * has a category. */
+export const REVENUE_EXPENSE_LINE_KINDS = ["revenue", "expense"] as const;
+export type RevenueExpenseLineKind = (typeof REVENUE_EXPENSE_LINE_KINDS)[number];
+
+export interface RevenueExpenseLineInput {
+  label: string;
+  kind: RevenueExpenseLineKind;
+  category: string | null;
+  ancestors?: string[];
+  plannedMinor: number;
+  /** null when the line has no category (tracked manually, no actual to compare). */
+  actualMinor: number | null;
+}
+
+export interface RevenueExpenseLineStatus {
+  label: string;
+  kind: RevenueExpenseLineKind;
+  category: string | null;
+  plannedMinor: number;
+  actualMinor: number | null;
+  varianceMinor: number | null;
+}
+
+export function validateRevenueExpenseLines(lines: readonly RevenueExpenseLineInput[]): MethodIssue[] {
+  const issues = labelIssues(lines.map((line) => line.label));
+  for (const line of lines) {
+    if (!REVENUE_EXPENSE_LINE_KINDS.includes(line.kind)) issues.push(issue("invalid_line_kind", line.label));
+    if (!line.category) issues.push(issue("missing_category", line.label, "warning"));
+    if (!isNonNegativeMinor(line.plannedMinor)) issues.push(issue("invalid_amount", line.label));
+  }
+  issues.push(...categoryOverlapIssues(lines));
+  return issues;
+}
+
 export interface RevenueExpenseInput {
   planned: RevenueExpenseLines;
   /** null when not tracked / not yet available. */
   actualRevenueMinor: number | null;
   actualExpensesMinor: number | null;
+  lines?: RevenueExpenseLineInput[];
   progress: PeriodProgress;
   missingValuations?: number;
 }
@@ -45,6 +82,7 @@ export interface RevenueExpenseStatus {
   operatingResultVarianceMinor: number | null;
   revenueForecast: PaceForecast;
   expenseForecast: PaceForecast;
+  lines: RevenueExpenseLineStatus[];
   level: BudgetMethodLevel;
   issues: MethodIssue[];
 }
@@ -95,6 +133,11 @@ export function revenueExpensePlan(input: RevenueExpenseInput): RevenueExpenseSt
   else if ((input.missingValuations ?? 0) > 0) level = "insufficient_data";
   else level = "on_track";
   const actualOperatingResultMinor = revenue !== null && expenses !== null ? revenue - expenses : null;
+  const rawLines = input.lines ?? [];
+  const lineStatuses: RevenueExpenseLineStatus[] = rawLines.map((line) => ({
+    label: line.label, kind: line.kind, category: line.category, plannedMinor: line.plannedMinor, actualMinor: line.actualMinor,
+    varianceMinor: line.actualMinor === null ? null : line.actualMinor - line.plannedMinor,
+  }));
   return {
     method: "revenue_expense",
     planned,
@@ -106,7 +149,8 @@ export function revenueExpensePlan(input: RevenueExpenseInput): RevenueExpenseSt
     operatingResultVarianceMinor: actualOperatingResultMinor === null ? null : actualOperatingResultMinor - planned.operatingProfitMinor,
     revenueForecast,
     expenseForecast,
+    lines: lineStatuses,
     level,
-    issues: validateRevenueExpense(input.planned),
+    issues: [...validateRevenueExpense(input.planned), ...validateRevenueExpenseLines(rawLines)],
   };
 }

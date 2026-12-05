@@ -473,10 +473,26 @@ module Finance
     REVENUE_EXPENSE_FIELDS = %w[expected_revenue cost_of_goods fixed_operating_expenses variable_operating_expenses
       tax_reserve capital_expenditures financing_obligations owner_distributions cash_reserve].freeze
 
+    # Named lines (§6.6/§6.7/§8) breaking the planned revenue/expense totals down further, e.g. "Salary"
+    # within expected_revenue or "Rent" within the operating expense fields; optional, additive to the
+    # required P&L totals above, each with its own actual-vs-planned when it has a category.
+    REVENUE_EXPENSE_LINE_KINDS = %w[revenue expense].freeze
+
     def validate_revenue_expense(planned)
       planned = planned.transform_keys(&:to_s)
       issues = REVENUE_EXPENSE_FIELDS.filter_map { |key| issue("invalid_amount", key) unless non_negative_money?(planned.fetch(key, 0.to_d)) }
       issues << issue("missing_revenue", "expected_revenue", "warning") unless planned.fetch("expected_revenue", 0.to_d).positive?
+      issues
+    end
+
+    def validate_revenue_expense_lines(lines)
+      issues = label_issues(lines.map { |line| line[:label] })
+      lines.each do |line|
+        issues << issue("invalid_line_kind", line[:label]) unless REVENUE_EXPENSE_LINE_KINDS.include?(line[:kind])
+        issues << issue("missing_category", line[:label], "warning") if line[:category].blank? # manual line: shown, not blocking
+        issues << issue("invalid_amount", line[:label]) unless non_negative_money?(line[:planned])
+      end
+      issues.concat(category_overlap_issues(lines))
       issues
     end
 
@@ -506,6 +522,12 @@ module Finance
       else "on_track"
       end
       result = (revenue && expenses) ? revenue - expenses : nil
+      raw_lines = input.fetch(:lines, [])
+      lines = raw_lines.map do |line|
+        line_planned, line_actual = cents(line.fetch(:planned)), cents(line[:actual])
+        {label: line[:label], kind: line[:kind], category: line[:category], planned: money(line_planned),
+         actual: line_actual.nil? ? nil : money(line_actual), variance: line_actual.nil? ? nil : money(line_actual - line_planned)}
+      end
       {
         method: "revenue_expense",
         planned: planned.to_h { |key, value| [key, (key == :operating_margin_basis_points) ? value : money(value)] },
@@ -513,7 +535,8 @@ module Finance
         revenue_variance: revenue && money(revenue - planned[:revenue]), expense_variance: expenses && money(expenses - planned[:operating_outflows]),
         operating_result_variance: result && money(result - planned[:operating_profit]),
         revenue_forecast: forecast_money(revenue_forecast), expense_forecast: forecast_money(expense_forecast),
-        level: level, issues: validate_revenue_expense(input.fetch(:planned))
+        lines: lines,
+        level: level, issues: validate_revenue_expense(input.fetch(:planned)) + validate_revenue_expense_lines(raw_lines)
       }
     end
 

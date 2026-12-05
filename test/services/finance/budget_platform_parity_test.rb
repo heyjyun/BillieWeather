@@ -77,6 +77,8 @@ class Finance::BudgetPlatformParityTest < ActiveSupport::TestCase
         when "contributed" then @actions.goal_contribution(budget.id, amount: op["amount"])
         when "transition" then @actions.transition_status(budget.id, status: op["status"], reason: op["reason"])
         when "forecast" then @actions.forecast(budget.id, inputs: op["inputs"])
+        when "forecast_line" then @actions.forecast_line(budget.id, label: op["label"], amount: op["amount"], kind: op["kind"], category: op["category"])
+        when "remove" then @actions.remove_allocation(budget.id, label: op["label"])
         when "components" then @actions.set_components(budget.id, components: op["components"])
         when "update" then @actions.update(budget.id, amount: op["amount"])
         end

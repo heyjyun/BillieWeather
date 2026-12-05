@@ -123,6 +123,19 @@
        "actualRevenueMinor": null, "actualExpensesMinor": null, "progress": {"elapsedDays": 5, "totalDays": 30}}],
      "expected": {"planned": {"operatingMarginBasisPoints": null, "operatingProfitMinor": -1000}, "level": "insufficient_data", "actualOperatingResultMinor": null,
        "issues": [{"code": "missing_revenue", "label": "expected_revenue", "severity": "warning"}]}},
+    {"name": "revenue & expense: named lines get their own actual, independent of the aggregate totals", "fn": "revenueExpensePlan",
+     "args": [{"planned": {"expected_revenue": 500000, "cost_of_goods": 0, "fixed_operating_expenses": 150000, "variable_operating_expenses": 0,
+       "tax_reserve": 0, "capital_expenditures": 0, "financing_obligations": 0, "owner_distributions": 0, "cash_reserve": 0},
+       "actualRevenueMinor": 520000, "actualExpensesMinor": 145000, "progress": {"elapsedDays": 15, "totalDays": 30},
+       "lines": [
+         {"label": "Salary", "kind": "revenue", "category": "Salary", "plannedMinor": 400000, "actualMinor": 420000},
+         {"label": "Rent", "kind": "expense", "category": "Housing", "plannedMinor": 150000, "actualMinor": 145000},
+         {"label": "Side hustle", "kind": "revenue", "category": null, "plannedMinor": 50000, "actualMinor": null}]}],
+     "expected": {"lines": [
+       {"label": "Salary", "plannedMinor": 400000, "actualMinor": 420000, "varianceMinor": 20000},
+       {"label": "Rent", "plannedMinor": 150000, "actualMinor": 145000, "varianceMinor": -5000},
+       {"label": "Side hustle", "plannedMinor": 50000, "actualMinor": null, "varianceMinor": null}],
+       "issues": [{"code": "missing_category", "label": "Side hustle", "severity": "warning"}]}},
 
     {"name": "hybrid: two allocation bases are refused", "fn": "validateHybridComponents", "args": [["category", "envelope"]],
      "expected": [{"code": "multiple_allocation_bases", "label": null, "severity": "error"}, {"code": "incompatible_components", "label": "category+envelope", "severity": "error"}]},

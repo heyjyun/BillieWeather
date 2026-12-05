@@ -10,7 +10,7 @@ import {
   type BudgetActuals, type ForecastInputs, TRANSITIONS, type PlanEdit, type StoredPlan,
 } from "../services/budgetPlanning";
 import { editBudgetPlan, loadBudgetActuals } from "../services/budgetPlanningDevice";
-import type { GoalFrequency, HybridComponent, LimitWindow, PercentageGroup, ZeroBasedKind } from "../../../../packages/finance-core/src/budget/methods";
+import { REVENUE_EXPENSE_LINE_KINDS, type GoalFrequency, type HybridComponent, type LimitWindow, type PercentageGroup, type RevenueExpenseLineKind, type ZeroBasedKind } from "../../../../packages/finance-core/src/budget/methods";
 
 type Copy = (typeof copy)["en"];
 
@@ -53,6 +53,7 @@ export function BudgetPlanPanel({ id, currency }: { id: number; currency: string
       case "preset": edit = { operation: "preset", labels: { needs: x.group_needs, wants: x.group_wants, savings: x.group_savings } }; break;
       case "funding_basis": edit = { operation: "funding_basis", basis: field("basis") as "amount" | "income" }; break;
       case "forecast": edit = { operation: "forecast", inputs: Object.fromEntries(FORECAST_FIELDS.map((key) => [key, parseAmount(field(key) || "0") ?? -1])) as ForecastInputs }; break;
+      case "forecast_line": edit = { operation: "forecast_line", label: field("label"), amountCents: cents, kind: field("kind") as RevenueExpenseLineKind, category: field("category") || null }; break;
       case "contributed": edit = { operation: "contributed", amountCents: cents }; break;
       case "contribution": edit = { operation: "contribution", on: field("on") || localToday(), amountCents: cents }; break;
       case "planned_contribution": edit = { operation: "planned_contribution", amountCents: field("amount") ? cents : null }; break;
@@ -119,6 +120,24 @@ export function BudgetPlanPanel({ id, currency }: { id: number; currency: string
           </label>)}
           {amount(x.allocated, undefined, "0.01")}
           {submit(parts.includes("envelope") ? x.move_funds : x.transfer)}
+        </form>}
+      </>}
+      {parts.includes("revenue_expense") && <>
+        <h4>{x.forecast_lines}</h4>
+        <dl>{plan.allocations.map((line) => <div key={line.label}><dt>{line.label} · {x[`kind_${line.kind as RevenueExpenseLineKind}`]}{line.category ? ` · ${line.category}` : ""}</dt>
+          <dd>{formatMoney(line.amountCents, currency)}</dd></div>)}</dl>
+        <form onSubmit={save} className="bw-form bw-form-grid">
+          <input type="hidden" name="operation" value="forecast_line" />
+          <label className="bw-field">{x.line_label}<input name="label" maxLength={100} required /></label>
+          {amount(x.allocated)}
+          <label className="bw-field">{x.kind}<select name="kind">{REVENUE_EXPENSE_LINE_KINDS.map((kind) => <option key={kind} value={kind}>{x[`kind_${kind}`]}</option>)}</select></label>
+          <label className="bw-field">{x.category_line}<input name="category" maxLength={100} /></label>
+          {submit(m.ledger.common.save)}
+        </form>
+        {plan.allocations.length > 0 && <form onSubmit={save} className="bw-form bw-form-grid">
+          <input type="hidden" name="operation" value="remove" />
+          <label className="bw-field">{x.line_label}<select name="label">{plan.allocations.map((row) => <option key={row.label}>{row.label}</option>)}</select></label>
+          {submit(x.remove)}
         </form>}
       </>}
       {showGoal && <>

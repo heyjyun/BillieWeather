@@ -143,6 +143,22 @@
         "level": "ok"
       },
       "lifecycle": "active"
+    },
+    {
+      "key": "revex",
+      "period": "year",
+      "scope": "",
+      "amount": "1000.00",
+      "alert": 90,
+      "method": "revenue_expense",
+      "status": {
+        "from": "2026-01-01",
+        "to": "2026-12-31",
+        "spent": "395.50",
+        "remaining": "604.50",
+        "level": "ok"
+      },
+      "lifecycle": "active"
     }
   ],
   "createRejections": [
@@ -489,6 +505,81 @@
         "goal": null,
         "contributed": null,
         "planRevisions": 7
+      }
+    },
+    {
+      "budget": "revex",
+      "ops": [
+        {
+          "op": "forecast_line",
+          "label": "Salary",
+          "amount": "400.00",
+          "kind": "bogus",
+          "expect": "rejected"
+        },
+        {
+          "op": "forecast_line",
+          "label": "Salary",
+          "amount": "400.00",
+          "kind": "revenue",
+          "category": "Salary",
+          "expect": "ok"
+        },
+        {
+          "op": "forecast_line",
+          "label": "Rent",
+          "amount": "150.00",
+          "kind": "expense",
+          "category": "Housing",
+          "expect": "ok"
+        },
+        {
+          "op": "forecast_line",
+          "label": "Side hustle",
+          "amount": "50.00",
+          "kind": "revenue",
+          "expect": "ok"
+        },
+        {
+          "op": "forecast_line",
+          "label": "Rent",
+          "amount": "160.00",
+          "kind": "expense",
+          "category": "Housing",
+          "expect": "ok"
+        },
+        {
+          "op": "forecast_line",
+          "label": "Unknown place",
+          "amount": "10.00",
+          "kind": "expense",
+          "category": "Nowhereville",
+          "expect": "rejected"
+        },
+        {
+          "op": "allocate",
+          "label": "X",
+          "amount": "1.00",
+          "expect": "not_for_method"
+        },
+        {
+          "op": "remove",
+          "label": "Side hustle",
+          "expect": "ok"
+        }
+      ],
+      "final": {
+        "method": "revenue_expense",
+        "status": "active",
+        "amount": "1000.00",
+        "allocations": {
+          "Salary": "400.00",
+          "Rent": "160.00"
+        },
+        "percentages": {},
+        "goal": null,
+        "contributed": null,
+        "planRevisions": 5
       }
     }
   ]

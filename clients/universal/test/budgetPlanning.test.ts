@@ -138,3 +138,23 @@ it("percentage presets split exactly, income basis is never invented, goals and 
   expect(() => planWithEdit(travel, { operation: "limit", amountCents: 100000, window: "day" }, ctx)).toThrow("limit_exceeds_budget");
   expect(planWithEdit(travel, { operation: "limit", amountCents: 3000, window: "day" }, ctx).limit).toEqual({ amountCents: 3000, window: "day" });
 });
+
+it("revenue & expense named lines get their own actual, independent of the aggregate totals", async () => {
+  const book = await methodBook("revenue_expense", 100000);
+  await expect(book.edit({ operation: "forecast_line", label: "Salary", amountCents: 400000, kind: "bogus" as unknown as "revenue" })).rejects.toThrow("invalid");
+  const inputs = Object.fromEntries(FORECAST_FIELDS.map((key) => [key, key === "expected_revenue" ? 500000 : key === "fixed_operating_expenses" ? 150000 : 0])) as ForecastInputs;
+  await book.edit({ operation: "forecast", inputs });
+  await book.edit({ operation: "forecast_line", label: "Salary", amountCents: 400000, kind: "revenue", category: "Salary" });
+  await book.edit({ operation: "forecast_line", label: "Rent", amountCents: 150000, kind: "expense", category: "Housing" });
+  await book.edit({ operation: "forecast_line", label: "Side hustle", amountCents: 50000, kind: "revenue" });
+  await book.entry("income", "Salary", 420000);
+  await book.entry("expense", "Housing", 145000);
+  const status = await book.status() as ReturnType<typeof import("../../../packages/finance-core/src/budget/methods").revenueExpensePlan>;
+  const lines = Object.fromEntries(status.lines.map((line) => [line.label, line]));
+  expect([lines.Salary.plannedMinor, lines.Salary.actualMinor, lines.Salary.varianceMinor]).toEqual([400000, 420000, 20000]);
+  expect([lines.Rent.plannedMinor, lines.Rent.actualMinor, lines.Rent.varianceMinor]).toEqual([150000, 145000, -5000]);
+  expect(lines["Side hustle"].actualMinor).toBeNull();
+  expect(status.issues).toContainEqual({ code: "missing_category", label: "Side hustle", severity: "warning" });
+  await book.edit({ operation: "remove", label: "Side hustle" });
+  expect(((await book.status()) as typeof status).lines).toHaveLength(2);
+});

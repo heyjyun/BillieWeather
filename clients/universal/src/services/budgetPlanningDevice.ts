@@ -32,14 +32,18 @@ export async function loadBudgetActuals(store: FinanceStore, id: number, on = lo
   const sums = totals(spending);
   const byCategory = new Map<string, number>();
   for (const [name, minor] of Object.entries(sums.expenseByCategory)) byCategory.set(name.toLowerCase(), (byCategory.get(name.toLowerCase()) ?? 0) + cents(minor));
+  const incomeTotals = totals(valued);
+  const byIncomeCategory = new Map<string, number>();
+  for (const [name, minor] of Object.entries(incomeTotals.incomeByCategory)) byIncomeCategory.set(name.toLowerCase(), (byIncomeCategory.get(name.toLowerCase()) ?? 0) + cents(minor));
   const weekday = new Date(`${on}T00:00:00Z`).getUTCDay() || 7;
   const windowSpent = (start: string) => cents(totals(spending, { from: start < from ? from : start, to: on }).expenseMinor);
   return {
     from, to, asOf: on, currency: code,
     progress: { elapsedDays: on < from ? 0 : dayCount(from, on > to ? to : on), totalDays: dayCount(from, to) },
     byCategory,
+    byIncomeCategory,
     spentCents: cents(sums.expenseMinor),
-    incomeCents: cents(totals(valued).incomeMinor),
+    incomeCents: cents(incomeTotals.incomeMinor),
     daySpentCents: windowSpent(on),
     weekSpentCents: windowSpent(addDays(on, 1 - weekday)),
     missing: missing.size,

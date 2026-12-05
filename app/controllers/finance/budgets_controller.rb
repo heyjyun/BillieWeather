@@ -10,7 +10,7 @@ module Finance
   class BudgetsController < BaseController
     HISTORY_LIMIT = 8
     NOTIFICATION_LIMIT = 20
-    OPERATIONS = %w[allocate remove_allocation transfer goal percentage percentage_preset funding_basis forecast contributed
+    OPERATIONS = %w[allocate remove_allocation transfer goal percentage percentage_preset funding_basis forecast forecast_line contributed
       record_contribution components limit envelope_rollover change_method transition period_override view].freeze
     Stale = Data.define(:ok, :budget, :errors, :stale)
 
@@ -93,6 +93,7 @@ module Finance
       when "percentage_preset" then budget_actions.apply_percentage_preset(id, preset: values[:preset].presence || "50_30_20", labels: values[:labels].to_h)
       when "funding_basis" then budget_actions.set_funding_basis(id, basis: values[:basis])
       when "forecast" then budget_actions.forecast(id, inputs: values.require(:forecast).to_h)
+      when "forecast_line" then budget_actions.forecast_line(id, label: values[:label], amount: values[:amount], kind: values[:kind], category: values[:category].presence)
       when "contributed" then budget_actions.goal_contribution(id, amount: values[:amount])
       when "record_contribution" then budget_actions.record_contribution(id, amount: values[:amount], on: values[:on].presence)
       when "components" then budget_actions.set_components(id, components: Array(values[:components]).compact_blank)

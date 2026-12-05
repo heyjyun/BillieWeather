@@ -63,6 +63,8 @@ const keyOf = (store: FinanceStore) => async (budget: FixtureBudget) => {
 function edit(op: Op): PlanEdit | null {
   switch (op.op) {
     case "allocate": return { operation: "allocate", allocation: { label: String(op.label), amountCents: cents(String(op.amount)) } };
+    case "forecast_line": return { operation: "forecast_line", label: String(op.label), amountCents: cents(String(op.amount)), kind: op.kind as never, category: (op.category as string | undefined) ?? null };
+    case "remove": return { operation: "remove", label: String(op.label) };
     case "transfer": return { operation: "transfer", from: String(op.from), to: String(op.to), amountCents: cents(String(op.amount)) };
     case "percentage": return { operation: "percentage", label: String(op.label), basisPoints: basisPoints(String(op.percent)) };
     case "goal": return { operation: "goal", goal: { amountCents: cents(String(op.target)), date: op.date as string | null, frequency: op.frequency as "weekly" | "monthly" | null } };

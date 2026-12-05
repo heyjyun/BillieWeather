@@ -74,6 +74,10 @@ export function BudgetMethodPlan({ current, currency, status, onSubmit, busy }: 
       <dt>{x.actual_revenue}</dt><dd>{money(s.actualRevenueMinor)} ({x.variance} {money(s.revenueVarianceMinor)})</dd>
       <dt>{x.actual_expenses}</dt><dd>{money(s.actualExpensesMinor)} / {money(s.planned.operatingOutflowsMinor)}</dd>
     </dl>
+    {s.lines.length > 0 && <table className="bw-table"><tbody>{s.lines.map((line) => <tr key={line.label}>
+      <td>{line.label}</td><td>{x[`kind_${line.kind}`]}</td><td>{line.category ?? "—"}</td>
+      <td>{line.actualMinor === null ? "—" : money(line.actualMinor)} / {money(line.plannedMinor)}</td>
+    </tr>)}</tbody></table>}
     <p>{level(s.level)}</p>{forecast(s.expenseForecast)}{issues(s.issues)}
   </>;
 

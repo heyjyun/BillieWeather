@@ -292,6 +292,29 @@ module Finance
       end
     end
 
+    # A named line within a revenue & expense plan (§6.6/§6.7/§8), breaking the planned totals above
+    # down further -- "Salary" within expected_revenue, "Rent" within the operating expenses. Stored the
+    # same way as category/zero-based lines (finance_budget_allocations), through its own action because
+    # #allocate's line_method? gate and zero-based kind default do not apply here. Removed the same way
+    # as any other line, through #remove_allocation (unconditional on method).
+    def forecast_line(id, label:, amount:, kind:, category: nil)
+      planned = planning_amount(amount)
+      return invalid unless planned && label.is_a?(String) && label.strip.present? && BudgetMethods::REVENUE_EXPENSE_LINE_KINDS.include?(kind.to_s)
+
+      change(id, "forecast_line") do |budget|
+        refuse!(budget, "not_for_method") unless budget.revenue_expense_method?
+        allocation = budget.allocations.find_or_initialize_by(label: label.strip)
+        if category.present?
+          refuse!(budget, "unknown_category", category) unless tree.include?(category.to_s)
+          allocation.category = category.to_s
+        end
+        allocation.kind = kind.to_s
+        allocation.position = budget.allocations.maximum(:position).to_i + 1 if allocation.new_record?
+        allocation.planned_amount = planned
+        allocation.save!
+      end
+    end
+
     def goal_contribution(id, amount:)
       value = planning_amount(amount)
       return invalid unless value

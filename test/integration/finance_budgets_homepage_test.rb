@@ -306,6 +306,22 @@ class FinanceBudgetsHomepageTest < ActionDispatch::IntegrationTest
     assert_select "#budgets-home [data-budgets-fallback] .bh-notification", count: 0
   end
 
+  test "W12: a named revenue/expense line can be added through the no-JS fallback and removed through the generic remove_allocation operation" do
+    budget = Finance::BudgetActions.new(@user).create(scope: "", period: "month", amount: "1", planning_method: "revenue_expense").budget
+    get finance_budgets_path(plan: budget.id)
+    assert_select "#budget-plan input[name='budget[operation]'][value=forecast_line]", count: 1
+    assert_select "#budget-plan select[name='budget[kind]'] option", count: 2
+
+    patch finance_budget_path(budget, format: :json),
+      params: {budget: {operation: "forecast_line", label: "Salary", amount: "4000", kind: "revenue", category: "Salary"}}, as: :json
+    assert_response :success
+    assert_equal [{label: "Salary", category: "Salary", kind: "revenue"}], budget.reload.allocations.map { |a| {label: a.label, category: a.category, kind: a.kind} }
+
+    patch finance_budget_path(budget, format: :json), params: {budget: {operation: "remove_allocation", label: "Salary"}}, as: :json
+    assert_response :success
+    assert_empty budget.reload.allocations
+  end
+
   test "JSON writes are refused without the CSRF token" do
     original = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true

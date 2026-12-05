@@ -309,6 +309,26 @@ class Finance::BudgetActionsTest < ActiveSupport::TestCase
     assert_not @actions.percentage(budget.id, label: "X", percent: "5").ok, "not a percentage budget"
   end
 
+  test "W12: named revenue & expense lines get their own actual, independent of the aggregate totals" do
+    budget = @actions.create(scope: "", period: "month", amount: "1", planning_method: "revenue_expense").budget
+    assert @actions.forecast(budget.id, inputs: {"expected_revenue" => "5000", "fixed_operating_expenses" => "1500"}).ok
+    assert_not @actions.forecast_line(budget.id, label: "Salary", amount: "4000", kind: "bogus").ok, "unknown kind is invalid"
+    assert @actions.forecast_line(budget.id, label: "Salary", amount: "4000", kind: "revenue", category: "Salary").ok
+    assert @actions.forecast_line(budget.id, label: "Rent", amount: "1200", kind: "expense", category: "Housing").ok
+    manual = @actions.forecast_line(budget.id, label: "Side hustle", amount: "500", kind: "revenue")
+    assert manual.ok, "a line without a category is tracked manually"
+    spend("Salary", "4200.00")
+    spend("Housing", "-1150.00")
+    status = @actions.dashboard(budget.id)
+    lines = status[:lines].index_by { |line| line[:label] }
+    assert_equal({planned: 4000.to_d, actual: 4200.to_d, variance: 200.to_d}, lines.fetch("Salary").slice(:planned, :actual, :variance))
+    assert_equal({planned: 1200.to_d, actual: 1150.to_d, variance: -50.to_d}, lines.fetch("Rent").slice(:planned, :actual, :variance))
+    assert_nil lines.fetch("Side hustle")[:actual], "no category means no actual, not zero"
+    assert_includes status[:issues], Finance::BudgetMethods.issue("missing_category", "Side hustle", "warning")
+    assert @actions.remove_allocation(budget.id, label: "Side hustle").ok
+    assert_equal 2, @actions.dashboard(budget.id)[:lines].size
+  end
+
   test "hybrid: components are checked for compatibility and a daily cap is monitored" do
     refused = @actions.create(scope: "", period: "month", amount: "900", planning_method: "hybrid", components: %w[category envelope])
     assert_not refused.ok

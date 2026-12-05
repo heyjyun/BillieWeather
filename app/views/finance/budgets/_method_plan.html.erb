@@ -28,6 +28,27 @@
   <% if forecast = budget.revenue_forecast %>
     <dl><% %i[gross_profit operating_profit net_cash_impact].each do |key| %><dt><%= t("budget_planning.#{key}") %></dt><dd><%= finance_money(forecast[key], @profile.currency) %></dd><% end %></dl>
   <% end %>
+  <h3><%= t("budget_planning.forecast_lines") %></h3>
+  <% lines = budget.allocations.to_a %>
+  <% if lines.any? %>
+    <dl><% lines.each do |line| %><dt><%= line.label %> · <%= t("budget_planning.kind_#{line.kind}") if line.kind.present? %><%= " · #{line.category}" if line.category.present? %></dt>
+      <dd><%= finance_money(line.planned_amount, @profile.currency) %></dd><% end %></dl>
+  <% end %>
+  <%= form_with url: url, method: :patch, scope: :budget, namespace: :forecast_line, class: "bw-form bw-form-grid" do |f| %>
+    <%= f.hidden_field :operation, value: "forecast_line" %>
+    <div><%= f.label :label, t("budget_planning.line_label") %><%= f.text_field :label, required: true, maxlength: 100 %></div>
+    <div><%= f.label :amount, t("budget_planning.allocated") %><%= f.number_field :amount, required: true, min: 0, step: "0.01" %></div>
+    <div><%= f.label :kind, t("budget_planning.kind") %><%= f.select :kind, Finance::BudgetMethods::REVENUE_EXPENSE_LINE_KINDS.map { |kind| [t("budget_planning.kind_#{kind}"), kind] } %></div>
+    <div><%= f.label :category, t("budget_planning.category_line") %><%= f.text_field :category, maxlength: 100 %></div>
+    <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+  <% end %>
+  <% if lines.any? %>
+    <%= form_with url: url, method: :patch, scope: :budget, namespace: :remove_forecast_line, class: "bw-form bw-form-grid" do |f| %>
+      <%= f.hidden_field :operation, value: "remove_allocation" %>
+      <div><%= f.label :label, t("budget_planning.line_label") %><%= f.select :label, lines.map(&:label) %></div>
+      <%= f.submit t("budget_planning.remove"), class: "bw-button bw-button-outline" %>
+    <% end %>
+  <% end %>
 <% end %>
 <% if budget.zero_based_method? %><p><%= t("budget_planning.unallocated") %> · <%= finance_money(budget.amount - budget.allocations.sum(:planned_amount), @profile.currency) %></p><% end %>
 <% if budget.goal %>

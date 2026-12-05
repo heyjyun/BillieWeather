@@ -9,9 +9,10 @@ import { currencyExponent, localToday, type CategoryTree } from "@billie/finance
 import {
   categoryPlan, envelopePlan, FIFTY_THIRTY_TWENTY, goalPlan, hybridPlan, moveEnvelopeFunds, percentagePlanExact, revenueExpensePlan,
   spendingLimitStatus, validateCategoryLines, validateEnvelopes, validateGoal, validateHybridComponents, validatePercentageLines,
-  validateRevenueExpense, zeroBasedActivationIssues, zeroBasedPlan, validateZeroBasedLines, GOAL_FREQUENCIES, HYBRID_COMPONENTS, LIMIT_WINDOWS,
-  PERCENTAGE_GROUPS, REVENUE_EXPENSE_FIELDS, ZERO_BASED_KINDS, type GoalFrequency, type GoalPlanInput, type HybridComponent, type HybridPlanInput,
-  type LimitWindow, type MethodIssue, type PercentageGroup, type PeriodProgress, type RevenueExpenseLines, type ZeroBasedKind,
+  validateRevenueExpense, validateRevenueExpenseLines, zeroBasedActivationIssues, zeroBasedPlan, validateZeroBasedLines, GOAL_FREQUENCIES,
+  HYBRID_COMPONENTS, LIMIT_WINDOWS, PERCENTAGE_GROUPS, REVENUE_EXPENSE_FIELDS, REVENUE_EXPENSE_LINE_KINDS, ZERO_BASED_KINDS,
+  type GoalFrequency, type GoalPlanInput, type HybridComponent, type HybridPlanInput, type LimitWindow, type MethodIssue, type PercentageGroup,
+  type PeriodProgress, type RevenueExpenseLineInput, type RevenueExpenseLineKind, type RevenueExpenseLines, type ZeroBasedKind,
 } from "../../../../packages/finance-core/src/budget/methods";
 import type { FinanceStore } from "./store";
 
@@ -24,7 +25,7 @@ export const TRANSITIONS = {
 } as const;
 
 type Status = keyof typeof TRANSITIONS;
-export type PlanAllocation = { label: string; amountCents: number; category?: string | null; kind?: ZeroBasedKind };
+export type PlanAllocation = { label: string; amountCents: number; category?: string | null; kind?: ZeroBasedKind | RevenueExpenseLineKind };
 type Goal = { amountCents: number; date: string | null; frequency: GoalFrequency | null };
 export const FORECAST_FIELDS = REVENUE_EXPENSE_FIELDS;
 export type ForecastInputs = Record<(typeof FORECAST_FIELDS)[number], number>;
@@ -36,6 +37,7 @@ export type PlanEdit =
   | { operation: "preset"; labels?: Partial<Record<PercentageGroup, string>> }
   | { operation: "funding_basis"; basis: "amount" | "income" }
   | { operation: "forecast"; inputs: ForecastInputs }
+  | { operation: "forecast_line"; label: string; amountCents: number; kind: RevenueExpenseLineKind; category?: string | null }
   | { operation: "contributed"; amountCents: number }
   | { operation: "contribution"; on: string; amountCents: number }
   | { operation: "planned_contribution"; amountCents: number | null }
@@ -92,6 +94,8 @@ export interface BudgetActuals {
   currency: string;
   /** Spending (positive cents) by lower-case category name, in the budget's scope and period. */
   byCategory: Map<string, number>;
+  /** Income (positive cents) by lower-case category name, in the budget's scope and period. */
+  byIncomeCategory: Map<string, number>;
   spentCents: number;
   incomeCents: number;
   daySpentCents: number;
@@ -108,6 +112,14 @@ function subtreeSpent(actuals: BudgetActuals | undefined, category: string | nul
   const names = actuals.tree.has(category) ? actuals.tree.subtreeSet(category) : new Set([category.toLowerCase()]);
   let total = 0;
   for (const [name, value] of actuals.byCategory) if (names.has(name)) total += value;
+  return total;
+}
+
+function subtreeIncome(actuals: BudgetActuals | undefined, category: string | null | undefined): number {
+  if (!actuals || !category) return 0;
+  const names = actuals.tree.has(category) ? actuals.tree.subtreeSet(category) : new Set([category.toLowerCase()]);
+  let total = 0;
+  for (const [name, value] of actuals.byIncomeCategory) if (names.has(name)) total += value;
   return total;
 }
 
@@ -139,8 +151,10 @@ function envelopeLines(plan: BudgetPlan, ctx: PlanContext) {
     allocatedMinor: line.amountCents, rolloverMinor: plan.envelopeRollover?.[line.label] ?? 0, spentMinor: subtreeSpent(ctx.actuals, line.category) }));
 }
 
+// zero_based is never combined with revenue_expense (COMPATIBLE in hybrid.ts), so a zero_based plan's
+// allocations never carry a revenue/expense kind in practice.
 function zeroBasedLines(plan: BudgetPlan, ctx: PlanContext) {
-  return plan.allocations.map((line) => ({ label: line.label, kind: line.kind ?? "spending", plannedMinor: line.amountCents, category: line.category ?? null,
+  return plan.allocations.map((line) => ({ label: line.label, kind: (line.kind as ZeroBasedKind | undefined) ?? "spending", plannedMinor: line.amountCents, category: line.category ?? null,
     actualMinor: ctx.actuals && line.category ? subtreeSpent(ctx.actuals, line.category) : null }));
 }
 
@@ -156,6 +170,16 @@ function percentageBasis(plan: BudgetPlan, ctx: PlanContext): number | null {
 
 function forecastLines(plan: BudgetPlan): RevenueExpenseLines {
   return Object.fromEntries(FORECAST_FIELDS.map((key) => [key, plan.forecast?.[key] ?? 0])) as RevenueExpenseLines;
+}
+
+/** Named revenue/expense lines (§6.7): a line's actual is its own category's subtree, on the revenue
+ * or expense side depending on `kind` -- a line with no category is tracked manually (no actual). */
+function forecastLineRows(plan: BudgetPlan, ctx: PlanContext): RevenueExpenseLineInput[] {
+  return plan.allocations.map((line) => ({
+    label: line.label, kind: (line.kind ?? "expense") as RevenueExpenseLineKind, category: line.category ?? null,
+    plannedMinor: line.amountCents,
+    actualMinor: !line.category ? null : line.kind === "revenue" ? subtreeIncome(ctx.actuals, line.category) : subtreeSpent(ctx.actuals, line.category),
+  }));
 }
 
 function goalInput(plan: BudgetPlan, asOf: string): GoalPlanInput | null {
@@ -192,7 +216,7 @@ function hybridInput(plan: BudgetPlan, ctx: PlanContext, alertPercent: number): 
   if (parts.includes("percentage")) input.percentage = { basisMinor: percentageBasis(plan, ctx), basisSource: plan.fundingBasis ?? "amount", lines: percentageLines(plan, ctx), unitMinor: unitMinor(actuals?.currency ?? "USD") };
   const goal = goalInput(plan, actuals?.asOf ?? localToday());
   if (parts.includes("goal") && goal) input.goal = goal;
-  if (parts.includes("revenue_expense")) input.revenueExpense = { planned: forecastLines(plan), actualRevenueMinor: actuals ? actuals.incomeCents : null, actualExpensesMinor: actuals ? actuals.spentCents : null };
+  if (parts.includes("revenue_expense")) input.revenueExpense = { planned: forecastLines(plan), actualRevenueMinor: actuals ? actuals.incomeCents : null, actualExpensesMinor: actuals ? actuals.spentCents : null, lines: forecastLineRows(plan, ctx) };
   if (parts.includes("simple") && plan.limit) {
     const window = plan.limit.window;
     const weekday = new Date(`${actuals?.asOf ?? localToday()}T00:00:00Z`).getUTCDay() || 7;
@@ -212,7 +236,7 @@ export function planIssues(plan: BudgetPlan, ctx: PlanContext): MethodIssue[] {
     case "percentage": issues = validatePercentageLines(percentageLines(plan, ctx)); break;
     case "zero_based": issues = validateZeroBasedLines(ctx.limit, zeroBasedLines(plan, ctx)); break;
     case "goal": issues = plan.goal ? validateGoal(goalInput(plan, localToday())!) : []; break;
-    case "revenue_expense": issues = validateRevenueExpense(forecastLines(plan)); break;
+    case "revenue_expense": issues = [...validateRevenueExpense(forecastLines(plan)), ...validateRevenueExpenseLines(forecastLineRows(plan, ctx))]; break;
     case "hybrid": issues = plan.components?.length ? hybridPlan(hybridInput(plan, ctx, 90)).issues : []; break;
     default: issues = [];
   }
@@ -251,7 +275,7 @@ function applyEdit(before: BudgetPlan, edit: PlanEdit, ctx: PlanContext): Budget
       const { label, amountCents, category, kind } = edit.allocation;
       if (!validLabel(label) || !validCents(amountCents)) throw new Error("invalid");
       if (!lineMethod(next)) throw new Error("not_for_method");
-      if (kind !== undefined && !ZERO_BASED_KINDS.includes(kind)) throw new Error("invalid_kind");
+      if (kind !== undefined && !ZERO_BASED_KINDS.includes(kind as ZeroBasedKind)) throw new Error("invalid_kind");
       if (category && ctx.tree && !ctx.tree.has(category)) throw new Error("unknown_category");
       let line = next.allocations.find((row) => row.label === label);
       if (!line) {
@@ -318,6 +342,17 @@ function applyEdit(before: BudgetPlan, edit: PlanEdit, ctx: PlanContext): Budget
       if (!(next.method === "revenue_expense" || (next.method === "hybrid" && (!next.components?.length || next.components.includes("revenue_expense"))))) throw new Error("not_for_method");
       next.forecast = Object.fromEntries(FORECAST_FIELDS.map((key) => [key, edit.inputs[key] ?? 0])) as ForecastInputs;
       break;
+    case "forecast_line": {
+      if (!validLabel(edit.label) || !validCents(edit.amountCents) || !REVENUE_EXPENSE_LINE_KINDS.includes(edit.kind)) throw new Error("invalid");
+      if (!(next.method === "revenue_expense" || (next.method === "hybrid" && (!next.components?.length || next.components.includes("revenue_expense"))))) throw new Error("not_for_method");
+      if (edit.category && ctx.tree && !ctx.tree.has(edit.category)) throw new Error("unknown_category");
+      let line = next.allocations.find((row) => row.label === edit.label);
+      if (!line) { line = { label: edit.label, amountCents: edit.amountCents }; next.allocations.push(line); }
+      line.amountCents = edit.amountCents;
+      line.kind = edit.kind;
+      if (edit.category) line.category = edit.category;
+      break;
+    }
     case "contributed":
       if (!next.goal || !validCents(edit.amountCents)) throw new Error("invalid");
       next.contributedCents = edit.amountCents;
@@ -409,7 +444,7 @@ export function budgetMethodStatus(plan: BudgetPlan, limit: number, actuals: Bud
     case "percentage": return percentagePlanExact({ basisMinor: percentageBasis(plan, ctx), basisSource: plan.fundingBasis ?? "amount", lines: percentageLines(plan, ctx), unitMinor: unitMinor(actuals.currency) });
     case "zero_based": return zeroBasedPlan({ availableMinor: limit, lines: zeroBasedLines(plan, ctx), alertPercent, progress: actuals.progress });
     case "goal": { const input = goalInput(plan, actuals.asOf); return input ? goalPlan(input) : null; }
-    case "revenue_expense": return revenueExpensePlan({ planned: forecastLines(plan), actualRevenueMinor: actuals.incomeCents, actualExpensesMinor: actuals.spentCents, progress: actuals.progress, missingValuations: missing });
+    case "revenue_expense": return revenueExpensePlan({ planned: forecastLines(plan), actualRevenueMinor: actuals.incomeCents, actualExpensesMinor: actuals.spentCents, lines: forecastLineRows(plan, ctx), progress: actuals.progress, missingValuations: missing });
     case "hybrid": return hybridPlan(hybridInput(plan, ctx, alertPercent));
     default: return spendingLimitStatus({ limitMinor: limit, actualMinor: actuals.spentCents, alertPercent, progress: actuals.progress, missingValuations: missing });
   }

@@ -19,7 +19,7 @@ import { issue, type BudgetMethodLevel, type MethodIssue, type PeriodProgress } 
 import { envelopePlan, type EnvelopeInput, type EnvelopePlanStatus } from "./envelope";
 import { goalPlan, type GoalPlanInput, type GoalPlanStatus } from "./goal";
 import { percentagePlanExact, type PercentageBasis, type PercentageLineInput, type PercentagePlanStatus } from "./percentage";
-import { revenueExpensePlan, type RevenueExpenseLines, type RevenueExpenseStatus } from "./revenueExpense";
+import { revenueExpensePlan, type RevenueExpenseLineInput, type RevenueExpenseLines, type RevenueExpenseStatus } from "./revenueExpense";
 import { spendingLimitStatus, type SpendingLimitStatus } from "./simple";
 
 export const HYBRID_COMPONENTS = ["category", "envelope", "percentage", "zero_based", "goal", "simple", "revenue_expense"] as const;
@@ -63,7 +63,7 @@ export interface HybridPlanInput {
   percentage?: { basisMinor: number | null; basisSource: PercentageBasis; lines: PercentageLineInput[]; unitMinor?: number };
   goal?: GoalPlanInput;
   limit?: { amountMinor: number; window: LimitWindow; actualMinor: number; progress: PeriodProgress };
-  revenueExpense?: { planned: RevenueExpenseLines; actualRevenueMinor: number | null; actualExpensesMinor: number | null };
+  revenueExpense?: { planned: RevenueExpenseLines; actualRevenueMinor: number | null; actualExpensesMinor: number | null; lines?: RevenueExpenseLineInput[] };
 }
 
 export interface HybridPlanStatus {
