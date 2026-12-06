@@ -44,14 +44,15 @@ class ApplicationController < ActionController::Base
       person.update_column(:locale, requested_locale)
       account_locale = requested_locale
     end
+    # Candidates are evaluated lazily, in order: the team lookup is a query and is usually not needed.
     locale = [
-      requested_locale,
-      account_locale,
-      cookies.signed[:billie_locale],
-      person&.current_team&.locale,
-      browser_locale,
-      I18n.default_locale.to_s
-    ].find { |value| value.is_a?(String) && I18n.available_locales.include?(value.to_sym) }
+      -> { requested_locale },
+      -> { account_locale },
+      -> { cookies.signed[:billie_locale] },
+      -> { person&.current_team&.locale },
+      -> { browser_locale },
+      -> { I18n.default_locale.to_s }
+    ].lazy.map(&:call).find { |value| value.is_a?(String) && I18n.available_locales.include?(value.to_sym) }
     I18n.with_locale(locale, &action)
   end
 

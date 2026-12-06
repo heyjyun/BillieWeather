@@ -7,23 +7,51 @@ module Finance
       summary(user: user)[:total].present?
     end
 
-    def self.call(user:)
+    # Keeps the profile's statement-derived cash balance equal to the summary and returns the summary.
+    #
+    # Page reads call this on every finance request, so the common case (nothing to write) takes no
+    # lock: the summary is computed from committed rows and compared with the profile. Only when the
+    # stored balance differs is the user row locked, the summary recomputed under the lock and the
+    # profile written, so concurrent writers (imports, statement edits) stay serialized exactly as
+    # before. `profile` (optional) is the caller's Finance::Profile for this user, loaded in the current
+    # request (it decides whether a write is needed, so it must not be a stale copy); it is updated in
+    # place, so callers do not need to reload it.
+    def self.call(user:, profile: nil)
+      profile = nil if profile && profile.user_id != user.id
+      profile ||= Profile.find_by(user_id: user.id)
+      result = summary(user: user, currency: profile&.currency)
+      return result unless profile && pending_write?(profile, result)
       User.find(user.id).with_lock do
-        result = summary(user: user)
-        profile = Profile.find_by(user_id: user.id)
-        if profile && profile.balance_source != "manual"
-          if result[:total]
-            profile.assign_attributes(current_balance: result[:total], balance_source: "statement", balance_as_of: result[:as_of_start])
-            profile.save! if profile.changed?
-          elsif profile.balance_source == "statement"
-            profile.update!(current_balance: 0, balance_source: nil, balance_as_of: nil)
-          end
-        end
+        profile.reload
+        result = summary(user: user, currency: profile.currency)
+        apply!(profile, result)
         result
       end
     end
 
-    def self.summary(user:, as_of: nil)
+    def self.pending_write?(profile, result)
+      return false if profile.balance_source == "manual"
+      if result[:total]
+        profile.balance_source != "statement" || profile.current_balance != result[:total] || profile.balance_as_of != result[:as_of_start]
+      else
+        profile.balance_source == "statement"
+      end
+    end
+    private_class_method :pending_write?
+
+    def self.apply!(profile, result)
+      return if profile.balance_source == "manual"
+      if result[:total]
+        profile.assign_attributes(current_balance: result[:total], balance_source: "statement", balance_as_of: result[:as_of_start])
+        profile.save! if profile.changed?
+      elsif profile.balance_source == "statement"
+        profile.update!(current_balance: 0, balance_source: nil, balance_as_of: nil)
+      end
+    end
+    private_class_method :apply!
+
+    # `currency` is the profile's base currency when the caller already has it (saves a query).
+    def self.summary(user:, as_of: nil, currency: nil)
       statements = Statement.where(user_id: user.id).includes(:bank_account).to_a
       statements.select! { |s| (date = observation_date(s)) && date <= as_of && (!s.closing_balance_on || s.closing_balance_on <= as_of) } if as_of
       groups = statements.select(&:bank_account_id).group_by(&:bank_account_id)
@@ -57,7 +85,7 @@ module Finance
       known = accounts.select { |row| row[:status] == "known" }
       unassigned = statements.reject(&:bank_account_id).sort_by { |statement| [statement.created_at, statement.id] }.reverse
       # This writes an original profile cash balance. Only amounts in that denomination belong here.
-      currency = Profile.where(user_id: user.id).pick(:currency) || "USD"
+      currency ||= Profile.where(user_id: user.id).pick(:currency) || "USD"
       same_currency = known.all? { |row| row[:statement].currency == currency }
       known = known.select { |row| row[:statement].currency == currency }
       dates = known.map { |row| row[:as_of] }

@@ -110,7 +110,8 @@ module Finance
     private
 
     def load_statement_lists
-      load_account_balances
+      # index: the before_action has just synchronized; error re-renders after a write sync again.
+      load_account_balances unless action_name == "index"
       @statements = current_user.finance_statements.includes(:bank_account).order(created_at: :desc)
       @pending_drafts = current_user.finance_statement_drafts.active.order(created_at: :desc)
     end

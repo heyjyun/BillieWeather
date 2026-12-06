@@ -148,18 +148,32 @@ module Finance
     def load_finance_profile
       @profile = Profile.find_or_create_by!(user: current_user)
       load_account_balances
-      current_user.finance_statement_drafts.where("expires_at < ?", Time.current).delete_all unless controller_name == "statement_drafts"
+      sweep_expired_statement_drafts unless controller_name == "statement_drafts"
     end
 
+    # BalanceSync updates @profile in place and locks only when the stored balance has to change.
     def load_account_balances
-      @balance_summary = BalanceSync.call(user: current_user)
-      @profile.reload
+      @balance_summary = BalanceSync.call(user: current_user, profile: @profile)
       @bank_accounts = current_user.finance_bank_accounts.order(:bank_name, :name, :last4).to_a
     end
 
+    # Expired drafts are already invisible (StatementDraft.active); deleting them is housekeeping, so it
+    # runs at most once per DRAFT_SWEEP_INTERVAL per person and process instead of as a DELETE on every page.
+    # The throttle lives in process memory: not the session (a read must never change the cookie, see
+    # demo_studio_session_race_test) and not Rails.cache (in Production that is Postgres, a query per page).
+    DRAFT_SWEEP_INTERVAL = 10.minutes
+    DRAFT_SWEEPS = ActiveSupport::Cache::MemoryStore.new(size: 2.megabytes)
+
+    def sweep_expired_statement_drafts
+      return unless DRAFT_SWEEPS.write("drafts-swept:#{current_user.id}", true, expires_in: DRAFT_SWEEP_INTERVAL, unless_exist: true)
+      current_user.finance_statement_drafts.where("expires_at < ?", Time.current).delete_all
+    end
+
     # When the user's records or profile last changed; insights generated before this are stale.
+    # Memoized per request (two MAX queries); a page that checks several insights pays for them once.
     def finance_data_changed_at
-      [current_user.finance_transactions.maximum(:updated_at), current_user.finance_statements.maximum(:updated_at), @profile.updated_at].compact.max
+      return @finance_data_changed_at if defined?(@finance_data_changed_at)
+      @finance_data_changed_at = [current_user.finance_transactions.maximum(:updated_at), current_user.finance_statements.maximum(:updated_at), @profile.updated_at].compact.max
     end
 
     def insight_stale?(insight)

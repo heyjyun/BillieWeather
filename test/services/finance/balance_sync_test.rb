@@ -203,4 +203,57 @@ class Finance::BalanceSyncTest < ActiveSupport::TestCase
     assert_nil @profile.reload.balance_source
     refute @profile.balance_available?
   end
+  # Performance contract (2026-12-06): page reads call BalanceSync.call on every finance request.
+  def lock_and_write_queries
+    seen = []
+    sub = ActiveSupport::Notifications.subscribe("sql.active_record") do |event|
+      sql = event.payload[:sql]
+      seen << sql if sql.include?("FOR UPDATE") || sql.match?(/\A\s*(INSERT|UPDATE|DELETE)/i)
+    end
+    yield
+    seen
+  ensure
+    ActiveSupport::Notifications.unsubscribe(sub)
+  end
+
+  test "an up-to-date profile is read without locking the user or writing" do
+    import("Date,Description,Amount,Balance\n2025-10-01,Salary,1000.00,1000.00\n")
+    @profile.reload
+    queries = lock_and_write_queries { Finance::BalanceSync.call(user: @user, profile: @profile) }
+    assert_empty queries
+    assert_equal BigDecimal("1000.00"), @profile.current_balance
+  end
+
+  test "a stale profile is corrected under the user lock and updated in place" do
+    import("Date,Description,Amount,Balance\n2025-10-01,Salary,1000.00,1000.00\n")
+    @profile.reload
+    @profile.update_columns(current_balance: 1, balance_as_of: Date.new(2020, 1, 1))
+    queries = lock_and_write_queries { Finance::BalanceSync.call(user: @user, profile: @profile) }
+    assert queries.any? { |sql| sql.include?("FOR UPDATE") }, "the write takes the user lock"
+    assert_equal BigDecimal("1000.00"), @profile.current_balance
+    assert_equal Date.new(2025, 10, 1), @profile.balance_as_of
+    assert_equal BigDecimal("1000.00"), @profile.reload.current_balance
+  end
+
+  test "deleting the only statement clears the statement balance, and a manual balance is never touched" do
+    statement = import("Date,Description,Amount,Balance\n2025-10-01,Salary,1000.00,1000.00\n")
+    statement.destroy!
+    Finance::BalanceSync.call(user: @user, profile: @profile.reload)
+    assert_nil @profile.reload.balance_source
+    assert_equal 0, @profile.current_balance
+    @profile.update!(current_balance: 55, balance_source: "manual")
+    import("Date,Description,Amount,Balance\n2025-11-01,Salary,10.00,10.00\n", name: "b.csv")
+    @profile.reload
+    assert_empty lock_and_write_queries { Finance::BalanceSync.call(user: @user, profile: @profile) }
+    assert_equal BigDecimal(55), @profile.reload.current_balance
+  end
+
+  test "a profile belonging to someone else is ignored" do
+    other = create(:user)
+    other_profile = Finance::Profile.create!(user: other, currency: "USD", current_balance: 7)
+    import("Date,Description,Amount,Balance\n2025-10-01,Salary,1000.00,1000.00\n")
+    Finance::BalanceSync.call(user: @user, profile: other_profile)
+    assert_equal BigDecimal(7), other_profile.reload.current_balance
+    assert_equal BigDecimal("1000.00"), @profile.reload.current_balance
+  end
 end
