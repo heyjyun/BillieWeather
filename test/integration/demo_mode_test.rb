@@ -48,6 +48,18 @@ class DemoModeTest < ActionDispatch::IntegrationTest
     assert_includes [404, 302], response.status, "a real person's account is not reachable"
   end
 
+  test "a demo visitor gets 404 on administrator pages even if the account were listed as an administrator" do
+    demo = explore
+    previous = ENV["BILLIE_ADMIN_OWNER_IDS"]
+    ENV["BILLIE_ADMIN_OWNER_IDS"] = demo.finance_owner_uid
+    ["/supportadmin", "/supportadmin/credits", "/supportadmin/login-history", "/demo-studio"].each do |path|
+      get path
+      assert_response :not_found, path
+    end
+  ensure
+    previous.nil? ? ENV.delete("BILLIE_ADMIN_OWNER_IDS") : ENV["BILLIE_ADMIN_OWNER_IDS"] = previous
+  end
+
   test "real documents, credentials, AI and developer tools need a real account" do
     demo = explore
     file = Rack::Test::UploadedFile.new(StringIO.new("Date,Description,Amount\n2026-10-03,ZXQ,-1\n"), "text/csv", original_filename: "s.csv")

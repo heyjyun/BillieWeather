@@ -1,0 +1,6 @@
+# Notices after creating a team invitation while email is unavailable or registration is closed.
+ja:
+  billie:
+    invitation_notices:
+      mail_unavailable: "招待は保存されましたが、現在メールを送信できないため、何も送信されていません。相手に直接お知らせください。"
+      needs_trial_account: "招待は保存されましたが、現在メールを送信できないため、何も送信されていません。この方はまだ BillieWeather アカウントをお持ちでなく、プライベートベータ期間中は登録が停止されています。先にトライアルアカウントが必要です。"

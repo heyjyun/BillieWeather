@@ -34,7 +34,8 @@ class RegistrationsController < Devise::RegistrationsController
   private def refuse_closed_registration
     return if PublicRegistration.open?
     invitation = current_invitation
-    return if invitation && (action_name == "new" || invitation_matches_registration?(invitation))
+    return if invitation && (action_name == "new" || invitation_matches_registration?(invitation)) &&
+      PublicRegistration.admits_new_account?(invitation)
     response.headers["Cache-Control"] = "no-store"
     render "devise/registrations/closed", status: (action_name == "new") ? :ok : :forbidden
   end

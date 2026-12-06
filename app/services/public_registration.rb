@@ -22,13 +22,27 @@ module PublicRegistration
     !open?
   end
 
-  # A new account may be created: registration is open, or the person holds a real team invitation. When the
-  # address is known (Google sign-up), it must be the address the invitation was sent to, as for Devise sign-up.
+  # While closed, an invitation admits a NEW account only if an administrator issued it (owner policy
+  # 2026-12-05: ordinary trial users must not grow the beta by inviting). It must also still exist and be
+  # unaccepted (acceptance destroys it), be younger than INVITATION_MAX_AGE, and name the registering address.
+  # Existing accounts are unaffected: they may be invited to and accept any team invitation.
+  INVITATION_MAX_AGE = 14.days
+
+  # A new account may be created: registration is open, or the person holds an administrator-issued invitation.
+  # When the address is known (Google sign-up, Devise create), it must be the address the invitation was sent to.
   def self.allowed?(invitation_uuid: nil, email: nil)
     return true if open?
     return false unless invitation_uuid.is_a?(String) && invitation_uuid.present?
     invitation = Invitation.find_by(uuid: invitation_uuid)
-    return false unless invitation
+    return false unless admits_new_account?(invitation)
     email.nil? || (email.is_a?(String) && invitation.email.to_s.strip.casecmp?(email.strip))
+  end
+
+  def self.admits_new_account?(invitation)
+    return false unless invitation&.persisted?
+    return false if invitation.membership&.user_id.present?
+    return false if invitation.created_at.nil? || invitation.created_at < INVITATION_MAX_AGE.ago
+    inviter = invitation.from_membership&.user
+    !inviter.nil? && inviter.developer?
   end
 end

@@ -1,0 +1,6 @@
+# Notices after creating a team invitation while email is unavailable or registration is closed.
+zh-TW:
+  billie:
+    invitation_notices:
+      mail_unavailable: "邀請已儲存，但目前無法寄送電子郵件，因此沒有寄出任何郵件。請自行告知對方。"
+      needs_trial_account: "邀請已儲存，但目前無法寄送電子郵件，因此沒有寄出任何郵件。此人尚無 BillieWeather 帳戶，且私人測試期間註冊已關閉：需要先取得試用帳戶。"

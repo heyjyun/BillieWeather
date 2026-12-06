@@ -12,7 +12,7 @@ request to yzhou63@chicagobooth.edu creates nothing until the owner decides to r
 | Trial user sets their own password through an email link | No: password reset by email is hidden and refused while mail is suspended (`docs/operations/PRIVATE_BETA_MAIL.md`) |
 | Trial user signs in with Google without a password | No: Google for an existing address requires that account's password first (`GoogleSignIn::LinkRequired`; Identity `link_required`). Google sign-up is closed |
 | Force a password change at first sign-in | No |
-| Owner-side delete or suspend command | No dedicated one; use the revocation step below |
+| Owner-side suspend command | Yes: `bin/rails billie:accounts:revoke` (step 4). No owner-side delete |
 
 So there is no fully self-service secure path today. The smallest option that reuses existing code: the owner provisions
 the account with a one-time random password that nobody else has seen, hands it over on a private channel (in person,
@@ -57,26 +57,35 @@ Neutralizes the account: replaces the password with an unknown random value, unl
 session. The account and its data remain; nobody can sign in, and email reset is unavailable while Postmark is suspended.
 
 ```sh
-cat > "$SCRATCH/revoke.rb" <<'RUBY'
-user = User.find_by!(email: ENV.fetch("EMAIL").strip.downcase)
-ActiveRecord::Base.transaction do
-  secret = SecureRandom.base58(40) + "aA1!"
-  user.update!(password: secret, password_confirmation: secret, google_uid: nil) # also revokes sessions (password_changed)
-  UserSession.revoke_all!(user, reason: "signed_out_elsewhere")
-  puts({user_id: user.id, revoked: true}.to_json)
-end
-RUBY
-DATABASE_URL=<production owner URL> RAILS_ENV=production EMAIL=person@example.com bin/rails runner "$SCRATCH/revoke.rb"
-rm -P "$SCRATCH/revoke.rb"
+DATABASE_URL=<production owner URL> RAILS_ENV=production \
+  bin/rails billie:accounts:revoke TARGET=production EMAIL=person@example.com CONFIRM=person@example.com
 ```
+
+The task checks the database marker like provision, and refuses unless CONFIRM repeats EMAIL. It also refuses administrator,
+demo and app-agent accounts. It prints ids and counts only. It is idempotent (a second run changes nothing visible) and
+never deletes financial data. It also revokes capture tokens and OAuth tokens.
 
 Before running against Production, confirm the URL points at Production (`SELECT environment FROM billie_release.target`
 returns `production`). Deleting the data is a separate decision: the user can delete their own account in Settings,
 Privacy; there is no owner-side delete command. If a team invitation was used instead, delete the invitation (Account,
 Team, Invitations) before the person registers.
 
-## Not covered
+## Invitations while registration is closed
 
-Existing trial users can still invite a person to their team, and that person may register with the invited address
-(deliberate: addressed invitations stay open, restricted to the invited address). Delete unwanted invitations, or ask the
-owner to change this policy, if trials must stay strictly owner-provisioned.
+A team invitation lets a NEW account register only if an administrator (`User#developer?`) issued it, it still exists
+(accepting it destroys it), it is under 14 days old (`PublicRegistration::INVITATION_MAX_AGE`) and the registering address
+matches. Invitations issued by ordinary trial users cannot create accounts, so trial users cannot grow the beta. Existing
+accounts may still be invited to and accept any team invitation (collaboration only, no new membership in the beta). Demo
+accounts (POST /demo) are isolated: no admin access and no real data. To admit a person without a password hand-over, an
+administrator may create the invitation (Account, Team, Invitations), then the owner prints its link and hands it over
+privately, because mail is suspended and no email is sent (the inviter sees a notice saying so):
+
+```sh
+BASE_URL=https://<production host> DATABASE_URL=<production owner URL> RAILS_ENV=production \
+  bin/rails billie:accounts:invitation_link TARGET=production EMAIL=person@example.com
+```
+
+It prints ids, the link and its expiry, and refuses invitations that could not admit a new account (non-administrator
+issuer, older than 14 days). The link works for that address only. A non-administrator inviting an address with no
+account sees a notice that the person needs a trial account first; the invitation is still saved, because team invitations
+to existing accounts are never blocked. Creation also works through the API; the same registration rule applies.

@@ -19,6 +19,7 @@ class PublicRegistrationClosedTest < ActionDispatch::IntegrationTest
   end
 
   teardown do
+    ENV.delete("BILLIE_ADMIN_OWNER_IDS")
     OmniAuth.config.test_mode = @previous_test_mode
     OmniAuth.config.mock_auth = @previous_mock_auth
     %w[GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET].zip(@google_environment).each do |name, value|
@@ -136,10 +137,12 @@ class PublicRegistrationClosedTest < ActionDispatch::IntegrationTest
   end
 
   test "the address a team invitation was sent to can still register" do
-    issuer = create(:onboarded_user).memberships.first
+    admin = create(:onboarded_user)
+    issuer = admin.memberships.first
     mailbox = "invitee@example.com"
     invitation = create(:invitation, team: issuer.team, from_membership: issuer, email: mailbox,
       membership: Membership.new(team: issuer.team, user_email: mailbox))
+    ENV["BILLIE_ADMIN_OWNER_IDS"] = admin.finance_owner_uid
     fields = {nickname: "Rainy", usage_region: "US", password: PASSWORD, password_confirmation: PASSWORD}
     closed do
       get new_user_registration_path(invitation_uuid: invitation.uuid)

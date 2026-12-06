@@ -1,0 +1,6 @@
+# Notices after creating a team invitation while email is unavailable or registration is closed.
+es:
+  billie:
+    invitation_notices:
+      mail_unavailable: "La invitación se guardó, pero el correo no está disponible ahora, así que no se envió nada. Compártela con la persona usted mismo."
+      needs_trial_account: "La invitación se guardó, pero el correo no está disponible ahora, así que no se envió nada. Esta persona aún no tiene cuenta de BillieWeather y el registro está cerrado durante la beta privada: primero necesita una cuenta de prueba."

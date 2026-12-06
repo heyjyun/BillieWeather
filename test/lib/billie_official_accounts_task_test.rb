@@ -155,4 +155,48 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
     assert Rake::Task.task_defined?("billie:official_accounts:provision")
     assert Rake::Task.task_defined?("billie:official_accounts:single_factor")
   end
+
+  test "revoke_account neutralizes access, keeps data, prints ids only and is idempotent" do
+    user = create(:onboarded_user, email: "trial@example.com", google_uid: "g-sub-1")
+    old_digest = user.encrypted_password
+    _record, _token = Finance::CaptureToken.issue!(user: user, name: "phone")
+    result = BillieOfficialAccounts.revoke_account("Trial@Example.com", confirm: "trial@example.com")
+    assert_equal [:capture_tokens_revoked, :oauth_tokens_revoked, :revoked, :sessions_ended, :user_id], result.keys.sort
+    assert_equal 1, result[:capture_tokens_revoked]
+    assert_not_includes result.to_json, "trial@example.com"
+    user.reload
+    assert_nil user.google_uid
+    assert_not_equal old_digest, user.encrypted_password
+    assert_equal 0, Finance::CaptureToken.where(user_id: user.id).active.count
+    assert User.exists?(user.id)
+    digest = user.encrypted_password
+    again = BillieOfficialAccounts.revoke_account("trial@example.com", confirm: "trial@example.com")
+    assert_equal 0, again[:capture_tokens_revoked]
+    assert_not_equal digest, user.reload.encrypted_password
+  end
+
+  test "revoke_account refuses a missing confirmation, unknown address, administrators and demos" do
+    user = create(:onboarded_user, email: "trial@example.com")
+    assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.revoke_account("trial@example.com", confirm: "other@example.com") }
+    assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.revoke_account("trial@example.com", confirm: "") }
+    assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.revoke_account("nobody@example.com", confirm: "nobody@example.com") }
+    previous = ENV["BILLIE_ADMIN_OWNER_IDS"]
+    ENV["BILLIE_ADMIN_OWNER_IDS"] = user.finance_owner_uid
+    assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.revoke_account("trial@example.com", confirm: "trial@example.com") }
+  ensure
+    previous.nil? ? ENV.delete("BILLIE_ADMIN_OWNER_IDS") : ENV["BILLIE_ADMIN_OWNER_IDS"] = previous
+  end
+
+  test "the revoke task is guarded by the target check" do
+    Rails.application.load_tasks unless Rake::Task.task_defined?("billie:accounts:revoke")
+    task = Rake::Task["billie:accounts:revoke"]
+    previous = ENV.values_at("TARGET", "EMAIL", "CONFIRM")
+    ENV["TARGET"] = "production"
+    ENV["EMAIL"] = ENV["CONFIRM"] = "trial@example.com"
+    with_target("development") do
+      assert_raises(SystemExit) { capture_io { task.reenable; task.invoke } }
+    end
+  ensure
+    %w[TARGET EMAIL CONFIRM].zip(previous).each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+  end
 end

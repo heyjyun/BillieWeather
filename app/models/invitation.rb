@@ -18,5 +18,15 @@ class Invitation < ApplicationRecord
 
   # 🚅 add delegations above.
 
+  # Mail may be suspended or Postmark may refuse: creating an invitation must never fail because of it, and no
+  # delivery is attempted while mail is unavailable (the controller tells the inviter). The link still works.
+  def send_invitation_email
+    return unless MailDeliveryState.available?
+    super
+  rescue => error
+    Rails.logger.warn("[invitation] invitation email not delivered: #{error.class.name}")
+    nil
+  end
+
   # 🚅 add methods above.
 end

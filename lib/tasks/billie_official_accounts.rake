@@ -2,6 +2,7 @@
 #
 #   bin/rails billie:official_accounts:provision TARGET=development|production   the four official addresses
 #   bin/rails billie:accounts:provision TARGET=production EMAIL=… VERIFIED=1      any address, standard user
+#   bin/rails billie:accounts:revoke TARGET=production EMAIL=… CONFIRM=<EMAIL>     neutralize one account, keep data
 #
 # Why a terminal task and not an endpoint: there is no public way around email verification. Public sign-up
 # keeps requiring the emailed code. These tasks need shell access to an environment's database credentials, and
@@ -180,6 +181,41 @@ module BillieOfficialAccounts
     end
   end
 
+  # Owner-controlled revocation of one account (docs/operations/PRIVATE_BETA_TRIAL_ACCOUNTS.md section 4): an unknown
+  # random password, Google unlinked, every web/app session, remember-me cookie, capture token and OAuth token
+  # revoked. The account row and all financial data stay. Idempotent: running it again rotates the unknown password
+  # and revokes nothing new. Returns ids and counts only (no address, no secret).
+  def revoke_account(email, confirm:)
+    email = email.to_s.strip.downcase
+    raise Refused, "CONFIRM must repeat EMAIL exactly; nothing was changed" unless confirm.to_s.strip.downcase == email && email.present?
+    user = User.where("lower(email) = ?", email).first
+    raise Refused, "no account has that address; nothing was changed" unless user
+    raise Refused, "administrator, demo and app-agent accounts are not revoked with this task; nothing was changed" if user.developer? || user.demo? || user.platform_agent_of_id
+    ActiveRecord::Base.transaction do
+      secret = SecureRandom.base58(40) + "aA1!"
+      user.update_columns(google_uid: nil) if user.google_uid.present?
+      user.update!(password: secret, password_confirmation: secret) # also revokes sessions (password_changed)
+      sessions = UserSession.revoke_all!(user, reason: "signed_out_elsewhere")
+      capture = Finance::CaptureToken.where(user_id: user.id).active.update_all(revoked_at: Time.current)
+      oauth = defined?(Doorkeeper::AccessToken) ? Doorkeeper::AccessToken.where(resource_owner_id: user.id, revoked_at: nil).update_all(revoked_at: Time.current) : 0
+      {user_id: user.id, revoked: true, sessions_ended: sessions, capture_tokens_revoked: capture, oauth_tokens_revoked: oauth}
+    end
+  end
+
+  # The hand-delivery sign-up link of an existing invitation (mail is suspended, so none was sent). Owner shell only.
+  # Refuses an invitation that could not admit a new account while registration is closed, so no dead link is handed out.
+  def invitation_link(email, base_url: ENV["BASE_URL"].to_s)
+    email = email.to_s.strip.downcase
+    invitations = Invitation.where("lower(email) = ?", email).order(:created_at).to_a
+    raise Refused, "no invitation exists for that address" if invitations.empty?
+    invitation = invitations.reverse.find { |candidate| PublicRegistration.open? || PublicRegistration.admits_new_account?(candidate) }
+    raise Refused, "no administrator-issued, unexpired invitation exists for that address (max age #{PublicRegistration::INVITATION_MAX_AGE.inspect}); issue one from an administrator account" unless invitation
+    raise Refused, "BASE_URL is not set" if base_url.blank?
+    {invitation_id: invitation.id, team_id: invitation.team_id,
+     url: "#{base_url.chomp("/")}/users/sign_up?invitation_uuid=#{invitation.uuid}",
+     expires_at: (invitation.created_at + PublicRegistration::INVITATION_MAX_AGE).utc.iso8601}
+  end
+
   # Sets a new strong password and revokes the sessions of each existing official account. Returns
   # [report, path of the generated-passwords file or nil]. A generated password is written and flushed to the
   # file inside that account's transaction, so a failed write rolls the change back instead of leaving an
@@ -266,6 +302,23 @@ namespace :billie do
       result = BillieOfficialAccounts.provision_account(ENV["EMAIL"].to_s, password,
         verified: ENV["VERIFIED"] == "1", nickname: ENV["NICKNAME"].presence, locale: ENV["LOCALE"].presence || "en")
       puts result.except(:password).to_json
+    rescue BillieOfficialAccounts::Refused, ActiveRecord::RecordInvalid => error
+      abort "Refused: #{error.message}"
+    end
+
+    desc "Print the sign-up link of an administrator-issued invitation. TARGET=development|production EMAIL=<invited address>"
+    task invitation_link: :environment do
+      BillieOfficialAccounts.check!(ENV["TARGET"].to_s)
+      puts BillieOfficialAccounts.invitation_link(ENV["EMAIL"].to_s).to_json
+    rescue BillieOfficialAccounts::Refused => error
+      abort "Refused: #{error.message}"
+    end
+
+    # Neutralizes one account without deleting anything. Same target check as provision, plus CONFIRM=<email>.
+    desc "Revoke one account's access, keeping its data. TARGET=development|production EMAIL=… CONFIRM=<same email>"
+    task revoke: :environment do
+      BillieOfficialAccounts.check!(ENV["TARGET"].to_s)
+      puts BillieOfficialAccounts.revoke_account(ENV["EMAIL"].to_s, confirm: ENV["CONFIRM"].to_s).to_json
     rescue BillieOfficialAccounts::Refused, ActiveRecord::RecordInvalid => error
       abort "Refused: #{error.message}"
     end

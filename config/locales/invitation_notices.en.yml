@@ -1,0 +1,6 @@
+# Notices after creating a team invitation while email is unavailable or registration is closed.
+en:
+  billie:
+    invitation_notices:
+      mail_unavailable: "The invitation was saved, but email is currently unavailable, so nothing was sent. Share it with the person yourself."
+      needs_trial_account: "The invitation was saved, but email is currently unavailable, so nothing was sent. This person has no BillieWeather account yet, and registration is closed during the Private Beta: they need a trial account first."
