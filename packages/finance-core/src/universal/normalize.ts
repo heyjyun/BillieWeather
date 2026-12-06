@@ -185,7 +185,25 @@ export function normalizeTable(input: {
     if (parsedComma.ok && parsedComma.value.currencyHint) hints.push(parsedComma.value.currencyHint);
   }
   // The database's own currency (fixed by an earlier, confirmed import) is used only when the file says nothing.
-  const currency = statementCurrency(conventions, preamble, textsOf("currency"), hints) ?? input.fallbackCurrency ?? null;
+  const declared = statementCurrency(conventions, preamble, textsOf("currency"), hints);
+  // OCR pages often print the currency only once, outside the amount columns ("¥4,378,782" on the closing
+  // line). That evidence decides when it names one currency, and when it is ambiguous (¥ = JPY or CNY) it
+  // stops a silent fallback to a currency the page contradicts: the person chooses instead.
+  let pageCurrency: string | null | undefined;
+  if (!declared && ocr) {
+    const pageHints = table.rows.flatMap((cells) => cells.map((value) => value.text)).flatMap((text) => {
+      const parsed = parseAmount(text, ".", 4);
+      const hint = (parsed.ok ? parsed : parseAmount(text, ",", 4));
+      return hint.ok && hint.value.currencyHint ? [hint.value.currencyHint] : [];
+    });
+    if (pageHints.length > 0) {
+      const candidates = pageHints.map((hint) => new Set(currenciesForHint(hint)));
+      const common = [...candidates[0]].filter((code) => candidates.every((set) => set.has(code)));
+      pageCurrency = common.length === 1 ? common[0]
+        : input.fallbackCurrency && common.includes(input.fallbackCurrency) ? input.fallbackCurrency : null;
+    }
+  }
+  const currency = declared ?? (pageCurrency !== undefined ? pageCurrency : input.fallbackCurrency ?? null);
   if (!currency && input.mappingOk) needs.push("currency");
   const exponent = currency ? currencyExponent(currency) : 2;
 
