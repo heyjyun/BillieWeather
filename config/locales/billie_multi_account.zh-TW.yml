@@ -19,6 +19,7 @@ zh-TW:
       current_status: 目前
       switching: 正在切換帳戶…
       switched: 已切換到 %{name}。
+      switch_to_named: "切換到 %{name}"
       switch_to: 切換
       sign_in_again: 請重新登入以使用 %{name}。
       sign_in_again_action: 重新登入

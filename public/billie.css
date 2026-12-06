@@ -1694,6 +1694,8 @@ html[data-sidebar-layout="flat"] .bw-sidebar-preview li.bw-preview-group-title {
 .bw-account-chooser ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .bw-account-chooser li { display: flex; align-items: center; gap: 6px; }
 .bw-account-chooser li > form:first-child { flex: 1; min-width: 0; }
+.bw-account-chooser form { margin: 0; }
+.bw-account-chooser-signout { width: 100%; margin: 4px 0 8px; }
 .bw-account-choice { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-md); background: var(--bw-color-surface); color: var(--bw-color-text); font: inherit; text-align: left; cursor: pointer; }
 .bw-account-choice:hover { border-color: var(--bw-color-border-strong); background: var(--bw-color-surface-muted); }
 .bw-account-choice .bw-account-text small { color: var(--bw-color-text-muted); }

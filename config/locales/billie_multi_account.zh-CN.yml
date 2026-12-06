@@ -19,6 +19,7 @@ zh-CN:
       current_status: 当前
       switching: 正在切换账户…
       switched: 已切换到 %{name}。
+      switch_to_named: "切换到 %{name}"
       switch_to: 切换
       sign_in_again: 请重新登录以使用 %{name}。
       sign_in_again_action: 重新登录

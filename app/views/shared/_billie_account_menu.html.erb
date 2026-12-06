@@ -22,7 +22,8 @@
           <div class="bw-account-item" role="menuitemradio" aria-checked="true" tabindex="-1" data-account-current><%= label %></div>
         <% else %>
           <%= button_to switch_multi_account_path, params: {user_id: user.id}, class: "bw-account-item", role: "menuitemradio", "aria-checked": "false", tabindex: "-1",
-            data: {account_switch: true, feedback_label: t('billie.multi_account.switching')}, form: {data: {turbo: false}} do %><%= label %><% end %>
+            "aria-label": t('billie.multi_account.switch_to_named', name: billie_account_name(user)),
+            data: {account_switch: true}, form: {data: {turbo: false}} do %><%= label %><% end %>
         <% end %>
       <% end %>
     </div>

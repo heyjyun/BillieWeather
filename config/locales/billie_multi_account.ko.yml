@@ -19,6 +19,7 @@ ko:
       current_status: 현재
       switching: 계정 전환 중…
       switched: "%{name}(으)로 전환했습니다."
+      switch_to_named: "%{name}(으)로 전환"
       switch_to: 전환
       sign_in_again: "%{name} 계정을 사용하려면 다시 로그인하세요."
       sign_in_again_action: 다시 로그인

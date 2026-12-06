@@ -19,6 +19,7 @@ en:
       current_status: Current
       switching: Switching account…
       switched: Switched to %{name}.
+      switch_to_named: "Switch to %{name}"
       switch_to: Switch
       sign_in_again: Sign in again to use %{name}.
       sign_in_again_action: Sign in again

@@ -8,6 +8,7 @@ class SessionsController < Devise::SessionsController
   after_action :prevent_sign_in_caching, only: [:new, :create, :status]
 
   after_action :remember_google_sign_out, only: :destroy
+  after_action :explain_remaining_accounts, only: :destroy
   rescue_from ActionController::InvalidAuthenticityToken, with: :restart_sign_in
 
   # A lost POST response may still have installed a valid session cookie.
@@ -65,6 +66,11 @@ class SessionsController < Devise::SessionsController
   # on this browser (Multi-Account 1.0), the sign-in page shows them to choose from; nobody is switched to silently.
   def after_sign_out_path_for(resource_or_scope)
     (params[:switch_account].present? || DeviceAccounts.for(request).any?) ? new_user_session_path : super
+  end
+
+  # Multi-Account 1.0: signing out of one account leaves the others on this browser signed in; say so.
+  def explain_remaining_accounts
+    flash[:notice] = t("billie.multi_account.signed_out_current") if DeviceAccounts.for(request).any?
   end
 
   # Read once by GoogleOneTapHelper on the next sign-in page: One Tap must not sign the person straight back in.

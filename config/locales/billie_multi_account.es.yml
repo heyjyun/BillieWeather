@@ -19,6 +19,7 @@ es:
       current_status: Actual
       switching: Cambiando de cuenta…
       switched: Has cambiado a %{name}.
+      switch_to_named: "Cambiar a %{name}"
       switch_to: Cambiar
       sign_in_again: Vuelve a iniciar sesión para usar %{name}.
       sign_in_again_action: Volver a iniciar sesión

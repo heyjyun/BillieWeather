@@ -134,6 +134,7 @@ class MultiAccountWebTest < ActionDispatch::IntegrationTest
     alice_secret = ma_secret(@alice)
     delete destroy_user_session_path
     assert_redirected_to new_user_session_path
+    assert_equal I18n.t("billie.multi_account.signed_out_current"), flash[:notice]
     assert_nil UserSession.active_for(bob_secret, kind: "web"), "Bob's session here ended"
     assert UserSession.active_for(alice_secret, kind: "web"), "Alice stays signed in"
     assert_equal [@alice.id], ma_device_list.map { |item| item["u"] }
