@@ -150,6 +150,14 @@ describe("recurrence and budgets", () => {
     expect(periodBounds("2026-10-15", "year")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
   });
 
+  it("budget periods fail closed for a kind the device book does not support instead of computing a month", () => {
+    for (const kind of ["daily", "weekly", "biweekly", "quarter", "custom_range", "one_time", "until_goal_reached", "", "Month", "months"]) {
+      expect(() => periodBounds("2026-10-15", kind as "month")).toThrow(RangeError);
+      expect(() => periodBounds("2026-10-15", kind as "month")).toThrow(/unsupported budget period/);
+    }
+    expect(() => periodBounds("2026-10-15", undefined as unknown as "month")).toThrow(RangeError);
+  });
+
   it("warns at 90% and flags spending over the limit", () => {
     expect(budgetStatus(8000, 10000).level).toBe("ok");
     expect(budgetStatus(9000, 10000).level).toBe("warning");

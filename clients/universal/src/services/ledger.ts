@@ -2272,7 +2272,9 @@ export class LedgerStore {
     const entries = await this.ledgerEntries();
     const currency = await this.bookCurrency() ?? "USD";
     const tree = await this.categoryIndex();
-    return Promise.all(rows.map(async (row) => {
+    // A row whose period this book cannot window (the table's CHECK allows month and year only, so none should exist) is
+    // left out rather than shown with a month's spending, and rather than failing the whole page.
+    return Promise.all(rows.filter((row) => row.period === "month" || row.period === "year").map(async (row) => {
       const period = String(row.period) as BudgetPeriod;
       const bounds = periodBounds(on, period, monthStart);
       // A budget on a category counts spending in its whole subtree.

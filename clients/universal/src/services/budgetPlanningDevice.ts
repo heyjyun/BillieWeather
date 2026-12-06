@@ -16,7 +16,7 @@ const dayCount = (from: string, to: string) => Math.round((Date.parse(`${to}T00:
 export async function loadBudgetActuals(store: FinanceStore, id: number, on = localToday()): Promise<BudgetActuals> {
   const [row] = await store.sql.select<{ period: string; category: string | null; project_name: string | null }>(
     "SELECT b.period, b.category, p.name AS project_name FROM budgets b LEFT JOIN projects p ON p.id = b.project_id WHERE b.id = ?", [id]);
-  if (!row) throw new Error("invalid");
+  if (!row || (row.period !== "month" && row.period !== "year")) throw new Error("invalid");
   const [monthStart, currency, tree, entries] = await Promise.all([
     store.ledger.monthStartDay(), store.ledger.bookCurrency(), store.ledger.categoryIndex(), store.ledger.ledgerEntries(),
   ]);

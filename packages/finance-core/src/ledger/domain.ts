@@ -382,6 +382,9 @@ export function occurrences(start: string, until: string, frequency: Frequency, 
 
 /** The first and last day of the budget period containing `on`. `monthStartDay` (1–28) shifts months like Suishouji's custom month start. */
 export function periodBounds(on: string, period: BudgetPeriod, monthStartDay = 1): { from: string; to: string } {
+  // Fail closed: the device book stores month and year only. Any other kind (the website stores nine) has no window here,
+  // and used to fall through to the month calculation and report the wrong spending without an error.
+  if (period !== "month" && period !== "year") throw new RangeError(`unsupported budget period: ${String(period)}`);
   const start = Math.min(Math.max(1, Math.trunc(monthStartDay)), 28);
   const [y, m, d] = on.split("-").map(Number);
   if (period === "year") return { from: `${y}-01-01`, to: `${y}-12-31` };
