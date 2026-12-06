@@ -38,7 +38,7 @@ worktree, or checkout is created. The run has six stages, and any failure stops 
 | --- | --- | --- |
 | 1. snapshot | `git archive <sha>` into `~/.billieweather-dev/dev-update/runtime/<sha>/`. `.env.local` and `services/identity-api/.env` are copied in (mode 600). Dependencies are cached per lockfile and cloned copy-on-write. Web assets are built. | nothing else runs |
 | 2. validate | Rails eager-load check (`zeitwerk:check`). The Universal typecheck and production bundle run as part of the Tauri build. | nothing else runs |
-| 3. migrate | Verifies that `.env.local` pins `BILLIE_DB_ENV=development` and that the host is not a production endpoint (the database guard also requires the `development` marker). Pending migrations must be additive: anything that drops, removes, renames, or changes columns or tables, or that runs raw DELETE/UPDATE/DROP/TRUNCATE, stops the run for review. Then `bin/billie-dev-db db:migrate`. | Dev.app and services unchanged |
+| 3. migrate | Verifies that `.env.local` pins `BILLIE_DB_ENV=development` and that the host is not a production endpoint (the database guard also requires the `development` marker). Pending (`down`) migrations, and only those, must pass `ops/migration_safety.rb` (allowlist, fails closed; see below). Then `bin/billie-dev-db db:migrate`. | Dev.app and services unchanged |
 | 4. build | Builds Dev.app (`BILLIE_VARIANT=dev`, localhost servers only) with the commit's build number (`git rev-list --count`) as `CFBundleVersion` and the full commit SHA embedded as `sourceRevision`. The bundle checks from `ops/install-dev.sh` apply: identifier, localhost API, no hosted server, code signature. | the installed Dev.app stays |
 | 5. services | Restarts Rails (:3000, tmux `billie-rails`) and identity (:8100, tmux `billie-id`) from the snapshot, then health-checks `/up` and `/health`. | the previous snapshot is restarted, and Dev.app is not installed |
 | 6. install | Copies the bundle next to `/Applications/BillieWeather Dev.app`, verifies it, and swaps it in. The previous three Dev.app copies are kept in `~/.billieweather-dev/dev-update/previous-apps/`. If Dev is open, the build is staged and installed after you quit it. | the installed Dev.app stays |
@@ -71,8 +71,32 @@ Web snapshot stays in `runtime/` until the next successful update.
   -p 3100`), the Vite preview, or a temporary local cluster. Never stop the managed :3000/:8100
   services.
 - Commit when work is complete and validated. The update job picks it up within seconds.
-- A migration that is not additive stops the automatic update. A person reviews it and runs
-  `ops/dev-update.sh run --force` once it is safe for the Development database.
+- A migration that is not additive stops the automatic update. A person reviews it, applies it to the
+  Development database deliberately (`bin/billie-dev-db db:migrate`), and then runs
+  `ops/dev-update.sh run --force`, which finds nothing pending. `--force` only retries; it never skips the
+  classifier.
+
+## Which migrations are applied automatically (since 2026-12-05)
+
+`ops/migration_safety.rb` (Ruby's own parser, Prism) judges every statement `db:migrate` would run in each pending
+migration. It is an allowlist and fails closed: a migration is applied automatically only if every statement is
+known to be additive; anything else stops the run with the file, line and reason in `failed-reason`. Migrations
+that are already applied are never judged again. Before, a denylist `grep` missed `remove_index`,
+`remove_check_constraint`, `remove_foreign_key`, `change_column_null`, `change_column_default`, partial unique
+indexes, raw SQL and helpers, so `docs/handoff/budget-engine/migrations/20261204010100_relax_budget_period_and_scope_constraints.rb`
+would have been applied to Neon `development` without review.
+
+| Applied automatically | Stops for review |
+| --- | --- |
+| `create_table` (without `force:`), `create_join_table`, with any column, index, reference, constraint or foreign key in the block | `drop_*`, `remove_*` (columns, references, timestamps, indexes, check constraints, foreign keys), `rename_*`, `revert` |
+| `add_column`, `add_reference`, `change_table` with only additions: nullable, or NOT NULL with a constant default | `change_column`, `change_column_null` (relaxing or tightening), `change_column_default`, `change_table` with `t.remove`/`rename`/`change*`/`remove_*` |
+| `add_index`: non-unique; unique only on a new table or on columns added in the same migration | a unique or partial unique index on existing columns, NOT NULL without a default, a computed (lambda) default, a stored generated column, `add_timestamps` without `null: true` on an existing table |
+| `add_check_constraint`, `add_foreign_key`: on a new table or on columns added in the same migration | the same on existing columns (they validate existing rows and reject writes older code makes); an expression built at run time |
+| `create_enum`, `add_enum_value`, comments, `say`, `disable_ddl_transaction!`, the `up` direction of `reversible`/`up_only`, `if`/`unless` guards that only call `*_exists?` | `execute` and other raw SQL, model or data calls, loops, local variables, helper methods, `enable_extension`, `transaction`, code outside the migration class, anything unrecognized or unparseable |
+
+`def down` and `dir.down` are not judged: `db:migrate` never runs them. Over the 234 migrations on `main` on
+2026-12-05, 158 classify as additive and 76 would stop (the historical drops, data backfills, and constraint changes
+on existing columns, which are deliberately conservative). Tests: `python3 -m unittest ops/test_migration_safety.py`.
 
 ## Recovery (since 2026-11-29)
 

@@ -169,18 +169,24 @@ verify_dev_db() {  # $1 snapshot; prints nothing, fails unless .env.local pins t
 }
 
 migrate() {  # $1 snapshot
-  local rt="$1" pending f bad=""
+  local rt="$1" pending f files=() bad="" verdict
   verify_dev_db "$rt"
   pending="$(cd "$rt" && bin/billie-dev-db db:migrate:status 2>&1)" || fail migrate "cannot read migration status: $(echo "$pending" | tail -2 | tr '\n' ' ')"
+  # Only pending ("down") migrations are judged; ones already applied are never re-classified.
   pending="$(echo "$pending" | awk '$1=="down"{print $2}')"
   if [[ -z "$pending" ]]; then say "Development database is current"; return 0; fi
   for v in $pending; do
     f="$(ls "$rt"/db/migrate/"$v"_*.rb 2>/dev/null | head -1)"; [[ -n "$f" ]] || { bad="$bad $v(missing file)"; continue; }
-    if grep -Eq '\b(drop_table|remove_column|remove_columns|rename_column|rename_table|remove_reference|remove_belongs_to|drop_join_table|change_table)\b|\bchange_column[[:space:](]|execute.*\b(DELETE|DROP|TRUNCATE|UPDATE|ALTER[[:space:]]+TABLE[^;]*DROP)\b' "$f"; then
-      bad="$bad $(basename "$f")"
-    fi
+    files+=("$f")
   done
-  [[ -z "$bad" ]] || fail migrate "pending migrations are not purely additive and need review:$bad"
+  [[ -z "$bad" ]] || fail migrate "pending migrations need review:$bad"
+  # Allowlist, fail closed (ops/migration_safety.rb): every statement must be a known-additive schema
+  # operation; removals, relaxed constraints/indexes, defaults, raw SQL, data changes and anything
+  # unrecognized stop the run. A missing classifier stops it too.
+  [[ -f "$rt/ops/migration_safety.rb" ]] || fail migrate "ops/migration_safety.rb is missing from the snapshot; refusing to migrate"
+  if ! verdict="$(cd "$rt" && ruby ops/migration_safety.rb "${files[@]#"$rt/"}" 2>&1)"; then
+    fail migrate "pending migrations are not purely additive and need review: $(echo "$verdict" | grep -v ': additive$' | tr '\n' ' ' | cut -c1-900)"
+  fi
   say "applying $(echo "$pending" | wc -w | tr -d ' ') migration(s) to Neon development: $(echo $pending)"
   (cd "$rt" && bin/billie-dev-db db:migrate) || fail migrate "db:migrate failed"
   (cd "$rt" && bin/billie-dev-db db:abort_if_pending_migrations) || fail migrate "migrations still pending after db:migrate"
