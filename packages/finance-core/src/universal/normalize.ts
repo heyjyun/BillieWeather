@@ -9,7 +9,7 @@ import { accountTypeFromLegacy } from "../ledger/domain";
 import { currenciesForHint, detectDecimalSeparator, parseAmount, type DecimalDetection, type DecimalSeparator } from "./amount";
 import { currencyExponent, decimalToMinor, KNOWN_CURRENCIES, spreadsheetNumberToMinor } from "./currency";
 import { detectDateOrder, parseDate, yearlessShape, type DateDetection, type DateOrder } from "./dates";
-import { ocrStatementPeriod, resolveYearless, yearlessOrder } from "./period";
+import { ocrStatementPeriod, periodLineConfidence, resolveYearless, yearlessOrder } from "./period";
 import { fieldForHeader, type ColumnMapping, type Conventions, type MappedField, type PreambleInfo } from "./mapping";
 import {
   accountKey, directionOf, issue, LOW_CONFIDENCE, SCHEMA_VERSION, statusFor,
@@ -172,6 +172,8 @@ export function normalizeTable(input: {
   const yearless = yearlessOrder(yearlessValues, period, conventions.dateOrder);
   if (yearless.ambiguous) needs.push("dateOrder");
   const yearlessDate = (text: string) => (ocr ? resolveYearless(text, yearless.order, period) : null);
+  // The inferred year is only as sure as the OCR reading of the period line (balances do not prove years).
+  const periodConfidence = period ? periodLineConfidence(table.rows) : 1;
 
   // Currency first: its precision decides how "1,234" reads.
   const amountFields: MappedField[] = ["amount", "debit", "credit"];
@@ -263,6 +265,7 @@ export function normalizeTable(input: {
       if (parsed.ok) transactionDate = parsed.iso;
       else if (partial?.ok) {
         transactionDate = partial.iso;
+        confidence.transactionDate = Math.min(confidence.transactionDate, periodConfidence);
         issues.push(issue("date_year_inferred", "info", "transactionDate", { from: period!.startDate!, to: period!.endDate }));
       } else if (partial?.problem === "order_unknown" && yearless.ambiguous) issues.push(issue("date_order_ambiguous", "review", "transactionDate"));
       else if (partial) issues.push(issue("date_year_missing", "error", "transactionDate"));

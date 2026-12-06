@@ -84,6 +84,18 @@ describe("yearless statement dates take their year from the statement period (OC
     }
   });
 
+  it("a period line read with low confidence keeps every inferred row with a person (balances prove amounts, not years)", async () => {
+    for (const name of READ_ALL) {
+      const doc = documents[name];
+      const doubtful = doc.page.lines.map((line): Line => (/Zeitraum|Per[ií]odo|Période|Period|期間|周期/.test(line[0]) ? [line[0], 0.6, line[2], line[3], line[4], line[5]] : line));
+      const draft = await draftFor(doc, doubtful);
+      const result = score(draft, doc);
+      expect(result.correct).toBe(result.truth);
+      expect(result.valid).toBe(0);
+      expect(draft.rows.filter((row) => row.issues.some((item) => item.code === "date_year_inferred")).every((row) => row.status === "needs_review" && row.issues.some((item) => item.code === "low_confidence" && item.field === "transactionDate"))).toBe(true);
+    }
+  });
+
   it("a period across the new year dates December rows in one year and January rows in the next", async () => {
     // The German page with its rows moved: days 16-28 to December 2026, days 1-15 to January 2027.
     const doc = documents["de-statement"];

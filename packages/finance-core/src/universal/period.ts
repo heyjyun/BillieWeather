@@ -14,6 +14,22 @@ const PERIOD_LABEL = new RegExp([
 ].join("|"), "i");
 
 /**
+ * How sure the OCR engine was of the period wording: the lowest cell confidence over the rows that
+ * carry a period label and a four-digit year. The year of every inferred row rests on these digits,
+ * and the running balances prove amounts, not years, so a doubtful period must keep its rows with a
+ * person (the caller lowers the date confidence below LOW_CONFIDENCE). 1 when nothing qualifies.
+ */
+export function periodLineConfidence(rows: ReadonlyArray<ReadonlyArray<{ text: string; confidence?: number | null }>>): number {
+  let lowest = 1;
+  for (const cells of rows) {
+    const text = cells.map((value) => value.text).join(" ").normalize("NFKC");
+    if (!PERIOD_LABEL.test(text) || !/(?:^|\D)\d{4}(?:\D|$)/.test(text)) continue;
+    for (const value of cells) if (typeof value.confidence === "number") lowest = Math.min(lowest, value.confidence);
+  }
+  return lowest;
+}
+
+/**
  * Full dates in a period line. Year-first and month-name dates are read as written; numeric
  * day/month dates ("01/06/2026", "28.10.2026") use the order the line itself proves (a part above
  * 12), else `order` (the person's choice for the document). A line that proves nothing and has no
