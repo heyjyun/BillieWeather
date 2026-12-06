@@ -609,3 +609,45 @@ Fix (`orientation.ts` `decideFlattening` / `flattenImage`, after the quarter tur
 - Critical fields 33.3 → 60.0 %; every remaining miss is the currency, because the dictionary has no `₩` and reads it as `W`.
 - Amounts 100 → 98.7 %: one receipt total was dropped.
 - Statement rows 100 %.
+
+## 14. Latency, memory and CPU of the shipped engine (Stage F Agent C, 2026-12-06)
+
+Agent C (`claude-e5a1502e-c`). Handoff: `docs/handoff/ocr/agent-c-performance.md`. Summary JSON:
+[results/c-performance.json](results/c-performance.json). **Synthetic documents only.**
+
+**Harness** (`runners/perf.ts`, `bench/perf.py`, commit 45162cc8). The runner drives the product Worker handler
+(`workerCore.ts`) on the shipped runtime (`ortRuntime.ts`: onnxruntime-web 1.31.1 extern wasm, 1 thread, no proxy) in
+Node 24. Only the platform parts differ from the app: models are read from disk instead of fetched from the app's
+origin, and images are decoded by pngjs/jpeg-js instead of createImageBitmap (decode is reported separately, median
+70 ms). Document set: 59 documents (24 receipts, 20 screenshots, 15 statements = 17 statement pages; clean,
+multilingual and complex tiers). The set is cut into chunks of 4; for every chunk, round and arm a fresh process runs
+load → a fixed probe page (`en-receipt-retail-1`, the "first page") → the chunk ("warm pages"); the arm order rotates
+chunk by chunk, so load hits every arm alike. The load average is recorded before and after every process; RSS is
+sampled every 50 ms.
+
+**Machine.** Apple M4, 10 cores, 24 GB, shared with several other sessions. The 1-minute load average during the runs
+ranged from 6 to 75 (median 15), so absolute times are inflated against a quiet machine (a smoke run at load 3.7 read
+the probe receipt in 2.3 s and a warm receipt in 2.5 s). Compare arms only through the paired ratios.
+
+**C2 baseline: shipped configuration, A/A** (`perf@c2-baseline`, 2 rounds × 15 chunks × 2 identical arms = 60
+processes, 0 failures). The two identical arms agree within 3 % per document type (paired median ratio 1.011 / 0.969 /
+0.985), which is the noise floor of this method at this load.
+
+| (arm A, 30 processes) | median | P95 |
+| --- | ---: | ---: |
+| cold: process start → models ready | 688 ms | 852 ms |
+| model load (det / cls / rec sessions) | 325 / 104 / 113 ms | |
+| first page (probe receipt, right after the load) | 5.9 s | 7.0 s |
+| warm receipt (48 pages) | 5.3 s | 7.2 s |
+| warm screenshot (40) | 7.0 s | 9.5 s |
+| warm statement page (34) | 15.1 s | 22.2 s |
+
+- Where a warm page goes (medians, receipt / screenshot / statement): detection 1.0 / 1.6 / 2.6 s, recognition
+  3.9 / 5.0 / 11.6 s, classifier 0.1–0.3 s, boxes and pre-processing < 0.2 s. **Recognition is about 75 % of a page.**
+- No large first-page penalty beyond the load: the probe receipt right after the load (5.2–5.9 s median in the two arms) is in the range of a warm receipt.
+- Memory (process RSS, sampled): 362 MB once the three sessions are loaded; peak 660 MB median per process and
+  1,035 MB maximum (a 2481 × 3508 mixed PDF page). CPU time / wall time on warm pages 0.88–0.92 (one thread, preempted
+  by the load).
+- The Worker is already persistent (onnxEngine.ts): one Worker loads the models once and keeps them across pages and
+  documents until 30 s without work; cancelling or a timeout terminates it. `test/ocrOnnx/largeDocument.test.ts`
+  (fa26a6a9) checks this on a 50-page statement (the policy maximum), including a cancellation on page 20.

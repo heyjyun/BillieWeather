@@ -1,0 +1,254 @@
+{
+ "note": "Stage F Agent C (tools/ocr-bench/bench/perf.py). Synthetic documents. Shipped runtime: onnxruntime-web 1.31.1 wasm, 1 thread, no proxy, via workerCore.ts in Node. Load average = vm.loadavg 1-minute before each process.",
+ "c2_baseline_AA": {
+  "suffix": "c2-baseline",
+  "when": "2026-12-06T06:15:37",
+  "machine": {
+   "cpu": "Apple M4",
+   "ncpu": 10,
+   "mem_gb": 24,
+   "node": "v24.22.1"
+  },
+  "arms": {
+   "A": {
+    "runner": "onnx/perf-runner.mjs",
+    "env": {}
+   },
+   "A2": {
+    "runner": "onnx/perf-runner.mjs",
+    "env": {}
+   }
+  },
+  "documents": 59,
+  "rounds": 2,
+  "chunk": 4,
+  "soak": 0,
+  "results": {
+   "A": {
+    "processes": 30,
+    "cold_ready_ms": {
+     "n": 30,
+     "median": 688,
+     "p95": 852,
+     "mean": 668
+    },
+    "load_ms": {
+     "det": {
+      "n": 30,
+      "median": 325,
+      "p95": 416,
+      "mean": 324
+     },
+     "cls": {
+      "n": 30,
+      "median": 104,
+      "p95": 135,
+      "mean": 102
+     },
+     "rec": {
+      "n": 30,
+      "median": 113,
+      "p95": 187,
+      "mean": 115
+     },
+     "total": {
+      "n": 30,
+      "median": 578,
+      "p95": 735,
+      "mean": 565
+     }
+    },
+    "first_page_ms": {
+     "n": 30,
+     "median": 5884,
+     "p95": 6984,
+     "mean": 5607
+    },
+    "cold_to_first_result_ms": {
+     "n": 30,
+     "median": 6653,
+     "p95": 7812,
+     "mean": 6277
+    },
+    "warm_ms": {
+     "receipt": {
+      "n": 48,
+      "median": 5322,
+      "p95": 7173,
+      "mean": 5416
+     },
+     "screenshot": {
+      "n": 40,
+      "median": 6998,
+      "p95": 9548,
+      "mean": 7142
+     },
+     "statement": {
+      "n": 34,
+      "median": 15126,
+      "p95": 22231,
+      "mean": 14828
+     }
+    },
+    "warm_stage_median_ms": {
+     "receipt": {
+      "prepare": 19,
+      "detect": 1024,
+      "boxes": 62,
+      "classify": 96,
+      "recognize": 3918,
+      "recover": 0
+     },
+     "screenshot": {
+      "prepare": 32,
+      "detect": 1574,
+      "boxes": 116,
+      "classify": 122,
+      "recognize": 5021,
+      "recover": 0
+     },
+     "statement": {
+      "prepare": 45,
+      "detect": 2608,
+      "boxes": 144,
+      "classify": 286,
+      "recognize": 11619,
+      "recover": 0
+     }
+    },
+    "decode_ms_median": 70,
+    "cpu_over_wall_warm": 0.884,
+    "peak_rss_mb_max": 1034.8,
+    "peak_rss_mb_median": 660,
+    "rss_after_load_mb_median": 362,
+    "loadavg_1m": {
+     "min": 6.2,
+     "median": 14.879999999999999,
+     "max": 74.88
+    },
+    "failures": 0
+   },
+   "A2": {
+    "processes": 30,
+    "cold_ready_ms": {
+     "n": 30,
+     "median": 630,
+     "p95": 931,
+     "mean": 667
+    },
+    "load_ms": {
+     "det": {
+      "n": 30,
+      "median": 320,
+      "p95": 411,
+      "mean": 328
+     },
+     "cls": {
+      "n": 30,
+      "median": 98,
+      "p95": 153,
+      "mean": 101
+     },
+     "rec": {
+      "n": 30,
+      "median": 96,
+      "p95": 211,
+      "mean": 116
+     },
+     "total": {
+      "n": 30,
+      "median": 528,
+      "p95": 831,
+      "mean": 567
+     }
+    },
+    "first_page_ms": {
+     "n": 30,
+     "median": 5204,
+     "p95": 6844,
+     "mean": 5227
+    },
+    "cold_to_first_result_ms": {
+     "n": 30,
+     "median": 5826,
+     "p95": 7821,
+     "mean": 5895
+    },
+    "warm_ms": {
+     "receipt": {
+      "n": 48,
+      "median": 5384,
+      "p95": 7999,
+      "mean": 5452
+     },
+     "screenshot": {
+      "n": 40,
+      "median": 6554,
+      "p95": 8852,
+      "mean": 6618
+     },
+     "statement": {
+      "n": 34,
+      "median": 14228,
+      "p95": 19860,
+      "mean": 14214
+     }
+    },
+    "warm_stage_median_ms": {
+     "receipt": {
+      "prepare": 21,
+      "detect": 1070,
+      "boxes": 65,
+      "classify": 94,
+      "recognize": 4066,
+      "recover": 0
+     },
+     "screenshot": {
+      "prepare": 30,
+      "detect": 1496,
+      "boxes": 98,
+      "classify": 118,
+      "recognize": 4706,
+      "recover": 0
+     },
+     "statement": {
+      "prepare": 44,
+      "detect": 2344,
+      "boxes": 134,
+      "classify": 266,
+      "recognize": 11090,
+      "recover": 0
+     }
+    },
+    "decode_ms_median": 69,
+    "cpu_over_wall_warm": 0.916,
+    "peak_rss_mb_max": 900.0,
+    "peak_rss_mb_median": 647,
+    "rss_after_load_mb_median": 363,
+    "loadavg_1m": {
+     "min": 6.19,
+     "median": 14.885,
+     "max": 74.88
+    },
+    "failures": 0,
+    "paired_ratio_vs_A": {
+     "receipt": {
+      "n": 48,
+      "median": 1.011,
+      "faster_pages": 22
+     },
+     "screenshot": {
+      "n": 40,
+      "median": 0.969,
+      "faster_pages": 22
+     },
+     "statement": {
+      "n": 34,
+      "median": 0.985,
+      "faster_pages": 20
+     }
+    }
+   }
+  }
+ }
+}
