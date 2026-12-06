@@ -24,7 +24,7 @@ Evidence:
 BLOCKED: Kotlin compile/JUnit (no JDK, no Android SDK); iOS SDK build (CLT only); device network capture;
 cargo (not run; no Rust code changed, only build.rs string list and comments).
 
-## Not done yet (next session)
+## Not done yet (next session) -- items 1-4 were done by Agent B, see [agent-b-platforms.md](agent-b-platforms.md)
 
 1. Fallback tests via registerPlatformEngines on macOS/Windows/Web: Vision unavailable, ONNX module/model
    missing, worker crash, timeout, all engines disabled; cite import suites with OCR off.

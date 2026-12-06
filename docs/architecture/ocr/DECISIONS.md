@@ -156,3 +156,16 @@ condition, makes Vite build its Worker and copy onnxruntime-web's 15 MB WebAssem
 carry them. So `ocrEngine.ts` takes the module from a map that is empty today (`onnxEngineLoader`, engine not
 registered), and the `ocrAssets()` Vite plugin is to provide it only when `ppocrAssetsWanted()` (handoff note, "ONNX
 build gate"). Rejected: a glob guarded by `import.meta.env` (still emits the assets); a plain dynamic import (same).
+
+## D-23 Android ML Kit is opt-in: its own `mlkit` family (Accepted, 2026-12-05, Stage F)
+
+Google ML Kit sends usage metrics to Google and documents no opt-out (terms and android-data-disclosure; the only
+network backend in the AARs is the `cct` transport, removed by our manifest, but the telemetry statement stands and
+could not be verified on a device). The product promise is "recognition never leaves the device", so ML Kit is not
+treated as an ordinary mobile engine. `OcrEngineFamily` has a separate `"mlkit"` value (contract.ts); engine id
+`mlkit-text-v2` maps to it; it is not part of the `all` list of `VITE_BILLIE_OCR_ENGINES` and runs only when a build
+names `mlkit`. `registerPlatformEngines` registers nothing on Android otherwise (iOS keeps family `mobile`, Apple
+Vision). Consequence: an Android build without `mlkit` named has no OCR engine, and the Android privacy
+configuration is pinned by `test/ocrPlatforms/androidPrivacyConfig.test.ts`. Rejected: ML Kit in `mobile` and on by
+default (silent telemetry); shipping Tesseract/ONNX on Android instead (separate work, not decided). Open: device
+network capture (BLOCKED, no Android SDK/device); QA DEFECTS D-06.
