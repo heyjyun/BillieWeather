@@ -86,7 +86,9 @@ class RegistrationGateTest(unittest.TestCase):
             f"OPTIONS {API}/api/client/v1/session": [204, ""],
             f"GET {API}/api/client/v1/module_preferences": [401, ""],
         }
-        self.gates(("preflight", "passed", "p"), ("backup", "passed", "/b/production-20261205T000000Z.dump.gpg"),
+        self.gates(("preflight", "passed", "p"), ("regression", "passed", "regression"))
+        (self.audit / self.commit / "regression.json").write_text(json.dumps({"commit": self.commit, "passed": True}))
+        self.gates(("backup", "passed", "/b/production-20261205T000000Z.dump.gpg"),
                    ("rehearse", "passed", "r"), ("migrate", "passed", "m"),
                    ("deploy", "passed", "Cloud Run Production 9c0c8ab352a3: rails billie-prod-rails-00020-abc …"))
 

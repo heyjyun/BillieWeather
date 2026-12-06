@@ -6,6 +6,10 @@
 #   ops/release.sh <stage> <commit> [options]
 #
 #   preflight      commit is on origin/main; Render fallback web on main with Auto-Deploy Off; pinned targets; tools
+#   regression     the FULL regression of this exact commit (ops/release_regression.sh: clean export; Rails, Identity,
+#                  ops, Vitest, tsc, cargo; fail closed). Needs preflight. deploy, verify-deploy and acceptance refuse
+#                  to run until it has passed for the same commit (owner instruction 2026-12-06: Production was once
+#                  deployed before the requested regression finished). Results: <audit>/regression.json
 #   backup         Production identity, owner-only (or --recipient GPG) backup with manifest (always fresh;
 #                  encrypting needs only the public key, so no GPG unlock)
 #   rehearse       database releases: full restore of that backup into a disposable cluster + the exact
@@ -57,7 +61,7 @@ die() { printf 'release: %s\n' "$*" >&2; exit 1; }
 previous_stage() {
   case "$1" in
     preflight) echo "" ;;
-    backup) echo preflight ;;
+    backup | regression) echo preflight ;;
     rehearse) echo backup ;;
     migrate) echo rehearse ;;
     deploy | deploy-render-fallback) echo migrate ;;
@@ -69,6 +73,8 @@ previous_stage() {
     *) return 1 ;;
   esac
 }
+# Stages that need the full regression of this exact commit to have passed (in addition to their predecessor).
+NEEDS_REGRESSION=" deploy verify-deploy acceptance "
 # Stages that need a verified Cloud Run Production release for this commit (not only their direct predecessor).
 AFTER_PRODUCTION_DEPLOY=" identity acceptance recovery stable-build install stable-acceptance "
 # A Production deploy is a passed `deploy` whose evidence is the Cloud Run release verification line.
@@ -107,6 +113,11 @@ require_previous() {
   previous="$(previous_stage "$STAGE")" || die "unknown stage $STAGE"
   [[ -z "$previous" ]] && return 0
   passed "$previous" || die "gate '$previous' has not passed for ${COMMIT:0:12}"
+  if [[ "$NEEDS_REGRESSION" == *" $STAGE "* ]]; then
+    passed regression || die "gate 'regression' has not passed for ${COMMIT:0:12}: run ops/release.sh regression $COMMIT and wait for it to pass before $STAGE"
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(not (d.get("commit")==sys.argv[2] and d.get("passed") is True))' \
+      "$AUDIT/regression.json" "$COMMIT" 2>/dev/null || die "regression.json for ${COMMIT:0:12} is missing or not a pass for this commit"
+  fi
   if [[ "$AFTER_PRODUCTION_DEPLOY" == *" $STAGE "* ]] && ! production_deployed; then
     die "the last passed deploy for ${COMMIT:0:12} is not a verified Cloud Run Production release ($( (last_evidence deploy 2>/dev/null || true) | cut -c1-80)); run ops/release.sh deploy"
   fi
@@ -142,6 +153,10 @@ for i in json.load(sys.stdin):
   local pending; pending="$(git ls-tree --name-only "$COMMIT" db/migrate/ | wc -l | tr -d ' ')"
   python3 -I ops/check_bundle_freshness.py "$COMMIT" || return 1
   echo "commit ${COMMIT:0:12} on origin/main ($(git log -1 --format=%s "$COMMIT" | cut -c1-60)); Render fallback web on main, Auto-Deploy off; $pending Rails migration files; tools ok; committed JS bundles fresh"
+}
+
+stage_regression() {
+  ops/release_regression.sh "$COMMIT" "$AUDIT"
 }
 
 stage_backup() {
@@ -380,7 +395,7 @@ import json, sys
 latest = {}
 for line in open(sys.argv[1]):
     row = json.loads(line); latest[row["stage"]] = row
-for stage in ["preflight","backup","rehearse","migrate","deploy","verify-deploy","deploy-render-fallback","identity","acceptance","recovery","stable-build","install","stable-acceptance","annotation"]:
+for stage in ["preflight","regression","backup","rehearse","migrate","deploy","verify-deploy","deploy-render-fallback","identity","acceptance","recovery","stable-build","install","stable-acceptance","annotation"]:
     row = latest.get(stage)
     print(f"{stage:22} {row['result'] if row else 'not run':8} {row['at'] if row else '':21} {(row or {}).get('evidence','')[:110]}")
 PY

@@ -52,8 +52,16 @@ class ReleaseTargetTest(unittest.TestCase):
         return subprocess.run([str(RELEASE), stage, self.commit], capture_output=True, text=True, env=environment,
                               timeout=60)
 
-    def migrated(self):
-        self.gates(("preflight", "passed", "p"), ("backup", "passed", "/b/production-20261205T000000Z.dump.gpg"),
+    def regressed(self, passed=True, commit=None):
+        self.gates(("regression", "passed" if passed else "failed", "regression"))
+        (self.audit / self.commit / "regression.json").write_text(
+            json.dumps({"commit": commit or self.commit, "passed": passed, "suites": {}}))
+
+    def migrated(self, regression=True):
+        self.gates(("preflight", "passed", "p"))
+        if regression:
+            self.regressed()
+        self.gates(("backup", "passed", "/b/production-20261205T000000Z.dump.gpg"),
                    ("rehearse", "passed", "r"), ("migrate", "passed", "m"))
 
     def test_deploy_without_cloud_run_settings_refuses_and_never_touches_render(self):
@@ -147,6 +155,38 @@ class ReleaseTargetTest(unittest.TestCase):
     def identified(self):
         self.migrated()
         self.gates(("deploy", "passed", self.CLOUD_RUN), ("identity", "passed", "Identity https://id…: /health 200"))
+
+    # Release readiness (owner instruction 2026-12-06): no deploy, re-verification or acceptance before the full
+    # regression of the same commit has passed.
+    def test_deploy_refuses_until_the_regression_has_passed(self):
+        self.migrated(regression=False)
+        result = self.run_release("deploy", BILLIE_CLOUD_RUN_SETTINGS="/nonexistent")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("gate 'regression' has not passed", result.stderr)
+        self.assertNotIn("deploy", {e["stage"] for e in self.recorded()})
+
+    def test_a_failed_or_foreign_regression_does_not_open_deploy(self):
+        self.migrated(regression=False)
+        self.regressed(passed=False)
+        self.assertIn("gate 'regression' has not passed", self.run_release("deploy").stderr)
+        self.gates(("regression", "passed", "regression"))  # a passed line without a matching record
+        (self.audit / self.commit / "regression.json").write_text(json.dumps({"commit": "0" * 40, "passed": True}))
+        self.assertIn("regression.json", self.run_release("deploy").stderr)
+        (self.audit / self.commit / "regression.json").unlink()
+        self.assertIn("regression.json", self.run_release("deploy").stderr)
+
+    def test_acceptance_and_verify_deploy_also_need_the_regression(self):
+        self.migrated(regression=False)
+        self.gates(("deploy", "passed", self.CLOUD_RUN), ("identity", "passed", "Identity ok"))
+        for stage in ("acceptance", "verify-deploy"):
+            result = self.run_release(stage)
+            self.assertNotEqual(result.returncode, 0, stage)
+            self.assertIn("gate 'regression' has not passed", result.stderr, stage)
+
+    def test_regression_needs_preflight(self):
+        result = self.run_release("regression")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("gate 'preflight' has not passed", result.stderr)
 
     def test_acceptance_runs_without_stable_build_or_install(self):
         self.identified()

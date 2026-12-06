@@ -59,6 +59,7 @@
     },
     {
       "id": "public_registration_closed",
+      "min_commit": "5a6832a10cfc267a26144a70dcf5394d0d262632",
       "name": "Private beta: public self-registration closed on the website (sign-up page, Devise POST /users, Google sign-up)",
       "approved": "owner instruction 2026-12-05 (temporarily disable public self-registration; reversible flag). Reopen: --public-registration open, then move this entry and its Identity twin to intentionally_off",
       "service": "rails",
@@ -68,6 +69,7 @@
     },
     {
       "id": "public_registration_closed_identity",
+      "min_commit": "5a6832a10cfc267a26144a70dcf5394d0d262632",
       "name": "Private beta: Identity refuses email and Google sign-up, including sign-ups verified before closing",
       "approved": "owner instruction 2026-12-05 (same switch as public_registration_closed)",
       "service": "identity",

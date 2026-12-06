@@ -94,6 +94,22 @@ Tests: `ops/test_release_registration_gates.py` (real stage bodies against a stu
 `test/integration/public_registration_closed_test.rb` (the same page markers and the CSRF-backed refusal on the real
 page; `billie:accounts:provision` and password sign-in while closed).
 
+## Full regression before deploy (release readiness, 2026-12-06)
+
+Production 27a8cba8 was deployed while the requested full Rails regression was still running. To make that sequence
+impossible, `ops/release.sh regression <sha>` (after `preflight`) runs `ops/release_regression.sh`: a `git archive`
+export of exactly that commit with a throwaway local git repository, APFS-cloned dependencies (lockfiles must match
+the commit), built assets, a fresh Rails test database and a disposable PostgreSQL 18 for Identity; suites Rails,
+Identity, ops Python, client Vitest, `tsc --noEmit` and `cargo test`. Any failing, unstartable or empty suite fails
+the gate; there is no allowlist. Results go to `<audit>/regression.json` plus one log per suite.
+
+`deploy`, `verify-deploy` and `acceptance` refuse to run unless the latest `regression` gate for the same commit
+passed **and** `regression.json` names that commit with `passed: true`. Every existing gate is unchanged. A failure
+found by the regression is fixed on `main` and the release moves to the new commit (a new regression), never by
+skipping. The run takes about 35 minutes. Tests: `ops/test_release_targets.py`.
+
+Rollback that keeps the private beta and administrators: [ROLLBACK.md](ROLLBACK.md).
+
 ## Feature-level acceptance
 
 Approved Production features are listed in `ops/production-features.json`. The deploy gate refuses Cloud Run
