@@ -60,8 +60,14 @@ def normalise(engine, raw):
                 box = l["box"]
             else:
                 box = [l["x"], l["y"], l["x"] + l["width"], l["y"] + l["height"]]
-            lines.append({"text": l["text"], "box": [float(v) for v in box], "conf": l.get("confidence", l.get("conf"))})
-        pages.append({"page": p.get("page"), "width": p.get("width"), "height": p.get("height"), "rotation": p.get("rotation", 0), "lines": lines})
+            line = {"text": l["text"], "box": [float(v) for v in box], "conf": l.get("confidence", l.get("conf"))}
+            if l.get("recovery"):  # product runner: a blurred-decimal recovery and what was read first (Stage F A4)
+                line["recovery"] = l["recovery"]
+            lines.append(line)
+        page = {"page": p.get("page"), "width": p.get("width"), "height": p.get("height"), "rotation": p.get("rotation", 0), "lines": lines}
+        if p.get("orientationUncertain"):
+            page["orientationUncertain"] = True
+        pages.append(page)
     out = {"pages": pages, "errors": raw.get("errors") or []}
     variants = raw.get("variants") or {}
     if variants.get("zh-Hant"):  # Tesseract's Traditional reading, offered to the user by the app
@@ -149,6 +155,8 @@ def main():
             for t, line in r["lines"]:
                 raw = json.loads(line)
                 rec = {"id": raw["id"], "ms": raw.get("ms", (t - prev) * 1000), "arrival_ms": (t - prev) * 1000, **normalise(a.engine, raw)}
+                if raw.get("timing"):
+                    rec["timing"] = raw["timing"]
                 prev = t
                 records.append(rec)
         else:  # one line per file, in order

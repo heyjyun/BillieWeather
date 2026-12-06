@@ -431,6 +431,65 @@ def transform_boxes(page, fn, geometric=False):
         page.geometric = True
 
 
+# Stage F A5 perspective: destination of the corners TL, TR, BR, BL as fractions of (w, h)
+KEYSTONES = {
+    "keystone": ((0.08, 0.0), (0.92, 0.0), (1.0, 1.0), (0.0, 1.0)),          # camera tilted up: top narrower
+    "keystone-side": ((0.0, 0.07), (1.0, 0.0), (1.0, 1.0), (0.0, 0.93)),     # camera turned: left edge shorter
+    "keystone-combo": ((0.06, 0.05), (0.97, 0.0), (1.0, 0.97), (0.0, 1.0)),  # both, plus a slight turn
+}
+CURVES = {"curve": 0.012, "curveheavy": 0.03}
+
+
+def _homography(src, dst):
+    """3x3 H with dst ~ H @ src for four point pairs."""
+    import numpy as np
+    a, b = [], []
+    for (x, y), (u, v) in zip(src, dst):
+        a.append([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.append(u)
+        a.append([0, 0, 0, x, y, 1, -v * x, -v * y]); b.append(v)
+    h = np.linalg.solve(np.array(a, dtype=float), np.array(b, dtype=float))
+    return np.append(h, 1.0).reshape(3, 3)
+
+
+def perspective(img, corners):
+    w, h = img.size
+    src = [(0, 0), (w, 0), (w, h), (0, h)]
+    dst = [(fx * w, fy * h) for fx, fy in corners]
+    inv = _homography(dst, src)  # PIL maps output pixels to input pixels
+    out = img.transform((w, h), Image.PERSPECTIVE, tuple(inv.flatten()[:8] / inv[2, 2]), Image.BICUBIC, fillcolor="white")
+    fwd = _homography(src, dst)
+
+    def fn(x, y):
+        u, v, s = fwd @ [x, y, 1.0]
+        return (float(u / s), float(v / s))
+    return out, fn
+
+
+def curve(img, amp_fraction):
+    """Bow: output(x, y) = input(x, y - a * sin(pi * x / w)), on a page taller by a; bilinear."""
+    import numpy as np
+    w, h = img.size
+    a = amp_fraction * w
+    nh = int(math.ceil(h + a))
+    src = np.asarray(img.convert("RGB"), dtype=np.float32)
+    xs = np.arange(w)
+    shift = a * np.sin(np.pi * (xs + 0.5) / w)
+    ys = np.arange(nh)[:, None] - shift[None, :]
+    y0 = np.floor(ys).astype(int)
+    t = (ys - y0)[..., None]
+    valid0 = (y0 >= 0) & (y0 < h)
+    valid1 = (y0 + 1 >= 0) & (y0 + 1 < h)
+    cols = np.broadcast_to(xs[None, :], ys.shape)
+    white = np.full(3, 255.0, dtype=np.float32)
+    p0 = np.where(valid0[..., None], src[np.clip(y0, 0, h - 1), cols], white)
+    p1 = np.where(valid1[..., None], src[np.clip(y0 + 1, 0, h - 1), cols], white)
+    out = Image.fromarray(np.clip(np.rint(p0 * (1 - t) + p1 * t), 0, 255).astype("uint8"), "RGB")
+
+    def fn(x, y):
+        return (x, y + a * math.sin(math.pi * min(max(x, 0), w) / w))
+    return out, fn
+
+
 def degrade(page, kind, rng):
     img = page.image
     w, h = img.size
@@ -456,6 +515,19 @@ def degrade(page, kind, rng):
         transform_boxes(page, fn, True)
     elif kind == "blur":
         img = img.filter(ImageFilter.GaussianBlur(2.2))
+    elif kind.startswith("blur"):
+        # Stage F A4: other blur radii ("blur1.8", "blur2.6"); "blur" itself stays the main set's 2.2
+        img = img.filter(ImageFilter.GaussianBlur(float(kind[4:])))
+    elif kind in KEYSTONES:
+        # Stage F A5: a camera photo of a flat page (perspective). The page corners move to the given
+        # fractions of the page size; boxes are the hull of their transformed corners.
+        img, fn = perspective(img, KEYSTONES[kind])
+        transform_boxes(page, fn, True)
+    elif kind in CURVES:
+        # Stage F A5: a curled page or receipt: every column moves down by amp * sin(pi * x / w)
+        # (a bow), so text lines become arcs. amp is a fraction of the page width.
+        img, fn = curve(img, CURVES[kind])
+        transform_boxes(page, fn, True)
     elif kind == "lowres":
         img = img.resize((w // 2, h // 2), Image.BILINEAR)
         transform_boxes(page, lambda x, y: (x / 2, y / 2))
@@ -754,6 +826,34 @@ def catalogue_f3():
     return items
 
 
+def catalogue_a():
+    """Stage F Agent A set (tier "stressA"): blur radii around the main set's 2.2 (A4) and camera
+    perspective / curled pages (A5). Separate ids and output directory; the other sets are unchanged."""
+    items = []
+    blur_bases = [
+        ("en-statement", dict(doc="statement", lang="en", neg="minus")),
+        ("en-statement-paren", dict(doc="statement", lang="en", neg="paren")),
+        ("de-statement", dict(doc="statement", lang="de", neg="columns")),
+        ("fr-statement", dict(doc="statement", lang="fr", neg="columns")),
+        ("en-receipt-retail", dict(doc="receipt", lang="en", kind="retail")),
+        ("es-receipt", dict(doc="receipt", lang="es", kind="restaurant")),
+    ]
+    for deg in ("blur1.8", "blur2.6"):
+        for bid, args in blur_bases:
+            items.append((f"{bid}-{deg}", "stressA", dict(args, degradation=deg)))
+    geo_bases = [
+        ("en-statement", dict(doc="statement", lang="en", neg="minus")),
+        ("de-statement", dict(doc="statement", lang="de", neg="columns")),
+        ("en-receipt-retail", dict(doc="receipt", lang="en", kind="retail")),
+        ("en-receipt-grocery", dict(doc="receipt", lang="en", kind="grocery")),
+        ("zh-Hans-receipt", dict(doc="receipt", lang="zh-Hans", kind="grocery")),
+    ]
+    for deg in ("keystone", "keystone-side", "keystone-combo", "curve", "curveheavy"):
+        for bid, args in geo_bases:
+            items.append((f"{bid}-{deg}", "stressA", dict(args, degradation=deg)))
+    return items
+
+
 NUMBER_FORMAT = {"en": "1,234.56", "zh-Hans": "1,234.56", "zh-Hant": "1,234 (no decimals)", "ja": "1,234 (no decimals)", "ko": "1,234 (no decimals)",
                  "es": "1.234,56", "de": "1.234,56", "fr": "1 234,56"}
 
@@ -826,14 +926,16 @@ def main():
     ap.add_argument("--seed", default="20261201")
     ap.add_argument("--tiers", default="clean,multilingual,degraded,complex")
     ap.add_argument("--only", default="")
-    ap.add_argument("--catalogue", default="main", choices=["main", "f3"], help="f3: the Stage F3 stress set (tier stress)")
+    ap.add_argument("--catalogue", default="main", choices=["main", "f3", "a"], help="f3: the Stage F3 stress set (tier stress); a: the Stage F Agent A set (tier stressA)")
     a = ap.parse_args()
     if a.catalogue == "f3" and a.tiers == "clean,multilingual,degraded,complex":
         a.tiers = "stress"
+    if a.catalogue == "a" and a.tiers == "clean,multilingual,degraded,complex":
+        a.tiers = "stressA"
     os.makedirs(a.out, exist_ok=True)
     tiers = set(a.tiers.split(","))
     truth = {}
-    for item_id, tier, args in (catalogue_f3() if a.catalogue == "f3" else catalogue()):
+    for item_id, tier, args in {"f3": catalogue_f3, "a": catalogue_a}.get(a.catalogue, catalogue)():
         if tier not in tiers or (a.only and a.only not in item_id):
             continue
         k, v = build(item_id, tier, args, a.seed, a.out)
