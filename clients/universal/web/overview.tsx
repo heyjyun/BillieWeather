@@ -48,10 +48,15 @@ if (node) {
       bills: () => request("bills"),
       budget: () => request("budget"),
       insight: () => request("insight"),
+      // The projection does not depend on the opening balance, only its display does: both requests
+      // start together instead of the forecast waiting for the position round trip. With no opening
+      // balance the projection is discarded (and its failure ignored), exactly as before.
       forecast: async () => {
+        const projection = request<Projection[]>("forecast");
+        projection.catch(() => {});
         const opening = position(await holdings()).available;
         if (opening === null) return [];
-        return (await request<Projection[]>("forecast")).map((p) => ({ ...p, balance: opening + p.balance }));
+        return (await projection).map((p) => ({ ...p, balance: opening + p.balance }));
       },
     };
   }
