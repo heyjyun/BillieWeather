@@ -1,0 +1,24 @@
+es:
+  billie:
+    response:
+      source: "Fuente"
+      sources: "Fuentes"
+      clarification: "Billie necesita un dato"
+      forecast:
+        title: "Previsión de flujo de caja, %{days} días"
+        current: "Saldo actual"
+        projected: "Saldo previsto"
+        shortfall: "Primer déficit"
+        none: "No se prevé déficit"
+      proposal:
+        note: "Registro histórico. Esta conversación no cambia nada; revisa los cambios en BillieWeather."
+        awaiting_confirmation: "Pendiente de tu confirmación"
+        confirmed: "Confirmado"
+        cancelled: "Cancelado"
+        expired: "Caducado"
+        failed: "Fallido"
+        undone: "Deshecho"
+      history:
+        export: "Descargar mi historial de Ask Billie"
+        delete_turn: "Eliminar este mensaje"
+        delete_turn_confirm: "¿Eliminar este mensaje de tu historial de Ask Billie?"

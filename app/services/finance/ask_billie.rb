@@ -42,7 +42,8 @@ module Finance
       usage = {requests: measured[:usage_events], tokens: measured[:tokens],
                estimated_cost_micros: measured[:cost_micros], cost_kind: measured[:cost_kind]}
       {answer: result.text.first(InsightChat::MAX_ANSWER_LENGTH), provider: result.provider_name,
-       proposals: result.proposals, sources: result.sources.uniq, monthly_summary: result.monthly_summary, usage: usage.compact, notices: tools.notices}
+       proposals: result.proposals, sources: result.sources.uniq, monthly_summary: result.monthly_summary, usage: usage.compact, notices: tools.notices,
+       forecast: tools.forecast_summary, clarifications: tools.clarifications}
     end
   end
 end

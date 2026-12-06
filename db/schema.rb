@@ -746,6 +746,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.string "provider", limit: 120
     t.datetime "created_at", null: false
     t.jsonb "response_artifact"
+    t.string "book_key", limit: 80
+    t.index ["user_id", "book_key", "created_at", "id"], name: "index_finance_assistant_messages_on_user_book_time"
     t.index ["user_id", "created_at", "id"], name: "index_finance_assistant_messages_on_user_and_time"
     t.check_constraint "char_length(content) <= 8000", name: "finance_assistant_message_length"
     t.check_constraint "role::text = ANY (ARRAY['user'::character varying, 'assistant'::character varying]::text[])", name: "finance_assistant_message_role"

@@ -1,0 +1,24 @@
+ja:
+  billie:
+    response:
+      source: "出典"
+      sources: "出典"
+      clarification: "Billie からの確認"
+      forecast:
+        title: "キャッシュフロー予測（%{days} 日）"
+        current: "現在の残高"
+        projected: "予測残高"
+        shortfall: "最初の資金不足"
+        none: "資金不足の予測はありません"
+      proposal:
+        note: "履歴の記録です。この会話から変更は行われません。変更は BillieWeather で確認してください。"
+        awaiting_confirmation: "確認待ち"
+        confirmed: "確認済み"
+        cancelled: "キャンセル済み"
+        expired: "期限切れ"
+        failed: "失敗"
+        undone: "取り消し済み"
+      history:
+        export: "Ask Billie の履歴をダウンロード"
+        delete_turn: "このメッセージを削除"
+        delete_turn_confirm: "このメッセージを Ask Billie の履歴から削除しますか?"

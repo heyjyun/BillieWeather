@@ -239,6 +239,10 @@ Rails.application.routes.draw do
       delete "messages/:id/rating", action: :rate
       delete "messages", action: :destroy
       patch "permission", action: :update_permission, as: :permission
+      # Rights of access and erasure over the whole Ask Billie history (every book).
+      get "history/export", controller: :assistant_history, action: :export, as: :history_export
+      delete "history/messages/:id", controller: :assistant_history, action: :destroy_message, as: :history_message
+      delete "history", controller: :assistant_history, action: :destroy_all, as: :history
     end
     post "assistant/stream", to: "assistant_streams#create", as: :assistant_stream
     # The command bar's trusted side (JSON only). The browser parses; these re-check and run.

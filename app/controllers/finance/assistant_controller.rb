@@ -41,7 +41,10 @@ module Finance
         permission: AskBilliePermission.as_json(current_user), financial_access: financial_access, read_only: true,
         context: {page: context.page, label: context.label}, suggestions: context.suggestions,
         jurisdiction: assistant.jurisdiction[:country],
-        messages: current_user.finance_assistant_messages.recent(40).map { |m| m.history_json(financial_access: financial_access).merge(rating: ratings[m.id.to_s]) }
+        messages: ConversationHistory.page(current_user, book_key: nil, financial_access: financial_access, ratings: ratings),
+        # Rights of access and erasure (docs/architecture/conversation-history.md).
+        history: {export_url: finance_assistant_history_export_path, export_label: t("billie.response.history.export"),
+                  delete_label: t("billie.response.history.delete_turn"), delete_confirm: t("billie.response.history.delete_turn_confirm")}
       }
     end
 
@@ -66,16 +69,17 @@ module Finance
       render json: {error: "invalid_permission"}, status: :unprocessable_entity
     end
 
-    # Deletes the person's whole Ask Billie history.
+    # Deletes the website conversation (the apps' book conversations are cleared from each book, or all at once
+    # through Finance::AssistantHistoryController#destroy_all).
     def destroy
-      render json: {deleted: MessageRating.clear_history!(current_user)}
+      render json: {deleted: ConversationHistory.delete_book!(current_user, nil)}
     end
 
     private
 
     def ask(&on_delta)
       # Any financial_context the browser sends is ignored: the account permission decides (AskBillieGlobal#ask).
-      AskBillieGlobal.new(current_user).ask(question: params[:question], page: params[:page], record_id: params[:record_id], &on_delta)
+      AskBillieGlobal.new(current_user).ask(question: params[:question], page: params[:page], record_id: params[:record_id], request_id: params[:request_id].presence, &on_delta)
     end
 
     def require_feature

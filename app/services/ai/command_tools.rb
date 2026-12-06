@@ -64,7 +64,7 @@ module Ai
       ids.uniq.filter_map { |id| BillieCommand::Registry.fetch(id) }.select { |command| command.mutation? && command.params.all? { |p| STRUCTURED.include?(p.type) } }
     end
 
-    attr_reader :proposals
+    attr_reader :proposals, :clarifications
 
     # urls: the controller's URL builder (BillieCommand cards link to pages). conversation_id: an Ask Billie thread id
     # (uuid) so TEXT_TOOL follow-ups use what that thread established.
@@ -76,6 +76,7 @@ module Ai
       @conversation_id = conversation_id
       @text_tool = text_tool
       @proposals = []
+      @clarifications = []
     end
 
     def names = @commands.keys + (@text_tool ? [TEXT_TOOL] : [])
@@ -126,6 +127,7 @@ module Ai
         {status: "proposed", summary: summary(payload["cards"]), note: "Shown to the person for review and confirmation. Not applied."}
       when "command.clarification_required"
         fields = Array(event.dig(:payload, :fields)).map { |f| f.to_h.slice("field", "code", :field, :code, "options", :options) }
+        @clarifications << {question: event.dig(:params, :question), fields: fields} if event.dig(:params, :question).is_a?(String)
         {status: "needs_information", question: event.dig(:params, :question), fields: fields}.compact
       when "command.completed"
         # A read answered through the text tool (the person asked a question); numbers are computed by BillieWeather.

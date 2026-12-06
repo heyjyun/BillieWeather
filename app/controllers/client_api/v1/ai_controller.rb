@@ -113,13 +113,20 @@ module ClientApi
             # The financial thread can carry private user turns too. A standalone guide question
             # needs only its current text; existing signed general-mode conversations stay intact.
             result = assistant.answer_general((financial_access && product_help) ? [last_turn] : messages, &on_delta)
-            return result.merge(financial_context: false, notice_texts: [], layout: Finance::BillieResponse.layout)
+            return result.merge(financial_context: false, notice_texts: [], layout: Finance::BillieResponse.layout, response: app_response(result, false))
           end
           guidance = assistant.app_guidance(question)
         end
         result = scoped { Finance::AskBillie.new(current_user).call(messages: params[:messages], consent: true, target: target, read_only: true, instructions: guidance[:instructions], &on_delta) }
         result = result.merge(financial_context: true, disclaimer: guidance[:disclaimer], notice_texts: Finance::AskBillieGlobal.notice_texts(result[:notices])).compact if Finance::AskBillieGlobal.enabled?
-        result.merge(layout: Finance::BillieResponse.layout(monthly_summary: result[:monthly_summary]))
+        result.except(:forecast, :clarifications).merge(layout: Finance::BillieResponse.layout(monthly_summary: result[:monthly_summary]), response: app_response(result, true))
+      end
+
+      # The same validated billie-response/1 blocks as the website's history (Finance::BillieResponse#present), so the
+      # apps and the website render one payload with one component set. The apps keep turns in memory only (D06).
+      def app_response(result, financial)
+        artifact = Finance::BillieResponse.artifact(result, financial_context: financial)
+        Finance::BillieResponse.present(artifact, user: current_user, financial_access: financial, financial_context: financial)
       end
 
       def user_locale = current_user.locale.presence_in(I18n.available_locales.map(&:to_s)) || I18n.default_locale

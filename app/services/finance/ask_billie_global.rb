@@ -37,7 +37,7 @@ module Finance
 
     RECEIVABLES_INSTRUCTIONS = Ai::InstructionRegistry.active("receivables_guidance").text
 
-    Answer = Data.define(:answer, :provider, :financial_context, :proposals, :sources, :monthly_summary, :usage, :notices, :disclaimer, :context, :messages, :layout)
+    Answer = Data.define(:answer, :provider, :financial_context, :proposals, :sources, :monthly_summary, :usage, :notices, :disclaimer, :context, :messages, :layout, :response)
 
     # Why Ask Billie cannot answer, most actionable first. nil when it can.
     REASONS = %w[service_unavailable ai_disabled permission_required limit_reached unavailable].freeze
@@ -82,8 +82,11 @@ module Finance
     # The mode comes from the account permission (#financial_access?), never from the client.
     # With a block, yields answer text as it becomes available (streamed in general mode; in one piece
     # once the tool-using agent has finished).
-    def ask(question:, page: nil, record_id: nil, &on_delta)
-      self.class.scope { ask_scoped(question: question, page: page, record_id: record_id, &on_delta) }
+    # request_id: optional client UUID for this attempt. A retry with the same id returns the turn already stored
+    # for it, without asking the provider or running a tool again (no duplicate turn, charge or proposal).
+    # book_key: the conversation's book (Finance::ConversationHistory); nil is the website ledger's conversation.
+    def ask(question:, page: nil, record_id: nil, request_id: nil, book_key: nil, &on_delta)
+      self.class.scope { ask_scoped(question: question, page: page, record_id: record_id, request_id: request_id, book_key: book_key, &on_delta) }
     end
 
     # General answer for the apps' conversation (ClientApi::V1::AiController#ask) when financial access is off.
@@ -118,12 +121,18 @@ module Finance
 
     def self.turn_key = Rails.application.key_generator.generate_key("ask-billie/general-turn/v1", 32)
 
-    private def ask_scoped(question:, page:, record_id:, &on_delta)
+    private def ask_scoped(question:, page:, record_id:, request_id: nil, book_key: nil, &on_delta)
       question = validate!(question)
+      turns = ConversationHistory.scope(@user, book_key)
+      if (stored = turns.for_request(request_id))
+        asked = turns.where(role: "user").where(id: ...stored.id).order(:id).last
+        return replay(stored, asked, &on_delta) if asked&.content == question
+        request_id = nil # the id was reused for another question: answer it as a new request
+      end
       product_help = ResponsePreference.requested(question) || AskBillieGuide.product_question?(question)
       financial_context = !product_help && financial_access?
       context = AskBilliePageContext.new(user: @user, page: page, record_id: record_id)
-      scope = @user.finance_assistant_messages
+      scope = turns
       scope = scope.where(financial_context: false) unless financial_context == true
       history = (product_help ? [] : scope.recent(AssistantMessage::HISTORY - 1)).map { |message| {role: message.role, content: message.content} }
       conversation = history + [{role: "user", content: question}]
@@ -135,16 +144,29 @@ module Finance
         general(conversation, context, &on_delta)
       end
 
-      artifact = BillieResponse.monthly_artifact(result[:monthly_summary]) if financial_context == true
+      disclaimer = ({"kind" => (financial_context == true) ? "tax" : "tax_general", "jurisdiction" => ((financial_context == true) ? jurisdiction[:country] : nil)} if tax)
+      artifact = BillieResponse.artifact(result, financial_context: financial_context == true, disclaimer: disclaimer, request_id: request_id)
       stored = AssistantMessage.transaction do
-        [@user.finance_assistant_messages.create!(role: "user", content: question, page: context.page, financial_context: financial_context == true),
-          @user.finance_assistant_messages.create!(role: "assistant", content: result.fetch(:answer).first(AssistantMessage::MAX_LENGTH),
+        [turns.create!(role: "user", content: question, page: context.page, financial_context: financial_context == true),
+          turns.create!(role: "assistant", content: result.fetch(:answer).first(AssistantMessage::MAX_LENGTH),
             page: context.page, financial_context: financial_context == true, provider: result[:provider].to_s.first(120), response_artifact: artifact)]
       end
-      Answer.new(layout: BillieResponse.layout(monthly_summary: result[:monthly_summary]), answer: result.fetch(:answer), provider: result[:provider], financial_context: financial_context == true,
+      # The live answer is the stored turn, so the reopened history renders exactly what was streamed.
+      Answer.new(layout: BillieResponse.layout(monthly_summary: result[:monthly_summary]), answer: stored.last.content, provider: result[:provider], financial_context: financial_context == true,
         proposals: result.fetch(:proposals, []), sources: result.fetch(:sources, []), monthly_summary: result[:monthly_summary],
         usage: result.fetch(:usage, {}), notices: result.fetch(:notices, []), disclaimer: (((financial_context == true) ? tax_disclaimer : I18n.t("billie.ask_billie_global.tax.general")) if tax),
-        context: {page: context.page, label: context.label, record: financial_context == true && context.record?}, messages: stored.map(&:as_json))
+        context: {page: context.page, label: context.label, record: financial_context == true && context.record?}, messages: stored.map(&:as_json),
+        response: BillieResponse.present(artifact, user: @user, financial_access: financial_context == true, financial_context: financial_context == true))
+    end
+
+    # A retried request: the stored turn, re-validated for the current access. No confirmation token is reissued.
+    private def replay(stored, question, &on_delta)
+      access = financial_access?
+      on_delta&.call(stored.content)
+      wire = stored.history_json(financial_access: access)
+      Answer.new(layout: wire[:layout], answer: stored.content, provider: stored.provider, financial_context: stored.financial_context,
+        proposals: [], sources: [], monthly_summary: wire[:monthly_summary], usage: {}, notices: [], disclaimer: nil,
+        context: {page: stored.page, label: nil, record: false}, messages: [question, stored].compact.map(&:as_json), response: wire[:response])
     end
 
     # The same tax and receivables guidance for the apps' Ask Billie (ClientApi::V1::AiController#ask), which

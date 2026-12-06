@@ -1,0 +1,24 @@
+zh-TW:
+  billie:
+    response:
+      source: "來源"
+      sources: "來源"
+      clarification: "Billie 需要確認一項資訊"
+      forecast:
+        title: "現金流預測（%{days} 天）"
+        current: "目前餘額"
+        projected: "預計餘額"
+        shortfall: "首次資金缺口"
+        none: "未預計出現資金缺口"
+      proposal:
+        note: "歷史紀錄。此對話不會變更任何內容；請在 BillieWeather 中審核變更。"
+        awaiting_confirmation: "等待你確認"
+        confirmed: "已確認"
+        cancelled: "已取消"
+        expired: "已過期"
+        failed: "失敗"
+        undone: "已復原"
+      history:
+        export: "下載我的 Ask Billie 歷史記錄"
+        delete_turn: "刪除此訊息"
+        delete_turn_confirm: "要從 Ask Billie 歷史記錄中刪除此訊息嗎?"

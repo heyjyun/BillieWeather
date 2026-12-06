@@ -1,0 +1,24 @@
+ko:
+  billie:
+    response:
+      source: "출처"
+      sources: "출처"
+      clarification: "Billie가 확인이 필요합니다"
+      forecast:
+        title: "현금 흐름 예측(%{days}일)"
+        current: "현재 잔액"
+        projected: "예상 잔액"
+        shortfall: "첫 부족 시점"
+        none: "부족이 예상되지 않습니다"
+      proposal:
+        note: "기록입니다. 이 대화에서는 아무것도 변경되지 않습니다. 변경 사항은 BillieWeather에서 검토하세요."
+        awaiting_confirmation: "확인 대기 중"
+        confirmed: "확인됨"
+        cancelled: "취소됨"
+        expired: "만료됨"
+        failed: "실패"
+        undone: "실행 취소됨"
+      history:
+        export: "내 Ask Billie 기록 다운로드"
+        delete_turn: "이 메시지 삭제"
+        delete_turn_confirm: "이 메시지를 Ask Billie 기록에서 삭제할까요?"

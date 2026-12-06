@@ -1,0 +1,24 @@
+en:
+  billie:
+    response:
+      source: "Source"
+      sources: "Sources"
+      clarification: "Billie needs one detail"
+      forecast:
+        title: "Cash-flow forecast, %{days} days"
+        current: "Current balance"
+        projected: "Projected balance"
+        shortfall: "First shortfall"
+        none: "No shortfall projected"
+      proposal:
+        note: "Historical record. Nothing changes from this conversation; review changes in BillieWeather."
+        awaiting_confirmation: "Awaiting your confirmation"
+        confirmed: "Confirmed"
+        cancelled: "Cancelled"
+        expired: "Expired"
+        failed: "Failed"
+        undone: "Undone"
+      history:
+        export: "Download my Ask Billie history"
+        delete_turn: "Delete this message"
+        delete_turn_confirm: "Delete this message from your Ask Billie history?"

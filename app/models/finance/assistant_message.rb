@@ -3,6 +3,9 @@ module Finance
   # Owner-scoped: always read through user.finance_assistant_messages. Removed by "Delete my
   # financial data" (Finance::DataDeletion) and account deletion. Prompts sent to the provider are
   # rebuilt from these rows on the server; the browser never supplies earlier turns.
+  #
+  # response_artifact holds the validated billie-response/1 blocks of an assistant turn (Finance::BillieResponse).
+  # It is never sent as stored: #history_json re-validates it for the current reader.
   class AssistantMessage < ActiveRecord::Base
     self.table_name = "finance_assistant_messages"
 
@@ -22,14 +25,21 @@ module Finance
     # The latest turns, oldest first, for the provider and the panel.
     def self.recent(limit = HISTORY) = chronological.reverse_order.limit(limit).to_a.reverse
 
+    # The assistant turn already stored for this client request id (a retried request), or nil.
+    def self.for_request(request_id)
+      return unless request_id.to_s.match?(BillieResponse::UUID)
+      where(role: "assistant").where("response_artifact ->> 'request_id' = ?", request_id).where(created_at: 1.day.ago..).order(:id).last
+    end
+
+    # financial_access: the reader's current financial-data access (permission and a tool-capable route).
     def history_json(financial_access:)
       message = as_json
-      return message unless financial_access && financial_context && role == "assistant"
-      artifact = response_artifact
-      return message unless artifact.is_a?(Hash) && artifact["version"] == BillieResponse::VERSION
-      comparison = BillieResponse.monthly_artifact(artifact["monthly_summary"])
-      return message unless comparison
-      summary = comparison.fetch("monthly_summary")
+      return message unless role == "assistant"
+      message = message.merge(response: BillieResponse.present(response_artifact, user: user, financial_access: financial_access, financial_context: financial_context))
+      return message unless financial_access && financial_context
+      summary = BillieResponse.stored_monthly(response_artifact)
+      return message unless summary
+      # Kept for clients that render the reference layout (billie-response/1 before structured blocks).
       message.merge(monthly_summary: summary, layout: BillieResponse.layout(monthly_summary: summary))
     end
 
