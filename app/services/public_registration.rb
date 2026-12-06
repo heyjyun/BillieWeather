@@ -22,9 +22,13 @@ module PublicRegistration
     !open?
   end
 
-  # A new account may be created: registration is open, or the person holds a real team invitation.
-  def self.allowed?(invitation_uuid: nil)
+  # A new account may be created: registration is open, or the person holds a real team invitation. When the
+  # address is known (Google sign-up), it must be the address the invitation was sent to, as for Devise sign-up.
+  def self.allowed?(invitation_uuid: nil, email: nil)
     return true if open?
-    invitation_uuid.is_a?(String) && invitation_uuid.present? && Invitation.exists?(uuid: invitation_uuid)
+    return false unless invitation_uuid.is_a?(String) && invitation_uuid.present?
+    invitation = Invitation.find_by(uuid: invitation_uuid)
+    return false unless invitation
+    email.nil? || (email.is_a?(String) && invitation.email.to_s.strip.casecmp?(email.strip))
   end
 end

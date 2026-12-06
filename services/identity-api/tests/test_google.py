@@ -119,6 +119,19 @@ def test_new_google_account_is_created_with_a_password_for_the_app(gclient, goog
     assert stored["provider_verifier"] == ""
 
 
+def test_closed_registration_refuses_google_sign_up_even_when_the_flow_was_verified_before_closing(make_client, settings, google, sql):
+    client = GoogleClient(CLIENT_ID, "google-secret", settings.google_redirect_uri, http=httpx.Client(transport=httpx.MockTransport(google.handler)))
+    opened = make_client(google_client=client)
+    flow = AppFlow(opened)
+    signed_in_to_google(google, flow)
+    assert flow.post("status").json()["outcome"] == "new_account"
+    closed = make_client(google_client=client, registration_enabled=False)
+    refused = AppFlow.post(type("F", (), {"http": closed, "flow_id": flow.flow_id, "verifier": flow.verifier})(), "complete",
+                           password="app passphrase", password_confirmation="app passphrase", usage_region="XG", nickname="Rain")
+    assert refused.status_code == 403 and refused.json() == {"error": "registration_closed"}
+    assert sql.execute("SELECT count(*) AS n FROM public.users").fetchone()["n"] == 0
+
+
 def test_complete_validates_region_and_password(gclient, google):
     flow = AppFlow(gclient)
     signed_in_to_google(google, flow)

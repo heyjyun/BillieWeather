@@ -13,7 +13,7 @@ module GoogleSignInCompletion
     session.delete(:pending_google_identity)
     session.delete(:pending_google_signup)
     service = GoogleSignIn.new(auth: auth, current_user: current_user,
-      allow_signup: show_sign_up_options? && PublicRegistration.allowed?(invitation_uuid: session[:invitation_uuid]), create_team: session[:invitation_uuid].blank?)
+      allow_signup: show_sign_up_options? && PublicRegistration.allowed?(invitation_uuid: session[:invitation_uuid], email: auth.dig("info", "email").to_s), create_team: session[:invitation_uuid].blank?)
     user = service.call
     sign_in(:user, user, event: :authentication)
     accept_outstanding_google_invitation
