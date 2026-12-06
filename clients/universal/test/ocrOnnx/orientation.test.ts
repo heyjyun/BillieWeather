@@ -121,19 +121,54 @@ describe("bent lines: flattening decision and warp (Stage F A5)", () => {
   });
 
   it("a bow measured only from long lines on the left of a wide page is marked extrapolated (not flattened, reviewed)", () => {
-    // Long description lines on the left (x 80..560) and short amount boxes up to the right edge.
+    // Long description lines on the left (x 80..560) and short boxes up to the right edge. The right-hand boxes are
+    // much thicker than the lines, so they form no row pairs (A2) and say nothing about the bend on the right.
     const quads: Point[][] = [];
     for (let i = 0; i < 20; i += 1) {
       const cy = 100 + i * 60;
       const x = 200 + (i % 4) * 80;
       const left = line(x, cy, 240, 24, -8 * (x / W - 0.5) + (i % 2 ? 0.1 : -0.1));
-      quads.push(left, line(900, cy, 80, 24, 0));
+      quads.push(left, line(900, cy, 80, 40, 0));
     }
     const bow = decideFlattening(quads, W, H);
     expect(bow.cx).not.toBe(0);
     expect(bow.extrapolated).toBe(true);
     const fan = decideFlattening(page((_u, v) => 10 * v, 0.15), W, H);
     expect(fan.extrapolated).toBe(false);
+  });
+
+  // A statement whose only long lines are descriptions in one band on the left (Stage F A2): date, description,
+  // amount and balance of each row are displaced by the bow y += W * rx * u^2 / 2 (direction cx * u degrees).
+  const statement = (cx: number, mismatch = 0) => {
+    const SW = 1600; const SH = 2200; const rx = (cx * Math.PI) / 180;
+    const shift = (x: number) => { const u = x / SW - 0.5; return SW * rx * u * u / 2; };
+    const quads: Point[][] = [];
+    for (let i = 0; i < 16; i += 1) {
+      const y = 400 + i * 60;
+      const descLength = 300 + (i % 4) * 40; const descX = 300 + descLength / 2;
+      // mismatch: the right-hand columns are moved by a different amount on every row (cells not in rows)
+      const off = mismatch * (((i * 7) % 5) - 2);
+      quads.push(line(150, y + shift(150), 100, 36, 0));
+      quads.push(line(descX, y + shift(descX), descLength, 36, cx * (descX / SW - 0.5)));
+      quads.push(line(1045, y + shift(1045) + off, 90, 36, 0));
+      quads.push(line(1465, y + shift(1465) - off, 130, 36, 0));
+    }
+    return { quads, SW, SH };
+  };
+
+  it("a curled statement whose long lines are only descriptions is measured from its rows and flattened (A2)", () => {
+    const { quads, SW, SH } = statement(-5);
+    const bow = decideFlattening(quads, SW, SH);
+    expect(bow).toMatchObject({ apply: true, uncertain: false, extrapolated: false, rows: true });
+    expect(bow.cx).toBeCloseTo(-5, 0);
+    expect(Math.abs(bow.c0)).toBeLessThan(0.5);
+  });
+
+  it("a flat statement is left alone, and rows that do not line up under any smooth bend are not flattened (A2)", () => {
+    const flat = statement(0);
+    expect(decideFlattening(flat.quads, flat.SW, flat.SH)).toMatchObject({ apply: false, uncertain: false });
+    const messy = statement(-5, 12);
+    expect(decideFlattening(messy.quads, messy.SW, messy.SH).apply).toBe(false);
   });
 
   it("the warp moves a bowed dark line back to one row and keeps the page size", () => {

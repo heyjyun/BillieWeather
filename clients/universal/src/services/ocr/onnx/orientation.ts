@@ -199,6 +199,8 @@ export interface FlatteningDecision {
   /** True: a bow fitted from long lines that cover too little of the text width (FLATTEN_MIN_COVERAGE): do not flatten, review. */
   extrapolated: boolean;
   lines: number;
+  /** True: decided with row pairs (rowPairSamples) because the long lines alone did not decide. */
+  rows?: boolean;
 }
 
 function solve3(m: number[][], b: number[]): number[] | null {
@@ -217,6 +219,73 @@ function solve3(m: number[][], b: number[]): number[] | null {
   return [a[0][3] / a[0][0], a[1][3] / a[1][1], a[2][3] / a[2][2]];
 }
 
+/** One measurement of the line direction field: angle (degrees) at (u, v), weight, and the x span it covers (pixels). */
+interface DirectionSample { u: number; v: number; angle: number; weight: number; x0: number; x1: number }
+
+interface FieldFit { c: number[]; residual: number; cy: number; cx: number }
+
+/** Weighted least squares angle = c0 + cy * v + cx * u; cy / cx are kept only when significant (FLATTEN_MIN_T). */
+function fitField(samples: readonly DirectionSample[]): FieldFit | null {
+  const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const b = [0, 0, 0];
+  for (const s of samples) {
+    const row = [1, s.v, s.u];
+    for (let i = 0; i < 3; i += 1) { b[i] += s.weight * row[i] * s.angle; for (let j = 0; j < 3; j += 1) m[i][j] += s.weight * row[i] * row[j]; }
+  }
+  const c = solve3(m, b);
+  if (!c) return null;
+  let sum = 0; let weight = 0;
+  for (const s of samples) { const r = s.angle - (c[0] + c[1] * s.v + c[2] * s.u); sum += s.weight * r * r; weight += s.weight; }
+  const residual = Math.sqrt(sum / weight);
+  // Standard errors of the coefficients: sigma^2 * diag((A' W A)^-1).
+  const sigma2 = sum / Math.max(1, samples.length - 3);
+  const se = [1, 2].map((k) => { const column = solve3(m, [0, 1, 2].map((i) => (i === k ? 1 : 0))); return column ? Math.sqrt(Math.max(0, sigma2 * column[k])) : Infinity; });
+  const significant = (value: number, error: number) => Math.abs(value) >= FLATTEN_MIN_T * Math.max(error, 1e-6);
+  return { c, residual, cy: significant(c[1], se[0]) ? c[1] : 0, cx: significant(c[2], se[1]) ? c[2] : 0 };
+}
+
+// Row pairs (Stage F A2). On a statement the long lines are often only the descriptions, all in one band on the
+// left, so they cannot show how a curled page bends across its width. The rows can: the date, the amount
+// columns and the balance of one printed row sit at one height, so two neighbouring boxes of the same row
+// measure the line direction between their centres. A box is paired with its nearest right neighbour of a
+// similar height that overlaps it vertically by at least half; such pairs are only a fallback when the long
+// lines alone do not decide (see decideFlattening), and a fit they cannot explain makes the page uncertain.
+/** Row pairs need this much vertical overlap (share of the thinner box). */
+export const ROW_PAIR_MIN_OVERLAP = 0.5;
+/** Row pairs need boxes of similar thickness (thinner / thicker). */
+export const ROW_PAIR_MIN_HEIGHT_RATIO = 0.7;
+/** Row pairs need centres at least this many box thicknesses apart (short baselines are noise). */
+export const ROW_PAIR_MIN_SPAN = 3;
+/** Row pairs need a gap below this share of the page width. */
+export const ROW_PAIR_MAX_GAP = 0.4;
+/** Samples further than this from the first row-pair fit (degrees, or 2.5 residuals) are dropped once; more than this weight share dropped: uncertain. */
+export const ROW_PAIR_OUTLIER_DEGREES = 1.5;
+export const ROW_PAIR_MAX_OUTLIER_SHARE = 0.25;
+
+export function rowPairSamples(quads: readonly (readonly Point[])[], width: number, height: number): DirectionSample[] {
+  const boxes = quads.map((quad) => {
+    const ys = quad.map((p) => p[1]);
+    const xs = quad.map((p) => p[0]);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), cx: xs.reduce((s, x) => s + x, 0) / 4, cy: ys.reduce((s, y) => s + y, 0) / 4, h: lineGeometry(quad).thickness };
+  }).filter((box) => box.h > 0);
+  const samples: DirectionSample[] = [];
+  for (const a of boxes) {
+    let best: (typeof boxes)[number] | null = null;
+    for (const b of boxes) {
+      if (b === a || b.x0 < a.x1 - 0.25 * a.h || b.x0 - a.x1 > ROW_PAIR_MAX_GAP * width) continue;
+      if (Math.min(a.h, b.h) < ROW_PAIR_MIN_HEIGHT_RATIO * Math.max(a.h, b.h)) continue;
+      const overlap = Math.min(a.cy + a.h / 2, b.cy + b.h / 2) - Math.max(a.cy - a.h / 2, b.cy - b.h / 2);
+      if (overlap < ROW_PAIR_MIN_OVERLAP * Math.min(a.h, b.h)) continue;
+      if (!best || b.x0 < best.x0) best = b;
+    }
+    if (!best) continue;
+    const dx = best.cx - a.cx;
+    if (dx < ROW_PAIR_MIN_SPAN * Math.max(a.h, best.h)) continue;
+    samples.push({ u: (a.cx + best.cx) / 2 / width - 0.5, v: (a.cy + best.cy) / 2 / height - 0.5, angle: (Math.atan2(best.cy - a.cy, dx) * 180) / Math.PI, weight: dx, x0: a.cx, x1: best.cx });
+  }
+  return samples;
+}
+
 /** Measures how the direction of the (roughly horizontal) long lines changes across an upright page. */
 export function decideFlattening(quads: readonly (readonly Point[])[], width: number, height: number, minDegrees = FLATTEN_MIN_DEGREES): FlatteningDecision {
   const lines = quads.map((quad) => ({ ...lineGeometry(quad), u: quad.reduce((s, p) => s + p[0], 0) / 4 / width - 0.5, v: quad.reduce((s, p) => s + p[1], 0) / 4 / height - 0.5,
@@ -224,34 +293,42 @@ export function decideFlattening(quads: readonly (readonly Point[])[], width: nu
     .filter((line) => line.thickness > 0 && line.length >= SKEW_MIN_ASPECT * line.thickness && Math.abs(line.angle) <= 45);
   const none: FlatteningDecision = { c0: 0, cy: 0, cx: 0, residual: 0, apply: false, uncertain: false, extrapolated: false, lines: lines.length };
   if (lines.length < FLATTEN_MIN_LINES) return none;
-  // Weighted least squares, weights = line length / mean length.
+  // Weights = line length / mean length.
   const meanLength = lines.reduce((sum, line) => sum + line.length, 0) / lines.length;
-  const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-  const b = [0, 0, 0];
-  for (const line of lines) {
-    const row = [1, line.v, line.u];
-    const w = line.length / meanLength;
-    for (let i = 0; i < 3; i += 1) { b[i] += w * row[i] * line.angle; for (let j = 0; j < 3; j += 1) m[i][j] += w * row[i] * row[j]; }
-  }
-  const c = solve3(m, b);
-  if (!c) return none;
-  let sum = 0; let weight = 0;
-  for (const line of lines) { const r = line.angle - (c[0] + c[1] * line.v + c[2] * line.u); sum += (line.length / meanLength) * r * r; weight += line.length / meanLength; }
-  const residual = Math.sqrt(sum / weight);
-  // Standard errors of the coefficients: sigma^2 * diag((A' W A)^-1).
-  const sigma2 = sum / Math.max(1, lines.length - 3);
-  const se = [1, 2].map((k) => { const column = solve3(m, [0, 1, 2].map((i) => (i === k ? 1 : 0))); return column ? Math.sqrt(Math.max(0, sigma2 * column[k])) : Infinity; });
-  const significant = (value: number, error: number) => Math.abs(value) >= FLATTEN_MIN_T * Math.max(error, 1e-6);
-  const cy = significant(c[1], se[0]) ? c[1] : 0;
-  const cx = significant(c[2], se[1]) ? c[2] : 0;
-  const bent = Math.max(Math.abs(cy), Math.abs(cx)) >= minDegrees;
-  if (!bent) return { ...none, c0: c[0], cy, cx, residual };
-  const fits = residual <= FLATTEN_MAX_RESIDUAL;
+  const longSamples: DirectionSample[] = lines.map((line) => ({ u: line.u, v: line.v, angle: line.angle, weight: line.length / meanLength, x0: line.x0, x1: line.x1 }));
+  const fit = fitField(longSamples);
   const xs = (quad: readonly Point[]) => quad.map((p) => p[0]);
   const textLeft = Math.min(...quads.flatMap(xs)); const textRight = Math.max(...quads.flatMap(xs));
-  const longLeft = Math.min(...lines.map((line) => line.x0)); const longRight = Math.max(...lines.map((line) => line.x1));
-  const extrapolated = cx !== 0 && (longRight - longLeft) < FLATTEN_MIN_COVERAGE * (textRight - textLeft);
-  return { c0: c[0], cy, cx, residual, apply: fits, uncertain: !fits, extrapolated, lines: lines.length };
+  const coverage = (samples: readonly DirectionSample[]) => (Math.max(...samples.map((s) => s.x1)) - Math.min(...samples.map((s) => s.x0))) / Math.max(1, textRight - textLeft);
+  let primary = none;
+  if (fit) {
+    const { c, residual, cy, cx } = fit;
+    const bent = Math.max(Math.abs(cy), Math.abs(cx)) >= minDegrees;
+    const fits = residual <= FLATTEN_MAX_RESIDUAL;
+    const extrapolated = bent && cx !== 0 && coverage(longSamples) < FLATTEN_MIN_COVERAGE;
+    primary = bent ? { c0: c[0], cy, cx, residual, apply: fits, uncertain: !fits, extrapolated, lines: lines.length } : { ...none, c0: c[0], cy, cx, residual };
+  }
+  if (primary.apply && !primary.extrapolated) return primary;
+  if (primary.uncertain) return primary;
+  // The long lines do not decide (no bend, or a bow they cover too little of): add the row pairs.
+  const pairs = rowPairSamples(quads, width, height);
+  if (pairs.length < FLATTEN_MIN_LINES) return primary;
+  const pairScale = meanLength;
+  let samples = [...longSamples, ...pairs.map((s) => ({ ...s, weight: s.weight / pairScale }))];
+  const first = fitField(samples);
+  if (!first) return primary;
+  const limit = Math.max(ROW_PAIR_OUTLIER_DEGREES, 2.5 * first.residual);
+  const total = samples.reduce((sum, s) => sum + s.weight, 0);
+  const kept = samples.filter((s) => Math.abs(s.angle - (first.c[0] + first.c[1] * s.v + first.c[2] * s.u)) <= limit);
+  const dropped = 1 - kept.reduce((sum, s) => sum + s.weight, 0) / total;
+  samples = kept;
+  const rows = samples.length >= FLATTEN_MIN_LINES ? fitField(samples) : null;
+  if (!rows) return primary;
+  const rowsBent = Math.max(Math.abs(rows.cy), Math.abs(rows.cx)) >= minDegrees;
+  if (!rowsBent) return primary;
+  const rowsFit = rows.residual <= FLATTEN_MAX_RESIDUAL && dropped <= ROW_PAIR_MAX_OUTLIER_SHARE;
+  const rowsExtrapolated = rows.cx !== 0 && coverage(samples) < FLATTEN_MIN_COVERAGE;
+  return { c0: rows.c[0], cy: rows.cy, cx: rows.cx, residual: rows.residual, apply: rowsFit, uncertain: !rowsFit, extrapolated: rowsExtrapolated, lines: samples.length, rows: true };
 }
 
 /**

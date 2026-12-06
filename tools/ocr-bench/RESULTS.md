@@ -720,3 +720,48 @@ and about 4× on three, at ~25 % more peak memory, but it needs a Rust dependenc
 per platform, a new IPC path for pixels and results, and its own security review (OCR then runs in the app process,
 not in a Worker that can be terminated). The Web keeps wasm either way. Recommendation: worth a separate,
 owner-approved task; not needed for the ~2 s receipt target on a quiet machine.
+
+## 15. Follow-up: curled statements measured from their rows, recognition batch 2 (Stage F Agent A2, 2026-12-06)
+
+Agent A2 (`claude-e5a1502e-a2`). Handoff: `docs/handoff/ocr/agent-a2-followup.md`. Summary JSON:
+[results/a2-followup.json](results/a2-followup.json). **Synthetic documents only; not real-world accuracy.** Every
+accuracy run is `product-wasm` (shipped configuration), compared with `bench/compare.py` against the latest runs
+(`@c240`, `@c240stress`, `@c240A`, §14).
+
+**A8, curled statements whose long lines are only descriptions** (`orientation.ts` `rowPairSamples`, `decideFlattening`;
+PIPELINE_VERSION 5). Cause, measured on the dumped boxes: on `de-statement-curve` all long lines are descriptions in
+one band on the left (u ≈ −0.3…−0.1). Their median angle (+1.4°) was taken for skew and the page was deskewed by it;
+afterwards the long lines looked straight, so no bend was significant and the right-hand columns (amounts, balance)
+stayed displaced by up to a row. Fix: when the long lines alone do not decide (no significant bend, or a bow they
+cover less than 70 % of), the boxes of one printed row measure the direction between their centres:
+- a box is paired with its nearest right neighbour of similar thickness (≥ 0.7) that overlaps it vertically by at
+  least half, with centres ≥ 3 thicknesses apart and a gap < 40 % of the page width;
+- the pair angles join the long lines in the same weighted fit (`c0 + cy·v + cx·u`, 4 standard errors, ≥ 2°);
+- samples further than max(1.5°, 2.5 residuals) from the first fit are dropped once. More than 25 % of the weight
+  dropped, or a residual > 0.6°, means rows that no smooth bend lines up: the page is **uncertain** (review), not
+  flattened.
+- Pages the long lines already decide (flattened or uncertain) are unchanged.
+
+| stressA (docs) | rows `@c240A` → `@a2A` | CER | critical fields | page decision |
+| --- | --- | --- | --- | --- |
+| curve (5) | 53.1 → **100.0** | 6.21 → 0.11 | 93.3 → 100.0 | `de-statement-curve` now flattened (cx −4.3°, c0 −1.3°) |
+| curveheavy (5) | 3.1 → 3.1 | 18.42 → 18.42 | 86.7 → 86.7 | `de-statement-curveheavy` now **uncertain** (was neither) |
+| all 37 | 81.9 → 87.2 | 3.35 → 2.61 | 97.3 → 98.2 | amounts 99.2 → 99.2 |
+
+- `de-statement-curve`: 1/16 → 16/16 rows, CER 18.2 → 0.11 %, 34/34 amounts.
+- `de-statement-curveheavy`: its row pairs disagree (the bow moves the right-hand columns by more than half a row,
+  so nearest-overlap pairs join neighbouring rows); it is now flagged, rows still 0/16. `en-statement-curveheavy` stays
+  flagged (extrapolated bow). Recall on these two heavy pages remains open (see the handoff).
+- Per-document regressions: **0** on stressA 37, main 121 (`@c240` → `@a2main`) and stress 25 (`@c240stress` →
+  `@a2stress`). Main 121 and stress 25 are identical in every tier; no page of either was newly flattened or flagged
+  (the only uncertain page is still `ko-screen-card-dark`).
+- Offline check of the decision on the boxes of all 184 page images (main + f3 + fixtures-a, node backend): only the
+  two de-statement curl pages changed.
+- Cost: every page now pairs its boxes (arithmetic on the boxes, O(n²), well under a millisecond for ~100 boxes); only
+  `de-statement-curve` pays the flattening (one warp, 52 ms, and one more detection + classification pass, ≈ 0.9 s at
+  load ≈ 3–4).
+- The engine output of the two pages in `clients/universal/test/ocr-fixtures/curved-statements.json` changes;
+  regenerated with pipeline 5 in `results/a2-curved-statements.v5.json` (the fixture and its test are lead-owned). On
+  it the safety assertion holds (no wrong row valid, before or after the person answers); the test's first assertion
+  (`draft.needs.length > 0`) no longer holds for `de-statement-curve`, because the page now reads correctly and the
+  draft asks nothing; its 17 draft rows are all `rejected` (none `valid`), so nothing is committed silently.

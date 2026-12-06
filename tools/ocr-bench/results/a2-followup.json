@@ -1,0 +1,101 @@
+{
+ "note": "Stage F Agent A2 (claude-e5a1502e-a2). Synthetic documents only. product-wasm = shipped configuration (onnxruntime-web wasm, 1 thread). Compared with bench/compare.py.",
+ "a8": {
+  "pipeline_version": 5,
+  "change": "orientation.ts rowPairSamples: row pairs as a fallback in decideFlattening",
+  "runs": {
+   "stressA": [
+    "product-wasm@c240A",
+    "product-wasm@a2A"
+   ],
+   "main121": [
+    "product-wasm@c240",
+    "product-wasm@a2main"
+   ],
+   "stress25": [
+    "product-wasm@c240stress",
+    "product-wasm@a2stress"
+   ]
+  },
+  "regressions": {
+   "stressA": 0,
+   "main121": 0,
+   "stress25": 0
+  },
+  "stressA": {
+   "rows": [
+    81.9,
+    87.2
+   ],
+   "cer": [
+    3.35,
+    2.61
+   ],
+   "critical": [
+    97.3,
+    98.2
+   ],
+   "amounts": [
+    99.2,
+    99.2
+   ],
+   "curve_rows": [
+    53.1,
+    100.0
+   ],
+   "curveheavy_rows": [
+    3.1,
+    3.1
+   ]
+  },
+  "documents": {
+   "de-statement-curve": {
+    "rows": [
+     1,
+     16
+    ],
+    "of": 16,
+    "cer": [
+     18.2,
+     0.11
+    ],
+    "decision": [
+     "none",
+     "flattened cx=-4.32 c0=-1.33"
+    ]
+   },
+   "de-statement-curveheavy": {
+    "rows": [
+     0,
+     0
+    ],
+    "of": 16,
+    "decision": [
+     "none",
+     "uncertain"
+    ]
+   },
+   "en-statement-curveheavy": {
+    "decision": [
+     "uncertain",
+     "uncertain"
+    ]
+   }
+  },
+  "main121_stress25": "identical in every tier; nothing newly flattened or flagged",
+  "load_average_1min": {
+   "stressA": [
+    3.0,
+    4.2
+   ],
+   "main121": [
+    4.2,
+    6.8
+   ],
+   "stress25": [
+    6.8,
+    5.5
+   ]
+  }
+ }
+}

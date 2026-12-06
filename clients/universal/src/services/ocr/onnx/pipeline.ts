@@ -24,6 +24,9 @@
 //   - bent lines (orientation.ts decideFlattening, Stage F A5): when the line direction changes across
 //     the upright page (camera perspective, curled receipt) and a smooth field explains it, columns are
 //     shifted so the lines become horizontal and the page is detected again; otherwise it is uncertain.
+//     When the long lines alone do not decide (a statement whose long lines are only descriptions on the
+//     left), neighbouring boxes of one printed row (date, amounts, balance) measure the bend instead
+//     (orientation.ts rowPairSamples, Stage F A2); rows that no smooth bend lines up make the page uncertain.
 //   - blurred decimal points (amountRecovery.ts, Stage F A4): a line read as an amount with a hyphen
 //     for its decimal point (`82,525-38`) is re-read on sharpened views of its crop; the reading is
 //     replaced only when several views agree on the same text with just the hyphen turned into a
@@ -44,7 +47,7 @@ export const REC_BATCH = 6;
 export const CLS_WIDTH = 192;
 export const CLS_THRESHOLD = 0.9;
 export const TEXT_SCORE = 0.5;
-export const PIPELINE_VERSION = 4;
+export const PIPELINE_VERSION = 5;
 
 export type Point = [number, number];
 
