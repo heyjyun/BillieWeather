@@ -69,6 +69,10 @@ Defect register: [DEFECTS.md](../qa/ocr/DEFECTS.md).
   - `~/.billieweather-dev/dev-update/cache/universal-node_modules-*`: 4 stale lockfile hashes, about 2 GiB;
   - the shared `clients/universal/src-tauri/target`: 14 GiB.
 
+## 4a. Cycle closed 2026-12-06
+
+All independently actionable items are done and verified; what remains is BLOCKED (no Firefox, Windows, Linux, iOS/Android hosts or SDKs) or waits on the Owner Decision Queue (§8.3: OD-1, OD-2, OD-3, OD-4, OD-6, OD-7, OD-8). Final report (Chinese): [OCR_STAGE_F_REPORT_zh.md](OCR_STAGE_F_REPORT_zh.md).
+
 ## 5. Production release recommendation and rollback plan
 
 Written 2026-12-06 by `claude-e5a1502e`. Nothing here is done; every step needs the owner's explicit instruction (OD-6).
@@ -216,7 +220,7 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | D1 | Independent QA and bug repair after integration | D | DONE wave 1 (a3e8020f): 34 attack tests; D-26 JPEG standalone-marker bypass (Medium; fixed by lead fb2aac93, negative control), D-27 cancel during Tesseract re-read misreported, D-28 failed Tesseract load cached forever (both Low, fixed, lead negative control 2/2 fail on old code). Amount recovery held (28 attacks) |
 | D2 | QA wave 2: cancellation at every phase, concurrent documents, sync throw vs reject, PDF edge cases, website reuse after cancel | D2 | DONE 4d4693dc: 63 tests; concurrency and engine failure modes held; D-29 (idle Worker after cancel during load), D-30 (latent PDF page-limit error code), D-31 (Cancel hung on lazy Tesseract load) fixed; lead negative controls 4/4 fail on old code; OCR+import suites 496 pass, real engines 58 pass, tsc 0 |
 | F1 | Cleanup: tracked `vision-app.failed-run1.perf.json`, untracked F2/F6 handoffs, test temp leftovers | Main | DONE: F2/F6 handoffs committed (9269cfd6); perf.json kept (only committed trace of the failed run RESULTS.md cites); root cause of the leftovers fixed — the nightly real-engine suites leaked ~150 temp dirs per night (1,409 total); scratchDir() with afterAll cleanup, verified 22 real tests leave 0 new dirs. Deleting the existing 1,409 empty dirs + billie-a1-qa = OD-5 |
-| E2 | Development deployment verification and final Chinese report | Main | Deploy VERIFIED 2026-12-06: deployed 5e90b2f7 = Dev.app build 1472 (embeds commit); OCR on, engines apple-vision,onnx; 4 models match manifest + lock; no Tesseract assets; shipped bundles contain decimal recovery, the E-1 Worker bound (before canvas) and the D-26 marker skip. Manual GUI acceptance not done (no GUI automation). Report: after A2 |
+| E2 | Development deployment verification and final Chinese report | Main | DONE: deployed f01c22f1 = Dev.app build 1482 (embeds commit); OCR on (apple-vision,onnx); 4 models match manifest + lock; no Tesseract; shipped bundle contains decimal recovery, E-1, D-26, A9 and D-32 code. Report: [OCR_STAGE_F_REPORT_zh.md](OCR_STAGE_F_REPORT_zh.md). Manual GUI acceptance still open |
 
 ### 8.3 Owner Decision Queue
 | ID | Priority | Question | Recommended |
