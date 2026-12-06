@@ -26,4 +26,14 @@ if [ -f runners/product.ts ]; then
     --external:onnxruntime-node --external:onnxruntime-web --external:pngjs --external:jpeg-js \
     --outfile=onnx/product-runner.mjs --log-level=warning
 fi
+if [ -f runners/perf.ts ]; then
+  # Latency/resource runner (bench/perf.py). OCR_PERF_SRC: another copy of src/services/ocr/onnx (e.g. a
+  # `git archive` of the baseline commit, with its clients/universal/node_modules symlinked) and
+  # OCR_PERF_OUT: its bundle, so two pipeline versions can be measured in paired, rotated arms.
+  PERF_SRC=${OCR_PERF_SRC:-$UNI/src/services/ocr/onnx}
+  "$ESBUILD" runners/perf.ts --bundle --platform=node --format=esm --target=node22 \
+    --alias:@ocr-onnx="$PERF_SRC" \
+    --external:onnxruntime-node --external:onnxruntime-web --external:pngjs --external:jpeg-js \
+    --outfile="${OCR_PERF_OUT:-onnx/perf-runner.mjs}" --log-level=warning
+fi
 echo "built: $(ls build/*.mjs onnx/*.mjs 2>/dev/null | tr '\n' ' ')"
