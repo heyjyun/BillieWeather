@@ -188,7 +188,8 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | A4 | Blurred decimal point recovery (crop sharpening), measured on synthetic fixtures | A | TODO |
 | A5 | Perspective/keystone and curved-receipt synthetic fixtures; measure; fix if cheap | A | TODO |
 | A6 | Korean recognition | A | DEFERRED-OWNER (OD-4) for shipping; lab measurement allowed |
-| E1 | Independent security and privacy review of the current OCR code paths | E | TODO |
+| E1 | Independent security and privacy review of the current OCR code paths | E | DONE: docs/qa/ocr/SECURITY_STAGEF_REVIEW.md; nothing High; E-1 fixed 74610bc3 |
+| E3 | E-2 `/finance-ocr/` one-year cache on unversioned names; E-3 no Rails CSP for the reader | Main | DEFERRED (Production prerequisite inside the OD-2 package) |
 | D1 | Independent QA and bug repair after integration | D | TODO |
 | F1 | Cleanup: tracked `vision-app.failed-run1.perf.json`, untracked F2/F6 handoffs, test temp leftovers | F | TODO |
 | E2 | Development deployment verification and final Chinese report | Main | TODO |
@@ -201,4 +202,5 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | OD-3 | Low | Keep ML Kit (Android) opt-in only; enabling it needs a privacy disclosure | Keep it off by default |
 | OD-4 | Low | Ship the Korean recognition model (about 13.5 MB more per app bundle) behind a language hint | Defer until OD-1 is resolved; then ship it as an on-demand model |
 | OD-5 | Low | Delete the leftovers `$TMPDIR/billie-a1-qa` (45 MB, acceptance evidence) and `billie-vision-*`/`billie-chain-*` (24 MB) | Delete the vision/chain leftovers now; keep a1-qa until the release |
+| OD-7 | Info | The reviewed OCR text (up to 20,000 characters) is stored in plaintext in `finance_receipts.ocr_text` for the receipt's lifetime and is included in account sync, like other ledger data | Keep it; mention it in the privacy notice when OCR ships |
 | OD-6 | High (before any Production OCR) | Production OCR enablement and the Desktop Stable OCR build | Separate release after OD-2, with the section 5 rollback plan |
