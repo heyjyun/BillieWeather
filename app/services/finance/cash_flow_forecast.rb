@@ -112,20 +112,18 @@ module Finance
       # without this the others would enter the average and the same payment would be counted twice.
       @loan_payment_ids = Financing::LoanPayments.new(@user, today: today).forecast_exclusion_ids
       transactions = baseline(ledger.included.where(booked_on: (today - 89)..today, recurring_rule_id: nil))
-      first_date = transactions.minimum(:booked_on)
       # Historical average: normally the last 90 days up to today. If the data is stale (nothing in
       # those 90 days), use the 90 days ending at the latest transaction instead, so a gap with no
       # uploaded statements is never counted as zero income and spending.
       known = baseline(ledger.included.where(booked_on: ..today, recurring_rule_id: nil))
-      last_known = known.maximum(:booked_on)
       # Whether there is any ledger history at all (for has_history/no_transactions/stale-history
       # messaging) still looks at every transaction, recurring-posted ones included: those rows are
       # real history, only excluded above from the statistical average itself.
-      last_known_overall = ledger.included.where(booked_on: ..today).maximum(:booked_on)
-      first_date_overall = ledger.included.where(booked_on: (today - 89)..today).minimum(:booked_on)
+      first_date, last_known, last_known_overall, first_date_overall = history_dates(today)
       window_end = (last_known && last_known >= today - 89) ? today : last_known
       avg_scope = window_end ? known.where(booked_on: (window_end - 89)..window_end) : known.none
-      avg_first = avg_scope.minimum(:booked_on)
+      # With current data the averaging window is exactly `transactions`, whose first date is known.
+      avg_first = (window_end == today) ? first_date : avg_scope.minimum(:booked_on)
       history_days = avg_first ? (window_end - avg_first).to_i + 1 : 0
       income = @fx_values.sum(forecast_income(avg_scope))
       expenses = -@fx_values.sum(avg_scope.expense_kind)
@@ -229,6 +227,25 @@ module Finance
     # Every transaction the forecast may read: the whole ledger, or the slice #movements was given.
     def ledger
       @slice ? @slice[:scope] : Transaction.where(user_id: @user.id)
+    end
+
+    # [first_date, last_known, last_known_overall, first_date_overall] from one query: the MIN/MAX
+    # booked_on of `transactions` and `known` (the baseline: no recurring-posted rows, no projected loan
+    # repayment entries) and of every included row up to today, overall and in the last 90 days. Same
+    # values as the four separate MIN/MAX queries it replaces (each ~one Neon round trip).
+    def history_dates(today)
+      column = "#{Transaction.quoted_table_name}.booked_on"
+      ids = @loan_payment_ids || []
+      counted = "#{Transaction.quoted_table_name}.recurring_rule_id IS NULL"
+      counted += " AND #{Transaction.quoted_table_name}.id NOT IN (#{ids.map { |id| Transaction.connection.quote(id) }.join(", ")})" if ids.any?
+      recent = Transaction.sanitize_sql_array(["#{column} >= ?", today - 89])
+      row = ledger.included.where(booked_on: ..today).pick(
+        Arel.sql("MIN(#{column}) FILTER (WHERE #{counted} AND #{recent})"),
+        Arel.sql("MAX(#{column}) FILTER (WHERE #{counted})"),
+        Arel.sql("MAX(#{column})"),
+        Arel.sql("MIN(#{column}) FILTER (WHERE #{recent})")
+      )
+      row || [nil, nil, nil, nil]
     end
 
     # The statistical baseline without the entries of loan repayments the recurring projection already counts.

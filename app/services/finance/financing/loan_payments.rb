@@ -161,8 +161,14 @@ module Finance
       # from an active repayment rule: the forecast keeps them out of its statistical baseline so the payment (and its
       # interest / fees / escrow) is counted once, by the rule's projection.
       def forecast_exclusion_ids
-        projected = RecurringRule.where(user_id: @user.id, paused: false).select { |rule| rule.schedule_status(@today) == "active" }
-          .filter_map { |rule| loan_for_rule(rule)&.id }.uniq
+        rules = RecurringRule.where(user_id: @user.id, paused: false).select { |rule| rule.schedule_status(@today) == "active" }
+        # The same accounts loan_for_rule would find, loaded in one query instead of one per transfer rule.
+        targets = rules.filter_map { |rule| rule.template["to_account_id"] if rule.template.is_a?(Hash) && rule.template["kind"] == "transfer" && rule.template["to_account_id"].present? }
+        loans = targets.empty? ? {} : @user.finance_bank_accounts.where(id: targets.uniq).select { |account| account.account_type == "loan" }.index_by(&:id)
+        projected = rules.filter_map do |rule|
+          template = rule.template.is_a?(Hash) ? rule.template : {}
+          loans[BankAccount.type_for_attribute(:id).cast(template["to_account_id"])]&.id if template["kind"] == "transfer" && template["to_account_id"].present?
+        end.uniq
         return [] if projected.empty?
         events = AuditEvent.where(user_id: @user.id, subject_type: RepaymentRecorder::SUBJECT, subject_id: projected.map(&:to_s), action: %w[create update])
         undone = undone_event_ids
