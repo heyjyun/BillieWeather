@@ -39,6 +39,10 @@ const result = await build({
   legalComments: "eof",
   metafile: true,
   nodePaths: ["clients/universal/node_modules"],
+  // Keep symlinked node_modules (ops/check_bundle_freshness.py links them into its scratch copy) at their
+  // in-tree path: esbuild hashes chunk names from input paths relative to the working dir, so resolving
+  // the symlink to an outside realpath made the hashes depend on where the scratch dir sits.
+  preserveSymlinks: true,
   alias: {
     "@billie/finance-core": "./packages/finance-core/src/index.ts",
     "@billie/shared-types": "./packages/shared-types/src/index.ts",

@@ -121,6 +121,16 @@ def main():
                 return 1
             reports_after = snapshot_reports_bundle(scratch)
             if not missing and reports_before != reports_after:
+                for rel in sorted(set(reports_before) | set(reports_after)):
+                    a, b = reports_before.get(rel), reports_after.get(rel)
+                    if a == b:
+                        continue
+                    if a is None or b is None:
+                        print(f"  reports-studio diff: {rel} {'added by rebuild' if a is None else 'not produced by rebuild'}")
+                        continue
+                    i = next((k for k in range(min(len(a), len(b))) if a[k] != b[k]), min(len(a), len(b)))
+                    print(f"  reports-studio diff: {rel} differs at byte {i} (committed {len(a)}B, rebuilt {len(b)}B)\n"
+                          f"    committed: {a[max(0, i - 60):i + 60]!r}\n    rebuilt:   {b[max(0, i - 60):i + 60]!r}")
                 stale.append("public/reports-studio.* (" + ", ".join(REPORTS_BUNDLE_PATHS) + ")")
 
         if stale:
