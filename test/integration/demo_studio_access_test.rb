@@ -76,4 +76,18 @@ class DemoStudioAccessTest < ActionDispatch::IntegrationTest
       refute DemoStudio::Operator.exists?, "no emailed binding is needed"
     end
   end
+
+  test "the legacy emailed binding never claims to have sent mail when delivery is suspended" do
+    with_env("BILLIE_ADMIN_OWNER_IDS" => @admin.finance_owner_uid, "BILLIE_MAIL_DELIVERY" => "suspended") do
+      sign_in @admin
+      DemoStudio::Access.stub :authorized?, false do
+        assert_no_difference -> { ActionMailer::Base.deliveries.size } do
+          post demo_studio_verification_path
+        end
+      end
+      assert_redirected_to demo_studio_root_path
+      assert_equal I18n.t("billie.demo_studio.verify.unavailable"), flash[:alert]
+      assert_nil flash[:notice]
+    end
+  end
 end

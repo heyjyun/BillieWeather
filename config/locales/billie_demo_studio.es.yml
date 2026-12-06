@@ -19,6 +19,7 @@ es:
         done: "Demo Data Studio ya está vinculado a esta cuenta."
         invalid: "Ese enlace no es válido, ha caducado o se envió a otra cuenta. Solicita uno nuevo."
         rate_limited: "Se han solicitado demasiados enlaces. Inténtalo de nuevo dentro de una hora."
+        unavailable: "El correo no está disponible ahora, así que no se puede enviar el enlace de confirmación."
       new:
         title: "Nuevo espacio de trabajo"
         name: "Nombre (opcional)"

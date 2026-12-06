@@ -19,6 +19,7 @@ zh-CN:
         done: "Demo Data Studio 已绑定到此账户。"
         invalid: "该链接无效、已过期，或发送给了其他账户。请重新发送一个。"
         rate_limited: "请求的链接过多，请一小时后再试。"
+        unavailable: "邮件目前不可用，无法发送确认链接。"
       new:
         title: "新建工作区"
         name: "名称（可选）"

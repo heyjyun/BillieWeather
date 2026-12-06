@@ -19,6 +19,7 @@ zh-TW:
         done: "Demo Data Studio 已綁定到此帳戶。"
         invalid: "此連結無效、已過期，或寄給了其他帳戶。請重新寄送一封。"
         rate_limited: "要求的連結次數過多，請一小時後再試。"
+        unavailable: "目前無法使用電子郵件，無法寄出確認連結。"
       new:
         title: "新增工作區"
         name: "名稱（選填）"

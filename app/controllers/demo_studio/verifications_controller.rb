@@ -9,6 +9,8 @@ module DemoStudio
 
     def create
       return redirect_to(demo_studio_root_path) if Access.authorized?(current_user)
+      # Never report "sent" when mail cannot be delivered (Private Beta suspension, missing Postmark configuration).
+      return redirect_to(demo_studio_root_path, alert: t("billie.demo_studio.verify.unavailable")) unless MailDeliveryState.available?
       DemoStudioMailer.with(locale: I18n.locale.to_s).verify(current_user, demo_studio_verification_link_url(token: Access.bind_token(current_user))).deliver_now
       redirect_to demo_studio_root_path, notice: t("billie.demo_studio.verify.sent", email: current_user.email)
     end

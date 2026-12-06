@@ -20,6 +20,7 @@ en:
         done: "Demo Data Studio is now bound to this account."
         invalid: "That link is invalid, expired, or was sent to a different account. Send a new one."
         rate_limited: "Too many links requested. Try again in an hour."
+        unavailable: "Email is not available right now, so a confirmation link cannot be sent."
       new:
         title: "New workspace"
         name: "Name (optional)"
