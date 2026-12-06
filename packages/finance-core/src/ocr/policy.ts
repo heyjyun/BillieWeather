@@ -46,6 +46,12 @@ export function ocrImageDimensions(bytes: Uint8Array): { width: number; height: 
       if (bytes[offset] !== 0xff) { offset += 1; continue; }
       const marker = bytes[offset + 1];
       if (marker === 0xff) { offset += 1; continue; } // fill byte
+      // No length field: a stuffed "FF 00", TEM, RSTn, SOI, EOI. Treating them as length-prefixed jumps
+      // over the real frame header to a decoy one (D-26).
+      if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) { offset += 2; continue; }
+      // Start of scan before any frame header: decoders refuse such a file, and anything after it is
+      // entropy-coded data, not a header to trust.
+      if (marker === 0xda) return null;
       const length = view.getUint16(offset + 2);
       if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) return { height: view.getUint16(offset + 5), width: view.getUint16(offset + 7) };
       if (length < 2) return null;

@@ -10,12 +10,18 @@ export function imageSize(bytes: Uint8Array): { width: number; height: number } 
   if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
     let offset = 2;
     while (offset + 9 < bytes.length) {
-      if (bytes[offset] !== 0xff) return null;
+      // Same walk as finance-core's ocrImageDimensions (policy.ts): skip extraneous bytes and fill bytes,
+      // step over markers that have no length field, stop at the scan (E-1, D-26).
+      if (bytes[offset] !== 0xff) { offset += 1; continue; }
       const marker = bytes[offset + 1];
+      if (marker === 0xff) { offset += 1; continue; }
+      if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) { offset += 2; continue; }
+      if (marker === 0xda) return null;
       const length = view.getUint16(offset + 2);
       if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
         return { height: view.getUint16(offset + 5), width: view.getUint16(offset + 7) };
       }
+      if (length < 2) return null;
       offset += 2 + length;
     }
   }
