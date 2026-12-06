@@ -26,29 +26,34 @@ class AskBillieTest < ApplicationSystemTestCase
       response
     end
 
-    with_managed do
-      stub_method(Ai::LayerConfig, :adapter, adapter) do
-        login_as(person, scope: :user)
-        visit finance_insights_path(locale: "en")
-        within("#ask-billie") do
-          check "I agree to share this conversation", exact: false
-          find("[data-chat-input]").set("Tidy my cafe purchase")
-          find("[data-chat-send]").click
-          assert_text "Review this change."
-          assert_text "BillieWeather AI (Google Gemini)"
-          assert_selector "table caption", text: "USD"
-          assert_selector "table tbody td", text: "5.00"
-          assert_text "Tokens · 36"
-          within("[data-chat-proposal]") do
-            assert_text "SYNTHETIC CAFE"
-            assert_text "Uncategorized → Food & dining"
-            assert_equal "Uncategorized", row.reload.category
-            click_button "Apply change"
-            assert_button "Undo"
-            assert_equal "Food & dining", row.reload.category
-            click_button "Undo"
-            assert_no_button "Undo"
-            assert_equal "Uncategorized", row.reload.category
+    # The inline Ask Billie chat (agent proposals with apply/undo) is the one-conversation-per-page fallback shown
+    # only when the global widget is hidden (the BILLIE_FEATURE_ASK_BILLIE_GLOBAL=0 kill switch); the widget
+    # shows proposals read-only. So this test runs with the widget switched off.
+    with_managed_env("BILLIE_FEATURE_ASK_BILLIE_GLOBAL" => "0") do
+      with_managed do
+        stub_method(Ai::LayerConfig, :adapter, adapter) do
+          login_as(person, scope: :user)
+          visit finance_insights_path(locale: "en")
+          within("#ask-billie") do
+            check "I agree to share this conversation", exact: false
+            find("[data-chat-input]").set("Tidy my cafe purchase")
+            find("[data-chat-send]").click
+            assert_text "Review this change."
+            assert_text "BillieWeather AI (Google Gemini)"
+            assert_selector "table caption", text: "USD"
+            assert_selector "table tbody td", text: "5.00"
+            assert_text "Tokens · 36"
+            within("[data-chat-proposal]") do
+              assert_text "SYNTHETIC CAFE"
+              assert_text "Uncategorized → Food & dining"
+              assert_equal "Uncategorized", row.reload.category
+              click_button "Apply change"
+              assert_button "Undo"
+              assert_equal "Food & dining", row.reload.category
+              click_button "Undo"
+              assert_no_button "Undo"
+              assert_equal "Uncategorized", row.reload.category
+            end
           end
         end
       end
