@@ -486,3 +486,19 @@ The original 0.9.0/179 build output remains at `clients/universal/src-tauri/targ
 5. Synthetic account acceptance (register/email code) — the one PENDING smoke item.
 6. Next release will carry 9e3f4a25 (undo for budget view) and later work.
 7. Deferred by instruction: second macOS account, Developer ID, notarization, Production continuous learning.
+
+## Intake from AI Insight 2.0 (2026-12-05, claude-e754da8a) — for the release owner queue
+
+Added by the AI Insight 2.0 workstream at handoff. Append-only; the §14 queue above is unchanged.
+
+- **Release-scan marker patch (owner review, release gate).** `docs/handoff/ai-insight-2/RELEASE_SCAN_MARKERS_PATCH.md`
+  adds five Developer AI Ledger Access markers to `clients/universal/scripts/developer-ai-scan.mjs`
+  (`ops/release-build.sh:76`). It was verified on real builds: 0 findings on a public build, all five found in a
+  Dev build. It is not applied, because agents don't edit release gates.
+- **Release-relevant behaviour since c4034493** (commits `672965b7`, `915ced22`):
+  - Ask Billie's forecast read, BillieCommand `forecast.run` and Next Step use `CashFlowForecast.canonical`, the
+    Forecast page's default engine with expected collections. Ask Billie can therefore quote Prophet figures
+    where it used to quote linear ones. No migration, no flag.
+  - The device-AI ledger switch now applies only to the summary conversations, which only exist in Dev builds.
+- Already in §14: `config/baie` recovery (item 4) and `BudgetEntityRunnerTest`. Both are also registered as
+  Budget D-7/D-8 in `docs/progress/BUDGET_MASTER_TASKS.md` (`1aacdc32`).
