@@ -350,6 +350,37 @@ Another session released `74faa68b` (v0.9.1) to Production. It is a database rel
 
 ### Lane results
 
+**credits (done).** Covers phases 30–36 and 38–40. Commits:
+- `0bb39eba` — API contract `docs/architecture/billie-credits-api.md`
+- `c2c1c2e1` — additive migration `20261204100000` (8 tables), models, services and tests
+- `c8397226` — Web/client JSON, developer admin `/supportadmin/credits`, Plan & Credits and Founding Member panels, AI Insight balance, 6 locales
+- `c7923bdd` — Universal Settings
+
+Design and behavior:
+- **Balance:** no balance column. Per-grant totals are protected by a database check, and ledger entries are immutable and reconciled by replay.
+- **Writes:** ordered row locks; idempotency keys carry a request digest.
+- **Reservations:** reserve, settle, release and expire.
+- **Contribution grants:** a database check requires each to reference a claim. Founding Member eligibility is rechecked under the membership lock at submit, validate and issue, and every decision is audited.
+- **Review and fraud controls:** reviewers must be developers and cannot review their own claims. Rate limits, daily/monthly caps, duplicate rejection or review, and quality adjustment are configurable. Settlement can be automatic or manual.
+- **Owner decisions:**
+  - D02: contribution credits never expire by default; purchases are a stub, refused by the policy validator.
+  - D04: admin-edited amounts are versioned and audited, start from PROVISIONAL values, and no migration seeds grants.
+
+Flag: `BILLIE_FEATURE_BILLIE_CREDITS`, on in Development and off in Production until the release turns it on.
+
+Tests (mocked/none, no providers):
+- 38 targeted tests, including real two-connection races.
+- Consolidated run: 154 tests and 24,197 assertions. Its 3 failures are outside the lane: the Forecast duplicate id, a zh-CN insight_metrics interpolation, and a test that needs `application.js` built in the export.
+- Vitest 16/16; `tsc` clean.
+
+Open items:
+- Add a `settings-registry.json` entry once `claude-fc3986bc-f5` releases it.
+- Switch `contribution_quote` from the seed activity list to `RewardPolicy.activity?` (feedback lane).
+- Schedule the reservation reaper.
+- Subscription and purchase adapters stay disabled by policy.
+
+**feedback** resumed 2026-12-04 after credits finished.
+
 **heldout (done, `d0d53e7d`).** An independent sealed held-out entity set now exists, and the gate is measured for the first time.
 
 - **Corpus:** 339 cases across 14 kinds (en 209, zh-CN 72, zh-TW 42, mixed 16) and 6 new synthetic books.
