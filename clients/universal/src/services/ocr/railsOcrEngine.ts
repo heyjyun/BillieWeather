@@ -44,8 +44,12 @@ export function withTesseractFallback(primary: OcrEngine, tesseract: () => Promi
       if (failed.size === 0 || input.signal?.aborted) return result;
       let rest: OcrResult;
       try {
-        rest = await (await (fallback ??= tesseract())).recognize({ ...input, images: input.images.filter((image) => failed.has(image.page)) });
-      } catch {
+        const load = (fallback ??= tesseract());
+        // A failed load is not remembered: the next read tries again (a network blip must not disable the fallback for the session).
+        load.catch(() => { if (fallback === load) fallback = null; });
+        rest = await (await load).recognize({ ...input, images: input.images.filter((image) => failed.has(image.page)) });
+      } catch (error) {
+        if (input.signal?.aborted) throw error; // cancelled while the second engine read: a cancellation, not the stale engine fault
         return result; // Tesseract failed too: the original page errors are reported
       }
       const merged = mergeOcrResults([{ ...result, errors: result.errors.filter((error) => !failed.has(error.page)) }, rest]);
