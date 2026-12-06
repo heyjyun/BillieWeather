@@ -274,3 +274,53 @@ Beta, with a pre-check of `finance_budgets` on the target (the guarded `down` an
 recoverable). (2) Applying the migration to Development by hand, because the classifier stops it. (3) Handling the stale
 `claude-4f5bc6f7-tools` claim for `config/baie/tool_contracts.json`. (4) Committing the rebuilt bundles with the patch, then
 `check_bundle_freshness.py <sha>`. (5) The full `bin/rails test:all` on the landing commit.
+
+## 7. Landing checklist (owner-run; this is a separate database release, never part of an application-only release)
+
+Nothing below has been run on a shared database. Every step except 8 and 9 is safe to dry-run in a scratch directory.
+`$SHA` is the `main` commit you land on top of. Steps 1 to 6 are what the refresh in section 6 rehearsed.
+
+1. **Preconditions.** `ops/dev-update.sh status` shows no update in flight. Claim the files: `ops/main-commit.sh claim <label>
+   db/schema.rb db/migrate packages/finance-core/schema config/baie/tool_contracts.json app/models/finance/budget.rb
+   test/integration/finance_budgets_homepage_test.rb clients/universal/src/components/BudgetDraftWorkspace.tsx
+   clients/universal/test public/financial-overview.js public/accounts-table.js public/recurring-bills.js public/budgets.js
+   public/reports-studio.js public/reports-studio.css public/reports-studio`. If a claim by another session blocks a path
+   (for example `claude-4f5bc6f7-tools` on the BAIE paths), stop and resolve it first.
+2. **Apply the patch to a clean tree.** `git apply --check docs/handoff/budget-engine/period-relaxation-changeset.patch`, then
+   apply it in the working tree. If the check fails, regenerate the patch against `$SHA` (section 6 shows the contents) and
+   re-verify. Also confirm `db/migrate` has nothing newer than `20261205100000` and that the `db/schema.rb` version is older.
+   If something newer landed, rename the migration to a later timestamp and set the `schema.rb` version to match.
+3. **Rebuild bundles from a clean archive, not the working tree.** In a scratch directory:
+   `git archive HEAD | tar -x -C $SCRATCH`, apply the patch there, symlink the repo's `node_modules` and
+   `clients/universal/node_modules`, then
+   `for b in financial-overview accounts-table recurring-bills budgets; do node clients/universal/scripts/build-overview.mjs public/$b.js; done; node clients/universal/scripts/build-reports.mjs`.
+   Copy `public/financial-overview.js accounts-table.js recurring-bills.js budgets.js reports-studio.js reports-studio.css` and
+   the whole `public/reports-studio/` directory (remove the old hashed chunks) into the working tree. Compare the sha256
+   prefixes with section 6.
+4. **Commit the patch and bundles in one commit** with `ops/main-commit.sh commit <label> -m "<message>" <every touched path>`.
+   Do not commit with the patch file itself; it stays under `docs/handoff/` until you decide to delete it.
+5. **Freshness gate.** `python3 -I ops/check_bundle_freshness.py <new sha>` must print "all committed bundles match".
+6. **Targeted tests** (no full suite here):
+   `bin/rails test $(grep -rlE "finance_budgets|Finance::Budget|budget" test | grep '_test.rb$' | sort)` against a scratch
+   PG18 database. Expect only the known `BudgetEntityRunnerTest` failure until its one-line runner fix lands. Then
+   `cd clients/universal && npx vitest run ../../packages/finance-core/test test/budget test/committedBundlesLoad.test.ts test/personalTemplatesPlan.test.ts test/ledger && npx tsc --noEmit`.
+   Also `ruby ops/migration_safety.rb db/migrate/20261205100000_relax_budget_period_and_scope_constraints.rb` must exit 1
+   (review), and `python3 ops/test_migration_safety.py` must pass.
+7. **Full suite.** Run `bin/rails test:all` on the landing commit with enough time (about 2,500 tests; the budget subset alone takes
+   about 8.5 minutes) and record the output. This has not been run for this change.
+8. **Development apply (owner, deliberate).** After the commit, `ops/dev-update.sh` builds the app but stops at the migration
+   (classifier: review). `bin/billie-dev-db` only allows `db:migrate`, `db:migrate:status`, `db:version`, `db:abort_if_pending_migrations` and `db:seed`, so
+   run the read-only pre-check (`SELECT count(*) FROM finance_budgets`; nothing to roll back when it is 0, otherwise review the rows)
+   through the owner's own read-only SQL access first. Then `bin/billie-dev-db db:migrate`, then
+   `ops/dev-update.sh run --force` to finish the update, and `ops/dev-update.sh status` must show the commit as deployed.
+   The rollback is the order of operations in section 3 (plan, archive off-host, code revert, `db:migrate:down VERSION=20261205100000`,
+   restart).
+9. **Production.** Not covered here. It needs its own explicit owner instruction and the same pre-check (section 3), a database
+   backup, and the release pipeline's migration step. The Web app on Production must run the new code only after the
+   constraint is widened (the model reads the live constraint, so old code on a widened database is safe, and new code on an
+   old database refuses the new kinds with `period_kind_unavailable`).
+
+**Landed independently on 2026-12-05 (commit `4e05a52b`):** `periodBounds` now throws `RangeError` for any budget period other
+than `month` or `year`. Its two device callers handle it (`Ledger.budgets()` leaves such a row out, `loadBudgetActuals`
+refuses it). No committed bundle embeds the function, so no bundle changed and `check_bundle_freshness.py HEAD` still passes.
+This closes row 7 of `CROSS_PLATFORM_PERIODS.md`.
