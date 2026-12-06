@@ -28,8 +28,9 @@ PY="$ROOT/services/identity-api/.venv/bin/python"
 [[ -x "$PGBIN/initdb" ]] || { echo "regression: PostgreSQL 18 tools not found at $PGBIN"; exit 1; }
 [[ -x "$PY" ]] && "$PY" -c 'import pytest' 2>/dev/null || { echo "regression: services/identity-api/.venv with pytest is required (uv sync --frozen)"; exit 1; }
 
-# Dependencies come from the checkout, so they must be exactly the commit's.
-for lock in yarn.lock clients/universal/package-lock.json services/identity-api/uv.lock Gemfile.lock; do
+# JavaScript and Python dependencies are cloned from the checkout, so their lockfiles must be exactly the commit's.
+# Ruby gems are resolved from the shared gem store by the commit's own Gemfile.lock (checked with bundle check below).
+for lock in yarn.lock clients/universal/package-lock.json services/identity-api/uv.lock; do
   [[ -f "$lock" ]] || continue
   git show "$COMMIT:$lock" | cmp -s - "$lock" || { echo "regression: $lock in the checkout differs from $COMMIT; install that commit's dependencies first"; exit 1; }
 done
@@ -48,6 +49,8 @@ mkdir -p "$SRC"
 git archive "$COMMIT" | tar -x -C "$SRC"
 (cd "$SRC" && git init -q && git add -A && git -c user.name=billie-regression -c user.email=regression@localhost.invalid \
   -c commit.gpgsign=false commit -qm "regression export of $COMMIT" --no-verify)
+(cd "$SRC" && PATH="$RUBY_BIN:$PATH" bundle check >/dev/null) ||
+  { echo "regression: gems for $COMMIT's Gemfile.lock are not installed (run bundle install for that lockfile)"; exit 1; }
 cp -Rc node_modules "$SRC/node_modules"
 [[ -d clients/universal/node_modules ]] && cp -Rc clients/universal/node_modules "$SRC/clients/universal/node_modules"
 
