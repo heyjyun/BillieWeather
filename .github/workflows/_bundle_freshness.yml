@@ -13,6 +13,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # package.json pins yarn@4 via "packageManager"; setup-node's yarn cache probe runs `yarn` and
+      # fails on the runner's global Yarn 1 unless Corepack is enabled first (same as _run_tests.yml).
+      - run: corepack enable
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
