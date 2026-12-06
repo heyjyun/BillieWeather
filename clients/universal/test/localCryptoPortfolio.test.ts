@@ -3,7 +3,16 @@ import { vi } from "vitest";
 import { cryptoPositionRows, localCryptoValues, refreshLocalCryptoPrices } from "../src/services/localCryptoPortfolio";
 import { newStore } from "./helpers";
 
-afterEach(() => vi.unstubAllGlobals());
+// The valuation is per local day and the test looks 31 minutes ahead, so the clock is pinned to midday: run within
+// 31 minutes before local midnight, the "later" moment fell on the next day and the test failed (found by the release
+// regression, 2026-12-06). Only Date is faked; timers and promises stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const noon = new Date();
+  noon.setHours(12, 0, 0, 0);
+  vi.setSystemTime(noon);
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 it("values local crypto using public price ids, includes archived owned accounts, and preserves unknown prices offline", async () => {
   const { store } = await newStore();
   const make = (name: string, includeInNetWorth: boolean, quantity: string) => store.ledger.createAccount({ name, type: "investment", cryptoKind: "exchange", currency: "USD",
