@@ -593,3 +593,100 @@ Owner action (queue item 0, ahead of the §15 list): authorize this release, the
 `activate_prod.py settings <file> --enable-receivables --enable-ask-billie-global --enable-web-google` →
 `BILLIE_RELEASE_APPROVAL=auto-5d5f3fe88702 activate_prod.py deploy <sha> <file>` → `identity` → `acceptance`
 (now also runs `ops/admin_access.py`) → `recovery`.
+
+## 16. Private Beta release 2026-12-06 (claude-aca61274) — supersedes the §15/§15a queues
+
+Owner directive "Private Beta Release, Admin Restoration and Final Engineering Integration" (2026-12-05). Postmark,
+Brevo, domain migration and public email registration are **deferred by owner policy** (not verified, not blockers).
+
+### Production — LIVE, all Web gates PASSED — release `27a8cba88379579640c770e4862bff08a7174820`, approval `auto-27a8cba88379`
+
+| | revision | image | traffic |
+|---|---|---|---|
+| Rails | `billie-prod-rails-00022-4hx` | `rails@sha256:b3b773619e491e3c19d3f1fe5de98a7e6e7cfae9f5dc2c1a6a13f64707512df6` (Cloud Build f357762d, built at release) | 100% |
+| Identity | `billie-prod-identity-00014-l4x` | `identity@sha256:1d280cbe1e484506915e88a5eb31e82212c7e6f7eab01b8605dec45c266f8c35` (Cloud Build f77157d2) | 100% |
+
+- Gates: preflight, backup (`production-20261206T045317Z.dump.gpg`), rehearse (application release, reused verified
+  recovery evidence), migrate (no pending; 233 migrations, rows unchanged), deploy (30 public bundles match), identity,
+  acceptance, recovery — all PASSED. Render `web` untouched (fallback, Auto-Deploy off); Cloudflare routing untouched.
+- Settings: `--enable-receivables --enable-ask-billie-global --enable-web-google --public-registration closed
+  --mail-delivery suspended`; administrators from `ops/cloud-run/admin_identities.json`.
+- Live config: Rails `BILLIE_PUBLIC_REGISTRATION=closed`, `BILLIE_MAIL_DELIVERY=suspended`, `BILLIE_ADMIN_OWNER_IDS`
+  (1 reviewed id, protected); Identity `REGISTRATION_ENABLED=false`, `MAIL_DELIVERY=postmark` (unchanged — the identity
+  gate requires it; Identity sends nothing while registration is closed).
+- Scheduled jobs re-pointed from the live services (`scheduled_jobs.py`): fx, privacy-retention → rails b3b77361,
+  identity-retention → identity 1d280cbe; fx executed once OK (billie-prod-fx-rhf5t). (They had been left on older
+  digests at c4034493.) command-retention / insight-outcomes have their own renderers — not re-pointed.
+- **Rollback:** `gcloud run services update-traffic … --to-revisions=` rails 00021-qj9 / identity 00013-f62 is
+  possible (schema additive) **but would reopen public registration and drop the admin ids** — prefer roll-forward.
+  Database: Neon restore point in the migrate report, or the verified backup.
+
+### Acceptance — separated results (owner §4)
+
+| Area | Result | Evidence |
+|---|---|---|
+| Public registration policy | **Closed — verified** | gate: Identity `/v1/config` registration_open=false, `POST /v1/registrations` 403 `registration_closed`, CSRF-valid `POST /users` 403 + closed page; browser: `/users/sign_up` in en/zh-CN/zh-TW/ja/ko/es at 1400px and 390px — Private Beta label, lock, disabled button, exact text, `mailto:yzhou63@chicagobooth.edu?subject=BillieWeather%20Trial%20Account%20Request`, Sign in link, no password form, no horizontal overflow |
+| Existing-account authentication | Verified (synthetic) | demo session `/app`, transactions, budgets, reports, insights, categories all 200, 0 page errors; gate ordinary session `/app` 200 |
+| Administrator authorization | Env + refusal verified; **positive admin sign-in needs the owner** | `ops/admin_access.py`: live revision carries the reviewed administrators, 1 admin identity exists; anonymous `/supportadmin*` 302, ordinary user `/supportadmin*` and `/demo-studio` 404. Agents do not use the owner's credentials. |
+| Email service | **Suspended (deferred by owner policy)** | Rails `BILLIE_MAIL_DELIVERY=suspended` |
+| Email-dependent functions | **Deferred** | email sign-up closed; `/users/password/new` → sign-in with "Password recovery is temporarily unavailable"; forgot-password link hidden |
+| Trial-account provisioning | Procedure ready, tested in test DB | `docs/operations/PRIVATE_BETA_TRIAL_ACCOUNTS.md` (`billie:accounts:provision TARGET=production … BILLIE_ACCOUNT_PASSWORD_FILE`) |
+| Production errors | none | Cloud Logging: 0 ERROR / 5xx on the new revisions in the first hour |
+
+**Owner admin check (2 minutes):** sign in as the admin account at https://billieweather.com → sidebar shows Demo Data
+Studio → `/demo-studio` 200, D1–D7 ready, no verification-email form → Support Admin navigation complete → switch into a
+D workspace and back to Personal (do not reset).
+
+### Commits in this release since c4034493 (beyond §15)
+
+`5a6832a1` registration closure · `15a582ba` gates follow approved registration state (claude-7eb6d558, native
+approval) · `a5e7373e` Google sign-up via invitation must match the invited address + Identity Google closed test +
+trial procedure · `b3b755a0` reversible Rails mail suspension (default off) · `56abcde1` Demo Studio legacy emailed
+binding answers honestly when mail is unavailable · `c4b6b123` Admin/Demo Studio functional inventory (audit §17: no
+code regression; Demo Studio access never depended on email) · `0d16266b` BudgetEntityRunner `method=envelope`
+(owner-authorized admin-release of the one path) · `c022ecd2` wix.version 0.9.1 · `3631063b` headless core-flow
+Vitest (entry → budget change → undo → report) · `27a8cba8` Stable release scan also fails on 5 developer-AI ledger
+markers (reviewed tightening of RELEASE_SCAN_MARKERS_PATCH.md). After the release: `d19f971b` .gitignore
+packages/*/node_modules (billieweather-93), `eabbb942` budget change set refresh (docs only).
+
+### Regression at 27a8cba8 (clean git-archive export, claude-7eb6d558)
+
+Identity 246 passed / 1 skipped · ops Python 188/188 (the release-script tests need `git rev-parse` and pass in the
+checkout) · Vitest 3467 passed / 6 skipped / 1 environment failure (OCR pdf worker under symlinked node_modules; 13/13 in
+the checkout) · tsc clean · cargo 69 passed · Rails 3553 tests, 229380 assertions, 2 failures (git_sync_guard_test needs a git repo; 5/5 in the checkout), 0 errors, 3 skips. **No real defects, no stale expectations, no flakes.**
+
+### Abandoned claude-4f5bc6f7 work (reviewed, NOT committed)
+
+Entity resolver (+188), fixtures (+1460 lines), runner/test edits, fixed-asset/recurring handlers: all predate 6433ebde.
+Overlay breaks receivable/transaction/tag/heldout entity tests (missing `dv_firm_acme_open` book, stale counts, held-out
+split collision). Recommendation: land only as one reviewed change set after those are fixed. Other 4f5bc6f7 dirty
+areas (feedback, history, learning, router, memory, security, nlp) out of scope; untracked Feedback models have no
+migration (would break Demo Studio Reset if ever shipped without one — the release image is built from committed
+source only).
+
+### Budget 2.0 (prepared, NOT landed) — `eabbb942`
+
+Patch refreshed on c022ecd2 (applies to HEAD), now 10 files incl. regenerated `tool_contracts.json` and a Web draft
+period-picker fix. PG18 rehearsal on synthetic data: forward migrate, guarded down refused with relaxed rows,
+plan/archive/down/up/restore byte-identical over 25 rows / 6 tables; 792 budget tests 0 skip (only the then-unfixed
+runner failure, now fixed by 0d16266b); classifier stops it for review. Cross-platform: Desktop/Windows/Linux/mobile
+(one Tauri codebase; Windows/Linux/mobile never built) support month/year by design; nothing syncs budgets Web→Desktop,
+so no loss/crash; SQLite CHECK refuses others (test). Details: `docs/handoff/budget-engine/CROSS_PLATFORM_PERIODS.md`.
+
+### Stable
+
+`~/BillieWeather-Releases/personal-builds/0.9.1-local.631e020c/` re-verified (checksums, codesign, compat → Production
+origins, `install-stable.sh --check` ready). No rebuild needed: only client change since is c022ecd2 (Windows MSI
+version); no client-API change since c4034493. Desktop handles closed registration gracefully (localized
+`registration_closed`, form disabled from `/v1/config`); sign-in unaffected. Not installed (owner installs).
+
+### Owner Decision Queue (authoritative)
+
+1. Admin positive check (above), signed in yourself.
+2. Install Stable 0.9.1-local.631e020c (commands in §15 / INSTALL.md) after confirming the PureMac cleanup.
+3. Demo accounts: `POST /demo` still creates synthetic guest accounts (5/h/IP) — keep (Explore Demo) or hide during beta?
+4. Invitations: an existing trial user can invite any address, which can then register. Keep, or restrict invitations to administrators while closed?
+5. Budget 2.0: approve as a separate database release (Dev apply by hand, bundles, full suite, Prod migration approval).
+6. Abandoned 4f5bc6f7 entity work: assign a session to finish it or discard.
+7. Identity `MAIL_DELIVERY=unavailable` for Private Beta would need a separate reviewed identity-gate change; not needed now.
+8. Deferred: Postmark/email provider, domain/name, public registration, second macOS account, Developer ID, notarization, external distribution, Production continuous learning.
