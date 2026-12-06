@@ -9,7 +9,7 @@ import {LearningPanel} from "../insights/LearningPanel";
 import {InsightList} from "../insights/InsightList";
 import {PageHeading} from "../components/common";
 import {openAskBillie, setAskBilliePlaceholder} from "../components/AskBilliePanel";
-import {loadToken} from "../services/session";
+import {useAccount} from "../hooks/useAccount";
 import {fetchInsightSuggestion} from "../services/insightSuggestion";
 
 type View = "for_you" | "history" | "learning";
@@ -27,6 +27,7 @@ function formatMoney(amountCents: number, currency: string, locale: string): str
  * pages/Assistant.tsx cards. */
 export function Insights() {
   const {m, locale} = useI18n();
+  const {getToken} = useAccount();
   const copy = useInsightsCopy();
   const [view, setView] = useState<View>("for_you");
   const [cards, setCards] = useState<InsightCardData[] | null>(null);
@@ -44,7 +45,7 @@ export function Insights() {
 
   useEffect(() => {
     let cancelled = false;
-    void loadToken().then((token) => {
+    void Promise.resolve(getToken()).then((token) => {
       if (cancelled) return;
       if (!token) { setUnavailable(true); return; }
       setResolvedClient(createInsightsClient(token));
@@ -53,7 +54,7 @@ export function Insights() {
       void fetchInsightSuggestion(token).then((text) => { if (!cancelled) setSuggestion(text); });
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [getToken]);
 
   // §7: shown as the floating panel's gray placeholder text, not a second, redundant card or banner —
   // so it is always editable and never overwrites anything already typed there. Set again once the

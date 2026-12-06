@@ -18,7 +18,6 @@ import { billieRegistry, PRODUCT } from "../commands/actions";
 import { createAuthorizer, createEntities, createHandlers, entryAccounts, type TransactionFilter } from "../commands/handlers";
 import { createDesktopController } from "../commands/desktopController";
 import { interpretCommand } from "../services/commandApi";
-import { loadToken } from "../services/session";
 import { useAccount } from "../hooks/useAccount";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, isLocale, MESSAGES, useI18n } from "../i18n";
@@ -32,7 +31,10 @@ export { translateCommandMessage };
 
 export function CommandCenter({ go }: { go: (page: Page, part?: string | null, filter?: TransactionFilter, intent?: undefined, reportsRequest?: string) => void }) {
   const { m, locale, setLocale } = useI18n();
-  const { account } = useAccount();
+  const { account, getToken } = useAccount();
+  // The owner-checked token of whoever is signed in right now, never one read straight from storage.
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
   const finance = useFinance();
   // Handlers read the latest data and callbacks through refs: the engine is built once per database.
   const latest = useRef({ finance, m, go, setLocale, locale });
@@ -73,7 +75,7 @@ export function CommandCenter({ go }: { go: (page: Page, part?: string | null, f
       // Server interpretation only while signed in and online; otherwise the bar says the AI fallback is unavailable.
       async remote(text) {
         if (!principal || (typeof navigator !== "undefined" && navigator.onLine === false)) return null;
-        const token = await loadToken();
+        const token = getTokenRef.current();
         if (!token) return null;
         const { accounts, customCategories } = latest.current.finance;
         return interpretCommand(token, {

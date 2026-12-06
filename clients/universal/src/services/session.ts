@@ -38,6 +38,21 @@ export async function saveToken(token: string): Promise<void> {
   }
 }
 
+/**
+ * Developer AI Ledger Access (Mac Dev app only; this block is dropped from public builds) is off again for every
+ * account after a sign-out or an account switch, so the next session (this account or another) starts default-off.
+ */
+export function resetDeveloperAiSwitches(): void {
+  if (!DEVELOPER_AI) return;
+  try {
+    const prefix = `${developerAiLedgerSwitchKey}:`;
+    const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+    for (const key of keys) if (key?.startsWith(prefix)) localStorage.removeItem(key);
+  } catch {
+    // storage unavailable
+  }
+}
+
 export async function clearSession(): Promise<void> {
   try {
     if (isTauri()) {
@@ -47,18 +62,8 @@ export async function clearSession(): Promise<void> {
       sessionStorage.removeItem("billie.token");
     }
   } finally {
-    // Even when the keychain could not be cleared: Developer AI Ledger Access (Mac Dev app only; this
-    // block is dropped from public builds) is off again for every account after a sign-out, so the next
-    // session (this account or another) starts default-off.
-    if (DEVELOPER_AI) {
-      try {
-        const prefix = `${developerAiLedgerSwitchKey}:`;
-        const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
-        for (const key of keys) if (key?.startsWith(prefix)) localStorage.removeItem(key);
-      } catch {
-        // storage unavailable
-      }
-    }
+    // Even when the keychain could not be cleared: Developer AI Ledger Access is off again after a sign-out.
+    resetDeveloperAiSwitches();
     sessionChanged();
   }
   try {
