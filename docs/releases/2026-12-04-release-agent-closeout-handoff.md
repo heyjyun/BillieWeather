@@ -572,3 +572,24 @@ Not needed now: c4034493→d83ae1af has no database, identity, route or controll
 5. **BudgetEntityRunner**: authorize admin-release of `budget_entity_runner.rb` for the one-line fix; decide on the abandoned resolver/fixture edits.
 6. **AI Insight intake** (section above, from billieweather-1d): review `docs/handoff/ai-insight-2/RELEASE_SCAN_MARKERS_PATCH.md` (release-scan gate change); note Ask Billie/BillieCommand/Next Step now use `CashFlowForecast.canonical`.
 7. Deferred by instruction: second macOS account, Developer ID, notarization, Production continuous learning.
+
+### §15a. Correction: another Production release IS needed — admin access (prepared, not deployed)
+
+`gcloud` on serving revision `billie-prod-rails-00021-qj9`: `BILLIE_ADMIN_OWNER_IDS` is **absent** (dropped by the
+12-04 deploy at 00019-69z; see docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md). Admin pages and Demo Data Studio
+still 404 in Production. The owner's earlier decision (Option A) is to restore it in the next official release; the
+fix (`83528296`, `45befa47`) landed after c4034493, so the c4034493 release did not include it.
+
+Prepared candidate **`5d5f3fe887027b6760acb338892e55314f3c6659`** (main HEAD): bundle freshness passes; classify =
+application release (no database paths); `activate_prod.py settings` now reports "Administrator access — 1 reviewed
+finance_owner_uid"; non-ops/docs changes since d83ae1af are admin navigation views/helpers/locales only;
+`admin_feature_inventory_test` + locale completeness pass (the one locale failure is the untracked, never-committed
+`billie_feedback.zh-CN.yml` in the working tree, absent from main); ops gate/classifier tests 61/61. Stable
+0.9.1-local.631e020c stays compatible (no client API change). Not pushed (origin/main = e0dc49e2) and not deployed —
+the 2026-12-05 evening instruction asked to prepare and identify, not deploy.
+
+Owner action (queue item 0, ahead of the §15 list): authorize this release, then:
+`ops/git-sync.sh push main` → `ops/release.sh preflight|backup|rehearse|migrate <sha>` → settings with
+`activate_prod.py settings <file> --enable-receivables --enable-ask-billie-global --enable-web-google` →
+`BILLIE_RELEASE_APPROVAL=auto-5d5f3fe88702 activate_prod.py deploy <sha> <file>` → `identity` → `acceptance`
+(now also runs `ops/admin_access.py`) → `recovery`.
