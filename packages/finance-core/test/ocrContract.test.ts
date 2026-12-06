@@ -183,6 +183,13 @@ describe("document-size policy", () => {
     expect(checkOcrImage(jpeg(4032, 3024))).toBeNull();
     expect(checkOcrImage(new Uint8Array(OCR_DOCUMENT_POLICY.maxBytes + 1))).toBe("too_large_bytes");
     expect(checkOcrImage(new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70]))).toBeNull(); // HEIC: engines must check
+    // E-1: junk bytes before the frame marker (decoders skip them) must not hide a huge frame.
+    const padded = (width: number, height: number) => { const b = jpeg(width, height); return new Uint8Array([...b.slice(0, 8), 0x00, 0x00, ...b.slice(8)]); };
+    expect(ocrImageDimensions(padded(60_000, 60_000))).toEqual({ width: 60_000, height: 60_000 });
+    expect(checkOcrImage(padded(60_000, 60_000))).toBe("too_many_pixels");
+    expect(checkOcrImage(padded(4032, 3024))).toBeNull();
+    // A JPEG with no readable frame size is refused, not decoded blind.
+    expect(checkOcrImage(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66]))).toBe("too_many_pixels");
     expect(checkOcrPageCount(5, "receipt")).toBeNull();
     expect(checkOcrPageCount(6, "receipt")).toBe("too_many_pages");
     expect(checkOcrPageCount(50, "statement")).toBeNull();

@@ -41,7 +41,9 @@ export function ocrImageDimensions(bytes: Uint8Array): { width: number; height: 
   if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
     let offset = 2;
     while (offset + 9 < bytes.length) {
-      if (bytes[offset] !== 0xff) return null;
+      // Decoders (libjpeg, ImageIO) skip extraneous bytes before a marker, so the walk must too:
+      // stopping here would let a padded header hide a huge frame from the pixel check (E-1).
+      if (bytes[offset] !== 0xff) { offset += 1; continue; }
       const marker = bytes[offset + 1];
       if (marker === 0xff) { offset += 1; continue; } // fill byte
       const length = view.getUint16(offset + 2);
@@ -70,6 +72,9 @@ export function ocrImageDimensions(bytes: Uint8Array): { width: number; height: 
 export function checkOcrImage(bytes: Uint8Array, policy: OcrDocumentPolicy = OCR_DOCUMENT_POLICY): OcrPolicyViolation | null {
   if (bytes.byteLength > policy.maxBytes) return "too_large_bytes";
   const size = ocrImageDimensions(bytes);
+  // A JPEG whose frame size cannot be found is refused rather than decoded blind (E-1). Formats without
+  // header dimensions here (HEIC, TIFF, BMP) are bounded after decoding, before any pixel buffer exists.
+  if (!size && bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "too_many_pixels";
   if (size && (size.width * size.height > policy.maxImagePixels || size.width > policy.maxImageSide || size.height > policy.maxImageSide)) return "too_many_pixels";
   return null;
 }

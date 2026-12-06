@@ -31,9 +31,17 @@ export interface OnnxWorkerDeps {
   runtime(assetUrl: string): Promise<OnnxRuntime>;
   /** Bytes of one bundled asset (same origin). Must reject when it is missing. */
   fetchAsset(url: string): Promise<Uint8Array>;
-  /** Platform image decoding to RGBA; rejects when the bytes are not a decodable image. */
-  decode(bytes: Uint8Array): Promise<{ rgba: Uint8Array | Uint8ClampedArray; width: number; height: number }>;
+  /**
+   * Platform image decoding to RGBA; rejects when the bytes are not a decodable image. Must reject with
+   * `OnnxDecodeTooLarge` before allocating pixels when the decoded frame exceeds `maxPixels` (E-1).
+   */
+  decode(bytes: Uint8Array, maxPixels: number): Promise<{ rgba: Uint8Array | Uint8ClampedArray; width: number; height: number }>;
   post(message: OnnxWorkerResponse): void;
+}
+
+/** Thrown by `decode` when the frame is larger than the page's pixel limit. */
+export class OnnxDecodeTooLarge extends Error {
+  constructor() { super("onnx_too_many_pixels"); }
 }
 
 export function createOnnxWorkerHandler(deps: OnnxWorkerDeps): (request: OnnxWorkerRequest) => Promise<void> {
@@ -63,9 +71,10 @@ export function createOnnxWorkerHandler(deps: OnnxWorkerDeps): (request: OnnxWor
     if (!loaded) { deps.post({ type: "failed", id: request.id, code: "engine_unavailable", native: "onnx_not_loaded" }); return; }
     let image;
     try {
-      image = await deps.decode(request.bytes);
-    } catch {
-      deps.post({ type: "failed", id: request.id, code: "decode_failed", native: "onnx_decode_failed" });
+      image = await deps.decode(request.bytes, request.maxPixels);
+    } catch (error) {
+      if (error instanceof OnnxDecodeTooLarge) deps.post({ type: "failed", id: request.id, code: "too_large", native: "onnx_too_many_pixels" });
+      else deps.post({ type: "failed", id: request.id, code: "decode_failed", native: "onnx_decode_failed" });
       return;
     }
     if (image.width <= 0 || image.height <= 0 || image.width * image.height > request.maxPixels) {
