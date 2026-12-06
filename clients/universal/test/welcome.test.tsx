@@ -119,7 +119,7 @@ describe("new account", () => {
     const nav = screen.getByRole("navigation", { name: MESSAGES.en.nav.main });
     expect([...nav.querySelectorAll("#module-nav button")].map((node) => node.textContent)).toEqual(["Financial Overview", "AI Insight"]);
     expect(nav.querySelector('#module-nav [aria-current="page"]')?.textContent).toBe("Financial Overview");
-    expect(nav.querySelector(".bw-nav-bottom > .bw-system-nav + .bw-nav-user")).toBeTruthy();
+    expect(nav.querySelector(".bw-nav-bottom > .bw-system-nav + .bw-account-menu")).toBeTruthy();
     expect(localStorage.getItem(welcomeKey(ALICE.owner_id))).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: MESSAGES.en.welcome.start }));

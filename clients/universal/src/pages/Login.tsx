@@ -9,7 +9,10 @@ import { GoogleButton } from "../components/GoogleSignIn";
 import { cancelGoogle, fetchIdentityConfig, RegistrationError, startGoogle, type GoogleFlow } from "../services/registration";
 import { GoogleSignInFlow } from "./Register";
 
-export function Login({ onCreateAccount, initialEmail = "" }: {
+export function Login({ onCreateAccount, initialEmail = "", back, note }: {
+  /** Multi-Account: a way out of the sign-in page (back to the current account or the chooser) and a short explanation. */
+  back?: { label: string; onClick: () => void };
+  note?: string;
   /** Opens the in-app Create Account screen (pages/Register.tsx). */
   onCreateAccount?: () => void;
   initialEmail?: string;
@@ -94,9 +97,10 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
               onSignInInstead={(address) => { setFlow(null); setEmail(address); }} />
           </>
         ) : <>
+        {back && <button type="button" className="bw-link-button bw-register-back" disabled={busy} onClick={back.onClick}><span aria-hidden="true">←</span> {back.label}</button>}
         <span className="bw-eyebrow">{m.login.tagline}</span>
         <h1>{m.login.heading}</h1>
-        <p className="bw-muted">{m.login.intro}</p>
+        <p className="bw-muted">{note ?? m.login.intro}</p>
         {googleReady && (
           <div className="bw-register-google">
             <GoogleButton pending={operation.active === "google"} loadingLabel={m.register.googleSignIn.signIn} disabled={busy} onClick={() => void beginGoogle()} describedBy="login-google-help">

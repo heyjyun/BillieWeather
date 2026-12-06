@@ -1,12 +1,14 @@
 import { AsyncButton, useInteractionCopy, useOperation } from "../components/Interaction";
 // Settings › Account Settings (profile, sessions & devices), Appearance & Interface, and Transactions &
 // Rules › remembered rules. The interface language is in Settings › Language (settings/centerSections.tsx).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { InlineDialog } from "../components/common";
 import { radioGroupKeys } from "../hooks/useFocus";
 import { useAccount } from "../hooks/useAccount";
 import { useFinance } from "../hooks/useFinance";
-import { categoryLabel, useI18n } from "../i18n";
+import { categoryLabel, interpolate, useI18n } from "../i18n";
+import { displayName, useAccountsCopy } from "../i18n/accounts";
+import { avatarInitial } from "../components/AccountMenu";
 import { websiteUrl } from "../services/account";
 import { NICKNAME_MAX, normalizeNickname, validateNickname, type NicknameProblem } from "../services/profile";
 import { regionLabel } from "../services/regions";
@@ -58,6 +60,7 @@ export function AccountSection() {
   const memberSince = account?.registeredAt ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(account.registeredAt)) : "—";
 
   return (
+    <>
     <section className="bw-panel bw-account" id="settings-profile" aria-labelledby="account-heading">
       <h2 id="account-heading">{x.account}</h2>
       {offline && <p className="bw-message bw-message-warn">{x.offlineAccount}</p>}
@@ -82,6 +85,8 @@ export function AccountSection() {
         <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/app/settings/account", locale))}>{x.manageOnline} ↗</button>
       </div>
     </section>
+    <DeviceAccountsSection />
+    </>
   );
 }
 
@@ -266,6 +271,51 @@ export function RulesSection({ shell }: SectionProps) {
         </ul>
       )}
       {shell && <div className="bw-db-actions"><button type="button" className="bw-button bw-button-outline" onClick={() => shell.go("categories")}>{m.settingsHub.rules.categories}</button></div>}
+    </section>
+  );
+}
+
+/** Settings › Account › Accounts on this device (Multi-Account): status, sign in again, sign out one, remove, sign out all. */
+export function DeviceAccountsSection() {
+  const t = useAccountsCopy();
+  const { accounts = [], removeAccount, signOutAll, beginAddAccount, refreshAccounts } = useAccount();
+  const [ask, setAsk] = useState<{ kind: "all" } | { kind: "remove"; key: string; name: string } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => { void refreshAccounts?.(); }, [refreshAccounts]);
+  if (accounts.length === 0) return null;
+  return (
+    <section className="bw-panel" id="settings-device-accounts" aria-labelledby="device-accounts-heading">
+      <h2 id="device-accounts-heading">{t.manageAccounts}</h2>
+      <p className="bw-caption">{t.manageHint}</p>
+      <ul className="bw-account-list">
+        {accounts.map((item) => {
+          const label = displayName(item);
+          return (
+            <li key={item.key} className="bw-account-row">
+              <span className="bw-avatar" aria-hidden="true">{avatarInitial(label)}</span>
+              <span className="bw-account-item-text"><strong>{label}</strong><small>{item.email} · {item.current ? t.current : item.status === "signedOut" ? t.signedOut : t.statusSignedIn}</small></span>
+              <span className="bw-account-row-actions">
+                {item.status === "signedOut" && <button type="button" className="bw-link-button" onClick={() => beginAddAccount(item.email)}>{t.signInAgain}</button>}
+                <button type="button" className="bw-link-button" aria-label={`${t.remove}: ${label}`} onClick={() => setAsk({ kind: "remove", key: item.key, name: label })}>{t.remove}</button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="bw-account-actions">
+        <button type="button" className="bw-button bw-button-outline" onClick={() => { if (!beginAddAccount()) setProblem(interpolate(t.limitReached, { max: 10 })); }}>{t.addAccount}</button>
+        <button type="button" className="bw-link-button" onClick={() => setAsk({ kind: "all" })}>{t.signOutAll}</button>
+      </div>
+      {problem && <p role="alert" className="bw-message bw-message-warn">{problem}</p>}
+      {ask && (
+        <InlineDialog className="bw-confirm" role="alertdialog" label={ask.kind === "all" ? t.confirmAll : interpolate(t.confirmRemove, { name: ask.name })} onCancel={() => setAsk(null)}>
+          <p>{ask.kind === "all" ? t.confirmAll : interpolate(t.confirmRemove, { name: ask.name })}</p>
+          <div>
+            <button type="button" className="bw-button bw-button-outline" onClick={() => { const current = ask; setAsk(null); void (current.kind === "all" ? signOutAll() : removeAccount(current.key)); }}>{ask.kind === "all" ? t.signOutAll : t.remove}</button>
+            <button type="button" className="bw-link-button" onClick={() => setAsk(null)}>{t.cancel}</button>
+          </div>
+        </InlineDialog>
+      )}
     </section>
   );
 }

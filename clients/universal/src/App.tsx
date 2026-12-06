@@ -10,6 +10,7 @@ import { FinanceProvider, useFinance } from "./hooks/useFinance";
 import { I18nProvider, useI18n } from "./i18n";
 import { Dashboard } from "./pages/Dashboard";
 import { SignedOut } from "./pages/SignedOut";
+import { AccountMenu } from "./components/AccountMenu";
 import { ModeProvider, useMode, type Mode } from "./hooks/useMode";
 import { SyncStatus } from "./components/SyncStatus";
 import { ConnectionStatus } from "./components/ConnectionStatus";
@@ -350,9 +351,7 @@ function Shell() {
               </button>
             </li>
           </ul>
-          {account && <button type="button" className="bw-nav-user" aria-label={m.modules.library.account} onClick={() => go("settings", "account")}>
-            <strong>{account.nickname || account.email}</strong>{account.nickname && <small>{account.email}</small>}
-          </button>}
+          {account && <AccountMenu openManage={() => go("settings", "account")} />}
         </div>
       </nav>
       <main className="bw-main" id="main" tabIndex={-1}>
@@ -458,7 +457,7 @@ function Shell() {
 
 function Gate() {
   const copy = useInteractionCopy();
-  const { status, account, getToken, offline, reconnect, reconnecting, signOut } = useAccount();
+  const { status, account, getToken, offline, reconnect, reconnecting, signOut, adding } = useAccount();
   const { m } = useI18n();
   // Which account owns the databases this session may open (review P0-1). A new key remounts the
   // provider, so switching accounts never keeps another account's database open.
@@ -482,6 +481,10 @@ function Gate() {
     <button className="bw-link-button" onClick={signOut}>{m.settings.signOut}</button>
   </section></main>;
   if (status === "signedOut") return <SignedOut />;
+  // Add another account: the sign-in page, with the current session and every remembered account untouched.
+  if (adding) return <SignedOut adding />;
+  // A switch commits only after the server confirms the target; the new owner key then remounts the data tree below,
+  // and until its key is ready the "Opening" screen shows, so the previous account's name or data never flashes.
   if (!keys || keys.identity !== identity) return <div className="bw-boot"><StatusIndicator>{m.boot.opening}</StatusIndicator></div>;
   return <FinanceProvider key={keys.owner} ownerKey={keys.owner} emailKey={keys.email}><ModulesProvider key={keys.owner} ownerKey={keys.owner} accountId={ownerId} getToken={getToken} offline={offline}><ModeProvider><Shell /></ModeProvider></ModulesProvider></FinanceProvider>;
 }
