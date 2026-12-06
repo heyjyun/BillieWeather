@@ -71,7 +71,10 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
     # Tax Department (ClientApi::V1::TaxController, TaxAssistantController).
     [:get, "/api/client/v1/tax"], [:patch, "/api/client/v1/tax/facts"], [:patch, "/api/client/v1/tax/mappings"],
     [:post, "/api/client/v1/tax/scenarios"], [:delete, "/api/client/v1/tax/scenarios/1"],
-    [:post, "/api/client/v1/tax/assistant"], [:post, "/api/client/v1/tax/assistant/1/confirm"]
+    [:post, "/api/client/v1/tax/assistant"], [:post, "/api/client/v1/tax/assistant/1/confirm"],
+    # Universal Feedback System (ClientApi::V1::FeedbackReportsController, config/routes/feedback.rb).
+    [:get, "/api/client/v1/feedback/preview"], [:get, "/api/client/v1/feedback/reports"], [:post, "/api/client/v1/feedback/reports"],
+    [:post, "/api/client/v1/feedback/reports/1/withdraw"], [:delete, "/api/client/v1/feedback/reports/1"]
   ].freeze
 
   setup do
