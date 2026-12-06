@@ -56,11 +56,15 @@ module BilliePublicAssets
   class Middleware
     def initialize(app) = @app = app
 
+    # The path and version are read before the app runs: Warden's failure handling rewrites
+    # env["PATH_INFO"] (to /unauthenticated) on its way to the 401, which made such answers keep their
+    # own `no-cache` instead of `no-store` (seen at the edge 2026-12-06 for /app.js?v=<hex>).
     def call(env)
-      status, headers, body = @app.call(env)
       version = versioned_request(env)
+      path = env["PATH_INFO"].to_s.dup
+      status, headers, body = @app.call(env)
       return [status, headers, body] unless version
-      headers["cache-control"] = (status == 200 && version == BilliePublicAssets.digest(env["PATH_INFO"])) ? IMMUTABLE : "no-store"
+      headers["cache-control"] = (status == 200 && version == BilliePublicAssets.digest(path)) ? IMMUTABLE : "no-store"
       [status, headers, body]
     end
 

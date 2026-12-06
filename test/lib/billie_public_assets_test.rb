@@ -48,6 +48,16 @@ class BilliePublicAssetsTest < ActiveSupport::TestCase
     assert_equal "no-store", call("/app.css", "v=#{current}", status: 404)
   end
 
+  test "an app that rewrites PATH_INFO (Warden's 401) still gets no-store, never its own cache header" do
+    rewriting = lambda do |env|
+      env["PATH_INFO"] = "/unauthenticated"
+      [401, {"cache-control" => "no-cache"}, ["unauthorized"]]
+    end
+    env = {"REQUEST_METHOD" => "GET", "PATH_INFO" => "/app.js", "QUERY_STRING" => "v=0123456789abcdef"}
+    _, headers, = BilliePublicAssets::Middleware.new(rewriting).call(env)
+    assert_equal "no-store", headers["cache-control"]
+  end
+
   test "requests without exactly one valid v parameter are untouched" do
     current = BilliePublicAssets.digest("/app.css")
     untouched = "public, max-age=31536000"
