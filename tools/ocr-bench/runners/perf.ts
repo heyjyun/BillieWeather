@@ -38,6 +38,20 @@ const peakMb = () => Math.round(process.resourceUsage().maxRSS / 1000);
 const cpuMs = (since: NodeJS.CpuUsage) => { const d = process.cpuUsage(since); return Math.round((d.user + d.system) / 1000); };
 const emit = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`);
 
+/**
+ * Lab only (the native-runtime assessment, RESULTS.md §14): OCR_PERF_BACKEND=node swaps the shipped wasm runtime for
+ * onnxruntime-node (native CPU EP) with OCR_PERF_THREADS intra-op threads (default 1); the pipeline is unchanged.
+ */
+async function nativeRuntime(): Promise<OnnxRuntime> {
+  const ort = await import("onnxruntime-node");
+  const threads = Number(process.env.OCR_PERF_THREADS || "1");
+  return {
+    version: `onnxruntime-node (native, ${threads} thread)`,
+    createSession: (model) => ort.InferenceSession.create(model, { executionProviders: ["cpu"], intraOpNumThreads: threads, interOpNumThreads: 1, graphOptimizationLevel: "all" }) as never,
+    tensor: (data, dims) => new ort.Tensor("float32", data, dims),
+  };
+}
+
 const loadMs: Record<string, number> = {};
 let lastDecodeMs = 0;
 let answer: OnnxWorkerResponse | null = null;
@@ -45,7 +59,7 @@ const handle = createOnnxWorkerHandler({
   async runtime(assetUrl) {
     void assetUrl; // the app's wasm comes from its ocr/onnx/ assets; here from the package's dist (same 1.31.1 files)
     const t0 = performance.now();
-    const runtime: OnnxRuntime = await createOrtRuntime(WASM);
+    const runtime: OnnxRuntime = process.env.OCR_PERF_BACKEND === "node" ? await nativeRuntime() : await createOrtRuntime(WASM);
     loadMs.runtime = performance.now() - t0;
     const kinds = ["det", "cls", "rec"];
     let n = 0;

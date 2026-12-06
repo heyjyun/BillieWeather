@@ -68,10 +68,11 @@ def document_set(fixtures, tiers):
     return out, os.path.join(fixtures, truth[PROBE]["files"][0])
 
 
-def run_process(runner, jobs, tmp):
+def run_process(arm, jobs, tmp):
+    runner, extra = arm
     path = os.path.join(tmp, "jobs.json")
     json.dump(jobs, open(path, "w"))
-    env = dict(os.environ, OMP_NUM_THREADS="1")
+    env = dict(os.environ, OMP_NUM_THREADS="1", **extra)
     before = loadavg()
     t0 = time.perf_counter()
     proc = subprocess.Popen(NO_NET + ["node", runner, path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
@@ -162,9 +163,10 @@ def summarise(records, arms):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arm", action="append", default=[], help="NAME=path/to/perf-runner.mjs (default shipped=onnx/perf-runner.mjs)")
+    ap.add_argument("--arm", action="append", default=[], help="NAME=path/to/perf-runner.mjs[?ENV=VALUE&...] (default shipped=onnx/perf-runner.mjs)")
     ap.add_argument("--fixtures", default=os.path.join(HERE, "fixtures"))
     ap.add_argument("--tiers", default="clean,multilingual,complex")
+    ap.add_argument("--types", default="receipt,screenshot,statement")
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--chunk", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0, help="at most this many documents (smoke runs)")
@@ -174,8 +176,10 @@ def main():
     arms = {}
     for spec in a.arm or [f"shipped={os.path.join(HERE, 'onnx/perf-runner.mjs')}"]:
         name, path = spec.split("=", 1)
-        arms[name] = os.path.abspath(path)
+        path, _, query = path.partition("?")  # NAME=runner.mjs?KEY=VALUE&KEY2=VALUE2: environment of that arm only (lab knobs)
+        arms[name] = (os.path.abspath(path), dict(kv.split("=", 1) for kv in query.split("&") if kv))
     docs, probe = document_set(a.fixtures, set(a.tiers.split(",")))
+    docs = [d for d in docs if d["type"] in a.types.split(",")]
     if a.limit:
         docs = docs[: a.limit]
     machine = {"cpu": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip(),
@@ -217,7 +221,7 @@ def main():
             print(f"[{n + 1}/{len(plan)}] {name} r{rnd} c{c}: {len(pages)} pages, {r['wall_s']:.1f} s, peak {r['peak_rss_mb_sampled']} MB, load {r['loadavg_before'][0]:.1f}->{r['loadavg_after'][0]:.1f}"
                   + (f" rc={r['returncode']} {r['stderr_tail'][-200:]}" if r["returncode"] else ""), flush=True)
     raw.close()
-    summary = {"suffix": a.suffix, "when": time.strftime("%Y-%m-%dT%H:%M:%S"), "machine": machine, "arms": arms, "documents": len(docs), "rounds": a.rounds, "chunk": a.chunk,
+    summary = {"suffix": a.suffix, "when": time.strftime("%Y-%m-%dT%H:%M:%S"), "machine": machine, "arms": {k: {"runner": v[0], "env": v[1]} for k, v in arms.items()}, "documents": len(docs), "rounds": a.rounds, "chunk": a.chunk,
                "soak": a.soak, "results": summarise(records, list(arms))}
     if a.soak:
         for name in arms:
