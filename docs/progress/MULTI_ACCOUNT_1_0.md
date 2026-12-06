@@ -8,7 +8,7 @@ Mac app details: [MULTI_ACCOUNT_1_0_NATIVE.md](MULTI_ACCOUNT_1_0_NATIVE.md).
 
 | Area | IMPLEMENTED | TESTED | DEPLOYED (Development) | LIVE VERIFIED | Production |
 | --- | --- | --- | --- | --- | --- |
-| Web (Rails) switching, add, manage, sign out one/all, chooser | yes | yes (integration + E2E) | 3fe9ca41 deployed; 4565a87d/182cc52d queued at writing | Dev :3000 single-account E2E 15/15; multi-account E2E 31/31 on a disposable local server | not deployed — owner instruction required |
+| Web (Rails) switching, add, manage, sign out one/all, chooser | yes | yes (integration + E2E + system) | all commits incl. phone fixes 6a51e9ba/cdfc8214 | Dev :3000 **two-account** E2E 29/29 (2026-12-06, 95dc18a2); disposable-server E2E 31/31 | release authorized by the owner 2026-12-06 via ops/release.sh (billieweather-a6) |
 | Web security hardening (remember-me-bound list, __Host-, late-response, drafts) | yes | yes | queued with 4565a87d | E2E (disposable server) | not deployed |
 | Mac app (keychain `accounts`, switch, add, manage, chooser) | yes | Vitest + cargo test | Dev.app build 1448 (ddbaceca) installed by the pipeline | **not** verified in the running Dev.app (owner manual acceptance) | Stable build not made — owner instruction required |
 
@@ -105,6 +105,25 @@ responses restoring the previous session fixed in 4565a87d; everything else in t
   reopen registration): choose a revision at or after 27a8cba8.
 * Mac app: an older app reads only the `session` entry, so it stays signed in as the active account; the `accounts`
   entry is ignored and left in the keychain (tokens remain valid server-side until they expire or are revoked).
+
+## Owner manual acceptance (Development, 2026-12-06)
+
+Accounts (synthetic, Development only; Production has none): A = `~/.billieweather-dev/dev-web-acceptance.json`,
+B = `~/.billieweather-dev/dev-acceptance-b.json` (user 45, created with `billie:accounts:provision TARGET=development`;
+password only in that 0600 file). Public registration stays closed.
+
+Website (http://localhost:3000):
+1. Sign in as A. The sidebar bottom shows one compact selector (avatar, name, email, chevron); Settings is unchanged.
+2. Open it: "Switch account" (A checked) and "Account actions". Escape and an outside click close it.
+3. Add another account → sign in as B (no sign-up link on that page). You land as B.
+4. Switch to A and back from the menu: no password, the menu closes, each account sees only its own data.
+5. With two tabs open, switch in one: the other shows "switched in another tab".
+6. Manage accounts lists both; Sign out of current account → the sign-in page offers the remaining account.
+7. Sign out of all accounts → nobody offered. Close the browser after a sign-in without "Remember me" → not offered.
+8. Phone width (devtools, 390 px): selector is the avatar alone, the menu fits on screen.
+
+Dev.app: repeat 1-4 and 6-7 (account menu at the sidebar bottom; Settings › Account › Manage accounts); quit and
+reopen the app: the active account is restored and the other is still listed.
 
 ## Known limitations and open risks
 
