@@ -168,3 +168,85 @@ Categories, Tax and Data. It must be confirmed with the same log query after a r
   `privacy.test.ts` was a real catch (a forbidden `body:` token in webSync.ts, fixed). The other two pass in
   isolation.
 - Cloudflare Worker: `node --test ops/cloudflare/worker.test.mjs` 10/10.
+
+## 8. Phase II (owner-approved 2026-12-06)
+
+### 8.1 Region co-location: measured, no move recommended
+
+Per-query cost in Production is the network round trip, not query execution. TCP connect time to the
+Production Neon endpoint (pooler and direct, AWS us-east-2), 25 samples per run, two runs per region,
+from temporary Cloud Run jobs (python:3.12-slim, no credentials, deleted afterwards):
+
+| From (GCP)   | p50 ms      | min ms      | p95 ms      |
+|--------------|-------------|-------------|-------------|
+| us-east5 (current) | 22.2 / 23.2 | 20.1 / 21.2 | 23.9 / 24.8 |
+| us-east4     | 20.5 / 21.1 | 18.4 / 18.5 | 21.9 / 22.8 |
+| us-central1  | 22.7 / 22.9 | 21.1 / 21.5 | 24.7 / 25.6 |
+| us-east1     | not measured (project region quota) | | |
+
+AWS us-east-2 and GCP us-east5 are both in Ohio, but the inter-cloud path costs ~22 ms per round trip,
+and no GCP region gets meaningfully closer (best: us-east4, ~2 ms less, ~8 %). Moving Cloud Run,
+Identity, the scheduled jobs, secrets and the Worker origins to another GCP region would therefore buy
+at most ~2 ms per query, for a full migration's risk. **Decision (engineering): do not move the app.**
+The large win is co-locating the database with the app: a database inside GCP us-east5 (or the app
+inside AWS us-east-2) turns ~22 ms per query into ~1 ms. The owner already plans to replace the
+database; placing the replacement in **GCP us-east5** is the single most effective latency decision
+available (roughly 20x less per-query latency; pages here run 10-66 queries). Until then the lever is
+fewer round trips per page (8.2).
+
+### 8.2 Query consolidation (committed 4f5f8cc4 and the follow-up)
+
+- Receivables: one Analysis per forecast page (was two); invoices and promise events read once per
+  Analysis and shared with LearnedAdjustments, Features and CustomerProfile; today's prediction
+  snapshots in one query. Output byte-identical to the previous code on the seeded Demo Studio
+  dataset at three dates. Query count no longer grows with the number of customers.
+- Forecast snapshot assumptions: existing rows read once per view (13 SELECTs -> 1).
+- Every finance page: BalanceSync reuses the page's bank accounts (-1 query per page).
+- Overview balances of snapshot accounts, and BalanceSync.reconciliation_evidence / the accounts
+  table's statement check: one grouped query instead of one SUM per account (equivalence tests
+  against BankAccount#balance).
+- Overview web client: the forecast section no longer waits for the position request (d53f6912).
+
+Local harness, 29 pages and Overview sections, same seeded dataset: **841 -> 761 queries** after
+Phase I's 1490 -> 841. Largest: /app/forecast 94 -> 66, /app/next_steps 84 -> 65,
+/app/receivables 48 -> 32, /app/accounts 50 -> 48; every other finance HTML page -1.
+At ~23 ms per query that is roughly 0.6 s less on /app/forecast and 0.4 s on /app/next_steps in
+Production (estimate from the measured RTT, to be confirmed by Production measurement after release).
+
+### 8.3 Per-user financial summary cache: designed, deliberately not implemented on the current schema
+
+Invalidation has to cover every writer. The finance code has 136 bulk or raw write sites
+(`update_all`, `delete_all`, `insert_all`, `update_columns`, `exec_*`) that bypass model callbacks and
+often `updated_at`, so neither callbacks nor `updated_at` fingerprints can make a cached balance
+provably current; a stale balance is a financial-correctness failure, not a performance trade-off.
+
+The design that is safe:
+
+1. `finance_data_versions(user_id PK, version bigint)` bumped by statement-level `AFTER INSERT/UPDATE/
+   DELETE` triggers (transition tables, one upsert per statement for the distinct `user_id`s, old and
+   new) on all 84 per-user finance tables, plus parent-resolving triggers for the 9 child tables
+   without `user_id` (budget allocations/goals/revisions, currency balances, loan rate periods, pending
+   accounting posts, learning tables). Global inputs (FX sheets, market prices) enter the cache key
+   by their latest id instead.
+2. Cache key `[user_id, version, latest FX sheet id, finance_today, locale, section, scope params]`;
+   the version is read before the data, so an entry can only be newer than its key, never older.
+3. Use only where one cache read (one query, `BilliePostgresCacheStore`) replaces several: Overview
+   sections and the forecast projection.
+
+Blocker: the repository uses `db/schema.rb`, which cannot represent triggers or functions, so test and
+CI databases (loaded from `schema.rb`) would silently run without invalidation. That needs either a
+switch to `structure.sql` (affects every session's migration workflow) or a trigger-install hook on
+schema load. Both belong with the owner's planned database replacement: build the version table and
+triggers into the new database's schema from the start.
+
+### 8.4 Navigation and assets
+
+- Pages are full page loads (no Turbo Drive). The cost of each navigation besides the HTML is the
+  re-download of 11 stylesheets and 5 scripts, which the Worker currently forces to `private,
+  no-store`; the asset-cache rule (owner item B) makes them immutable in the browser and at the edge,
+  so later navigations fetch only the HTML. Turbo Drive was not added: every page mounts React islands
+  on load, and changing that model is a cross-page behaviour change for little gain once assets cache.
+- Compression: Cloudflare already serves Brotli (`content-encoding: br`, verified on billie.css and
+  billie-command.js); no Rails compression middleware added.
+- `billie-command.js` (445 KB, 142 KB gzip) loads with `defer` on finance pages; once immutable it costs
+  one download per release, so lazy loading was not worth delaying the command bar's first keystroke.
