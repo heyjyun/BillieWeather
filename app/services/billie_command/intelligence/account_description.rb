@@ -10,21 +10,23 @@ module BillieCommand
     # payment_instrument per card. Utilized credit is derived and never treated as the amount owed; the amount
     # owed stays unknown unless stated. Nothing the person did not say is invented.
     class AccountDescription
-      Institution = Data.define(:id, :en, :zh, :currency, :pattern)
+      Institution = Data.define(:id, :en, :zh, :currency, :pattern, :hint)
 
       # Every localized name and alias, longest first; short ASCII names (<= 5 chars, e.g. "CMB") only as whole words.
       # The TypeScript extractor (institutionPattern) builds the same pattern from the same file.
       def self.institution_pattern(names)
         unique = names.compact.map(&:to_s).reject { |n| n.strip.empty? }.uniq.sort_by { |n| [-n.length, n] }
-        Regexp.new(unique.map { |n| n.match?(/\A[\x20-\x7e]{1,5}\z/) ? "\\b#{Regexp.escape(n)}\\b" : Regexp.escape(n) }.join("|"), Regexp::IGNORECASE)
+        # ASCII-only word boundaries, as JavaScript's \b: "一张CMB信用卡" names CMB (Ruby's \b would treat 张 as a word letter).
+        Regexp.new(unique.map { |n| n.match?(/\A[\x20-\x7e]{1,5}\z/) ? "(?<![A-Za-z0-9_])#{Regexp.escape(n)}(?![A-Za-z0-9_])" : Regexp.escape(n) }.join("|"), Regexp::IGNORECASE)
       end
 
       # The ONE canonical institution registry (packages/finance-core/schema/institutions.json, owned by Accounts &
       # Assets, also read by Finance::InstitutionDomain and the TypeScript extractor). No separate vocabulary here.
       INSTITUTIONS = JSON.parse(Rails.root.join("packages/finance-core/schema/institutions.json").read)["institutions"].map do |i|
         names = i["display_name"].to_h
-        Institution.new(i["id"], names["en"] || i["id"], names["zh-CN"] || names["zh-TW"] || names["en"] || i["id"], i["recommended_currency"],
-          institution_pattern(names.values + Array(i["aliases"])))
+        # Empty localized names ("zh-CN": "" for Venmo) fall back like missing ones.
+        Institution.new(i["id"], names["en"].presence || i["id"], names["zh-CN"].presence || names["zh-TW"].presence || names["en"].presence || i["id"], i["recommended_currency"],
+          institution_pattern(names.values + Array(i["aliases"])), i["default_account_type_hint"])
       end.freeze
 
       TYPE_WORDS = [
@@ -59,8 +61,37 @@ module BillieCommand
       DEFAULT_TYPE_NAMES = {"savings" => "Savings", "checking" => "Checking", "credit_card" => "Credit card", "loan" => "Loan", "investment" => "Investment", "cash" => "Cash", "payment_app" => "Wallet"}.freeze
       UNKNOWN_FACTS = %w[installment_principal interest_rate repayment_schedule statement_balance card_number].freeze
 
-      Mention = Data.define(:type, :at, :finish, :currency, :institution)
+      Mention = Data.define(:type, :at, :finish, :currency, :institution, :type_state)
+
+      # A generic account word right after an institution ("招商银行银行", "招行卡", "a Wise account"): an account at
+      # that institution whose type is the institution's own (Alipay -> wallet) or unknown for the person to choose.
+      GENERIC_WORDS = /银行卡|銀行卡|银行|銀行|账户|帳戶|帐户|账号|帳號|户头|戶頭|卡|(?<![a-z])accounts?(?![a-z])/i
+      # After an institution named on its own ("我有一个支付宝，余额300").
+      INSTITUTION_ALONE_AFTER = /\A\s*(?:[，,。.;；!！]|\z|余额|餘額|里面|裡面|(?:with|has|balance)(?![a-z]))/i
       Labeled = Data.define(:label, :minor, :at, :currency)
+
+      # Currencies written next to an amount: symbols, ISO codes and names (prefix "HK$2000", suffix "5万港币").
+      # The TypeScript mirror (accountDescription.ts) still reads only $, ¥, €, £ and six currency words; it must
+      # take the same list when its committed bundle (public/accounts-table.js) can be rebuilt.
+      AMOUNT_CURRENCIES = [
+        ["HK$", "HKD"], ["NT$", "TWD"], ["C$", "CAD"], ["A$", "AUD"], ["S$", "SGD"], ["US$", "USD"], ["$", "USD"], ["¥", "CNY"], ["￥", "CNY"],
+        ["€", "EUR"], ["£", "GBP"], ["₩", "KRW"], ["₹", "INR"],
+        ["人民币", "CNY"], ["人民幣", "CNY"], ["rmb", "CNY"], ["cny", "CNY"], ["yuan", "CNY"],
+        ["美元", "USD"], ["美金", "USD"], ["usd", "USD"], ["dollars", "USD"], ["dollar", "USD"],
+        ["港币", "HKD"], ["港幣", "HKD"], ["港元", "HKD"], ["hkd", "HKD"],
+        ["欧元", "EUR"], ["歐元", "EUR"], ["eur", "EUR"], ["euros", "EUR"], ["euro", "EUR"],
+        ["英镑", "GBP"], ["英鎊", "GBP"], ["gbp", "GBP"], ["pounds", "GBP"], ["pound", "GBP"],
+        ["日元", "JPY"], ["日圓", "JPY"], ["日币", "JPY"], ["日幣", "JPY"], ["jpy", "JPY"], ["yen", "JPY"],
+        ["新台币", "TWD"], ["新台幣", "TWD"], ["台币", "TWD"], ["台幣", "TWD"], ["twd", "TWD"],
+        ["澳元", "AUD"], ["澳币", "AUD"], ["澳幣", "AUD"], ["aud", "AUD"], ["加元", "CAD"], ["加币", "CAD"], ["加幣", "CAD"], ["cad", "CAD"],
+        ["新加坡元", "SGD"], ["新加坡币", "SGD"], ["sgd", "SGD"], ["瑞士法郎", "CHF"], ["chf", "CHF"], ["swiss francs", "CHF"], ["swiss franc", "CHF"],
+        ["韩元", "KRW"], ["韓元", "KRW"], ["krw", "KRW"], ["inr", "INR"], ["rupees", "INR"], ["rupee", "INR"],
+        ["mxn", "MXN"], ["mexican pesos", "MXN"], ["mexican peso", "MXN"]
+      ].sort_by { |word, _| -word.length }.freeze
+      AMOUNT_CURRENCY_CODES = AMOUNT_CURRENCIES.to_h { |word, code| [word.downcase, code] }.freeze
+      AMOUNT_CURRENCY = AMOUNT_CURRENCIES.map { |word, _| word.match?(/\A[a-z ]+\z/i) ? "(?<![a-z])#{Regexp.escape(word).gsub("\\ ", "\\s+")}(?![a-z])" : Regexp.escape(word) }.join("|")
+      AMOUNT_PREFIX = /(#{AMOUNT_CURRENCY})\s*\z/i
+      AMOUNT_SUFFIX = /\A\s*(#{AMOUNT_CURRENCY}|元|块|塊)/i
 
       L = ActionLanguage
 
@@ -94,20 +125,24 @@ module BillieCommand
         nearest = ->(at, pool) { pool.reverse.find { |m| m.at < at } }
 
         found.reject { |m| m.type == "credit_card" }.each do |mention|
-          balance = labeled.find { |a| a.label == "balance" && nearest.(a.at, found) == mention }
+          balance = labeled.find { |a| a.label == "balance" && nearest.call(a.at, found) == mention }
           currency = balance&.currency || mention.currency
           inferred = mention.institution&.currency || @book_currency
           ops << {
-            "ref" => ref.(), "operation" => "account.create", "entity" => "account", "selected" => true, "relationships" => [], "depends_on" => [],
+            "ref" => ref.call, "operation" => "account.create", "entity" => "account", "selected" => true, "relationships" => [], "depends_on" => [],
             "fields" => {
               "name" => L.field(name_of(mention.institution, mention.type), "inferred"),
               "institution" => mention.institution ? L.field(label_of(mention.institution), "stated") : L.unknown,
-              "account_type" => L.field(mention.type, "stated"),
-              "currency" => currency ? L.field(currency, "stated") : L.field(inferred, "inferred", note: mention.institution&.currency ? "currency_from_institution" : "currency_from_book"),
+              "account_type" => mention.type ? L.field(mention.type, mention.type_state) : L.unknown,
+              "currency" => if currency
+                              L.field(currency, "stated")
+                            else
+                              L.field(inferred, "inferred", note: mention.institution&.currency ? "currency_from_institution" : "currency_from_book")
+                            end,
               "balance" => balance ? L.field(L.from_minor(balance.minor), "stated") : L.unknown,
               "balance_date" => balance ? L.field(@today, "inferred") : L.unknown
             },
-            "unknown" => (balance ? [] : ["balance"]) + ["last4"]
+            "unknown" => (mention.type ? [] : ["account_type"]) + (balance ? [] : ["balance"]) + ["last4"]
           }
         end
 
@@ -126,7 +161,11 @@ module BillieCommand
             {
               "credit_limit" => limit ? L.field(L.from_minor(limit.minor), "stated") : L.unknown,
               "available_credit" => available ? L.field(L.from_minor(available.minor), "stated") : L.unknown,
-              "outstanding_balance" => (owed && !owed_unknown) ? L.field(L.from_minor(owed.minor), "stated") : L.unknown(note: owed_unknown ? "owed_unknown_stated" : nil),
+              "outstanding_balance" => if owed && !owed_unknown
+                                         L.field(L.from_minor(owed.minor), "stated")
+                                       else
+                                         L.unknown(note: owed_unknown ? "owed_unknown_stated" : nil)
+                                       end,
               "balance_date" => (available || owed) ? L.field(@today, "inferred") : L.unknown,
               "currency" => L.field(quoted_currency || amount_currency, quoted_currency ? "stated" : "inferred",
                 note: settlement_currency ? "currency_settlement" : "currency_from_cards")
@@ -134,12 +173,12 @@ module BillieCommand
           end
           if credits.size == 1 || shared
             facility = L.derive({
-              "ref" => ref.(), "operation" => "credit_facility.create", "entity" => "credit_facility", "selected" => true, "relationships" => [], "depends_on" => [],
+              "ref" => ref.call, "operation" => "credit_facility.create", "entity" => "credit_facility", "selected" => true, "relationships" => [], "depends_on" => [],
               "fields" => {
                 "name" => L.field(name_of(first_inst, "credit_card"), "inferred"),
                 "institution" => first_inst ? L.field(label_of(first_inst), "stated") : L.unknown,
                 "account_type" => L.field("credit_card", "stated")
-              }.merge(facility_fields.(facility_currency)).merge(
+              }.merge(facility_fields.call(facility_currency)).merge(
                 "shared" => L.field((shared && credits.size > 1) ? "true" : "false", shared ? "stated" : "inferred"),
                 "installments" => installments ? L.field("true", "stated") : L.unknown
               ),
@@ -153,13 +192,17 @@ module BillieCommand
                 relationships = [{"type" => "draws_on", "target" => facility["ref"]}]
                 relationships << {"type" => "settles_into", "target" => facility["ref"], "detail" => {"currency" => settlement_currency, "mode" => partial ? "partial" : "full"}} if settles
                 ops << {
-                  "ref" => ref.(), "operation" => "payment_instrument.create", "entity" => "payment_instrument", "selected" => true,
+                  "ref" => ref.call, "operation" => "payment_instrument.create", "entity" => "payment_instrument", "selected" => true,
                   "relationships" => relationships, "depends_on" => [facility["ref"]],
                   "fields" => {
                     "label" => L.field("#{currency} #{@types["credit_card"]}".first(60), "inferred"),
                     "currency" => L.field(currency, card.currency ? "stated" : "inferred"),
                     "settles_into" => settles ? L.field(settlement_currency, "stated") : L.unknown,
-                    "settlement_mode" => settles ? L.field(partial ? "partial" : "full", "stated") : L.unknown
+                    "settlement_mode" => if settles
+                                           L.field(partial ? "partial" : "full", "stated")
+                                         else
+                                           L.unknown
+                                         end
                   },
                   "unknown" => %w[last4 card_number]
                 }
@@ -168,7 +211,7 @@ module BillieCommand
           else
             credits.each do |card|
               ops << L.derive({
-                "ref" => ref.(), "operation" => "credit_facility.create", "entity" => "credit_facility", "selected" => true, "relationships" => [], "depends_on" => [],
+                "ref" => ref.call, "operation" => "credit_facility.create", "entity" => "credit_facility", "selected" => true, "relationships" => [], "depends_on" => [],
                 "fields" => {
                   "name" => L.field("#{name_of(card.institution, "credit_card")}#{" #{card.currency}" if card.currency}".first(60), "inferred"),
                   "institution" => card.institution ? L.field(label_of(card.institution), "stated") : L.unknown,
@@ -188,13 +231,34 @@ module BillieCommand
       private
 
       def zh? = @locale.start_with?("zh")
-      def label_of(inst) = inst ? (zh? ? inst.zh : inst.en) : ""
-      def name_of(inst, type) = [label_of(inst), @types[type] || type].reject(&:empty?).join(zh? ? "" : " ").first(60)
+
+      def label_of(inst) = if inst
+                             zh? ? inst.zh : inst.en
+                           else
+                             ""
+                           end
+
+      def name_of(inst, type) = [label_of(inst), @types[type] || type].compact.reject(&:empty?).join(zh? ? "" : " ").first(60)
 
       def currency_word(text) = CURRENCY_WORDS.find { |re, _| re.match?(text) }&.last
 
       def institutions_in(text)
-        INSTITUTIONS.flat_map { |inst| text.to_enum(:scan, inst.pattern).map { {at: Regexp.last_match.begin(0), inst: inst} } }.sort_by { |h| h[:at] }
+        INSTITUTIONS.each_with_index.flat_map do |inst, rank|
+          text.to_enum(:scan, inst.pattern).map { {at: Regexp.last_match.begin(0), finish: Regexp.last_match.end(0), rank: rank, inst: inst} }
+        end.sort_by { |h| [h[:at], h[:rank]] }
+      end
+
+      # The institution named closest before an account word: the match ending last, then the longest, then the
+      # registry's own order (curated entries before bulk imports that reuse the same name).
+      def institution_before(insts, at)
+        insts.select { |i| i[:at] < at }.min_by { |i| [-i[:finish], i[:at], i[:rank]] }&.dig(:inst)
+      end
+
+      # The text between the last clause break and an account word, without institution names.
+      def introduction_window(window)
+        cut = %w[， , 。 ； ;].map { |c| window.rindex(c) || -1 }.max
+        local = (cut >= 0) ? window[(cut + 1)..] : window
+        INSTITUTIONS.reduce(local) { |acc, inst| acc.gsub(Regexp.new(inst.pattern.source, Regexp::IGNORECASE), " ") }
       end
 
       def institution_before?(window) = INSTITUTIONS.any? { |inst| /(?:#{inst.pattern.source})\s*\z/i.match?(window) }
@@ -212,11 +276,32 @@ module BillieCommand
             cut = %w[， , 。 ； ;].map { |c| window.rindex(c) || -1 }.max
             local = (cut >= 0) ? window[(cut + 1)..] : window
             local = INSTITUTIONS.reduce(local) { |acc, inst| acc.gsub(Regexp.new(inst.pattern.source, Regexp::IGNORECASE), " ") }
-            next unless INTRODUCES.match?(local) || (local.strip.empty? && institution_before?(window))
+            next unless [INTRODUCES.match?(local), local.strip.empty? && institution_before?(window)].any?
             currency = local.match(CURRENCY_BEFORE)&.then { |m| currency_word(m[1]) }
-            inst = insts.reverse.find { |i| i[:at] < at }&.dig(:inst)
-            raw << Mention.new(type: type, at: at, finish: finish, currency: currency, institution: inst)
+            inst = institution_before(insts, at)
+            raw << Mention.new(type: type, at: at, finish: finish, currency: currency, institution: inst, type_state: "stated")
           end
+        end
+        spans = insts.map { |i| [i[:at], i[:finish]] }
+        text.to_enum(:scan, GENERIC_WORDS).each do
+          match = Regexp.last_match
+          at = match.begin(0)
+          finish = match.end(0)
+          next if raw.any? { |r| at < r.finish && finish > r.at } || spans.any? { |a, f| at < f && finish > a }
+          window = text[[0, at - 40].max...at]
+          next unless institution_before?(window)
+          local = introduction_window(window)
+          next unless INTRODUCES.match?(local)
+          inst = institution_before(insts, at)
+          raw << Mention.new(type: inst&.hint, at: at, finish: finish, currency: local.match(CURRENCY_BEFORE)&.then { |m| currency_word(m[1]) },
+            institution: inst, type_state: "inferred")
+        end
+        insts.each do |found|
+          inst = found[:inst]
+          next unless inst.hint && INSTITUTION_ALONE_AFTER.match?(text[found[:finish]..])
+          next if raw.any? { |r| r.institution == inst || (found[:at] < r.finish && found[:finish] > r.at) }
+          next unless INTRODUCES.match?(introduction_window(text[[0, found[:at] - 40].max...found[:at]]))
+          raw << Mention.new(type: inst.hint, at: found[:at], finish: found[:finish], currency: nil, institution: inst, type_state: "inferred")
         end
         raw.sort_by(&:at)
       end
@@ -228,23 +313,16 @@ module BillieCommand
           at = match.begin(0)
           before = text[[0, at - 24].max...at]
           after = text[match.end(0), 24].to_s
-          next if after.match?(/\A\s*(?:年|月|日|号|號|天|个月|個月|%|％|位|期)/) || before.match?(/(?:尾号|尾號|ending\s*in|last\s*4)\s*\z/i)
-          unprefixed = before.sub(/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd|eur|gbp)\s*\z/i, "")
+          next if after.match?(/\A\s*(?:年|月|日(?![元圓币幣])|号|號|天|个月|個月|%|％|位|期)/) || before.match?(/(?:尾号|尾號|ending\s*in|last\s*4)\s*\z/i)
+          unprefixed = before.sub(AMOUNT_PREFIX, "")
           label = after.match?(/\A\s*(?:(?:USD|CNY|RMB|EUR|GBP)\s+)?(?:outstanding|owed)\b/i) ? "outstanding_balance" : LABELS.find { |re, _| re.match?(unprefixed) }&.last
           next unless label
           minor = L.to_minor(match[1])
           next unless minor
           minor *= 10_000 if %w[万 萬].include?(match[2])
           minor *= 1000 if %w[k K].include?(match[2])
-          prefix = before[/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd|eur|gbp)\s*\z/i, 1]
-          suffix = after[/\A\s*(美元|美金|人民币|元|块|usd|cny|rmb|eur|gbp|dollars?)/i, 1]
-          word = prefix || suffix
-          currency = if word.nil? then nil
-          elsif %w[$ US$].include?(word) then "USD"
-          elsif %w[¥ ￥].include?(word) then "CNY"
-          elsif %w[元 块].include?(word) then nil
-          else currency_word(word)
-          end
+          word = before[AMOUNT_PREFIX, 1] || after[AMOUNT_SUFFIX, 1]
+          currency = word && AMOUNT_CURRENCY_CODES[word.downcase.squish]
           out << Labeled.new(label: label, minor: minor, at: at, currency: currency)
         end
         out

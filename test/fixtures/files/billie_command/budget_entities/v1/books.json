@@ -31,5 +31,50 @@
         "year"
       ]
     }
+  },
+  "dv_budget_home": {
+    "categories": [
+      "Kids school",
+      "宠物开销"
+    ],
+    "budgets": {
+      "groceries_m": [
+        "Groceries",
+        "month"
+      ],
+      "restaurants_m": [
+        "Restaurants",
+        "month"
+      ],
+      "restaurants_y": [
+        "Restaurants",
+        "year"
+      ],
+      "takeout_m": [
+        "Takeout & delivery",
+        "month"
+      ],
+      "rent_m": [
+        "Rent",
+        "month"
+      ],
+      "kids_m": [
+        "Kids school",
+        "month"
+      ],
+      "pets_m": [
+        "宠物开销",
+        "month"
+      ]
+    }
+  },
+  "dv_budget_partner": {
+    "categories": [],
+    "budgets": {
+      "groceries_partner": [
+        "Groceries",
+        "month"
+      ]
+    }
   }
 }

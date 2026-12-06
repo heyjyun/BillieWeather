@@ -15,7 +15,14 @@ module BillieCommand
         reference = step.params["asset_id"].presence || step.params["asset"]
         asset, candidates = operations.find(reference, include_disposed: include_disposed)
         return [asset, nil] if asset
-        code = reference.to_s.strip.empty? ? "missing" : (candidates.size > 1 ? "ambiguous" : "asset_unknown")
+        # Several assets matching the name is a choice between them. A name that matches nothing is unknown;
+        # the person's assets are then listed as suggestions, never as a disambiguation of that name.
+        code = if reference.to_s.strip.empty?
+          "missing"
+        else
+          ((candidates.size > 1) ? "ambiguous" : "asset_unknown")
+        end
+        candidates = operations.find(nil, include_disposed: include_disposed).last if candidates.empty?
         [nil, Base::Outcome.new(clarifications: [clarification("asset", code, options: candidates.map { |a| {value: a.id.to_s, label: a.name.to_s.first(60)} })])]
       end
 

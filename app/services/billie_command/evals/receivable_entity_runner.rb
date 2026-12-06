@@ -19,7 +19,8 @@ module BillieCommand
             expected_ids = []
             if expected.status == "found"
               invoice = invoices.fetch(expected.ref)
-              expected_ids << invoice.id unless invoice.status == "paid"
+              # Settled invoices (paid or written off) match their id but are not open.
+              expected_ids << invoice.id unless %w[paid written_off].include?(invoice.status)
               next entry.id unless args.fetch("invoice_id") == invoice.id
             end
             correct = data[:matched] == (expected.status == "found") && data.fetch(:invoices).pluck(:id) == expected_ids &&

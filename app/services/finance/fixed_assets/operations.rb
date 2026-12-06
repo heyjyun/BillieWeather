@@ -27,7 +27,9 @@ module Finance
       def assets = FixedAsset.where(user_id: @user.id)
 
       # Finds one of the person's own assets by id or by name text (case-insensitive containment, unique match).
-      # Returns [asset, candidates]: asset when exactly one matches, otherwise the candidates (max 20).
+      # Returns [asset, candidates]: asset when exactly one matches, otherwise the matching candidates (max 20).
+      # A name that matches nothing returns no candidates (the caller offers the person's assets as a missing
+      # result); a blank reference returns the person's assets.
       def find(reference, include_disposed: false)
         scope = assets.where(archived_at: nil)
         scope = scope.where(disposed_on: nil) unless include_disposed
@@ -40,8 +42,13 @@ module Finance
         exact = scope.select { |asset| asset.name.to_s.downcase == down }
         return [exact.first, []] if exact.size == 1
         matches = scope.select { |asset| asset.name.to_s.downcase.include?(down) || down.include?(asset.name.to_s.downcase) }
+        # Chinese possessive particles do not change the name: "上海房子" is "上海的房子".
+        if matches.empty? && down.match?(/\p{Han}/)
+          bare = down.delete("的之")
+          matches = scope.select { |asset| (name = asset.name.to_s.downcase.delete("的之")).include?(bare) || bare.include?(name) }
+        end
         matches = scope.select { |asset| asset.name.to_s.downcase.scan(/[[:alnum:]]{3,}/).any? { |word| down.include?(word) } } if matches.empty?
-        (matches.size == 1) ? [matches.first, []] : [nil, (matches.presence || scope.order(:sort_order).limit(20).to_a).first(20)]
+        (matches.size == 1) ? [matches.first, []] : [nil, matches.first(20)]
       end
 
       # attrs: name, asset_type, category, currency, purchase_price, current_value, acquired_on, asset_use, financing ("unspecified"|"fully_owned")

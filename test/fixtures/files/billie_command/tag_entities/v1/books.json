@@ -12,5 +12,23 @@
       "coop_quilt": "Quilting"
     },
     "merchant": "Synthetic counter"
+  },
+  "dv_tag_home": {
+    "tags": {
+      "tax": "Tax deductible",
+      "reimb": "Reimbursable",
+      "work": "Work",
+      "work_trip": "Work trip",
+      "baby": "宝宝",
+      "vacation": "2026 Vacation",
+      "family_tw": "家庭開銷"
+    },
+    "merchant": "Synthetic grocer"
+  },
+  "dv_tag_partner": {
+    "tags": {
+      "partner_work": "Work"
+    },
+    "merchant": "Synthetic grocer"
   }
 }

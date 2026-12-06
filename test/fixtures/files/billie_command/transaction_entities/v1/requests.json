@@ -59,5 +59,44 @@
   },
   "tx_other_book": {
     "operation": "update"
+  },
+  "dv_tx_004": {
+    "operation": "delete",
+    "amount": "5.10"
+  },
+  "dv_tx_007": {
+    "operation": "update"
+  },
+  "dv_tx_008": {
+    "operation": "delete"
+  },
+  "dv_tx_010": {
+    "operation": "delete"
+  },
+  "dv_tx_011": {
+    "operation": "update"
+  },
+  "dv_tx_013": {
+    "operation": "delete"
+  },
+  "dv_tx_014": {
+    "operation": "delete",
+    "amount": "88.20",
+    "date": "2026-11-26"
+  },
+  "dv_tx_019": {
+    "operation": "delete"
+  },
+  "dv_tx_023": {
+    "operation": "update"
+  },
+  "dv_tx_025": {
+    "operation": "update"
+  },
+  "dv_tx_026": {
+    "operation": "update"
+  },
+  "dv_tx_027": {
+    "operation": "update"
   }
 }

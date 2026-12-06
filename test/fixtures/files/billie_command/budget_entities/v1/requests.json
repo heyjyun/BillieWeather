@@ -54,5 +54,67 @@
       "budget_id",
       "budget_not_found"
     ]
+  },
+  "dv_bud_005": {
+    "command": "budget.delete"
+  },
+  "dv_bud_006": {
+    "command": "budget.delete"
+  },
+  "dv_bud_012": {
+    "command": "budget.delete"
+  },
+  "dv_bud_013": {
+    "command": "budget.delete"
+  },
+  "dv_bud_017": {
+    "command": "budget.delete"
+  },
+  "dv_bud_018": {
+    "command": "budget.delete"
+  },
+  "dv_bud_019": {
+    "command": "budget.delete"
+  },
+  "dv_bud_020": {
+    "command": "budget.delete"
+  },
+  "dv_bud_021": {
+    "command": "budget.delete",
+    "expected_question": [
+      "category",
+      "budget_not_found"
+    ]
+  },
+  "dv_bud_022": {
+    "command": "budget.delete",
+    "expected_question": [
+      "category",
+      "budget_not_found"
+    ]
+  },
+  "dv_bud_024": {
+    "command": "budget.delete",
+    "expected_question": [
+      "category",
+      "category_unknown"
+    ]
+  },
+  "dv_bud_027": {
+    "command": "budget.delete",
+    "expected_question": [
+      "category",
+      "category_unknown"
+    ]
+  },
+  "dv_bud_028": {
+    "command": "budget.allocate"
+  },
+  "dv_bud_029": {
+    "command": "budget.allocate",
+    "expected_question": [
+      "budget_id",
+      "budget_not_found"
+    ]
   }
 }

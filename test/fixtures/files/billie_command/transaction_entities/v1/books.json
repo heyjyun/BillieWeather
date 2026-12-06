@@ -58,5 +58,94 @@
       "date": "2026-11-24",
       "amount": "-2.50"
     }
+  },
+  "dv_tx_merchants": {
+    "sbux_1": {
+      "description": "STARBUCKS STORE #1234",
+      "date": "2026-11-28",
+      "amount": "-6.45",
+      "merchant": "Starbucks"
+    },
+    "sbux_2": {
+      "description": "STARBUCKS STORE #1234",
+      "date": "2026-11-20",
+      "amount": "-5.10",
+      "merchant": "Starbucks"
+    },
+    "amzn": {
+      "description": "AMZN Mktp US*2K4",
+      "date": "2026-11-25",
+      "amount": "-42.99",
+      "merchant": "Amazon"
+    },
+    "wholefoods": {
+      "description": "WHOLEFDS MKT #10234",
+      "date": "2026-11-26",
+      "amount": "-88.20",
+      "merchant": "Whole Foods Market"
+    },
+    "uber_trip": {
+      "description": "UBER *TRIP",
+      "date": "2026-11-27",
+      "amount": "-18.40",
+      "merchant": "Uber"
+    },
+    "uber_eats": {
+      "description": "UBER *EATS",
+      "date": "2026-11-27",
+      "amount": "-31.00",
+      "merchant": "Uber Eats"
+    },
+    "meituan": {
+      "description": "美团外卖",
+      "date": "2026-11-29",
+      "amount": "-45.00",
+      "merchant": "美团"
+    },
+    "didi": {
+      "description": "滴滴出行",
+      "date": "2026-11-24",
+      "amount": "-23.50",
+      "merchant": "滴滴"
+    },
+    "luckin": {
+      "description": "瑞幸咖啡",
+      "date": "2026-11-22",
+      "amount": "-9.90",
+      "merchant": "瑞幸"
+    },
+    "costco_aug": {
+      "description": "COSTCO WHSE #0123",
+      "date": "2026-08-15",
+      "amount": "-150.00",
+      "merchant": "Costco"
+    },
+    "target_deleted": {
+      "description": "Target refund",
+      "date": "2026-11-21",
+      "amount": "-12.00",
+      "merchant": "Target",
+      "deleted": true
+    },
+    "seven_tw": {
+      "description": "7-ELEVEN 統一超商",
+      "date": "2026-11-23",
+      "amount": "-65.00",
+      "merchant": "7-Eleven"
+    }
+  },
+  "dv_tx_partner": {
+    "sbux_partner": {
+      "description": "STARBUCKS STORE #9999",
+      "date": "2026-11-28",
+      "amount": "-7.25",
+      "merchant": "Starbucks"
+    },
+    "lyft_partner": {
+      "description": "Lyft ride",
+      "date": "2026-11-26",
+      "amount": "-14.00",
+      "merchant": "Lyft"
+    }
   }
 }

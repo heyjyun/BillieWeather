@@ -1,0 +1,18 @@
+{
+  "dv_desc_cn": {
+    "book_currency": "CNY",
+    "locale": "zh-CN"
+  },
+  "dv_desc_us": {
+    "book_currency": "USD",
+    "locale": "en"
+  },
+  "dv_desc_tw": {
+    "book_currency": "TWD",
+    "locale": "zh-TW"
+  },
+  "dv_desc_mixed": {
+    "book_currency": "USD",
+    "locale": "zh-CN"
+  }
+}

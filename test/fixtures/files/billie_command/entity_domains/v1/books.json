@@ -1,27 +1,170 @@
 {
   "workshop": {
     "fixed_asset": {
-      "press_red": {"name": "Red Press"},
-      "press_blue": {"name": "Blue Press"},
-      "laser": {"name": "激光切割机"},
-      "meter": {"name": "Kiln Meter"},
-      "van": {"name": "Courier Van"}
+      "press_red": {
+        "name": "Red Press"
+      },
+      "press_blue": {
+        "name": "Blue Press"
+      },
+      "laser": {
+        "name": "激光切割机"
+      },
+      "meter": {
+        "name": "Kiln Meter"
+      },
+      "van": {
+        "name": "Courier Van"
+      }
     },
     "recurring_rule": {
-      "fiber": {"name": "Studio Fiber", "merchant": "Aster Networks"},
-      "mobile": {"name": "Studio Mobile", "merchant": "Aster Cellular"},
-      "wifi": {"name": "工作室网费", "merchant": "云桥通信"},
-      "lease": {"name": "Print_Lease", "merchant": "Pine Equipment"},
-      "fee": {"name": "10% Lease Fee", "merchant": "Birch Leasing"}
+      "fiber": {
+        "name": "Studio Fiber",
+        "merchant": "Aster Networks"
+      },
+      "mobile": {
+        "name": "Studio Mobile",
+        "merchant": "Aster Cellular"
+      },
+      "wifi": {
+        "name": "工作室网费",
+        "merchant": "云桥通信"
+      },
+      "lease": {
+        "name": "Print_Lease",
+        "merchant": "Pine Equipment"
+      },
+      "fee": {
+        "name": "10% Lease Fee",
+        "merchant": "Birch Leasing"
+      }
     }
   },
   "closed_branch": {
     "fixed_asset": {
-      "sold": {"name": "Retired Loader", "disposed": true},
-      "archived": {"name": "Old Crane", "archived": true}
+      "sold": {
+        "name": "Retired Loader",
+        "disposed": true
+      },
+      "archived": {
+        "name": "Old Crane",
+        "archived": true
+      }
     },
     "recurring_rule": {
-      "drain": {"name": "Monthly Drain Maintenance", "merchant": "Pipeline Crew"}
+      "drain": {
+        "name": "Monthly Drain Maintenance",
+        "merchant": "Pipeline Crew"
+      }
+    }
+  },
+  "dv_assets_home": {
+    "fixed_asset": {
+      "tesla": {
+        "name": "Tesla Model 3"
+      },
+      "civic": {
+        "name": "Honda Civic"
+      },
+      "condo": {
+        "name": "Brooklyn condo"
+      },
+      "mbp": {
+        "name": "MacBook Pro 14"
+      },
+      "mba": {
+        "name": "MacBook Air"
+      },
+      "rolex": {
+        "name": "劳力士手表"
+      },
+      "piano": {
+        "name": "Yamaha piano"
+      },
+      "sh_flat": {
+        "name": "上海的房子"
+      },
+      "camera": {
+        "name": "Sony A7 camera"
+      },
+      "gold": {
+        "name": "金条"
+      },
+      "camry_sold": {
+        "name": "Toyota Camry",
+        "disposed": true
+      },
+      "iphone_archived": {
+        "name": "Old iPhone 12",
+        "archived": true
+      }
+    },
+    "recurring_rule": {
+      "netflix": {
+        "name": "Netflix",
+        "merchant": "Netflix"
+      },
+      "spotify": {
+        "name": "Spotify Family",
+        "merchant": "Spotify"
+      },
+      "rent": {
+        "name": "房租",
+        "merchant": "链家"
+      },
+      "gym": {
+        "name": "Gym membership",
+        "merchant": "Planet Fitness"
+      },
+      "icloud": {
+        "name": "iCloud+ 200GB",
+        "merchant": "Apple"
+      },
+      "apple_music": {
+        "name": "Apple Music",
+        "merchant": "Apple"
+      },
+      "phone": {
+        "name": "手机话费",
+        "merchant": "中国移动"
+      },
+      "car_ins": {
+        "name": "Car insurance",
+        "merchant": "GEICO"
+      },
+      "life_ins": {
+        "name": "Life insurance",
+        "merchant": "State Farm"
+      },
+      "water": {
+        "name": "水費",
+        "merchant": "台北自來水"
+      },
+      "daycare": {
+        "name": "Daycare",
+        "merchant": "Little Stars",
+        "paused": true
+      }
+    }
+  },
+  "dv_assets_partner": {
+    "fixed_asset": {
+      "civic_b": {
+        "name": "Honda Civic"
+      },
+      "studio_b": {
+        "name": "Studio apartment"
+      }
+    },
+    "recurring_rule": {
+      "netflix_b": {
+        "name": "Netflix",
+        "merchant": "Netflix"
+      },
+      "nyt": {
+        "name": "NYT digital",
+        "merchant": "New York Times"
+      }
     }
   }
 }

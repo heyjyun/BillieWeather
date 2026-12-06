@@ -15,7 +15,7 @@ module BillieCommand
       def candidate_inventory
         roots = [EntityRunner::ROOT, DomainEntityRunner::ROOT,
           TransactionEntityRunner::ROOT, BudgetEntityRunner::ROOT,
-          TagEntityRunner::ROOT, ReceivableEntityRunner::ROOT]
+          TagEntityRunner::ROOT, ReceivableEntityRunner::ROOT, InstitutionEntityRunner::ROOT]
         records = roots.flat_map do |root|
           root.join("candidate.jsonl").each_line.map { |line| JSON.parse(line) }
         end

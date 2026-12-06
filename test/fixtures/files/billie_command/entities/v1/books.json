@@ -1,11 +1,438 @@
 {
   "candidate_coastal": {
     "accounts": {
-      "account_travel": {"id":101,"name":"Coastal Travel","bank_name":"Coastal","last4":"3146","currency":"USD","account_type":"credit_card"},
-      "account_household": {"id":102,"name":"Harbor Household","bank_name":"Harbor","last4":"3146","currency":"USD","account_type":"checking"},
-      "account_reserve": {"id":103,"name":"Coastal Reserve","bank_name":"Coastal","last4":"8832","currency":"EUR","account_type":"savings"},
-      "account_retired": {"id":104,"name":"Old Allowance","bank_name":"Harbor","last4":"4291","currency":"USD","account_type":"checking","archived":true}
+      "account_travel": {
+        "id": 101,
+        "name": "Coastal Travel",
+        "bank_name": "Coastal",
+        "last4": "3146",
+        "currency": "USD",
+        "account_type": "credit_card"
+      },
+      "account_household": {
+        "id": 102,
+        "name": "Harbor Household",
+        "bank_name": "Harbor",
+        "last4": "3146",
+        "currency": "USD",
+        "account_type": "checking"
+      },
+      "account_reserve": {
+        "id": 103,
+        "name": "Coastal Reserve",
+        "bank_name": "Coastal",
+        "last4": "8832",
+        "currency": "EUR",
+        "account_type": "savings"
+      },
+      "account_retired": {
+        "id": 104,
+        "name": "Old Allowance",
+        "bank_name": "Harbor",
+        "last4": "4291",
+        "currency": "USD",
+        "account_type": "checking",
+        "archived": true
+      }
     },
-    "categories": {"category_lessons":"Language lessons","category_labs":"Language labs","category_commute":"Daily commute"}
+    "categories": {
+      "category_lessons": "Language lessons",
+      "category_labs": "Language labs",
+      "category_commute": "Daily commute"
+    }
+  },
+  "dv_cn_family": {
+    "accounts": {
+      "cmb_debit": {
+        "id": 2001,
+        "name": "招商银行储蓄卡",
+        "bank_name": "招商银行",
+        "last4": "6214",
+        "currency": "CNY",
+        "account_type": "savings"
+      },
+      "cmb_credit": {
+        "id": 2002,
+        "name": "招商银行信用卡",
+        "bank_name": "招商银行",
+        "last4": "8848",
+        "currency": "CNY",
+        "account_type": "credit_card"
+      },
+      "icbc_salary": {
+        "id": 2003,
+        "name": "工商银行借记卡",
+        "bank_name": "工商银行",
+        "last4": "0377",
+        "currency": "CNY",
+        "account_type": "checking",
+        "custom_name": "工资卡"
+      },
+      "alipay": {
+        "id": 2004,
+        "name": "支付宝",
+        "bank_name": "支付宝",
+        "last4": "",
+        "currency": "CNY",
+        "account_type": "payment_app"
+      },
+      "wechat": {
+        "id": 2005,
+        "name": "微信零钱",
+        "bank_name": "微信支付",
+        "last4": "",
+        "currency": "CNY",
+        "account_type": "payment_app"
+      },
+      "ccb_mortgage": {
+        "id": 2006,
+        "name": "建设银行房贷",
+        "bank_name": "建设银行",
+        "last4": "5521",
+        "currency": "CNY",
+        "account_type": "loan"
+      },
+      "citic_sec": {
+        "id": 2007,
+        "name": "中信证券账户",
+        "bank_name": "中信证券",
+        "last4": "3090",
+        "currency": "CNY",
+        "account_type": "investment"
+      },
+      "bocom_old": {
+        "id": 2008,
+        "name": "交通银行储蓄卡",
+        "bank_name": "交通银行",
+        "last4": "1180",
+        "currency": "CNY",
+        "account_type": "savings",
+        "archived": true
+      },
+      "cmb_usd": {
+        "id": 2009,
+        "name": "招商银行美元户",
+        "bank_name": "招商银行",
+        "last4": "7702",
+        "currency": "USD",
+        "account_type": "savings"
+      }
+    },
+    "categories": {}
+  },
+  "dv_us_family": {
+    "accounts": {
+      "sapphire": {
+        "id": 3001,
+        "name": "Chase Sapphire Preferred",
+        "bank_name": "Chase",
+        "last4": "4417",
+        "currency": "USD",
+        "account_type": "credit_card"
+      },
+      "chase_checking": {
+        "id": 3002,
+        "name": "Chase Total Checking",
+        "bank_name": "Chase",
+        "last4": "0921",
+        "currency": "USD",
+        "account_type": "checking"
+      },
+      "amex_gold": {
+        "id": 3003,
+        "name": "Amex Gold",
+        "bank_name": "American Express",
+        "last4": "1008",
+        "currency": "USD",
+        "account_type": "credit_card",
+        "custom_name": "Grocery card"
+      },
+      "fidelity": {
+        "id": 3004,
+        "name": "Fidelity Brokerage",
+        "bank_name": "Fidelity",
+        "last4": "7731",
+        "currency": "USD",
+        "account_type": "investment"
+      },
+      "vanguard_ira": {
+        "id": 3005,
+        "name": "Vanguard Roth IRA",
+        "bank_name": "Vanguard",
+        "last4": "2264",
+        "currency": "USD",
+        "account_type": "investment"
+      },
+      "ally_savings": {
+        "id": 3006,
+        "name": "Ally High Yield Savings",
+        "bank_name": "Ally Bank",
+        "last4": "5530",
+        "currency": "USD",
+        "account_type": "savings",
+        "custom_name": "Emergency fund"
+      },
+      "discover": {
+        "id": 3007,
+        "name": "Discover it",
+        "bank_name": "Discover",
+        "last4": "6650",
+        "currency": "USD",
+        "account_type": "credit_card"
+      },
+      "wf_auto": {
+        "id": 3008,
+        "name": "Auto Loan",
+        "bank_name": "Wells Fargo",
+        "last4": "3312",
+        "currency": "USD",
+        "account_type": "loan"
+      },
+      "sallie": {
+        "id": 3009,
+        "name": "Student Loan",
+        "bank_name": "Sallie Mae",
+        "last4": "8890",
+        "currency": "USD",
+        "account_type": "loan"
+      },
+      "capone_old": {
+        "id": 3010,
+        "name": "Quicksilver",
+        "bank_name": "Capital One",
+        "last4": "4417",
+        "currency": "USD",
+        "account_type": "credit_card",
+        "archived": true
+      },
+      "venmo": {
+        "id": 3011,
+        "name": "Venmo",
+        "bank_name": "Venmo",
+        "last4": "",
+        "currency": "USD",
+        "account_type": "payment_app"
+      },
+      "cash": {
+        "id": 3012,
+        "name": "Cash wallet",
+        "bank_name": "",
+        "last4": "",
+        "currency": "USD",
+        "account_type": "cash"
+      }
+    },
+    "categories": {}
+  },
+  "dv_tw_family": {
+    "accounts": {
+      "cathay_cc": {
+        "id": 4001,
+        "name": "國泰世華CUBE卡",
+        "bank_name": "國泰世華銀行",
+        "last4": "5566",
+        "currency": "TWD",
+        "account_type": "credit_card"
+      },
+      "esun_salary": {
+        "id": 4002,
+        "name": "玉山銀行薪轉戶",
+        "bank_name": "玉山銀行",
+        "last4": "2201",
+        "currency": "TWD",
+        "account_type": "checking",
+        "custom_name": "薪水戶"
+      },
+      "post_savings": {
+        "id": 4003,
+        "name": "郵局存簿",
+        "bank_name": "中華郵政",
+        "last4": "0808",
+        "currency": "TWD",
+        "account_type": "savings"
+      },
+      "taishin_richart": {
+        "id": 4004,
+        "name": "Richart 數位帳戶",
+        "bank_name": "台新銀行",
+        "last4": "9123",
+        "currency": "TWD",
+        "account_type": "savings"
+      },
+      "fubon_stock": {
+        "id": 4005,
+        "name": "富邦證券",
+        "bank_name": "富邦證券",
+        "last4": "4567",
+        "currency": "TWD",
+        "account_type": "investment"
+      },
+      "linepay": {
+        "id": 4006,
+        "name": "LINE Pay",
+        "bank_name": "LINE Pay",
+        "last4": "",
+        "currency": "TWD",
+        "account_type": "payment_app"
+      },
+      "esun_cc": {
+        "id": 4007,
+        "name": "玉山 Pi 拍錢包信用卡",
+        "bank_name": "玉山銀行",
+        "last4": "3388",
+        "currency": "TWD",
+        "account_type": "credit_card"
+      },
+      "tw_mortgage": {
+        "id": 4008,
+        "name": "房屋貸款",
+        "bank_name": "土地銀行",
+        "last4": "7012",
+        "currency": "TWD",
+        "account_type": "loan"
+      }
+    },
+    "categories": {}
+  },
+  "dv_twins_a": {
+    "accounts": {
+      "joint_a": {
+        "id": 5001,
+        "name": "Joint Checking",
+        "bank_name": "Bank of America",
+        "last4": "1111",
+        "currency": "USD",
+        "account_type": "checking"
+      },
+      "travel_a": {
+        "id": 5002,
+        "name": "Travel Rewards",
+        "bank_name": "Bank of America",
+        "last4": "2222",
+        "currency": "USD",
+        "account_type": "credit_card"
+      },
+      "travel_plus_a": {
+        "id": 5003,
+        "name": "Travel Rewards Plus",
+        "bank_name": "Citibank",
+        "last4": "3333",
+        "currency": "USD",
+        "account_type": "credit_card"
+      }
+    },
+    "categories": {}
+  },
+  "dv_twins_b": {
+    "accounts": {
+      "joint_b": {
+        "id": 5101,
+        "name": "Joint Checking",
+        "bank_name": "Chase",
+        "last4": "1111",
+        "currency": "USD",
+        "account_type": "checking"
+      },
+      "travel_b": {
+        "id": 5102,
+        "name": "Travel Rewards",
+        "bank_name": "Citibank",
+        "last4": "2223",
+        "currency": "USD",
+        "account_type": "credit_card"
+      }
+    },
+    "categories": {}
+  },
+  "dv_multicurrency": {
+    "accounts": {
+      "wise_usd": {
+        "id": 6001,
+        "name": "Wise",
+        "bank_name": "Wise",
+        "last4": "",
+        "currency": "USD",
+        "account_type": "checking"
+      },
+      "wise_eur": {
+        "id": 6002,
+        "name": "Wise",
+        "bank_name": "Wise",
+        "last4": "",
+        "currency": "EUR",
+        "account_type": "checking"
+      },
+      "wise_gbp": {
+        "id": 6003,
+        "name": "Wise",
+        "bank_name": "Wise",
+        "last4": "",
+        "currency": "GBP",
+        "account_type": "checking"
+      },
+      "hsbc_hkd": {
+        "id": 6004,
+        "name": "HSBC One",
+        "bank_name": "HSBC",
+        "last4": "4040",
+        "currency": "HKD",
+        "account_type": "savings"
+      },
+      "hsbc_usd": {
+        "id": 6005,
+        "name": "HSBC One",
+        "bank_name": "HSBC",
+        "last4": "4041",
+        "currency": "USD",
+        "account_type": "savings"
+      }
+    },
+    "categories": {}
+  },
+  "dv_cat_home": {
+    "accounts": {},
+    "categories": {
+      "food": "Food & dining",
+      "restaurants": "Restaurants",
+      "groceries": "Groceries",
+      "coffee": "Coffee & tea",
+      "takeout": "Takeout & delivery",
+      "rent": "Rent",
+      "mortgage": "Mortgage",
+      "utilities": "Utilities",
+      "electricity": "Electricity",
+      "mobile": "Mobile phone",
+      "transit": "Public transit",
+      "rideshare": "Taxi & rideshare",
+      "fuel": "Fuel",
+      "pet": "Pet food & supplies",
+      "vet": "Vet",
+      "streaming": "Streaming & subscriptions",
+      "salary": "Salary",
+      "bonus": "Bonus",
+      "insurance": "Insurance",
+      "bank_fees": "Bank fees",
+      "kids_school": "Kids school",
+      "kids_sports": "Kids sports",
+      "coffee_beans": "Coffee beans",
+      "gifts": "Gifts",
+      "gifts_received": "Gifts received",
+      "wedding_gifts": "婚礼礼金"
+    }
+  },
+  "dv_cat_studio": {
+    "accounts": {},
+    "categories": {
+      "studio_rent": "工作室房租",
+      "studio_utilities": "工作室水电",
+      "studio_net": "工作室网费",
+      "materials": "材料费",
+      "materials_shipping": "材料运费",
+      "client_lunch": "Client lunches",
+      "client_gifts": "Client gifts",
+      "software": "Software & services",
+      "ads": "Advertising",
+      "travel": "Business travel"
+    }
   }
 }

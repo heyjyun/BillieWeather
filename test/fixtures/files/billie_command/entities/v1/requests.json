@@ -1,0 +1,26 @@
+{
+  "dv_ent_069": {
+    "purpose": "spending"
+  },
+  "dv_ent_072": {
+    "purpose": "transfer_to"
+  },
+  "dv_ent_073": {
+    "purpose": "spending"
+  },
+  "dv_ent_151": {
+    "purpose": "spending"
+  },
+  "dv_ent_154": {
+    "purpose": "income"
+  },
+  "dv_ent_160": {
+    "purpose": "spending"
+  },
+  "dv_ent_193": {
+    "purpose": "spending"
+  },
+  "dv_ent_236": {
+    "currency": "HKD"
+  }
+}
