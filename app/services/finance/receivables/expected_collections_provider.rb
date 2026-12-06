@@ -41,6 +41,7 @@ module Finance
         # find_by per expected collection.
         @snapshot_ids = ReceivablePredictionSnapshot.where(invoice_id: open_rows.map { |row| row[:invoice].id }, generated_on: @as_of)
           .pluck(:invoice_id, :id).to_h
+        @customer_ids = open_rows.map { |row| row[:invoice].customer_id }.uniq
         open_rows.filter_map { |row| entry_for(row) }
       end
 
@@ -68,14 +69,17 @@ module Finance
       # Strong (not fuzzy) evidence only: this customer's own past payments were themselves posted
       # through a recurring rule (Finance::Transaction#recurring_rule_id), so Forecast's recurring
       # projection already accounts for this money and must not double-count it here.
+      #
+      # The newest such payment's rule for every customer with an open invoice, from one query (it was
+      # one query per customer); a customer without one maps to nil.
       def recurring_rule_for(customer_id)
-        @recurring_rule_cache ||= {}
-        return @recurring_rule_cache[customer_id] if @recurring_rule_cache.key?(customer_id)
-        payment = Finance::ReceivablePayment.joins(:invoice, :ledger_transaction)
-          .where(user: @user, finance_receivable_invoices: {customer_id: customer_id})
+        @recurring_rules ||= Finance::ReceivablePayment.joins(:invoice, :ledger_transaction)
+          .where(user: @user, finance_receivable_invoices: {customer_id: @customer_ids})
           .where.not(finance_transactions: {recurring_rule_id: nil})
-          .order(received_on: :desc).first
-        @recurring_rule_cache[customer_id] = payment&.ledger_transaction&.recurring_rule_id
+          .select("DISTINCT ON (finance_receivable_invoices.customer_id) finance_receivable_invoices.customer_id AS rule_customer_id, finance_transactions.recurring_rule_id AS rule_id")
+          .order("finance_receivable_invoices.customer_id", received_on: :desc, id: :desc)
+          .to_h { |row| [row.rule_customer_id, row.rule_id] }
+        @recurring_rules[customer_id]
       end
     end
   end

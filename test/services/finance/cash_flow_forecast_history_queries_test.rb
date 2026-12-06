@@ -79,4 +79,25 @@ class Finance::CashFlowForecastHistoryQueriesTest < ActiveSupport::TestCase
     assert_equal 41, result[:history_days]
     assert_equal 1, queries.size, queries.join("\n")
   end
+
+  test "multiple_units? from loaded accounts matches the SQL check, accounts without a currency included" do
+    Finance::BankAccount.create!(user: @user, manual: true, name: "No currency", account_type: "savings")
+    ["USD", "EUR", nil].each do |profile_currency|
+      accounts = Finance::BankAccount.where(user_id: @user.id).to_a
+      assert_equal Finance::CashFlowForecast.multiple_units?(@user, profile_currency),
+        Finance::CashFlowForecast.multiple_units?(@user, profile_currency, accounts: accounts), profile_currency.inspect
+    end
+    Finance::BankAccount.create!(user: @user, manual: true, name: "Euro", account_type: "checking", currency: "EUR")
+    accounts = Finance::BankAccount.where(user_id: @user.id).to_a
+    assert Finance::CashFlowForecast.multiple_units?(@user, "USD", accounts: accounts)
+    refute Finance::CashFlowForecast.multiple_units?(@user, "USD", accounts: accounts.reject { |a| a.currency == "EUR" })
+  end
+
+  test "one forecast run reads the bank accounts once" do
+    row(@today - 3)
+    loads = []
+    callback = ->(*, payload) { loads << payload[:sql] if payload[:sql].start_with?(%(SELECT "finance_bank_accounts".* FROM)) }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { Finance::CashFlowForecast.new(user: @user, engine: "linear").to_h }
+    assert_equal 1, loads.size, loads.join("\n")
+  end
 end

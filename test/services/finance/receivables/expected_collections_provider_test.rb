@@ -58,6 +58,35 @@ class FinanceReceivablesExpectedCollectionsProviderTest < ActiveSupport::TestCas
     assert_equal rule.id, entry[:matched_recurring_rule_id]
   end
 
+  test "with several customers each is matched to its own newest recurring-posted payment, from one query" do
+    other = Finance::ReceivableCustomer.create!(user: @user, name: "Other Synthetic")
+    third = Finance::ReceivableCustomer.create!(user: @user, name: "Third Synthetic")
+    [@customer, other, third].each do |customer|
+      3.times do
+        paid = Finance::ReceivableInvoice.create!(user: @user, customer: customer, amount: 100, currency: "USD", issued_on: @today - 150, due_on: @today - 120)
+        paid.record_payment!(amount: paid.amount, received_on: @today - 120)
+      end
+    end
+    opens = [@customer, other, third].to_h do |customer|
+      [customer, Finance::ReceivableInvoice.create!(user: @user, customer: customer, amount: 500, currency: "USD", issued_on: @today - 60, due_on: @today - 10)]
+    end
+    rules = %w[old new other].to_h { |name| [name, Finance::RecurringRule.create!(user: @user, name: name, frequency: "monthly", start_on: @today - 180)] }
+    [[@customer, "old", 50], [@customer, "new", 20], [other, "other", 40]].each do |customer, name, days|
+      ledger = Finance::Transaction.create!(user: @user, booked_on: @today - days, description: "#{name} retainer", amount: "100.00", kind: "income",
+        source_currency: "USD", entry_origin: "manual", recurring_rule_id: rules[name].id, recurring_on: @today - days)
+      settled = Finance::ReceivableInvoice.create!(user: @user, customer: customer, amount: "100.00", currency: "USD", issued_on: @today - days - 30, due_on: @today - days - 5)
+      settled.record_payment!(amount: "100.00", received_on: @today - days, ledger_transaction_id: ledger.id)
+    end
+    lookups = []
+    callback = ->(*, payload) { lookups << payload[:sql] if payload[:sql].include?("DISTINCT ON (finance_receivable_invoices.customer_id)") }
+    entries = ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { provide }.index_by { |item| item[:invoice_id] }
+    assert_equal rules["new"].id, entries.fetch(opens[@customer].id)[:matched_recurring_rule_id]
+    assert_equal rules["other"].id, entries.fetch(opens[other].id)[:matched_recurring_rule_id]
+    assert_nil entries.fetch(opens[third].id)[:matched_recurring_rule_id]
+    refute entries.fetch(opens[third].id)[:already_counted_as_recurring_income]
+    assert_equal 1, lookups.size
+  end
+
   test "total_by_date sums expected amounts per expected payment date" do
     3.times { paid_invoice(days_late: 0) }
     invoice(amount: 500)

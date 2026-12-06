@@ -28,8 +28,8 @@ module Finance
       end
 
       def to_h
-        generated = Finance::ReceivablePredictionSnapshot.for_user(@user).count
-        scored = Finance::ReceivablePredictionSnapshot.for_user(@user).where.not(probability_30: nil).count
+        generated, scored = Finance::ReceivablePredictionSnapshot.for_user(@user)
+          .pick(Arel.sql("COUNT(*)"), Arel.sql("COUNT(*) FILTER (WHERE probability_30 IS NOT NULL)"))
         {
           as_of: @as_of.iso8601,
           model_version: Scorers::DEFAULT,
@@ -55,10 +55,18 @@ module Finance
       # used: the first prediction actually old enough to judge, not a later, possibly already-more-
       # informed one.
       def mature_snapshots(horizon, column)
-        all = Finance::ReceivablePredictionSnapshot.for_user(@user)
-          .where("generated_on <= ?", @as_of - horizon).where.not(column => nil)
-          .includes(invoice: :payments).order(:invoice_id, :generated_on, :id).to_a
+        all = old_enough(horizon).reject { |snapshot| snapshot[column].nil? }
         all.group_by(&:invoice_id).map { |_invoice_id, group| group.first }
+      end
+
+      # Every snapshot generated at least the shortest horizon ago, with its invoice and payments, in
+      # (invoice_id, generated_on, id) order, loaded once. Each horizon and the payment-date error
+      # select their own rows from it, in the same order as their own queries returned them.
+      def old_enough(days)
+        @old_enough ||= Finance::ReceivablePredictionSnapshot.for_user(@user)
+          .where("generated_on <= ?", @as_of - HORIZONS.min)
+          .includes(invoice: :payments).order(:invoice_id, :generated_on, :id).to_a
+        @old_enough.select { |snapshot| snapshot.generated_on <= @as_of - days }
       end
 
       def horizon_metrics(horizon)
@@ -127,9 +135,7 @@ module Finance
       # censored: only snapshots old enough that the outcome has had time to resolve, and only where
       # full repayment actually happened (a still-open or written-off invoice has no "actual date").
       def payment_date_error
-        all = Finance::ReceivablePredictionSnapshot.for_user(@user).where.not(expected_payment_on: nil)
-          .where("generated_on <= ?", @as_of - HORIZONS.max)
-          .includes(invoice: :payments).order(:invoice_id, :generated_on, :id).to_a
+        all = old_enough(HORIZONS.max).reject { |snapshot| snapshot.expected_payment_on.nil? }
         snapshots = all.group_by(&:invoice_id).map { |_invoice_id, group| group.first }
         errors = snapshots.filter_map do |snapshot|
           actual = actual_settlement_date(snapshot)

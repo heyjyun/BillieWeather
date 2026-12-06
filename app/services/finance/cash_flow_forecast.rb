@@ -51,8 +51,11 @@ module Finance
 
     # Accounts in more than one currency (or FX pockets): the forecast then values everything in the
     # reporting currency through Fx::Portfolio instead of reading one ledger's balance.
-    def self.multiple_units?(user, profile_currency)
-      user.finance_bank_accounts.where.not(currency: profile_currency).exists? ||
+    # `accounts` (optional): all of the user's bank accounts, already loaded (saves a query; same test
+    # as the SQL `currency <> profile_currency`, which never matches an account without a currency).
+    def self.multiple_units?(user, profile_currency, accounts: nil)
+      other = accounts ? accounts.any? { |account| !account.currency.nil? && account.currency != profile_currency } : user.finance_bank_accounts.where.not(currency: profile_currency).exists?
+      other ||
         Fx::Portfolio::Pocket.where(bank_account: user.finance_bank_accounts).exists?
     end
 
@@ -73,7 +76,7 @@ module Finance
     end
 
     def to_h(sync_balance: true)
-      @posted_recurring_dates = @owned_accounts = nil # per run: see owned_account / posted_recurring_dates
+      @posted_recurring_dates = @owned_accounts = @user_accounts = nil # per run: see user_accounts / posted_recurring_dates
       today = @user.finance_today
       profile = Profile.find_by(user_id: @user.id)
       currency = @slice ? @slice[:currency] : Fx::Preferences.new(@user).read[:base_currency]
@@ -88,9 +91,9 @@ module Finance
         balance = BigDecimal(0)
         multiple_units = false
       else
-        balance_summary = sync_balance ? BalanceSync.call(user: @user, profile: profile) : BalanceSync.summary(user: @user, currency: profile&.currency)
+        balance_summary = sync_balance ? BalanceSync.call(user: @user, profile: profile, accounts: user_accounts) : BalanceSync.summary(user: @user, currency: profile&.currency, accounts: user_accounts)
         balance = sync_balance ? (profile.current_balance if profile&.balance_available?) : profile&.displayed_balance(balance_summary)
-        multiple_units = self.class.multiple_units?(@user, @profile_currency)
+        multiple_units = self.class.multiple_units?(@user, @profile_currency, accounts: user_accounts)
         if multiple_units
           funds = Fx::Portfolio.new(user: @user, on: today).value(to: currency, snapshot: sheet)
           balance = funds[:available_funds]&.to_d
@@ -371,9 +374,13 @@ module Finance
         .distinct.pluck(:recurring_rule_id, :recurring_on).to_set
     end
 
+    # Every bank account of this user, read once per run (balance summary, currency check, recurring overlay);
+    # the user's association when the request already loaded it, as the recurring overlay always read it.
+    def user_accounts = @user_accounts ||= @user.finance_bank_accounts.to_a
+
     # The person's own account by template id (was a find_by per rule); ids cast the way find_by casts them.
     def owned_account(id)
-      @owned_accounts ||= @user.finance_bank_accounts.to_a.index_by(&:id)
+      @owned_accounts ||= user_accounts.index_by(&:id)
       key = ActiveModel::Type::Integer.new.cast(id)
       key && @owned_accounts[key]
     end
