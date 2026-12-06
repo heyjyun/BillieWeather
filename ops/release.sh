@@ -28,11 +28,17 @@
 #   identity       hosted Identity: https, /health, /v1/config (open registration, required email
 #                  verification, Postmark), CORS for the app, pinned in ops/release-targets.env.
 #                  Create/deploy it first: POSTMARK_API_TOKEN=… MAIL_FROM=… ops/release_identity.py create --commit <sha>
+#   acceptance     Web/backend Production smoke: health, auth boundaries, sign-up/verification endpoints, CORS,
+#                  and the approved features in ops/production-features.json (live env + routes;
+#                  ops/production_features.py). Needs only the Production chain (… deploy, identity), never Stable.
+#   recovery       records the rollback path for backend and database (and the Stable app when this commit was
+#                  installed); verifies backups exist
+#
+# Desktop Stable has its own chain, started after `identity`; it never blocks Web acceptance or recovery:
 #   stable-build   ops/release-build.sh at the release tag (Production origins only, isolation scans)
 #   install        ops/install-stable.sh --check, then install (backs up app + data first)
-#   acceptance     Production smoke: health, auth boundaries, sign-up/verification endpoints, CORS, and the
-#                  approved features in ops/production-features.json (live env + routes; ops/production_features.py)
-#   recovery       records the rollback path for app, backend and database; verifies backups exist
+#   stable-acceptance  the installed app is this release (version, embedded commit, Production origins only,
+#                  bundle scans) and a pre-install backup exists; records the app rollback command
 #   status <commit>   every gate's result for that commit
 #   classify <commit> database or application release, and why (no gate recorded)
 #
@@ -41,11 +47,31 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 die() { printf 'release: %s\n' "$*" >&2; exit 1; }
-STAGES=(preflight backup rehearse migrate deploy identity stable-build install acceptance recovery)
+# Two gate chains share the Production chain up to `identity`:
+#   Web/backend: preflight → backup → rehearse → migrate → deploy (or verify-deploy) → identity → acceptance → recovery
+#   Desktop:     identity → stable-build → install → stable-acceptance
+# deploy-render-fallback needs migrate and satisfies nothing; verify-deploy needs deploy.
+previous_stage() {
+  case "$1" in
+    preflight) echo "" ;;
+    backup) echo preflight ;;
+    rehearse) echo backup ;;
+    migrate) echo rehearse ;;
+    deploy | deploy-render-fallback) echo migrate ;;
+    verify-deploy | identity) echo deploy ;;
+    acceptance | stable-build) echo identity ;;
+    recovery) echo acceptance ;;
+    install) echo stable-build ;;
+    stable-acceptance) echo install ;;
+    *) return 1 ;;
+  esac
+}
+# Stages that need a verified Cloud Run Production release for this commit (not only their direct predecessor).
+AFTER_PRODUCTION_DEPLOY=" identity acceptance recovery stable-build install stable-acceptance "
 # A Production deploy is a passed `deploy` whose evidence is the Cloud Run release verification line.
 PRODUCTION_DEPLOY_EVIDENCE="Cloud Run Production "
 STAGE="${1:-}"; COMMIT="${2:-}"; shift 2 2>/dev/null || true
-[[ -n "$STAGE" ]] || { sed -n 2,30p "$0"; exit 2; }
+[[ -n "$STAGE" ]] || { sed -n 2,45p "$0"; exit 2; }
 [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || die "give the full 40-character release commit"
 git cat-file -e "$COMMIT^{commit}" 2>/dev/null || die "unknown commit $COMMIT"
 source ops/release-targets.env
@@ -74,21 +100,14 @@ event = json.loads(line) if line else {}
 sys.exit(not (event.get("result") == "passed" and event.get("evidence", "").startswith(sys.argv[1])))' "$PRODUCTION_DEPLOY_EVIDENCE"
 }
 require_previous() {
-  local i previous
-  [[ "$STAGE" == deploy-render-fallback ]] && { passed migrate || die "gate 'migrate' has not passed for ${COMMIT:0:12}"; return 0; }
-  [[ "$STAGE" == verify-deploy ]] && { passed deploy || die "gate 'deploy' has not passed for ${COMMIT:0:12}"; return 0; }
-  for i in "${!STAGES[@]}"; do
-    if [[ "${STAGES[$i]}" == "$STAGE" ]]; then
-      (( i == 0 )) && return 0
-      previous="${STAGES[$((i - 1))]}"
-      passed "$previous" || die "gate '$previous' has not passed for ${COMMIT:0:12}"
-      if [[ "$previous" == deploy ]] && ! production_deployed; then
-        die "the last passed deploy for ${COMMIT:0:12} is not a verified Cloud Run Production release ($(last_evidence deploy | cut -c1-80)); run ops/release.sh deploy"
-      fi
-      return 0
-    fi
-  done
-  die "unknown stage $STAGE"
+  local previous
+  previous="$(previous_stage "$STAGE")" || die "unknown stage $STAGE"
+  [[ -z "$previous" ]] && return 0
+  passed "$previous" || die "gate '$previous' has not passed for ${COMMIT:0:12}"
+  if [[ "$AFTER_PRODUCTION_DEPLOY" == *" $STAGE "* ]] && ! production_deployed; then
+    die "the last passed deploy for ${COMMIT:0:12} is not a verified Cloud Run Production release ($( (last_evidence deploy 2>/dev/null || true) | cut -c1-80)); run ops/release.sh deploy"
+  fi
+  return 0
 }
 http() { curl -s -o /dev/null --max-time 90 -w '%{http_code}' "$@"; }
 run_stage() {  # runs the stage body, recording the result; output also kept in the stage log
@@ -238,6 +257,24 @@ stage_install() {
   echo "installed Stable ${tag#v} from $dir"
 }
 
+stage_stable_acceptance() {
+  # Desktop-only record; Web acceptance never depends on it. Read-only: asks the installed binary for its
+  # identity (--billie-identity opens no window, database or keychain) and scans the bundle.
+  source ops/lib/stable-guard.sh
+  local tag app backups backup version
+  tag="$(git describe --tags --exact-match "$COMMIT")"
+  app="${BILLIE_INSTALL_APP:-/Applications/BillieWeather.app}"
+  backups="${BILLIE_INSTALL_BACKUPS:-$HOME/BillieWeather-Backups}"
+  [[ -d "$app" ]] || { echo "no Stable app at $app"; return 1; }
+  version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+  [[ "$version" == "${tag#v}" ]] || { echo "installed Stable is $version, not ${tag#v}"; return 1; }
+  stable_check_identity "$app" "$COMMIT" "$BILLIE_PROD_API_URL" "$BILLIE_PROD_IDENTITY_URL" || return 1
+  stable_scan_bundle "$app" || return 1
+  backup="$(ls -1t "$backups" 2>/dev/null | grep -v -- '-replaced-by-rollback$' | head -1)"
+  [[ -n "$backup" && -f "$backups/$backup/backup.json" ]] || { echo "no pre-install Stable backup in $backups"; return 1; }
+  echo "Stable ${tag#v} installed at $app: embedded commit ${COMMIT:0:12}, Production origins only, bundle scans clean; rollback → ops/install-stable.sh --rollback $backups/$backup"
+}
+
 stage_acceptance() {
   local checks=() code
   code="$(http "$BILLIE_PROD_API_URL/up")"; checks+=("api /up $code"); [[ "$code" == 200 ]] || { echo "${checks[*]}"; return 1; }
@@ -275,7 +312,11 @@ stage_recovery() {
   [[ -f "$file" && -f "$verified.verified.json" ]] || { echo "verified backup missing"; return 1; }
   local previous=""
   [[ -f "$AUDIT/cloud-run-release.json" ]] && previous="$(python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["previous"]; print(", ".join(s["service"] + " -> " + s["revision"] for s in p.values()))' "$AUDIT/cloud-run-release.json")"
-  echo "rollback: backend → gcloud run services update-traffic <service> --to-revisions=<revision>=100 for ${previous:-<previous serving revisions, see cloud-run-release.json>} (schema is additive, older code runs on it); database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $verified (latest encrypted backup $file); Stable → ops/install-stable.sh --rollback"
+  # The app's rollback is part of this record only when this commit was installed as Stable; Web/backend
+  # recovery never waits for a desktop install.
+  local stable="Stable → not installed for this release (no app rollback; the desktop chain records its own in stable-acceptance)"
+  passed install && stable="Stable → ops/install-stable.sh --rollback"
+  echo "rollback: backend → gcloud run services update-traffic <service> --to-revisions=<revision>=100 for ${previous:-<previous serving revisions, see cloud-run-release.json>} (schema is additive, older code runs on it); database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $verified (latest encrypted backup $file); $stable"
 }
 
 case "$STAGE" in
@@ -287,7 +328,7 @@ import json, sys
 latest = {}
 for line in open(sys.argv[1]):
     row = json.loads(line); latest[row["stage"]] = row
-for stage in ["preflight","backup","rehearse","migrate","deploy","verify-deploy","deploy-render-fallback","identity","stable-build","install","acceptance","recovery","annotation"]:
+for stage in ["preflight","backup","rehearse","migrate","deploy","verify-deploy","deploy-render-fallback","identity","acceptance","recovery","stable-build","install","stable-acceptance","annotation"]:
     row = latest.get(stage)
     print(f"{stage:22} {row['result'] if row else 'not run':8} {row['at'] if row else '':21} {(row or {}).get('evidence','')[:110]}")
 PY

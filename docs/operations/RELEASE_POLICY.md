@@ -105,8 +105,14 @@ backup, so a concurrent migration makes the second release start again from back
 Production backups are always GPG-encrypted, with a manifest and 0600/0700 permissions. Production is never
 restored into. Development and Production stay isolated (database marker and pinned targets). Every gate records
 evidence without secrets. The Neon restore point is created by every migrate gate. Desktop Stable is built and
-installed only on its own instruction, never by this pipeline.
+installed only on its own instruction, never by this pipeline. Its gates (`stable-build` → `install` →
+`stable-acceptance`) are a separate chain: Web/backend `acceptance` and `recovery` need only the Production chain
+through `identity` and never wait for a desktop install (owner instruction 2026-12-05; RELEASE_WORKFLOW.md).
 
-Tests: `python3 -m unittest ops/test_release_policy.py ops/test_production_features.py` (classification, evidence reuse, migrate-gate selection
+Classification is by path: any change under `db/migrate/` makes a database release, whatever the migration does.
+The statement-level allowlist in `ops/migration_safety.rb` decides only what Development applies automatically
+(DEV_UPDATES.md); it never shortens a Production release.
+
+Tests: `python3 -m unittest ops/test_release_policy.py ops/test_production_features.py ops/test_release_targets.py` (classification, evidence reuse, migrate-gate selection
 and pending-migration detection, all on scratch repositories) and `pytest ops/cloud-run/test_service.py` (closed
 registration default).

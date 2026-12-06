@@ -5,7 +5,7 @@
 Every Production + Stable release goes through one entry point, `ops/release.sh <stage> <full commit sha>`.
 Each stage is a gate: it records `passed` or `failed` with evidence in
 `~/BillieWeather-Releases/audit/<commit>/gates.jsonl` (one log per stage beside it, no secrets) and refuses
-to run unless the stage before it passed for the same commit. `ops/release.sh status <commit>` prints them.
+to run unless the stage it depends on passed for the same commit (Web/backend and Desktop are two chains; below). `ops/release.sh status <commit>` prints them.
 
 | # | Stage | What it proves | Tooling |
 | --- | --- | --- | --- |
@@ -17,10 +17,22 @@ to run unless the stage before it passed for the same commit. `ops/release.sh st
 | 5a | `verify-deploy` | Read-only re-verification of an already-deployed release by the same identity checks (no rollout). A passed record satisfies the deploy requirement; used for 9c0c8ab3, whose Cloud Run deploy record predates those checks | `ops/cloud-run/release_verify.py verify` |
 | 5b | `deploy-render-fallback` | Render `web` only (a preserved rollback path; public traffic never reaches it). Its own stage: it never satisfies `deploy`, so `identity` and later gates refuse after it | `ops/infrastructure.py deploy` |
 | 6 | `identity` | the hosted Identity service is https, `/health` 200, `/v1/config` has open registration, **required** email verification and **Postmark** delivery, and the app's CORS origin is allowed | `curl` |
-| 7 | `stable-build` | `ops/release-build.sh` at the release tag: tests, two identical builds, and the isolation gates below | `ops/release-build.sh` |
-| 8 | `install` | `install-stable.sh --check`, then install with a full backup of the app and its data first; the same isolation gates run on the DMG's app | `ops/install-stable.sh` |
-| 9 | `acceptance` | Production health, token boundaries, website sign-up closed, CORS, module sync behind auth, Identity health; account-level acceptance (register, verify, sign in/out, reset, sync) is recorded in `docs/releases/` | `curl` + manual |
-| 10 | `recovery` | the verified backup and Neon restore point exist; the rollback commands for backend, database and Stable are recorded | — |
+| 7 | `acceptance` | **Web/backend** Production acceptance: health, token boundaries, Identity-backed verified sign-up page, CORS, module sync behind auth, Identity health, approved features (`ops/production_features.py check`); account-level acceptance (register, verify, sign in/out, reset, sync) is recorded in `docs/releases/`. Requires only the Production chain 1–6 (a verified Cloud Run deploy or verify-deploy, then `identity`); never a Stable build or install | `curl` + manual |
+| 8 | `recovery` | the verified backup and Neon restore point exist; the rollback commands for backend and database are recorded, plus the Stable app's rollback when this commit was installed as Stable | — |
+
+Desktop Stable is a separate chain that starts after `identity` and never blocks, or is required for, stages 7–8
+(owner instruction 2026-12-05; before that `acceptance` refused until `install` passed, so a verified backend
+release stayed incomplete until a desktop install):
+
+| # | Stage | What it proves | Tooling |
+| --- | --- | --- | --- |
+| D1 | `stable-build` | `ops/release-build.sh` at the release tag: tests, two identical builds, and the isolation gates below. Needs `identity` and a verified Cloud Run deploy | `ops/release-build.sh` |
+| D2 | `install` | needs `stable-build`. `install-stable.sh --check`, then install with a full backup of the app and its data first; the same isolation gates run on the DMG's app | `ops/install-stable.sh` |
+| D3 | `stable-acceptance` | needs `install`. Read-only: the installed app is this version, `--billie-identity` reports `com.billieweather.client`, this commit and only the two Production origins, the bundle scans are clean, and a pre-install backup exists; records `ops/install-stable.sh --rollback <backup>` | `ops/lib/stable-guard.sh` |
+
+Every stage after `deploy` (identity, acceptance, recovery and the whole Desktop chain) also requires that the
+latest deploy/verify-deploy record for the commit is a verified Cloud Run Production release, so a Render fallback
+deploy or a later Render-evidence record can never open them. Tests: `python3 -m unittest ops/test_release_targets.py`.
 
 ### Environment isolation gates (Stable can never talk to Development)
 

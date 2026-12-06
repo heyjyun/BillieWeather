@@ -141,6 +141,78 @@ class ReleaseTargetTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("gate 'deploy' has not passed", result.stderr)
 
+    # --- Web acceptance is independent of the Desktop Stable chain (owner instruction 2026-12-05) ---------------
+    CLOUD_RUN = "Cloud Run Production 9c0c8ab352a3: rails billie-prod-rails-00020-abc …"
+
+    def identified(self):
+        self.migrated()
+        self.gates(("deploy", "passed", self.CLOUD_RUN), ("identity", "passed", "Identity https://id…: /health 200"))
+
+    def test_acceptance_runs_without_stable_build_or_install(self):
+        self.identified()
+        result = self.run_release("acceptance")
+        # The gate opens; the stage itself then fails on the offline curl stub (no network in tests).
+        self.assertNotIn("has not passed", result.stderr)
+        self.assertNotIn("not a verified Cloud Run Production release", result.stderr)
+        self.assertEqual(self.recorded()[-1]["stage"], "acceptance")
+        self.assertNotIn("install", {e["stage"] for e in self.recorded()})
+
+    def test_acceptance_still_refuses_without_identity(self):
+        self.migrated()
+        self.gates(("deploy", "passed", self.CLOUD_RUN))
+        result = self.run_release("acceptance")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("gate 'identity' has not passed", result.stderr)
+        self.assertNotEqual(self.recorded()[-1]["stage"], "acceptance")
+
+    def test_acceptance_still_refuses_without_a_production_deploy(self):
+        self.migrated()
+        self.gates(("identity", "passed", "Identity ok"))
+        result = self.run_release("acceptance")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not a verified Cloud Run Production release", result.stderr)
+
+    def test_a_render_fallback_deploy_never_satisfies_acceptance(self):
+        self.migrated()
+        self.gates(("deploy-render-fallback", "passed", "Render fallback web live at abc (NOT Production)"),
+                   ("identity", "passed", "Identity ok"))
+        self.assertIn("not a verified Cloud Run Production release", self.run_release("acceptance").stderr)
+        # A later Render-evidence deploy record also invalidates a release that had passed identity.
+        self.identified()
+        self.gates(("deploy", "passed", "Render web live at 9c0c8ab352a3"))
+        self.assertIn("not a verified Cloud Run Production release", self.run_release("acceptance").stderr)
+        self.assertIn("not a verified Cloud Run Production release", self.run_release("stable-build").stderr)
+
+    def test_recovery_needs_acceptance_but_not_install(self):
+        self.identified()
+        self.assertIn("gate 'acceptance' has not passed", self.run_release("recovery").stderr)
+        self.gates(("acceptance", "passed", "api /up 200 …"))
+        result = self.run_release("recovery")
+        self.assertNotIn("has not passed", result.stderr)
+        self.assertEqual(self.recorded()[-1]["stage"], "recovery")
+
+    def test_stable_install_still_needs_stable_build(self):
+        self.identified()
+        self.gates(("acceptance", "passed", "api /up 200 …"), ("recovery", "passed", "rollback …"))
+        result = self.run_release("install")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("gate 'stable-build' has not passed", result.stderr)
+
+    def test_stable_build_still_needs_identity_and_stable_acceptance_needs_install(self):
+        self.migrated()
+        self.gates(("deploy", "passed", self.CLOUD_RUN))
+        self.assertIn("gate 'identity' has not passed", self.run_release("stable-build").stderr)
+        self.gates(("identity", "passed", "Identity ok"), ("stable-build", "passed", "Stable v0.9.1 built"))
+        self.assertIn("gate 'install' has not passed", self.run_release("stable-acceptance").stderr)
+
+    def test_status_lists_the_desktop_chain_after_web_recovery(self):
+        result = self.run_release("status")
+        self.assertEqual(result.returncode, 0)
+        self.gates(("preflight", "passed", "p"))
+        stages = [line.split()[0] for line in self.run_release("status").stdout.splitlines() if line.strip()]
+        self.assertLess(stages.index("recovery"), stages.index("stable-build"))
+        self.assertIn("stable-acceptance", stages)
+
     def test_status_lists_render_fallback_separately_from_deploy(self):
         self.migrated()
         self.gates(("deploy-render-fallback", "passed", "Render fallback web live"))
