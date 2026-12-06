@@ -32,7 +32,7 @@ module Finance
       preview = BillieCommand::FeedbackDiagnostics.preview(current_user, params[:request_id])
       return head :conflict unless BillieCommand::ContributionQuestions.reward_quote_available?(preview)
       items = @body["activities"]
-      return head :unprocessable_entity unless items.is_a?(Array) && items.size <= 8 && items.all? { |item| BillieCredits::RewardPolicy::ACTIVITIES.key?(item) }
+      return head :unprocessable_entity unless items.is_a?(Array) && items.size <= 8 && items.all? { |item| BillieCredits::RewardPolicy.activity?(item) }
       render json: BillieCredits::RewardPolicy.quote(user: current_user, activities: items)
     rescue Community::MembershipEntitlements::Ineligible
       head :forbidden

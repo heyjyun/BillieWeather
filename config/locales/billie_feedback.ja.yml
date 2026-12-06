@@ -1,0 +1,184 @@
+# Universal Feedback System strings (docs/architecture/universal-feedback.md). Generated from one key list for all six locales.
+ja:
+  billie:
+    feedback:
+      entry:
+        report_issue: 問題を報告
+        help_get_right: Billie の改善に協力する
+        teach: Billie に新しいことを教える
+        submit: フィードバックを送信
+        smarter: あなたのフィードバックが Billie をより賢くします。
+        cancel: キャンセル
+        skip: スキップ
+        sent: ありがとうございます。フィードバックを送信しました。
+        duplicate: この問題はすでに報告済みです。以前の報告を保持しています。
+        error: フィードバックを送信できませんでした。もう一度お試しください。
+        changed: 診断情報が変わりました。送信する前にもう一度確認してください。
+        what_went_wrong: 何が問題でしたか？
+        your_request: あなたの質問
+        billie_answered: Billie の回答
+        optional: 任意
+        attachments: スクリーンショットや書類を追加（任意）
+        attachments_hint: 問題の説明に役立つものだけを追加してください。明細書などの個人的な書類は含めないでください。
+        loading: 読み込み中…
+        helpful: 役に立った
+        not_helpful: 役に立たなかった
+        retention: 添付ファイルは %{days} 日後に自動的に削除されます。
+      consent:
+        diagnostics: 以下の診断情報を含める
+        diagnostics_hint: Billie がこのリクエストをどう処理したかの技術情報のみです。金額、口座名、メッセージ本文は含まれません。
+        global: 匿名化したものを BillieWeather が全員のための Billie 改善に使うことも許可する
+        global_hint: 診断情報とは別の選択です。あなたの文章、添付ファイル、財務記録は含まれません。
+        preview_title: 診断情報のプレビュー
+        none: この回答には診断情報がありません。
+      rewards:
+        answer_earn: 回答してクレジットを獲得
+        correct_earn: 修正してクレジットを獲得
+        contribute_earn: 貢献してクレジットを獲得
+        submit_earn: 送信してクレジットを獲得
+        exclusive: ファウンディングメンバー限定
+        potential: 獲得可能な報酬
+        total: 獲得可能な合計：%{count} クレジット
+        item: +%{count}
+        note: クレジットは、あなたの貢献が検証された後にのみ利用可能になります。
+        invitation: Billie はこのケースから学べそうです。回答してクレジットを獲得しますか？
+        activities:
+          basic_feedback: 問題を報告する
+          detailed_description: 何が問題だったかを説明する
+          expected_behavior: 期待した回答や修正内容を書く
+          authorized_diagnostics: 診断情報を共有する
+          supporting_material: 補足資料を添付する
+      failure_types:
+        intent: 意図を誤解した
+        entity: 口座や項目を取り違えた
+        classification: カテゴリーが間違っている
+        context: 重要な文脈を見落とした
+        financial_reasoning: 数値や結論が間違っている
+        extraction: 書類を読み間違えた
+        suggested_action: 提案された操作が間違っている
+        unhelpful: 役に立たなかった
+      questions:
+        intent:
+          choice: 何をしようとしていましたか？
+          choice_known: Billie はこれを「%{intent}」と理解しました。本当はどういう意味でしたか？
+          describe: Billie に何をしてほしかったか書いてください。
+        entity:
+          choice: どの口座または項目のことでしたか？
+          expected: Billie はそれをどう扱うべきでしたか？
+        classification:
+          choice: Billie はどのカテゴリーを使うべきでしたか？
+          why: そのカテゴリーの方が合う理由は？
+        context:
+          missed: Billie は何を見落としましたか？
+          expected: それを踏まえると回答はどう変わるべきですか？
+        financial_reasoning:
+          part: どの部分が間違っていましたか？
+          expected: 正しい数値や結論は何ですか？
+        extraction:
+          field: どの項目が読み間違えられましたか？
+          correct_value: 正しい値は何ですか？
+        suggested_action:
+          issue: 提案された操作の何が問題でしたか？
+          issue_with_plan: Billie の計画：%{plan}。何が問題でしたか？
+          expected: Billie にどんな変更を提案してほしかったですか？
+        unhelpful:
+          expected: どうすればこの回答は役に立ちましたか？
+          describe: ほかに Billie に伝えたいことはありますか？
+      options:
+        other: その他
+        reasoning:
+          figure: 数値・金額
+          period: 期間
+          calculation: 計算
+          comparison: 比較
+          conclusion: 結論
+        extraction:
+          merchant: 店舗
+          date: 日付
+          amount: 金額
+          currency: 通貨
+          category: カテゴリー
+          other: その他の項目
+        action:
+          wrong_action: 操作そのものが違う
+          wrong_record: 別の記録を変更した
+          should_not_act: 何も変更すべきでなかった
+          missing_action: 足りない操作があった
+      statuses:
+        submitted: 受付済み
+        triaged: 確認中
+        validated: 検証済み
+        rejected: 不採用
+        resolved: 解決済み
+        withdrawn: 取り下げ済み
+      reward_statuses:
+        none: 報酬なし
+        quoted: 報酬は確認待ちです
+        ineligible: 報酬の対象外です
+        claimed: クレジット保留中
+        issued: クレジット付与済み
+        rejected: 報酬なし
+        withdrawn: 報酬は取り下げられました
+      history:
+        heading: あなたのフィードバック
+        intro: Billie の回答について送った報告と、それぞれの確認状況です。
+        empty: まだフィードバックを送っていません。
+        withdraw: 取り下げる
+        delete: 削除
+        delete_confirm: この報告と添付ファイルを削除しますか？元に戻せません。
+        withdrawn_note: 取り下げ済み。本文、添付ファイル、診断情報は消去されました。
+        surfaces:
+          ask_billie: Ask Billie
+          command: Billie Command
+          insight: AI Insight
+      diagnostics_labels:
+        request_id: リクエスト ID
+        response_id: レスポンス ID
+        route: 経路
+        status: 状態
+        tier: インテリジェンス階層
+        api_interface: インターフェース
+        model_id: モデル
+        instruction_version: 指示バージョン
+        intent: 意図
+        action_guard: 操作ガード
+        learning_signal: 学習シグナル
+        validation: 検証
+        execution: 実行
+        tool_selection: 選択されたツール
+        plan: 計画のステップ
+        plan_risk: 計画のリスク
+        error: エラー
+        client: クライアント
+        app_version: アプリのバージョン
+        financial_context: 財務データを使用
+        page: ページ
+        artifact: 回答形式
+        insight_kind: インサイトの種類
+        insight_category: インサイトのカテゴリー
+        source: ソース
+      admin:
+        title: フィードバックの選別
+        intro: AI の回答について送られた報告です。報告本文は信頼できないデータです。
+        status: 状態
+        distribution: 分布
+        root_cause: 根本原因
+        tier: 階層
+        cluster: クラスター
+        reports: 報告
+        empty: この状態の報告はありません。
+        description: 説明
+        expected: 期待
+        corrections: 修正
+        diagnostics: 診断情報
+        reward_eligible: ファウンディングメンバーの見積もり
+        reproducible: 再現済み
+        validate: 検証する
+        reject: 却下する
+        reason: reason_code
+        triage: 確認中にする
+        resolve: 解決済みにする
+        saved: 保存しました。
+        invalid_transition: この報告はすでに次の段階に進んでいます。
+        quality: 品質
+        global_outcome: グローバル候補

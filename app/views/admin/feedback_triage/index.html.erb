@@ -1,0 +1,57 @@
+<%# Support Admin › Feedback triage (Admin::FeedbackTriageController). Report text is untrusted data: escaped text only. %>
+<% k = "billie.feedback.admin" %>
+<% content_for :title, t("#{k}.title") %>
+<div class="bw-page-head">
+  <div><h1><%= t("#{k}.title") %></h1><p class="bw-caption"><%= t("#{k}.intro") %></p></div>
+</div>
+<nav class="bw-inline-form" aria-label="<%= t("#{k}.status") %>">
+  <% Admin::FeedbackTriageController::STATUSES.each do |status| %>
+    <%= link_to "#{t("billie.feedback.statuses.#{status}")} (#{@by_status.fetch(status, 0)})", admin_feedback_triage_path(status: status), class: "bw-pill", aria: {current: (status == @status ? "page" : nil)} %>
+  <% end %>
+</nav>
+<section class="bw-panel bw-section-gap" aria-labelledby="fb-dist">
+  <h2 id="fb-dist"><%= t("#{k}.distribution") %></h2>
+  <div class="bw-table-scroll"><table class="bw-table"><tbody>
+    <% @by_cause.each do |cause, count| %><tr><th scope="row"><%= t("#{k}.root_cause") %>: <%= cause || "—" %></th><td><%= count %></td></tr><% end %>
+    <% @by_tier.each do |tier, count| %><tr><th scope="row"><%= t("#{k}.tier") %>: <%= tier || "—" %></th><td><%= count %></td></tr><% end %>
+    <% @clusters.each do |cluster, count| %><tr><th scope="row"><%= t("#{k}.cluster") %>: <code><%= cluster %></code></th><td><%= count %></td></tr><% end %>
+  </tbody></table></div>
+</section>
+<section class="bw-panel bw-section-gap" aria-labelledby="fb-reports">
+  <h2 id="fb-reports"><%= t("#{k}.reports") %></h2>
+  <% if @reports.empty? %><p class="bw-caption"><%= t("#{k}.empty") %></p><% end %>
+  <% @reports.each do |report| %>
+    <article class="bw-panel" data-feedback-report="<%= report.id %>">
+      <p><strong><%= report.surface %> · <%= report.kind %> · <%= report.failure_type || report.rating %></strong>
+        <span class="bw-caption"><%= report.root_cause %> · <%= report.severity %> · <code><%= report.cluster_key %></code> · <%= l(report.created_at, format: :short) %></span></p>
+      <% if report.description.present? %><p><%= t("#{k}.description") %>: <%= report.description %></p><% end %>
+      <% if report.expected_behavior.present? %><p><%= t("#{k}.expected") %>: <%= report.expected_behavior %></p><% end %>
+      <% if report.corrections.present? %><p><%= t("#{k}.corrections") %>: <code><%= report.corrections.to_json %></code></p><% end %>
+      <% if report.diagnostics_consent && report.diagnostics.present? %><p><%= t("#{k}.diagnostics") %>: <code><%= report.diagnostics.to_json %></code></p><% end %>
+      <p class="bw-caption"><%= t("#{k}.reward_eligible") %>: <%= report.reward_eligible ? "#{report.reward_quote&.dig("items")&.keys&.join(", ")} (#{report.reward_status})" : "—" %>
+        · <%= t("#{k}.quality") %>: <%= report.quality_score || "—" %> <%= Array(report.quality_flags).join(", ") %>
+        · <%= report.correction_scope %> · <%= t("#{k}.global_outcome") %>: <%= report.global_outcome || "—" %></p>
+      <% if %w[submitted triaged].include?(report.status) %>
+        <%= form_with url: admin_feedback_triage_validate_path(report), method: :post, class: "bw-form", data: {turbo: false} do %>
+          <% Array(report.reward_quote&.dig("items")&.keys).each do |activity| %>
+            <label class="bw-checkbox-label"><input type="checkbox" name="useful[]" value="<%= activity %>"> <%= activity %></label>
+          <% end %>
+          <label class="bw-checkbox-label"><input type="checkbox" name="reproducible" value="true"> <%= t("#{k}.reproducible") %></label>
+          <label><%= t("#{k}.root_cause") %>
+            <select name="root_cause"><option value=""><%= report.root_cause %></option><% Feedback::Report::ROOT_CAUSES.each do |cause| %><option value="<%= cause %>"><%= cause %></option><% end %></select>
+          </label>
+          <button type="submit" class="bw-button"><%= t("#{k}.validate") %></button>
+        <% end %>
+        <%= form_with url: admin_feedback_triage_reject_path(report), method: :post, class: "bw-inline-form", data: {turbo: false} do %>
+          <input type="text" name="reason" pattern="[a-z0-9_]{1,60}" placeholder="<%= t("#{k}.reason") %>">
+          <button type="submit" class="bw-button bw-button-outline"><%= t("#{k}.reject") %></button>
+        <% end %>
+        <% if report.status == "submitted" %>
+          <%= button_to t("#{k}.triage"), admin_feedback_triage_triage_path(report), method: :post, class: "bw-button bw-button-outline", form: {data: {turbo: false}} %>
+        <% end %>
+      <% elsif report.status == "validated" %>
+        <%= button_to t("#{k}.resolve"), admin_feedback_triage_resolve_path(report), method: :post, class: "bw-button bw-button-outline", form: {data: {turbo: false}} %>
+      <% end %>
+    </article>
+  <% end %>
+</section>

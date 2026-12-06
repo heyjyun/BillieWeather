@@ -1,0 +1,184 @@
+# Universal Feedback System strings (docs/architecture/universal-feedback.md). Generated from one key list for all six locales.
+es:
+  billie:
+    feedback:
+      entry:
+        report_issue: Informar de un problema
+        help_get_right: Ayuda a Billie a acertar
+        teach: Enseña algo nuevo a Billie
+        submit: Enviar comentarios
+        smarter: Tus comentarios ayudan a que Billie sea más inteligente.
+        cancel: Cancelar
+        skip: Omitir
+        sent: Gracias. Hemos recibido tus comentarios.
+        duplicate: Ya informaste de esto. Conservamos tu informe anterior.
+        error: No se pudieron enviar tus comentarios. Inténtalo de nuevo.
+        changed: Los detalles de diagnóstico cambiaron. Revísalos de nuevo antes de enviar.
+        what_went_wrong: ¿Qué salió mal?
+        your_request: Preguntaste
+        billie_answered: Billie respondió
+        optional: Opcional
+        attachments: Añade una captura o un documento (opcional)
+        attachments_hint: Añade solo lo que ayude a explicar el problema. No incluyas extractos ni otros documentos privados.
+        loading: Cargando…
+        helpful: Útil
+        not_helpful: No útil
+        retention: Los archivos adjuntos se eliminan automáticamente después de %{days} días.
+      consent:
+        diagnostics: Incluir los detalles de diagnóstico de abajo
+        diagnostics_hint: Solo detalles técnicos sobre cómo Billie gestionó esta solicitud. Sin importes, nombres de cuentas ni texto de mensajes.
+        global: Permitir también que BillieWeather use una versión anonimizada para mejorar Billie para todos
+        global_hint: Es una opción aparte. Nunca incluye tu texto, tus adjuntos ni tus registros financieros.
+        preview_title: Vista previa del diagnóstico
+        none: No hay detalles de diagnóstico para esta respuesta.
+      rewards:
+        answer_earn: Responde y gana créditos
+        correct_earn: Corrige y gana créditos
+        contribute_earn: Contribuye y gana créditos
+        submit_earn: Enviar y ganar créditos
+        exclusive: Exclusivo para Miembros Fundadores
+        potential: Recompensas posibles
+        total: 'Total posible: %{count} créditos'
+        item: +%{count}
+        note: Los créditos estarán disponibles solo después de validar tu contribución.
+        invitation: Billie podría aprender de esto. ¿Responder y ganar créditos?
+        activities:
+          basic_feedback: Informar del problema
+          detailed_description: Explicar qué salió mal
+          expected_behavior: Describir la respuesta o corrección esperada
+          authorized_diagnostics: Compartir detalles de diagnóstico
+          supporting_material: Adjuntar material de apoyo
+      failure_types:
+        intent: No entendió lo que quería
+        entity: Eligió la cuenta o el elemento equivocado
+        classification: Usó la categoría equivocada
+        context: Pasó por alto contexto importante
+        financial_reasoning: Cifra o conclusión incorrecta
+        extraction: Leyó mal un documento
+        suggested_action: Sugirió la acción equivocada
+        unhelpful: No fue útil
+      questions:
+        intent:
+          choice: ¿Qué intentabas hacer?
+          choice_known: Billie lo entendió como «%{intent}». ¿Qué querías decir?
+          describe: Describe qué querías que hiciera Billie.
+        entity:
+          choice: ¿A qué cuenta o elemento financiero te referías?
+          expected: ¿Qué debería haber hecho Billie con él?
+        classification:
+          choice: ¿Qué categoría debería haber usado Billie?
+          why: ¿Por qué encaja mejor esa categoría?
+        context:
+          missed: ¿Qué pasó por alto Billie?
+          expected: ¿Cómo debería cambiar la respuesta teniendo eso en cuenta?
+        financial_reasoning:
+          part: ¿Qué parte era incorrecta?
+          expected: ¿Cuál debería ser la cifra o la conclusión correcta?
+        extraction:
+          field: ¿Qué campo se leyó mal?
+          correct_value: ¿Cuál es el valor correcto?
+        suggested_action:
+          issue: ¿Qué fallaba en la acción sugerida?
+          issue_with_plan: 'Billie planeó: %{plan}. ¿Qué fallaba?'
+          expected: ¿Qué cambio esperabas que propusiera Billie?
+        unhelpful:
+          expected: ¿Qué habría hecho útil esta respuesta?
+          describe: ¿Algo más que Billie deba saber?
+      options:
+        other: Otra cosa
+        reasoning:
+          figure: Una cifra o un importe
+          period: El rango de fechas
+          calculation: El cálculo
+          comparison: Una comparación
+          conclusion: La conclusión
+        extraction:
+          merchant: Comercio
+          date: Fecha
+          amount: Importe
+          currency: Moneda
+          category: Categoría
+          other: Otro campo
+        action:
+          wrong_action: Era la acción equivocada
+          wrong_record: Cambió el registro equivocado
+          should_not_act: No debería haber cambiado nada
+          missing_action: Faltó algo
+      statuses:
+        submitted: Recibido
+        triaged: En revisión
+        validated: Validado
+        rejected: No aceptado
+        resolved: Resuelto
+        withdrawn: Retirado
+      reward_statuses:
+        none: Sin recompensa
+        quoted: Recompensa posible pendiente de revisión
+        ineligible: No elegible para recompensa
+        claimed: Créditos pendientes
+        issued: Créditos emitidos
+        rejected: Sin recompensa
+        withdrawn: Recompensa retirada
+      history:
+        heading: Tus comentarios
+        intro: Informes que enviaste sobre las respuestas de Billie y el estado de revisión de cada uno.
+        empty: Aún no has enviado comentarios.
+        withdraw: Retirar
+        delete: Eliminar
+        delete_confirm: ¿Eliminar este informe y sus adjuntos? No se puede deshacer.
+        withdrawn_note: Retirado. Se borraron su texto, adjuntos y diagnóstico.
+        surfaces:
+          ask_billie: Pregunta a Billie
+          command: Billie Command
+          insight: AI Insight
+      diagnostics_labels:
+        request_id: ID de solicitud
+        response_id: ID de respuesta
+        route: Ruta
+        status: Estado
+        tier: Nivel de inteligencia
+        api_interface: Interfaz
+        model_id: Modelo
+        instruction_version: Versión de instrucciones
+        intent: Intención
+        action_guard: Protección de acción
+        learning_signal: Señal de aprendizaje
+        validation: Validación
+        execution: Ejecución
+        tool_selection: Herramientas elegidas
+        plan: Pasos del plan
+        plan_risk: Riesgo del plan
+        error: Error
+        client: Cliente
+        app_version: Versión de la app
+        financial_context: Usó datos financieros
+        page: Página
+        artifact: Formato de respuesta
+        insight_kind: Tipo de insight
+        insight_category: Categoría del insight
+        source: Origen
+      admin:
+        title: Revisión de comentarios
+        intro: Informes enviados sobre respuestas de IA. El texto de los informes no es de confianza.
+        status: Estado
+        distribution: Distribución
+        root_cause: Causa raíz
+        tier: Nivel
+        cluster: Grupo
+        reports: Informes
+        empty: No hay informes en este estado.
+        description: Descripción
+        expected: Esperado
+        corrections: Correcciones
+        diagnostics: Diagnóstico
+        reward_eligible: Cotización de Miembro Fundador
+        reproducible: Reproducido
+        validate: Validar
+        reject: Rechazar
+        reason: codigo_motivo
+        triage: Marcar en revisión
+        resolve: Marcar como resuelto
+        saved: Guardado.
+        invalid_transition: Ese informe ya avanzó.
+        quality: Calidad
+        global_outcome: Candidato global

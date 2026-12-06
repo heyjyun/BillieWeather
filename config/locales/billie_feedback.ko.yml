@@ -1,0 +1,184 @@
+# Universal Feedback System strings (docs/architecture/universal-feedback.md). Generated from one key list for all six locales.
+ko:
+  billie:
+    feedback:
+      entry:
+        report_issue: 문제 신고
+        help_get_right: Billie가 제대로 답하도록 도와주세요
+        teach: Billie에게 새로운 것을 가르치기
+        submit: 피드백 보내기
+        smarter: 여러분의 피드백이 Billie를 더 똑똑하게 만듭니다.
+        cancel: 취소
+        skip: 건너뛰기
+        sent: 감사합니다. 피드백을 보냈습니다.
+        duplicate: 이미 신고한 내용입니다. 이전 신고를 유지합니다.
+        error: 피드백을 보내지 못했습니다. 다시 시도하세요.
+        changed: 진단 정보가 바뀌었습니다. 보내기 전에 다시 확인하세요.
+        what_went_wrong: 무엇이 잘못되었나요?
+        your_request: 질문
+        billie_answered: Billie의 답변
+        optional: 선택 사항
+        attachments: 스크린샷이나 문서 추가(선택)
+        attachments_hint: 문제를 설명하는 데 도움이 되는 것만 추가하세요. 명세서 등 개인 문서는 넣지 마세요.
+        loading: 불러오는 중…
+        helpful: 도움이 됨
+        not_helpful: 도움이 안 됨
+        retention: 첨부 파일은 %{days}일 후 자동으로 삭제됩니다.
+      consent:
+        diagnostics: 아래 진단 정보 포함
+        diagnostics_hint: Billie가 이 요청을 처리한 방식에 대한 기술 정보만 포함됩니다. 금액, 계좌 이름, 메시지 내용은 포함되지 않습니다.
+        global: 익명화된 버전을 BillieWeather가 모두를 위한 Billie 개선에 사용하도록 허용
+        global_hint: 별도의 선택입니다. 내 글, 첨부 파일, 금융 기록은 절대 포함되지 않습니다.
+        preview_title: 진단 정보 미리보기
+        none: 이 답변에는 진단 정보가 없습니다.
+      rewards:
+        answer_earn: 답하고 크레딧 받기
+        correct_earn: 수정하고 크레딧 받기
+        contribute_earn: 기여하고 크레딧 받기
+        submit_earn: 보내고 크레딧 받기
+        exclusive: 창립 멤버 전용
+        potential: 받을 수 있는 보상
+        total: '받을 수 있는 총 크레딧: %{count}'
+        item: +%{count}
+        note: 크레딧은 기여가 검증된 후에만 사용할 수 있습니다.
+        invitation: Billie가 이번 사례에서 배울 수 있어요. 답하고 크레딧을 받으시겠어요?
+        activities:
+          basic_feedback: 문제 신고
+          detailed_description: 무엇이 잘못되었는지 설명
+          expected_behavior: 기대한 답변이나 수정 내용 작성
+          authorized_diagnostics: 진단 정보 공유
+          supporting_material: 보조 자료 첨부
+      failure_types:
+        intent: 원하는 것을 잘못 이해함
+        entity: 다른 계좌나 항목을 선택함
+        classification: 카테고리가 틀림
+        context: 중요한 맥락을 놓침
+        financial_reasoning: 수치나 결론이 틀림
+        extraction: 문서를 잘못 읽음
+        suggested_action: 제안한 작업이 틀림
+        unhelpful: 도움이 되지 않음
+      questions:
+        intent:
+          choice: 무엇을 하려고 하셨나요?
+          choice_known: Billie는 이를 “%{intent}”(으)로 이해했습니다. 실제로는 무슨 뜻이었나요?
+          describe: Billie가 무엇을 하기를 원하셨는지 적어 주세요.
+        entity:
+          choice: 어떤 계좌나 금융 항목을 말씀하신 건가요?
+          expected: Billie가 그것으로 무엇을 했어야 하나요?
+        classification:
+          choice: Billie가 어떤 카테고리를 썼어야 하나요?
+          why: 그 카테고리가 더 맞는 이유는 무엇인가요?
+        context:
+          missed: Billie가 무엇을 놓쳤나요?
+          expected: 그것을 고려하면 답변이 어떻게 달라져야 하나요?
+        financial_reasoning:
+          part: 어느 부분이 틀렸나요?
+          expected: 올바른 수치나 결론은 무엇인가요?
+        extraction:
+          field: 어떤 항목을 잘못 읽었나요?
+          correct_value: 올바른 값은 무엇인가요?
+        suggested_action:
+          issue: 제안된 작업의 무엇이 문제였나요?
+          issue_with_plan: 'Billie의 계획: %{plan}. 무엇이 문제였나요?'
+          expected: Billie가 어떤 변경을 제안하기를 기대하셨나요?
+        unhelpful:
+          expected: 어떻게 했으면 이 답변이 도움이 되었을까요?
+          describe: Billie가 더 알아야 할 것이 있나요?
+      options:
+        other: 기타
+        reasoning:
+          figure: 수치 또는 금액
+          period: 기간
+          calculation: 계산
+          comparison: 비교
+          conclusion: 결론
+        extraction:
+          merchant: 가맹점
+          date: 날짜
+          amount: 금액
+          currency: 통화
+          category: 카테고리
+          other: 다른 항목
+        action:
+          wrong_action: 잘못된 작업이었음
+          wrong_record: 다른 기록을 변경함
+          should_not_act: 아무것도 바뀌면 안 됐음
+          missing_action: 빠진 작업이 있었음
+      statuses:
+        submitted: 접수됨
+        triaged: 검토 중
+        validated: 검증됨
+        rejected: 채택되지 않음
+        resolved: 해결됨
+        withdrawn: 철회됨
+      reward_statuses:
+        none: 보상 없음
+        quoted: 보상 검토 대기 중
+        ineligible: 보상 대상 아님
+        claimed: 크레딧 대기 중
+        issued: 크레딧 지급됨
+        rejected: 보상 없음
+        withdrawn: 보상 철회됨
+      history:
+        heading: 내 피드백
+        intro: Billie의 답변에 대해 보낸 신고와 각 신고의 검토 상태입니다.
+        empty: 아직 보낸 피드백이 없습니다.
+        withdraw: 철회
+        delete: 삭제
+        delete_confirm: 이 신고와 첨부 파일을 삭제할까요? 되돌릴 수 없습니다.
+        withdrawn_note: 철회됨. 내용, 첨부 파일, 진단 정보가 삭제되었습니다.
+        surfaces:
+          ask_billie: Ask Billie
+          command: Billie Command
+          insight: AI Insight
+      diagnostics_labels:
+        request_id: 요청 ID
+        response_id: 응답 ID
+        route: 경로
+        status: 상태
+        tier: 인텔리전스 단계
+        api_interface: 인터페이스
+        model_id: 모델
+        instruction_version: 지침 버전
+        intent: 의도
+        action_guard: 작업 보호
+        learning_signal: 학습 신호
+        validation: 검증
+        execution: 실행
+        tool_selection: 선택된 도구
+        plan: 계획 단계
+        plan_risk: 계획 위험도
+        error: 오류
+        client: 클라이언트
+        app_version: 앱 버전
+        financial_context: 금융 데이터 사용
+        page: 페이지
+        artifact: 응답 형식
+        insight_kind: 인사이트 유형
+        insight_category: 인사이트 카테고리
+        source: 출처
+      admin:
+        title: 피드백 분류
+        intro: AI 답변에 대해 접수된 신고입니다. 신고 내용은 신뢰할 수 없는 데이터입니다.
+        status: 상태
+        distribution: 분포
+        root_cause: 근본 원인
+        tier: 단계
+        cluster: 클러스터
+        reports: 신고
+        empty: 이 상태의 신고가 없습니다.
+        description: 설명
+        expected: 기대
+        corrections: 수정
+        diagnostics: 진단 정보
+        reward_eligible: 창립 멤버 견적
+        reproducible: 재현됨
+        validate: 검증
+        reject: 거절
+        reason: reason_code
+        triage: 검토 중으로 표시
+        resolve: 해결됨으로 표시
+        saved: 저장했습니다.
+        invalid_transition: 이 신고는 이미 다음 단계로 넘어갔습니다.
+        quality: 품질
+        global_outcome: 전역 후보

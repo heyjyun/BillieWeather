@@ -1,0 +1,184 @@
+# Universal Feedback System strings (docs/architecture/universal-feedback.md). Generated from one key list for all six locales.
+en:
+  billie:
+    feedback:
+      entry:
+        report_issue: Report an issue
+        help_get_right: Help Billie get it right
+        teach: Teach Billie something new
+        submit: Send feedback
+        smarter: Your feedback helps Billie become smarter.
+        cancel: Cancel
+        skip: Skip
+        sent: Thanks. Your feedback was sent.
+        duplicate: You already reported this. Your earlier report is kept.
+        error: Your feedback could not be sent. Try again.
+        changed: The diagnostic details changed. Review them again before sending.
+        what_went_wrong: What went wrong?
+        your_request: You asked
+        billie_answered: Billie answered
+        optional: Optional
+        attachments: Add a screenshot or document (optional)
+        attachments_hint: Add only what helps explain the problem. Leave out statements and other private documents.
+        loading: Loading…
+        helpful: Helpful
+        not_helpful: Not helpful
+        retention: Attachments are deleted automatically after %{days} days.
+      consent:
+        diagnostics: Include the diagnostic details below
+        diagnostics_hint: Technical details about how Billie handled this request only. No amounts, account names or message text.
+        global: Also let BillieWeather use an anonymized version to improve Billie for everyone
+        global_hint: A separate choice. It never includes your text, attachments or financial records.
+        preview_title: Diagnostic preview
+        none: No diagnostic details are available for this answer.
+      rewards:
+        answer_earn: Answer & Earn Credits
+        correct_earn: Correct & Earn Credits
+        contribute_earn: Contribute & Earn Credits
+        submit_earn: Submit & Earn Credits
+        exclusive: Exclusive to Founding Members
+        potential: Potential rewards
+        total: 'Total potential: %{count} credits'
+        item: +%{count}
+        note: Credits become available only after your contribution is validated.
+        invitation: Billie could learn from this one. Answer & Earn Credits?
+        activities:
+          basic_feedback: Report the issue
+          detailed_description: Explain what went wrong
+          expected_behavior: Describe the expected answer or correction
+          authorized_diagnostics: Share diagnostic details
+          supporting_material: Attach supporting material
+      failure_types:
+        intent: Misunderstood what I wanted
+        entity: Picked the wrong account or item
+        classification: Used the wrong category
+        context: Missed important context
+        financial_reasoning: Wrong figure or conclusion
+        extraction: Read a document incorrectly
+        suggested_action: Suggested the wrong action
+        unhelpful: Not helpful
+      questions:
+        intent:
+          choice: What were you trying to do?
+          choice_known: Billie understood this as “%{intent}”. What did you mean?
+          describe: Describe what you wanted Billie to do.
+        entity:
+          choice: Which account or financial item did you mean?
+          expected: What should Billie have done with it?
+        classification:
+          choice: Which category should Billie have used?
+          why: Why does that category fit better?
+        context:
+          missed: What did Billie overlook?
+          expected: How should the answer change with that in mind?
+        financial_reasoning:
+          part: Which part was incorrect?
+          expected: What should the correct figure or conclusion be?
+        extraction:
+          field: Which field was read incorrectly?
+          correct_value: What is the correct value?
+        suggested_action:
+          issue: What was wrong with the suggested action?
+          issue_with_plan: 'Billie planned: %{plan}. What was wrong with it?'
+          expected: What change did you expect Billie to propose?
+        unhelpful:
+          expected: What would have made this answer useful?
+          describe: Anything else Billie should know?
+      options:
+        other: Something else
+        reasoning:
+          figure: A figure or amount
+          period: The date range
+          calculation: The calculation
+          comparison: A comparison
+          conclusion: The conclusion
+        extraction:
+          merchant: Merchant
+          date: Date
+          amount: Amount
+          currency: Currency
+          category: Category
+          other: Another field
+        action:
+          wrong_action: It was the wrong action
+          wrong_record: It changed the wrong record
+          should_not_act: Nothing should have changed
+          missing_action: Something was left out
+      statuses:
+        submitted: Received
+        triaged: In review
+        validated: Validated
+        rejected: Not accepted
+        resolved: Resolved
+        withdrawn: Withdrawn
+      reward_statuses:
+        none: No reward
+        quoted: Potential reward awaiting review
+        ineligible: Not eligible for a reward
+        claimed: Credits pending
+        issued: Credits issued
+        rejected: Not rewarded
+        withdrawn: Reward withdrawn
+      history:
+        heading: Your feedback
+        intro: Reports you sent about Billie's answers, and where each one is in review.
+        empty: You have not sent any feedback yet.
+        withdraw: Withdraw
+        delete: Delete
+        delete_confirm: Delete this report and its attachments? This cannot be undone.
+        withdrawn_note: Withdrawn. Its text, attachments and diagnostics were erased.
+        surfaces:
+          ask_billie: Ask Billie
+          command: Billie Command
+          insight: AI Insight
+      diagnostics_labels:
+        request_id: Request ID
+        response_id: Response ID
+        route: Route
+        status: Status
+        tier: Intelligence tier
+        api_interface: Interface
+        model_id: Model
+        instruction_version: Instruction version
+        intent: Intent
+        action_guard: Action guard
+        learning_signal: Learning signal
+        validation: Validation
+        execution: Execution
+        tool_selection: Tools selected
+        plan: Plan steps
+        plan_risk: Plan risk
+        error: Error
+        client: Client
+        app_version: App version
+        financial_context: Used financial data
+        page: Page
+        artifact: Response format
+        insight_kind: Insight type
+        insight_category: Insight category
+        source: Source
+      admin:
+        title: Feedback triage
+        intro: Reports people sent about AI answers. Report text is untrusted data.
+        status: Status
+        distribution: Distribution
+        root_cause: Root cause
+        tier: Tier
+        cluster: Cluster
+        reports: Reports
+        empty: No reports in this state.
+        description: Description
+        expected: Expected
+        corrections: Corrections
+        diagnostics: Diagnostics
+        reward_eligible: Founding Member quote
+        reproducible: Reproduced
+        validate: Validate
+        reject: Reject
+        reason: reason_code
+        triage: Mark in review
+        resolve: Mark resolved
+        saved: Saved.
+        invalid_transition: That report has already moved on.
+        quality: Quality
+        global_outcome: Global candidate

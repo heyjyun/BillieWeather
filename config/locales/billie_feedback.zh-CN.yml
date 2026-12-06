@@ -1,0 +1,184 @@
+# Universal Feedback System strings (docs/architecture/universal-feedback.md). Generated from one key list for all six locales.
+zh-CN:
+  billie:
+    feedback:
+      entry:
+        report_issue: 报告问题
+        help_get_right: 帮助 Billie 做对
+        teach: 教 Billie 新知识
+        submit: 发送反馈
+        smarter: 你的反馈让 Billie 变得更聪明。
+        cancel: 取消
+        skip: 跳过
+        sent: 谢谢，你的反馈已发送。
+        duplicate: 你已经报告过这个问题，我们保留了之前的报告。
+        error: 无法发送反馈，请重试。
+        changed: 诊断信息已变化，请在发送前重新查看。
+        what_went_wrong: 哪里出了问题？
+        your_request: 你的提问
+        billie_answered: Billie 的回答
+        optional: 可选
+        attachments: 添加截图或文档（可选）
+        attachments_hint: 只添加有助于说明问题的内容，不要上传对账单或其他私人文件。
+        loading: 正在加载…
+        helpful: 有帮助
+        not_helpful: 没有帮助
+        retention: 附件会在 %{days} 天后自动删除。
+      consent:
+        diagnostics: 包含下方的诊断信息
+        diagnostics_hint: 仅包含 Billie 处理此请求的技术信息，不含金额、账户名称或消息内容。
+        global: 同时允许 BillieWeather 使用匿名化版本为所有人改进 Billie
+        global_hint: 这是单独的选择，绝不包含你的文字、附件或财务记录。
+        preview_title: 诊断信息预览
+        none: 此回答没有可用的诊断信息。
+      rewards:
+        answer_earn: 回答赚积分
+        correct_earn: 纠正赚积分
+        contribute_earn: 贡献赚积分
+        submit_earn: 提交并赚积分
+        exclusive: 创始会员专享
+        potential: 可获得的奖励
+        total: 可获得总计：%{count} 积分
+        item: +%{count}
+        note: 积分仅在你的贡献通过验证后才可使用。
+        invitation: Billie 可以从这次学习。要回答赚积分吗？
+        activities:
+          basic_feedback: 报告问题
+          detailed_description: 说明哪里出错
+          expected_behavior: 描述期望的回答或更正
+          authorized_diagnostics: 分享诊断信息
+          supporting_material: 附上辅助材料
+      failure_types:
+        intent: 误解了我的意图
+        entity: 选错了账户或项目
+        classification: 分类错误
+        context: 遗漏了重要背景
+        financial_reasoning: 数字或结论错误
+        extraction: 读错了文档
+        suggested_action: 建议的操作错误
+        unhelpful: 没有帮助
+      questions:
+        intent:
+          choice: 你想做什么？
+          choice_known: Billie 将其理解为“%{intent}”。你实际想表达什么？
+          describe: 描述你希望 Billie 做什么。
+        entity:
+          choice: 你指的是哪个账户或财务项目？
+          expected: Billie 应该如何处理它？
+        classification:
+          choice: Billie 应该使用哪个分类？
+          why: 为什么那个分类更合适？
+        context:
+          missed: Billie 遗漏了什么？
+          expected: 考虑到这一点，回答应如何改变？
+        financial_reasoning:
+          part: 哪一部分不正确？
+          expected: 正确的数字或结论应该是什么？
+        extraction:
+          field: 哪个字段读错了？
+          correct_value: 正确的值是什么？
+        suggested_action:
+          issue: 建议的操作有什么问题？
+          issue_with_plan: Billie 的计划：%{plan}。有什么问题？
+          expected: 你期望 Billie 提出什么修改？
+        unhelpful:
+          expected: 怎样的回答才会有帮助？
+          describe: 还有什么需要让 Billie 知道的吗？
+      options:
+        other: 其他
+        reasoning:
+          figure: 某个数字或金额
+          period: 日期范围
+          calculation: 计算
+          comparison: 对比
+          conclusion: 结论
+        extraction:
+          merchant: 商户
+          date: 日期
+          amount: 金额
+          currency: 币种
+          category: 分类
+          other: 其他字段
+        action:
+          wrong_action: 操作本身不对
+          wrong_record: 改错了记录
+          should_not_act: 不应该做任何修改
+          missing_action: 漏掉了某些操作
+      statuses:
+        submitted: 已收到
+        triaged: 审核中
+        validated: 已验证
+        rejected: 未采纳
+        resolved: 已解决
+        withdrawn: 已撤回
+      reward_statuses:
+        none: 无奖励
+        quoted: 奖励待审核
+        ineligible: 不符合奖励条件
+        claimed: 积分待发放
+        issued: 积分已发放
+        rejected: 无奖励
+        withdrawn: 奖励已撤回
+      history:
+        heading: 你的反馈
+        intro: 你就 Billie 的回答发送的报告，以及每条报告的审核进度。
+        empty: 你还没有发送过反馈。
+        withdraw: 撤回
+        delete: 删除
+        delete_confirm: 删除此报告及其附件？此操作无法撤销。
+        withdrawn_note: 已撤回。其文字、附件和诊断信息已清除。
+        surfaces:
+          ask_billie: Ask Billie
+          command: Billie Command
+          insight: AI Insight
+      diagnostics_labels:
+        request_id: 请求 ID
+        response_id: 响应 ID
+        route: 路径
+        status: 状态
+        tier: 智能层级
+        api_interface: 接口
+        model_id: 模型
+        instruction_version: 指令版本
+        intent: 意图
+        action_guard: 操作防护
+        learning_signal: 学习信号
+        validation: 验证
+        execution: 执行
+        tool_selection: 选用的工具
+        plan: 计划步骤
+        plan_risk: 计划风险
+        error: 错误
+        client: 客户端
+        app_version: 应用版本
+        financial_context: 使用了财务数据
+        page: 页面
+        artifact: 回答格式
+        insight_kind: 洞察类型
+        insight_category: 洞察分类
+        source: 来源
+      admin:
+        title: 反馈分拣
+        intro: 用户就 AI 回答提交的报告。报告内容为不可信数据。
+        status: 状态
+        distribution: 分布
+        root_cause: 根本原因
+        tier: 层级
+        cluster: 聚类
+        reports: 报告
+        empty: 没有此状态的报告。
+        description: 描述
+        expected: 期望
+        corrections: 更正
+        diagnostics: 诊断信息
+        reward_eligible: 创始会员报价
+        reproducible: 已复现
+        validate: 验证
+        reject: 拒绝
+        reason: reason_code
+        triage: 标记为审核中
+        resolve: 标记为已解决
+        saved: 已保存。
+        invalid_transition: 该报告已进入下一阶段。
+        quality: 质量
+        global_outcome: 全局候选

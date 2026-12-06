@@ -1,0 +1,184 @@
+# Universal Feedback System strings (docs/architecture/universal-feedback.md). Generated from one key list for all six locales.
+zh-TW:
+  billie:
+    feedback:
+      entry:
+        report_issue: 回報問題
+        help_get_right: 幫助 Billie 做對
+        teach: 教 Billie 新知識
+        submit: 送出意見
+        smarter: 你的意見讓 Billie 變得更聰明。
+        cancel: 取消
+        skip: 略過
+        sent: 謝謝，你的意見已送出。
+        duplicate: 你已經回報過這個問題，我們保留了先前的回報。
+        error: 無法送出意見，請再試一次。
+        changed: 診斷資訊已變更，請在送出前重新檢視。
+        what_went_wrong: 哪裡出了問題？
+        your_request: 你的提問
+        billie_answered: Billie 的回答
+        optional: 選填
+        attachments: 新增螢幕截圖或文件（選填）
+        attachments_hint: 只新增有助於說明問題的內容，請勿上傳對帳單或其他私人文件。
+        loading: 載入中…
+        helpful: 有幫助
+        not_helpful: 沒有幫助
+        retention: 附件會在 %{days} 天後自動刪除。
+      consent:
+        diagnostics: 包含下方的診斷資訊
+        diagnostics_hint: 僅包含 Billie 處理此請求的技術資訊，不含金額、帳戶名稱或訊息內容。
+        global: 同時允許 BillieWeather 使用匿名化版本為所有人改善 Billie
+        global_hint: 這是獨立的選擇，絕不包含你的文字、附件或財務紀錄。
+        preview_title: 診斷資訊預覽
+        none: 此回答沒有可用的診斷資訊。
+      rewards:
+        answer_earn: 回答賺點數
+        correct_earn: 更正賺點數
+        contribute_earn: 貢獻賺點數
+        submit_earn: 送出並賺點數
+        exclusive: 創始會員專屬
+        potential: 可獲得的獎勵
+        total: 可獲得總計：%{count} 點
+        item: +%{count}
+        note: 點數僅在你的貢獻通過驗證後才可使用。
+        invitation: Billie 可以從這次學習。要回答賺點數嗎？
+        activities:
+          basic_feedback: 回報問題
+          detailed_description: 說明哪裡出錯
+          expected_behavior: 描述期望的回答或更正
+          authorized_diagnostics: 分享診斷資訊
+          supporting_material: 附上輔助資料
+      failure_types:
+        intent: 誤解了我的意圖
+        entity: 選錯了帳戶或項目
+        classification: 分類錯誤
+        context: 遺漏了重要脈絡
+        financial_reasoning: 數字或結論錯誤
+        extraction: 讀錯了文件
+        suggested_action: 建議的操作錯誤
+        unhelpful: 沒有幫助
+      questions:
+        intent:
+          choice: 你想做什麼？
+          choice_known: Billie 將其理解為「%{intent}」。你實際想表達什麼？
+          describe: 描述你希望 Billie 做什麼。
+        entity:
+          choice: 你指的是哪個帳戶或財務項目？
+          expected: Billie 應該如何處理它？
+        classification:
+          choice: Billie 應該使用哪個分類？
+          why: 為什麼那個分類更合適？
+        context:
+          missed: Billie 遺漏了什麼？
+          expected: 考量到這點，回答應如何改變？
+        financial_reasoning:
+          part: 哪一部分不正確？
+          expected: 正確的數字或結論應該是什麼？
+        extraction:
+          field: 哪個欄位讀錯了？
+          correct_value: 正確的值是什麼？
+        suggested_action:
+          issue: 建議的操作有什麼問題？
+          issue_with_plan: Billie 的計畫：%{plan}。有什麼問題？
+          expected: 你期望 Billie 提出什麼修改？
+        unhelpful:
+          expected: 怎樣的回答才會有幫助？
+          describe: 還有什麼需要讓 Billie 知道的嗎？
+      options:
+        other: 其他
+        reasoning:
+          figure: 某個數字或金額
+          period: 日期範圍
+          calculation: 計算
+          comparison: 比較
+          conclusion: 結論
+        extraction:
+          merchant: 商家
+          date: 日期
+          amount: 金額
+          currency: 幣別
+          category: 分類
+          other: 其他欄位
+        action:
+          wrong_action: 操作本身不對
+          wrong_record: 改錯了紀錄
+          should_not_act: 不應該做任何修改
+          missing_action: 漏掉了某些操作
+      statuses:
+        submitted: 已收到
+        triaged: 審核中
+        validated: 已驗證
+        rejected: 未採納
+        resolved: 已解決
+        withdrawn: 已撤回
+      reward_statuses:
+        none: 無獎勵
+        quoted: 獎勵待審核
+        ineligible: 不符合獎勵資格
+        claimed: 點數待發放
+        issued: 點數已發放
+        rejected: 無獎勵
+        withdrawn: 獎勵已撤回
+      history:
+        heading: 你的意見
+        intro: 你針對 Billie 的回答送出的回報，以及每則回報的審核進度。
+        empty: 你還沒有送出任何意見。
+        withdraw: 撤回
+        delete: 刪除
+        delete_confirm: 要刪除此回報及其附件嗎？此動作無法復原。
+        withdrawn_note: 已撤回。其文字、附件與診斷資訊已清除。
+        surfaces:
+          ask_billie: Ask Billie
+          command: Billie Command
+          insight: AI Insight
+      diagnostics_labels:
+        request_id: 請求 ID
+        response_id: 回應 ID
+        route: 路徑
+        status: 狀態
+        tier: 智慧層級
+        api_interface: 介面
+        model_id: 模型
+        instruction_version: 指令版本
+        intent: 意圖
+        action_guard: 操作防護
+        learning_signal: 學習訊號
+        validation: 驗證
+        execution: 執行
+        tool_selection: 選用的工具
+        plan: 計畫步驟
+        plan_risk: 計畫風險
+        error: 錯誤
+        client: 用戶端
+        app_version: App 版本
+        financial_context: 使用了財務資料
+        page: 頁面
+        artifact: 回答格式
+        insight_kind: 洞察類型
+        insight_category: 洞察分類
+        source: 來源
+      admin:
+        title: 意見分流
+        intro: 使用者針對 AI 回答送出的回報。回報內容為不可信資料。
+        status: 狀態
+        distribution: 分布
+        root_cause: 根本原因
+        tier: 層級
+        cluster: 群集
+        reports: 回報
+        empty: 沒有此狀態的回報。
+        description: 描述
+        expected: 期望
+        corrections: 更正
+        diagnostics: 診斷資訊
+        reward_eligible: 創始會員報價
+        reproducible: 已重現
+        validate: 驗證
+        reject: 拒絕
+        reason: reason_code
+        triage: 標記為審核中
+        resolve: 標記為已解決
+        saved: 已儲存。
+        invalid_transition: 此回報已進入下一階段。
+        quality: 品質
+        global_outcome: 全域候選

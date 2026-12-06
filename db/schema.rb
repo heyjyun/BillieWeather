@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -682,6 +682,87 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.check_constraint "jsonb_typeof(currencies) = 'array'::text", name: "demo_studio_workspaces_currencies"
     t.check_constraint "months >= 1 AND months <= 24", name: "demo_studio_workspaces_months"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'generating'::character varying, 'ready'::character varying, 'failed'::character varying]::text[])", name: "demo_studio_workspaces_status"
+  end
+
+  create_table "feedback_learning_signals", force: :cascade do |t|
+    t.bigint "report_id", null: false
+    t.bigint "user_id", null: false
+    t.string "schema_version", limit: 32, null: false
+    t.string "kind", limit: 32, null: false
+    t.string "scope", limit: 16, null: false
+    t.jsonb "payload", default: {}, null: false
+    t.datetime "consumed_at"
+    t.string "consumer", limit: 40
+    t.datetime "created_at", null: false
+    t.index ["created_at", "id"], name: "index_feedback_learning_signals_pending", where: "(consumed_at IS NULL)"
+    t.index ["report_id"], name: "index_feedback_learning_signals_on_report_id"
+  end
+
+  create_table "feedback_report_events", force: :cascade do |t|
+    t.bigint "report_id", null: false
+    t.string "from_status", limit: 16
+    t.string "to_status", limit: 16, null: false
+    t.string "actor", limit: 16, null: false
+    t.bigint "actor_id"
+    t.string "reason", limit: 200
+    t.datetime "created_at", null: false
+    t.index ["report_id", "created_at"], name: "index_feedback_report_events_on_report_id_and_created_at"
+  end
+
+  create_table "feedback_reports", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "surface", limit: 16, null: false
+    t.string "subject_type", limit: 32, null: false
+    t.string "subject_ref", limit: 64, null: false
+    t.string "kind", limit: 16, default: "issue", null: false
+    t.string "rating", limit: 16
+    t.string "failure_type", limit: 32
+    t.string "status", limit: 16, default: "submitted", null: false
+    t.text "description"
+    t.text "expected_behavior"
+    t.jsonb "corrections", default: {}, null: false
+    t.jsonb "answers", default: {}, null: false
+    t.string "client", limit: 16
+    t.string "fingerprint", limit: 64
+    t.boolean "diagnostics_consent", default: false, null: false
+    t.string "diagnostics_digest", limit: 64
+    t.jsonb "diagnostics"
+    t.boolean "global_improvement_consent", default: false, null: false
+    t.string "consent_version", limit: 32
+    t.datetime "consented_at"
+    t.string "root_cause", limit: 32
+    t.string "severity", limit: 8
+    t.string "cluster_key", limit: 120
+    t.boolean "reproducible"
+    t.integer "quality_score"
+    t.jsonb "quality_flags", default: [], null: false
+    t.string "correction_scope", limit: 16
+    t.string "global_outcome", limit: 32
+    t.boolean "reward_eligible", default: false, null: false
+    t.string "reward_status", limit: 16, default: "none", null: false
+    t.string "reward_grant_id", limit: 80
+    t.jsonb "reward_quote"
+    t.string "reward_claim_ref", limit: 80
+    t.datetime "attachments_expire_at"
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "withdrawn_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["attachments_expire_at"], name: "index_feedback_reports_on_attachments_expire_at", where: "(attachments_expire_at IS NOT NULL)"
+    t.index ["cluster_key"], name: "index_feedback_reports_on_cluster_key", where: "(cluster_key IS NOT NULL)"
+    t.index ["status", "created_at"], name: "index_feedback_reports_on_status_and_created_at"
+    t.index ["user_id", "created_at"], name: "index_feedback_reports_on_user_id_and_created_at"
+    t.index ["user_id", "fingerprint"], name: "index_feedback_reports_open_fingerprint", unique: true, where: "((withdrawn_at IS NULL) AND (fingerprint IS NOT NULL))"
+    t.check_constraint "status::text = ANY (ARRAY['submitted'::character varying, 'triaged'::character varying, 'validated'::character varying, 'rejected'::character varying, 'resolved'::character varying, 'withdrawn'::character varying]::text[])", name: "feedback_reports_status"
+  end
+
+  create_table "feedback_tombstones", force: :cascade do |t|
+    t.bigint "report_id", null: false
+    t.bigint "signal_id"
+    t.string "reason", limit: 16, null: false
+    t.datetime "created_at", null: false
+    t.index ["report_id"], name: "index_feedback_tombstones_on_report_id"
   end
 
   create_table "finance_account_categories", force: :cascade do |t|
@@ -3013,6 +3094,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
   add_foreign_key "demo_studio_operators", "users", on_delete: :cascade
   add_foreign_key "demo_studio_workspaces", "users", column: "owner_user_id", on_delete: :nullify
   add_foreign_key "demo_studio_workspaces", "users", column: "workspace_user_id", on_delete: :nullify
+  add_foreign_key "feedback_learning_signals", "feedback_reports", column: "report_id", on_delete: :cascade
+  add_foreign_key "feedback_learning_signals", "users", on_delete: :cascade
+  add_foreign_key "feedback_report_events", "feedback_reports", column: "report_id", on_delete: :cascade
+  add_foreign_key "feedback_reports", "users", column: "reviewed_by_id", on_delete: :nullify
+  add_foreign_key "feedback_reports", "users", on_delete: :cascade
   add_foreign_key "finance_account_currency_ledgers", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_currency_ledgers_account_owner", on_delete: :cascade
   add_foreign_key "finance_account_currency_ledgers", "finance_ledger_accounts", column: ["ledger_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_currency_ledgers_ledger_account_owner"
   add_foreign_key "finance_account_currency_ledgers", "users"
