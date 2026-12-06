@@ -34,13 +34,14 @@ module Tax
       items = []
       items << item("jurisdiction", profile.jurisdiction ? "ok" : "missing")
       items << item("income_sources", profile.classifications.any? ? "ok" : "missing")
-      items << item("filing_status", if profile.jurisdiction != "US"
-                 "not_applicable"
-               elsif profile.known?("filing.status")
-                 "ok"
-               else
-                 "missing"
-      end)
+      filing_status = if profile.jurisdiction != "US"
+        "not_applicable"
+      elsif profile.known?("filing.status")
+        "ok"
+      else
+        "missing"
+      end
+      items << item("filing_status", filing_status)
       contradictions = profile.contradictions.length
       items << item("contradictions", contradictions.zero? ? "ok" : "attention", contradictions)
       suggested = summary.counts.fetch("suggested", 0)
@@ -57,12 +58,13 @@ module Tax
                                  else
                                    "missing"
                                  end, outstanding)
-      items << item("calculation", case assessment["status"]
+      calculation_status = case assessment["status"]
       when "estimate" then "ok"
       when "conditional" then "attention"
       when "unsupported" then "not_applicable"
       else "missing"
-      end)
+      end
+      items << item("calculation", calculation_status)
       items << item("currency", summary.excluded_currency.zero? ? "ok" : "attention", summary.excluded_currency)
       items << item("professional_review", assessment["review_reasons"].empty? ? "ok" : "attention", assessment["review_reasons"].length)
       counted = items.reject { |entry| entry["status"] == "not_applicable" }

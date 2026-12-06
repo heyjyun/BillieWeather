@@ -215,7 +215,8 @@ module Finance
         start = parse_date!(period["start"], "period.start")
         finish = parse_date!(period["end"], "period.end")
         raise Invalid, "period" if start > finish || start < finish.years_ago(MAX_YEARS)
-        clean_period.merge!("start" => start.iso8601, "end" => finish.iso8601)
+        clean_period["start"] = start.iso8601
+        clean_period["end"] = finish.iso8601
       end
       raise Invalid, "comparison" unless COMPARISONS.include?(input["comparison"])
       currency = input["currency"]

@@ -483,9 +483,9 @@ module MigrationSafety
       flag(node, "adds a check constraint to existing columns of #{table_name || "a table"} (#{(columns - @added_columns[table_name]).first(4).join(", ")}): validates existing rows and rejects writes older code makes")
     end
 
-    def add_foreign_key(node, table_name, _to_table, opts)
+    def add_foreign_key(node, table_name, to_table, opts)
       return if new_table?(table_name)
-      column = opts[:column] ? literal(opts[:column]) : (literal(_to_table)&.then { |t| "#{t.sub(/s\z/, "")}_id" })
+      column = opts[:column] ? literal(opts[:column]) : (literal(to_table)&.then { |t| "#{t.sub(/s\z/, "")}_id" })
       return if added_in_this_migration?(table_name, [column])
       flag(node, "adds a foreign key on existing column #{table_name}.#{column} (validates existing rows; restricts deletes older code makes)")
     end

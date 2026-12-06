@@ -140,11 +140,7 @@ module Finance
           end
         end
         %w[business_use_percent declining_rate_percent].each do |key|
-          bad << key if accounting[key] && !((v = begin
-            BigDecimal(accounting[key])
-          rescue
-            nil
-          end) && v > 0 && v <= 100)
+          bad << key if accounting[key] && !((v = BigDecimal(accounting[key], exception: false)) && v > 0 && v <= 100)
         end
         if (life = accounting["useful_life_months"]) && !(1..1200).cover?(life.to_i)
           bad << "useful_life_months"
@@ -171,11 +167,7 @@ module Finance
           rescue
             nil
           end
-          when :integer then begin
-            Integer(value.to_s.strip, 10)
-          rescue
-            nil
-          end
+          when :integer then Integer(value.to_s.strip, 10, exception: false)
           when :date then begin
             Date.iso8601(value.to_s.strip).iso8601
           rescue

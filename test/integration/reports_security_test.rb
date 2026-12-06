@@ -62,7 +62,8 @@ class ReportsSecurityTest < ActionDispatch::IntegrationTest
     original = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true
     begin
-      WEB.reject { |verb, _| verb == "GET" }.each do |verb, path|
+      WEB.each do |verb, path|
+        next if verb == "GET"
         process verb.downcase.to_sym, path, params: {text: "Spending Breakdown", signal: "report_exported", detail: {format: "pdf"}}, as: :json
         assert_includes [403, 422], response.status, "#{verb} #{path}"
       end

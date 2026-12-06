@@ -111,10 +111,9 @@ module BillieCredits
       errors << "purchases.enabled must stay false: real-money purchase is not approved (D02)" unless s.dig("purchases", "enabled") == false
       errors << "subscription_allocations.enabled must be true or false" unless [true, false].include?(s.dig("subscription_allocations", "enabled"))
       expiry = s["expiry"]
-      unless expiry.is_a?(Hash) && [true, false].include?(expiry["enabled"]) && expiry["days_by_source"].is_a?(Hash) &&
-          expiry["days_by_source"].keys.sort == Grant::SOURCES.sort && expiry["days_by_source"].values.all? { |d| d.nil? || (d.is_a?(Integer) && d.between?(1, 3650)) }
-        errors << "expiry needs boolean enabled and days_by_source (null or 1..3650) for every source"
-      end
+      expiry_valid = expiry.is_a?(Hash) && [true, false].include?(expiry["enabled"]) && expiry["days_by_source"].is_a?(Hash) &&
+        expiry["days_by_source"].keys.sort == Grant::SOURCES.sort && expiry["days_by_source"].values.all? { |d| d.nil? || (d.is_a?(Integer) && d.between?(1, 3650)) }
+      errors << "expiry needs boolean enabled and days_by_source (null or 1..3650) for every source" unless expiry_valid
       r = s["reservations"]
       errors << "reservations needs integer default_ttl_seconds <= max_ttl_seconds <= 604800" unless r.is_a?(Hash) && r["default_ttl_seconds"].is_a?(Integer) && r["max_ttl_seconds"].is_a?(Integer) && r["default_ttl_seconds"].positive? && r["default_ttl_seconds"] <= r["max_ttl_seconds"] && r["max_ttl_seconds"] <= 604_800
       free = s["free_features"]
@@ -126,9 +125,8 @@ module BillieCredits
       errors = []
       errors << "active must be true or false" unless [true, false].include?(s["active"])
       features = s["features"]
-      unless features.is_a?(Hash) && features.all? { |key, v| key.match?(/\A[a-z0-9_.]{1,80}\z/) && v.is_a?(Hash) && (v.keys - %w[tier units]).empty? && v["tier"].is_a?(String) && (v["units"].nil? || (v["units"].is_a?(Integer) && v["units"].between?(0, 1_000_000))) }
-        errors << "features must map feature keys to {tier, units} with integer units or null"
-      end
+      features_valid = features.is_a?(Hash) && features.all? { |key, v| key.match?(/\A[a-z0-9_.]{1,80}\z/) && v.is_a?(Hash) && (v.keys - %w[tier units]).empty? && v["tier"].is_a?(String) && (v["units"].nil? || (v["units"].is_a?(Integer) && v["units"].between?(0, 1_000_000))) }
+      errors << "features must map feature keys to {tier, units} with integer units or null" unless features_valid
       extra = s.keys - %w[version status owner_decision active features]
       errors << "pricing holds credit units only; unexpected #{extra.join(", ")} (no money amounts or conversion rates)" if extra.any?
       errors << "free features cannot be priced" if features.is_a?(Hash) && features.keys.any? { |key| PROTECTED_FREE_FEATURES.include?(key) }

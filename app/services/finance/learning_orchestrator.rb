@@ -73,7 +73,7 @@ module Finance
 
     def claim(scope, source:, actor:, request_id:, replay_of: nil)
       raise ArgumentError unless UUID.match?(request_id.to_s) && %w[local cloud].include?(source)
-      raise ArgumentError unless replay_of.nil? || (source == "local" && replay_of.is_a?(String) && UUID.match?(replay_of))
+      raise ArgumentError if !replay_of.nil? && !(source == "local" && replay_of.is_a?(String) && UUID.match?(replay_of))
       locked(scope, skip_busy: source == "cloud") do |user|
         raise Conflict if source == "local" && (!actor&.persisted? || (user && user.id != actor.id))
         raise Conflict if source == "cloud" && actor

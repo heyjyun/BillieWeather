@@ -118,7 +118,7 @@ module Ai
     # The pipeline's last event → what the model may see, and (for a preview) the proposal for the client.
     def outcome(gateway, action)
       events = gateway.events.log
-      event = events.reverse.find { |e| e[:event].in?(%w[command.confirmation_required command.clarification_required command.failed command.completed]) }
+      event = events.rfind { |e| e[:event].in?(%w[command.confirmation_required command.clarification_required command.failed command.completed]) }
       case event&.dig(:event)
       when "command.confirmation_required"
         payload = event[:payload]

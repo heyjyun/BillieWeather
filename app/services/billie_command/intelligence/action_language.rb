@@ -227,7 +227,8 @@ module BillieCommand
           if op["entity"] == "credit_facility"
             owed = value.call(op, "outstanding_balance")
             cards = chosen.select { |c| c["entity"] == "payment_instrument" && Array(c["depends_on"]).include?(op["ref"]) }
-            row.merge!("amount" => owed, "date" => owed.present? ? value.call(op, "balance_date") : "")
+            row["amount"] = owed
+            row["date"] = owed.present? ? value.call(op, "balance_date") : ""
             row["credit_limit"] = value.call(op, "credit_limit") if value.call(op, "credit_limit").present?
             row["available_credit"] = value.call(op, "available_credit") if value.call(op, "available_credit").present?
             row["shared_credit"] = "true" if value.call(op, "shared") == "true" || cards.size > 1
@@ -240,7 +241,8 @@ module BillieCommand
             end
           else
             amount = value.call(op, "balance")
-            row.merge!("amount" => amount, "date" => amount.present? ? value.call(op, "balance_date") : "")
+            row["amount"] = amount
+            row["date"] = amount.present? ? value.call(op, "balance_date") : ""
           end
           row
         end

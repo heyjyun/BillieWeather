@@ -149,7 +149,8 @@ module Tax
     def dismiss!(workspace, proposal_id, now: Time.current)
       proposal = workspace.find("proposals", proposal_id)
       raise ActiveRecord::RecordNotFound unless proposal && proposal["status"] == "pending"
-      proposal.merge!("status" => "dismissed", "decided_at" => now.utc.iso8601)
+      proposal["status"] = "dismissed"
+      proposal["decided_at"] = now.utc.iso8601
       Array(proposal["changes"]).each { |change| workspace.learn!("fact_rejected", {"key" => change["key"], "source" => proposal["source"]}, now: now) }
       workspace.audit!("proposal_dismissed", {"proposal" => proposal["id"]}, now: now)
       proposal

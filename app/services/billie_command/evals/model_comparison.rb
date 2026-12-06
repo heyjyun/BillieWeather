@@ -69,9 +69,8 @@ module BillieCommand
           mode = {true => :cached, false => :live, nil => :unknown}.fetch(fields[:cached])
           cost = fields[:cost_micros]
           kind = fields[:cost_kind] || "unknown"
-          unless COST_KINDS.include?(kind) && (cost.nil? || (cost.is_a?(Integer) && cost >= 0)) && !(kind == "none" && cost && cost != 0)
-            raise ArgumentError, "invalid case cost"
-          end
+          cost_valid = COST_KINDS.include?(kind) && (cost.nil? || (cost.is_a?(Integer) && cost >= 0)) && !(kind == "none" && cost && cost != 0)
+          raise ArgumentError, "invalid case cost" unless cost_valid
           failed = !fields[:error].nil?
           records[id] = Record.new(mode: mode, failed: failed, match: failed ? nil : fields[:intent_match],
             cost: (kind == "unknown") ? nil : cost, cost_kind: kind)

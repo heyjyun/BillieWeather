@@ -63,7 +63,7 @@ module Finance
           end
         end
         issues << issue("$.comparison", "invalid_comparison") unless COMPARISONS.include?(input["comparison"])
-        issues << issue("$.currency", "invalid_currency") unless input["currency"] == "base" || (input["currency"].is_a?(String) && CURRENCY.match?(input["currency"]))
+        issues << issue("$.currency", "invalid_currency") if input["currency"] != "base" && !(input["currency"].is_a?(String) && CURRENCY.match?(input["currency"]))
         validate_filters(input["filters"], "$.filters", issues, present: input.key?("filters"))
         issues << issue("$.filters", "invalid_filters") unless input["filters"].is_a?(Array)
         if input["blocks"].is_a?(Array)
@@ -184,9 +184,8 @@ module Finance
         end
         if query.key?("sort")
           sort = query["sort"]
-          unless sort.is_a?(Hash) && %w[label value].include?(sort["by"]) && %w[asc desc].include?(sort["direction"]) && (!sort.key?("metric") || Registry.metric(sort["metric"]))
-            issues << issue("#{path}.sort", "invalid_sort")
-          end
+          sort_valid = sort.is_a?(Hash) && %w[label value].include?(sort["by"]) && %w[asc desc].include?(sort["direction"]) && (!sort.key?("metric") || Registry.metric(sort["metric"]))
+          issues << issue("#{path}.sort", "invalid_sort") unless sort_valid
         end
         issues << issue("#{path}.comparison", "invalid_comparison") if query.key?("comparison") && ![true, false].include?(query["comparison"])
         true

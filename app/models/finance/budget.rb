@@ -144,7 +144,8 @@ module Finance
 
     # Legacy reader (view/tests): nil until a contribution has been entered.
     def goal_projection(as_of)
-      return unless goal && (method_inputs.key?("contributed") || method_inputs["contributions"].present?)
+      return unless goal
+      return unless method_inputs.key?("contributed") || method_inputs["contributions"].present?
       BudgetMethods.goal_plan(goal_input(as_of))
     end
 

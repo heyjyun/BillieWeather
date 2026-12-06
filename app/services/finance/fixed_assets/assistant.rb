@@ -52,6 +52,15 @@ module Finance
         end
       end
 
+      # A short asset name from a sentence ("I bought a Tesla Model 3 for $42,000" → "Tesla Model 3"; "添加一套价值50万美元的房产"
+      # → "房产"); nil when nothing name-like is left. Used by the global fixed_asset.create command (BillieCommand).
+      def self.name_from(text)
+        stripped = text.to_s.gsub(/\p{Cc}/, " ").gsub(NAME_AMOUNT, " ").gsub(CURRENCY_WORDS, " ").squish
+        stripped = stripped.sub(COMMAND_WORDS, "").sub(BOUGHT_PREFIX, "").sub(TRAILING, "").gsub(CJK_FILLER, "").squish
+        stripped = stripped.sub(/\A(?:for|worth|at)\s+/i, "").sub(/\s+(?:for|worth|at)\z/i, "").sub(/[.,!?。，！？]+\z/, "").squish
+        (stripped.empty? || stripped.length > 80) ? nil : stripped
+      end
+
       private
 
       def question?(text) = text.end_with?("?", "？") || text.match?(/\A(how|what|which|when|why|is|are|do|does|can|show)\b/i)
@@ -71,15 +80,6 @@ module Finance
       # 3+ digits, or a k/万 multiplier.
       NAME_AMOUNT = /(?:[$€£¥]\s?\d[\d,.]*\s?(?:k|K|万)?)|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?\s?(?:k|K|万)|(?<![\p{L}\d])\d{3,}(?:\.\d+)?/
       CURRENCY_WORDS = /\b(?:USD|EUR|GBP|CNY|JPY|dollars?|bucks)\b|[$€£¥]/i
-
-      # A short asset name from a sentence ("I bought a Tesla Model 3 for $42,000" → "Tesla Model 3"; "添加一套价值50万美元的房产"
-      # → "房产"); nil when nothing name-like is left. Used by the global fixed_asset.create command (BillieCommand).
-      def self.name_from(text)
-        stripped = text.to_s.gsub(/\p{Cc}/, " ").gsub(NAME_AMOUNT, " ").gsub(CURRENCY_WORDS, " ").squish
-        stripped = stripped.sub(COMMAND_WORDS, "").sub(BOUGHT_PREFIX, "").sub(TRAILING, "").gsub(CJK_FILLER, "").squish
-        stripped = stripped.sub(/\A(?:for|worth|at)\s+/i, "").sub(/\s+(?:for|worth|at)\z/i, "").sub(/[.,!?。，！？]+\z/, "").squish
-        (stripped.empty? || stripped.length > 80) ? nil : stripped
-      end
 
       # "Add my MacBook Pro as a business asset" → "MacBook Pro". Falls back to the draft's own name.
       def clean_name(text, drafted)

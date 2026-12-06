@@ -106,10 +106,10 @@ module BillieCommand
         features.segments.each do |segment|
           part = scoped_extractor.call(segment)
           if part.amounts.empty?
-            return if part.accounts.any? || unresolved_account?(part)
+            return nil if part.accounts.any? || unresolved_account?(part)
             next
           end
-          return unless part.amounts.one? && items[index]
+          return nil unless part.amounts.one? && items[index]
           if part.accounts.one?
             items[index]["account"] = part.accounts.first.to_s
           elsif unresolved_account?(part)

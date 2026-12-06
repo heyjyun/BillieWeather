@@ -52,11 +52,12 @@ module BillieCommand
         end
 
         normalized = result.plan
-        label = normalized["name"] || (if project
-                                         project.name
-                                       else
-                                         (category ? category_label(category) : I18n.t("billie_command.cards.all_spending"))
-        end)
+        label = normalized["name"]
+        label ||= if project
+          project.name
+        else
+          (category ? category_label(category) : I18n.t("billie_command.cards.all_spending"))
+        end
         status = activate ? "active" : "draft"
         changes = [{field: "amount", before: nil, after: normalized["amount"]}, {field: "method", before: nil, after: normalized["method"]},
           {field: "status", before: nil, after: status}]

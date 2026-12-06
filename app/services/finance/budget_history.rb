@@ -60,7 +60,7 @@ module Finance
        pace_ratio: (utilization && ratio&.positive?) ? utilization / ratio : nil, reliable: limitation.nil?, limitation: limitation,
        projected_spent: projected, projected_variance: projected && available - projected, projected_over: projected.present? && projected > available,
        remaining: available - spent,
-       daily_allowance: (days_left && days_left.positive?) ? ([available - spent - upcoming, 0].max / days_left).floor(2) : nil}
+       daily_allowance: days_left&.positive? ? ([available - spent - upcoming, 0].max / days_left).floor(2) : nil}
     end
 
     def initialize(user, today: user.finance_today, tree: Finance::CategoryTree.new(user))
@@ -129,7 +129,7 @@ module Finance
           previous = BudgetPeriod.find_by(budget_id: budget.id, starts_on: window[:from]) || previous
           next
         end
-        carried_in = (previous && previous.ends_on && previous.ends_on + 1 == window[:from]) ? previous.carry_out.to_d : 0.to_d
+        carried_in = (previous&.ends_on && previous.ends_on + 1 == window[:from]) ? previous.carry_out.to_d : 0.to_d
         measured = measure(budget, window, carried_in: carried_in)
         override = period_override_for(budget, window[:from])
         result = BudgetRollover.compute({planned: measured[:planned], carried_in: carried_in, spent: measured[:spent]}, policy)

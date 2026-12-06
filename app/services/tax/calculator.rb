@@ -93,7 +93,7 @@ module Tax
     end
 
     def marginal_rate(brackets, taxable)
-      bracket = brackets.reverse.find { |candidate| taxable > BigDecimal(candidate["from"]) } || brackets.first
+      bracket = brackets.rfind { |candidate| taxable > BigDecimal(candidate["from"]) } || brackets.first
       bracket["rate"]
     end
   end

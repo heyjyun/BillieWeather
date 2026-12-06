@@ -421,7 +421,7 @@ module Finance
       issues << issue("invalid_date") unless input[:target_date].nil? || iso_day?(input[:target_date])
       issues << issue("invalid_frequency") unless input[:frequency].nil? || GOAL_FREQUENCIES.include?(input[:frequency])
       planned = input[:planned_contribution]
-      issues << issue("invalid_contribution") unless planned.nil? || (money_amount?(planned) && planned.positive?)
+      issues << issue("invalid_contribution") if !planned.nil? && !(money_amount?(planned) && planned.positive?)
       baseline = input.fetch(:baseline, 0.to_d)
       issues << issue("invalid_amount") unless money_amount?(baseline) && baseline >= 0
       Array(input[:contributions]).each do |entry|

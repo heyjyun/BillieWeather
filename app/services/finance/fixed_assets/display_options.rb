@@ -30,7 +30,7 @@ module Finance
       # Negative equity stays visible even when the person hid Net Equity.
       def always_visible(metrics_row)
         equity = metrics_row[:equity]
-        (equity && equity.negative?) ? %w[net_equity] : []
+        equity&.negative? ? %w[net_equity] : []
       end
 
       def save_global!(user, columns:, strong_loss_color: false)

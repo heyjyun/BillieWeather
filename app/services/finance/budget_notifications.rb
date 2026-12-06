@@ -56,7 +56,7 @@ module Finance
         push.call({kind: "over_limit", dedupe_key: "#{base}:over_limit", amount: spent - available})
       elsif utilization
         thresholds = Array(prefs["approaching_thresholds"]).map(&:to_i)
-        highest = thresholds.sort.select { |t| t < 100 && utilization >= t }.last
+        highest = thresholds.sort.rfind { |t| t < 100 && utilization >= t }
         if highest && thresholds.none? { |t| t >= highest && sent.include?("#{base}:approaching_limit:#{t}") }
           push.call({kind: "approaching_limit", dedupe_key: "#{base}:approaching_limit:#{highest}", threshold: highest})
         end
@@ -65,10 +65,10 @@ module Finance
       end
       lead = prefs["deadline_lead_days"].to_i
       [window[:to], input.dig(:goal, :target_date)].compact.each do |deadline|
-        push.call({kind: "deadline_upcoming", dedupe_key: "budget:#{input[:budget_id]}:deadline:#{deadline.iso8601}", date: deadline}) if deadline >= today && deadline - lead <= today
+        push.call({kind: "deadline_upcoming", dedupe_key: "budget:#{input[:budget_id]}:deadline:#{deadline.iso8601}", date: deadline}) if today.between?(deadline - lead, deadline)
       end
       Array(input[:upcoming_recurring]).each do |item|
-        if item[:date] >= today && item[:date] - prefs["recurring_lead_days"].to_i <= today
+        if today.between?(item[:date] - prefs["recurring_lead_days"].to_i, item[:date])
           push.call({kind: "recurring_upcoming", dedupe_key: "budget:#{input[:budget_id]}:recurring:#{item[:id]}:#{item[:date].iso8601}", date: item[:date], amount: item[:amount]})
         end
       end

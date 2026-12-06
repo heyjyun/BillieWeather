@@ -46,6 +46,26 @@ module BillieCommand
         pending_edit(text) || clarification_answer(text) || answer_reference(text) || ellipsis(text)
       end
 
+      # "month" for one calendar month (or part of one), "year" for one calendar year (or part of one, longer than a
+      # month), "other" for anything else (several months, all time).
+      def self.span(period)
+        period = period.to_h
+        from = begin
+          Date.iso8601(period["from"].to_s)
+        rescue
+          nil
+        end
+        to = begin
+          Date.iso8601(period["to"].to_s)
+        rescue
+          nil
+        end
+        return "other" unless from && to && from <= to
+        return "month" if from.day == 1 && to <= from.end_of_month
+        return "year" if from == from.beginning_of_year && to <= from.end_of_year
+        "other"
+      end
+
       private
 
       # ------------------------------------------------------------------ 1. editing the pending preview
@@ -162,7 +182,8 @@ module BillieCommand
       # The card shows the basis (answer amount, its period, category, factor) and that a monthly budget applies to
       # every month (Finance::Budget has no single-month budgets).
       def answer_reference(text)
-        return nil unless BUDGET.match?(text) && (REFERENCE.match?(text) || RATIO_OF.match?(text) || LESS.match?(text) || MORE.match?(text))
+        return nil unless BUDGET.match?(text)
+        return nil unless REFERENCE.match?(text) || RATIO_OF.match?(text) || LESS.match?(text) || MORE.match?(text)
         answer = @store.last_answer or return nil
         return nil unless %w[spending income].include?(answer["metric"])
         return clarify("budget_basis_incomplete") if answer["amount"].blank?
@@ -196,26 +217,6 @@ module BillieCommand
 
       MONTHLY = /下个月|下個月|每月|每个月|每個月|月度|本月|这个月|這個月|\b(?:monthly|next\s+month|this\s+month|per\s+month|a\s+month)\b/i
       YEARLY = /明年|每年|年度|全年|今年|\b(?:yearly|annual(?:ly)?|next\s+year|per\s+year|a\s+year)\b/i
-
-      # "month" for one calendar month (or part of one), "year" for one calendar year (or part of one, longer than a
-      # month), "other" for anything else (several months, all time).
-      def self.span(period)
-        period = period.to_h
-        from = begin
-          Date.iso8601(period["from"].to_s)
-        rescue
-          nil
-        end
-        to = begin
-          Date.iso8601(period["to"].to_s)
-        rescue
-          nil
-        end
-        return "other" unless from && to && from <= to
-        return "month" if from.day == 1 && to <= from.end_of_month
-        return "year" if from == from.beginning_of_year && to <= from.end_of_year
-        "other"
-      end
 
       def clarify(question)
         Result.new(plan: Protocol.sanitize_plan({"kind" => "clarification", "steps" => [], "question" => question}), supersedes: nil, rule: "conversation:#{question}")

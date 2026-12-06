@@ -23,11 +23,12 @@ module BillieCommand
         shared = Finance::FixedAssetLiability.where(user_id: user.id, bank_account_id: loan.id).count
         rows = [{label: t("fields.loan"), before: nil, after: account_label(loan)},
           {label: t("fields.financing"), before: t("financing.#{asset.financing_status}", default: asset.financing_status), after: t("financing.financed")}]
-        rows << {label: t("fields.allocation"), before: nil, after: if allocation
-                                                                      "#{allocation}%"
-                                                                    else
-                                                                      (shared.positive? ? t("allocation_unknown") : "100%")
-        end}
+        allocation_after = if allocation
+          "#{allocation}%"
+        else
+          (shared.positive? ? t("allocation_unknown") : "100%")
+        end
+        rows << {label: t("fields.allocation"), before: nil, after: allocation_after}
         Outcome.new(card: {type: "change", entity: "fixed_asset_loan", label: asset.name, changes: rows},
           operations: [{op: "create", target: {kind: "fixed_asset_liability", id: "new", label: asset.name}, before: {}, after: {loan: account_label(loan), allocation_percent: allocation&.to_s}}],
           versions: {"fixed_asset:#{asset.id}" => version_of(asset), "account:#{loan.id}" => version_of(loan)},

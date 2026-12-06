@@ -32,7 +32,7 @@ namespace :tax do
         end
         record = Tax::WorkspaceRecord.find_by(user_id: user_id)
         newest = expected.keys.max
-        mismatches << "user #{user_id} current" unless newest.nil? || (record && record.revision >= newest)
+        mismatches << "user #{user_id} current" if !newest.nil? && !(record && record.revision >= newest)
       end
       puts "tax:storage:reconcile interim_accounts=#{by_user.size} interim_revisions=#{revisions_checked} " \
            "workspaces=#{Tax::WorkspaceRecord.count} revisions=#{Tax::WorkspaceRevision.count} mismatches=#{mismatches.size}"

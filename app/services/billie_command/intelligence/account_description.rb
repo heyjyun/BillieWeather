@@ -122,7 +122,7 @@ module BillieCommand
         n = 0
         ref = -> { "op#{n += 1}" }
         ops = []
-        nearest = ->(at, pool) { pool.reverse.find { |m| m.at < at } }
+        nearest = ->(at, pool) { pool.rfind { |m| m.at < at } }
 
         found.reject { |m| m.type == "credit_card" }.each do |mention|
           balance = labeled.find { |a| a.label == "balance" && nearest.call(a.at, found) == mention }

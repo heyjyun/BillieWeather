@@ -33,7 +33,7 @@ module Finance
     def use_valuation
       valuation = @asset.valuations.find(params[:id])
       amount = params[:amount].present? ? FixedAssets::Input.money(params[:amount]) : nil
-      return back(:alert, t("billie.fixed_assets.errors.value_invalid"), "asset-valuation") if amount == :invalid || (amount && amount.negative?)
+      return back(:alert, t("billie.fixed_assets.errors.value_invalid"), "asset-valuation") if amount == :invalid || amount&.negative?
       FixedAssets::ValuationReview.use!(valuation: valuation, amount: amount)
       audit!("update", valuation, {"status" => "suggested"}, {"status" => "confirmed", "amount" => valuation.amount.to_s("F")}, summary: @asset.name)
       back(:notice, t("billie.fixed_assets.valuation_engine.used"), "asset-valuation")

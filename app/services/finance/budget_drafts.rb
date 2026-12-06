@@ -469,7 +469,8 @@ module Finance
         errors << {field: field, code: "required"} if required
         return nil
       end
-      unless AMOUNT.match?(text) && (number = BigDecimal(text.delete(","))) < 10**13 && (allow_zero || number.positive?)
+      amount_valid = AMOUNT.match?(text) && (number = BigDecimal(text.delete(","))) < 10**13 && (allow_zero || number.positive?)
+      unless amount_valid
         errors << {field: field, code: "invalid_amount"}
         return nil
       end

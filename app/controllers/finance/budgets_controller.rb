@@ -79,6 +79,8 @@ module Finance
       end
     end
 
+    def self.version_of(budget) = budget.updated_at&.utc&.iso8601(6)
+
     private
 
     def apply_operation(operation, id, values)
@@ -106,8 +108,6 @@ module Finance
       else budget_actions.update(id, period: values[:period], amount: values[:amount], alert_percent: values[:alert_percent])
       end
     end
-
-    def self.version_of(budget) = budget.updated_at&.utc&.iso8601(6)
 
     # Holds the budget's row lock across the version check and the write, so two identical submissions
     # cannot both pass the check. A failed action rolls back everything it did inside this transaction.

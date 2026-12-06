@@ -17,7 +17,8 @@ class BillieCommand::ForecastEvidenceTest < ActiveSupport::TestCase
     step = Struct.new(:params).new({"days" => 30})
     stub_method(Finance::CashFlowForecast, :new, service) do
       assert_equal false, handler.run(step).card[:shortfall]
-      result.merge!(balance_complete: false, evidence_warnings: ["Partial opening balance"])
+      result[:balance_complete] = false
+      result[:evidence_warnings] = ["Partial opening balance"]
       refute handler.run(step).card.key?(:shortfall)
       assert_equal result[:evidence_warnings], handler.run(step).card[:evidence_warnings]
       result[:points].first[:balance] = -1

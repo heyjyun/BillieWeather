@@ -105,11 +105,11 @@ module Finance
       limit = row["credit_limit"].to_s.strip.delete(",").presence&.to_d
       raise Invalid if available && limit && available > limit
       cards = row["cards"]
-      raise Invalid unless cards.nil? || (cards.is_a?(Array) && cards.size.between?(1, MAX_CARDS))
+      raise Invalid if !cards.nil? && !(cards.is_a?(Array) && cards.size.between?(1, MAX_CARDS))
       cards = Array(cards).map do |card|
         raise Invalid unless card.is_a?(Hash) && (card.keys - CARD_FIELDS).empty? && card.values.all? { |v| v.is_a?(String) }
         raise Invalid unless Fx::Registry::UNITS.key?(card["currency"].to_s) && card["label"].to_s.strip.length.between?(1, 60)
-        raise Invalid unless card["settles_into"].blank? || (Fx::Registry::UNITS.key?(card["settles_into"]) && card["settles_into"] != card["currency"])
+        raise Invalid if card["settles_into"].present? && !(Fx::Registry::UNITS.key?(card["settles_into"]) && card["settles_into"] != card["currency"])
         raise Invalid unless card["settlement_mode"].blank? || %w[partial full].include?(card["settlement_mode"])
         raise Invalid unless card["last4"].blank? || card["last4"].match?(/\A\d{4}\z/)
         card.slice(*CARD_FIELDS).transform_values(&:strip).compact_blank
@@ -191,7 +191,8 @@ module Finance
       account.tags = tags.uniq
       account.crypto_kind = details["crypto_kind"]
       holdings = details.fetch("holdings", [])
-      raise Invalid unless holdings.is_a?(Array) && (holdings.empty? || account.crypto?)
+      raise Invalid unless holdings.is_a?(Array)
+      raise Invalid unless holdings.empty? || account.crypto?
       holdings.each do |holding|
         raise Invalid unless holding.is_a?(Hash) && (holding.keys - %w[asset quantity cost_basis]).empty?
         raise Invalid unless holding["quantity"].to_s.match?(/\A(?:\d{1,20}(?:\.\d{1,10})?|\.\d{1,10})\z/)

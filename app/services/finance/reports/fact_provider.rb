@@ -103,11 +103,13 @@ module Finance
         facts = rows.map do |id, booked_on, kind, excluded, posting, category, account_id, merchant_id, project_id, rule_id, description, amount, source|
           flow = self.class.flow(kind, excluded || posting == "cancelled")
           value = unknown.include?(id) ? nil : minor(converted.fetch(id, 0))
-          signed = value && case flow
-          when "income" then value
-          when "expense" then -value
-          when "transfer" then value.abs
-          else value
+          signed = if value
+            case flow
+            when "income" then value
+            when "expense" then -value
+            when "transfer" then value.abs
+            else value
+            end
           end
           account = accounts[account_id]
           original_currency = source || account&.currency || currency

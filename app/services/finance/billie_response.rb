@@ -34,11 +34,11 @@ module Finance
       rows = summary[:monthly] || summary["monthly"]
       return unless currency.is_a?(String) && currency.match?(/\A[A-Z]{3}\z/) && rows.is_a?(Array) && rows.size.between?(1, 12)
       monthly = rows.map do |row|
-        return unless row.is_a?(Hash)
+        return nil unless row.is_a?(Hash)
         fields = row.stringify_keys.slice("month", "income", "expenses")
         month = fields["month"]
-        return unless month.is_a?(String) && month.match?(/\A\d{4}-(?:0[1-9]|1[0-2])(?:-01)?\z/)
-        return unless fields.values_at("income", "expenses").all? { |v| v.is_a?(String) && v.match?(DECIMAL) }
+        return nil unless month.is_a?(String) && month.match?(/\A\d{4}-(?:0[1-9]|1[0-2])(?:-01)?\z/)
+        return nil unless fields.values_at("income", "expenses").all? { |v| v.is_a?(String) && v.match?(DECIMAL) }
         fields
       end
       {"version" => VERSION, "monthly_summary" => {"currency" => currency, "monthly" => monthly}}

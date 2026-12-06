@@ -87,7 +87,7 @@ module Tax
     def confirm!(workspace, entry, tax_class:, subject_id:, tax_year:, business_pct: nil, note: nil, now: Time.current)
       raise ArgumentError, "unknown tax class" unless CLASSES.key?(tax_class.to_s)
       pct = (business_pct.nil? || business_pct.to_s.strip.empty?) ? default_pct(tax_class) : Integer(business_pct.to_s, exception: false)
-      raise ArgumentError, "business percentage must be 0-100" unless pct && pct.between?(0, 100)
+      raise ArgumentError, "business percentage must be 0-100" unless pct&.between?(0, 100)
       previous = workspace.mappings[entry.id.to_s]
       suggestion = suggest(entry)
       workspace.mappings[entry.id.to_s] = {

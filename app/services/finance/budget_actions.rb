@@ -395,7 +395,8 @@ module Finance
       change(id, "period_override") do |budget|
         refuse_code!(budget, "period_override_not_for_method") unless BudgetLifecycle.tracks_transactions?(budget.status) && BudgetPeriods.recurring?(BudgetLifecycle.period_config(budget, month_start)[:kind])
         window = BudgetPeriods.window(date, BudgetLifecycle.period_config(budget, month_start))
-        refuse_code!(budget, "period_override_not_current") unless window && window[:from] == date && (window[:to].nil? || window[:to] >= today)
+        current = window && window[:from] == date && (window[:to].nil? || window[:to] >= today)
+        refuse_code!(budget, "period_override_not_current") unless current
         overrides = budget.method_inputs.fetch("period_overrides", {})
         overrides = clearing ? overrides.except(date.iso8601) : overrides.merge(date.iso8601 => {"amount" => value.to_s("F")})
         budget.update!(method_inputs: budget.method_inputs.merge("period_overrides" => overrides))

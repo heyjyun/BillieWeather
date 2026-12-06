@@ -208,7 +208,7 @@ module BillieOfficialAccounts
     email = email.to_s.strip.downcase
     invitations = Invitation.where("lower(email) = ?", email).order(:created_at).to_a
     raise Refused, "no invitation exists for that address" if invitations.empty?
-    invitation = invitations.reverse.find { |candidate| PublicRegistration.open? || PublicRegistration.admits_new_account?(candidate) }
+    invitation = invitations.rfind { |candidate| PublicRegistration.open? || PublicRegistration.admits_new_account?(candidate) }
     raise Refused, "no administrator-issued, unexpired invitation exists for that address (max age #{PublicRegistration::INVITATION_MAX_AGE.inspect}); issue one from an administrator account" unless invitation
     raise Refused, "BASE_URL is not set" if base_url.blank?
     {invitation_id: invitation.id, team_id: invitation.team_id,
