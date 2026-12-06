@@ -14,7 +14,7 @@ class BillieDesignShellTest < ActionDispatch::IntegrationTest
     assert_response :success
     links = css_select("link[rel=stylesheet]").map { |link| link["href"] }
     assert_operator links.index { |href| href.include?("billie-tokens.css") }, :<, links.index { |href| href.include?("/billie.css") }
-    assert_select "script[src='/billie-theme.js']:not([defer])"
+    assert_select "script[src^='/billie-theme.js']:not([defer])"
     assert File.exist?(Rails.root.join("public/billie-tokens.css"))
   end
 

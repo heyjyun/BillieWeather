@@ -13,19 +13,19 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <%= stylesheet_link_tag "/billie-tokens.css" %>
-    <%= stylesheet_link_tag "/billie.css" %>
-    <%= stylesheet_link_tag "/searchable-select.css" %>
-    <%= stylesheet_link_tag "/billie-overview.css" %>
-    <%= stylesheet_link_tag "/finance-assistant.css" %>
-    <%= stylesheet_link_tag "/financial-overview.css" if controller_path == "finance/dashboard" %>
-    <%= stylesheet_link_tag "/accounts-table.css" if controller_path == "finance/accounts" && action_name == "index" %>
-    <%= stylesheet_link_tag "/insights.css" if controller_path == "finance/insights" && action_name == "show" %>
-    <%= stylesheet_link_tag "/billie-interaction.css" %>
-    <script type="module" src="/billie-interaction.js"></script>
-    <script src="/billie-theme.js"></script>
-    <script src="/billie.js" defer></script>
-    <% if controller.is_a?(Finance::BaseController) %><script type="module" src="/finance-assistant-web.mjs"></script><% end %>
+    <%= stylesheet_link_tag billie_public_asset_path("/billie-tokens.css") %>
+    <%= stylesheet_link_tag billie_public_asset_path("/billie.css") %>
+    <%= stylesheet_link_tag billie_public_asset_path("/searchable-select.css") %>
+    <%= stylesheet_link_tag billie_public_asset_path("/billie-overview.css") %>
+    <%= stylesheet_link_tag billie_public_asset_path("/finance-assistant.css") %>
+    <%= stylesheet_link_tag billie_public_asset_path("/financial-overview.css") if controller_path == "finance/dashboard" %>
+    <%= stylesheet_link_tag billie_public_asset_path("/accounts-table.css") if controller_path == "finance/accounts" && action_name == "index" %>
+    <%= stylesheet_link_tag billie_public_asset_path("/insights.css") if controller_path == "finance/insights" && action_name == "show" %>
+    <%= stylesheet_link_tag billie_public_asset_path("/billie-interaction.css") %>
+    <script type="module" src="<%= billie_public_asset_path("/billie-interaction.js") %>"></script>
+    <script src="<%= billie_public_asset_path("/billie-theme.js") %>"></script>
+    <script src="<%= billie_public_asset_path("/billie.js") %>" defer></script>
+    <% if controller.is_a?(Finance::BaseController) %><script type="module" src="<%= billie_public_asset_path("/finance-assistant-web.mjs") %>"></script><% end %>
   <% landing_page = controller_path == "public/home"; public_page = landing_page || devise_controller? || !user_signed_in?; admin_area = !public_page && controller_path.start_with?("admin/") %>
   <%# The command bar (public/billie-command.*, built from packages/billie-commands) only on the signed-in finance pages. %>
   <% command_bar = !public_page && !admin_area && controller_path.start_with?("finance/") %>
@@ -33,9 +33,9 @@
   <% mode_switch = command_bar && controller.is_a?(Finance::BaseController) %>
   <% manual_workspace = mode_switch && controller.send(:manual_mode?) %>
   <% if command_bar %>
-    <%= stylesheet_link_tag "/billie-command.css" %>
-    <%= stylesheet_link_tag "/demo-studio.css" if user_signed_in? && demo_workspace_switcher %>
-    <script src="/billie-command.js" defer></script>
+    <%= stylesheet_link_tag billie_public_asset_path("/billie-command.css") %>
+    <%= stylesheet_link_tag billie_public_asset_path("/demo-studio.css") if user_signed_in? && demo_workspace_switcher %>
+    <script src="<%= billie_public_asset_path("/billie-command.js") %>" defer></script>
   <% end %>
   </head>
   <body class="<%= public_page ? 'billie-public' : 'billie-app' %><%= ' is-manual-mode' if manual_workspace %>"<% if mode_switch %> data-mode="<%= manual_workspace ? 'manual' : 'default' %>" data-draft-restored="<%= t('billie.ledger.mode.draft_restored') %>" data-draft-discard="<%= t('billie.ledger.mode.draft_discard') %>"<% end %>>

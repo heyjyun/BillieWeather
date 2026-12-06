@@ -220,12 +220,12 @@ class FinanceSmartCommandTest < ActionDispatch::IntegrationTest
   test "the layout mounts the command bar only on signed-in finance pages" do
     get root_path
     assert_select "[data-smart-command]", count: 0
-    assert_select "script[src='/billie-command.js']", count: 0
+    assert_select "script[src^='/billie-command.js']", count: 0
     sign_in @user
     get finance_dashboard_path
     assert_select ".bw-topbar [data-smart-command][data-context-url='#{finance_command_context_path}'][data-locale='en']"
-    assert_select "script[src='/billie-command.js'][defer]"
-    assert_select "link[href='/billie-command.css']"
+    assert_select "script[src^='/billie-command.js'][defer]"
+    assert_select "link[href^='/billie-command.css']"
     assert File.exist?(Rails.root.join("public/billie-command.js"))
   end
 

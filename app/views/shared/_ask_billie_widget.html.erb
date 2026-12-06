@@ -6,8 +6,8 @@
 <% strings = %w[launcher title maximize restore minimize expand close financial_on thinking you billie clear_confirm error unavailable proposal_note].index_with { |key| t("billie.ask_billie_global.#{key}") }
    strings.merge!("helpful" => t("billie.admin.insight_metrics.helpful"), "not_helpful" => t("billie.admin.insight_metrics.not_helpful"), "source" => t("billie.ai.ask.source"), "notices" => t("billie.ask_billie_global.notices"),
      "reasons" => t("billie.ask_billie_global.reasons"), "permission" => t("billie.ask_billie_global.permission").slice(:status_allowed, :status_denied, :status_not_configured, :error)) %>
-<%= stylesheet_link_tag "/ask-billie-widget.css" %>
-<script type="module" src="/ask-billie-widget.js"></script>
+<%= stylesheet_link_tag billie_public_asset_path("/ask-billie-widget.css") %>
+<script type="module" src="<%= billie_public_asset_path("/ask-billie-widget.js") %>"></script>
 <div class="abw" id="ask-billie-widget" data-ask-billie-widget
   data-page="<%= page %>" data-record-id="<%= record_id %>" data-store-key="billie-ask-widget-<%= session[:ask_billie_ui_key] ||= SecureRandom.hex(12) %>"
   data-show-url="<%= finance_assistant_path %>" data-messages-url="<%= finance_assistant_messages_path %>" data-stream-url="<%= finance_assistant_stream_path %>"

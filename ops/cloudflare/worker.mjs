@@ -29,8 +29,19 @@ export function originFor(host, env) {
   return null;
 }
 
-export function isCacheableAsset(method, pathname) {
-  return (method === "GET" || method === "HEAD") && FINGERPRINTED_ASSET.test(pathname);
+// Hand-written public/ files versioned by their content digest (lib/billie_public_assets.rb):
+// /billie.css?v=<16 hex>. Rails answers these with `public, max-age=31536000, immutable` only when
+// the version is the file it serves, and `no-store` otherwise, so the edge follows the origin's
+// Cache-Control for them instead of forcing a TTL (a stale revision never fills the cache).
+const VERSIONED_PUBLIC_ASSET = /^\/[A-Za-z0-9_.-]+\.(?:css|js|mjs)$/;
+const PUBLIC_ASSET_VERSION = /^\?v=[0-9a-f]{16}$/;
+
+export function isVersionedPublicAsset(method, pathname, search) {
+  return (method === "GET" || method === "HEAD") && VERSIONED_PUBLIC_ASSET.test(pathname) && PUBLIC_ASSET_VERSION.test(search || "");
+}
+
+export function isCacheableAsset(method, pathname, search = "") {
+  return (method === "GET" || method === "HEAD") && (FINGERPRINTED_ASSET.test(pathname) || isVersionedPublicAsset(method, pathname, search));
 }
 
 function validOrigin(value) {
@@ -107,7 +118,8 @@ export default {
     target.search = incoming.search;
     const websocket = route.service === "rails" && incoming.pathname === "/cable" &&
       (request.headers.get("upgrade") || "").toLowerCase() === "websocket";
-    const cacheable = isCacheableAsset(request.method, incoming.pathname);
+    const cacheable = isCacheableAsset(request.method, incoming.pathname, incoming.search);
+    const originControlled = cacheable && isVersionedPublicAsset(request.method, incoming.pathname, incoming.search);
     const headers = upstreamHeaders(request.headers, {
       publicHost: incoming.hostname, clientIp: request.headers.get("cf-connecting-ip"),
       secret: env.ORIGIN_AUTH_SECRET, websocket,
@@ -124,7 +136,8 @@ export default {
     };
     // Only fingerprinted assets may be stored at the edge. Everything else bypasses the cache entirely
     // (`cache: "no-store"` needs compatibility_date 2024-11-11 or later).
-    if (cacheable) init.cf = { cacheEverything: true, cacheTtl: 31536000 };
+    if (originControlled) init.cf = { cacheEverything: true };
+    else if (cacheable) init.cf = { cacheEverything: true, cacheTtl: 31536000 };
     else init.cache = "no-store";
     const upstream = await fetch(target.toString(), init);
     if (websocket && upstream.status === 101) return upstream;

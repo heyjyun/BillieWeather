@@ -115,7 +115,7 @@ class BillieCommandTest < ActionDispatch::IntegrationTest
     get finance_dashboard_path
     assert_response :success
     assert_select "[data-smart-command][data-interpret-url='/app/command/v1/interpret'][data-command-undo-url='/app/command/v1/undo'][data-execution-url-template='/app/command/v1/executions/__ID__']"
-    assert_select "script[src='/billie-command.js']"
+    assert_select "script[src^='/billie-command.js']"
     sign_out @user
     get root_path
     assert_select "[data-smart-command]", 0

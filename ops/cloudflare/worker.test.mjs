@@ -109,6 +109,37 @@ test("only fingerprinted assets are edge-cached, without cookies either way", as
   assert.equal(res.headers.get("cache-control"), "public, max-age=31536000");
 });
 
+test("content-versioned public files follow the origin's Cache-Control; unversioned ones stay no-store", async () => {
+  const v = "0123456789abcdef";
+  assert.ok(isCacheableAsset("GET", "/billie.css", `?v=${v}`));
+  assert.ok(isCacheableAsset("HEAD", "/billie-command.js", `?v=${v}`));
+  assert.ok(isCacheableAsset("GET", "/finance-assistant-web.mjs", `?v=${v}`));
+  assert.ok(!isCacheableAsset("GET", "/billie.css"));
+  assert.ok(!isCacheableAsset("GET", "/billie.css", "?v=short"));
+  assert.ok(!isCacheableAsset("GET", "/billie.css", `?v=${v}&x=1`));
+  assert.ok(!isCacheableAsset("POST", "/billie.css", `?v=${v}`));
+  assert.ok(!isCacheableAsset("GET", "/app/settings.js", `?v=${v}`));
+  assert.ok(!isCacheableAsset("GET", "/billie.html", `?v=${v}`));
+
+  reply = () => new Response("css", { headers: { "set-cookie": "s=1", "cache-control": "public, max-age=31536000, immutable" } });
+  let res = await worker.fetch(req(`https://api.billieweather.com/billie.css?v=${v}`, { headers: { cookie: "s=1" } }), env);
+  assert.deepEqual(calls[0].init.cf, { cacheEverything: true });
+  assert.equal(calls[0].init.headers.get("cookie"), null);
+  assert.equal(res.headers.get("set-cookie"), null);
+  assert.equal(res.headers.get("cache-control"), "public, max-age=31536000, immutable");
+
+  // A revision that does not serve this version answers no-store, and that is what the edge sees.
+  reply = () => new Response("old", { headers: { "cache-control": "no-store" } });
+  res = await worker.fetch(req(`https://api.billieweather.com/billie.css?v=${v}`), env);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+
+  reply = () => new Response("css", { headers: { "cache-control": "public, max-age=31536000" } });
+  res = await worker.fetch(req("https://api.billieweather.com/billie.css"), env);
+  assert.equal(calls[2].init.cache, "no-store");
+  assert.equal(calls[2].init.cf, undefined);
+  assert.equal(res.headers.get("cache-control"), "private, no-store");
+});
+
 test("redirects naming the run.app origin are rewritten to the public host; others untouched", async () => {
   reply = () => new Response(null, { status: 302, headers: { location: "https://billie-prod-rails-1.us-east5.run.app/users/sign_in?a=1" } });
   let res = await worker.fetch(req("https://api.billieweather.com/"), env);

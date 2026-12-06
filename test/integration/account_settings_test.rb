@@ -54,7 +54,7 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
       assert_select "#user_usage_region_matches[role='listbox']"
     end
     assert_select "#settings-region select#user_usage_region option[value='JP'][data-search*='Japan'][data-search*='JP']"
-    assert_select "script[src='/billie.js']"
+    assert_select "script[src^='/billie.js']"
     # A saved region wins over the Global Citizen default.
     assert_select "select#user_usage_region option[selected]", count: 1
     assert_select "select#user_usage_region option[value='US'][selected]"
