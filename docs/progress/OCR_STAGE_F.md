@@ -188,7 +188,8 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | A4 | Blurred decimal point recovery (crop sharpening), measured on synthetic fixtures | A | DONE 7024a89e: degraded rows 97.9 → 99.3 %, 0 regressions over 183 docs; recovered amounts capped at 0.85 confidence (still reviewed), warning decimal_recovered (lead verified the cap and LOW_CONFIDENCE 0.9) |
 | A5 | Perspective/keystone and curved-receipt synthetic fixtures; measure; fix if cheap | A | DONE 7024a89e: fixtures-a (37 docs); line flattening; keystone-side rows 75 → 100 %, stressA CER 5.87 → 3.36, 0 regressions. GAP: de-statement-curve(heavy) rows mis-paired, not flagged (A7) |
 | A6 | Korean recognition | A | DEFERRED-OWNER (OD-4). Lab: CER 30.7 → 2.8 % with korean_PP-OCRv5; ₩ read as W (needs hint + review rule) |
-| A7 | Curled statements whose long lines are descriptions: rows mis-paired without a flag; check finance-core balance check, flag or fix | Main | TODO |
+| A7 | Curled statements whose long lines are descriptions: rows mis-paired without a flag; check finance-core balance check, flag or fix | Main | DONE (safety): real engine output through createOcrDraft/reviseDraft — the draft stops for a person (decimal/mapping), and even after correct answers no wrong row becomes valid (dates unreadable → rejected). Test ocrCurvedStatement.test.ts |
+| A8 | Recall on curled description-only statements (de-statement-curve 1/16 rows): extend flattening to description lines or flag the page uncertain | A | TODO (technical; not a safety issue) |
 | E1 | Independent security and privacy review of the current OCR code paths | E | DONE: docs/qa/ocr/SECURITY_STAGEF_REVIEW.md; nothing High; E-1 fixed 74610bc3 |
 | E3 | E-2 `/finance-ocr/` one-year cache on unversioned names; E-3 no Rails CSP for the reader | Main | DEFERRED (Production prerequisite inside the OD-2 package) |
 | D1 | Independent QA and bug repair after integration | D | TODO |
