@@ -13,20 +13,27 @@ module Ai
 
     module_function
 
-    def complete(user:, request:, cancel: nil, target: nil, require_tools: false, authorize: nil, &on_delta)
+    # requirements: optional Ai::CapabilityRegistry::Requirements (complexity, latency or cost budget). Without
+    # them the task's default registry route is used. Each target is preflighted against the registry's
+    # interface × model capabilities before reservation, so an incompatible combination never sends.
+    def complete(user:, request:, cancel: nil, target: nil, require_tools: false, authorize: nil, requirements: nil, &on_delta)
       request_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       first_delta_ms = nil
       completed = false
       raise Error, :sensitive_content if request.texts.any? { |text| Finance::ProviderPrivacy.sensitive?(text.to_s) } || LayerConfig.credential_in?(request.texts)
-      targets = Router.execution_targets(user, request.task, target)
-      raise Error, :not_configured if targets.empty?
+      targets = Router.execution_targets(user, request.task, target, requirements: requirements)
+      if targets.empty?
+        # Configured tiers exist but none satisfies the stated requirements: a capability refusal, not an outage.
+        raise Error, :unsupported if requirements && Router.execution_targets(user, request.task, target).any?
+        raise Error, :not_configured
+      end
       last_error = nil
       usage_event_ids = []
       targets.each_with_index do |target, index|
         begin
           raise Error, :unavailable if Rails.cache.read(circuit_key(target))
           definition = target.definition
-          raise Error, :unsupported unless definition.supports_request?(request, stream: !!on_delta, require_tools: require_tools)
+          raise Error, :unsupported unless definition.supports_request?(request, stream: !!on_delta, require_tools: require_tools, model: target.model)
           effort = (target.processor == "openai") ? request.reasoning_effort.presence : nil
           routed = request.with(model: target.model, reasoning_effort: effort)
           adapter = target.adapter

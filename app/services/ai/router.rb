@@ -20,13 +20,26 @@ module Ai
 
     module_function
 
-    # Tier describes the capability a task requires. Operators configure the tier model; plans constrain access.
-    TIERS = {Tasks::CATEGORIZE => "S1", Tasks::INSIGHTS => "S2", Tasks::ADVANCED_INSIGHTS => "S3", Tasks::CONVERSATION => "S2", Tasks::CHAT => "S3", Tasks::AGENT => "S3", Tasks::COMMAND => "S2"}.freeze
-    # Billie Command prefers the fast S2 tier and uses S3 (Ask Billie's tier) where S2 is not configured,
-    # e.g. Development, which only provisions S3. Both are managed tiers under the same policy and metering.
+    # The default tier per task, from the capability registry's task routes (config/ai/capabilities.v1.json).
+    # Billie Command and general conversation prefer the fast S2 tier and use S3 where S2 is not configured
+    # (e.g. Development, which only provisions S3). Every tier runs under the same policy and metering.
     def tier(task)
-      return (LayerConfig.target("S2") ? "S2" : "S3") if [Tasks::COMMAND, Tasks::CONVERSATION].include?(task)
-      TIERS.fetch(task, nil)
+      route = CapabilityRegistry.task(task) or return nil
+      ladder = route.model_tiers
+      return ladder.first if ladder.size == 1
+      ladder[0...-1].find { |candidate| LayerConfig.target(candidate) } || ladder.last
+    end
+
+    # The capability-aware route for a task: S0 first where a deterministic layer exists, then the configured
+    # model tiers that satisfy the requirements, bounded per request. Without requirements it is the task's
+    # default route. People never choose a model or an API; this decides.
+    def plan(task, requirements: nil)
+      requirements ||= CapabilityRegistry::Requirements.new(task: task)
+      route = CapabilityRegistry.task(task)
+      targets = (route ? (route.model_tiers | route.complex_tiers) : []).to_h { |candidate| [candidate, LayerConfig.target(candidate)] }
+      plan = CapabilityRegistry.plan(requirements, configured: ->(candidate) { targets[candidate].present? },
+        models: targets.compact.transform_values(&:model))
+      [plan, plan.tiers.map { |candidate| targets.fetch(candidate) }]
     end
 
     Classification = Data.define(:tier, :category)
@@ -36,16 +49,15 @@ module Ai
       Classification.new(tier: (category == Finance::Category::UNCATEGORIZED) ? "S1" : "S0", category: category)
     end
 
-    def candidates(_user, task)
+    def candidates(_user, task, requirements: nil)
       return [] unless CredentialRegistry.live_enabled?
-      # Only general conversation can move to a second tier during a request.
+      # Only general conversation can move to a second tier during a request (registry max_model_tiers).
       # Command interpretation has a separate two-call budget including repair.
-      tiers = (task == Tasks::CONVERSATION) ? %w[S2 S3] : [tier(task)]
-      tiers.filter_map { |candidate| LayerConfig.target(candidate) }
+      plan(task, requirements: requirements).last
     end
 
-    def execution_targets(user, task, target = nil)
-      choices = candidates(user, task)
+    def execution_targets(user, task, target = nil, requirements: nil)
+      choices = candidates(user, task, requirements: requirements)
       target ? choices.select { |candidate| candidate.same_connection?(target) } : choices
     end
 
