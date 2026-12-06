@@ -47,7 +47,16 @@ export function withTesseractFallback(primary: OcrEngine, tesseract: () => Promi
         const load = (fallback ??= tesseract());
         // A failed load is not remembered: the next read tries again (a network blip must not disable the fallback for the session).
         load.catch(() => { if (fallback === load) fallback = null; });
-        rest = await (await load).recognize({ ...input, images: input.images.filter((image) => failed.has(image.page)) });
+        // The lazy load (Worker, core, models) cannot be interrupted, but the person's cancel must not wait for it: stop
+        // waiting at once. The load keeps going and is reused by the next read.
+        const loaded = await new Promise<OcrEngine>((resolve, reject) => {
+          const signal = input.signal;
+          const abort = () => reject(Object.assign(new Error("Cancelled"), { name: "AbortError" }));
+          if (signal?.aborted) { abort(); return; }
+          signal?.addEventListener("abort", abort, { once: true });
+          load.then(resolve, reject).finally(() => signal?.removeEventListener("abort", abort));
+        });
+        rest = await loaded.recognize({ ...input, images: input.images.filter((image) => failed.has(image.page)) });
       } catch (error) {
         if (input.signal?.aborted) throw error; // cancelled while the second engine read: a cancellation, not the stale engine fault
         return result; // Tesseract failed too: the original page errors are reported

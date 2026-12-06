@@ -205,6 +205,9 @@ function createCore(options: PpOcrOptions) {
         if (message.type !== "ready") { release(); throw new Stopped("crashed"); }
         loaded = true;
         loadFailure = null;
+        // A load nobody went on to use (initialize() alone, or a document cancelled while the models loaded) must not keep
+        // several hundred MB resident for ever: recognizeNow() cancels this timer and re-arms its own after the document.
+        if (running.size === 0 && worker === created) { if (idle) clearTimeout(idle); idle = setTimeout(() => release(), limits.idle); }
       } catch (error) {
         const reason = error instanceof Stopped ? error.reason : "crashed";
         if (reason !== "cancelled") loadFailure = reason === "timeout" ? "load_timeout" : "load_failed";

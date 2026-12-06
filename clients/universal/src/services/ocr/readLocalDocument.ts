@@ -205,8 +205,10 @@ export async function readLocalDocument(bytes: Uint8Array, filename: string, get
   try {
     const { readPdfPages } = await import("../pdfText");
     pages = await readPdfPages(bytes, signal);
-  } catch {
+  } catch (error) {
     if (signal?.aborted) throw new ReceiptError("cancelled");
+    // The text reader's own ceiling (finance-core PDF_MAX_PAGES) is below some callers' limits: still "too many pages", not a damaged file.
+    if ((error as { code?: unknown } | null)?.code === "pdf_page_limit") throw new ReceiptError("unsupported");
     throw new ReceiptError("pdf_unreadable");
   }
   if (pages.length > pageLimit) throw new ReceiptError("unsupported");
