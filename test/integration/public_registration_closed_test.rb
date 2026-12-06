@@ -155,6 +155,45 @@ class PublicRegistrationClosedTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # The exact markers ops/release.sh `acceptance` requires (and forbids) on the live page, and its CSRF-backed probe:
+  # with forgery protection on, as in Production, a direct POST /users carrying a valid token is refused by the
+  # registration gate itself (403 + closed page), not merely by CSRF.
+  test "the release acceptance markers and the CSRF-backed refusal hold on the real page" do
+    original = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    closed do
+      get new_user_registration_path
+      assert_response :success
+      ['id="registration-closed"', 'class="bw-auth-badge"', 'bw-button-locked" disabled aria-disabled="true"',
+        'href="mailto:yzhou63@chicagobooth.edu?subject=BillieWeather%20Trial%20Account%20Request"', 'href="/users/sign_in"']
+        .each { |marker| assert_includes response.body, marker }
+      ["<form data-register", 'id="verified-registration"', "data-identity="].each { |marker| refute_includes response.body, marker }
+      token = response.body[/<meta name="csrf-token" content="([^"]*)"/, 1]
+      assert token.present?
+      assert_no_difference "User.count" do
+        post user_registration_path, params: {authenticity_token: token, user: {email: "release-gate@example.invalid"}}
+      end
+      assert_response :forbidden
+      assert_includes response.body, 'id="registration-closed"'
+    end
+  ensure
+    ActionController::Base.allow_forgery_protection = original
+  end
+
+  test "authorized account provisioning still creates a verified account while registration is closed" do
+    require "rake"
+    Rails.application.load_tasks unless Rake::Task.task_defined?("billie:accounts:provision")
+    closed do
+      assert PublicRegistration.closed?
+      assert_difference "User.count", 1 do
+        result = BillieOfficialAccounts.provision_account("trial.person@example.com", "Quiet-Harbor-62-Willow", verified: true)
+        assert_equal "billie:accounts:provision", result[:provisioned_by]
+      end
+      post user_session_path, params: {user: {email: "trial.person@example.com", password: "Quiet-Harbor-62-Willow"}}
+      refute_match %r{/users/sign_in}, response.location
+    end
+  end
+
   test "reopening is configuration only" do
     with_env("BILLIE_PUBLIC_REGISTRATION" => "open") do
       get new_user_registration_path

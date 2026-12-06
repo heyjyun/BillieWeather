@@ -78,11 +78,21 @@ acceptance. Email verification, Postmark delivery and the rate limits stay requi
 by hand. To reopen: `--public-registration open`, and move the two `public_registration_closed*` entries to
 `intentionally_off`.
 
-Open item (owner decision, 2026-12-05): `ops/release.sh` `identity` still expects `registration_open: true`, and
-`acceptance` still expects the Identity sign-up form on `/users/sign_up`; `ops/release-build.sh` also requires
-`registration_open`. With registration closed those gates fail by design until the owner updates them (an agent may
-not edit a release gate for its own release). `ops/production_features.py registration` prints the approved state
-for the gates to compare against.
+Release acceptance follows the approved state (owner approval of the gate specification, 2026-12-05). The reviewed
+manifest is the source of truth: `ops/production_features.py registration` prints `closed` or `open` and exits
+non-zero when the configuration is missing, partial (one service only), altered, set by another feature, or listed as
+both required and intentionally off; every gate that reads it then fails.
+
+| Gate | Closed | Open |
+| --- | --- | --- |
+| `ops/release.sh identity` | `/v1/config` `registration_open` is exactly `false` (verification required, Postmark); then `POST /v1/registrations` answers 403 `registration_closed` (probed only after the config already reports closed) | `registration_open` exactly `true` (unchanged) |
+| `ops/release.sh acceptance` | Sign Up page: `id="registration-closed"`, Private Beta badge, disabled locked Sign up button, trial `mailto:` link, Sign In link, and no `form data-register` / Identity endpoint; direct `POST /users` with a valid CSRF token answers 403 with the closed page | the existing Identity sign-up form checks (unchanged) |
+| `ops/release.sh acceptance` (both) | `production_features.py check`: live Rails `BILLIE_PUBLIC_REGISTRATION=closed`, live Identity `REGISTRATION_ENABLED=false`; `ops/admin_access.py`: administrators and ordinary-user refusal; account endpoints 401 without a token | same, without the two switch entries |
+| `ops/release-build.sh` (Desktop Stable) | Identity `registration_open` equals the approved state; verification and Postmark still required | `registration_open` true (unchanged) |
+
+Tests: `ops/test_release_registration_gates.py` (real stage bodies against a stub curl), `ops/test_production_features.py`,
+`test/integration/public_registration_closed_test.rb` (the same page markers and the CSRF-backed refusal on the real
+page; `billie:accounts:provision` and password sign-in while closed).
 
 ## Feature-level acceptance
 

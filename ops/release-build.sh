@@ -36,13 +36,16 @@ BILLIE_API_URL="${BILLIE_API_URL:-$BILLIE_PROD_API_URL}"; BILLIE_IDENTITY_URL="$
 [[ -n "$BILLIE_PROD_IDENTITY_URL" ]] || die "no verified Production Identity URL in ops/release-targets.env (run ops/release.sh identity first)"
 [[ "$BILLIE_API_URL" == "$BILLIE_PROD_API_URL" && "$BILLIE_IDENTITY_URL" == "$BILLIE_PROD_IDENTITY_URL" ]] ||
   die "Stable may only use the pinned Production origins ($BILLIE_PROD_API_URL, $BILLIE_PROD_IDENTITY_URL)"
-node - "$BILLIE_API_URL" "$BILLIE_IDENTITY_URL" <<'JS' || die "Stable requires two verified HTTPS service origins"
-for (const value of process.argv.slice(2)) {
+# Approved registration state from the reviewed manifest (owner policy 2026-12-05); unverifiable configuration stops the build.
+REGISTRATION="$(python3 -B ops/production_features.py registration)" || die "$REGISTRATION"
+node - "$BILLIE_API_URL" "$BILLIE_IDENTITY_URL" "$REGISTRATION" <<'JS' || die "Stable requires two verified HTTPS service origins and Identity in the approved registration state"
+for (const value of process.argv.slice(2, 4)) {
   const url = new URL(value);
   if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" ||
       url.search || url.hash || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) process.exit(1);
 }
-const [api, identity] = process.argv.slice(2);
+const [api, identity, registration] = process.argv.slice(2);
+if (registration !== "open" && registration !== "closed") process.exit(1);
 (async () => {
   const request = (origin, path) => fetch(new URL(path, origin), { redirect: "error", signal: AbortSignal.timeout(90000) });
   const [apiHealth, identityHealth] = await Promise.all([request(api, "/up"), request(identity, "/health")]);
@@ -50,7 +53,10 @@ const [api, identity] = process.argv.slice(2);
   const result = await request(identity, "/v1/config");
   if (!result.ok) throw new Error("Identity configuration is unavailable");
   const config = await result.json();
-  if (!config.registration_open || config.email_verification !== "required" || config.mail_delivery !== "postmark")
+  // The app reads registration_open and shows its own closed screen (Register.tsx) during the private beta.
+  if (config.registration_open !== (registration === "open"))
+    throw new Error(`Identity registration_open is ${JSON.stringify(config.registration_open)}; the approved state is ${registration}`);
+  if (config.email_verification !== "required" || config.mail_delivery !== "postmark")
     throw new Error("Identity is not ready for verified email registration");
 })().catch(error => { console.error(error.message); process.exitCode = 1; });
 JS

@@ -90,6 +90,34 @@ class PublicRegistrationTest(unittest.TestCase):
                          ['public_registration_closed: settings rails.public_registration must be "closed"',
                           'public_registration_closed_identity: settings identity.public_registration must be "closed"'])
 
+    def test_partial_or_altered_registration_configuration_is_refused(self):
+        import copy
+        only_rails = dict(MANIFEST, required=[f for f in MANIFEST["required"] if f["id"] != "public_registration_closed_identity"])
+        with self.assertRaises(ValueError):
+            pf.registration_state(only_rails)
+        altered = copy.deepcopy(MANIFEST)
+        next(f for f in altered["required"] if f["id"] == "public_registration_closed")["env"] = {"BILLIE_PUBLIC_REGISTRATION": "open"}
+        with self.assertRaises(ValueError):
+            pf.registration_state(altered)
+        stray = copy.deepcopy(MANIFEST)
+        stray["required"] = [f for f in stray["required"] if not f["id"].startswith("public_registration_closed")]
+        stray["required"].append({"id": "x", "service": "identity", "env": {"REGISTRATION_ENABLED": "true"}, "settings": {}, "probes": []})
+        with self.assertRaises(ValueError):
+            pf.registration_state(stray)
+        both = copy.deepcopy(MANIFEST)
+        both["intentionally_off"].append({"env": "REGISTRATION_ENABLED", "reason": "x"})
+        with self.assertRaises(ValueError):
+            pf.registration_state(both)
+
+    def test_registration_cli_fails_on_an_unverifiable_manifest(self):
+        import tempfile
+        bad = dict(MANIFEST, required=[f for f in MANIFEST["required"] if f["id"] != "public_registration_closed"])
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+            json.dump(bad, handle)
+        self.assertEqual(pf.main(["registration", "--manifest", handle.name]), 1)
+        self.assertEqual(pf.main(["registration"]), 0)
+        Path(handle.name).unlink()
+
     def test_state_is_open_once_the_entries_are_removed(self):
         reopened = dict(MANIFEST, required=[f for f in MANIFEST["required"] if not f["id"].startswith("public_registration_closed")])
         self.assertEqual(pf.registration_state(reopened), "open")

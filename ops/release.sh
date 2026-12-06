@@ -25,10 +25,12 @@
 #   deploy-render-fallback
 #                  Render web (a preserved fallback public traffic never reaches). Recorded under its own stage;
 #                  it never satisfies `deploy`, so it can never be reported as a Production release.
-#   identity       hosted Identity: https, /health, /v1/config (open registration, required email
-#                  verification, Postmark), CORS for the app, pinned in ops/release-targets.env.
+#   identity       hosted Identity: https, /health, /v1/config (registration in the approved state from the reviewed
+#                  manifest, `ops/production_features.py registration`; closed also probes a 403 registration_closed;
+#                  required email verification, Postmark), CORS for the app, pinned in ops/release-targets.env.
 #                  Create/deploy it first: POSTMARK_API_TOKEN=… MAIL_FROM=… ops/release_identity.py create --commit <sha>
-#   acceptance     Web/backend Production smoke: health, auth boundaries, sign-up/verification endpoints, CORS,
+#   acceptance     Web/backend Production smoke: health, auth boundaries, the Sign Up page in the approved registration
+#                  state (closed: Private Beta page + direct POST /users refused 403; open: Identity sign-up), CORS,
 #                  and the approved features in ops/production-features.json (live env + routes;
 #                  ops/production_features.py), and administrator access (ops/admin_access.py). Needs only the
 #                  Production chain (… deploy, identity), never Stable.
@@ -230,18 +232,35 @@ stage_verify_deploy() {
 stage_identity() {
   [[ -n "$BILLIE_PROD_IDENTITY_URL" ]] || { echo "no Production Identity URL pinned in ops/release-targets.env"; return 1; }
   [[ "$BILLIE_PROD_IDENTITY_URL" == https://* ]] || { echo "Identity must be https"; return 1; }
-  local health config cors
+  local health config cors registration refusal
+  # Approved registration state from the reviewed manifest (owner policy 2026-12-05). Missing, partial or inconsistent
+  # configuration exits non-zero here, so the gate fails instead of guessing.
+  registration="$(python3 -B ops/production_features.py registration)" || { echo "$registration"; return 1; }
   health="$(http "$BILLIE_PROD_IDENTITY_URL/health")"
   config="$(curl -s --max-time 90 "$BILLIE_PROD_IDENTITY_URL/v1/config")"
   cors="$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: tauri://localhost' -H 'Access-Control-Request-Method: POST' "$BILLIE_PROD_IDENTITY_URL/v1/registrations")"
-  python3 - "$config" <<'PY' || return 1
+  python3 - "$config" "$registration" <<'PY' || return 1
 import json, sys
-c = json.loads(sys.argv[1] or "{}")
-problems = [k for k, v in (("registration_open", True), ("email_verification", "required"), ("mail_delivery", "postmark")) if c.get(k) != v]
-if problems: print("Identity config not ready: " + ", ".join(problems)); sys.exit(1)
+try:
+    c = json.loads(sys.argv[1] or "{}")
+except ValueError:
+    print("Identity config unreadable"); sys.exit(1)
+if sys.argv[2] not in ("open", "closed"):
+    print("approved registration state unknown"); sys.exit(1)
+expected = (("registration_open", sys.argv[2] == "open"), ("email_verification", "required"), ("mail_delivery", "postmark"))
+problems = [k for k, v in expected if type(c.get(k)) is not type(v) or c.get(k) != v]
+if problems: print(f"Identity config does not match the approved state (registration {sys.argv[2]}): " + ", ".join(problems)); sys.exit(1)
 PY
   [[ "$health" == 200 && "$cors" =~ ^2 ]] || { echo "Identity /health $health, CORS preflight $cors"; return 1; }
-  echo "Identity $BILLIE_PROD_IDENTITY_URL: /health 200, registration open, email verification required, Postmark delivery, app CORS ok"
+  if [[ "$registration" == closed ]]; then
+    # Server-side refusal, probed only after /v1/config already reported registration closed: a closed Identity answers
+    # 403 registration_closed before validating, hashing, storing or emailing anything (registration.py register).
+    refusal="$(curl -s --max-time 90 -w $'\n%{http_code}' -X POST -H 'Content-Type: application/json' \
+      --data '{"email":"release-gate@example.invalid","password":"release gate probe only"}' "$BILLIE_PROD_IDENTITY_URL/v1/registrations")"
+    [[ "${refusal##*$'\n'}" == 403 && "$refusal" == *'"registration_closed"'* ]] ||
+      { echo "Identity accepted or mis-answered a public registration while closed (${refusal##*$'\n'})"; return 1; }
+  fi
+  echo "Identity $BILLIE_PROD_IDENTITY_URL: /health 200, registration $registration (approved)$([[ "$registration" == closed ]] && echo ', public registration refused 403'), email verification required, Postmark delivery, app CORS ok"
 }
 
 stage_stable_build() {
@@ -281,15 +300,42 @@ stage_acceptance() {
   code="$(http "$BILLIE_PROD_API_URL/up")"; checks+=("api /up $code"); [[ "$code" == 200 ]] || { echo "${checks[*]}"; return 1; }
   code="$(http "$BILLIE_PROD_API_URL/api/client/v1/account")"; checks+=("account no-token $code"); [[ "$code" == 401 ]] || { echo "${checks[*]}"; return 1; }
   code="$(http -H 'Authorization: Bearer invalid-token' "$BILLIE_PROD_API_URL/api/client/v1/account")"; checks+=("account bad-token $code"); [[ "$code" == 401 ]] || { echo "${checks[*]}"; return 1; }
-  local signup_page
-  signup_page="$(curl --silent --show-error --max-time 90 -w $'\n%{http_code}' "$BILLIE_PROD_API_URL/users/sign_up")" || return 1
+  local signup_page registration jar token refusal
+  # Approved registration state from the reviewed manifest (owner policy 2026-12-05); unverifiable configuration fails.
+  registration="$(python3 -B ops/production_features.py registration)" || { echo "${checks[*]}; $registration"; return 1; }
+  jar="$(mktemp -t billie-acceptance)"
+  signup_page="$(curl --silent --show-error --max-time 90 -c "$jar" -b "$jar" -w $'\n%{http_code}' "$BILLIE_PROD_API_URL/users/sign_up")" || { rm -f "$jar"; return 1; }
   code="${signup_page##*$'\n'}"
+  if [[ "$registration" == closed ]]; then
+    # Private beta: the Sign Up page shows the closed state (Private Beta label, disabled locked Sign up button, trial
+    # request link, existing Sign In link) and carries no registration form or Identity endpoint.
+    checks+=("closed web sign-up $code")
+    if [[ "$code" != 200 || "$signup_page" != *'id="registration-closed"'* || "$signup_page" != *'class="bw-auth-badge"'* ||
+          "$signup_page" != *'bw-button-locked" disabled aria-disabled="true"'* ||
+          "$signup_page" != *'href="mailto:yzhou63@chicagobooth.edu?subject=BillieWeather%20Trial%20Account%20Request"'* ||
+          "$signup_page" != *'href="/users/sign_in"'* || "$signup_page" == *'<form data-register'* ||
+          "$signup_page" == *'id="verified-registration"'* || "$signup_page" == *'data-identity='* ]]; then
+      rm -f "$jar"; echo "${checks[*]} (expected the closed Private Beta Sign Up page)"; return 1
+    fi
+    # Unauthorized account creation is refused server-side by the registration gate itself: a direct Devise POST /users
+    # with a valid CSRF token for this session must answer 403 with the closed page (not merely a CSRF 422).
+    token="$(sed -n 's/.*<meta name="csrf-token" content="\([^"]*\)".*/\1/p' <<<"$signup_page" | head -1)"
+    [[ -n "$token" ]] || { rm -f "$jar"; echo "${checks[*]} (no CSRF token: server-side refusal unverifiable)"; return 1; }
+    refusal="$(curl --silent --max-time 90 -c "$jar" -b "$jar" -w $'\n%{http_code}' -X POST "$BILLIE_PROD_API_URL/users" \
+      --data-urlencode "authenticity_token=$token" --data-urlencode "user[email]=release-gate@example.invalid")"
+    rm -f "$jar"
+    checks+=("direct POST /users ${refusal##*$'\n'}")
+    [[ "${refusal##*$'\n'}" == 403 && "$refusal" == *'id="registration-closed"'* ]] ||
+      { echo "${checks[*]} (expected 403 from the closed registration gate)"; return 1; }
+  else
+  rm -f "$jar"
   checks+=("verified web sign-up $code")
   if [[ "$code" != 200 || -z "$BILLIE_PROD_IDENTITY_URL" || "$signup_page" != *'id="verified-registration"'* ||
         "$signup_page" != *"data-identity=\"${BILLIE_PROD_IDENTITY_URL%/}\""* || "$signup_page" != *'<form data-register '* ||
         "$signup_page" != *'data-verify-email disabled'* ]]; then
     echo "${checks[*]} (expected Identity-backed verified registration)"
     return 1
+  fi
   fi
   code="$(http -X OPTIONS -H 'Origin: tauri://localhost' -H 'Access-Control-Request-Method: POST' "$BILLIE_PROD_API_URL/api/client/v1/session")"; checks+=("api CORS $code"); [[ "$code" =~ ^2 ]] || { echo "${checks[*]}"; return 1; }
   code="$(http "$BILLIE_PROD_API_URL/api/client/v1/module_preferences")"; checks+=("module sync no-token $code"); [[ "$code" == 401 ]] || { echo "${checks[*]}"; return 1; }

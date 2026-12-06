@@ -39,10 +39,35 @@ def load(path=MANIFEST):
     return data
 
 
+REGISTRATION_CLOSED = {
+    "public_registration_closed": ("rails", {"BILLIE_PUBLIC_REGISTRATION": "closed"}),
+    "public_registration_closed_identity": ("identity", {"REGISTRATION_ENABLED": "false"}),
+}
+REGISTRATION_ENV = {"BILLIE_PUBLIC_REGISTRATION", "REGISTRATION_ENABLED"}
+
+
 def registration_state(manifest):
-    """"closed" while the owner-approved private beta (public_registration_closed_identity) is required, else "open"."""
-    ids = {feature["id"] for feature in manifest["required"]}
-    return "closed" if "public_registration_closed_identity" in ids else "open"
+    """The approved public self-registration state, "closed" or "open" (owner policy 2026-12-05: the reviewed manifest is
+    the source of truth). Closed needs both required entries with exactly their service, env and settings; open needs
+    neither, and no other required feature may set the switch variables. Anything partial or inconsistent raises, so
+    the release gates fail instead of guessing."""
+    required = {feature["id"]: feature for feature in manifest["required"]}
+    present = [fid for fid in REGISTRATION_CLOSED if fid in required]
+    for feature in manifest["required"]:
+        if feature["id"] not in REGISTRATION_CLOSED and REGISTRATION_ENV & set(feature["env"]):
+            raise ValueError(f"registration switch set by unexpected feature {feature['id']!r}")
+    if not present:
+        return "open"
+    if len(present) != len(REGISTRATION_CLOSED):
+        raise ValueError("inconsistent registration configuration: closed on only one of Rails and Identity")
+    for fid, (service, env) in REGISTRATION_CLOSED.items():
+        feature = required[fid]
+        if feature["service"] != service or feature["env"] != env or feature["settings"] != {"public_registration": "closed"}:
+            raise ValueError(f"invalid registration configuration in {fid!r}")
+    off = {row.get("env") for row in manifest.get("intentionally_off", [])}
+    if REGISTRATION_ENV & off:
+        raise ValueError("registration switch listed both as required and intentionally_off")
+    return "closed"
 
 
 def check_settings(manifest, settings):
@@ -125,7 +150,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     manifest = load(args.manifest)
     if args.command == "registration":
-        print(registration_state(manifest))
+        try:
+            print(registration_state(manifest))
+        except ValueError as error:
+            print(f"registration state NOT verifiable: {error}")
+            return 1
         return 0
     problems, passed = [], []
     if args.command == "settings":
