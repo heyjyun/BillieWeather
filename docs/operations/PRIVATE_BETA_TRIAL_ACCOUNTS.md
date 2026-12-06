@@ -58,7 +58,6 @@ session. The account and its data remain; nobody can sign in, and email reset is
 
 ```sh
 cat > "$SCRATCH/revoke.rb" <<'RUBY'
-require Rails.root.join("lib/tasks/billie_official_accounts.rake") if false
 user = User.find_by!(email: ENV.fetch("EMAIL").strip.downcase)
 ActiveRecord::Base.transaction do
   secret = SecureRandom.base58(40) + "aA1!"
