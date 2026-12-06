@@ -163,3 +163,54 @@ Recovered this round under the owner's instruction: `app/services/ai/financial_r
     - The `ocrContract` failure is in OCR Stage F's staged, uncommitted `packages/finance-core` work and passes after it settles. Not edited here.
   - **Bundle freshness**: green after `f11ca848`.
 - [x] Release handoff — everything is committed on `main` and flows to Development automatically; no Stable/Production release initiated (owner instruction required).
+
+## Handoff (2026-12-05, final): workstream closed
+
+Development: every AI Insight 2.0 commit (`e89d822d`, `9c932505`, `cff8ee19`, `672965b7`, `915ced22`, `f11ca848`,
+`feea4ae5`) is in the deployed Development build `1aacdc32` (Dev.app build 1379, embeds that commit; Web :3000 and
+identity :8100 healthy). Production/Stable: not touched by this workstream; the live Production release
+`c4034493` predates `672965b7`/`915ced22`.
+
+Handed off to:
+- Release workflow: scan-marker patch plus release-relevant behaviour, in the release handoff "Intake from AI Insight
+  2.0" section (`92b557c1`).
+- Budget: D-7 (budget preview entity-runner test) and D-8 (BAIE `tool_contracts.json`) in `BUDGET_MASTER_TASKS.md` (`1aacdc32`).
+- Cross-platform: `docs/architecture/platform-parity-web-macos-windows-ios-android.md` (`fbb73ec6`).
+
+### Known limitations
+- The desktop forecast is a device estimate: linear method plus scheduled items plus the loan exclusion. It has no
+  Prophet/Chronos, no learned correction and no expected receivable collections, because those are server-only.
+- An account or currency slice of the Web Dashboard forecast uses the linear engine. Only the whole single-currency
+  ledger equals the Forecast page exactly.
+- Ask Billie now quotes the default engine (Prophet for ≥60 days of history). The first forecast read for a user
+  can take the time of one Prophet fit; it is then cached for 12 hours under the same key as the page.
+- Web's Learning tab and the global widget open path are verified with fixtures and headless Chromium only.
+
+### Test status at handoff (no full re-run after the doc-only commits)
+- On committed main (clean archive of `915ced22`): Rails 3514 tests, 4 failures. Two are fixed (`feea4ae5`; the
+  font-blob failure is an archive-only artifact). Two remain, Budget D-7/D-8 above.
+- Vitest (working tree): the remaining failures are other workstreams' uncommitted work (OCR Stage F staged
+  `packages/finance-core`) or timeouts under load that pass alone.
+- Working-tree-only Rails errors (`book_key`, `feedback_reports`) come from inactive sessions' uncommitted code; not on main.
+
+### Security considerations
+- Developer AI Ledger Access is enforced by the server's `development_operator` answer, which Rails emits only in
+  development, plus the Dev-only build and the per-account switch. Code running inside the person's own Dev app can
+  patch the client checks; that exposes only their own local ledger, to a provider on their own device.
+- Revocation through `BILLIE_ADMIN_OWNER_IDS` takes effect at the next send. The early check may be served from the
+  30 s cache; the checks before the send and before the answer always ask the server.
+- Classification, rules and receipt fields deliberately do not need Ledger Access. They send a minimized label and
+  direction after a per-call destination preview.
+- The release scan does not yet look for the ledger-access strings; that is the owner patch above.
+
+### Manual acceptance (owner; agents do no GUI acceptance)
+1. Dev.app, AI Insight: For You groups and summary tiles, History, Learning, feedback, the Ask Billie button in the
+   empty state. Light and dark, narrow window.
+2. Web :3000 `/app/insights`: one conversation only (the global widget), opened with the personalized placeholder.
+3. Dev.app Overview forecast: the caption reads as a device estimate. Web Dashboard: the forecast tile equals the
+   Forecast page for the whole ledger.
+4. Ask Billie (Web): "what is my 30-day forecast" matches `/app/forecast`. Use the mocked or development
+   provider; no paid API.
+5. Dev.app AI Connections: the ledger conversation is refused while the switch is off or for a non-operator, and
+   classification still works with the switch off.
+6. Windows, iOS and Android: see the platform doc; none has been run.
