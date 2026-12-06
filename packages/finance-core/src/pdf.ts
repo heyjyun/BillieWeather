@@ -10,6 +10,9 @@ import { detectDuplicates } from "./ledger/dedupe";
 import { decimalToCents, MONEY_LIMIT_CENTS } from "./money";
 import type { ExistingTransaction } from "./universal/relations";
 import { accountKey, type AccountKind, type AccountRef } from "./universal/schema";
+import { isoDate, localToday, StatementYearResolver, validDate } from "./statementYear";
+
+export { StatementYearResolver };
 
 export const PDF_MAX_BYTES = 2 * 1024 * 1024;
 export const PDF_MAX_PAGES = 20;
@@ -235,87 +238,6 @@ function detectClosingBalance(text: string): number | null {
   }
   const [only] = [...found];
   return found.size === 1 && Math.abs(only) < MONEY_LIMIT_CENTS ? only : null;
-}
-
-/**
- * Port of statement_year_resolver.rb: which year short "MM/DD" dates belong to. The
- * closing date comes from statement-period wording when present (confident); otherwise
- * the latest plausible full date, or today (not confident).
- */
-export class StatementYearResolver {
-  readonly endDate: IsoDate;
-  readonly confident: boolean;
-  private static readonly MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-  private static readonly PERIOD_LABEL = /statement\s+(?:period|date)|billing\s+(?:period|cycle)|closing\s+date|period\s+(?:ending|covered)|for\s+the\s+period|(?:through|thru)\b|\bending\b/i;
-
-  constructor(text: string, private readonly today: IsoDate) {
-    const lines = text.split("\n");
-    const labelled = this.plausible(lines.flatMap((line, index) =>
-      StatementYearResolver.PERIOD_LABEL.test(line) ? this.datesIn([line, lines[index + 1]].filter((part) => part !== undefined).join(" ")) : []));
-    if (labelled.length > 0) {
-      this.endDate = maxDate(labelled);
-      this.confident = true;
-    } else {
-      const any = this.plausible(this.datesIn(text));
-      this.endDate = any.length > 0 ? maxDate(any) : today;
-      this.confident = false;
-    }
-  }
-
-  /** Year for a month/day that appears without a year, or null if it is not a real date. */
-  yearFor(month: number, day: number): number | null {
-    const endYear = Number(this.endDate.slice(0, 4));
-    const latest = addDays(this.endDate, 7);
-    for (let year = endYear; year >= endYear - 4; year -= 1) {
-      if (validDate(year, month, day) && isoDate(year, month, day) <= latest) return year;
-    }
-    return null;
-  }
-
-  private plausible(dates: IsoDate[]): IsoDate[] {
-    const latest = addDays(this.today, 45);
-    const earliestYear = Number(this.today.slice(0, 4)) - 20;
-    return dates.filter((date) => date <= latest && Number(date.slice(0, 4)) >= earliestYear);
-  }
-
-  private datesIn(text: string): IsoDate[] {
-    const dates: Array<IsoDate | null> = [];
-    for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) dates.push(build(m[1], m[2], m[3]));
-    for (const m of text.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g)) dates.push(build(m[3], m[1], m[2]));
-    const long = new RegExp(String.raw`\b(${StatementYearResolver.MONTHS.join("|")})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b`, "gi");
-    for (const m of text.matchAll(long)) dates.push(build(m[3], StatementYearResolver.MONTHS.indexOf(m[1].toLowerCase().slice(0, 3)) + 1, m[2]));
-    return dates.filter((date): date is IsoDate => date !== null);
-  }
-}
-
-function build(year: string | number, month: string | number, day: string | number): IsoDate | null {
-  const [y, m, d] = [Number(year), Number(month), Number(day)];
-  return validDate(y, m, d) ? isoDate(y, m, d) : null;
-}
-
-function validDate(year: number, month: number, day: number): boolean {
-  const date = new Date(Date.UTC(year, month - 1, day));
-  date.setUTCFullYear(year); // Date.UTC maps years 0–99 to 1900–1999
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
-
-function isoDate(year: number, month: number, day: number): IsoDate {
-  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-
-function addDays(date: IsoDate, days: number): IsoDate {
-  const value = new Date(`${date}T00:00:00Z`);
-  value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
-}
-
-function maxDate(dates: IsoDate[]): IsoDate {
-  return dates.reduce((best, date) => (date > best ? date : best));
-}
-
-function localToday(): IsoDate {
-  const now = new Date();
-  return isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
 /** Ruby String#strip: ASCII whitespace and NUL only. */

@@ -8,7 +8,8 @@ import { legacyKeyForName } from "../taxonomy";
 import { accountTypeFromLegacy } from "../ledger/domain";
 import { currenciesForHint, detectDecimalSeparator, parseAmount, type DecimalDetection, type DecimalSeparator } from "./amount";
 import { currencyExponent, decimalToMinor, KNOWN_CURRENCIES, spreadsheetNumberToMinor } from "./currency";
-import { detectDateOrder, parseDate, type DateDetection, type DateOrder } from "./dates";
+import { detectDateOrder, parseDate, yearlessShape, type DateDetection, type DateOrder } from "./dates";
+import { ocrStatementPeriod, resolveYearless, yearlessOrder } from "./period";
 import { fieldForHeader, type ColumnMapping, type Conventions, type MappedField, type PreambleInfo } from "./mapping";
 import {
   accountKey, directionOf, issue, LOW_CONFIDENCE, SCHEMA_VERSION, statusFor,
@@ -159,6 +160,19 @@ export function normalizeTable(input: {
     dateOrder = null;
   }
 
+  // OCR statements that print day and month only: the year comes from the labelled statement
+  // period and the day/month order from which reading falls inside it (period.ts). Other formats
+  // keep treating such values as unreadable.
+  const ocr = table.format === "image" || table.format === "pdf_scanned";
+  const yearlessValues = ocr && input.mappingOk ? dateValues.filter((value) => yearlessShape(value) !== null) : [];
+  const period = yearlessValues.length > 0
+    ? ocrStatementPeriod(table.rows.map((cells) => cells.map((value) => value.text).join(" ")), context.today,
+      conventions.dateOrder ?? (dates?.order === "dmy" || dates?.order === "mdy" ? dates.order : null))
+    : null;
+  const yearless = yearlessOrder(yearlessValues, period, conventions.dateOrder);
+  if (yearless.ambiguous) needs.push("dateOrder");
+  const yearlessDate = (text: string) => (ocr ? resolveYearless(text, yearless.order, period) : null);
+
   // Currency first: its precision decides how "1,234" reads.
   const amountFields: MappedField[] = ["amount", "debit", "credit"];
   const amountTexts = amountFields.flatMap((field) => textsOf(field, "number"));
@@ -244,8 +258,14 @@ export function normalizeTable(input: {
       confidence.transactionDate = dateCell.confidence ?? 1;
     } else {
       const parsed = parseDate(dateCell.text, dateOrder);
+      const partial = parsed.ok ? null : yearlessDate(dateCell.text);
       confidence.transactionDate = dateCell.confidence ?? 1;
       if (parsed.ok) transactionDate = parsed.iso;
+      else if (partial?.ok) {
+        transactionDate = partial.iso;
+        issues.push(issue("date_year_inferred", "info", "transactionDate", { from: period!.startDate!, to: period!.endDate }));
+      } else if (partial?.problem === "order_unknown" && yearless.ambiguous) issues.push(issue("date_order_ambiguous", "review", "transactionDate"));
+      else if (partial) issues.push(issue("date_year_missing", "error", "transactionDate"));
       else if (isSummary) issues.push(issue("summary_row", "error"));
       else if (parsed.problem === "empty") issues.push(issue("date_missing", "error", "transactionDate"));
       else if (parsed.problem === "ambiguous") issues.push(issue("date_order_ambiguous", "review", "transactionDate"));
@@ -260,7 +280,9 @@ export function normalizeTable(input: {
       if (postingCell.typed === "date") postingDate = postingCell.text;
       else {
         const parsed = parseDate(postingCell.text, dateOrder);
+        const partial = parsed.ok ? null : yearlessDate(postingCell.text);
         if (parsed.ok) postingDate = parsed.iso;
+        else if (partial?.ok) postingDate = partial.iso;
         else if (parsed.problem !== "ambiguous") issues.push(issue("date_unreadable", "review", "postingDate"));
       }
     }

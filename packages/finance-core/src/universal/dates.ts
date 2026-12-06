@@ -114,3 +114,30 @@ export function detectDateOrder(values: readonly string[]): DateDetection {
   if (monthFirst) return { order: "mdy", ambiguous: false, conflict: false, twoDigitYear };
   return { order: pairs === 0 ? "ymd" : null, ambiguous: pairs > 0, conflict: false, twoDigitYear };
 }
+
+/** Month number for a month name or abbreviation in any language the importer knows ("Okt", "juin", "March"), else null. */
+export function monthFromName(word: string): number | null {
+  return MONTHS[word.normalize("NFKC").toLowerCase().replace(/\.$/, "")] ?? null;
+}
+
+/**
+ * A date printed without a year, as statements do when the year is in the period line:
+ * "02.10.", "01/06", "03-01", "8月4日", "7월 1일", "4 Oct", "Oct 4". "exact" when the month
+ * is certain (written as a name or with 月/월); "pair" when the two numbers are day and month
+ * in an unknown order. null for anything else, including dates that carry a year.
+ */
+export function yearlessShape(raw: string): { kind: "exact"; month: number; day: number } | { kind: "pair"; a: number; b: number } | null {
+  const text = raw.normalize("NFKC").trim();
+  let match = /^(\d{1,2})\s*[./-]\s*(\d{1,2})\.?$/.exec(text);
+  if (match) return { kind: "pair", a: Number(match[1]), b: Number(match[2]) };
+  match = /^(\d{1,2})\s*月\s*(\d{1,2})\s*日?$/.exec(text) ?? /^(\d{1,2})\s*월\s*(\d{1,2})\s*일?$/.exec(text);
+  if (match) return { kind: "exact", month: Number(match[1]), day: Number(match[2]) };
+  const words = text.toLowerCase().replace(/[,]/g, " ").split(/[\s\-/]+/).filter(Boolean).map((word) => word.replace(/^(\d{1,2})\.$/, "$1"));
+  if (words.length === 2) {
+    const day = (value: string) => (/^\d{1,2}$/.test(value) ? Number(value) : null);
+    const [x, y] = words;
+    if (day(x) !== null && monthFromName(y)) return { kind: "exact", month: monthFromName(y)!, day: day(x)! };
+    if (monthFromName(x) && day(y) !== null) return { kind: "exact", month: monthFromName(x)!, day: day(y)! };
+  }
+  return null;
+}

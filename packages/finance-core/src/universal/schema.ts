@@ -44,6 +44,7 @@ export interface Issue {
 export type IssueCode =
   // dates
   | "date_missing" | "date_unreadable" | "date_invalid" | "date_order_ambiguous" | "date_out_of_range" | "date_future"
+  | "date_year_inferred" | "date_year_missing"
   // amounts
   | "amount_missing" | "amount_unreadable" | "amount_precision" | "amount_too_large" | "amount_currency_conflict" | "amount_both_debit_credit"
   | "amount_negative_debit_credit" | "amount_float_rounded" | "direction_conflict" | "decimal_ambiguous" | "sign_convention_unconfirmed"

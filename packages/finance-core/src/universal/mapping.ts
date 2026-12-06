@@ -58,7 +58,7 @@ const ALIASES: Array<[MappedField, string[]]> = [
     "date de valeur", "fecha valor", "记账日期", "記帳日期", "入账日期", "入帳日期", "起息日", "記帳日"]],
   ["transactionDate", ["transaction date", "date", "trans date", "trans. date", "txn date", "date of transaction", "buchungstag", "buchungsdatum", "datum",
     "date opération", "date operation", "fecha", "fecha operación", "fecha operacion", "data", "交易日期", "交易日", "交易时间", "交易時間", "日期", "日付",
-    "取引日", "お取引日", "거래일", "거래일자", "거래일시"]],
+    "取引日", "お取引日", "거래일", "날짜", "일자", "거래일자", "거래일시"]],
   ["description", ["description", "transaction description", "details", "transaction details", "memo", "narrative", "particulars", "merchant", "payee",
     "name", "reference text", "verwendungszweck", "buchungstext", "beschreibung", "libellé", "libelle", "concepto", "descripción", "descripcion",
     "摘要", "交易摘要", "交易描述", "描述", "说明", "說明", "商户名称", "商戶名稱", "交易说明", "內容", "内容", "お取引内容", "取引内容", "適用", "적요", "내용", "거래내용"]],
@@ -67,9 +67,9 @@ const ALIASES: Array<[MappedField, string[]]> = [
   ["amount", ["amount", "transaction amount", "net amount", "value", "betrag", "umsatz", "montant", "importe", "monto", "金额", "金額", "交易金额", "交易金額",
     "发生额", "發生額", "金額 円", "거래금액", "금액"]],
   ["debit", ["debit", "debit amount", "debits", "withdrawal", "withdrawals", "money out", "paid out", "out", "charges", "soll", "débit", "debit eur", "cargo",
-    "cargos", "支出", "支出金额", "支出金額", "借方", "借方金额", "借方金額", "取出", "提款", "お引出し", "お支払金額", "出金", "출금", "출금액", "찾으신금액"]],
+    "cargos", "支出", "支出金额", "支出金額", "借方", "借方金额", "借方金額", "取出", "提款", "お引出し", "お支払金額", "お支払い", "お支払", "お引出", "出金", "출금", "출금액", "찾으신금액"]],
   ["credit", ["credit", "credit amount", "credits", "deposit", "deposits", "money in", "paid in", "in", "haben", "crédit", "abono", "abonos", "收入",
-    "收入金额", "收入金額", "贷方", "贷方金额", "貸方", "貸方金額", "存入", "存款", "お預入れ", "お預り金額", "入金", "입금", "입금액", "맡기신금액"]],
+    "收入金额", "收入金額", "贷方", "贷方金额", "貸方", "貸方金額", "存入", "存款", "お預入れ", "お預り金額", "お預かり", "お預り", "お預入", "入金", "입금", "입금액", "맡기신금액"]],
   ["direction", ["type", "transaction type", "debit credit", "credit debit", "dr cr", "cr dr", "收支", "收付", "借贷", "借貸", "收/支", "入出金"]],
   ["currency", ["currency", "currency code", "ccy", "währung", "devise", "moneda", "币种", "幣別", "币别", "貨幣", "通貨", "통화"]],
   ["balance", ["balance", "running balance", "closing balance", "ending balance", "balance after", "account balance", "ledger balance", "current balance",
@@ -246,8 +246,8 @@ export interface PreambleInfo {
 const ACCOUNT_LABEL = /(account(?: number| no\.?)?|acct|card(?: number| no\.?)?|iban|konto(?:nummer)?|compte|cuenta|账号|帳號|账户|帳戶|卡号|卡號|口座番号|계좌번호)\s*[:：#]?\s*(.+)$/i;
 const BANK_LABEL = /^(bank|institution|financial institution|bank name|银行|銀行|開戶行|开户行|bankname|kreditinstitut|banque|banco)\s*[:：]\s*(.+)$/i;
 const CURRENCY_LABEL = /^(currency|币种|幣別|货币|貨幣|währung|devise|moneda|通貨)\s*[:：]?\s*([A-Za-z]{3})\b/i;
-const OPENING_LABEL = /^(opening balance|beginning balance|previous balance|balance brought forward|期初余额|期初餘額|上期余额|anfangssaldo|solde initial|saldo inicial)\s*[:：]?\s*(.+)$/i;
-const CLOSING_LABEL = /^(closing balance|ending balance|new balance|balance carried forward|期末余额|期末餘額|本期余额|endsaldo|schlusssaldo|solde final|saldo final)\s*[:：]?\s*(.+)$/i;
+const OPENING_LABEL = /^(opening balance|beginning balance|previous balance|balance brought forward|期初余额|期初餘額|上期余额|anfangssaldo|solde initial|saldo inicial|前月繰越|前回繰越|繰越残高|전월 ?이월|이월 ?잔액)\s*[:：]?\s*(.+)$/i;
+const CLOSING_LABEL = /^(closing balance|ending balance|new balance|balance carried forward|期末余额|期末餘額|本期余额|endsaldo|schlusssaldo|solde final|saldo final|次月繰越|翌月繰越|차월 ?이월)\s*[:：]?\s*(.+)$/i;
 
 /** Account details printed above the header row. Only the last four digits of an account number are kept. */
 export function readPreamble(rows: readonly string[][]): PreambleInfo {

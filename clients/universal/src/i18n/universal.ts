@@ -49,7 +49,7 @@ export const universalEn = {
   waiting: "{count} more files are waiting for review.",
   issues: {
     repeated_header_skipped: "Repeated column headings skipped.", repeated_row_in_file: "Same line printed twice (same balance).", ocr_unverified: "Read by OCR and not proven by the statement's balances: check it against the image.", ocr_page_failed: "Some pages could not be read.",
-    date_missing: "No date.", date_unreadable: "Date not recognized.", date_invalid: "Not a real date.", date_order_ambiguous: "Day and month could be swapped.",
+    date_missing: "No date.", date_unreadable: "Date not recognized.", date_invalid: "Not a real date.", date_order_ambiguous: "Day and month could be swapped.", date_year_inferred: "Year taken from the statement period ({from} – {to}).", date_year_missing: "Printed without a year, and no statement period shows which year: enter the date.",
     date_out_of_range: "Date out of range.", date_future: "Date is in the future.", amount_missing: "No amount.", amount_unreadable: "Amount not recognized.",
     amount_precision: "More decimals than the currency allows.", amount_too_large: "Amount too large.", amount_currency_conflict: "Currency symbol differs from the statement currency.",
     amount_both_debit_credit: "Both a debit and a credit.", amount_negative_debit_credit: "Negative value in a debit/credit column (a reversal?).",
@@ -151,7 +151,7 @@ export const universalZhCN: UniversalMessages = {
   waiting: "还有 {count} 个文件等待核对。",
   issues: {
     repeated_header_skipped: "已跳过重复的表头。", repeated_row_in_file: "同一行出现两次（余额相同）。", ocr_unverified: "由 OCR 识别，未被对账单余额证实：请对照图片核对。", ocr_page_failed: "有页面无法识别。",
-    date_missing: "没有日期。", date_unreadable: "无法识别日期。", date_invalid: "日期无效。", date_order_ambiguous: "日和月可能颠倒。",
+    date_missing: "没有日期。", date_unreadable: "无法识别日期。", date_invalid: "日期无效。", date_order_ambiguous: "日和月可能颠倒。", date_year_inferred: "年份取自对账单周期（{from} – {to}）。", date_year_missing: "日期未印年份，且没有对账单周期可确定年份：请输入日期。",
     date_out_of_range: "日期超出范围。", date_future: "日期在未来。", amount_missing: "没有金额。", amount_unreadable: "无法识别金额。",
     amount_precision: "小数位数超过该币种允许的范围。", amount_too_large: "金额过大。", amount_currency_conflict: "货币符号与对账单币种不一致。",
     amount_both_debit_credit: "同时有支出和收入。", amount_negative_debit_credit: "支出/收入列中出现负数（冲正？）。",
@@ -250,7 +250,7 @@ export const universalZhTW: UniversalMessages = {
   waiting: "還有 {count} 個檔案等待核對。",
   issues: {
     repeated_header_skipped: "已略過重複的標題列。", repeated_row_in_file: "同一列出現兩次（餘額相同）。", ocr_unverified: "由 OCR 辨識，未經對帳單餘額證實：請對照圖片核對。", ocr_page_failed: "有頁面無法辨識。",
-    date_missing: "沒有日期。", date_unreadable: "無法辨識日期。", date_invalid: "日期無效。", date_order_ambiguous: "日和月可能顛倒。",
+    date_missing: "沒有日期。", date_unreadable: "無法辨識日期。", date_invalid: "日期無效。", date_order_ambiguous: "日和月可能顛倒。", date_year_inferred: "年份取自對帳單期間（{from} – {to}）。", date_year_missing: "日期未印年份，且沒有對帳單期間可確定年份：請輸入日期。",
     date_out_of_range: "日期超出範圍。", date_future: "日期在未來。", amount_missing: "沒有金額。", amount_unreadable: "無法辨識金額。",
     amount_precision: "小數位數超過該幣別允許的範圍。", amount_too_large: "金額過大。", amount_currency_conflict: "貨幣符號與對帳單幣別不一致。",
     amount_both_debit_credit: "同時有支出和存入。", amount_negative_debit_credit: "支出/存入欄中出現負數（沖正？）。",
@@ -349,7 +349,7 @@ export const universalJa: UniversalMessages = {
   waiting: "あと {count} 個のファイルが確認待ちです。",
   issues: {
     repeated_header_skipped: "繰り返しの見出し行を除きました。", repeated_row_in_file: "同じ行が 2 回あります（残高も同じ）。", ocr_unverified: "OCR で読み取り、明細の残高で確認できていません。画像と照合してください。", ocr_page_failed: "読み取れないページがあります。",
-    date_missing: "日付がありません。", date_unreadable: "日付を認識できません。", date_invalid: "存在しない日付です。", date_order_ambiguous: "日と月が入れ替わっている可能性があります。",
+    date_missing: "日付がありません。", date_unreadable: "日付を認識できません。", date_invalid: "存在しない日付です。", date_order_ambiguous: "日と月が入れ替わっている可能性があります。", date_year_inferred: "年は明細の対象期間（{from} – {to}）から補いました。", date_year_missing: "年が印字されておらず、対象期間からも年を特定できません。日付を入力してください。",
     date_out_of_range: "日付が範囲外です。", date_future: "未来の日付です。", amount_missing: "金額がありません。", amount_unreadable: "金額を認識できません。",
     amount_precision: "通貨で使えない小数桁があります。", amount_too_large: "金額が大きすぎます。", amount_currency_conflict: "通貨記号が明細の通貨と異なります。",
     amount_both_debit_credit: "出金と入金の両方があります。", amount_negative_debit_credit: "出金/入金の列に負の値があります（取消？）。",
@@ -448,7 +448,7 @@ export const universalKo: UniversalMessages = {
   waiting: "파일 {count}개가 더 확인을 기다리고 있습니다.",
   issues: {
     repeated_header_skipped: "반복된 머리글 행을 건너뛰었습니다.", repeated_row_in_file: "같은 줄이 두 번 있습니다(잔액도 같음).", ocr_unverified: "OCR로 읽었으며 명세서 잔액으로 확인되지 않았습니다. 이미지와 비교하세요.", ocr_page_failed: "읽을 수 없는 페이지가 있습니다.",
-    date_missing: "날짜가 없습니다.", date_unreadable: "날짜를 인식할 수 없습니다.", date_invalid: "존재하지 않는 날짜입니다.", date_order_ambiguous: "일과 월이 바뀌었을 수 있습니다.",
+    date_missing: "날짜가 없습니다.", date_unreadable: "날짜를 인식할 수 없습니다.", date_invalid: "존재하지 않는 날짜입니다.", date_order_ambiguous: "일과 월이 바뀌었을 수 있습니다.", date_year_inferred: "연도는 명세서 기간({from} – {to})에서 가져왔습니다.", date_year_missing: "연도가 인쇄되지 않았고 명세서 기간으로도 연도를 알 수 없습니다. 날짜를 입력하세요.",
     date_out_of_range: "날짜가 범위를 벗어났습니다.", date_future: "미래 날짜입니다.", amount_missing: "금액이 없습니다.", amount_unreadable: "금액을 인식할 수 없습니다.",
     amount_precision: "통화에서 허용하지 않는 소수 자릿수입니다.", amount_too_large: "금액이 너무 큽니다.", amount_currency_conflict: "통화 기호가 명세서 통화와 다릅니다.",
     amount_both_debit_credit: "출금과 입금이 모두 있습니다.", amount_negative_debit_credit: "출금/입금 열에 음수가 있습니다(취소?).",
@@ -547,7 +547,7 @@ export const universalEs: UniversalMessages = {
   waiting: "Hay {count} archivos más esperando revisión.",
   issues: {
     repeated_header_skipped: "Se omitieron encabezados repetidos.", repeated_row_in_file: "La misma línea aparece dos veces (mismo saldo).", ocr_unverified: "Leído por OCR y no comprobado por los saldos del extracto: compáralo con la imagen.", ocr_page_failed: "Algunas páginas no se pudieron leer.",
-    date_missing: "Sin fecha.", date_unreadable: "Fecha no reconocida.", date_invalid: "La fecha no existe.", date_order_ambiguous: "El día y el mes podrían estar invertidos.",
+    date_missing: "Sin fecha.", date_unreadable: "Fecha no reconocida.", date_invalid: "La fecha no existe.", date_order_ambiguous: "El día y el mes podrían estar invertidos.", date_year_inferred: "Año tomado del período del extracto ({from} – {to}).", date_year_missing: "Fecha impresa sin año y ningún período del extracto indica cuál: escribe la fecha.",
     date_out_of_range: "Fecha fuera de rango.", date_future: "La fecha es futura.", amount_missing: "Sin importe.", amount_unreadable: "Importe no reconocido.",
     amount_precision: "Más decimales de los que admite la moneda.", amount_too_large: "Importe demasiado grande.", amount_currency_conflict: "El símbolo de moneda no coincide con el del extracto.",
     amount_both_debit_credit: "Tiene cargo y abono a la vez.", amount_negative_debit_credit: "Valor negativo en una columna de cargo/abono (¿una anulación?).",
