@@ -50,20 +50,20 @@
     }
   },
   "summary": {
-    "total": 113,
+    "total": 126,
     "by_surface": {
       "agent_read": 19,
       "agent_write": 18,
-      "billie_command": 56,
+      "billie_command": 69,
       "manifest": 20
     },
     "by_effect": {
       "calc": 5,
       "legacy_mutate": 10,
-      "mutate": 40,
+      "mutate": 52,
       "navigate": 2,
       "propose": 18,
-      "read": 37,
+      "read": 38,
       "simulate": 1
     },
     "registry_mutations_not_offered_to_agents": [
@@ -76,6 +76,18 @@
       "budget.allocate",
       "budget.transfer",
       "budget.set_goal",
+      "budget.plan_create",
+      "budget.plan_create_and_activate",
+      "budget.draft_activate",
+      "budget.draft_discard",
+      "budget.remove_allocation",
+      "budget.change_method",
+      "budget.apply_percentage_preset",
+      "budget.set_funding_basis",
+      "budget.record_contribution",
+      "budget.set_components",
+      "budget.set_limit",
+      "budget.set_envelope_rollover",
       "category.move",
       "tag.create",
       "tag.apply",
@@ -1301,6 +1313,33 @@
             "format": "decimal",
             "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
             "x-billie-type": "decimal"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "x-billie-type": "category",
+            "description": "the category this line tracks, when it is a category line"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "spending",
+              "savings",
+              "debt",
+              "reserve"
+            ],
+            "x-billie-type": "enum",
+            "description": "zero-based line kind"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "category",
+              "envelope",
+              "zero_based"
+            ],
+            "x-billie-type": "enum",
+            "description": "only from the person's answer when a spending-limit budget gets its first line"
           }
         },
         "required": [
@@ -1467,6 +1506,941 @@
       "evidence": "app/services/billie_command/handlers/budget_plan.rb"
     },
     {
+      "id": "command:budget.plan_create",
+      "surface": "billie_command",
+      "name": "budget.plan_create",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "medium",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "x-billie-type": "text"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 60,
+            "x-billie-type": "text"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "category",
+              "envelope",
+              "percentage",
+              "zero_based",
+              "goal",
+              "revenue_expense",
+              "hybrid"
+            ],
+            "x-billie-type": "enum"
+          },
+          "budget_period": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ],
+            "x-billie-type": "enum"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "x-billie-type": "text"
+          },
+          "amount": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "alert_percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "x-billie-type": "integer"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "x-billie-type": "category"
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "lines": {
+            "type": "string",
+            "maxLength": 50,
+            "x-billie-type": "budget_lines",
+            "description": "the plan's lines; an unknown amount stays empty, never guessed"
+          },
+          "goal_target_amount": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "goal_target_date": {
+            "type": "string",
+            "format": "date_or_relative",
+            "enum_relative": [
+              "today",
+              "yesterday",
+              "day_before_yesterday"
+            ],
+            "x-billie-type": "date"
+          },
+          "goal_frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "biweekly",
+              "monthly"
+            ],
+            "x-billie-type": "enum"
+          },
+          "income_stability": {
+            "type": "string",
+            "enum": [
+              "stable",
+              "irregular",
+              "unknown"
+            ],
+            "x-billie-type": "enum"
+          },
+          "expected_income": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "confirmed_funds": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "assumptions": {
+            "type": "string",
+            "maxLength": 300,
+            "x-billie-type": "text",
+            "description": "stated assumptions, separated by semicolons"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {
+          "amount": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency",
+          "goal_target_amount": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency",
+          "expected_income": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency",
+          "confirmed_funds": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency",
+          "alert_percent": "percent (integer)"
+        },
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "confirm",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlanCreate",
+      "evidence": "app/services/billie_command/handlers/budget_plan_create.rb"
+    },
+    {
+      "id": "command:budget.plan_create_and_activate",
+      "surface": "billie_command",
+      "name": "budget.plan_create_and_activate",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "high",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "x-billie-type": "text"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 60,
+            "x-billie-type": "text"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "category",
+              "envelope",
+              "percentage",
+              "zero_based",
+              "goal",
+              "revenue_expense",
+              "hybrid"
+            ],
+            "x-billie-type": "enum"
+          },
+          "budget_period": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ],
+            "x-billie-type": "enum"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "x-billie-type": "text"
+          },
+          "amount": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "alert_percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "x-billie-type": "integer"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "x-billie-type": "category"
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "lines": {
+            "type": "string",
+            "maxLength": 50,
+            "x-billie-type": "budget_lines",
+            "description": "the plan's lines; an unknown amount stays empty, never guessed"
+          },
+          "goal_target_amount": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "goal_target_date": {
+            "type": "string",
+            "format": "date_or_relative",
+            "enum_relative": [
+              "today",
+              "yesterday",
+              "day_before_yesterday"
+            ],
+            "x-billie-type": "date"
+          },
+          "goal_frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "biweekly",
+              "monthly"
+            ],
+            "x-billie-type": "enum"
+          },
+          "income_stability": {
+            "type": "string",
+            "enum": [
+              "stable",
+              "irregular",
+              "unknown"
+            ],
+            "x-billie-type": "enum"
+          },
+          "expected_income": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "confirmed_funds": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "assumptions": {
+            "type": "string",
+            "maxLength": 300,
+            "x-billie-type": "text",
+            "description": "stated assumptions, separated by semicolons"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {
+          "amount": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency",
+          "goal_target_amount": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency",
+          "expected_income": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency",
+          "confirmed_funds": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency",
+          "alert_percent": "percent (integer)"
+        },
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "explicit",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlanCreate",
+      "evidence": "app/services/billie_command/handlers/budget_plan_create.rb"
+    },
+    {
+      "id": "command:budget.draft_activate",
+      "surface": "billie_command",
+      "name": "budget.draft_activate",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "high",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "x-billie-type": "text"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {},
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "explicit",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "none",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetDraft",
+      "evidence": "app/services/billie_command/handlers/budget_draft.rb"
+    },
+    {
+      "id": "command:budget.draft_discard",
+      "surface": "billie_command",
+      "name": "budget.draft_discard",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "high",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "x-billie-type": "text"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {},
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "explicit",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetDraft",
+      "evidence": "app/services/billie_command/handlers/budget_draft.rb"
+    },
+    {
+      "id": "command:budget.dashboard",
+      "surface": "billie_command",
+      "name": "budget.dashboard",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "read",
+      "risk": "read",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "card",
+        "card_types": [
+          "list"
+        ]
+      },
+      "decimal_units": {
+        "input": {},
+        "output": "card amounts are 2-decimal strings (BillieCommand::Values.money) in the card's currency"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "none",
+      "idempotency": "read: request_id replay only",
+      "undo": "n/a",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetDashboard",
+      "evidence": "app/services/billie_command/handlers/budget_dashboard.rb"
+    },
+    {
+      "id": "command:budget.remove_allocation",
+      "surface": "billie_command",
+      "name": "budget.remove_allocation",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "medium",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 100,
+            "x-billie-type": "text"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {},
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "confirm",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlan",
+      "evidence": "app/services/billie_command/handlers/budget_plan.rb"
+    },
+    {
+      "id": "command:budget.change_method",
+      "surface": "billie_command",
+      "name": "budget.change_method",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "medium",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "category",
+              "envelope",
+              "percentage",
+              "zero_based",
+              "goal",
+              "revenue_expense",
+              "hybrid"
+            ],
+            "x-billie-type": "enum"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {},
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "confirm",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlan",
+      "evidence": "app/services/billie_command/handlers/budget_plan.rb"
+    },
+    {
+      "id": "command:budget.apply_percentage_preset",
+      "surface": "billie_command",
+      "name": "budget.apply_percentage_preset",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "medium",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {},
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "confirm",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlan",
+      "evidence": "app/services/billie_command/handlers/budget_plan.rb"
+    },
+    {
+      "id": "command:budget.set_funding_basis",
+      "surface": "billie_command",
+      "name": "budget.set_funding_basis",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "medium",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "amount",
+              "income",
+              "expected_revenue"
+            ],
+            "x-billie-type": "enum"
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {},
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "confirm",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlan",
+      "evidence": "app/services/billie_command/handlers/budget_plan.rb"
+    },
+    {
+      "id": "command:budget.record_contribution",
+      "surface": "billie_command",
+      "name": "budget.record_contribution",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "medium",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "amount": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "date": {
+            "type": "string",
+            "format": "date_or_relative",
+            "enum_relative": [
+              "today",
+              "yesterday",
+              "day_before_yesterday"
+            ],
+            "x-billie-type": "date"
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {
+          "amount": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency"
+        },
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "confirm",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlan",
+      "evidence": "app/services/billie_command/handlers/budget_plan.rb"
+    },
+    {
+      "id": "command:budget.set_components",
+      "surface": "billie_command",
+      "name": "budget.set_components",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "medium",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "components": {
+            "type": "string",
+            "maxLength": 120,
+            "x-billie-type": "text"
+          }
+        },
+        "required": [
+          "components"
+        ],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {},
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "confirm",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlan",
+      "evidence": "app/services/billie_command/handlers/budget_plan.rb"
+    },
+    {
+      "id": "command:budget.set_limit",
+      "surface": "billie_command",
+      "name": "budget.set_limit",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "medium",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "amount": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "period"
+            ],
+            "x-billie-type": "enum"
+          }
+        },
+        "required": [
+          "amount",
+          "window"
+        ],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {
+          "amount": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency"
+        },
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "confirm",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlan",
+      "evidence": "app/services/billie_command/handlers/budget_plan.rb"
+    },
+    {
+      "id": "command:budget.set_envelope_rollover",
+      "surface": "billie_command",
+      "name": "budget.set_envelope_rollover",
+      "module": "budgets",
+      "modules": [
+        "budgets"
+      ],
+      "effect": "mutate",
+      "risk": "medium",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "x-billie-type": "record_id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 100,
+            "x-billie-type": "text"
+          },
+          "amount": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+            "x-billie-type": "decimal"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "unused",
+              "overspent"
+            ],
+            "x-billie-type": "enum"
+          }
+        },
+        "required": [
+          "label",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "output_shape": {
+        "kind": "preview_card_then_committed_card",
+        "card_types": [
+          "change",
+          "undone"
+        ]
+      },
+      "decimal_units": {
+        "input": {
+          "amount": "money: positive decimal string, at most 2 decimals, in the `currency` parameter when given, else the account's or book's base currency"
+        },
+        "output": "preview changes show before/after as display strings"
+      },
+      "owner_scope": "signed-in user; record_id values are looked up within the user's own records only; never a body-supplied owner",
+      "authorization": "billie_command surface; module budgets must be enabled",
+      "confirmation": "confirm",
+      "idempotency": "request_id + execution row lock; committed execution replays",
+      "undo": "reversible",
+      "clients": [
+        "web"
+      ],
+      "desktop": null,
+      "handler": "BillieCommand::Handlers::BudgetPlan",
+      "evidence": "app/services/billie_command/handlers/budget_plan.rb"
+    },
+    {
       "id": "command:forecast.run",
       "surface": "billie_command",
       "name": "forecast.run",
@@ -1544,6 +2518,22 @@
               "tax"
             ],
             "x-billie-type": "page"
+          },
+          "tab": {
+            "type": "string",
+            "enum": [
+              "library",
+              "builder",
+              "my"
+            ],
+            "x-billie-type": "enum",
+            "description": "Reports page tab; ignored for other pages"
+          },
+          "request": {
+            "type": "string",
+            "maxLength": 200,
+            "x-billie-type": "text",
+            "description": "a report request to build immediately; only used when page is reports"
           }
         },
         "required": [
@@ -5742,6 +6732,16 @@
               "reports",
               "settings"
             ]
+          },
+          "reportsTab": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Reports Studio tab (deep link only)"
+          },
+          "reportsRequest": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Build-with-AI request (deep link only)"
           }
         },
         "required": [
@@ -7551,11 +8551,11 @@
         "web": "available",
         "app": "available"
       },
-      "tool_count": 10,
+      "tool_count": 23,
       "by_effect": {
-        "mutate": 6,
+        "mutate": 18,
         "propose": 2,
-        "read": 2
+        "read": 3
       },
       "tools": [
         "command:budget.query",
@@ -7565,6 +8565,19 @@
         "command:budget.allocate",
         "command:budget.transfer",
         "command:budget.set_goal",
+        "command:budget.plan_create",
+        "command:budget.plan_create_and_activate",
+        "command:budget.draft_activate",
+        "command:budget.draft_discard",
+        "command:budget.dashboard",
+        "command:budget.remove_allocation",
+        "command:budget.change_method",
+        "command:budget.apply_percentage_preset",
+        "command:budget.set_funding_basis",
+        "command:budget.record_contribution",
+        "command:budget.set_components",
+        "command:budget.set_limit",
+        "command:budget.set_envelope_rollover",
         "agent_read:billie_budgets",
         "agent_write:billie_command_budget_create",
         "agent_write:billie_command_budget_update"
@@ -7710,30 +8723,17 @@
       "exemption": "Tax Filing is a coming-soon workflow; no tool until filing exists"
     },
     {
-      "id": "import",
+      "id": "financial_data_hub",
       "availability": {
         "web": "available",
         "app": "available"
       },
-      "tool_count": 1,
+      "tool_count": 3,
       "by_effect": {
-        "read": 1
+        "read": 3
       },
       "tools": [
-        "agent_read:billie_inbox"
-      ]
-    },
-    {
-      "id": "receipts",
-      "availability": {
-        "web": "available",
-        "app": "available"
-      },
-      "tool_count": 2,
-      "by_effect": {
-        "read": 2
-      },
-      "tools": [
+        "agent_read:billie_audit",
         "agent_read:billie_inbox",
         "agent_read:billie_reconcile"
       ]
