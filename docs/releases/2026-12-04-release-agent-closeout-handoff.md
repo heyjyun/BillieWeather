@@ -818,6 +818,16 @@ ordinary-user refusal then only in Rails tests; ops/test_admin_access.py 6/6). b
 export: two test bugs to fix before landing (demo_mode_test.rb:71 compares Devise trackable columns;
 multi_account_web_test.rb:277 uses undefined `login_as`). The scratch path is temporary — copy it if needed.
 
+**RESOLVED 2026-12-06 (owner's final decision, Option A, given directly to claude-7eb6d558; supersedes all of the
+above):** Explore Demo stays **public** to anonymous visitors (POST /demo guests, existing guest security); Demo Data
+Studio (/demo-studio) stays **administrator-only**. F1 was withdrawn (the owner had confused Explore Demo with Demo
+Data Studio). The owner ordered the administrator-only patch discarded: the scratch copy and
+`~/BillieWeather-Releases/patches/2026-12-06-explore-demo-admin-only.patch` were deleted. Do not re-implement it.
+`ops/admin_access.py` check 4 keeps its live ordinary-session check via POST /demo. Verified: HEAD 1fff6abf clean
+export, demo/Demo Studio/admin inventory/multi-account/registration tests 112 runs 0 failures; live
+`admin_access.py check` on billie-prod-rails-00025-tlg ok (anonymous demo signs in; demo account 404 on /demo-studio
+and every /supportadmin page; anonymous /demo-studio 404).
+
 ### Neon credential exposure (documented; no rotation — owner deferral C/D)
 
 Found by billieweather-23 (claude-9b2bd195) 2026-12-06; no secret values recorded here.
