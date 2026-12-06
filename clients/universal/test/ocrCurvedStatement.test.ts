@@ -1,5 +1,7 @@
-// A7 (Stage F): on a curled statement whose long lines are only descriptions, the PP-OCRv6 pipeline is
-// neither flattened nor flagged, and cells can be paired into the wrong rows (Agent A, RESULTS.md §13).
+// A7 (Stage F): on a curled statement whose long lines are only descriptions, the PP-OCRv6 pipeline used to be
+// neither flattened nor flagged, and cells were paired into the wrong rows (Agent A, RESULTS.md §13). Since A8
+// (pipeline 5) de-statement-curve is flattened and read correctly and curveheavy is flagged uncertain; the
+// fixture holds the pipeline 5 output.
 // Safety rule checked here: no such row may reach the ledger without a person — a row the import marks
 // valid must be exactly a printed row (date, amount, running balance). Input is the engine's real output
 // for two generated (synthetic) statements, frozen in ocr-fixtures/curved-statements.json.
@@ -39,8 +41,8 @@ describe("curled statement rows are never accepted unproven (A7)", () => {
   for (const [name, doc] of Object.entries((fixture as unknown as { documents: Record<string, Doc> }).documents)) {
     it(`${name}: the draft stops for a person and accepts no wrong row, before and after the person answers`, async () => {
       const draft = await draftFor(doc);
-      // Nothing can be committed silently: the import asks a question (decimal or mapping) first.
-      expect(draft.needs.length).toBeGreaterThan(0);
+      // Nothing can be committed silently: the import asks a question (decimal or mapping), or no row is valid yet.
+      expect(draft.needs.length > 0 || draft.rows.every((row) => row.status !== "valid")).toBe(true);
       expect(acceptedWrong(draft, doc)).toEqual([]);
       // The person gives the right answers for a German statement and confirms the proposed columns.
       const answered = reviseDraft(draft, { conventions: { decimal: ",", dateOrder: "dmy" }, confirmMapping: true }, context({} as OcrEngine));
