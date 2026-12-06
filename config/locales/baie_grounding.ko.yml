@@ -1,0 +1,6 @@
+ko:
+  billie:
+    ai:
+      ask:
+        unverified_number: "[미확인]"
+        unverified_note: "BillieWeather가 기록에서 확인할 수 없는 일부 수치는 생략했습니다."

@@ -1,0 +1,6 @@
+es:
+  billie:
+    ai:
+      ask:
+        unverified_number: "[sin verificar]"
+        unverified_note: "Se omitieron algunas cifras porque BillieWeather no pudo vincularlas con tus registros."

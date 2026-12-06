@@ -11,7 +11,9 @@ module Ai
     OMITTED_RESULT = JSON.generate(status: "unavailable", reason: "result_exceeds_context_limit").freeze
     INSTRUCTIONS = Ai::InstructionRegistry.active("financial_agent").text
 
-    Result = Data.define(:text, :proposals, :provider_name, :tool_calls, :sources, :monthly_summary, :usage_event_ids)
+    Result = Data.define(:text, :proposals, :provider_name, :tool_calls, :sources, :monthly_summary, :usage_event_ids, :grounding) do
+      def initialize(grounding: nil, **fields) = super
+    end
 
     def initialize(user:, tools:, messages:, locale_instruction: nil)
       @user = user
@@ -31,10 +33,9 @@ module Ai
         request = Request.new(task: Tasks::AGENT, instructions: [INSTRUCTIONS, @locale_instruction].compact.join("\n"),
           messages: tools.empty? ? final_round(conversation, results) : conversation,
           tools: tools, required_tool: (@tools.initial_read_tool if step.zero?), max_output_tokens: 2500)
-        # Tool-call deltas are not renderable answers. Only a verified, tool-free final
-        # round may stream directly through this adapter.
-        stream = on_delta if tools.empty? && verified_result && target&.definition&.streaming
-        result = Gateway.complete(user: @user, request: request, cancel: cancel, target: target, require_tools: true, &stream)
+        # Tool-call deltas are not renderable answers, and a final answer is only delivered after its numbers were
+        # checked against the tool results (Ai::Grounding), so nothing streams from here directly.
+        result = Gateway.complete(user: @user, request: request, cancel: cancel, target: target, require_tools: true)
         usage_event_ids.concat(result.usage_event_ids)
         # Every later round stays on the provider that answered the first one (no mid-conversation switch).
         target ||= result.target
@@ -43,10 +44,16 @@ module Ai
         raise Error, :invalid_result unless response.completed?
         if response.tool_calls.empty?
           raise Error, :invalid_result if response.text.blank?
-          answer = verified_result ? response.text.strip : I18n.t("billie.ai.ask.no_verified_result")
-          on_delta&.call(answer) unless stream
+          grounding = nil
+          answer = if verified_result
+            grounding = ground(response.text.strip, results)
+            grounding.text
+          else
+            I18n.t("billie.ai.ask.no_verified_result")
+          end
+          on_delta&.call(answer)
           return Result.new(text: answer, proposals: @tools.proposals, provider_name: result.provider_name, tool_calls: calls_made, sources: @tools.sources,
-            monthly_summary: @tools.monthly_summary, usage_event_ids: usage_event_ids)
+            monthly_summary: @tools.monthly_summary, usage_event_ids: usage_event_ids, grounding: grounding&.to_h)
         end
         raise Error, :invalid_result if tools.empty? || response.tool_calls.size > MAX_TOOL_CALLS - calls_made.size
         conversation << {role: "assistant", content: response.text, tool_calls: response.tool_calls}
@@ -68,6 +75,16 @@ module Ai
       "tools are available: answer the question now using only these results, and if they are not enough, say what is missing."
 
     private
+
+    # Phase 14: numbers in the answer must come from the tool results (or the person's own words) or be labelled
+    # estimates; anything else is withheld and the answer says so. Omitted (oversized) results are not evidence.
+    def ground(text, results)
+      evidence = results.map { |r| r[:content] }.reject { |content| content == OMITTED_RESULT }
+      person = @messages.select { |m| m[:role].to_s == "user" }.map { |m| m[:content].to_s }
+      check = Grounding.check(text: text, evidence: evidence, person: person)
+      return check if check.grounded?
+      Grounding::Result.new(text: [check.text, I18n.t("billie.ai.ask.unverified_note")].join("\n\n"), claims: check.claims)
+    end
 
     # The round without tools. Models that saw function calls in the history keep calling functions even when none
     # are offered (Gemini also ignores tool_choice "none" there), so the last round gets the tool results as plain

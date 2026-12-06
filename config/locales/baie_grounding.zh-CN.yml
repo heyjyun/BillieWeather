@@ -1,0 +1,6 @@
+zh-CN:
+  billie:
+    ai:
+      ask:
+        unverified_number: "[未核实]"
+        unverified_note: "部分数字无法在你的记录中核实，已省略。"

@@ -4,19 +4,29 @@
     "version": "bc-2026-12-03.1",
     "status": "active",
     "scope": [
-      "intent",
-      "entities",
+      "intent_classification",
+      "entity_resolution",
       "task_planning",
       "structured_output"
     ],
     "requires": [
       "json_schema"
     ],
+    "parent": null,
+    "rollback_to": null,
     "provenance": {
       "commit": "37548e66",
-      "source": "app/services/billie_command/system_two/prompt_compiler.rb"
+      "source": "app/services/billie_command/system_two/prompt_compiler.rb",
+      "baseline": true
     },
     "sha256": "6fbc4b4f9780f1ce0c457f7f51418baa372f03ae933edf1a1849ecf4f700d97a",
+    "transitions": [
+      {
+        "to": "active",
+        "on": "2026-12-03",
+        "evidence": "baseline"
+      }
+    ],
     "evaluations": []
   },
   {
@@ -31,11 +41,21 @@
     "requires": [
       "tools"
     ],
+    "parent": null,
+    "rollback_to": null,
     "provenance": {
       "commit": "37548e66",
-      "source": "app/services/ai/agent.rb"
+      "source": "app/services/ai/agent.rb",
+      "baseline": true
     },
     "sha256": "c676a63caf8912206a1c7807b6e77ed027d82844a1a6ba0075be2e1d5e32cefd",
+    "transitions": [
+      {
+        "to": "active",
+        "on": "2026-12-03",
+        "evidence": "baseline"
+      }
+    ],
     "evaluations": []
   },
   {
@@ -48,11 +68,21 @@
     "requires": [
       "text"
     ],
+    "parent": null,
+    "rollback_to": null,
     "provenance": {
       "commit": "37548e66",
-      "source": "app/services/finance/ask_billie_global.rb"
+      "source": "app/services/finance/ask_billie_global.rb",
+      "baseline": true
     },
     "sha256": "8c392a9e070838dc6fda8f90dd5292a6ee5792865d9d67dfd7a4ed4c28b7b312",
+    "transitions": [
+      {
+        "to": "active",
+        "on": "2026-12-03",
+        "evidence": "baseline"
+      }
+    ],
     "evaluations": []
   },
   {
@@ -66,11 +96,48 @@
     "requires": [
       "tools"
     ],
+    "parent": null,
+    "rollback_to": null,
     "provenance": {
       "commit": "37548e66",
-      "source": "app/services/finance/ask_billie_global.rb"
+      "source": "app/services/finance/ask_billie_global.rb",
+      "baseline": true
     },
     "sha256": "ba58bc2bf52d5383d0f4e14e00acce530e4e425fcfda27f74fbc2d0485c3acfd",
+    "transitions": [
+      {
+        "to": "active",
+        "on": "2026-12-03",
+        "evidence": "baseline"
+      }
+    ],
+    "evaluations": []
+  },
+  {
+    "id": "monthly_observation",
+    "version": "2026-12-03.1",
+    "status": "active",
+    "scope": [
+      "structured_output"
+    ],
+    "requires": [
+      "json_schema"
+    ],
+    "parent": null,
+    "rollback_to": null,
+    "provenance": {
+      "commit": "8ace1ecd",
+      "source": "app/services/finance/cloud_learning.rb",
+      "baseline": true
+    },
+    "sha256": "fa5f7b5431f2fba0b3eb82f2c7b8d942483517a4aec2a7bf234f6c49ba3d9aaa",
+    "transitions": [
+      {
+        "to": "active",
+        "on": "2026-12-03",
+        "evidence": "baseline"
+      }
+    ],
     "evaluations": []
   }
 ]

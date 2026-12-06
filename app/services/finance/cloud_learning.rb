@@ -3,6 +3,7 @@ module Finance
   # evaluator can promote it. No ledger text, balances or identifiers leave Rails.
   module CloudLearning
     TASK = Ai::Tasks::INSIGHTS
+    INSTRUCTIONS = Ai::InstructionRegistry.bind("Finance::CloudLearning::INSTRUCTIONS").text
     PATTERNS = ["none", *InsightPatterns::KEYS].freeze
     SCHEMA = {name: "monthly_observation", schema: {type: "object", properties: {
       pattern: {type: "string", enum: PATTERNS}
@@ -70,7 +71,7 @@ module Finance
         grant.update!(next_nomination_at: now.next_month.beginning_of_month)
       end
       return unless admitted
-      request = Ai::Request.new(task: TASK, instructions: "Nominate one matching monthly observation or none.",
+      request = Ai::Request.new(task: TASK, instructions: INSTRUCTIONS,
         messages: [{role: "user", content: input.to_json}], schema: SCHEMA, max_output_tokens: 48, timeout: 10)
       still_allowed = -> { valid_lease.call && authorized?(user, LearningQueue.find_by(user_id: id), route) }
       result = Ai::Gateway.complete(user: user, request: request, target: route, authorize: still_allowed)

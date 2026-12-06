@@ -1,0 +1,6 @@
+en:
+  billie:
+    ai:
+      ask:
+        unverified_number: "[unverified]"
+        unverified_note: "Some figures were left out because BillieWeather could not trace them to your records."

@@ -1,0 +1,6 @@
+ja:
+  billie:
+    ai:
+      ask:
+        unverified_number: "[未確認]"
+        unverified_note: "BillieWeather が記録で確認できなかった数値は省略しました。"

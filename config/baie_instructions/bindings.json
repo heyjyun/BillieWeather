@@ -1,0 +1,67 @@
+[
+  {
+    "entry_point": "Ai::Agent::INSTRUCTIONS",
+    "source": "app/services/ai/agent.rb",
+    "id": "financial_agent",
+    "scope": [
+      "financial_explanation",
+      "tool_selection"
+    ],
+    "capabilities": [
+      "text",
+      "tools",
+      "streaming"
+    ]
+  },
+  {
+    "entry_point": "Finance::AskBillieGlobal::GENERAL_INSTRUCTIONS",
+    "source": "app/services/finance/ask_billie_global.rb",
+    "id": "general_answer",
+    "scope": [
+      "financial_explanation"
+    ],
+    "capabilities": [
+      "text",
+      "streaming"
+    ]
+  },
+  {
+    "entry_point": "Finance::AskBillieGlobal::RECEIVABLES_INSTRUCTIONS",
+    "source": "app/services/finance/ask_billie_global.rb",
+    "id": "receivables_guidance",
+    "scope": [
+      "financial_explanation"
+    ],
+    "capabilities": [
+      "text",
+      "tools",
+      "streaming"
+    ]
+  },
+  {
+    "entry_point": "BillieCommand::SystemTwo::PromptCompiler::CORE",
+    "source": "app/services/billie_command/system_two/prompt_compiler.rb",
+    "id": "command_plan",
+    "scope": [
+      "intent_classification",
+      "task_planning",
+      "structured_output"
+    ],
+    "capabilities": [
+      "text",
+      "json_schema"
+    ]
+  },
+  {
+    "entry_point": "Finance::CloudLearning::INSTRUCTIONS",
+    "source": "app/services/finance/cloud_learning.rb",
+    "id": "monthly_observation",
+    "scope": [
+      "structured_output"
+    ],
+    "capabilities": [
+      "text",
+      "json_schema"
+    ]
+  }
+]

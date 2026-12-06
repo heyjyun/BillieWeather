@@ -1,0 +1,6 @@
+zh-TW:
+  billie:
+    ai:
+      ask:
+        unverified_number: "[未核實]"
+        unverified_note: "部分數字無法在你的紀錄中核實，已省略。"
