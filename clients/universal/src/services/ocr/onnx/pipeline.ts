@@ -11,6 +11,11 @@
 //   - detection long side is capped at DET_MAX_SIDE = 1536 (benchmark sweep: best amount and row
 //     accuracy of all sizes, less memory than the 2000 default);
 //   - crops are bicubic (OpenCV INTER_CUBIC, a = -0.75), as the reference does;
+//   - a recognition batch is padded to at least REC_BASE_WIDTH = 240 px instead of RapidOCR's 320 (Stage F
+//     Agent C, tools/ocr-bench/RESULTS.md §14): short crops (amounts, dates) were mostly padding; recognition
+//     is ~75 % of a page and its cost grows with the padded width. 240 read every benchmark document
+//     (121 + stress 25 + stressA 37) with no per-document loss; 160 and no floor lost decimal points on short
+//     amount crops (`-554·35`, `-224-53`), so the floor stays well above that;
 //   - page orientation and skew (orientation.ts, Stage F3): after detection and the 0/180 classifier,
 //     a sideways, upside-down or tilted page is turned upright and detected again before anything is
 //     recognised, so lines come back in the upright frame (OcrPage.rotation semantics). A line whose
@@ -34,12 +39,12 @@ export const DET_BOX_THRESHOLD = 0.5;
 export const DET_UNCLIP_RATIO = 1.6;
 export const DET_MAX_CANDIDATES = 1000;
 export const REC_HEIGHT = 48;
-export const REC_BASE_WIDTH = 320;
+export const REC_BASE_WIDTH = 240;
 export const REC_BATCH = 6;
 export const CLS_WIDTH = 192;
 export const CLS_THRESHOLD = 0.9;
 export const TEXT_SCORE = 0.5;
-export const PIPELINE_VERSION = 3;
+export const PIPELINE_VERSION = 4;
 
 export type Point = [number, number];
 

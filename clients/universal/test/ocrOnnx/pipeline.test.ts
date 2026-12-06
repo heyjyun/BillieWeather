@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   boxesFromProbability, convexHull, cropQuad, ctcAlphabet, ctcDecode, DET_MAX_SIDE, detectionSize, minAreaRect, normalizeInto, PipelineStopped, recognizePage, rectCorners,
-  resizeBilinear, rgbaToBgr, rotateHalf, rotateQuarterCounterClockwise, sortBoxes, type BgrImage, type OrtSessionLike, type Point,
+  read, REC_BASE_WIDTH, REC_HEIGHT, resizeBilinear, rgbaToBgr, rotateHalf, rotateQuarterCounterClockwise, sortBoxes, type BgrImage, type OrtSessionLike, type Point,
 } from "../../src/services/ocr/onnx/pipeline";
 
 function solid(width: number, height: number, value: (x: number, y: number) => number): BgrImage {
@@ -140,6 +140,21 @@ describe("PP-OCR pipeline: crops and decoding", () => {
     expect(decoded.text).toBe("$11.2 ");
     expect(decoded.confidence).toBeCloseTo((0.9 * 5 + 0.6) / 6, 6);
     expect(ctcDecode(new Float32Array(classes * 2).fill(0).map((_, i) => (i % classes === 0 ? 1 : 0)), 0, 2, classes, alphabet)).toEqual({ text: "", confidence: 0 });
+  });
+
+  it("recognition pads short crops to REC_BASE_WIDTH (240, Stage F Agent C) and a batch of wider crops to its widest", async () => {
+    expect(REC_BASE_WIDTH).toBe(240);
+    const widths: number[] = [];
+    const session: OrtSessionLike = { inputNames: ["x"], outputNames: ["y"], run: async (feeds) => {
+      const dims = (feeds.x as { dims: number[] }).dims;
+      widths.push(dims[3]);
+      return { y: { data: new Float32Array(dims[0] * 2 * 3), dims: [dims[0], 2, 3] } };
+    } };
+    const short = solid(2 * REC_HEIGHT, REC_HEIGHT, () => 255); // aspect 2, e.g. "12.34"
+    await read([short, short], session, ctcAlphabet("1"), (data, dims) => ({ data, dims }));
+    const wide = solid(8 * REC_HEIGHT, REC_HEIGHT, () => 255);
+    await read([short, wide], session, ctcAlphabet("1"), (data, dims) => ({ data, dims }));
+    expect(widths).toEqual([240, 8 * REC_HEIGHT]);
   });
 });
 
