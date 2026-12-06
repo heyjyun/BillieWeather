@@ -15,6 +15,11 @@ TARGETS = {
     "prod": ("production", "ep-raspy-sound-bdlg3br7.c-8.us-east-2.aws.neon.tech", "neondb",
              "billieweather-production-sparkling-sun-34139417"),
 }
+# Container limits by (production, rails). Production Level 2 (2026-12-06): Rails 2 vCPU / 4 GiB, Identity 1 vCPU /
+# 1 GiB. Development keeps the original 1 vCPU / 2 GiB and 1 vCPU / 512 MiB. Rollback: set the Level 1 values
+# (Rails 1 / 2Gi, Identity 1 / 512Mi), WEB_CONCURRENCY=0 and Identity max 3, then redeploy (see CLOUD_RUN_LEVEL2.md).
+LIMITS = {(True, True): {"cpu": "2", "memory": "4Gi"}, (True, False): {"cpu": "1", "memory": "1Gi"},
+          (False, True): {"cpu": "1", "memory": "2Gi"}, (False, False): {"cpu": "1", "memory": "512Mi"}}
 
 
 def manifest(args):
@@ -38,7 +43,10 @@ def manifest(args):
     shared_redis = "REDIS_URL" in versions
     shared_postgres = rails and (prod or getattr(args, "shared_state", False)) and not shared_redis
     if rails:
-        env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="0", RAILS_MAX_THREADS="5",
+        # Level 2 Production Rails (2 vCPU) runs two Puma workers of five threads: ten threads match the Cloud Run
+        # request concurrency of ten and use both vCPUs (MRI threads share one GVL per process). Every process owns
+        # a five-connection pool, so one instance opens at most ten database connections.
+        env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="2" if prod else "0", RAILS_MAX_THREADS="5",
                    BILLIE_MODULE_SYNC="1", RAILS_SERVE_STATIC_FILES="1", HIDE_THINGS="true")
         secrets["BILLIE_SECRET_KEY_BASE"] = "rails-signing-key"
         if shared_redis:
@@ -118,8 +126,7 @@ def manifest(args):
         settings.append({"name": key, "valueSource": {"secretKeyRef": ref}})
     container = {"image": f"{REGION}-docker.pkg.dev/{PROJECT}/billie-images/{args.service}@{args.digest}",
                  "ports": [{"containerPort": 8080}], "env": settings,
-                 "resources": {"limits": {"cpu": "1", "memory": "2Gi" if rails else "512Mi"},
-                               "cpuIdle": True, "startupCpuBoost": True},
+                 "resources": {"limits": LIMITS[(prod, rails)], "cpuIdle": True, "startupCpuBoost": True},
                  "startupProbe": {"httpGet": {"path": "/up" if rails else "/health", "port": 8080},
                                   "periodSeconds": 5, "timeoutSeconds": 3, "failureThreshold": 40}}
     template = {"maxInstanceRequestConcurrency": 10, "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
@@ -130,9 +137,12 @@ def manifest(args):
                                                           "mountOptions": ["uid=10001", "gid=10001"]}}]
         container["volumeMounts"] = [{"name": "uploads", "mountPath": "/app/storage"}]
     attach(template, args.environment, getattr(args, "baie_layer", []), allowed=("S1", "S2", "S3") if rails else ())
+    # Level 2 (2026-12-06): Production Rails scales to three instances, Production Identity to two; both keep one
+    # warm instance (minInstanceCount above). Development stays at one.
+    max_instances = 2 if (prod and not rails) else 3 if (shared_redis or shared_postgres) else 1
     return {"ingress": "INGRESS_TRAFFIC_ALL", "invokerIamDisabled": False,
             "labels": {"environment": environment}, "scaling": {"minInstanceCount": int(prod),
-                        "maxInstanceCount": 3 if (shared_redis or shared_postgres or (prod and not rails)) else 1},
+                        "maxInstanceCount": max_instances},
             "template": template}
 
 
