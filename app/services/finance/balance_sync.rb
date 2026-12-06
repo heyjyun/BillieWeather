@@ -136,9 +136,8 @@ module Finance
       scope = scope.where("booked_on <= ?", dates.max) if dates.none?(&:nil?)
       daily = scope.group(:bank_account_id, :booked_on).sum(Amounts::Sql.posted_amount)
       pairs.to_h do |account, as_of|
-        value = unless account.balance_pending? || (account.balance_snapshot? && as_of && account.opening_balance_on > as_of)
-          account.opening_balance + daily.sum { |(id, on), amount| (id == account.id && (as_of.nil? || on <= as_of)) ? amount : 0 }
-        end
+        unknown = account.balance_pending? || (account.balance_snapshot? && as_of && account.opening_balance_on > as_of)
+        value = (account.opening_balance + daily.sum { |(id, on), amount| (id == account.id && (as_of.nil? || on <= as_of)) ? amount : 0 } unless unknown)
         [account.id, value]
       end
     end

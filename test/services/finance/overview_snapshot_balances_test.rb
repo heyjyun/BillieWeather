@@ -12,7 +12,7 @@ class FinanceOverviewSnapshotBalancesTest < ActiveSupport::TestCase
 
   def account(name, opening, opening_on, user: @user, **attrs)
     Finance::BankAccount.create!({user: user, manual: true, name: name, account_type: "checking", currency: "USD",
-      opening_balance: opening, opening_balance_on: opening_on, balance_snapshot: true}.merge(attrs))
+                                  opening_balance: opening, opening_balance_on: opening_on, balance_snapshot: true}.merge(attrs))
   end
 
   def entry(kind, amount, account, booked_on, user: @user)
@@ -45,8 +45,8 @@ class FinanceOverviewSnapshotBalancesTest < ActiveSupport::TestCase
 
     [checking, savings, pending].each { |a| assert_equal [a.reload.balance(as_of: @today)], [amounts[a.id]], a.name }
     assert_equal BigDecimal("1124.75"), amounts[checking.id]
-    assert_equal BigDecimal("290"), amounts[savings.id]
+    assert_equal BigDecimal(290), amounts[savings.id]
     assert_nil amounts[pending.id]
-    assert_equal BigDecimal("17"), amounts[plain.id]
+    assert_equal BigDecimal(17), amounts[plain.id]
   end
 end
