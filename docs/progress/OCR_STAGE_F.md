@@ -71,7 +71,24 @@ Defect register: [DEFECTS.md](../qa/ocr/DEFECTS.md).
 
 ## 5. Production release recommendation and rollback plan
 
-(Filled in at the end of Stage F.)
+Written 2026-12-06 by `claude-e5a1502e`. Nothing here is done; every step needs the owner's explicit instruction (OD-6).
+
+**Current state (verified 2026-12-06):**
+- Production Rails `billie-prod-rails-00039-wey` sets no `BILLIE_OCR_ENABLED`, so `Finance::LocalOcr.enabled?` is false and the `/finance-ocr/` reader is not rendered. The Production image ships the Tesseract-only reader bundle (no PP-OCR models; Agent E).
+- Desktop: `scripts/tauri.mjs` builds with OCR off unless `BILLIE_OCR_ENABLED=1`. Stable is untouched. Development (Dev.app) runs `apple-vision,onnx`.
+
+**Recommended order (each a separate, reversible release):**
+1. Website, Tesseract-free reader path ready: apply OD-2 (models in the image via fetch-models + `--check`, `bin/build-web-ocr` PREBUILT check), fix E-2 (content-hashed or short-cache `/finance-ocr/` files) and E-3 (CSP for the reader: `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `connect-src 'self'`). Deploy with OCR still off; verify the bundle hashes on the deployed image.
+2. Website enablement: set `BILLIE_OCR_ENABLED=1` on Rails for a limited audience first (Private Beta), then all. Acceptance: the real-browser harness (`test/ocr/onnxBrowser.real.test.ts`) against the deployed origin, 0 off-site requests, D-25 fallback, Save only after review.
+3. Desktop Stable: build with `BILLIE_OCR_ENABLED=1 BILLIE_OCR_ENGINES=apple-vision,onnx` (macOS); run `docs/qa/ocr/scripts/inspect-dev-app.sh`-equivalent checks on the Stable candidate and the OCR acceptance suite (`test/ocr-acceptance`).
+4. Windows/Linux/iOS/Android: only after a real run on each platform (BLOCKED here: no hosts, SDKs or devices).
+
+**Rollback:**
+- Website: remove `BILLIE_OCR_ENABLED` (or set it to 0) on the Rails service and roll to the previous revision; the reader disappears at once, no data migration involved. Receipts already saved keep their reviewed text (OD-7).
+- Desktop: ship the previous build, or a build with `BILLIE_OCR_ENABLED=0`; OCR is a build-time switch, and the import paths without OCR are unchanged (B1 fallback matrix, existing import suites).
+- Models: a bad model is caught at build time (lock-file hashes) and at load time on desktop (manifest SHA-256); on the website, E-2 must be fixed first so a rollback actually reaches returning browsers.
+
+**Known limits to state at launch:** accuracy figures are on synthetic documents only; real photos, real blur/curl and Korean are not measured; Firefox, Windows, Linux, iOS and Android are not verified.
 
 ## 6. Evidence log
 
@@ -203,6 +220,6 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | OD-2 | High (before Production website OCR) | Ship PP-OCRv6 models in the Production Rails image (Docker `browser_ocr` stage; `ops/cloud-run/*` owned by codex-release-integration) | Option A: fetch-models with `--check` in the build stage |
 | OD-3 | Low | Keep ML Kit (Android) opt-in only; enabling it needs a privacy disclosure | Keep it off by default |
 | OD-4 | Low | Ship the Korean recognition model (about 13.5 MB more per app bundle) behind a language hint | Defer until OD-1 is resolved; then ship it as an on-demand model |
-| OD-5 | Low | Delete the leftovers `$TMPDIR/billie-a1-qa` (45 MB, acceptance evidence) and `billie-vision-*`/`billie-chain-*` (24 MB) | Delete the vision/chain leftovers now; keep a1-qa until the release |
+| ~~OD-5~~ | — | RESOLVED without the owner (2026-12-06): the leak's cause was fixed (d14ebbed); the 1,991 leftover test dirs (11 MB of synthetic page copies and test CLIs) were removed; `billie-a1-qa` is already empty | — |
 | OD-7 | Info | The reviewed OCR text (up to 20,000 characters) is stored in plaintext in `finance_receipts.ocr_text` for the receipt's lifetime and is included in account sync, like other ledger data | Keep it; mention it in the privacy notice when OCR ships |
 | OD-6 | High (before any Production OCR) | Production OCR enablement and the Desktop Stable OCR build | Separate release after OD-2, with the section 5 rollback plan |
