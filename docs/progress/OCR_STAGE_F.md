@@ -156,3 +156,49 @@ Owner instruction: `~/.billieweather-dev/ocr-stagef/instructions.md` (verbatim).
   - The D2 Docker patch (fetch-models plus `--check` in the browser_ocr stage, and the bin/build-web-ocr PREBUILT check) is in docs/handoff/ocr/agent-w-web-ocr.md and is not applied.
 
 - 2026-12-05 09:31 CST: usage reset (Agent U resume, utilization 0%); STOP cleared; F3, F4, B resumed from checkpoints.
+
+## 8. Continuous autonomous cycle (from 2026-12-05 23:10 CST, lead `claude-e5a1502e`)
+
+Owner instruction: fresh-session takeover (2026-12-05 evening). It supersedes every earlier OCR schedule, usage
+threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.billieweather-dev/ocr-stagef/recovery.md`.
+
+### 8.1 Takeover state (verified 23:10)
+- main `eabbb942` (build 1404); deployed `27a8cba8`; Dev.app build 1402 embeds it. Every OCR commit (5990e718,
+  f1eb5ca2, f08c0353, 146102f5) is an ancestor of the deployed commit. No OCR file is dirty.
+- fc3986bc and its subagents are not running. Their claims were recovered with `admin-release` (audit log).
+- Retired orchestration: `com.billieweather.ocr-stagef.progress` (Agent P) unloaded. Its plist and the scheduler
+  scripts, hook, STOP/threshold/account markers and state files moved to
+  `~/.billieweather-dev/ocr-stagef/archive/retired-20261205/`. Logs kept in `logs/`. No OCR launchd job remains.
+- Disk 29 GiB free (above the 15 GiB line). Load average about 5.
+
+### 8.2 Backlog (status: TODO / ACTIVE / DONE / DEFERRED-OWNER / BLOCKED)
+| # | Item | Agent | Status |
+| --- | --- | --- | --- |
+| A1 | Re-run the OCR unit/integration suites at HEAD | Main | DONE: 278 pass, 3 skip (opt-in real), 0 fail at eabbb942 |
+| A2 | Verify the installed Dev.app OCR contents (inspect-dev-app.sh, no GUI) | Main | DONE: build 1402 = 27a8cba8; engines apple-vision,onnx; no Tesseract assets; 6 ONNX assets match manifest and lock |
+| A3 | Reproduce the F3 product-wasm bench (RESULTS.md §12) | A | TODO |
+| B1 | Fallback tests via registerPlatformEngines: Vision unavailable, ONNX missing, worker crash, timeout, all disabled | B | TODO |
+| B2 | Offline: CSP and Worker fetch scope, fetch-denied test | B | TODO |
+| B3 | ONNX in Playwright WebKit (app reader and website `/finance-ocr/`) | B | TODO |
+| B4 | Platform matrix, OCR_ARCHITECTURE.md / DECISIONS.md D-23, ACCEPTANCE_MATRIX rows | B/F | TODO |
+| B5 | Firefox | — | BLOCKED (not installed; no downloads) |
+| B6 | Kotlin/JUnit, iOS SDK and device builds; Windows/Linux runtime | — | BLOCKED (no SDK, device or host) |
+| C1 | Persistent Worker, prewarm, resolution selection, rec batching | C | TODO |
+| C2 | Cold/warm/median/P95 latency, memory and CPU under recorded load | C | TODO |
+| A4 | Blurred decimal point recovery (crop sharpening), measured on synthetic fixtures | A | TODO |
+| A5 | Perspective/keystone and curved-receipt synthetic fixtures; measure; fix if cheap | A | TODO |
+| A6 | Korean recognition | A | DEFERRED-OWNER (OD-4) for shipping; lab measurement allowed |
+| E1 | Independent security and privacy review of the current OCR code paths | E | TODO |
+| D1 | Independent QA and bug repair after integration | D | TODO |
+| F1 | Cleanup: tracked `vision-app.failed-run1.perf.json`, untracked F2/F6 handoffs, test temp leftovers | F | TODO |
+| E2 | Development deployment verification and final Chinese report | Main | TODO |
+
+### 8.3 Owner Decision Queue
+| ID | Priority | Question | Recommended |
+| --- | --- | --- | --- |
+| OD-1 | Medium | Add KRW, BHD and KWD to the ledger currency list (SQLite migration plus Rails list) | Yes |
+| OD-2 | High (before Production website OCR) | Ship PP-OCRv6 models in the Production Rails image (Docker `browser_ocr` stage; `ops/cloud-run/*` owned by codex-release-integration) | Option A: fetch-models with `--check` in the build stage |
+| OD-3 | Low | Keep ML Kit (Android) opt-in only; enabling it needs a privacy disclosure | Keep it off by default |
+| OD-4 | Low | Ship the Korean recognition model (about 13.5 MB more per app bundle) behind a language hint | Defer until OD-1 is resolved; then ship it as an on-demand model |
+| OD-5 | Low | Delete the leftovers `$TMPDIR/billie-a1-qa` (45 MB, acceptance evidence) and `billie-vision-*`/`billie-chain-*` (24 MB) | Delete the vision/chain leftovers now; keep a1-qa until the release |
+| OD-6 | High (before any Production OCR) | Production OCR enablement and the Desktop Stable OCR build | Separate release after OD-2, with the section 5 rollback plan |

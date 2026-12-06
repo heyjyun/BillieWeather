@@ -1,6 +1,6 @@
 # OCR program — rules every agent follows
 
-Lead session label: `claude-fc3986bc`. Program tracker: [docs/progress/OCR_PROGRAM.md](../../progress/OCR_PROGRAM.md).
+Lead session label: `claude-e5a1502e` (since 2026-12-05 23:10; was `claude-fc3986bc`). Program tracker: [docs/progress/OCR_PROGRAM.md](../../progress/OCR_PROGRAM.md).
 Read `AGENTS.md` and `CLAUDE.md` at the repository root first; they win over anything here.
 
 ## Git and file ownership

@@ -34,7 +34,33 @@ done
 if [[ -d "$DIST" ]]; then
   for f in "$DIST"/assets/ocrFeature-*.js; do echo "  $(basename "$f"): $(head -c 200 "$f")"; done
   echo "== asset hashes (dist; the binary embeds these files, compressed)"
-  (cd "$DIST" && shasum -a 256 ocr/worker.min.js ocr/core/*.js ocr/lang/*.gz)
+  # Tesseract assets ship only when the build's engine list includes tesseract/browser (F1, 4c98cfef).
+  if compgen -G "$DIST/ocr/core/*.js" >/dev/null; then
+    (cd "$DIST" && shasum -a 256 ocr/worker.min.js ocr/core/*.js ocr/lang/*.gz)
+  else
+    echo "  tesseract: not shipped in this build (expected when the engine list excludes it)"
+  fi
+  echo "== ONNX assets: dist manifest and models.lock.json (Stage F, D-04/D-23)"
+  python3 -I - "$DIST" "$(dirname "$0")/../../../../clients/universal/src/services/ocr/onnx/models/models.lock.json" <<'PY2'
+import base64, hashlib, json, os, sys
+dist, lockp = sys.argv[1], sys.argv[2]
+mp = os.path.join(dist, "ocr/manifest.json")
+if not os.path.exists(mp):
+    print("  no ocr/manifest.json (ONNX not shipped)"); sys.exit(0)
+man = json.load(open(mp))["files"]
+lock = json.load(open(lockp))["files"] if os.path.exists(lockp) else {}
+bad = 0
+for key, sri in sorted(man.items()):
+    if not key.startswith("ocr/onnx/"):
+        continue
+    raw = hashlib.sha256(open(os.path.join(dist, key), "rb").read()).digest()
+    in_manifest = "sha256-" + base64.b64encode(raw).decode() == sri
+    entry = lock.get(os.path.basename(key))
+    in_lock = "n/a (runtime file)" if entry is None else ("match" if entry["sha256"] == raw.hex() else "MISMATCH")
+    bad += (not in_manifest) or in_lock == "MISMATCH"
+    print(f"  {key}: manifest {'match' if in_manifest else 'MISMATCH'}, lock {in_lock}")
+sys.exit(1 if bad else 0)
+PY2
 else
   echo "  no deployed dist matching an embedded commit under ~/.billieweather-dev (cannot read the flag)"
 fi
