@@ -16,7 +16,7 @@ class FinanceFixedAssetsValueSemanticsTest < ActiveSupport::TestCase
 
   def depreciating(name = "Delivery van", **attrs)
     Finance::FixedAsset.create!({user: @user, name: name, category: "vehicle", currency: "USD", purchase_price: 30_000, acquired_on: Date.new(2024, 1, 15),
-      depreciation_method: "straight_line", useful_life_months: 60, financing_status: "fully_owned"}.merge(attrs))
+                                 depreciation_method: "straight_line", useful_life_months: 60, financing_status: "fully_owned"}.merge(attrs))
   end
 
   def portfolio = Finance::FixedAssets::Portfolio.for(@user)

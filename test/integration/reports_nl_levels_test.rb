@@ -25,7 +25,10 @@ class ReportsNlLevelsTest < ActionDispatch::IntegrationTest
 
   def post_with_plan(path, text, plan, headers: {})
     calls = []
-    complete = ->(user:, request:) { calls << [user.id, request]; FakeExecution.new(FakeResponse.new(plan.to_json)) }
+    complete = ->(user:, request:) {
+      calls << [user.id, request]
+      FakeExecution.new(FakeResponse.new(plan.to_json))
+    }
     stub_method(Ai::Router, :available?, true) do
       stub_method(Ai::Gateway, :complete, complete) { post path, params: {text: text, locale: "en"}, as: :json, headers: headers }
     end

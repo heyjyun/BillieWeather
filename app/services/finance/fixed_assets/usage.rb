@@ -78,7 +78,7 @@ module Finance
           asset.update!(accounting: asset.accounting.to_h.merge("units_by_period" => with(key, preview[:units])))
           AuditEvent.record!(user: user, action: "update", subject: [SUBJECT, asset.id], summary: asset.name,
             changes: {"before" => {"period" => key, "units" => before}, "after" => {"period" => key, "units" => after,
-              "book_value" => preview[:book_value_after]&.to_s("F")}},
+                                                                                    "book_value" => preview[:book_value_after]&.to_s("F")}},
             undo: {"period" => key, "before" => before, "after" => after})
         end
       end

@@ -3,6 +3,7 @@ require "support/billie_credits_helpers"
 
 class BillieCredits::AccountingTest < ActiveSupport::TestCase
   include BillieCreditsHelpers
+
   A = BillieCredits::Accounting
   E = BillieCredits::Errors
 

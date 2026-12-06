@@ -194,7 +194,12 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
     ENV["TARGET"] = "production"
     ENV["EMAIL"] = ENV["CONFIRM"] = "trial@example.com"
     with_target("development") do
-      assert_raises(SystemExit) { capture_io { task.reenable; task.invoke } }
+      assert_raises(SystemExit) {
+        capture_io {
+          task.reenable
+          task.invoke
+        }
+      }
     end
   ensure
     %w[TARGET EMAIL CONFIRM].zip(previous).each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }

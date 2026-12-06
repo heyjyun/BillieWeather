@@ -13,7 +13,7 @@ module BillieCredits
     def allocate!(user:, plan_key:, period_key:, units:, actor: nil)
       raise Errors::Disabled, "subscription allocations are not active" unless enabled?
       raise Errors::Invalid, "invalid period" unless period_key.to_s.match?(PERIOD)
-      raise Errors::Invalid, "invalid plan" unless plan_key.to_s.match?(/\A[a-z0-9_.\-]{1,40}\z/)
+      raise Errors::Invalid, "invalid plan" unless plan_key.to_s.match?(/\A[a-z0-9_.-]{1,40}\z/)
       Accounting.create_grant!(user: user, source: "subscription", units: units, idempotency_key: "allocation:#{plan_key}:#{period_key}", actor: actor,
         provenance_type: "subscription_plan", provenance_ref: plan_key.to_s, allocation_period_key: period_key.to_s)
     end

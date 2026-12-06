@@ -21,7 +21,7 @@ class Finance::BudgetPlatformParityTest < ActiveSupport::TestCase
       project = (@projects[entry["project"]] ||= Finance::Project.create!(user: @user, name: entry["project"])) if entry["project"]
       amount = BigDecimal(entry.fetch("amount"))
       Finance::Transaction.create!(user: @user, bank_account: account, entry_origin: "manual", kind: entry.fetch("kind"),
-        amount: entry.fetch("kind") == "expense" ? -amount : amount, booked_on: Date.iso8601(entry.fetch("on")),
+        amount: (entry.fetch("kind") == "expense") ? -amount : amount, booked_on: Date.iso8601(entry.fetch("on")),
         description: "ZXQ #{entry.fetch("key")}", category: entry.fetch("category"), category_source: "user", project: project)
     end
   end

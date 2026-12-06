@@ -16,7 +16,7 @@ module Finance
     module_function
 
     def sum(values)
-      values.reduce(BigDecimal("0")) { |total, value| total + value }
+      values.reduce(BigDecimal(0)) { |total, value| total + value }
     end
 
     # --- 6.1 Category-based / 6.2 Envelope (shared allocation shape) -------------------------------
@@ -42,7 +42,7 @@ module Finance
 
     # envelope: {label:, allocated:, spent:, rollover: 0}
     def envelope_status(envelope)
-      available = envelope.fetch(:allocated) + envelope.fetch(:rollover, BigDecimal("0"))
+      available = envelope.fetch(:allocated) + envelope.fetch(:rollover, BigDecimal(0))
       remaining = available - envelope.fetch(:spent)
       envelope.merge(available: available, remaining: remaining, overspent: remaining.negative?)
     end
@@ -69,13 +69,13 @@ module Finance
       # Largest-remainder split (Finance::BudgetMethods), so planned lines + unallocated equal the base.
       split = BudgetMethods.split_by_shares(BudgetMethods.cents(funding_base), allocations.map { |a| (a.fetch(:percent) * 100).round.to_i })
       resolved = allocations.each_with_index.map { |a, index| a.merge(planned: BudgetMethods.money(split[:lines][index])) }
-      unallocated_percent = [BigDecimal("0"), 100 - allocated_percent].max
+      unallocated_percent = [BigDecimal(0), 100 - allocated_percent].max
       {
         funding_base: funding_base,
         allocations: resolved,
         allocated_percent: allocated_percent,
         unallocated_percent: unallocated_percent,
-        unallocated: [BigDecimal("0"), funding_base - BudgetMethods.money(split[:allocated])].max,
+        unallocated: [BigDecimal(0), funding_base - BudgetMethods.money(split[:allocated])].max,
         valid: is_valid
       }
     end
@@ -87,7 +87,7 @@ module Finance
     # allocations: [{label:, amount:, kind: "spending"|"savings"|"debt"}]
     def zero_based_summary(available, allocations)
       allocated = sum(allocations.map { |a| a.fetch(:amount) })
-      by_kind = {"spending" => BigDecimal("0"), "savings" => BigDecimal("0"), "debt" => BigDecimal("0")}
+      by_kind = {"spending" => BigDecimal(0), "savings" => BigDecimal(0), "debt" => BigDecimal(0)}
       allocations.each { |a| by_kind[a.fetch(:kind)] += a.fetch(:amount) }
       {available: available, allocated: allocated, unallocated: available - allocated, by_kind: by_kind, fully_allocated: allocated == available}
     end
@@ -100,14 +100,18 @@ module Finance
     def goal_status(input)
       target = input.fetch(:target)
       current = input.fetch(:current)
-      remaining = [BigDecimal("0"), target - current].max
+      remaining = [BigDecimal(0), target - current].max
       achieved = current >= target && target.positive?
-      progress_ratio = target.positive? ? [BigDecimal("1"), current / target].min : (current.positive? ? BigDecimal("1") : BigDecimal("0"))
+      progress_ratio = if target.positive?
+        [BigDecimal(1), current / target].min
+      else
+        (current.positive? ? BigDecimal(1) : BigDecimal(0))
+      end
       result = {target: target, current: current, remaining: remaining, achieved: achieved, progress_ratio: progress_ratio, target_date: input[:target_date]}
       target_date = input[:target_date]
       if target_date && !achieved
         days_left = [0, (target_date - input.fetch(:as_of)).to_i].max
-        period_days = input[:frequency] == "weekly" ? 7 : 30
+        period_days = (input[:frequency] == "weekly") ? 7 : 30
         periods_remaining = [1, (days_left.to_f / period_days).ceil].max
         result[:periods_remaining] = periods_remaining
         result[:required_contribution] = (remaining / periods_remaining).ceil(2)
@@ -134,8 +138,8 @@ module Finance
       operating_expenses = plan.fetch(:fixed_operating_expenses) + plan.fetch(:variable_operating_expenses)
       operating_profit = gross_profit - operating_expenses
       operating_margin_percent = expected_revenue.nonzero? ? (operating_profit / expected_revenue * 100).round(2) : nil
-      non_operating_outflows = sum([plan.fetch(:tax_reserve, BigDecimal("0")), plan.fetch(:capital_expenditures, BigDecimal("0")),
-        plan.fetch(:financing_obligations, BigDecimal("0")), plan.fetch(:owner_distributions, BigDecimal("0"))])
+      non_operating_outflows = sum([plan.fetch(:tax_reserve, BigDecimal(0)), plan.fetch(:capital_expenditures, BigDecimal(0)),
+        plan.fetch(:financing_obligations, BigDecimal(0)), plan.fetch(:owner_distributions, BigDecimal(0))])
       {
         gross_profit: gross_profit,
         operating_expenses: operating_expenses,

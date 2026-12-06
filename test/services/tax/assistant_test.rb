@@ -197,7 +197,10 @@ class Tax::AssistantTest < ActiveSupport::TestCase
   test "AI is never called without consent; with consent it only adds a labelled explanation, amounts stay deterministic" do
     us_single_60k!
     calls = 0
-    with_singleton(Ai::Gateway, :complete, ->(**) { calls += 1; raise Ai::Error, :not_configured }) do
+    with_singleton(Ai::Gateway, :complete, ->(**) {
+      calls += 1
+      raise Ai::Error, :not_configured
+    }) do
       assistant.ask("Which deductions can I take?")
       assistant.ask("I started freelancing")
       assert_equal 0, calls, "no consent, no AI request"
@@ -205,7 +208,11 @@ class Tax::AssistantTest < ActiveSupport::TestCase
     fake = Struct.new(:text, :provider_name).new("Half of self-employment tax reduces income. Check official guidance.", "Synthetic")
     with_singleton(Tax::Language::AiAnswerer, :available?, ->(_user) { true }) do
       sent = nil
-      with_singleton(Ai::Gateway, :complete, ->(user:, request:, **) { calls += 1; sent = request.messages.to_s; fake }) do
+      with_singleton(Ai::Gateway, :complete, ->(user:, request:, **) {
+        calls += 1
+        sent = request.messages.to_s
+        fake
+      }) do
         answer = assistant.ask("Which deductions can I take?", ai_consent: true).answer
         assert_equal 1, calls
         assert_no_match(/#{Regexp.escape(@user.email)}/, sent, "no identifiers are sent")

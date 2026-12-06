@@ -56,6 +56,7 @@ module Finance
       return unless asset && asset.valuation_refresh != "manual" && FixedAssets::Values.market?(self)
       FixedAssets::ValuationReview.schedule_next!(asset)
     end
+
     def suggested? = status == "suggested"
   end
 end

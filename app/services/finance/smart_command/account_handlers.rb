@@ -171,7 +171,7 @@ module Finance
           end
           next unless reason
           {id: row[:id], name: row[:name], institution: row[:institution], last4: row[:last4], type: row[:type], currency: row[:currency],
-           confirmedOn: row[:confirmedOn], reason: reason, days: (row[:confirmedOn] && (today - Date.iso8601(row[:confirmedOn])).to_i)}
+           confirmedOn: row[:confirmedOn], reason: reason, days: row[:confirmedOn] && (today - Date.iso8601(row[:confirmedOn])).to_i}
         end
         summary = list.empty? ? message("stale_none", "Every account was updated recently.") : message("stale_found", "{count} account(s) need an update.", count: list.size)
         {summary: summary, data: {kind: "stale", accounts: list.first(MAX_LISTED)}}
@@ -208,7 +208,7 @@ module Finance
         problem ||= message("invalid", "That value can't be used here.") unless account.valid?
         return {operations: [], summary: problem} if problem
         {operations: [{op: "create", target: {kind: "account", id: account.name, label: account.name},
-                       after: {type: account.display_type, currency: account.currency, institution: account.bank_name, last4: account.last4, balance: (row["amount"].presence)}}],
+                       after: {type: account.display_type, currency: account.currency, institution: account.bank_name, last4: account.last4, balance: row["amount"].presence}}],
          payload: {attributes: attributes}}
       rescue AccountCapture::Invalid
         {operations: [], summary: message("invalid", "That value can't be used here.")}
@@ -264,7 +264,13 @@ module Finance
       def execute_balance(prepared)
         account, target, on = prepared[:payload].values_at(:account, :target, :on)
         snapshot = account.attributes.slice("opening_balance", "opening_balance_on", "balance_pending", "balance_snapshot")
-          .transform_values { |v| v.is_a?(BigDecimal) ? v.to_s("F") : (v.respond_to?(:iso8601) ? v.iso8601 : v) }
+          .transform_values { |v|
+            if v.is_a?(BigDecimal)
+              v.to_s("F")
+            else
+              (v.respond_to?(:iso8601) ? v.iso8601 : v)
+            end
+        }
         result = Ledger.new(@user).adjust_balance(account, target.to_s("F"), on: on, note: nil)
         undo = if result.is_a?(Transaction)
           {"kind" => "entry", "account" => account.id, "entry" => result.id}
@@ -279,7 +285,13 @@ module Finance
 
       def fields_of(account)
         account.attributes.slice("opening_balance", "opening_balance_on", "balance_pending", "balance_snapshot")
-          .transform_values { |v| v.is_a?(BigDecimal) ? v.to_s("F") : (v.respond_to?(:iso8601) ? v.iso8601 : v) }
+          .transform_values { |v|
+            if v.is_a?(BigDecimal)
+              v.to_s("F")
+            else
+              (v.respond_to?(:iso8601) ? v.iso8601 : v)
+            end
+        }
       end
 
       def undo_balance(payload)

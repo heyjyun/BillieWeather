@@ -58,7 +58,7 @@ module Finance
 
       # A single synthetic page, then done -- deterministic and idempotent: the same cursor always
       # returns the same (empty) continuation, so a retry is always safe.
-      def sync_transactions(external_account_id:, access_token:, cursor: nil, idempotency_key:)
+      def sync_transactions(external_account_id:, access_token:, idempotency_key:, cursor: nil)
         return {transactions: [], next_cursor: cursor, has_more: false} if cursor.present?
         transactions = [
           {external_transaction_id: "#{external_account_id}-tx-1", amount: "-12.34", currency: "USD",

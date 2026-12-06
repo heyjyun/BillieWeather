@@ -83,9 +83,11 @@ module Finance
           candidate.score = score
           candidate.evidence = evidence
         end.tap do |candidate|
-          Finance::ReceivableCollectionEvent.record!(invoice, "payment_match_suggested",
-            metadata: {transaction_id: transaction.id, match_candidate_id: candidate.id}, source: "system",
-            idempotency_key: "match_suggested:#{candidate.id}") if candidate.previously_new_record?
+          if candidate.previously_new_record?
+            Finance::ReceivableCollectionEvent.record!(invoice, "payment_match_suggested",
+              metadata: {transaction_id: transaction.id, match_candidate_id: candidate.id}, source: "system",
+              idempotency_key: "match_suggested:#{candidate.id}")
+          end
         end
       rescue ActiveRecord::RecordNotUnique
         Finance::ReceivableMatchCandidate.find_by!(user: @user, transaction_id: transaction.id, invoice_id: invoice.id)

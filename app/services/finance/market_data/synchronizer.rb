@@ -14,12 +14,10 @@ module Finance
         return existing if existing && !existing.stale && existing.age_seconds < floor
 
         Providers.chain_for(asset_id).each do |provider|
-          begin
-            result = provider.fetch(asset_id: asset_id)
-            return Store.write(PricePoint.new(asset_id: asset_id, price: result[:price], source: result[:source], fetched_at: result[:fetched_at], stale: false))
-          rescue Providers::Unavailable
-            next
-          end
+          result = provider.fetch(asset_id: asset_id)
+          return Store.write(PricePoint.new(asset_id: asset_id, price: result[:price], source: result[:source], fetched_at: result[:fetched_at], stale: false))
+        rescue Providers::Unavailable
+          next
         end
 
         existing && Store.write(PricePoint.new(**existing.to_h.merge(stale: true)))

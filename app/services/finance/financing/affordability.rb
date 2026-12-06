@@ -18,7 +18,7 @@ module Finance
       HIGH_RATIO_CONVENTION = BigDecimal("0.43")
 
       Assessment = Data.define(:debt_service_ratio_before, :debt_service_ratio_after, :remaining_monthly_cash,
-                               :band, :assumptions)
+        :band, :assumptions)
 
       def self.assess(monthly_income:, monthly_obligations:, proposed_payment:, monthly_essential_expenses: nil)
         missing = Decimals.missing(monthly_income:, monthly_obligations:, proposed_payment:)
@@ -29,10 +29,10 @@ module Finance
         payment = Decimals.parse(proposed_payment)
         essentials = Decimals.parse(monthly_essential_expenses)
         return Result.unsupported(:non_positive_income) unless income.positive?
-        return Result.unsupported(:negative_amount) if [ obligations, payment, essentials ].compact.any?(&:negative?)
+        return Result.unsupported(:negative_amount) if [obligations, payment, essentials].compact.any?(&:negative?)
 
         after = Decimals.ratio(Decimals.div(obligations + payment, income))
-        assumptions = [ :scenario_not_credit_decision, :income_basis_as_provided, :band_is_convention_not_advice ]
+        assumptions = [:scenario_not_credit_decision, :income_basis_as_provided, :band_is_convention_not_advice]
         assumptions << :essential_expenses_not_provided if essentials.nil?
         Result.ok(Assessment.new(
           debt_service_ratio_before: Decimals.ratio(Decimals.div(obligations, income)),

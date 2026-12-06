@@ -36,7 +36,7 @@ class FinanceFixedAssetsDepreciationConventionTest < ActiveSupport::TestCase
     end
   end
 
-  def legacy(method, acquired_on:, price: BigDecimal("30000"), life: 60, residual: nil, costs: nil)
+  def legacy(method, acquired_on:, price: BigDecimal(30000), life: 60, residual: nil, costs: nil)
     Finance::FixedAsset.new(name: "Synthetic", category: "equipment", currency: "USD", purchase_price: price, acquisition_costs: costs,
       acquired_on: acquired_on, depreciation_method: method, useful_life_months: life, residual_value: residual)
   end
@@ -45,7 +45,7 @@ class FinanceFixedAssetsDepreciationConventionTest < ActiveSupport::TestCase
     cases = [
       legacy("straight_line", acquired_on: Date.new(2024, 1, 15)),
       legacy("straight_line", acquired_on: Date.new(2023, 1, 31), life: 37, residual: BigDecimal("1234.56"), costs: BigDecimal("999.99")),
-      legacy("declining_balance", acquired_on: Date.new(2022, 3, 31), life: 48, residual: BigDecimal("500")),
+      legacy("declining_balance", acquired_on: Date.new(2022, 3, 31), life: 48, residual: BigDecimal(500)),
       legacy("declining_balance", acquired_on: Date.new(2025, 2, 28), price: BigDecimal("2499.99"), life: 36)
     ]
     cases.each do |asset|
@@ -60,20 +60,20 @@ class FinanceFixedAssetsDepreciationConventionTest < ActiveSupport::TestCase
   end
 
   test "a mid-month acquisition keeps the original whole-month figure" do
-    asset = legacy("straight_line", acquired_on: Date.new(2025, 12, 15), price: BigDecimal("30000"), life: 60)
+    asset = legacy("straight_line", acquired_on: Date.new(2025, 12, 15), price: BigDecimal(30000), life: 60)
     on = Date.new(2026, 12, 2)
     assert_equal Original.book_value(asset, on: on), BookValue.book_value(asset, on: on)
     assert_equal BigDecimal("24500.00"), BookValue.book_value(asset, on: on), "11 whole months elapsed"
   end
 
   test "period charges count every anniversary inside the period once, and add up across consecutive periods" do
-    asset = legacy("straight_line", acquired_on: Date.new(2025, 1, 1), price: BigDecimal("12000"), life: 24)
+    asset = legacy("straight_line", acquired_on: Date.new(2025, 1, 1), price: BigDecimal(12000), life: 24)
     months = (1..12).map do |m|
       first = Date.new(2025, m, 1)
       BookValue.charge(asset, from: first, to: first.end_of_month)
     end
     # Acquired Jan 1: the first whole month ends on the Feb 1 anniversary, so January charges nothing.
-    assert_equal [BigDecimal(0)] + [BigDecimal("500")] * 11, months
+    assert_equal [BigDecimal(0)] + [BigDecimal(500)] * 11, months
     year = BookValue.charge(asset, from: Date.new(2025, 1, 1), to: Date.new(2025, 12, 31))
     assert_equal months.sum, year
     assert_equal BookValue.book_value(asset, on: Date.new(2024, 12, 31)) - BookValue.book_value(asset, on: Date.new(2025, 12, 31)), year
@@ -87,7 +87,7 @@ class FinanceFixedAssetsDepreciationConventionTest < ActiveSupport::TestCase
       row = Finance::FixedAssets::Portfolio.for(user).depreciation_schedule(from: Date.new(2026, 1, 1), to: Date.new(2026, 11, 30)).first
       assert_equal "elapsed_months", row[:convention]
       assert_equal row[:opening_book_value] - row[:depreciation], row[:closing_book_value]
-      assert_equal BigDecimal("5500"), row[:depreciation], "11 anniversaries (Jan 15 … Nov 15) at 500"
+      assert_equal BigDecimal(5500), row[:depreciation], "11 anniversaries (Jan 15 … Nov 15) at 500"
     end
   end
 
@@ -112,11 +112,11 @@ class FinanceFixedAssetsDepreciationConventionTest < ActiveSupport::TestCase
   end
 
   test "the schedule rows of the original convention sum to the accumulated depreciation" do
-    asset = legacy("declining_balance", acquired_on: Date.new(2022, 3, 31), life: 48, residual: BigDecimal("500"))
+    asset = legacy("declining_balance", acquired_on: Date.new(2022, 3, 31), life: 48, residual: BigDecimal(500))
     engine = BookValue.engine(asset)
     on = Date.new(2026, 12, 2)
     rows = engine.schedule(through: on)
     assert_equal BookValue.accumulated(asset, on: on, engine: engine), rows.sum(BigDecimal(0)) { |r| r[:depreciation] }
-    assert_equal BigDecimal("500"), BookValue.book_value(asset, on: on), "life passed: exactly residual"
+    assert_equal BigDecimal(500), BookValue.book_value(asset, on: on), "life passed: exactly residual"
   end
 end

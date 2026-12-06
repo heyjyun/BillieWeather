@@ -12,13 +12,13 @@ module Finance
     #   net_savings    = interest_saved - penalty_cost
     class EarlyPayoff
       Comparison = Data.define(:baseline, :scenario, :interest_saved, :periods_saved, :baseline_payoff_date,
-                               :new_payoff_date, :prepaid_principal, :penalty_cost, :net_savings)
+        :new_payoff_date, :prepaid_principal, :penalty_cost, :net_savings)
 
       def self.compare(principal:, annual_rate:, frequency:, first_payment_on:, periods: nil, payment: nil,
-                       extra_recurring: 0, extra_one_time: {}, prepayment_penalty_percent: nil,
-                       interest_only_periods: 0, balloon: 0)
-        loan = { principal:, annual_rate:, frequency:, first_payment_on:, periods:, payment:,
-                 interest_only_periods:, balloon: }
+        extra_recurring: 0, extra_one_time: {}, prepayment_penalty_percent: nil,
+        interest_only_periods: 0, balloon: 0)
+        loan = {principal:, annual_rate:, frequency:, first_payment_on:, periods:, payment:,
+                interest_only_periods:, balloon:}
         baseline = Amortization.schedule(**loan)
         return baseline unless baseline.ok?
 

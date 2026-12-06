@@ -9,7 +9,7 @@ module Finance
     before_action :load_invoice, only: [:edit, :update, :destroy, :payment, :write_off, :promise, :promise_missed, :hold, :release_hold, :recommendation]
 
     RECOMMENDATION_EVENTS = {"accepted" => "recommendation_accepted", "dismissed" => "recommendation_dismissed",
-      "executed" => "collection_action_executed"}.freeze
+                             "executed" => "collection_action_executed"}.freeze
 
     def new
       @invoice = ReceivableInvoice.new(user: current_user, currency: @profile.currency, issued_on: finance_today, due_on: finance_today + 30)

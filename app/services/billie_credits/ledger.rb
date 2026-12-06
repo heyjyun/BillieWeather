@@ -50,7 +50,7 @@ module BillieCredits
       end
       units = event["units"]
       if fields.include?("units")
-        raise Invalid, "invalid credit units" unless units.is_a?(Integer) && units.between?(kind == "settle" ? 0 : 1, MAX_UNITS)
+        raise Invalid, "invalid credit units" unless units.is_a?(Integer) && units.between?((kind == "settle") ? 0 : 1, MAX_UNITS)
       end
       case kind
       when "grant"

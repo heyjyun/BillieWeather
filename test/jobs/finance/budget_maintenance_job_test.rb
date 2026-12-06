@@ -53,8 +53,10 @@ class Finance::BudgetMaintenanceJobTest < ActiveSupport::TestCase
       assert_equal [[Date.new(2026, 1, 1), Date.new(2026, 12, 10)]], Finance::BudgetPeriod.where(budget_id: ended.id).pluck(:starts_on, :ends_on)
     end
 
-    counts = -> { [Finance::BudgetRevision.count, Finance::BudgetNotification.available? ? Finance::BudgetNotification.count : 0,
-      Finance::BudgetPeriod.available? ? Finance::BudgetPeriod.count : 0, Finance::AuditEvent.count, Finance::Budget.pluck(:id, :status).sort] }
+    counts = -> {
+      [Finance::BudgetRevision.count, Finance::BudgetNotification.available? ? Finance::BudgetNotification.count : 0,
+        Finance::BudgetPeriod.available? ? Finance::BudgetPeriod.count : 0, Finance::AuditEvent.count, Finance::Budget.pluck(:id, :status).sort]
+    }
     before = counts.call
     third = Finance::BudgetMaintenanceJob.perform_now
     assert_equal [0, 0, 0], third.values_at(:transitions, :closed_periods, :notifications)

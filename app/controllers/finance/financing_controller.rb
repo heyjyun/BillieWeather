@@ -588,8 +588,8 @@ module Finance
       reconciled = recorder.history(account, limit: 5).to_h { |item| [item[:event].id, reconciliation.reconciled?(reconciliation.paying_entries(item[:event]))] }
       {repayment: repayment_form(account, terms, owed), paying_accounts: paying_accounts(account), history: recorder.history(account, limit: 5),
        bank_matches: matches, reconciled: reconciled, certainty: certainty, pending: recorder.pending(loan: account),
-       servicing: (account.account_type == "loan" ? loan_payments.profile_for(account) : nil),
-       servicing_history: (account.account_type == "loan" ? Financing::LoanServicing.new(current_user).history(account, limit: 5) : []),
+       servicing: ((account.account_type == "loan") ? loan_payments.profile_for(account) : nil),
+       servicing_history: ((account.account_type == "loan") ? Financing::LoanServicing.new(current_user).history(account, limit: 5) : []),
        servicing_error: (@servicing_errors || {})[account.id],
        splits: splits, split_error: (@split_errors || {})[account.id], recurring_rule: rule, recurring_plan: recurring_plan,
        recurring_error: (@recurring_errors || {})[account.id]}

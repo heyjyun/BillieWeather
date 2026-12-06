@@ -82,7 +82,10 @@ class FinanceReceivablesLearnedAdjustmentsTest < ActiveSupport::TestCase
   # demonstrates the mechanism exists and works; it is not a measurement of real-world forecasting
   # improvement, and must never be reported as one.
   test "before/after: a customer's validated promise-keeping history changes the prediction for a LATER invoice of theirs" do
-    3.times { |i| paid = invoice(due_on: @today - 250 + i * 20); paid.record_payment!(amount: paid.amount, received_on: paid.due_on + 2) }
+    3.times { |i|
+      paid = invoice(due_on: @today - 250 + i * 20)
+      paid.record_payment!(amount: paid.amount, received_on: paid.due_on + 2)
+    }
 
     later_invoice_before = invoice(amount: "300.00", due_on: @today + 10)
     history = Finance::Receivables::History.new(@customer.invoices.includes(:payments).to_a, as_of: @today)

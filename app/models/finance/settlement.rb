@@ -4,6 +4,7 @@ module Finance
   class Settlement < ActiveRecord::Base
     self.table_name = "finance_settlements"
     include JournalSource
+
     RATE_SOURCES = %w[disclosed derived none].freeze
 
     belongs_to :user

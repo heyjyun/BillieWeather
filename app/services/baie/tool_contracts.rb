@@ -36,7 +36,7 @@ module Baie
     READS = {
       "billie_financial_summary" => {modules: %w[overview reports], output: %w[today currency income expenses net transaction_count uncategorized_count
         tax_review_count period_start period_end categories monthly monthly_categories missing_valuations tax_country tax_profile],
-        units: "amounts are decimal strings fixed to data.currency's minor units (Fx::Registry.fixed), converted at booking-date reference rates; rows without a rate are counted in missing_valuations and left out of the totals"},
+                                     units: "amounts are decimal strings fixed to data.currency's minor units (Fx::Registry.fixed), converted at booking-date reference rates; rows without a rate are counted in missing_valuations and left out of the totals"},
       "billie_fx_rate" => {modules: %w[multi_currency], output: nil, delegated: "Finance::Fx::History#convert", units: "rate as a decimal string; amount fixed at 1"},
       "billie_fx_convert" => {modules: %w[multi_currency], output: nil, delegated: "Finance::Fx::History#convert", units: "input amount is an exact decimal string (Fx::Registry.decimal); output decimal strings in the target currency"},
       "billie_fx_status" => {modules: %w[multi_currency], output: nil, delegated: "Finance::Fx::Preferences#status", units: "no amounts"},
@@ -44,10 +44,10 @@ module Baie
       "billie_account_currencies" => {modules: %w[accounts], output: %w[as_of display_currency snapshot_id accounts total_active_accounts omitted_accounts
         pending_estimate_limit_per_account pending_estimate_order rules], units: "native balances as decimal strings in each row's currency; consolidated.net in display_currency (market reference, an estimate of value)"},
       "billie_transaction_amounts" => {modules: %w[transactions], output: %w[display_currency limit has_more order transactions rules],
-        units: "original/confirmed/pending amounts in their own currencies; display in display_currency; pending_estimate is never a confirmed amount"},
+                                       units: "original/confirmed/pending amounts in their own currencies; display in display_currency; pending_estimate is never a confirmed amount"},
       "billie_forecast" => {modules: %w[forecast], output: %w[currency current_balance projected_balance balance_available balance_complete daily_income
         daily_expenses history_days days has_history method missing_valuations unvalued_recurring_rules evidence_warnings assumptions first_shortfall],
-        units: "BigDecimal amounts in data.currency (book base currency); projected_balance is nil when no balance is known"},
+                            units: "BigDecimal amounts in data.currency (book base currency); projected_balance is nil when no balance is known"},
       "billie_budgets" => {modules: %w[budgets], output: %w[budgets total_count currency], units: "BigDecimal amounts in data.currency (profile currency)"},
       "billie_recurring" => {modules: %w[recurring], output: %w[recurring total_count currency], units: "template amounts are decimal strings in original_currency when set, else data.currency"},
       "billie_audit" => {modules: %w[transactions financial_data_hub], output: %w[duplicate_candidates uncategorized_entries], units: "counts only"},
@@ -61,7 +61,7 @@ module Baie
       "billie_command_capabilities" => {modules: %w[ai_assistant], output: %w[action_language module_catalog_version modules executable not_executable_modules confirm_in route proposed], units: "no amounts (proposed account fields keep the person's decimal strings)"},
       "billie_receivables_risk" => {modules: %w[receivables], output: %w[scope status as_of currency probability_label instructions invoices open_invoice_count matched
         customers model totals aging risk_levels missing_valuations risk_adjusted_forecast matched_invoice], units: "amounts in data.currency; probabilities are uncalibrated estimates unless probability_label is calibrated",
-        condition: "Finance::Receivables.enabled? (offered only to unrestricted conversations)"}
+                                    condition: "Finance::Receivables.enabled? (offered only to unrestricted conversations)"}
     }.freeze
 
     # SmartCommand manifest action id prefix → module. Manifest actions carry no module of their own.
@@ -150,8 +150,8 @@ module Baie
           input_schema: object_schema(command.params.map { |param| [param.name, command_param_schema(param)] }, command.required),
           output_shape: {kind: command.read? ? "card" : "preview_card_then_committed_card", card_types: card_types(command.handler)},
           decimal_units: command_units(command),
-          owner_scope: "signed-in user; #{command.params.any? { |p| p.type == "record_id" } ? "record_id values are looked up within the user's own records only; " : ""}" \
-            "#{command.params.any? { |p| p.type == "account" } ? "account references resolve among the user's accounts (EntityResolver); " : ""}never a body-supplied owner",
+          owner_scope: "signed-in user; #{"record_id values are looked up within the user's own records only; " if command.params.any? { |p| p.type == "record_id" }}" \
+            "#{"account references resolve among the user's accounts (EntityResolver); " if command.params.any? { |p| p.type == "account" }}never a body-supplied owner",
           authorization: "billie_command surface; module #{command.module_id || "none"} must be enabled",
           confirmation: BillieCommand::Execution::RiskPolicy.confirmation_for(command),
           idempotency: command.read? ? "read: request_id replay only" : "request_id + execution row lock; committed execution replays",
@@ -188,8 +188,12 @@ module Baie
       end
       integers = command.params.select { |p| p.type == "integer" }.to_h do |param|
         [param.name, case param.name
-                     when /months\z/ then "months" when /days\z/ then "days" when /year\z/ then "calendar year"
-                     when /percent\z/ then "percent (integer)" else "count" end]
+                     when /months\z/ then "months"
+                     when /days\z/ then "days"
+                     when /year\z/ then "calendar year"
+                     when /percent\z/ then "percent (integer)"
+                     else "count"
+                     end]
       end
       {input: decimals.merge(integers), output: command.read? ? "card amounts are 2-decimal strings (BillieCommand::Values.money) in the card's currency" : "preview changes show before/after as display strings"}
     end
@@ -215,8 +219,8 @@ module Baie
           input_schema: {type: "object", properties: properties.deep_stringify_keys, required: Array(parameters[:required]), additionalProperties: false},
           output_shape: {kind: "data", keys: semantics[:output], delegated: semantics[:delegated]}.compact,
           decimal_units: {output: semantics[:units]},
-          owner_scope: "Ai::FinancialReads.new(user): every query starts from the signed-in user's records#{properties.keys.any? { |k| k.to_s.end_with?("_id") } ? "; id selectors filter within that scope and never widen it" : ""}",
-          authorization: "agent_read surface#{semantics[:condition] ? "; #{semantics[:condition]}" : ""}",
+          owner_scope: "Ai::FinancialReads.new(user): every query starts from the signed-in user's records#{"; id selectors filter within that scope and never widen it" if properties.keys.any? { |k| k.to_s.end_with?("_id") }}",
+          authorization: "agent_read surface#{"; #{semantics[:condition]}" if semantics[:condition]}",
           confirmation: "none", idempotency: "stateless read", undo: "n/a",
           capabilities: capability_keys_for(name),
           evidence: (name == Ai::Tools::SUMMARY_TOOL) ? "app/services/finance/insight_chat.rb (aggregate_data)" : "app/services/ai/financial_reads.rb (#{Ai::FinancialReads::TOOLS.fetch(name).last})"
@@ -283,11 +287,15 @@ module Baie
           agent_exposed: read && agent_tools.include?(action["id"]),
           input_schema: object_schema(params.map { |param| [param["name"], schema.send(:schema_for, param)] }, params.select { |p| p["required"] }.map { |p| p["name"] }),
           output_shape: {kind: "executor_outcome", keys: %w[status summary data code]},
-          decimal_units: {input: params.any? { |p| p["type"] == "money" } ? "money params are integer minor units (amountMinor) with a comparator" : "none",
+          decimal_units: {input: (params.any? { |p| p["type"] == "money" }) ? "money params are integer minor units (amountMinor) with a comparator" : "none",
                           output: "executor summaries are formatted money strings; data totals are decimal strings in the profile currency"},
           owner_scope: "Finance::SmartCommand::Executor tenant = signed-in user",
           authorization: "manifest surface", confirmation: read ? "none" : "legacy executor preview; not offered to agents",
-          idempotency: read ? "stateless read" : "legacy plan id", undo: read ? "n/a" : (action["undoable"] ? "reversible" : "none"),
+          idempotency: read ? "stateless read" : "legacy plan id", undo: if read
+                                                                           "n/a"
+                                                                         else
+                                                                           (action["undoable"] ? "reversible" : "none")
+                                                                         end,
           evidence: "config/smart_command/web-manifest.json"
         }.compact
       end

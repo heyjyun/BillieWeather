@@ -24,7 +24,7 @@ class FinanceAutomaticPostingTest < ActiveSupport::TestCase
     perform_enqueued_jobs(only: Finance::AccountingPostJob) { tx.update!(amount: -40) }
     assert_equal 3, scope.count
     active = scope.where(source_type: "Finance::Transaction", status: "posted").sole
-    assert_equal [BigDecimal("-40"), BigDecimal("40")], active.lines.pluck(:functional_amount).sort
+    assert_equal [BigDecimal("-40"), BigDecimal(40)], active.lines.pluck(:functional_amount).sort
     perform_enqueued_jobs(only: Finance::AccountingPostJob) { tx.destroy! }
     assert_equal 4, scope.count
     assert scope.all?(&:balanced?)

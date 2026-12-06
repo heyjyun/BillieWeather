@@ -75,11 +75,11 @@ module Finance
       end
       include = include.merge("activity" => [bp["activity"]]) if bp["activity"]
 
-      if method == "goal" then required << "goal.targetMinor"
-      elsif method == "revenue_expense" then required << "forecast.expectedRevenueMinor"
-      elsif method == "percentage" then required << "amountMinor"
-      elsif lines.any? then required << "allocations.plannedMinor"
-      else required << "amountMinor"
+      required << if method == "goal" then "goal.targetMinor"
+      elsif method == "revenue_expense" then "forecast.expectedRevenueMinor"
+      elsif method == "percentage" then "amountMinor"
+      elsif lines.any? then "allocations.plannedMinor"
+      else "amountMinor"
       end
       required << "goal.targetMinor" if method == "hybrid" && goal
       required << "dailyLimitMinor" if bp["dailyLimit"]
@@ -145,17 +145,17 @@ module Finance
       else
         ""
       end
-      period = budget.has_attribute?(:period_config) && budget[:period_config].present? ? BudgetPeriods.dump(budget[:period_config]) : {"kind" => budget.period}
+      period = (budget.has_attribute?(:period_config) && budget[:period_config].present?) ? BudgetPeriods.dump(budget[:period_config]) : {"kind" => budget.period}
       plan = {
         "templateId" => budget[:source_template], "name" => budget.name.presence || "", "purpose" => budget.purpose.presence || "custom",
         "method" => budget[:method], "methods" => [budget[:method]], "period" => camelize(period),
-        "scope" => budget.has_attribute?(:scope_rules) && budget[:scope_rules].present? ? budget[:scope_rules] : BudgetScopes.from_legacy(category: budget.category, project_id: budget.project_id).except("exclude"),
+        "scope" => (budget.has_attribute?(:scope_rules) && budget[:scope_rules].present?) ? budget[:scope_rules] : BudgetScopes.from_legacy(category: budget.category, project_id: budget.project_id).except("exclude"),
         "view" => budget.view_preference.presence || "progress", "currency" => budget.currency,
         "amountMinor" => (budget.amount * 100).to_i,
         "allocations" => budget.allocations.map { |a| {"key" => a.label.parameterize(separator: "_"), "label" => a.label, "kind" => a.kind.presence || "spending", "categories" => [a.category].compact, "plannedMinor" => (a.planned_amount * 100).to_i} },
         "percentages" => budget.method_inputs.fetch("percentages", {}).map { |label, percent| {"key" => label.parameterize(separator: "_"), "label" => label, "kind" => "spending", "percent" => BigDecimal(percent.to_s).to_f} },
         "goal" => budget.goal && {"kind" => "savings", "targetMinor" => (budget.goal.target_amount * 100).to_i, "targetDate" => budget.goal.target_date&.iso8601, "frequency" => budget.goal.frequency || "monthly"},
-        "rollover" => budget.has_attribute?(:rollover_policy) && budget[:rollover_policy].present? ? budget[:rollover_policy] : {"mode" => "none"},
+        "rollover" => (budget.has_attribute?(:rollover_policy) && budget[:rollover_policy].present?) ? budget[:rollover_policy] : {"mode" => "none"},
         "notifications" => notification_defaults.merge("approachingThresholds" => [budget.alert_percent]),
         "required" => [], "hints" => []
       }

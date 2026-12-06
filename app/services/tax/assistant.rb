@@ -121,7 +121,7 @@ module Tax
           entry = entries[item["transaction_id"]] or next
           {"ref" => item["transaction_id"].to_s, "field" => "tax_class", "type" => "enum", "options" => class_options, "value" => item["tax_class"],
            "label" => [I18n.l(entry.booked_on), entry.description.to_s.first(60), "#{entry.amount.to_s("F")} #{entry.denominated_currency.presence || currency}".strip].join(" · "),
-           "before" => (before = current.dig(entry.id.to_s, "review_status") == "confirmed" ? current.dig(entry.id.to_s, "tax_class") : nil),
+           "before" => (before = (current.dig(entry.id.to_s, "review_status") == "confirmed") ? current.dig(entry.id.to_s, "tax_class") : nil),
            "before_display" => before && I18n.t("billie.tax.classes.#{before}", default: before), "selected" => true}.compact
         end
       when "scenario.create"
@@ -161,7 +161,7 @@ module Tax
         %w[suggested needs_review].include?(mapping["review_status"]) && TransactionMapping.treatment(mapping["tax_class"]) != "excluded"
       end.first(Proposals::MAX_REVIEW_ITEMS)
       return Result.new(kind: "answer", intent: "review_transactions", answer: answer(t("review.none"), lines: [])) if candidates.empty?
-      items = candidates.map { |entry, mapping| {"transaction_id" => entry.id, "tax_class" => (mapping["tax_class"] || TransactionMapping.suggest(entry, learned: learned).first)} }
+      items = candidates.map { |entry, mapping| {"transaction_id" => entry.id, "tax_class" => mapping["tax_class"] || TransactionMapping.suggest(entry, learned: learned).first} }
       proposal = persist("assistant_proposal", expected_revision) do |ws|
         Proposals.create_review!(ws, subject_id: @subject_id, tax_year: @tax_year, items: items, source: "records")
       end
@@ -237,7 +237,7 @@ module Tax
         answer(t("estimate.incomplete", year: @tax_year), links: [link("tax_profile")])
       else
         lines = [line("total_tax", amount(a.dig("results", "total_tax"))), line("paid", amount(paid_total(pos))),
-                 line("remaining", amount(pos["remaining"])), line("monthly_reserve", amount(pos["monthly_reserve"]))]
+          line("remaining", amount(pos["remaining"])), line("monthly_reserve", amount(pos["monthly_reserve"]))]
         lines << line("marginal_rate", percent(a.dig("results", "marginal_rate"))) if a.dig("results", "marginal_rate")
         key = (a["status"] == "conditional") ? "estimate.conditional" : "estimate.estimate"
         answer(t(key, year: @tax_year, total: amount(a.dig("results", "total_tax")), remaining: amount(pos["remaining"])), lines: lines, links: [link("tax_planning")])
@@ -249,7 +249,7 @@ module Tax
       return estimate_answer unless %w[estimate conditional].include?(assessment["status"])
       answer(t("payments.text", paid: amount(paid_total(pos)), remaining: amount(pos["remaining"]), reserve: amount(pos["monthly_reserve"])),
         lines: [line("paid", amount(pos["paid"])), line("withholding", amount(pos["withholding"])), line("remaining", amount(pos["remaining"])),
-                line("monthly_reserve", amount(pos["monthly_reserve"]))], links: [link("tax_overview", tab: "payments")])
+          line("monthly_reserve", amount(pos["monthly_reserve"]))], links: [link("tax_overview", tab: "payments")])
     end
 
     def calculation_answer
@@ -315,7 +315,7 @@ module Tax
       end
       answer(t("scenario.text", delta: format_money(comparison["tax_delta"]), after_tax: format_money(comparison["after_tax_effect"])),
         lines: [line("tax_before", format_money(comparison["tax_before"])), line("tax_after", format_money(comparison["tax_after"])),
-                line("tax_change", format_money(comparison["tax_delta"])), line("after_tax_effect", format_money(comparison["after_tax_effect"]))],
+          line("tax_change", format_money(comparison["tax_delta"])), line("after_tax_effect", format_money(comparison["after_tax_effect"]))],
         links: [link("tax_planning", tab: "scenarios")]).merge("assumptions" => comparison["assumptions"].map { |key| I18n.t("billie.tax.assumptions.#{key}", default: key) })
     end
 

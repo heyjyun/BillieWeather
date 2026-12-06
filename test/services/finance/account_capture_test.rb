@@ -65,13 +65,13 @@ class Finance::AccountCaptureTest < ActiveSupport::TestCase
     read = @user.finance_bank_accounts.find(create!([row(name: "Read", amount: "100", date: @user.finance_today.iso8601)], source: "screenshot").first)
     assert_equal [false, true], [typed.balance_snapshot, read.balance_snapshot]
     [typed, read].each { |a| @user.finance_transactions.create!(bank_account: a, booked_on: @user.finance_today, description: "Coffee", original_description: "Coffee", amount: -12.5, category: "Uncategorized", kind: "expense", entry_origin: "manual") }
-    assert_equal [BigDecimal("87.5"), BigDecimal("100")], [typed.reload.balance, read.reload.balance]
+    assert_equal [BigDecimal("87.5"), BigDecimal(100)], [typed.reload.balance, read.reload.balance]
   end
 
   test "a liability is entered as the amount owed, its credit limit is not an asset, and only liabilities take one" do
     ids = create!([row(name: "Card", type: "credit_card", amount: "300", date: @user.finance_today.iso8601, credit_limit: "5000", include: "true")])
     card = @user.finance_bank_accounts.find(ids.first)
-    assert_equal [BigDecimal("-300"), BigDecimal("5000"), true], [card.balance, card.credit_limit, card.include_in_net_worth]
+    assert_equal [BigDecimal("-300"), BigDecimal(5000), true], [card.balance, card.credit_limit, card.include_in_net_worth]
     assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Savings with limit", credit_limit: "100")]) }
     excluded = create!([row(name: "Not counted", include: "false")])
     assert_not @user.finance_bank_accounts.find(excluded.first).include_in_net_worth

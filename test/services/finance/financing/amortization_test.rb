@@ -25,13 +25,13 @@ class Finance::Financing::AmortizationTest < ActiveSupport::TestCase
 
     # Payment is rounded down by ~0.00105/month; the shortfall compounds into the last payment.
     assert_equal BigDecimal("1200.14"), rows.last.payment
-    assert_equal BigDecimal("0"), rows.last.ending_principal
+    assert_equal BigDecimal(0), rows.last.ending_principal
     assert rows.all? { |row| row.ending_principal >= 0 }
     # total interest = 359 * 1,199.10 + 1,200.14 - 200,000 = 231,677.04
     # (unrounded-payment calculators show 231,676.38; the 0.66 gap is cent rounding)
     assert_equal BigDecimal("231677.04"), value.totals.total_interest
     assert_equal BigDecimal("431677.04"), value.totals.total_paid
-    assert_equal BigDecimal("200000"), value.totals.total_principal
+    assert_equal BigDecimal(200000), value.totals.total_principal
     assert_equal Date.new(2056, 12, 1), value.totals.payoff_date
     assert_equal 360, value.totals.periods_used
     rows.each { |row| assert_equal row.beginning_principal - row.principal - row.extra_principal, row.ending_principal }
@@ -39,7 +39,7 @@ class Finance::Financing::AmortizationTest < ActiveSupport::TestCase
 
   test "zero rate splits evenly with the remainder on the last payment" do
     rows = A.schedule(principal: 1000, annual_rate: 0, frequency: :monthly, periods: 3, first_payment_on: FIRST).value.rows
-    assert_equal [ "333.33", "333.33", "333.34" ], rows.map { |row| row.payment.to_s("F") }
+    assert_equal ["333.33", "333.33", "333.34"], rows.map { |row| row.payment.to_s("F") }
     assert rows.all? { |row| row.interest.zero? }
   end
 
@@ -55,7 +55,7 @@ class Finance::Financing::AmortizationTest < ActiveSupport::TestCase
     result = A.schedule(principal: 10_000, annual_rate: 12, frequency: :monthly, payment: 500, periods: 12, first_payment_on: FIRST)
     rows = result.value.rows
     assert_equal 12, rows.size
-    assert_equal BigDecimal("500"), rows[10].payment
+    assert_equal BigDecimal(500), rows[10].payment
     assert rows.last.payment > 4000
     assert rows.last.ending_principal.zero?
   end
@@ -82,16 +82,16 @@ class Finance::Financing::AmortizationTest < ActiveSupport::TestCase
 
   test "interest-only periods then amortization over the rest" do
     result = A.schedule(principal: 120_000, annual_rate: 6, frequency: :monthly, periods: 120, interest_only_periods: 12,
-                        first_payment_on: FIRST)
+      first_payment_on: FIRST)
     rows = result.value.rows
     assert_equal BigDecimal("600.00"), rows[0].payment # 120,000 * 0.005
-    assert_equal BigDecimal("0"), rows[11].principal
-    assert_equal BigDecimal("120000"), rows[11].ending_principal
+    assert_equal BigDecimal(0), rows[11].principal
+    assert_equal BigDecimal(120000), rows[11].ending_principal
     assert_equal BigDecimal("1440.69"), rows[12].payment # level payment over the remaining 108 months
     assert_equal 120, rows.size
     assert_equal BigDecimal("42794.51"), result.value.totals.total_interest
     assert_equal :interest_only_exceeds_term,
-                 A.schedule(principal: 1, annual_rate: 6, frequency: :monthly, periods: 12, interest_only_periods: 12, first_payment_on: FIRST).reason
+      A.schedule(principal: 1, annual_rate: 6, frequency: :monthly, periods: 12, interest_only_periods: 12, first_payment_on: FIRST).reason
   end
 
   test "extra recurring principal shortens the loan" do
@@ -100,31 +100,31 @@ class Finance::Financing::AmortizationTest < ActiveSupport::TestCase
     assert_equal 295, totals.periods_used # independent decimal check
     assert_equal BigDecimal("182538.19"), totals.total_interest
     assert_equal BigDecimal("1199.10"), result.value.rows.first.payment
-    assert_equal BigDecimal("100"), result.value.rows.first.extra_principal
+    assert_equal BigDecimal(100), result.value.rows.first.extra_principal
     assert result.value.rows.last.ending_principal.zero?
-    assert_equal BigDecimal("200000"), totals.total_principal + totals.total_extra_principal
+    assert_equal BigDecimal(200000), totals.total_principal + totals.total_extra_principal
   end
 
   test "one-time extra by date and by period number; extras never overshoot" do
     result = A.schedule(principal: 1000, annual_rate: 0, frequency: :monthly, periods: 10, first_payment_on: FIRST,
-                        extra_one_time: { Date.new(2027, 1, 15) => 200, 4 => 5000, Date.new(2030, 1, 1) => 50 })
+      extra_one_time: {Date.new(2027, 1, 15) => 200, 4 => 5000, Date.new(2030, 1, 1) => 50})
     rows = result.value.rows
-    assert_equal BigDecimal("0"), rows[0].extra_principal
-    assert_equal BigDecimal("200"), rows[1].extra_principal # first payment on/after Jan 15 is Feb 1
+    assert_equal BigDecimal(0), rows[0].extra_principal
+    assert_equal BigDecimal(200), rows[1].extra_principal # first payment on/after Jan 15 is Feb 1
     # Period 4: balance 500, scheduled 100, extra of 5,000 trimmed to the remaining 400
-    assert_equal BigDecimal("400"), rows[3].extra_principal
+    assert_equal BigDecimal(400), rows[3].extra_principal
     assert_equal 4, rows.size
-    assert_equal BigDecimal("50"), result.value.unapplied_extra
+    assert_equal BigDecimal(50), result.value.unapplied_extra
   end
 
   test "fees and prepayment penalty enter totals" do
     result = A.schedule(principal: 1200, annual_rate: 0, frequency: :monthly, periods: 12, first_payment_on: FIRST,
-                        fees: [ { amount: 5 }, { amount: 25, period: 0 }, { amount: 10, period: 2 } ],
-                        extra_one_time: { 1 => 100 }, prepayment_penalty_percent: 2)
+      fees: [{amount: 5}, {amount: 25, period: 0}, {amount: 10, period: 2}],
+      extra_one_time: {1 => 100}, prepayment_penalty_percent: 2)
     totals = result.value.totals
-    assert_equal BigDecimal("15"), result.value.rows[1].fee
+    assert_equal BigDecimal(15), result.value.rows[1].fee
     assert_equal 11, totals.periods_used
-    assert_equal BigDecimal("90"), totals.total_fees # 11 * 5 + 25 + 10
+    assert_equal BigDecimal(90), totals.total_fees # 11 * 5 + 25 + 10
     assert_equal BigDecimal("2.00"), totals.prepayment_penalty # 2% of 100
     assert_equal BigDecimal("1292.00"), totals.total_paid # 1200 + 90 + 2
   end
@@ -132,7 +132,7 @@ class Finance::Financing::AmortizationTest < ActiveSupport::TestCase
   test "incomplete inputs" do
     result = A.schedule(principal: nil, annual_rate: 6, frequency: :monthly, first_payment_on: nil)
     assert result.incomplete?
-    assert_equal [ :principal, :first_payment_on, :periods_or_payment ], result.missing
+    assert_equal [:principal, :first_payment_on, :periods_or_payment], result.missing
     assert_nil result.value
   end
 
@@ -143,6 +143,6 @@ class Finance::Financing::AmortizationTest < ActiveSupport::TestCase
     assert_equal :invalid_number, schedule(principal: "12,000").reason
     assert_equal :invalid_date, schedule(first_payment_on: "not a date").reason
     assert_equal :balloon_requires_periods,
-                 A.schedule(principal: 1000, annual_rate: 6, frequency: :monthly, payment: 100, balloon: 10, first_payment_on: FIRST).reason
+      A.schedule(principal: 1000, annual_rate: 6, frequency: :monthly, payment: 100, balloon: 10, first_payment_on: FIRST).reason
   end
 end

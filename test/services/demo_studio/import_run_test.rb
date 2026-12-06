@@ -6,6 +6,7 @@ require "support/admin_test_helpers"
 # runs one worker at a time, and checks the operator at every step.
 class DemoStudio::ImportRunTest < ActiveSupport::TestCase
   include AdminTestHelpers
+
   setup do
     @admin = create(:onboarded_user, email: DemoStudio::Access::EMAIL, usage_region: "US", time_zone: "UTC")
     grant_admin!(@admin)

@@ -16,13 +16,17 @@ module Tax
       text = value.to_s.strip.delete(",").delete_prefix("$").strip
       return nil unless text.match?(/\A-?\d{1,12}(\.\d{1,4})?\z/)
       number = BigDecimal(text)
-      number.abs > MAX ? nil : number
+      (number.abs > MAX) ? nil : number
     end
 
     def cents(value) = value.round(2, BigDecimal::ROUND_HALF_UP)
 
-    def to_s(value) = value.nil? ? nil : cents(value).to_s("F").then { |text| text.include?(".") ? text.sub(/\.(\d)\z/, '.\10') : "#{text}.00" }
+    def to_s(value) = if value.nil?
+                        nil
+                      else
+                        cents(value).to_s("F").then { |text| text.include?(".") ? text.sub(/\.(\d)\z/, '.\10') : "#{text}.00" }
+                      end
 
-    def zero = BigDecimal("0")
+    def zero = BigDecimal(0)
   end
 end

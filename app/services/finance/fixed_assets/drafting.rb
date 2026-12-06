@@ -47,7 +47,7 @@ module Finance
             location: {type: %w[string null]}, acquired_on: {type: %w[string null]}, purchase_price: {type: %w[number null]},
             acquisition_costs: {type: %w[number null]}, current_value: {type: %w[number null]}, valued_on: {type: %w[string null]},
             cash_flows: {type: "array", maxItems: 8, items: {type: "object", additionalProperties: false, required: %w[kind amount frequency],
-              properties: {kind: {type: "string", enum: FixedAssetCashFlow::KINDS}, amount: {type: "number"}, frequency: {type: "string", enum: FixedAssetCashFlow::FREQUENCIES}}}}
+                                                             properties: {kind: {type: "string", enum: FixedAssetCashFlow::KINDS}, amount: {type: "number"}, frequency: {type: "string", enum: FixedAssetCashFlow::FREQUENCIES}}}}
           }
         }
       }.freeze
@@ -150,7 +150,7 @@ module Finance
 
         def money(value)
           number = BigDecimal(value.to_s, exception: false)
-          number&.finite? && number >= 0 && number < 10**13 ? number.round(2) : nil
+          (number&.finite? && number >= 0 && number < 10**13) ? number.round(2) : nil
         end
 
         def date(value)

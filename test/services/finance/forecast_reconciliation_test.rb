@@ -12,9 +12,9 @@ class FinanceForecastReconciliationTest < ActiveSupport::TestCase
       category: category, excluded: excluded, recurring_rule_id: recurring_rule_id, recurring_on: recurring_on)
   end
 
-  def assumption(snapshot, kind: "recurring_occurrence", source_kind: "recurring_rule", source_id: 1, expected_on:, expected_amount: "100.00", **overrides)
+  def assumption(snapshot, expected_on:, kind: "recurring_occurrence", source_kind: "recurring_rule", source_id: 1, expected_amount: "100.00", **overrides)
     Finance::ForecastAssumption.create!({user: @user, forecast_snapshot: snapshot, kind: kind, source_kind: source_kind, source_id: source_id,
-      expected_on: expected_on, expected_amount: expected_amount, currency: "USD"}.merge(overrides))
+                                         expected_on: expected_on, expected_amount: expected_amount, currency: "USD"}.merge(overrides))
   end
 
   def build_snapshot(generated_on:, days: 30, daily_income: "20", daily_expenses: "15", **overrides)

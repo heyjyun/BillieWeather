@@ -51,7 +51,11 @@ module Finance
     # {ref => {"value", "selected"}} from JSON (items: [{ref, value, selected}]) or the HTML form (items[ref][value|selected]).
     def edits_param
       raw = params[:items]
-      list = raw.is_a?(Array) ? raw : raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h.map { |ref, attrs| attrs.to_h.merge("ref" => ref) } : []
+      list = if raw.is_a?(Array)
+        raw
+      else
+        raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h.map { |ref, attrs| attrs.to_h.merge("ref" => ref) } : []
+      end
       list.first(50).each_with_object({}) do |item, edits|
         item = item.respond_to?(:to_unsafe_h) ? item.to_unsafe_h : item.to_h
         ref = item["ref"].to_s

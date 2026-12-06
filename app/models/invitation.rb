@@ -1,5 +1,6 @@
 class Invitation < ApplicationRecord
   include Invitations::Base
+
   # 🚅 add concerns above.
 
   # 🚅 add belongs_to associations above.

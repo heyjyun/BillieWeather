@@ -86,7 +86,7 @@ module Finance
       unknown = rows.count { |r| r[:converted_amount].nil? && r[:original_currency].present? && Array(r[:warnings]).include?("missing_amount") }
       unconverted = rows.count { |r| r[:converted_amount].nil? } - unknown - undenominated
       # Nothing valued at all is unknown ("—"), never a total of 0.
-      totals = rows.any? { |r| r[:converted_amount] } ? (result[:known_totals] || {}) : {}
+      totals = (rows.any? { |r| r[:converted_amount] }) ? (result[:known_totals] || {}) : {}
       liquid_missing = result[:liquid_balances_missing].to_i
       # Crypto holdings carry no ledger balance (their account's own posted balance is always 0), so they
       # are added on top here the same way Finance::FixedAssets::Portfolio's addition is added elsewhere

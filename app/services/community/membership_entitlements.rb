@@ -9,7 +9,7 @@ module Community
 
     def eligible_kinds
       kinds = BillieCredits::RewardPolicy.current.dig("eligibility", "honor_kinds")
-      kinds.is_a?(Array) && kinds.any? ? kinds & Honor::KINDS : %w[founding_member]
+      (kinds.is_a?(Array) && kinds.any?) ? kinds & Honor::KINDS : %w[founding_member]
     end
 
     def contribution_grant(user)

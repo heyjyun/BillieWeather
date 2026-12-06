@@ -39,7 +39,7 @@ class BillieCredits::LedgerTest < ActiveSupport::TestCase
     @wallet.append(id: "other", type: "grant", source: "subscription", units: 20)
     allocation = [@hold, {id: "extra", type: "reserve", grant: "other", units: 10}]
     settlement = [{id: "s1", type: "settle", reservation: "r", units: 55},
-                  {id: "s2", type: "settle", reservation: "extra", units: 4}]
+      {id: "s2", type: "settle", reservation: "extra", units: 4}]
     reserved = @wallet.project_batch(allocation)
     charged = reserved.project_batch(settlement)
     assert_equal [120, 0, 0], @wallet.balances.values_at(:available, :reserved, :consumed)
@@ -47,7 +47,7 @@ class BillieCredits::LedgerTest < ActiveSupport::TestCase
     assert_equal [61, 0, 59], charged.balances.values_at(:available, :reserved, :consumed)
     assert_equal charged.entries, charged.project_batch(allocation + settlement).entries
     recovered = charged.project_batch([{id: "rev1", type: "reverse_charge", settlement: "s1"},
-                                       {id: "rev2", type: "reverse_charge", settlement: "s2"}])
+      {id: "rev2", type: "reverse_charge", settlement: "s2"}])
     assert_equal @wallet.balances, recovered.balances
     assert_equal recovered.balances, BillieCredits::Ledger.new.project_batch(recovered.entries).balances
     invalid = settlement.last.merge(units: 11)

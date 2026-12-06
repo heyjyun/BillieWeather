@@ -6,6 +6,7 @@ require_relative "../../support/billie_method_stub"
 # conflicts; integrity failures refuse the whole publication. Precedence: see Finance::ReviewedKnowledge.
 class Finance::ReviewedKnowledgeTest < ActiveSupport::TestCase
   include BillieMethodStub
+
   K = Finance::ReviewedKnowledge
 
   def with_catalog(catalog)

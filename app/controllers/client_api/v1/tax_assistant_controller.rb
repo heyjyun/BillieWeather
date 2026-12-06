@@ -54,7 +54,11 @@ module ClientApi
       def use_locale(&)
         requested = params[:locale].to_s
         available = I18n.available_locales.map(&:to_s)
-        locale = available.include?(requested) ? requested : (available.include?(current_user.locale.to_s) ? current_user.locale : I18n.default_locale)
+        locale = if available.include?(requested)
+          requested
+        else
+          (available.include?(current_user.locale.to_s) ? current_user.locale : I18n.default_locale)
+        end
         I18n.with_locale(locale, &)
       end
     end

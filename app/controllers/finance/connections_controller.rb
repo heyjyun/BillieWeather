@@ -116,7 +116,7 @@ module Finance
 
     def render_not_available(provider_key)
       render json: {status: "not_available",
-        reason: "No financial connection provider is configured for \"#{provider_key}\" in this environment."}, status: :ok
+                    reason: "No financial connection provider is configured for \"#{provider_key}\" in this environment."}, status: :ok
     end
   end
 end

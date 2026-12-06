@@ -86,7 +86,7 @@ module Tax
     # The person's decision for one transaction. business_pct 0-100 applies to deductions only.
     def confirm!(workspace, entry, tax_class:, subject_id:, tax_year:, business_pct: nil, note: nil, now: Time.current)
       raise ArgumentError, "unknown tax class" unless CLASSES.key?(tax_class.to_s)
-      pct = business_pct.nil? || business_pct.to_s.strip.empty? ? default_pct(tax_class) : Integer(business_pct.to_s, exception: false)
+      pct = (business_pct.nil? || business_pct.to_s.strip.empty?) ? default_pct(tax_class) : Integer(business_pct.to_s, exception: false)
       raise ArgumentError, "business percentage must be 0-100" unless pct && pct.between?(0, 100)
       previous = workspace.mappings[entry.id.to_s]
       suggestion = suggest(entry)
@@ -110,7 +110,11 @@ module Tax
       removed
     end
 
-    def default_pct(tax_class) = %w[business_expense rental_expense].include?(tax_class.to_s) ? 100 : (tax_class.to_s == "mixed_use" ? 0 : 100)
+    def default_pct(tax_class) = if %w[business_expense rental_expense].include?(tax_class.to_s)
+                                   100
+                                 else
+                                   ((tax_class.to_s == "mixed_use") ? 0 : 100)
+                                 end
 
     # The effective mapping of a live transaction: the stored decision (needs_review when the transaction
     # changed since) or a suggestion.

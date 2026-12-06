@@ -3,6 +3,7 @@ require "support/billie_credits_helpers"
 
 class BillieCredits::RewardClaimsTest < ActiveSupport::TestCase
   include BillieCreditsHelpers
+
   RC = BillieCredits::RewardClaims
   E = BillieCredits::Errors
 

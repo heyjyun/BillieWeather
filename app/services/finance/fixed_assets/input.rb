@@ -14,7 +14,7 @@ module Finance
           text.delete(",")
         end
         number = BigDecimal(text, exception: false)
-        (number&.finite?) ? number : :invalid
+        number&.finite? ? number : :invalid
       end
 
       def date(value)

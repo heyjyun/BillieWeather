@@ -4,6 +4,7 @@ module Finance
   # through BillieCredits::RewardClaims, never by a client-supplied amount.
   class BillieCreditsController < BaseController
     include BillieCreditsResponses
+
     before_action :require_billie_credits
     after_action { response.headers["Cache-Control"] = "no-store, private" }
 

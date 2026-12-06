@@ -44,25 +44,28 @@ class Finance::MarketDataTest < ActiveSupport::TestCase
     stub_chain_for([failing_provider, working_provider("50000")]) do
       point = MD::Synchronizer.refresh!("btc")
       assert_equal "coingecko", point.source
-      assert_equal BigDecimal("50000"), point.price
+      assert_equal BigDecimal(50000), point.price
       refute point.stale
     end
   end
 
   test "when every provider fails, the last valid price is kept and marked stale, never zeroed" do
-    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal("42000"), source: "coinbase", fetched_at: 1.hour.ago, stale: false))
+    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal(42000), source: "coinbase", fetched_at: 1.hour.ago, stale: false))
     stub_chain_for([failing_provider]) do
       point = MD::Synchronizer.refresh!("btc")
       assert point.stale
       assert_equal "stale", point.status
-      assert_equal BigDecimal("42000"), point.price
+      assert_equal BigDecimal(42000), point.price
     end
   end
 
   test "Synchronizer serves the cache within the provider's poll floor instead of refetching" do
     calls = 0
     provider = Class.new do
-      define_method(:fetch) { |asset_id:| calls += 1; {price: BigDecimal("1000"), source: "coinbase", fetched_at: Time.now.utc} }
+      define_method(:fetch) { |asset_id:|
+        calls += 1
+        {price: BigDecimal(1000), source: "coinbase", fetched_at: Time.now.utc}
+      }
     end.new
     stub_chain_for([provider]) do
       MD::Synchronizer.refresh!("btc")
@@ -76,7 +79,7 @@ class Finance::MarketDataTest < ActiveSupport::TestCase
     account = Finance::BankAccount.create!(user: user, manual: true, name: "X", account_type: "investment", crypto_kind: "exchange", currency: "USD")
     known = Finance::CryptoHolding.create!(bank_account: account, crypto_asset_id: "btc", quantity: "1")
     unknown_price_asset = Finance::CryptoHolding.create!(bank_account: account, crypto_asset_id: "doge", quantity: "1")
-    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal("100"), source: "coinbase", fetched_at: Time.current, stale: false))
+    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal(100), source: "coinbase", fetched_at: Time.current, stale: false))
     failing = failing_provider
     stub_chain_for(->(asset_id) { (asset_id == "btc") ? [] : [failing] }) do
       result = MD::Valuation.new(display_currency: "USD").value_for_account([known, unknown_price_asset])

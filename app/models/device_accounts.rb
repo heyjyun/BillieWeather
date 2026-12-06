@@ -167,7 +167,7 @@ class DeviceAccounts
     return clear! if list.empty?
     @nonce ||= SecureRandom.urlsafe_base64(18)
     options = {httponly: true, same_site: :lax, secure: @ssl, path: "/"}
-    persistent = list.any? { |item| item["r"] } ? {expires: UserSession::LIFETIME.from_now} : {}
+    persistent = (list.any? { |item| item["r"] }) ? {expires: UserSession::LIFETIME.from_now} : {}
     @jar.encrypted[cookie_name] = options.merge(persistent).merge(value: {"v" => VERSION, "n" => @nonce, "a" => list})
     @jar.encrypted[LIVE_COOKIE] = options.merge(value: @nonce)
   end

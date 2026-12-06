@@ -47,10 +47,10 @@ module Tax
         amount = entry.amount.abs
         tax_class = mapping["tax_class"]
         counts["confirmed_#{tax_class}"] += 1
-        if TransactionMapping.treatment(tax_class).in?(%w[deduction])
-          totals[tax_class] += amount * BigDecimal(mapping["business_pct"].to_i) / 100
+        totals[tax_class] += if TransactionMapping.treatment(tax_class).in?(%w[deduction])
+          amount * BigDecimal(mapping["business_pct"].to_i) / 100
         else
-          totals[tax_class] += amount
+          amount
         end
       end
       Summary.new(currency: @currency, totals: totals.transform_values { |value| Money.cents(value) }, counts: counts, rows: rows,

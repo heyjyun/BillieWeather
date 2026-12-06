@@ -187,7 +187,7 @@ module Finance
     # tools is allowed for this person is decided by the same policy; nothing is called here.
     def ai_available?
       Ai::Router.available?(current_user, Ai::Tasks::AGENT, tools: true)
-    rescue StandardError
+    rescue
       false
     end
 

@@ -14,15 +14,15 @@ module Finance
     #   saving is <= 0; 0 when there are no upfront costs and the saving is positive.
     class Refinance
       Comparison = Data.define(:current_payment, :proposed_payment, :payment_difference, :current_total_cost,
-                               :proposed_total_cost, :upfront_costs, :lifetime_savings, :break_even_periods,
-                               :current_interest, :proposed_interest, :frequency)
+        :proposed_total_cost, :upfront_costs, :lifetime_savings, :break_even_periods,
+        :current_interest, :proposed_interest, :frequency)
 
       def self.compare(current:, proposed:, first_payment_on:)
         current = (current || {}).to_h
         proposed = (proposed || {}).to_h
         missing = Decimals.missing(balance: current[:balance], annual_rate: current[:annual_rate],
-                                   remaining_periods: current[:remaining_periods], frequency: current[:frequency])
-                    .map { |key| :"current_#{key}" }
+          remaining_periods: current[:remaining_periods], frequency: current[:frequency])
+          .map { |key| :"current_#{key}" }
         missing += Decimals.missing(annual_rate: proposed[:annual_rate], periods: proposed[:periods]).map { |key| :"proposed_#{key}" }
         missing << :first_payment_on if first_payment_on.nil?
         return Result.incomplete(missing) if missing.any?
@@ -31,13 +31,13 @@ module Finance
         return Result.unsupported(:negative_costs) if upfront.negative?
 
         current_schedule = Amortization.schedule(principal: current[:balance], annual_rate: current[:annual_rate],
-                                                 periods: current[:remaining_periods], payment: current[:payment],
-                                                 frequency: current[:frequency], first_payment_on:)
+          periods: current[:remaining_periods], payment: current[:payment],
+          frequency: current[:frequency], first_payment_on:)
         return current_schedule unless current_schedule.ok?
 
         proposed_schedule = Amortization.schedule(principal: current[:balance], annual_rate: proposed[:annual_rate],
-                                                  periods: proposed[:periods], frequency: current[:frequency],
-                                                  first_payment_on:)
+          periods: proposed[:periods], frequency: current[:frequency],
+          first_payment_on:)
         return proposed_schedule unless proposed_schedule.ok?
 
         now = current_schedule.value

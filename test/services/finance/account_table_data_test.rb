@@ -14,7 +14,7 @@ class Finance::AccountTableDataTest < ActiveSupport::TestCase
       effective_on: @today - 1, fetched_at: Time.now.utc.iso8601), synchronized_at: Time.now.utc)
     @crypto_account = Finance::BankAccount.create!(user: @user, manual: true, name: "Exchange", account_type: "investment", crypto_kind: "exchange", currency: "USD")
     Finance::CryptoHolding.create!(bank_account: @crypto_account, crypto_asset_id: "btc", quantity: "1")
-    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal("30000"), source: "coinbase", fetched_at: Time.current, stale: false))
+    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal(30000), source: "coinbase", fetched_at: Time.current, stale: false))
     original = MD::Providers.method(:chain_for)
     MD::Providers.define_singleton_method(:chain_for) { |_asset_id| [] }
     @restore_providers = -> { MD::Providers.define_singleton_method(:chain_for, original) }
@@ -27,8 +27,8 @@ class Finance::AccountTableDataTest < ActiveSupport::TestCase
     data = Finance::AccountTableData.new(user: @user, profile: profile, today: @today)
     summary = data.consolidated
     refute_nil summary
-    assert_equal BigDecimal("30000"), BigDecimal(summary[:net])
-    assert_equal BigDecimal("30000"), BigDecimal(summary[:financial])
+    assert_equal BigDecimal(30000), BigDecimal(summary[:net])
+    assert_equal BigDecimal(30000), BigDecimal(summary[:financial])
     assert summary[:complete]
   end
 end

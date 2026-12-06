@@ -549,7 +549,7 @@ module Finance
       to_account = p[:to_account_id].present? ? find_account(p[:to_account_id]) : to.bank_account
       raise Invalid, "accounts_same" if from_account == to_account
       # Changing what a transfer pays into a loan (amount, accounts) is a loan-payment allocation decision too.
-      changes_loan = (amount != from.amount.abs || from_account != from.bank_account || to_account != to.bank_account)
+      changes_loan = amount != from.amount.abs || from_account != from.bank_account || to_account != to.bank_account
       guard_loan_payment!(to_account, @loan_payment) if changes_loan && (to_account.account_type == "loan" || to.bank_account&.account_type == "loan")
       link = TransactionLink.find_by!(user_id: @user.id, from_transaction_id: from.id, to_transaction_id: to.id, link_type: %w[transfer card_payment])
       raise Invalid, "invalid_entry" if [from, to].zip([from_account, to_account]).any? { |record, account| record.source_currency && record.source_currency != account.currency }
@@ -563,7 +563,7 @@ module Finance
       leg.save!
       link.assign_attributes(link_type: kind, fx_details: details, from_transaction: from, to_transaction: to)
       link.save!
-      audit("update", leg, leg_before, snapshot(leg).merge(changes_loan && @loan_payment ? {"loan_payment" => @loan_payment.to_s} : {}))
+      audit("update", leg, leg_before, snapshot(leg).merge((changes_loan && @loan_payment) ? {"loan_payment" => @loan_payment.to_s} : {}))
     end
 
     def apply_display(entry, p)

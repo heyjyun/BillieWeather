@@ -3,6 +3,7 @@ require "support/billie_credits_helpers"
 
 class BillieCredits::PolicyStoreTest < ActiveSupport::TestCase
   include BillieCreditsHelpers
+
   PS = BillieCredits::PolicyStore
 
   setup do

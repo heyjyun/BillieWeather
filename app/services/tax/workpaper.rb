@@ -52,7 +52,7 @@ module Tax
         csv << %w[transaction_id date description amount currency category tax_class treatment business_pct review_status]
         Array(package["transactions"]).each do |row|
           csv << row.values_at("transaction_id", "date", "description", "amount", "currency", "category", "tax_class", "treatment", "business_pct", "review_status")
-            .map { |value| value.is_a?(String) && value.match?(/\A[=+\-@\t\r]/) ? "'#{value}" : value }
+            .map { |value| (value.is_a?(String) && value.match?(/\A[=+\-@\t\r]/)) ? "'#{value}" : value }
         end
       end
     end

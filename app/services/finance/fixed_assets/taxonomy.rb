@@ -107,6 +107,7 @@ module Finance
       end
 
       def clean_details(raw) = clean(raw, DETAIL_KEYS.index_with { |key| COMMON_FIELDS[key] || CATEGORY_FIELDS.values.find { |f| f[key] }[key] })
+
       # Accounting Details fields, plus units_by_period (units-of-production usage, written by FixedAssets::Usage, not
       # by the Accounting Details form): {"YYYY-MM" => non-negative decimal string}, anything else dropped.
       def clean_accounting(raw)

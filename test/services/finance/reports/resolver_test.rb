@@ -10,7 +10,9 @@ class FinanceReportsResolverTest < ActiveSupport::TestCase
 
   class FakeGateway
     attr_reader :requests
-    def initialize(plan) = (@plan = plan; @requests = [])
+    def initialize(plan) = (@plan = plan
+                            @requests = [])
+
     def complete(user:, request:)
       @requests << request
       FakeExecution.new(FakeResponse.new(@plan.is_a?(String) ? @plan : @plan.to_json))
@@ -36,7 +38,7 @@ class FinanceReportsResolverTest < ActiveSupport::TestCase
     plan = {"title" => "Weekend dining", "period" => "last_3_months", "comparison" => "previous_period", "unsupported" => nil,
             "blocks" => [{"kind" => "chart", "title" => "Dining by week", "section" => nil, "metrics" => ["total_spending"],
                           "dimensions" => [{"id" => "date", "granularity" => "week", "level" => nil}], "visualization" => "line"},
-                         {"kind" => "section", "title" => "", "section" => "data_quality", "metrics" => [], "dimensions" => [], "visualization" => nil}]}
+              {"kind" => "section", "title" => "", "section" => "data_quality", "metrics" => [], "dimensions" => [], "visualization" => nil}]}
     outcome, gateway = resolve("how did my weekend restaurant habit evolve", plan: plan)
     assert_equal 2, outcome.level
     assert Finance::Reports::DefinitionValidator.call(outcome.definition).ok?

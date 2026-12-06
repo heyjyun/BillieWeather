@@ -28,16 +28,16 @@ module Finance
       MAX_PERIODS = 1200
 
       Row = Data.define(:number, :date, :beginning_principal, :payment, :interest, :principal,
-                        :extra_principal, :fee, :ending_principal)
+        :extra_principal, :fee, :ending_principal)
       Totals = Data.define(:total_interest, :total_principal, :total_extra_principal, :total_fees,
-                           :upfront_fees, :prepayment_penalty, :total_paid, :payoff_date, :periods_used)
+        :upfront_fees, :prepayment_penalty, :total_paid, :payoff_date, :periods_used)
       Schedule = Data.define(:rows, :totals, :scheduled_payment, :periodic_rate, :frequency, :unapplied_extra)
 
       def self.schedule(principal:, annual_rate:, frequency:, first_payment_on:, periods: nil, payment: nil,
-                        interest_only_periods: 0, balloon: 0, fees: [], extra_recurring: 0, extra_one_time: {},
-                        prepayment_penalty_percent: nil)
+        interest_only_periods: 0, balloon: 0, fees: [], extra_recurring: 0, extra_one_time: {},
+        prepayment_penalty_percent: nil)
         new(principal:, annual_rate:, frequency:, first_payment_on:, periods:, payment:, interest_only_periods:,
-            balloon:, fees:, extra_recurring:, extra_one_time:, prepayment_penalty_percent:).call
+          balloon:, fees:, extra_recurring:, extra_one_time:, prepayment_penalty_percent:).call
       end
 
       def initialize(**inputs)
@@ -126,7 +126,7 @@ module Finance
           target = key.is_a?(Integer) ? key : parse_date(key)
           return :invalid_date unless target
           return :invalid_extra_payment_period if target.is_a?(Integer) && !target.positive?
-          @one_time << { target: target, amount: amount, applied: false }
+          @one_time << {target: target, amount: amount, applied: false}
         end
         nil
       end
@@ -146,22 +146,22 @@ module Finance
 
           date = @frequency.date_for(@first_on, number - 1)
           interest = Decimals.cents(balance * @periodic)
-          principal_part = number <= @interest_only ? Decimals.zero : scheduled - interest
+          principal_part = (number <= @interest_only) ? Decimals.zero : scheduled - interest
           return Result.unsupported(:negative_amortization) if principal_part.negative?
 
           principal_part = balance if principal_part >= balance || number == @periods
-          extra = [ @extra_recurring + one_time_due(number, date), balance - principal_part ].min
+          extra = [@extra_recurring + one_time_due(number, date), balance - principal_part].min
           ending = balance - principal_part - extra
           rows << Row.new(number: number, date: date, beginning_principal: balance, payment: interest + principal_part,
-                          interest: interest, principal: principal_part, extra_principal: extra,
-                          fee: @recurring_fee + @period_fees[number], ending_principal: ending)
+            interest: interest, principal: principal_part, extra_principal: extra,
+            fee: @recurring_fee + @period_fees[number], ending_principal: ending)
           balance = ending
         end
         return Result.unsupported(:exceeds_max_periods) unless balance.zero?
 
         unapplied = @one_time.reject { |item| item[:applied] }.sum(Decimals.zero) { |item| item[:amount] }
         Result.ok(Schedule.new(rows: rows, totals: totals(rows), scheduled_payment: scheduled, periodic_rate: @periodic,
-                               frequency: @frequency.key, unapplied_extra: unapplied))
+          frequency: @frequency.key, unapplied_extra: unapplied))
       end
 
       def scheduled_payment
@@ -182,13 +182,13 @@ module Finance
 
       def totals(rows)
         sum = ->(field) { rows.sum(Decimals.zero, &field) }
-        extra = sum.(:extra_principal)
-        fees = sum.(:fee) + @upfront_fee
+        extra = sum.call(:extra_principal)
+        fees = sum.call(:fee) + @upfront_fee
         penalty = @penalty_percent && Decimals.cents(extra * @penalty_percent / 100)
-        Totals.new(total_interest: sum.(:interest), total_principal: sum.(:principal), total_extra_principal: extra,
-                   total_fees: fees, upfront_fees: @upfront_fee, prepayment_penalty: penalty,
-                   total_paid: sum.(:payment) + extra + fees + (penalty || Decimals.zero),
-                   payoff_date: rows.last&.date, periods_used: rows.size)
+        Totals.new(total_interest: sum.call(:interest), total_principal: sum.call(:principal), total_extra_principal: extra,
+          total_fees: fees, upfront_fees: @upfront_fee, prepayment_penalty: penalty,
+          total_paid: sum.call(:payment) + extra + fees + (penalty || Decimals.zero),
+          payoff_date: rows.last&.date, periods_used: rows.size)
       end
     end
   end

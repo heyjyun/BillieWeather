@@ -4,6 +4,7 @@ require_relative "../support/billie_method_stub"
 # Reports 2.0 desktop API: bearer auth, sync with conflict detection, owner isolation, and the AI endpoints.
 class ClientApiReportsTest < ActionDispatch::IntegrationTest
   include BillieMethodStub
+
   PASSWORD = "a-long-test-password-1"
   DEFINITION = {"schema" => "billie-report/1", "title" => "Dining", "period" => {"preset" => "last_3_months"}, "comparison" => "none",
                 "currency" => "base", "filters" => [], "blocks" => [{"id" => "s1", "type" => "section", "section" => "data_quality"}]}.freeze

@@ -16,7 +16,7 @@ module Finance
       entries = entries.select { |entry| entry["category"] == params[:category] } if params[:category].present?
       results = BudgetTemplate.search(params[:q].to_s.first(200), entries)
       render json: {query: params[:q].to_s, categories: BudgetTemplate::CATEGORIES, count: results.size,
-        templates: results.map { |result| result[:template].except("blueprint").merge("score" => result[:score]) }}
+                    templates: results.map { |result| result[:template].except("blueprint").merge("score" => result[:score]) }}
     end
 
     # GET /app/budget_templates/system/:template_id/draft.json   a real method/period/scope draft

@@ -182,6 +182,7 @@ class User < ApplicationRecord
   rescue BilliePostmarkDelivery::Error
     Rails.logger.warn("Optional welcome email could not be delivered.")
   end
+
   # Devise saves the lock, then emails unlock instructions (unlock_strategy :both). If that email cannot be
   # delivered, the account is still locked and still unlocks itself after unlock_in; a failed delivery
   # must not turn the lockout (web code step, app API, password attempts) into a 500.

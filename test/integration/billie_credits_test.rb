@@ -35,7 +35,10 @@ class BillieCreditsIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal false, body.dig("get_credits", "available")
     get "/app/credits/rewards", params: {user_id: @other.id}
     assert_equal [@claim.public_id], response.parsed_body["rewards"].map { |c| c["id"] }
-    %w[grants entries reservations].each { |part| get("/app/credits/#{part}"); assert_response :success }
+    %w[grants entries reservations].each { |part|
+      get("/app/credits/#{part}")
+      assert_response :success
+    }
     assert_includes response.headers["Cache-Control"], "no-store"
 
     get "/api/client/v1/credits", headers: bearer(@other)

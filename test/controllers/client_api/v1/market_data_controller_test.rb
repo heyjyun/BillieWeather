@@ -6,7 +6,7 @@ class ClientApi::V1::MarketDataControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
 
     user = create(:onboarded_user)
-    stub_chain_for([fake_provider(BigDecimal("42000"))]) do
+    stub_chain_for([fake_provider(BigDecimal(42000))]) do
       get "/api/client/v1/market_data/prices", params: {asset_ids: ["btc"]},
         headers: {"Authorization" => "Bearer #{ClientApi::SessionToken.issue(user).first}"}
     end

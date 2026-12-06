@@ -7,7 +7,7 @@ class Finance::InsightMetricsTest < ActiveSupport::TestCase
     Finance::Insight.create!(user: @user, source: "rules", kind: "general", content: {}, generated_at: Time.current, **attrs)
   end
 
-  def revision(state:, source: "evaluation", match_key: "pattern/net_outflow", version:, evidence: [])
+  def revision(state:, version:, source: "evaluation", match_key: "pattern/net_outflow", evidence: [])
     Finance::KnowledgeRevision.create!(user: @user, version: version, match_key: match_key, category_id: nil,
       state: state, source: source, evidence: evidence, expires_at: 30.days.from_now)
   end

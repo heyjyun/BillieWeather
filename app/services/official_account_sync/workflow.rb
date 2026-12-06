@@ -39,8 +39,8 @@ module OfficialAccountSync
             rows.map do |row|
               key = row.values_at(*Catalog::TABLES.fetch(group).keys)
               old = previous[key]
-              changed = action == "update" ? row.keys.select { |field| old[field] != row[field] } : row.keys
-              {group: group, action: action, key: key, fields: changed.to_h { |field| [field, [old&.fetch(field), action == "delete" ? nil : row[field]]] }}
+              changed = (action == "update") ? row.keys.select { |field| old[field] != row[field] } : row.keys
+              {group: group, action: action, key: key, fields: changed.to_h { |field| [field, [old&.fetch(field), (action == "delete") ? nil : row[field]]] }}
             end
           end
         end
@@ -115,7 +115,7 @@ module OfficialAccountSync
         [name, {
           "create" => fresh.except(*old.keys).values,
           "update" => fresh.filter_map { |key, row| row if old.key?(key) && old[key] != row },
-          "delete" => mode == "replace" ? old.except(*fresh.keys).values : []
+          "delete" => (mode == "replace") ? old.except(*fresh.keys).values : []
         }]
       end
     end
@@ -136,20 +136,16 @@ module OfficialAccountSync
       while writes.any? || removals.any?
         previous_count = writes.size + removals.size
         writes = writes.select do |name, row|
-          begin
-            User.transaction(requires_new: true) { store.write!(name, row) }
-            false
-          rescue ActiveRecord::RecordNotUnique, Dataset::MissingReference
-            true
-          end
+          User.transaction(requires_new: true) { store.write!(name, row) }
+          false
+        rescue ActiveRecord::RecordNotUnique, Dataset::MissingReference
+          true
         end
         removals = removals.select do |name, row|
-          begin
-            store.delete!(name, row, dependencies)
-            false
-          rescue Dataset::Referenced
-            true
-          end
+          store.delete!(name, row, dependencies)
+          false
+        rescue Dataset::Referenced
+          true
         end
         if writes.size + removals.size == previous_count
           raise Refused, "The destination has missing dependencies, conflicting business keys or dependent records. Review the selected datasets."

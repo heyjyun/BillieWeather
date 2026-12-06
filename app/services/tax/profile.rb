@@ -48,7 +48,7 @@ module Tax
 
     def value(key)
       row = fact(key)
-      row && row["status"] != "unknown" ? row["value"] : nil
+      (row && row["status"] != "unknown") ? row["value"] : nil
     end
 
     def true?(key) = value(key) == true

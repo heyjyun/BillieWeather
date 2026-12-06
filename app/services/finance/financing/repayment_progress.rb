@@ -20,7 +20,7 @@ module Finance
       def self.for(original_principal:, outstanding_principal:, on:, origination_on: nil, maturity_on: nil)
         original = Decimals.parse(original_principal)
         outstanding = Decimals.parse(outstanding_principal)
-        return Result.unsupported(:negative_amount) if [ original, outstanding ].compact.any?(&:negative?)
+        return Result.unsupported(:negative_amount) if [original, outstanding].compact.any?(&:negative?)
         if original&.positive? && outstanding && outstanding > original
           return Result.unsupported(:principal_increased)
         end
@@ -40,7 +40,7 @@ module Finance
         end
 
         term_ratio = term_status = nil
-        term_missing = { origination_on:, maturity_on:, on: }.select { |_key, value| value.nil? }.keys
+        term_missing = {origination_on:, maturity_on:, on:}.select { |_key, value| value.nil? }.keys
         if term_missing.any?
           missing.concat(term_missing)
         else
@@ -50,17 +50,17 @@ module Finance
         return Result.incomplete(missing) if principal_ratio.nil? && term_ratio.nil?
 
         Result.ok(Progress.new(principal_repaid_ratio: principal_ratio, principal_repaid:,
-                               term_elapsed_ratio: term_ratio, term_status:), missing: missing)
+          term_elapsed_ratio: term_ratio, term_status:), missing: missing)
       rescue Decimals::InvalidNumber
         Result.unsupported(:invalid_number)
       end
 
       def self.term(origination_on, maturity_on, on)
-        return [ :not_started, BigDecimal(0) ] if on <= origination_on
-        return [ :past_maturity, BigDecimal(1) ] if on >= maturity_on
+        return [:not_started, BigDecimal(0)] if on <= origination_on
+        return [:past_maturity, BigDecimal(1)] if on >= maturity_on
 
         elapsed = Decimals.div(BigDecimal((on - origination_on).to_i), BigDecimal((maturity_on - origination_on).to_i))
-        [ :in_term, Decimals.ratio(elapsed) ]
+        [:in_term, Decimals.ratio(elapsed)]
       end
       private_class_method :term
     end

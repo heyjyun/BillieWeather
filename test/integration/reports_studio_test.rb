@@ -94,9 +94,9 @@ class ReportsStudioTest < ActionDispatch::IntegrationTest
   test "every studio endpoint requires sign-in" do
     uuid = SecureRandom.uuid
     [[:get, "/app/reports/facts?end=2026-01-31"], [:get, "/app/reports/preferences"], [:put, "/app/reports/preferences"],
-     [:get, "/app/reports/saved"], [:post, "/app/reports/saved"], [:patch, "/app/reports/saved/#{uuid}"], [:delete, "/app/reports/saved/#{uuid}"],
-     [:get, "/app/reports/snapshots"], [:post, "/app/reports/snapshots"], [:get, "/app/reports/snapshots/#{uuid}"],
-     [:delete, "/app/reports/snapshots/#{uuid}"], [:get, "/app/reports/exports"], [:post, "/app/reports/exports"]].each do |verb, path|
+      [:get, "/app/reports/saved"], [:post, "/app/reports/saved"], [:patch, "/app/reports/saved/#{uuid}"], [:delete, "/app/reports/saved/#{uuid}"],
+      [:get, "/app/reports/snapshots"], [:post, "/app/reports/snapshots"], [:get, "/app/reports/snapshots/#{uuid}"],
+      [:delete, "/app/reports/snapshots/#{uuid}"], [:get, "/app/reports/exports"], [:post, "/app/reports/exports"]].each do |verb, path|
       public_send(verb, path, params: {}, as: :json)
       assert_includes [302, 401], response.status, "#{verb} #{path}"
     end
@@ -146,7 +146,10 @@ class ReportsStudioTest < ActionDispatch::IntegrationTest
     end
     seen = nil
     fake = Struct.new(:hash) { def to_h = hash }
-    replacement = ->(**kwargs) { seen = kwargs; fake.new({"schema" => "billie-report-facts/1", "transactions" => []}) }
+    replacement = ->(**kwargs) {
+      seen = kwargs
+      fake.new({"schema" => "billie-report-facts/1", "transactions" => []})
+    }
     stub_method(Finance::Reports::FactProvider, :new, replacement) do
       get "/app/reports/facts", params: {start: "2026-01-01", end: "2026-01-31"}, as: :json
     end

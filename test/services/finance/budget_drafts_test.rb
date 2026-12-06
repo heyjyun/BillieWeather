@@ -211,7 +211,7 @@ class Finance::BudgetDraftsTest < ActiveSupport::TestCase
     assert saved.ok
     assert_equal "draft", saved.budget.status
     assert_equal [{id: saved.budget.id, name: "Japan trip", method: "envelope", period: "year", amount: "4000.00", currency: "USD",
-      version: @drafts.version_of(saved.budget)}], @drafts.drafts
+                   version: @drafts.version_of(saved.budget)}], @drafts.drafts
 
     loaded = @drafts.load(saved.budget.id)
     assert loaded.ok, loaded.errors.inspect

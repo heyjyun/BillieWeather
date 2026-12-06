@@ -78,7 +78,13 @@ module Finance
 
     def tax_redirect(path, notice: nil, alert: nil)
       respond_to do |format|
-        format.json { render json: {ok: alert.nil?, notice: notice, alert: alert, error: (alert == t("billie.tax.errors.conflict")) ? "conflict" : nil}.compact, status: (alert == t("billie.tax.errors.conflict")) ? :conflict : (alert ? :unprocessable_entity : :ok) }
+        format.json {
+          render json: {ok: alert.nil?, notice: notice, alert: alert, error: (alert == t("billie.tax.errors.conflict")) ? "conflict" : nil}.compact, status: if alert == t("billie.tax.errors.conflict")
+                                                                                                                                                               :conflict
+                                                                                                                                                             else
+                                                                                                                                                               (alert ? :unprocessable_entity : :ok)
+                                                                                                                                                             end
+        }
         format.any { redirect_to path, notice: notice, alert: alert }
       end
     end

@@ -233,7 +233,7 @@ class Finance::BudgetActionsTest < ActiveSupport::TestCase
     assert @actions.set_envelope_rollover(budget.id, label: "Fun", amount: "-7.50").ok
     status = @actions.dashboard(budget.id)
     fun = status[:envelopes].find { |envelope| envelope[:label] == "Fun" }
-    assert_equal 42.5.to_d, fun[:available]
+    assert_equal BigDecimal("42.5"), fun[:available]
     assert_equal 0.to_d, status[:unassigned]
   end
 
@@ -243,7 +243,7 @@ class Finance::BudgetActionsTest < ActiveSupport::TestCase
     assert @actions.apply_percentage_preset(budget.id, labels: {"needs" => "Necesidades"}).ok
     plan = budget.reload.percentage_plan
     assert_equal %w[Necesidades Wants Savings], plan[:lines].map { |line| line[:label] }
-    assert_equal 1000.01.to_d, plan[:lines].sum { |line| line[:planned] }, "largest remainder keeps the total exact"
+    assert_equal BigDecimal("1000.01"), plan[:lines].sum { |line| line[:planned] }, "largest remainder keeps the total exact"
     assert_not @actions.percentage(budget.id, label: "Debt", percent: "1").ok, "would exceed 100%"
     assert @actions.percentage(budget.id, label: "Wants", percent: "20", group: "wants", category: "Entertainment").ok
     assert @actions.percentage(budget.id, label: "Debt", percent: "10", group: "debt").ok
@@ -297,7 +297,7 @@ class Finance::BudgetActionsTest < ActiveSupport::TestCase
   test "revenue & expense compares recorded revenue and operating spending with the plan" do
     budget = @actions.create(scope: "", period: "month", amount: "1", planning_method: "revenue_expense").budget
     assert @actions.forecast(budget.id, inputs: {"expected_revenue" => "5000", "cost_of_goods" => "1000", "fixed_operating_expenses" => "1500",
-      "tax_reserve" => "600", "cash_reserve" => "200"}).ok
+                                                 "tax_reserve" => "600", "cash_reserve" => "200"}).ok
     spend("Salary", "2500.00")
     spend("Housing", "-1200.00")
     status = @actions.dashboard(budget.id)

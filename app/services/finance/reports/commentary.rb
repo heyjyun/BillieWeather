@@ -41,7 +41,7 @@ module Finance
       # Aggregates only: totals and up to 6 rows per dataset, skipping entry-level and identifying datasets.
       def figures
         Hash(@result["blocks"]).first(20).to_h do |block_id, block|
-          datasets = block.is_a?(Hash) && block.key?("datasets") ? Hash(block["datasets"]) : {"main" => block}
+          datasets = (block.is_a?(Hash) && block.key?("datasets")) ? Hash(block["datasets"]) : {"main" => block}
           [block_id, datasets.except(*PRIVATE_DATASETS).first(6).to_h do |key, dataset|
             dataset = Hash(dataset)
             [key, {"totals" => dataset["totals"], "columns" => Array(dataset["columns"]).map { |c| c.is_a?(Hash) ? c["key"] : c }.first(8),

@@ -5,7 +5,7 @@ namespace :baie do
     limit = Integer(ENV.fetch("BAIE_EVAL_CASES", "10"))
     abort "Choose 1..#{cases.size} cases" unless (1..cases.size).cover?(limit)
     # Fixed, reproducible sample across the held-out set. No customer account directory is fetched.
-    sample = cases.shuffle(random: Random.new(20261203)).first(limit)
+    sample = cases.sample(limit, random: Random.new(20261203))
     version = BillieCommand::Evals::Corpus::CURRENT
     comparison = BillieCommand::Evals::ModelComparison
     tokens = sample.map { |item| comparison.case_token(item, version) }
@@ -36,7 +36,7 @@ namespace :baie do
           input_tokens: result.input_tokens, output_tokens: result.output_tokens,
           elapsed_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round)
         completed += 1
-      rescue StandardError => error
+      rescue => error
         code = error.is_a?(Ai::Error) ? error.code : :evaluation_failed
         usage = budget.summary(user, start_index)
         puts JSON.generate(case_id: token, error: code, cached: (false if usage[:provider_attempts].to_i.positive?), **usage,

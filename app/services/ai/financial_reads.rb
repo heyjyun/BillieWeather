@@ -125,7 +125,11 @@ module Ai
       text = arguments["text"]
       raise InvalidFxInput if text && !(text.is_a?(String) && text.length <= 500)
       return data if text.blank?
-      currency = Finance::Fx::Preferences.new(@user).read[:base_currency] rescue (@user.finance_profile&.currency || "USD")
+      currency = begin
+        Finance::Fx::Preferences.new(@user).read[:base_currency]
+      rescue
+        (@user.finance_profile&.currency || "USD")
+      end
       router = BillieCommand::Intelligence::IntentRouter.new(entry: "ask_billie", book_currency: currency, locale: I18n.locale.to_s, today: @today.iso8601)
       route = router.call(text)
       data[:route] = {kind: route.kind, operation: route.operation, confidence: route.confidence}
@@ -386,7 +390,11 @@ module Ai
       # already includes its customer identity and must not imply those totals.
       customers = [] if invoice_id
       customers = customers.select { |row| row[:id] == customer_id } if customer_id
-      scope = invoice_id ? "invoice" : (customer_id ? "customer" : "book")
+      scope = if invoice_id
+        "invoice"
+      else
+        (customer_id ? "customer" : "book")
+      end
       schedule = analysis[:risk_adjusted_forecast].to_h
       points = Array(schedule[:points]).values_at(30, 60, 90).compact
       data = {

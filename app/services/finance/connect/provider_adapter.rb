@@ -90,7 +90,7 @@ module Finance
       #   idempotency_key:      caller-supplied; retrying with the same key and cursor must return the
       #                         same page rather than advance twice
       # Returns: Hash{transactions: Array<Hash>, next_cursor:, has_more:}
-      def sync_transactions(external_account_id:, access_token:, cursor: nil, idempotency_key:)
+      def sync_transactions(external_account_id:, access_token:, idempotency_key:, cursor: nil)
         raise NotImplementedError, "#{self.class} must implement #sync_transactions"
       end
 

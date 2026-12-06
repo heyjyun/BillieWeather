@@ -3,6 +3,7 @@ module ClientApi
     # Plan & Credits for the apps (bearer token): the token owner's own wallet only.
     class BillieCreditsController < BaseController
       include BillieCreditsResponses
+
       before_action :require_billie_credits
       before_action :authenticate_client!
       rate_limit to: 120, within: 1.minute, by: -> { current_user.id },

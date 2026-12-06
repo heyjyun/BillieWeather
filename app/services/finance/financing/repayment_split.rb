@@ -138,7 +138,11 @@ module Finance
       # 30/360 day count (US / NASD): day 31 becomes 30; an end day of 31 stays 31 only if the start day is < 30.
       def self.days_30_360(from, to)
         d1 = [from.day, 30].min
-        d2 = (to.day == 31 && d1 < 30) ? 31 : [to.day, (d1 == 30) ? 30 : 31].min
+        d2 = if to.day == 31 && d1 < 30
+          31
+        else
+          [to.day, (d1 == 30) ? 30 : 31].min
+        end
         360 * (to.year - from.year) + 30 * (to.month - from.month) + (d2 - d1)
       end
 
@@ -160,7 +164,11 @@ module Finance
 
         if day_count == "periodic"
           unless dated && has_period && period_start < on
-            rate = dated ? servicing.rate_on(on.is_a?(Date) ? on : Date.current, fallback: fallback) : fallback
+            rate = if dated
+              servicing.rate_on(on.is_a?(Date) ? on : Date.current, fallback: fallback)
+            else
+              fallback
+            end
             return [:incomplete, nil, nil] if rate.nil?
             return [:schedule, Decimals.cents(owed * frequency.periodic_rate(rate)), nil]
           end

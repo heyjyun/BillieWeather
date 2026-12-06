@@ -15,7 +15,7 @@ class Finance::LedgerReportTest < ActiveSupport::TestCase
       opening_balance: 100, opening_balance_on: @today - 30)
     @crypto_account = Finance::BankAccount.create!(user: @user, manual: true, name: "Exchange", account_type: "investment", crypto_kind: "exchange", currency: "USD")
     Finance::CryptoHolding.create!(bank_account: @crypto_account, crypto_asset_id: "btc", quantity: "1")
-    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal("30000"), source: "coinbase", fetched_at: Time.current, stale: false))
+    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal(30000), source: "coinbase", fetched_at: Time.current, stale: false))
     original = MD::Providers.method(:chain_for)
     MD::Providers.define_singleton_method(:chain_for) { |_asset_id| [] }
     @restore_providers = -> { MD::Providers.define_singleton_method(:chain_for, original) }
@@ -26,7 +26,7 @@ class Finance::LedgerReportTest < ActiveSupport::TestCase
   test "today's net worth includes the live crypto value on top of the ledger total" do
     report = Finance::LedgerReport.new(user: @user, start_date: @today, end_date: @today)
     totals = report.net_worth[:totals]
-    assert_equal BigDecimal("30100"), BigDecimal(totals[:net_worth])
+    assert_equal BigDecimal(30100), BigDecimal(totals[:net_worth])
   end
 
   test "fixed asset market value follows ownership and disposal on the report date" do
@@ -46,6 +46,6 @@ class Finance::LedgerReportTest < ActiveSupport::TestCase
   test "a past-dated report excludes crypto rather than back-applying today's price" do
     report = Finance::LedgerReport.new(user: @user, start_date: @today - 10, end_date: @today - 5)
     totals = report.net_worth[:totals]
-    assert_equal BigDecimal("100"), BigDecimal(totals[:net_worth])
+    assert_equal BigDecimal(100), BigDecimal(totals[:net_worth])
   end
 end

@@ -69,7 +69,11 @@ module Finance
           .where(kind: PROMISE_KINDS).order(:effective_on, :id)
         net = {}
         events.each do |event|
-          net[event.invoice_id] = (event.kind == "payment_promise_fulfilled") ? (event.metadata["late"] ? LATE_WEIGHT : 1.0) : -1.0
+          net[event.invoice_id] = if event.kind == "payment_promise_fulfilled"
+            event.metadata["late"] ? LATE_WEIGHT : 1.0
+          else
+            -1.0
+          end
         end
         net
       end

@@ -92,7 +92,7 @@ class PublicRegistrationInvitationEmailTest < ActionDispatch::IntegrationTest
       assert_select "#registration-closed"
       assert_no_difference "User.count" do
         post user_registration_path, params: {invitation_uuid: invitation.uuid, user: {email: "trial@example.com", nickname: "T", usage_region: "US",
-          password: "Gr33nCloud!Rain&2026", password_confirmation: "Gr33nCloud!Rain&2026"}}
+                                                                                       password: "Gr33nCloud!Rain&2026", password_confirmation: "Gr33nCloud!Rain&2026"}}
         google_callback("trial@example.com")
       end
       assert_redirected_to new_user_session_path

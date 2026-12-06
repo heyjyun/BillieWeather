@@ -68,7 +68,7 @@ module ClientApi
             next if raw.to_s.strip.empty?
             coerced = Tax::Profile.coerce(Tax::Knowledge.fact(key), raw)
             next if current.value(key) == coerced && current.status(key) != "contradicted"
-            current.set!(key, raw, source: "user_input", year_scope: key.start_with?("residency.") && key != "residency.changed_this_year" ? :all : :year)
+            current.set!(key, raw, source: "user_input", year_scope: (key.start_with?("residency.") && key != "residency.changed_this_year") ? :all : :year)
             workspace.learn!("fact_edited", {"key" => key})
           end
           workspace.audit!("profile_edited", {"keys" => keys})
@@ -121,7 +121,7 @@ module ClientApi
 
       def with_tax_locale(&)
         requested = params[:locale].to_s
-        locale = I18n.available_locales.map(&:to_s).include?(requested) ? requested : (current_user&.locale.presence_in(I18n.available_locales.map(&:to_s)) || I18n.default_locale)
+        locale = I18n.available_locales.map(&:to_s).include?(requested) ? requested : (current_user&.locale&.presence_in(I18n.available_locales.map(&:to_s)) || I18n.default_locale)
         I18n.with_locale(locale, &)
       end
 
@@ -322,7 +322,7 @@ module ClientApi
           compared = Tax::Planning.compare(profile, summary, row, today: today)
           compared.except("scenario", "assumptions").merge(
             "id" => row["id"], "type" => row["type"], "type_label" => tt("scenarios.types.#{row["type"]}"), "amount" => row["amount"], "name" => row["name"],
-            "status_label" => status_label(compared["status"] == "not_calculated" ? "unsupported" : compared["status"]),
+            "status_label" => status_label((compared["status"] == "not_calculated") ? "unsupported" : compared["status"]),
             "assumptions" => compared["assumptions"].map { |code| {code: code, label: tt("assumptions.#{code}", default: code.humanize)} }
           )
         end

@@ -106,7 +106,7 @@ module Finance
       def plan_schema
         ids = ->(list) { list.map { |entry| entry["id"] } }
         dim = {type: "object", additionalProperties: false, required: %w[id granularity level],
-               properties: {id: {type: "string", enum: ids.call(Registry.dimensions)}, granularity: {type: ["string", "null"], enum: [*%w[day week month quarter year], nil]},
+               properties: {id: {type: "string", enum: ids.call(Registry.dimensions)}, granularity: {type: ["string", "null"], enum: ["day", "week", "month", "quarter", "year", nil]},
                             level: {type: ["integer", "null"], enum: [1, 2, nil]}}}
         block = {type: "object", additionalProperties: false, required: %w[kind title section metrics dimensions visualization],
                  properties: {kind: {type: "string", enum: %w[section chart table metric]}, title: {type: "string", maxLength: 120},

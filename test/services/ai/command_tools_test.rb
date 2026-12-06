@@ -49,7 +49,7 @@ class AiCommandToolsTest < ActiveSupport::TestCase
     assert_equal ["budget", "360.00", "month"], [card["entity"], card["changes"].first["after"], card["period"]]
     done = confirm(@user, proposal)
     assert_equal "command.completed", done[:event]
-    assert_equal BigDecimal("360"), @user.finance_budgets.sole.amount
+    assert_equal BigDecimal(360), @user.finance_budgets.sole.amount
     assert_equal 1, Finance::AuditEvent.where(user: @user, subject_type: "Budget").count
     undo = BillieCommand::Gateway.new(user: @user, urls: Ai::CommandTools.default_urls).tap { |g| g.undo(done.dig(:payload, :undo, :token)) }.events.log.last
     assert_equal "command.undone", undo[:event]

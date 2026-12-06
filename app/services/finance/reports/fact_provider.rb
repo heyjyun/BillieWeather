@@ -165,8 +165,8 @@ module Finance
           account = accounts[row[:account]]
           id = row[:account]
           entry = merged[id] ||= {id: id, name: account&.display_name || id, institution: account&.institution_display_name.presence,
-            side: row[:liability] ? "liability" : "asset", type: account&.account_type || id, balance: 0,
-            originalCurrency: account&.currency || row[:original_currency], unknown: false}
+                                  side: row[:liability] ? "liability" : "asset", type: account&.account_type || id, balance: 0,
+                                  originalCurrency: account&.currency || row[:original_currency], unknown: false}
           value = minor(row[:converted_amount])
           if value.nil?
             entry[:unknown] = true
@@ -243,7 +243,7 @@ module Finance
 
       # RecurringSummary's per-occurrence rules: unknown → nil, estimated → midpoint, else the template amount.
       def occurrence_amount(template, rule)
-        number = ->(value) { (v = BigDecimal(value.to_s, exception: false)) && v.finite? ? v : nil }
+        number = ->(value) { ((v = BigDecimal(value.to_s, exception: false)) && v.finite?) ? v : nil }
         case rule.amount_kind
         when "unknown" then nil
         when "estimated"

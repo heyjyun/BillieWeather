@@ -9,7 +9,10 @@ namespace :demo_studio do
       email = ENV.fetch("OPERATOR_EMAIL", DemoStudio::Access::EMAIL)
       operator = User.find_by!(email: email)
       profiles = ENV.fetch("PROFILES", "D1,D2,D3,D4,D5,D6,D7").split(",").map(&:strip).reject(&:empty?)
-      results = DemoStudio::LibraryBatch.new(operator, reset: ENV["RESET"] == "1", log: ->(line) { puts line; $stdout.flush }).import!(profiles)
+      results = DemoStudio::LibraryBatch.new(operator, reset: ENV["RESET"] == "1", log: ->(line) {
+        puts line
+        $stdout.flush
+      }).import!(profiles)
       abort "not every profile is ready" unless results.all? { |result| result.state == "ready" }
     end
   end

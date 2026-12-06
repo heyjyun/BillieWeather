@@ -19,9 +19,9 @@ class Finance::AssistantMessageArtifactTest < ActiveSupport::TestCase
   test "invalid or unsupported stored artifacts degrade to the legacy narrative" do
     assert_equal 12, history_message(artifact(Array.new(12, ROW))).history_json(financial_access: true).dig(:monthly_summary, "monthly").size
     [nil, [], artifact([]), artifact(Array.new(13, ROW)), artifact([ROW, nil]),
-     artifact([ROW.merge("month" => "2026-13")]), artifact([ROW.merge("income" => "1.0000001")]),
-     artifact([ROW.merge("expenses" => "1234567890123456789")]), artifact([ROW], currency: "usd"),
-     artifact([ROW]).merge("version" => "billie-response/2")].each do |stored|
+      artifact([ROW.merge("month" => "2026-13")]), artifact([ROW.merge("income" => "1.0000001")]),
+      artifact([ROW.merge("expenses" => "1234567890123456789")]), artifact([ROW], currency: "usd"),
+      artifact([ROW]).merge("version" => "billie-response/2")].each do |stored|
       assert_narrative_only history_message(stored).history_json(financial_access: true)
     end
   end

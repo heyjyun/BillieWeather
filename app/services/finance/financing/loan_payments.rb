@@ -188,7 +188,11 @@ module Finance
         end
         events.each do |event|
           after = event.changes_data.is_a?(Hash) ? (event.changes_data["after"] || {}) : {}
-          on = Date.iso8601(after["booked_on"].to_s) rescue nil
+          on = begin
+            Date.iso8601(after["booked_on"].to_s)
+          rescue
+            nil
+          end
           next unless on && on >= from && on <= to
           row = result[event.subject_id.to_i]
           if after["allocation"] == "pending"
@@ -198,7 +202,7 @@ module Finance
             row["pending_amount"] += money(after["payment"]) || zero
             next
           end
-          %w[principal interest fees escrow].each { |part| row[part] += (money(after[part]) || zero) }
+          %w[principal interest fees escrow].each { |part| row[part] += money(after[part]) || zero }
           interest = money(after["interest"]) || zero
           levels = confirmations[event.id] || []
           certainty = if levels.include?("statement_verified") then "verified"

@@ -57,7 +57,7 @@ module Tax
       aged_or_blind = [profile.true?("taxpayer.age_65_or_older"), profile.true?("taxpayer.blind")].count(true)
       results = calculator.compute(filing_status: filing_status, wages: Money.parse(wages), se_net: Money.parse(se_net), aged_or_blind_count: aged_or_blind)
       position = payment_position(pack, results.fetch("total_tax"), filing_status)
-      status = @inputs.values.any? { |input| %w[inferred ai_inference].include?(input["status"]) || input["status"] == "projected" } ? "conditional" : "estimate"
+      status = (@inputs.values.any? { |input| %w[inferred ai_inference].include?(input["status"]) || input["status"] == "projected" }) ? "conditional" : "estimate"
       base.merge("status" => status, "results" => serialize(results), "steps" => calculator.steps.map { |step| step.to_h.merge(amount: Money.to_s(step.amount)).stringify_keys },
         "position" => position, "filing_status" => filing_status)
     end
@@ -101,7 +101,7 @@ module Tax
         return inputs["se_net"]["value"]
       end
       if summary && (summary.confirmed?("self_employment_income") || summary.confirmed?("business_income")) && profile.value("income.self_employment") != false
-                net = summary.total("self_employment_income") + summary.total("business_income") - summary.total("business_expense") - summary.total("mixed_use")
+        net = summary.total("self_employment_income") + summary.total("business_income") - summary.total("business_expense") - summary.total("mixed_use")
         net = [net, Money.zero].max
         projected = projection_factor
         value = projected ? Money.cents(net * projected) : net
@@ -116,12 +116,12 @@ module Tax
     end
 
     def income_input_with_flag(name, flag, flag_key, amount_key)
-      if flag == false
-        inputs[name] = {"value" => "0.00", "source" => profile.fact(flag_key)&.dig("provenance", "source"), "status" => profile.status(flag_key), "fact" => flag_key}
+      inputs[name] = if flag == false
+        {"value" => "0.00", "source" => profile.fact(flag_key)&.dig("provenance", "source"), "status" => profile.status(flag_key), "fact" => flag_key}
       elsif flag.nil?
-        inputs[name] = {"value" => nil, "status" => "unknown", "fact" => flag_key}
+        {"value" => nil, "status" => "unknown", "fact" => flag_key}
       else
-        inputs[name] = {"value" => profile.value(amount_key), "source" => profile.fact(amount_key)&.dig("provenance", "source"), "status" => profile.status(amount_key), "fact" => amount_key}
+        {"value" => profile.value(amount_key), "source" => profile.fact(amount_key)&.dig("provenance", "source"), "status" => profile.status(amount_key), "fact" => amount_key}
       end
       inputs[name]["value"]
     end
@@ -145,7 +145,7 @@ module Tax
       list = %w[standard_deduction_used bracket_formula_not_tax_tables wages_equal_social_security_wages federal_only]
       list << "taxpayer_only_aged_or_blind" if profile.true?("taxpayer.age_65_or_older") || profile.true?("taxpayer.blind")
       list << "annualized_year_to_date" if inputs.dig("se_net", "status") == "projected"
-      list << "qbi_not_applied" if pack.explains_only?("qualified_business_income_deduction") && (inputs.dig("se_net", "value").to_s.then { |value| Money.parse(value).to_i.positive? })
+      list << "qbi_not_applied" if pack.explains_only?("qualified_business_income_deduction") && inputs.dig("se_net", "value").to_s.then { |value| Money.parse(value).to_i.positive? }
       list
     end
 
@@ -174,12 +174,20 @@ module Tax
       required = (total - withholding) >= BigDecimal(est["required_if_owed_at_least"])
       still_needed = [safe_harbor - paid - withholding, Money.zero].max
       per_installment = upcoming.any? ? Money.cents(still_needed / upcoming.length) : nil
-      months_left = profile.tax_year == today.year ? (12 - today.month + 1) : (profile.tax_year > today.year ? 12 : 0)
+      months_left = if profile.tax_year == today.year
+        12 - today.month + 1
+      else
+        ((profile.tax_year > today.year) ? 12 : 0)
+      end
       {
         "paid" => Money.to_s(paid), "withholding" => Money.to_s(withholding), "remaining" => Money.to_s(remaining),
         "payments_excluded_currency" => excluded,
         "estimated_payments" => {"required" => required, "threshold" => est["required_if_owed_at_least"], "safe_harbor" => Money.to_s(safe_harbor),
-                                 "safe_harbor_basis" => prior_target && prior_target < current_target ? (high ? "prior_year_110" : "prior_year_100") : "current_year_90",
+                                 "safe_harbor_basis" => if prior_target && prior_target < current_target
+                                                          high ? "prior_year_110" : "prior_year_100"
+                                                        else
+                                                          "current_year_90"
+                                                        end,
                                  "due_dates" => due_dates.map(&:iso8601), "upcoming" => upcoming.map(&:iso8601),
                                  "per_installment" => per_installment && Money.to_s(per_installment), "source_url" => pack.source_for("estimated_payments")&.fetch("url")},
         "monthly_reserve" => (months_left.positive? && remaining.positive?) ? Money.to_s(Money.cents(remaining / months_left)) : nil

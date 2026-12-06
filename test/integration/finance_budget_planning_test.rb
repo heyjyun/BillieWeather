@@ -19,7 +19,7 @@ class FinanceBudgetPlanningTest < ActionDispatch::IntegrationTest
     change("allocate", label: "Food", amount: "60.99")
     change("allocate", label: "Travel", amount: "40.01")
     change("transfer", from_label: "Food", to_label: "Travel", amount: "5.01")
-    assert_equal({"Food" => 55.98.to_d, "Travel" => 45.02.to_d}, @budget.allocations.pluck(:label, :planned_amount).to_h)
+    assert_equal({"Food" => BigDecimal("55.98"), "Travel" => BigDecimal("45.02")}, @budget.allocations.pluck(:label, :planned_amount).to_h)
     %w[99 1.005].each { |value| change("transfer", from_label: "Food", to_label: "Travel", amount: value) }
     change("transfer", from_label: "Food", to_label: "Food", amount: "1")
     change("allocate", label: "New", amount: "10")
@@ -59,7 +59,7 @@ class FinanceBudgetPlanningTest < ActionDispatch::IntegrationTest
     change("percentage", label: "Food", percent: "12.25")
     change("percentage", label: "Other", percent: "90")
     assert_equal({"Food" => "12.25"}, @budget.reload.method_inputs.fetch("percentages"))
-    assert_equal 13.48.to_d, @budget.percentage_plan[:allocations].first[:planned]
+    assert_equal BigDecimal("13.48"), @budget.percentage_plan[:allocations].first[:planned]
     change("forecast", forecast: {expected_revenue: "125", cost_of_goods: "25", fixed_operating_expenses: "10", tax_reserve: "5"})
     assert_equal 85.to_d, @budget.reload.revenue_forecast[:net_cash_impact]
     change("goal", target_amount: "100", target_date: "2026-03-01", frequency: "weekly")
@@ -72,5 +72,4 @@ class FinanceBudgetPlanningTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[name='budget[forecast][cost_of_goods]']"
   end
-
 end

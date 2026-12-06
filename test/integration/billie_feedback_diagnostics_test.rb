@@ -35,7 +35,7 @@ class BillieFeedbackDiagnosticsTest < ActionDispatch::IntegrationTest
     preview = finance_billie_command_feedback_preview_path(request_id: id)
     quote = finance_billie_command_contribution_quote_path(request_id: id)
     [[ordinary, "entity", {"status" => "clarification", "validation" => "clarification"}, :forbidden],
-     [member, "financial_reasoning", {"status" => "completed", "intent" => "forecast.run"}, :success]].each do |user, reason, expected, quote_status|
+      [member, "financial_reasoning", {"status" => "completed", "intent" => "forecast.run"}, :success]].each do |user, reason, expected, quote_status|
       sign_in user
       get preview, as: :json
       assert_response :success

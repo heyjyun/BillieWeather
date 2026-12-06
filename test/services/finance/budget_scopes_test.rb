@@ -13,7 +13,10 @@ class Finance::BudgetScopesTest < ActiveSupport::TestCase
       found = [category]
       queue = [category]
       while (current = queue.shift)
-        (children[current] || []).each { |child| found << child; queue << child }
+        (children[current] || []).each { |child|
+          found << child
+          queue << child
+        }
       end
       found
     }
@@ -67,7 +70,7 @@ class Finance::BudgetScopesTest < ActiveSupport::TestCase
       @window = {from: Date.new(2026, 12, 1), to: Date.new(2026, 12, 31)}
     end
 
-    def add(amount, category, kind: "expense", account:, project: nil, tag: false, excluded: false, booked_on: Date.new(2026, 12, 5))
+    def add(amount, category, account:, kind: "expense", project: nil, tag: false, excluded: false, booked_on: Date.new(2026, 12, 5))
       row = Finance::Transaction.create!(user: @user, bank_account: account, entry_origin: "manual", kind: kind, amount: amount, booked_on: booked_on,
         description: "Synthetic #{category}", original_description: "Synthetic #{category}", category: category, category_source: "user", project: project, excluded: excluded)
       row.tags << @tag if tag

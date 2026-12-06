@@ -30,23 +30,23 @@ class Tax::CalculatorTest < ActiveSupport::TestCase
   end
 
   test "effective-date change: the same income is taxed with each year's own figures" do
-    a = Tax::Calculator.new(Tax::Knowledge.rule_pack_for("US", 2025)).compute(filing_status: "single", wages: BigDecimal("60000"))
-    b = Tax::Calculator.new(Tax::Knowledge.rule_pack_for("US", 2026)).compute(filing_status: "single", wages: BigDecimal("60000"))
+    a = Tax::Calculator.new(Tax::Knowledge.rule_pack_for("US", 2025)).compute(filing_status: "single", wages: BigDecimal(60000))
+    b = Tax::Calculator.new(Tax::Knowledge.rule_pack_for("US", 2026)).compute(filing_status: "single", wages: BigDecimal(60000))
     refute_equal a["total_tax"], b["total_tax"]
-    assert_equal BigDecimal("15750"), a["standard_deduction"]
-    assert_equal BigDecimal("16100"), b["standard_deduction"]
+    assert_equal BigDecimal(15750), a["standard_deduction"]
+    assert_equal BigDecimal(16100), b["standard_deduction"]
   end
 
   test "an unknown filing status is refused, never defaulted" do
-    assert_raises(Tax::Calculator::Unsupported) { Tax::Calculator.new(Tax::Knowledge.rule_pack_for("US", 2025)).compute(filing_status: "qualifying_surviving_spouse", wages: BigDecimal("1")) }
+    assert_raises(Tax::Calculator::Unsupported) { Tax::Calculator.new(Tax::Knowledge.rule_pack_for("US", 2025)).compute(filing_status: "qualifying_surviving_spouse", wages: BigDecimal(1)) }
   end
 
   test "every step names its official source when it applies a rule parameter" do
     calculator = Tax::Calculator.new(Tax::Knowledge.rule_pack_for("US", 2025))
-    calculator.compute(filing_status: "single", wages: BigDecimal("50000"), se_net: BigDecimal("10000"))
+    calculator.compute(filing_status: "single", wages: BigDecimal(50000), se_net: BigDecimal(10000))
     sourced = calculator.steps.select { |step| %w[income_tax standard_deduction self_employment_tax].include?(step.code) }
     assert_equal 3, sourced.length
-    assert sourced.all? { |step| step.source_url&.start_with?("https://www.irs.gov") || step.source_url&.start_with?("https://www.govinfo.gov") }
+    assert sourced.all? { |step| step.source_url&.start_with?("https://www.irs.gov", "https://www.govinfo.gov") }
   end
 
   test "money parsing is decimal and refuses junk" do

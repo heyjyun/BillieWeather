@@ -12,7 +12,7 @@ module Finance
     # rounded per period like Amortization; the final payment clears the balance exactly.
     class VariableRate
       Row = Data.define(:number, :date, :annual_rate, :beginning_principal, :payment, :interest, :principal,
-                        :ending_principal)
+        :ending_principal)
       Segment = Data.define(:from_period, :annual_rate, :payment)
       Totals = Data.define(:total_interest, :total_paid, :payoff_date, :periods_used)
       Schedule = Data.define(:rows, :segments, :totals, :frequency)
@@ -32,7 +32,7 @@ module Finance
         return Result.unsupported(:non_positive_periods) unless periods.positive?
         return Result.unsupported(:too_many_periods) if periods > Amortization::MAX_PERIODS
 
-        path = rate_path.map { |step| [ Integer(step[:from_period]), Decimals.parse(step[:annual_rate]) ] }.sort_by(&:first)
+        path = rate_path.map { |step| [Integer(step[:from_period]), Decimals.parse(step[:annual_rate])] }.sort_by(&:first)
         return Result.unsupported(:invalid_rate_path) if path.first.first != 1 || path.map(&:first).uniq.size != path.size
         return Result.unsupported(:invalid_rate_path) if path.any? { |(from, rate)| from > periods || rate.nil? || rate.negative? }
 
@@ -54,20 +54,20 @@ module Finance
             segments << Segment.new(from_period: number, annual_rate: rate, payment:)
           end
           interest = Decimals.cents(balance * periodic)
-          principal_part = number == periods ? balance : [ payment - interest, balance ].min
+          principal_part = (number == periods) ? balance : [payment - interest, balance].min
           return Result.unsupported(:negative_amortization) if principal_part.negative?
 
           ending = balance - principal_part
           rows << Row.new(number:, date: freq.date_for(first_on, number - 1), annual_rate: rate,
-                          beginning_principal: balance, payment: interest + principal_part, interest:,
-                          principal: principal_part, ending_principal: ending)
+            beginning_principal: balance, payment: interest + principal_part, interest:,
+            principal: principal_part, ending_principal: ending)
           balance = ending
           break if balance.zero?
         end
         total_interest = rows.sum(Decimals.zero, &:interest)
         Result.ok(Schedule.new(rows:, segments:, frequency: freq.key,
-                               totals: Totals.new(total_interest:, total_paid: rows.sum(Decimals.zero, &:payment),
-                                                  payoff_date: rows.last.date, periods_used: rows.size)))
+          totals: Totals.new(total_interest:, total_paid: rows.sum(Decimals.zero, &:payment),
+            payoff_date: rows.last.date, periods_used: rows.size)))
       end
       private_class_method :build
     end

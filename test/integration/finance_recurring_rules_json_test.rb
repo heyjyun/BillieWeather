@@ -35,7 +35,7 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
 
   test "the populated HTML route renders a foreign-currency rule in the fallback and initial data" do
     post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Euro rent", frequency: "monthly", start_on: today.iso8601,
-      template: {kind: "expense", amount: "120", account_id: @eur.id}}}
+                                                                            template: {kind: "expense", amount: "120", account_id: @eur.id}}}
     assert_response :created
     get finance_recurring_rules_path
     assert_response :success
@@ -49,7 +49,7 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
 
   test "posted history is scoped to the signed-in ledger and counts a transfer only once" do
     post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Transfer", frequency: "monthly", interval: 1,
-      start_on: today.iso8601, template: {kind: "transfer", account_id: @usd.id, to_account_id: @eur.id, amount: "10", destination_amount: "8"}}}
+                                                                            start_on: today.iso8601, template: {kind: "transfer", account_id: @usd.id, to_account_id: @eur.id, amount: "10", destination_amount: "8"}}}
     assert_response :created
     rule = @user.finance_recurring_rules.sole
     patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
@@ -126,7 +126,7 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
   test "skipping a future scheduled payment advances it without posting" do
     first = today + 7
     post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Weekly", frequency: "weekly", start_on: first.iso8601,
-      template: {kind: "expense", amount: "20", account_id: @usd.id}}}
+                                                                            template: {kind: "expense", amount: "20", account_id: @usd.id}}}
     assert_response :created
     rule = @user.finance_recurring_rules.sole
     patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "skip"}

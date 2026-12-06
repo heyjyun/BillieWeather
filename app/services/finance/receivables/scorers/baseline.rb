@@ -56,11 +56,11 @@ module Finance
           # promise-keeping history. nil below its own evidence threshold -- listed for context with
           # no effect applied, exactly like "payment_history" above when a customer has no settled
           # invoices at all, rather than silently treating "not enough evidence yet" as "no effect."
-          if v[:learned_promise_reliability_logit_delta]
-            contributions << {factor: "learned_promise_reliability", value: v[:learned_promise_reliability_evidence_count],
-              effect: v[:learned_promise_reliability_logit_delta]}
+          contributions << if v[:learned_promise_reliability_logit_delta]
+            {factor: "learned_promise_reliability", value: v[:learned_promise_reliability_evidence_count],
+             effect: v[:learned_promise_reliability_logit_delta]}
           else
-            contributions << {factor: "learned_promise_reliability", value: v[:learned_promise_reliability_evidence_count], effect: nil, status: "insufficient_data"}
+            {factor: "learned_promise_reliability", value: v[:learned_promise_reliability_evidence_count], effect: nil, status: "insufficient_data"}
           end
 
           logit = BASE + contributions.sum { |item| item[:effect].to_f }

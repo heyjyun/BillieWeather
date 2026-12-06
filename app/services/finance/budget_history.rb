@@ -22,7 +22,7 @@ module Finance
       average = spent.any? ? (spent.sum / spent.size).round(2) : nil
       previous = closed.last
       now = current && current[:spent].to_d
-      change = previous && now ? now - previous[:spent].to_d : nil
+      change = (previous && now) ? now - previous[:spent].to_d : nil
       {periods: closed.size, average_spent: average, change_from_previous: change,
        change_from_previous_percent: (change && previous[:spent].to_d.nonzero?) ? (change / previous[:spent].to_d * 100).round(2) : nil,
        change_from_average: (average && now) ? now - average : nil,

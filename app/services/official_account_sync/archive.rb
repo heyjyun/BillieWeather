@@ -54,7 +54,7 @@ module OfficialAccountSync
     def self.pack(email, records, source: environment)
       eligible!(source, email, records)
       payload = {version: 1, source: source, destination: peer(source), email: email, records: records,
-        generated_at: Time.current.to_i, nonce: SecureRandom.uuid}
+                 generated_at: Time.current.to_i, nonce: SecureRandom.uuid}
       own, other = keys
       secret = SecureRandom.random_bytes(32)
       cipher = ActiveSupport::MessageEncryptor.new(secret, cipher: "aes-256-gcm", serializer: JSON)

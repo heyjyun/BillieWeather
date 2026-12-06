@@ -88,8 +88,8 @@ module Finance
       outcomes = current_outcomes(user, row)
       return false unless outcomes.size == EVIDENCE_SIZE
       scenario = SCENARIO_KEYS.include?(row.match_key)
-      under, over = scenario ? [SCENARIO_UNDERESTIMATE, SCENARIO_OVERESTIMATE] : [UNDERESTIMATE, OVERESTIMATE]
-      consistent_direction(outcomes) == (row.match_key == under ? :underestimate : :overestimate)
+      under, _ = scenario ? [SCENARIO_UNDERESTIMATE, SCENARIO_OVERESTIMATE] : [UNDERESTIMATE, OVERESTIMATE]
+      consistent_direction(outcomes) == ((row.match_key == under) ? :underestimate : :overestimate)
     end
 
     def bias_for(user, under_key, over_key)

@@ -10,7 +10,7 @@ module BillieCredits
   # membership ends (rewards.v1.json membership_change.issued_credits = "preserve"); open claims are held
   # ("hold": they cannot be validated or issued until membership returns) or rejected ("reject").
   module RewardClaims
-    REF = /\A[A-Za-z0-9:_.\-]{1,120}\z/
+    REF = /\A[A-Za-z0-9:_.-]{1,120}\z/
 
     module_function
 

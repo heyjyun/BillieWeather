@@ -13,6 +13,7 @@ module Finance
     # Learned configurations feed Level 0 of the deterministic resolver (`learned_configurations`).
     module Learning
       LEARN_AFTER = 2
+
       module_function
 
       def fingerprint(text)

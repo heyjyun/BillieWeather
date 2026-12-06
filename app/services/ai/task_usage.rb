@@ -26,7 +26,7 @@ module Ai
         "estimated"
       end
       report = {usage_events: rows.size, provider_attempts: (rows.sum(&:provider_attempts) if attempts_known),
-       tokens: (rows.sum(&:tokens) if tokens_known), cost_micros: amount, cost_kind: kind}
+                tokens: (rows.sum(&:tokens) if tokens_known), cost_micros: amount, cost_kind: kind}
       if token_breakdown
         report[:input_tokens] = rows.sum(&:input_tokens) if tokens_known
         report[:output_tokens] = rows.sum(&:output_tokens) if tokens_known

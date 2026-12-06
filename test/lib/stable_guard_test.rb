@@ -40,8 +40,8 @@ class StableGuardTest < ActiveSupport::TestCase
         File.write(File.join(data_dir, "billieweather.db"), "fixture")
         _out, _err, status_a = run_guard("stable_home_independent", env: {"HOME" => home_a})
         _out, _err, status_b = run_guard("stable_home_independent", env: {"HOME" => home_b})
-        refute status_a.success?, "the \"dirty\" \$HOME must fail"
-        assert status_b.success?, "the clean \$HOME, on the same machine, must still pass"
+        refute status_a.success?, "the \"dirty\" $HOME must fail"
+        assert status_b.success?, "the clean $HOME, on the same machine, must still pass"
       end
     end
   end

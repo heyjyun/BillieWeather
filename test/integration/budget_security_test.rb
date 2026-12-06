@@ -149,7 +149,7 @@ class BudgetSecurityTest < ActionDispatch::IntegrationTest
   test "create and update ignore owner, status, scope and id fields that are not permitted" do
     sign_in @user
     post finance_budgets_path, params: {budget: {scope: "", period: "month", amount: "10", user_id: @other.id, status: "archived",
-      id: @foreign.id, parent_budget_id: @foreign.id, method_inputs: {contributed: "9"}, currency: "JPY"}}
+                                                 id: @foreign.id, parent_budget_id: @foreign.id, method_inputs: {contributed: "9"}, currency: "JPY"}}
     budget = @user.finance_budgets.sole
     assert_equal "active", budget.status
     assert_nil budget.parent_budget_id

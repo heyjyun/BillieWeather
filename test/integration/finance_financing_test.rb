@@ -372,7 +372,7 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
   test "a loan rule created with escrow is marked as paid on Recurring & Bills as principal + interest + escrow, never all principal" do
     account, checking = repayment_setup
     post finance_financing_loan_recurring_path(account.id), params: {from_account_id: checking.id, confirm: "1",
-      servicing: {escrow: "250", fees: "", day_count: "periodic"}}
+                                                                     servicing: {escrow: "250", fees: "", day_count: "periodic"}}
     rule = Finance::RecurringRule.find_by!(user_id: @user.id)
     assert_equal "1449.1", rule.template["amount"]
     refute rule.template.key?("loan"), "servicing belongs to the loan, not the rule"

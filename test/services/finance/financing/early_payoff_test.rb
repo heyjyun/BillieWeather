@@ -5,7 +5,7 @@ class Finance::Financing::EarlyPayoffTest < ActiveSupport::TestCase
 
   test "extra 100 per month on the 200,000 / 6% / 360 reference loan" do
     result = E.compare(principal: 200_000, annual_rate: 6, frequency: :monthly, periods: 360,
-                       first_payment_on: Date.new(2027, 1, 1), extra_recurring: 100, prepayment_penalty_percent: 1)
+      first_payment_on: Date.new(2027, 1, 1), extra_recurring: 100, prepayment_penalty_percent: 1)
     value = result.value
     # Baseline 231,677.04 vs 182,538.19 with extra (independent decimal check) -> 49,138.85 saved
     assert_equal BigDecimal("49138.85"), value.interest_saved
@@ -19,7 +19,7 @@ class Finance::Financing::EarlyPayoffTest < ActiveSupport::TestCase
 
   test "no penalty percent -> penalty nil and net equals interest saved" do
     value = E.compare(principal: 10_000, annual_rate: 12, frequency: :monthly, periods: 12,
-                      first_payment_on: Date.new(2027, 1, 1), extra_one_time: { 1 => 5000 }).value
+      first_payment_on: Date.new(2027, 1, 1), extra_one_time: {1 => 5000}).value
     assert_nil value.penalty_cost
     assert_equal value.interest_saved, value.net_savings
     assert value.periods_saved.positive?
@@ -27,6 +27,6 @@ class Finance::Financing::EarlyPayoffTest < ActiveSupport::TestCase
 
   test "passes through incomplete results" do
     result = E.compare(principal: 10_000, annual_rate: nil, frequency: :monthly, periods: 12, first_payment_on: Date.new(2027, 1, 1))
-    assert_equal [ :annual_rate ], result.missing
+    assert_equal [:annual_rate], result.missing
   end
 end

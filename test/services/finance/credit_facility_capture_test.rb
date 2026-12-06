@@ -23,7 +23,7 @@ class Finance::CreditFacilityCaptureTest < ActiveSupport::TestCase
   test "a shared line is ONE liability with structured facts, two linked cards and a USD subledger" do
     ids = create!([line])
     account = @user.finance_bank_accounts.find(ids.first)
-    assert_equal [1, "credit_card", true, BigDecimal("170000"), nil], [ids.size, account.account_type, account.balance_pending, account.credit_limit, account.note]
+    assert_equal [1, "credit_card", true, BigDecimal(170000), nil], [ids.size, account.account_type, account.balance_pending, account.credit_limit, account.note]
     profile = Finance::CreditFacilityProfile.find_by!(bank_account: account)
     assert_equal({shared: true, credit_limit: "170000.00", available_credit: "99251.30", available_credit_on: "2026-12-02", utilized_credit: "70748.70",
       outstanding_known: false, installments: "present",
@@ -51,7 +51,7 @@ class Finance::CreditFacilityCaptureTest < ActiveSupport::TestCase
 
   test "available credit above the limit, a card settling into its own currency, or facility fields on an asset are refused; nothing is written" do
     [line("available_credit" => "200000"), line("cards" => [{"currency" => "CNY", "label" => "x", "settles_into" => "CNY", "settlement_mode" => "full"}]),
-     line("type" => "savings")].each do |row|
+      line("type" => "savings")].each do |row|
       assert_raises(Finance::AccountCapture::Invalid) { create!([row]) }
     end
     assert_equal 0, @user.finance_bank_accounts.count

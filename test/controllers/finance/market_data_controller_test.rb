@@ -14,7 +14,7 @@ class Finance::MarketDataControllerTest < ActionDispatch::IntegrationTest
 
   test "prices returns a provider price per requested asset, never a live network call in tests" do
     sign_in @user
-    stub_chain_for([fake_provider(BigDecimal("50000"))]) do
+    stub_chain_for([fake_provider(BigDecimal(50000))]) do
       get finance_market_data_prices_path, params: {asset_ids: ["btc"]}
     end
     assert_response :success

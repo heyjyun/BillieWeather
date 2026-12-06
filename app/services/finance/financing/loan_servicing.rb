@@ -76,7 +76,11 @@ module Finance
       # rate that applied before it (the terms' contractual_rate) as the period from the start, so history is kept.
       def add_rate!(loan, effective_on:, annual_rate:, note: nil, source: "user")
         loan = own_loan!(loan)
-        date = effective_on.is_a?(Date) ? effective_on : (Date.iso8601(effective_on.to_s) rescue raise(Invalid, "date_invalid"))
+        date = effective_on.is_a?(Date) ? effective_on : begin
+          Date.iso8601(effective_on.to_s)
+        rescue
+          raise(Invalid, "date_invalid")
+        end
         rate = rate!(annual_rate)
         terms = LoanTerms.find_by(user_id: @user.id, bank_account_id: loan.id)
         raise Invalid, "rate_before_origination" if terms&.origination_on && date < terms.origination_on
@@ -98,7 +102,10 @@ module Finance
         loan = own_loan!(loan)
         key = effective_on.to_s
         raise Invalid, "rate_not_found" unless self.for(loan).periods.any? { |p| p.effective_on&.iso8601 == key }
-        event = mutate(loan, "update") { |doc| doc["rate_periods"].reject! { |p| p["effective_on"] == key }; doc }
+        event = mutate(loan, "update") { |doc|
+          doc["rate_periods"].reject! { |p| p["effective_on"] == key }
+          doc
+        }
         sync_current_rate!(loan, LoanTerms.find_by(user_id: @user.id, bank_account_id: loan.id))
         event
       end
@@ -157,7 +164,7 @@ module Finance
 
       def profile(loan, doc)
         periods = Array(doc["rate_periods"]).map do |p|
-          Period.new(effective_on: (p["effective_on"] && Date.iso8601(p["effective_on"])), annual_rate: BigDecimal(p["annual_rate"].to_s),
+          Period.new(effective_on: p["effective_on"] && Date.iso8601(p["effective_on"]), annual_rate: BigDecimal(p["annual_rate"].to_s),
             source: p["source"], note: p["note"])
         end
         Profile.new(loan_id: loan.id, day_count: doc["day_count"].presence_in(RepaymentSplit::DAY_COUNTS) || "periodic",

@@ -4,6 +4,7 @@ module Admin
   # check the actor again. Reviews recheck Founding Member eligibility server-side.
   class BillieCreditsController < BaseController
     include BillieCreditsResponses
+
     before_action :require_billie_credits
     before_action :load_claim, only: [:validate, :reject, :reverse]
 

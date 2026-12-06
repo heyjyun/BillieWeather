@@ -32,7 +32,11 @@ module BillieCredits
 
     def reservation_ttl(seconds = nil)
       max = ledger.dig("reservations", "max_ttl_seconds")
-      value = seconds.nil? ? ledger.dig("reservations", "default_ttl_seconds") : (seconds.is_a?(Integer) ? seconds : Integer(seconds.to_s, 10, exception: false))
+      value = if seconds.nil?
+        ledger.dig("reservations", "default_ttl_seconds")
+      else
+        (seconds.is_a?(Integer) ? seconds : Integer(seconds.to_s, 10, exception: false))
+      end
       raise Errors::Invalid, "invalid reservation ttl" unless value.is_a?(Integer) && value.positive? && value <= max
       value.seconds
     end

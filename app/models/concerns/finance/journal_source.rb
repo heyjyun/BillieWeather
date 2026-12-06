@@ -22,7 +22,7 @@ module Finance
         allocations.pluck(:transaction_id).each { |transaction_id| targets << ["Finance::Transaction", transaction_id] } unless destroyed?
       end
       Finance::AccountingPostJob.perform_later(book.id, targets.uniq)
-    rescue StandardError => error
+    rescue => error
       # Some deployments run jobs inline. The source write is already committed and retrying it
       # could duplicate a payment. A book-scoped reconciliation can replay this journal work.
       Rails.logger.error("Accounting post requires reconciliation for #{self.class.name} #{id}: #{error.class}")

@@ -10,7 +10,7 @@ class FinanceForecastAssumptionTest < ActiveSupport::TestCase
 
   def build_assumption(**overrides)
     Finance::ForecastAssumption.new({user: @user, forecast_snapshot: @snapshot, kind: "recurring_occurrence", source_kind: "recurring_rule",
-      source_id: 1, expected_on: Date.current + 5, expected_amount: "100.00", currency: "USD", confidence: "known"}.merge(overrides))
+                                     source_id: 1, expected_on: Date.current + 5, expected_amount: "100.00", currency: "USD", confidence: "known"}.merge(overrides))
   end
 
   test "a valid assumption can be created" do

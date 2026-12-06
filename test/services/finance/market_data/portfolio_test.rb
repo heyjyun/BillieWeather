@@ -19,9 +19,9 @@ class Finance::MarketData::PortfolioTest < ActiveSupport::TestCase
   test "net_worth_addition sums known holdings and counts the rest, never coercing an unavailable price to zero" do
     user = create(:onboarded_user)
     account = Finance::BankAccount.create!(user: user, manual: true, name: "Crypto", account_type: "investment", crypto_kind: "exchange", currency: "USD")
-    known = Finance::CryptoHolding.create!(bank_account: account, crypto_asset_id: "btc", quantity: "2")
-    unknown = Finance::CryptoHolding.create!(bank_account: account, crypto_asset_id: "doge", quantity: "1")
-    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal("100"), source: "coinbase", fetched_at: Time.current, stale: false))
+    Finance::CryptoHolding.create!(bank_account: account, crypto_asset_id: "btc", quantity: "2")
+    Finance::CryptoHolding.create!(bank_account: account, crypto_asset_id: "doge", quantity: "1")
+    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal(100), source: "coinbase", fetched_at: Time.current, stale: false))
     account.update!(archived_at: Time.current)
     excluded = Finance::BankAccount.create!(user: user, manual: true, name: "Excluded", include_in_net_worth: false, account_type: "investment", crypto_kind: "exchange", currency: "USD")
     Finance::CryptoHolding.create!(bank_account: excluded, crypto_asset_id: "btc", quantity: "100")
@@ -30,7 +30,7 @@ class Finance::MarketData::PortfolioTest < ActiveSupport::TestCase
       portfolio = MD::Portfolio.for(user, currency: "USD")
       assert portfolio.held?
       addition = portfolio.net_worth_addition
-      assert_equal BigDecimal("200"), addition[:amount]
+      assert_equal BigDecimal(200), addition[:amount]
       assert_equal 1, addition[:unknown]
       assert_equal "USD", addition[:currency]
       rows = portfolio.rows

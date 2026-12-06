@@ -38,8 +38,8 @@ module Finance
 
     def respond(result)
       body = {ok: result.ok, code: result.code, errors: result.errors, warnings: result.warnings, plan: result.plan,
-        preview: result.preview, token: result.token, expires_at: result.expires_at, activatable: result.activatable,
-        replayed: result.replayed, undo_token: result.undo_token, budget: result.budget && budget_json(result.budget)}.compact
+              preview: result.preview, token: result.token, expires_at: result.expires_at, activatable: result.activatable,
+              replayed: result.replayed, undo_token: result.undo_token, budget: result.budget && budget_json(result.budget)}.compact
       status = if result.ok then :ok
       elsif result.code == "invalid" || result.code == "not_activatable" then :unprocessable_content
       else STATUS.fetch(result.code, :unprocessable_content)

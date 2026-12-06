@@ -6,6 +6,7 @@ require_relative "../../support/billie_method_stub"
 # rules Finance::Knowledge.active_rules assembles (personal KnowledgeRevision heads and published public rules).
 class ClassificationPrecedenceTest < ActiveSupport::TestCase
   include BillieMethodStub
+
   CASES = JSON.parse(Rails.root.join("packages/finance-core/fixtures/classification-precedence-cases.json").read).fetch("cases")
 
   setup { @user = create(:onboarded_user) }

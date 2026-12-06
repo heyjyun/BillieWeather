@@ -22,14 +22,14 @@ class BudgetPlatformParityWebTest < ActionDispatch::IntegrationTest
       project = (projects[entry["project"]] ||= Finance::Project.create!(user: @user, name: entry["project"])) if entry["project"]
       amount = BigDecimal(entry.fetch("amount"))
       Finance::Transaction.create!(user: @user, bank_account: account, entry_origin: "manual", kind: entry.fetch("kind"),
-        amount: entry.fetch("kind") == "expense" ? -amount : amount, booked_on: Date.iso8601(entry.fetch("on")),
+        amount: (entry.fetch("kind") == "expense") ? -amount : amount, booked_on: Date.iso8601(entry.fetch("on")),
         description: "ZXQ #{entry.fetch("key")}", category: entry.fetch("category"), category_source: "user", project: project)
     end
     FIXTURE.fetch("budgets").each do |budget|
       scope = budget.fetch("scope")
       scope = "project:#{projects.fetch(scope.delete_prefix("project:")).id}" if scope.start_with?("project:")
       post finance_budgets_path(format: :json), params: {budget: {scope: scope, period: budget.fetch("period"), amount: budget.fetch("amount"),
-        alert_percent: budget.fetch("alert"), planning_method: budget.fetch("method")}}, as: :json
+                                                                  alert_percent: budget.fetch("alert"), planning_method: budget.fetch("method")}}, as: :json
       assert_response :created
     end
   end

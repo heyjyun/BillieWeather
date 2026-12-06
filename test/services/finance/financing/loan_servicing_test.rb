@@ -88,14 +88,14 @@ class Finance::Financing::LoanServicingTest < ActiveSupport::TestCase
 
   test "an existing insight document survives upgrade and a newer rollback-era write wins" do
     doc = {"schema" => 1, "bank_account_id" => @loan.id, "version" => 3, "day_count" => "periodic",
-      "fees" => "4.25", "escrow" => nil, "rate_periods" => []}
+           "fees" => "4.25", "escrow" => nil, "rate_periods" => []}
     old = Finance::Insight.create!(user: @user, kind: "loan_servicing", source: "rules", generated_at: Time.current, content: doc)
-    assert_equal 4.25.to_d, servicing.for(@loan).fees
+    assert_equal BigDecimal("4.25"), servicing.for(@loan).fees
     servicing.update!(@loan, escrow: "10")
     profile = Finance::LoanServicingProfile.find_by!(bank_account_id: @loan.id)
-    assert_equal [4, 4.25.to_d, 10.to_d], [profile.version, profile.fees, profile.escrow]
+    assert_equal [4, BigDecimal("4.25"), 10.to_d], [profile.version, profile.fees, profile.escrow]
     old.reload.update!(content: old.content.merge("version" => 5, "fees" => "7.50"))
-    assert_equal 7.50.to_d, servicing.for(@loan).fees
+    assert_equal BigDecimal("7.50"), servicing.for(@loan).fees
   end
 
   test "stored per person: another person cannot read or change it; the store is not an insight" do

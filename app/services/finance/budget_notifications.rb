@@ -94,7 +94,7 @@ module Finance
       return [] unless BudgetNotification.available?
       current = @history.current(budget)
       return [] unless current
-      goal = budget.goal && budget.method_inputs.key?("contributed") ? {target: budget.goal.target_amount, current: budget.method_inputs["contributed"].to_d, target_date: budget.goal.target_date} : nil
+      goal = (budget.goal && budget.method_inputs.key?("contributed")) ? {target: budget.goal.target_amount, current: budget.method_inputs["contributed"].to_d, target_date: budget.goal.target_date} : nil
       input = {budget_id: budget.id, status: budget.status, window: {from: current[:from], to: current[:to]}, today: @today,
                available: current[:available], spent: current[:spent], projected_spent: current.dig(:forecast, :projected_spent),
                upcoming_recurring: upcoming_recurring, goal: goal}

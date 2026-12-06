@@ -301,9 +301,13 @@ module Finance
       lines = percentages.map { |label, percent| {"label" => label, "percent" => percent, "source" => known.dig(label, "source")}.compact } if budget[:method] == "percentage"
       # Lines saved with an unknown amount have no allocation row yet; keep them in the plan.
       known.each_value { |line| lines << line if line["amount"].nil? && line["percent"].nil? && lines.none? { |l| l["label"] == line["label"] } }
-      scope = budget.project_id ? "project:#{budget.project_id}" : (budget.category ? "category:#{budget.category}" : "")
+      scope = if budget.project_id
+        "project:#{budget.project_id}"
+      else
+        (budget.category ? "category:#{budget.category}" : "")
+      end
       goal = budget.goal && {"target_amount" => money(budget.goal.target_amount), "target_date" => budget.goal.target_date&.iso8601,
-        "frequency" => budget.goal.frequency, "contributed" => budget.method_inputs["contributed"]}.compact
+                             "frequency" => budget.goal.frequency, "contributed" => budget.method_inputs["contributed"]}.compact
       {"name" => budget.name, "purpose" => budget.purpose, "method" => budget[:method], "period" => budget.period,
        "currency" => budget.currency, "scope" => scope, "amount" => money(budget.amount), "alert_percent" => budget.alert_percent.to_s,
        "lines" => lines, "goal" => goal, "forecast" => budget.method_inputs["forecast"], "assumptions" => origin["assumptions"],
@@ -390,8 +394,8 @@ module Finance
       assumptions = Array(plan["assumptions"]).map { |a| a.to_s.strip.first(300) }.reject(&:empty?).first(20)
 
       normalized = {"name" => name.presence, "purpose" => purpose, "method" => method, "period" => period, "currency" => currency,
-        "scope" => scope, "amount" => amount, "alert_percent" => alert, "lines" => lines, "goal" => goal, "forecast" => forecast,
-        "funding" => funding, "assumptions" => assumptions.presence}.compact
+                    "scope" => scope, "amount" => amount, "alert_percent" => alert, "lines" => lines, "goal" => goal, "forecast" => forecast,
+                    "funding" => funding, "assumptions" => assumptions.presence}.compact
       normalized["lines"] ||= []
       [normalized, errors]
     end
@@ -516,15 +520,15 @@ module Finance
       current = probe.call(nil)
       lines = plan["lines"]
       result = {method: plan["method"], currency: plan["currency"], book_currency: book.base_currency, period: plan["period"],
-        from: current[:from].iso8601, to: current[:to].iso8601, amount: money(amount),
-        current_period: {spent: money(current[:spent]), remaining: money(current[:remaining]), level: current[:level], missing_rates: current[:missing]},
-        sources: SOURCE_KINDS.to_h { |kind| [kind, lines.count { |line| line.dig("source", "kind") == kind }] }}
+                from: current[:from].iso8601, to: current[:to].iso8601, amount: money(amount),
+                current_period: {spent: money(current[:spent]), remaining: money(current[:remaining]), level: current[:level], missing_rates: current[:missing]},
+                sources: SOURCE_KINDS.to_h { |kind| [kind, lines.count { |line| line.dig("source", "kind") == kind }] }}
       known = lines.select { |line| line["amount"] }
       case plan["method"]
       when "category", "envelope", "hybrid", "goal", "revenue_expense"
         if lines.any?
           rows = known.map { |line|
-            actual = line["category"] ? probe.call(line["category"])[:spent] : BigDecimal("0")
+            actual = line["category"] ? probe.call(line["category"])[:spent] : BigDecimal(0)
             {label: line["label"], planned: BigDecimal(line["amount"]), actual: actual, kind: line["kind"]}
           }
           summary = BudgetEngine.category_budget_summary(rows, alert)
@@ -549,8 +553,8 @@ module Finance
         g = BudgetEngine.goal_status(target: BigDecimal(goal["target_amount"]), current: BigDecimal(goal["contributed"] || "0"),
           as_of: today, target_date: goal["target_date"] && Date.iso8601(goal["target_date"]), frequency: goal["frequency"])
         result[:goal] = {target: money(g[:target]), current: money(g[:current]), remaining: money(g[:remaining]), achieved: g[:achieved],
-          progress_percent: (g[:progress_ratio] * 100).round(1).to_s("F"), periods_remaining: g[:periods_remaining],
-          required_contribution: g[:required_contribution] && money(g[:required_contribution])}.compact
+                         progress_percent: (g[:progress_ratio] * 100).round(1).to_s("F"), periods_remaining: g[:periods_remaining],
+                         required_contribution: g[:required_contribution] && money(g[:required_contribution])}.compact
       end
       if (forecast = plan["forecast"])
         r = BudgetEngine.revenue_expense_summary(forecast.to_h { |key, value| [key.to_sym, BigDecimal(value)] })

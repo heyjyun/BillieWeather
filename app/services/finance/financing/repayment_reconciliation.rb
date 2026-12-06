@@ -44,8 +44,10 @@ module Finance
           account = row.bank_account
           # The entries' own posting state before settlement (a manual entry is posted as entered): restored exactly by
           # #unreconcile!, because a generic settlement reversal leaves an entry pending (not counted in balances).
-          statuses = entries.to_h { |entry| [entry.id.to_s, {"bank_posting_status" => entry.bank_posting_status, "settlement_status" => entry.settlement_status,
-            "reconciliation_status" => entry.reconciliation_status}] }
+          statuses = entries.to_h { |entry|
+            [entry.id.to_s, {"bank_posting_status" => entry.bank_posting_status, "settlement_status" => entry.settlement_status,
+                             "reconciliation_status" => entry.reconciliation_status}]
+          }
           settlement = Settlements::Recorder.attach_many!(parts: entries.map { |entry| {transaction: entry, amount: entry.amount.to_d} },
             currency: account.currency, on: row.booked_on, account: account, source_row: row, decided_by: "user", actor: actor)
           AuditEvent.record!(user: @user, action: "link", subject: [SUBJECT, event.subject_id], actor: actor, batch_id: event.batch_id,
@@ -103,7 +105,11 @@ module Finance
       def matching_rows(event, entries)
         account = entries.first.bank_account
         total = entries.sum { |entry| entry.amount.to_d }
-        on = Date.iso8601(event.changes_data.dig("after", "booked_on").to_s) rescue entries.first.booked_on
+        on = begin
+          Date.iso8601(event.changes_data.dig("after", "booked_on").to_s)
+        rescue
+          entries.first.booked_on
+        end
         used = Settlement.confirmed.where(user_id: @user.id).where.not(source_transaction_id: nil).select(:source_transaction_id)
         Transaction.live.where(user_id: @user.id, bank_account_id: account.id, entry_origin: %w[import upload], amount: total)
           .where(booked_on: (on - WINDOW)..(on + WINDOW)).where.not(id: entries.map(&:id)).where.not(id: used).order(:booked_on, :id).to_a

@@ -212,16 +212,18 @@ module Finance
       from, to = window[:from], window[:to]
       actuals = Actuals.new(self, from, to, tree, on)
       progress = {elapsed_days: (on < from) ? 0 : ([on, to].min - from).to_i + 1, total_days: (to - from).to_i + 1}
-      status = with_amount(period_override_for(on, month_start)) { case planning_method
-      when "category" then category_status(actuals, progress)
-      when "envelope" then envelope_status(actuals)
-      when "percentage" then percentage_status(actuals)
-      when "zero_based" then zero_based_status(actuals, progress)
-      when "goal" then goal ? BudgetMethods.goal_plan(goal_input(on)) : {method: "goal", level: "insufficient_data", issues: [BudgetMethods.issue("missing_goal")]}
-      when "revenue_expense" then revenue_expense_status(actuals, progress)
-      when "hybrid" then hybrid_status(actuals, progress, on)
-      else BudgetMethods.spending_limit_status(limit: amount, actual: actuals.spent, alert_percent: alert_percent, progress: progress, missing_valuations: actuals.missing)
-      end }
+      status = with_amount(period_override_for(on, month_start)) {
+        case planning_method
+        when "category" then category_status(actuals, progress)
+        when "envelope" then envelope_status(actuals)
+        when "percentage" then percentage_status(actuals)
+        when "zero_based" then zero_based_status(actuals, progress)
+        when "goal" then goal ? BudgetMethods.goal_plan(goal_input(on)) : {method: "goal", level: "insufficient_data", issues: [BudgetMethods.issue("missing_goal")]}
+        when "revenue_expense" then revenue_expense_status(actuals, progress)
+        when "hybrid" then hybrid_status(actuals, progress, on)
+        else BudgetMethods.spending_limit_status(limit: amount, actual: actuals.spent, alert_percent: alert_percent, progress: progress, missing_valuations: actuals.missing)
+        end
+      }
       status = status.merge(from: from, to: to, progress: progress, currency: planning_currency,
         fx: {currency: planning_currency, missing: actuals.missing, converted: actuals.converted})
       window[:open_ended] ? status.merge(open_ended: true) : status
@@ -364,7 +366,9 @@ module Finance
     # or expense side depending on `kind` -- a line with no category is tracked manually (no actual).
     def forecast_line_rows(actuals)
       allocations.map do |line|
-        actual = (actuals && line.category) ? (line.kind == "revenue" ? actuals.income_subtree(line.category) : actuals.subtree(line.category)) : nil
+        actual = if actuals && line.category
+          (line.kind == "revenue") ? actuals.income_subtree(line.category) : actuals.subtree(line.category)
+        end
         {label: line.label, kind: line.kind, category: line.category, planned: line.planned_amount, actual: actual}
       end
     end
@@ -380,7 +384,11 @@ module Finance
     end
 
     def percentage_status(actuals)
-      basis = (funding_basis == "income") ? actuals.income.then { |income| income.positive? ? income : nil } : amount
+      basis = if funding_basis == "income"
+        actuals.income.then { |income| income.positive? ? income : nil }
+      else
+        amount
+      end
       lines = percentage_lines.map { |line| line.merge(actual: line[:category] ? actuals.subtree(line[:category]) : nil) }
       BudgetMethods.percentage_plan_exact(basis: basis, basis_source: funding_basis, lines: lines, unit: unit_amount)
     end
@@ -403,7 +411,11 @@ module Finance
       end
       input[:envelope] = {envelopes: envelope_inputs(actuals, tree)} if parts.include?("envelope")
       if parts.include?("percentage")
-        basis = (funding_basis == "income" && actuals) ? actuals.income.then { |income| income.positive? ? income : nil } : amount
+        basis = if funding_basis == "income" && actuals
+          actuals.income.then { |income| income.positive? ? income : nil }
+        else
+          amount
+        end
         input[:percentage] = {basis: basis, basis_source: funding_basis, unit: unit_amount,
                               lines: percentage_lines.map { |line| line.merge(actual: (actuals && line[:category]) ? actuals.subtree(line[:category]) : nil) }}
       end
@@ -418,7 +430,11 @@ module Finance
         when "week" then {elapsed_days: on.cwday, total_days: 7}
         else progress
         end
-        actual = actuals ? ((window == "period") ? actuals.spent : actuals.window_spent(window)) : 0.to_d
+        actual = if actuals
+          (window == "period") ? actuals.spent : actuals.window_spent(window)
+        else
+          0.to_d
+        end
         input[:limit] = {amount: limit.fetch("amount").to_d, window: window, actual: actual, progress: window_progress}
       end
       input

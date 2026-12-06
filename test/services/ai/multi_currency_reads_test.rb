@@ -35,7 +35,7 @@ class Ai::MultiCurrencyReadsTest < ActiveSupport::TestCase
   test "only confirmed and current personal experience is retrievable" do
     intent = "account.create"
     attributes = {request_id: SecureRandom.uuid, schema_version: "1.0", client: "web", intent: intent, status: "completed",
-      confirmation_outcome: "confirmed", execution_outcome: "committed"}
+                  confirmation_outcome: "confirmed", execution_outcome: "committed"}
     row = BillieCommand::CommandRequest.create!(**attributes, user: @user)
     query = {"operation" => intent}
     assert_nil @reads.call("billie_memory", query).dig(:data, :last_confirmed_on)
@@ -88,9 +88,9 @@ class Ai::MultiCurrencyReadsTest < ActiveSupport::TestCase
 
   test "invalid selectors cannot silently widen the advertised read" do
     [["billie_transaction_amounts", {pending_only: "true"}], ["billie_transaction_amounts", {transaction_id: nil}],
-     ["billie_receivables_risk", {invoice_id: nil}], ["billie_forecast", {days: 30.0}],
-     ["billie_command_capabilities", {text: "x" * 501}], ["billie_fx_convert", {from: "USD", to: "CNY"}],
-     ["billie_project_report", {start_date: @today.iso8601}]].each do |name, invalid|
+      ["billie_receivables_risk", {invoice_id: nil}], ["billie_forecast", {days: 30.0}],
+      ["billie_command_capabilities", {text: "x" * 501}], ["billie_fx_convert", {from: "USD", to: "CNY"}],
+      ["billie_project_report", {start_date: @today.iso8601}]].each do |name, invalid|
       assert_equal({error: "invalid_arguments"}, @reads.call(name, invalid))
     end
     assert_equal @pending.id, @reads.call("billie_transaction_amounts", {pending_only: false}).dig(:data, :transactions).sole[:id]
@@ -110,11 +110,11 @@ class Ai::MultiCurrencyReadsTest < ActiveSupport::TestCase
   test "a crypto account's consolidated value includes its live holding value, never silently zero" do
     crypto_account = Finance::BankAccount.create!(user: @user, manual: true, name: "Exchange", account_type: "investment", crypto_kind: "exchange", currency: "USD")
     Finance::CryptoHolding.create!(bank_account: crypto_account, crypto_asset_id: "btc", quantity: "1")
-    Finance::MarketData::Store.write(Finance::MarketData::PricePoint.new(asset_id: "btc", price: BigDecimal("30000"), source: "coinbase", fetched_at: Time.current, stale: false))
+    Finance::MarketData::Store.write(Finance::MarketData::PricePoint.new(asset_id: "btc", price: BigDecimal(30000), source: "coinbase", fetched_at: Time.current, stale: false))
     original = Finance::MarketData::Providers.method(:chain_for)
     Finance::MarketData::Providers.define_singleton_method(:chain_for) { |_asset_id| [] }
     row = @reads.call("billie_account_currencies", {"to" => "USD"})[:data][:accounts].find { |a| a[:name] == "Exchange" }
-    assert_equal BigDecimal("30000"), BigDecimal(row.dig(:consolidated, :net))
+    assert_equal BigDecimal(30000), BigDecimal(row.dig(:consolidated, :net))
     assert row.dig(:consolidated, :complete)
   ensure
     Finance::MarketData::Providers.define_singleton_method(:chain_for, original) if original

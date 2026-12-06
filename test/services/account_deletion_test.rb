@@ -41,7 +41,7 @@ class AccountDeletionTest < ActiveSupport::TestCase
     assert Doorkeeper.config.access_token_model.exists?(@own_token.id)
     assert Doorkeeper.config.access_grant_model.exists?(@own_grant.id)
   ensure
-    User.send(:remove_method, :destroy!) if User.instance_methods(false).include?(:destroy!)
+    User.send(:remove_method, :destroy!) if User.method_defined?(:destroy!, false)
   end
 
   test "the audit line names the deleted id and never the email" do

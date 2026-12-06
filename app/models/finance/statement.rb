@@ -4,10 +4,9 @@ module Finance
     after_create_commit do
       book = Book.find_by(user_id: user_id, default_book: true, book_type: "business", archived_at: nil)
       StatementPostJob.perform_later(book.id, id) if book
-    rescue StandardError => error
+    rescue => error
       Rails.logger.error("Statement #{id} requires accounting reconciliation: #{error.class}")
     end
-
 
     belongs_to :user
     belongs_to :bank_account, class_name: "Finance::BankAccount", optional: true

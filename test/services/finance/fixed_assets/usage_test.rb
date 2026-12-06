@@ -20,21 +20,21 @@ class FinanceFixedAssetsUsageTest < ActionDispatch::IntegrationTest
 
   test "preview saves nothing; record! saves one month with an audit event; undo restores; a second undo is refused" do
     preview = usage.preview(period: "2026-10", units: "10,000")
-    assert_equal BigDecimal("1000"), preview[:charge_after]
-    assert_equal BigDecimal("0"), preview[:charge_before], "not recorded charges nothing"
-    assert_equal BigDecimal("10000"), preview[:book_value_before]
-    assert_equal BigDecimal("9000"), preview[:book_value_after]
+    assert_equal BigDecimal(1000), preview[:charge_after]
+    assert_equal BigDecimal(0), preview[:charge_before], "not recorded charges nothing"
+    assert_equal BigDecimal(10000), preview[:book_value_before]
+    assert_equal BigDecimal(9000), preview[:book_value_after]
     assert_nil @asset.reload.accounting["units_by_period"], "preview never saves"
 
     event = usage.record!(user: @user, period: "2026-10", units: "10000")
     assert_equal({"2026-10" => "10000.0"}, @asset.reload.accounting["units_by_period"])
-    assert_equal BigDecimal("9000"), Finance::FixedAssets::BookValue.book_value(@asset, on: @user.finance_today)
+    assert_equal BigDecimal(9000), Finance::FixedAssets::BookValue.book_value(@asset, on: @user.finance_today)
     assert_equal "FixedAssetUsage", event.subject_type
     assert_equal %w[2026-09 2026-11 2026-12], usage.missing_periods, "months without usage are listed, not zero-filled"
 
     usage.undo!(user: @user, event_id: event.id)
     assert_nil @asset.reload.accounting.dig("units_by_period", "2026-10")
-    assert_equal BigDecimal("10000"), Finance::FixedAssets::BookValue.book_value(@asset, on: @user.finance_today)
+    assert_equal BigDecimal(10000), Finance::FixedAssets::BookValue.book_value(@asset, on: @user.finance_today)
     error = assert_raises(Finance::FixedAssets::Usage::Invalid) { usage.undo!(user: @user, event_id: event.id) }
     assert_equal "already_undone", error.message
   end

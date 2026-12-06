@@ -130,7 +130,7 @@ module Tax
         end
         if (match = @text.match(/#{COUNT.source}\s*(rental )?(properties|rental units|units|houses|apartments)\b/i) || @text.match(/#{COUNT.source}\s*(套|处|處|间|間)(出租)?(房|房产|房產|公寓)/))
           number = to_count(match[1])
-          if number && (@text.match?(/rent|landlord|tenant|出租|租/i))
+          if number && @text.match?(/rent|landlord|tenant|出租|租/i)
             changes << change("rental.property_count", number, match[0])
             changes << change("income.rental", true, match[0])
           end

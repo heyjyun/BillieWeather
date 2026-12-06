@@ -4,6 +4,7 @@ module Finance
     # bearer token). Hosts implement `reports_user` and `reports_platform`.
     module AiEndpoints
       extend ActiveSupport::Concern
+
       MAX_BODY = 4.megabytes
 
       included do
@@ -18,8 +19,10 @@ module Finance
         text = body["text"].to_s
         return render(json: {error: "invalid"}, status: :unprocessable_entity) if text.strip.empty? || text.length > 2000
         outcome = Finance::Reports::Resolver.new(user: reports_user, text: text, locale: body["locale"].to_s).call
-        Finance::Reports::Learning.record(reports_user, "report_generated", platform: reports_platform, level: outcome.level,
-          request_fingerprint: Finance::Reports::Learning.fingerprint(text)) if outcome.definition
+        if outcome.definition
+          Finance::Reports::Learning.record(reports_user, "report_generated", platform: reports_platform, level: outcome.level,
+            request_fingerprint: Finance::Reports::Learning.fingerprint(text))
+        end
         render json: outcome.as_json
       end
 

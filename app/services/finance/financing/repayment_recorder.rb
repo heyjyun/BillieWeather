@@ -278,7 +278,7 @@ module Finance
           event = AuditEvent.record!(user: @user, action: "create", subject: [SUBJECT, loan.id], actor: actor, batch_id: batch_id,
             summary: label(:summary, loan),
             changes: {"before" => {}, "after" => {"allocation" => "pending", "payment" => amount.to_s("F"), "booked_on" => date.iso8601,
-              "from_account_id" => from.id, "loan_account_id" => loan.id, "recurring_rule_id" => (on ? rule.id : nil), "recurring_on" => on&.iso8601}.compact},
+                                                  "from_account_id" => from.id, "loan_account_id" => loan.id, "recurring_rule_id" => (on ? rule.id : nil), "recurring_on" => on&.iso8601}.compact},
             undo: {"mode" => "defer", "entry_ids" => [entry.id], "amounts" => {entry.id.to_s => entry.amount.to_d.to_s("F")}})
           result = Recorded.new(event: event, batch_id: batch_id, entry_ids: [entry.id], split: nil, replayed: false)
         end
@@ -323,7 +323,7 @@ module Finance
           result = record(loan_account_id: after["loan_account_id"], from_account_id: after["from_account_id"], booked_on: after["booked_on"],
             payment: after["payment"], interest: interest, fees: fees, escrow: escrow, payment_type: payment_type, client_key: client_key,
             actor: actor, occurrence: tag, allocates: {"event_id" => event.id, "entry_id" => entry.id,
-              "recurring_rule_id" => tag&.first&.id, "recurring_on" => tag&.last&.iso8601, "device_intent" => device_intent}.compact)
+                                                       "recurring_rule_id" => tag&.first&.id, "recurring_on" => tag&.last&.iso8601, "device_intent" => device_intent}.compact)
           reconciliation.reconcile!(event_id: result.event.id, row_id: row_id, confirmed: true, actor: actor) if row_id
         end
         result
@@ -366,7 +366,7 @@ module Finance
           date = statement_on.present? ? parse_date!(statement_on) : nil
           AuditEvent.record!(user: @user, action: "link", subject: [SUBJECT, event.subject_id], actor: actor, batch_id: event.batch_id,
             summary: event.summary, changes: {"confirmation" => level.to_s, "repayment_event_id" => event.id,
-              "statement_on" => date&.iso8601, "reference" => reference.to_s.strip.first(100).presence}.compact)
+                                              "statement_on" => date&.iso8601, "reference" => reference.to_s.strip.first(100).presence}.compact)
         end
         true
       end

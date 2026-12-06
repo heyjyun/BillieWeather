@@ -56,7 +56,7 @@ module Tax
       def schema
         {type: "object", additionalProperties: false, required: ["facts"],
          properties: {facts: {type: "array", maxItems: 30, items: {type: "object", additionalProperties: false, required: %w[key value evidence],
-           properties: {key: {type: "string", enum: Knowledge.fact_keys}, value: {type: "string", maxLength: 60}, evidence: {type: "string", maxLength: 120}}}}}}
+                                                                   properties: {key: {type: "string", enum: Knowledge.fact_keys}, value: {type: "string", maxLength: 60}, evidence: {type: "string", maxLength: 120}}}}}}
       end
     end
   end

@@ -15,7 +15,7 @@ module Finance
     class Installments
       Installment = Data.define(:number, :date, :principal, :interest, :fee, :total)
       Plan = Data.define(:installments, :total_principal, :total_interest, :total_fees, :upfront_fee, :total_paid,
-                         :estimated_apr, :frequency)
+        :estimated_apr, :frequency)
 
       def self.plan(amount:, count:, frequency:, first_on:, annual_rate: 0, fixed_fee_per_period: 0, upfront_fee: 0)
         missing = Decimals.missing(amount:, count:, frequency:, first_on:)
@@ -45,9 +45,9 @@ module Finance
         total_interest = installments.sum(Decimals.zero, &:interest)
         total_fees = installments.sum(Decimals.zero, &:fee) + upfront
         apr = Apr.estimate(net_proceeds: amount - upfront, payments: installments.map(&:total),
-                           periods_per_year: freq.periods_per_year)
+          periods_per_year: freq.periods_per_year)
         Result.ok(Plan.new(installments:, total_principal: amount, total_interest:, total_fees:, upfront_fee: upfront,
-                           total_paid: amount + total_interest + total_fees, estimated_apr: apr, frequency: freq.key))
+          total_paid: amount + total_interest + total_fees, estimated_apr: apr, frequency: freq.key))
       rescue Decimals::InvalidNumber, ArgumentError, TypeError
         Result.unsupported(:invalid_number)
       end
@@ -56,8 +56,8 @@ module Finance
         date = first_on.is_a?(Date) ? first_on : Date.iso8601(first_on.to_s)
         base = Decimals.div(amount, BigDecimal(count)).floor(2)
         Array.new(count) do |index|
-          principal = index == count - 1 ? amount - (base * (count - 1)) : base
-          [ index + 1, freq.date_for(date, index), principal, Decimals.zero ]
+          principal = (index == count - 1) ? amount - (base * (count - 1)) : base
+          [index + 1, freq.date_for(date, index), principal, Decimals.zero]
         end
       rescue Date::Error
         Result.unsupported(:invalid_date)
@@ -65,10 +65,10 @@ module Finance
 
       def self.amortized(amount, count, freq, first_on, rate)
         schedule = Amortization.schedule(principal: amount, annual_rate: rate, frequency: freq.key, periods: count,
-                                         first_payment_on: first_on)
+          first_payment_on: first_on)
         return schedule unless schedule.ok?
 
-        schedule.value.rows.map { |row| [ row.number, row.date, row.principal, row.interest ] }
+        schedule.value.rows.map { |row| [row.number, row.date, row.principal, row.interest] }
       end
       private_class_method :even_split, :amortized
     end

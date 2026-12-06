@@ -103,10 +103,10 @@ class FinanceAccountsAssistantTest < ActionDispatch::IntegrationTest
     assert_equal [@checking.id.to_s, "1200.00", "8000.00"], [change.dig("target", "id"), change.dig("before", "balance"), change.dig("after", "balance")]
     result = run!("accounts.update_balance", {"account" => @checking.id.to_s, "balance" => money(8000)})
     assert_equal "balance_updated", result.dig("summary", "code")
-    assert_equal BigDecimal("8000"), shown_balance(@checking)
+    assert_equal BigDecimal(8000), shown_balance(@checking)
 
     assert_equal "succeeded", undo!(result)["status"]
-    assert_equal BigDecimal("1200"), shown_balance(@checking)
+    assert_equal BigDecimal(1200), shown_balance(@checking)
     assert_equal "undo_unavailable", undo!(result)["code"]
   end
 
@@ -188,11 +188,11 @@ class FinanceAccountsAssistantTest < ActionDispatch::IntegrationTest
 
     proposed = tools.call("billie_command_account_update_balance", {"account" => @checking.name, "balance" => "950"})
     assert_equal "proposed", proposed[:status], proposed.inspect
-    assert_equal BigDecimal("1200"), shown_balance(@checking), "the model's tool call changed nothing"
+    assert_equal BigDecimal(1200), shown_balance(@checking), "the model's tool call changed nothing"
     proposal = tools.proposals.sole
     post finance_billie_command_confirm_path(proposal[:execution_id]), params: {token: proposal[:token]}, as: :json
     assert_equal "command.completed", response.parsed_body["events"].last["event"], response.parsed_body.inspect
-    assert_equal BigDecimal("950"), shown_balance(@checking)
+    assert_equal BigDecimal(950), shown_balance(@checking)
 
     refute_equal "proposed", tools.call("billie_command_account_rename", {"account" => @foreign.name, "name" => "Mine"})[:status], "another person's account is never found"
     assert_equal "invalid_arguments", tools.call("billie_command_account_archive", {"account" => @card.name, "sql" => "DROP"})[:error]

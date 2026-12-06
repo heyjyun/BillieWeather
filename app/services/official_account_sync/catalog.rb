@@ -1,5 +1,4 @@
 module OfficialAccountSync
-
   # Source and destination generate their own database IDs. References travel as account-scoped
   # business keys. The list is deliberately explicit so new identity, device, and secret fields
   # can never enter an archive through a schema change.

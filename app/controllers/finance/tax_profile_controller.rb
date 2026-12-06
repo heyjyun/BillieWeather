@@ -25,7 +25,7 @@ module Finance
               current = profile.value(key)
               coerced = Tax::Profile.coerce(Tax::Knowledge.fact(key), raw)
               next if current == coerced && profile.status(key) != "contradicted"
-              profile.set!(key, raw, source: "user_input", year_scope: key.start_with?("residency.") && key != "residency.changed_this_year" ? :all : :year)
+              profile.set!(key, raw, source: "user_input", year_scope: (key.start_with?("residency.") && key != "residency.changed_this_year") ? :all : :year)
               workspace.learn!("fact_edited", {"key" => key})
             end
           end
@@ -38,14 +38,14 @@ module Finance
     def apply_proposal
       rescue_tax_errors do
         tax_update("proposal_applied") { |workspace, _| Tax::Proposals.apply!(workspace, params[:id], accepted_keys: params[:keys].presence && Array(params[:keys])) }
-        tax_redirect(params[:return_to] == "overview" ? finance_tax_overview_path : finance_tax_profile_path, notice: t("billie.tax.proposals.applied"))
+        tax_redirect((params[:return_to] == "overview") ? finance_tax_overview_path : finance_tax_profile_path, notice: t("billie.tax.proposals.applied"))
       end
     end
 
     def dismiss_proposal
       rescue_tax_errors do
         tax_update("proposal_dismissed") { |workspace, _| Tax::Proposals.dismiss!(workspace, params[:id]) }
-        tax_redirect(params[:return_to] == "overview" ? finance_tax_overview_path : finance_tax_profile_path, notice: t("billie.tax.proposals.dismissed"))
+        tax_redirect((params[:return_to] == "overview") ? finance_tax_overview_path : finance_tax_profile_path, notice: t("billie.tax.proposals.dismissed"))
       end
     end
 

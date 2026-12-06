@@ -3,6 +3,7 @@ module Finance
   # Diagnostic collection and global improvement are separate opt-ins.
   module MessageRating
     KEY = "assistant_message_ratings"
+
     module_function
 
     def history(user)

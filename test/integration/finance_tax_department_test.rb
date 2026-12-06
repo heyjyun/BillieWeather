@@ -149,7 +149,7 @@ class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
     assert_equal "confirmed", ws.mappings[expense.id.to_s]["review_status"]
     assert_equal "Side income", income.reload.category, "the financial category is unchanged"
     summary = Tax::Ledger.new(@user, ws, subject_id: ws.active_subject["id"], tax_year: @year, currency: "USD").summary
-    assert_equal BigDecimal("5000"), summary.total("self_employment_income")
+    assert_equal BigDecimal(5000), summary.total("self_employment_income")
     income.update!(amount: 5500)
     summary = Tax::Ledger.new(@user, workspace, subject_id: ws.active_subject["id"], tax_year: @year, currency: "USD").summary
     assert_equal 0, summary.total("self_employment_income"), "a changed transaction is not counted until reviewed"

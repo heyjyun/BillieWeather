@@ -5,6 +5,7 @@ require "support/billie_credits_helpers"
 # barrier releases them together. The wallet and membership row locks must serialize them.
 class BillieCredits::ConcurrencyTest < ActiveSupport::TestCase
   include BillieCreditsHelpers
+
   self.use_transactional_tests = false
 
   setup { BillieCredits::PolicyStore.reset! }

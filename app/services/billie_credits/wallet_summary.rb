@@ -63,7 +63,7 @@ module BillieCredits
       limit = limit.to_i.clamp(1, 200)
       rows = scope.limit(limit + 1).to_a
       page = rows.first(limit)
-      {entries: page.map { |entry| entry_json(entry) }, next_cursor: rows.size > limit ? page.last.public_id : nil}
+      {entries: page.map { |entry| entry_json(entry) }, next_cursor: (rows.size > limit) ? page.last.public_id : nil}
     end
 
     def entry_json(entry)

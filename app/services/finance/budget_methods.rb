@@ -226,7 +226,11 @@ module Finance
       approaching = available.positive? && spent * 100 >= available * alert
       {label: envelope[:label], category: envelope[:category], allocated: money(allocated), rollover: money(rollover), available: money(available),
        spent: money(spent), remaining: money(remaining), overspent: overspent, used_basis_points: basis_points_of(spent, available),
-       level: overspent ? "overspent" : (approaching ? "approaching_limit" : "on_track")}
+       level: if overspent
+                "overspent"
+              else
+                (approaching ? "approaching_limit" : "on_track")
+              end}
     end
 
     def envelope_plan(input)
@@ -243,7 +247,13 @@ module Finance
         method: "envelope", funding: money(funding), assigned: money(assigned), unassigned: money(funding - assigned),
         rollover: total.call(:rollover), available: total.call(:available), spent: total.call(:spent), remaining: total.call(:remaining),
         overspent: money(-overspent.sum { |envelope| cents(envelope[:remaining]) }), overspent_labels: overspent.map { |envelope| envelope[:label] },
-        level: if overspent.any? then "overspent" elsif envelopes.any? { |envelope| envelope[:level] == "approaching_limit" } then "approaching_limit" else "on_track" end,
+        level: if overspent.any?
+                 "overspent"
+               elsif envelopes.any? { |envelope| envelope[:level] == "approaching_limit" }
+                 "approaching_limit"
+               else
+                 "on_track"
+               end,
         envelopes: envelopes, issues: issues
       }
     end
@@ -424,11 +434,15 @@ module Finance
       days = (target_date - as_of).to_i
       return 0 unless days.positive?
       return [1, months_ceil(as_of, target_date)].max if frequency == "monthly"
-      div_ceil(days, frequency == "weekly" ? 7 : 14)
+      div_ceil(days, (frequency == "weekly") ? 7 : 14)
     end
 
     def add_goal_periods(as_of, frequency, periods)
-      (frequency == "monthly") ? (as_of >> periods) : as_of + periods * ((frequency == "weekly") ? 7 : 14)
+      if frequency == "monthly"
+        as_of >> periods
+      else
+        as_of + periods * ((frequency == "weekly") ? 7 : 14)
+      end
     end
 
     def goal_plan(input)

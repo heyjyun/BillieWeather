@@ -61,7 +61,7 @@ module Finance
     # - scope_rules: a Finance::BudgetScopes document; it replaces the legacy scope, so `scope` must be blank.
     # - rollover_policy, notification_preferences, automation: Finance::BudgetRollover / BudgetNotifications.
     # Each is validated with the matching .problems; the first problem is returned as `code`.
-    def create(scope: "", period: nil, amount:, alert_percent: nil, planning_method: "simple", currency: nil, name: nil, purpose: nil, components: nil,
+    def create(amount:, scope: "", period: nil, alert_percent: nil, planning_method: "simple", currency: nil, name: nil, purpose: nil, components: nil,
       status: nil, uuid: nil, period_config: nil, starts_on: nil, ends_on: nil, scope_rules: nil, rollover_policy: nil,
       notification_preferences: nil, automation: nil)
       settings = lifecycle_settings(period_config: period_config, starts_on: starts_on, ends_on: ends_on, scope_rules: scope_rules,

@@ -117,7 +117,7 @@ class Finance::BudgetTest < ActiveSupport::TestCase
     assert_equal "simple", status[:method]
     assert_equal 55.to_d, status[:actual]
     assert_equal({elapsed_days: 15, total_days: 31}, status[:progress])
-    assert_equal 113.67.to_d, status[:forecast][:forecast], "55 over 15 of 31 days, to the cent"
+    assert_equal BigDecimal("113.67"), status[:forecast][:forecast], "55 over 15 of 31 days, to the cent"
     assert_equal "forecast_overspend", status[:level]
   end
 

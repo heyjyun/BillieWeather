@@ -175,7 +175,7 @@ module Finance
         if correcting
           Finance::ReceivableCollectionEvent.record!(self, "outcome_corrected",
             metadata: {subject: "payment_promise", previous_promised_payment_on: previous_on.iso8601, previous_promised_payment_amount: previous_amount&.to_s,
-              promised_payment_on: date.iso8601, promised_payment_amount: value&.to_s, note: note.to_s.squish.first(200).presence}.compact,
+                       promised_payment_on: date.iso8601, promised_payment_amount: value&.to_s, note: note.to_s.squish.first(200).presence}.compact,
             effective_on: date, source: "user")
         else
           Finance::ReceivableCollectionEvent.record!(self, "payment_promise_recorded",

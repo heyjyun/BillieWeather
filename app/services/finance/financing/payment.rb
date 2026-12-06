@@ -29,7 +29,7 @@ module Finance
         periodic = freq.periodic_rate(rate)
         exact = exact_payment(principal, periodic, periods, balloon)
         Result.ok(Level.new(payment: Decimals.cents(exact), exact_payment: exact, periodic_rate: periodic,
-                            periods: periods, frequency: freq.key, balloon: balloon))
+          periods: periods, frequency: freq.key, balloon: balloon))
       rescue Decimals::InvalidNumber, ArgumentError, TypeError
         Result.unsupported(:invalid_number)
       end

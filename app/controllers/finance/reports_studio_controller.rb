@@ -66,7 +66,7 @@ module Finance
       input = body
       row = definitions.new(saved_attributes(input))
       uuid = input["uuid"].to_s
-      row.uuid = uuid.match?(UUID) && !ReportDefinition.exists?(uuid: uuid.downcase) ? uuid.downcase : SecureRandom.uuid
+      row.uuid = (uuid.match?(UUID) && !ReportDefinition.exists?(uuid: uuid.downcase)) ? uuid.downcase : SecureRandom.uuid
       row.definition = row.definition.merge("id" => row.uuid) if row.definition.is_a?(Hash)
       row.save!
       render json: {report: saved_json(row)}, status: :created
@@ -249,7 +249,11 @@ module Finance
       validator = definition_validator
       if validator
         outcome = validator.call(value)
-        ok = outcome.respond_to?(:ok?) ? outcome.ok? : (outcome.is_a?(Hash) ? (outcome[:ok] || outcome["ok"]) : outcome)
+        ok = if outcome.respond_to?(:ok?)
+          outcome.ok?
+        else
+          (outcome.is_a?(Hash) ? (outcome[:ok] || outcome["ok"]) : outcome)
+        end
         raise Invalid, "definition" unless ok
       else
         raise Invalid, "definition" unless minimal_definition?(value)

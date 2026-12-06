@@ -4,6 +4,7 @@ require "support/admin_test_helpers"
 # Generation through the product's own write paths: consistent, isolated, evaluated by the real engines.
 class DemoStudio::GeneratorTest < ActiveSupport::TestCase
   include AdminTestHelpers
+
   setup do
     @admin = create(:onboarded_user, email: DemoStudio::Access::EMAIL, usage_region: "US", time_zone: "UTC")
     grant_admin!(@admin)

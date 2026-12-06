@@ -11,7 +11,7 @@ class DemoStudio::LibraryBudgetsTest < ActiveSupport::TestCase
     DemoStudio::LibraryImporter.new(workspace).call
     assert workspace.reload.ready?, workspace.error
     budgets = Finance::Budget.where(user_id: workspace.workspace_user_id)
-    assert_equal [BigDecimal("1850")], budgets.where(category: "Rent").pluck(:amount)
+    assert_equal [BigDecimal(1850)], budgets.where(category: "Rent").pluck(:amount)
     assert_equal budgets.count, budgets.distinct.count(:category), "one budget per category and period"
   end
 end

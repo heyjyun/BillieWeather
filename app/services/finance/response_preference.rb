@@ -19,7 +19,7 @@ module Finance
 
     def requested(question)
       return unless question.is_a?(String) && question.length <= 100
-      text = question.strip.unicode_normalize(:nfkc).sub(/[.!。!]\z/, "").strip
+      text = question.strip.unicode_normalize(:nfkc).sub(/[.!。]\z/, "").strip
       COMMANDS.find { |_value, pattern| pattern.match?(text) }&.first
     end
 

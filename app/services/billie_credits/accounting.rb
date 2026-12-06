@@ -8,7 +8,7 @@ module BillieCredits
   # Units are integers. No method here charges for feedback, corrections or learning (Policy.free_feature?).
   module Accounting
     MAX_UNITS = Ledger::MAX_UNITS
-    KEY = /\A[A-Za-z0-9:_.\-]{1,160}\z/
+    KEY = /\A[A-Za-z0-9:_.-]{1,160}\z/
 
     module_function
 

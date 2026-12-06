@@ -34,7 +34,13 @@ module Tax
       items = []
       items << item("jurisdiction", profile.jurisdiction ? "ok" : "missing")
       items << item("income_sources", profile.classifications.any? ? "ok" : "missing")
-      items << item("filing_status", if profile.jurisdiction != "US" then "not_applicable" elsif profile.known?("filing.status") then "ok" else "missing" end)
+      items << item("filing_status", if profile.jurisdiction != "US"
+                 "not_applicable"
+               elsif profile.known?("filing.status")
+                 "ok"
+               else
+                 "missing"
+      end)
       contradictions = profile.contradictions.length
       items << item("contradictions", contradictions.zero? ? "ok" : "attention", contradictions)
       suggested = summary.counts.fetch("suggested", 0)
@@ -44,13 +50,19 @@ module Tax
       items << item("changed_transactions", stale.zero? ? "ok" : "attention", stale)
       documents = expected_documents(profile)
       outstanding = documents.count { |doc| doc["status"] == "expected" }
-      items << item("documents", if documents.empty? then "not_applicable" elsif outstanding.zero? then "ok" else "missing" end, outstanding)
+      items << item("documents", if documents.empty?
+                                   "not_applicable"
+                                 elsif outstanding.zero?
+                                   "ok"
+                                 else
+                                   "missing"
+                                 end, outstanding)
       items << item("calculation", case assessment["status"]
-                                   when "estimate" then "ok"
-                                   when "conditional" then "attention"
-                                   when "unsupported" then "not_applicable"
-                                   else "missing"
-                                   end)
+      when "estimate" then "ok"
+      when "conditional" then "attention"
+      when "unsupported" then "not_applicable"
+      else "missing"
+      end)
       items << item("currency", summary.excluded_currency.zero? ? "ok" : "attention", summary.excluded_currency)
       items << item("professional_review", assessment["review_reasons"].empty? ? "ok" : "attention", assessment["review_reasons"].length)
       counted = items.reject { |entry| entry["status"] == "not_applicable" }

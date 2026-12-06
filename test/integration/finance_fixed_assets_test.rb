@@ -20,7 +20,7 @@ class FinanceFixedAssetsTest < ActionDispatch::IntegrationTest
 
   def create_asset(**attributes)
     post finance_fixed_assets_path, params: {fixed_asset: {name: "Synthetic condo", category: "real_estate", usage: "income_producing", currency: "USD",
-      purchase_price: "420,000", acquisition_costs: "", acquired_on: "2019-05-01", ownership_percent: "100"}.merge(attributes), initial: {current_value: "500000", valued_on: (@user.finance_today - 1).iso8601, source: "appraisal"}}
+                                                           purchase_price: "420,000", acquisition_costs: "", acquired_on: "2019-05-01", ownership_percent: "100"}.merge(attributes), initial: {current_value: "500000", valued_on: (@user.finance_today - 1).iso8601, source: "appraisal"}}
     Finance::FixedAsset.where(user_id: @user.id).order(:id).last
   end
 
@@ -182,7 +182,10 @@ class FinanceFixedAssetsTest < ActionDispatch::IntegrationTest
                "acquired_on" => "2020-07-01", "purchase_price" => 250_000, "acquisition_costs" => 4_000, "current_value" => 310_000, "valued_on" => nil,
                "cash_flows" => [{"kind" => "insurance", "amount" => 1_800, "frequency" => "annually"}]}
     stub_method(Finance::FixedAssets::Drafting, :ai_available?, true) do
-      stub_method(Ai::Gateway, :complete, ->(user:, request:, **) { sent = request; DraftResult.new(DraftResponse.new(payload)) }) do
+      stub_method(Ai::Gateway, :complete, ->(user:, request:, **) {
+        sent = request
+        DraftResult.new(DraftResponse.new(payload))
+      }) do
         assert_no_difference -> { Finance::FixedAsset.count } do
           post finance_fixed_asset_draft_path, params: {description: "Our lake cabin", consent: "1"}
         end
@@ -194,7 +197,7 @@ class FinanceFixedAssetsTest < ActionDispatch::IntegrationTest
     assert_select "#fixed_asset_name[value=?]", "MOCKED Lake cabin"
     assert_select "#initial_source[value=ai_suggestion]"
     post finance_fixed_assets_path, params: {fixed_asset: {name: "MOCKED Lake cabin", category: "real_estate", usage: "personal", currency: "USD", purchase_price: "250000"},
-      initial: {current_value: "310000", source: "ai_suggestion"}, initial_flows: {"0" => {include: "1", kind: "insurance", amount: "1800", frequency: "annually"}}}
+                                             initial: {current_value: "310000", source: "ai_suggestion"}, initial_flows: {"0" => {include: "1", kind: "insurance", amount: "1800", frequency: "annually"}}}
     asset = Finance::FixedAsset.find_by!(user_id: @user.id, name: "MOCKED Lake cabin")
     assert_equal "ai_suggestion", asset.valuations.sole.source
     assert_equal [["insurance", 1800]], asset.cash_flows.map { |f| [f.kind, f.amount] }
@@ -257,7 +260,10 @@ class FinanceFixedAssetsTest < ActionDispatch::IntegrationTest
         post insight_finance_fixed_asset_path(asset)
       end
       sent = nil
-      stub_method(Ai::Gateway, :complete, ->(user:, request:, **) { sent = request; TextResult.new("MOCKED: valuation is recent.", "BillieWeather AI (mocked)") }) do
+      stub_method(Ai::Gateway, :complete, ->(user:, request:, **) {
+        sent = request
+        TextResult.new("MOCKED: valuation is recent.", "BillieWeather AI (mocked)")
+      }) do
         post insight_finance_fixed_asset_path(asset), params: {consent: "1"}
       end
       assert_select "[data-ai-insight]", /MOCKED: valuation is recent/

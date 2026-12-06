@@ -59,11 +59,10 @@ class Finance::RecurringMatcherFixturesTest < ActiveSupport::TestCase
     data.fetch("events").each do |event|
       source = event.fetch("source")
       after = {"source" => source, "matched_transaction_id" => event.fetch("transaction"), "merchant_key" => data.fetch("merchant"),
-        "recurring_rule_id" => (%w[auto user_confirmed].include?(source) ? rule.id : nil)}
+               "recurring_rule_id" => (%w[auto user_confirmed].include?(source) ? rule.id : nil)}
       Finance::AuditEvent.record!(user: user, action: "update", subject: rule, summary: rule.name, changes: {"after" => after})
       assert_equal event.fetch("trusted"), matcher.send(:learned_evidence_count, rule, data.fetch("merchant"))
       assert_equal event.fetch("rejected"), matcher.send(:rejected_transaction_ids, rule)
     end
   end
-
 end

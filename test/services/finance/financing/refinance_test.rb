@@ -4,9 +4,9 @@ class Finance::Financing::RefinanceTest < ActiveSupport::TestCase
   R = Finance::Financing::Refinance
 
   def compare(proposed_overrides = {})
-    R.compare(current: { balance: 200_000, annual_rate: "6.5", remaining_periods: 300, frequency: :monthly },
-              proposed: { annual_rate: 5, periods: 300, closing_costs: 3000, fees: 500 }.merge(proposed_overrides),
-              first_payment_on: Date.new(2027, 1, 1))
+    R.compare(current: {balance: 200_000, annual_rate: "6.5", remaining_periods: 300, frequency: :monthly},
+      proposed: {annual_rate: 5, periods: 300, closing_costs: 3000, fees: 500}.merge(proposed_overrides),
+      first_payment_on: Date.new(2027, 1, 1))
   end
 
   test "lower rate: payment difference, totals, savings and break-even" do
@@ -14,7 +14,7 @@ class Finance::Financing::RefinanceTest < ActiveSupport::TestCase
     assert_equal BigDecimal("1350.41"), value.current_payment
     assert_equal BigDecimal("1169.18"), value.proposed_payment
     assert_equal BigDecimal("181.23"), value.payment_difference
-    assert_equal BigDecimal("3500"), value.upfront_costs
+    assert_equal BigDecimal(3500), value.upfront_costs
     # current: 299 * 1,350.41 + 1,353.70 = 405,126.29; proposed: 299 * 1,169.18 + 1,169.20 + 3,500 = 354,254.02
     assert_equal BigDecimal("405126.29"), value.current_total_cost
     assert_equal BigDecimal("354254.02"), value.proposed_total_cost
@@ -34,8 +34,8 @@ class Finance::Financing::RefinanceTest < ActiveSupport::TestCase
   end
 
   test "incomplete" do
-    result = R.compare(current: { balance: 1000, annual_rate: 5, frequency: :monthly }, proposed: { annual_rate: 4 },
-                       first_payment_on: nil)
-    assert_equal [ :current_remaining_periods, :proposed_periods, :first_payment_on ], result.missing
+    result = R.compare(current: {balance: 1000, annual_rate: 5, frequency: :monthly}, proposed: {annual_rate: 4},
+      first_payment_on: nil)
+    assert_equal [:current_remaining_periods, :proposed_periods, :first_payment_on], result.missing
   end
 end

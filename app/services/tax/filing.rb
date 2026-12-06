@@ -24,13 +24,17 @@ module Tax
       "export"
     end
 
-    def record!(workspace, subject_id:, tax_year:, now: Time.current, method: nil, status:, filed_on: nil,
+    def record!(workspace, subject_id:, tax_year:, status:, now: Time.current, method: nil, filed_on: nil,
       confirmation_number: nil, final_liability: nil, actual_payments: nil, refund_amount: nil, note: nil)
       method = method.to_s
       status = status.to_s
       raise ArgumentError, "unknown filing method" unless method.empty? || METHODS.include?(method)
       raise ArgumentError, "unknown filing status" unless STATUSES.include?(status)
-      parsed_filed_on = filed_on.presence && (Date.iso8601(filed_on.to_s) rescue (raise ArgumentError, "invalid filed_on"))
+      parsed_filed_on = filed_on.presence && begin
+        Date.iso8601(filed_on.to_s)
+      rescue
+        (raise ArgumentError, "invalid filed_on")
+      end
       row = current(workspace, subject_id, tax_year) || {"id" => Workspace.new_id, "subject_id" => subject_id, "tax_year" => tax_year.to_i}
       row.merge!(
         "method" => method.presence || row["method"], "status" => status,

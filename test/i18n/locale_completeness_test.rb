@@ -53,7 +53,7 @@ class LocaleCompletenessTest < ActiveSupport::TestCase
     end
   end
 
-  self.groups.each do |group|
+  groups.each do |group|
     test "#{group}: every English key is translated in every language, with the same variables" do
       english = entries(group, "en")
       (LOCALES - ["en"]).each do |locale|
