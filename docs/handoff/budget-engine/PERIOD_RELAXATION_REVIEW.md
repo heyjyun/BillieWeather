@@ -4,9 +4,14 @@ Prepared 2026-12-05 by `claude-aca61274-budget`, a temporary sub-agent working f
 whose session is no longer running. **This file and the patch are for review only.** Nothing here is in
 `db/migrate` or `db/schema.rb` on `main`. The owner decides separately whether to land it.
 
-- Patch: [`period-relaxation-changeset.patch`](period-relaxation-changeset.patch). Applies cleanly to `96feae87`
-  (`git apply --check`). It was built and tested against a clean `git archive` of `fd05877e`. Nothing on the
-  touched paths changed between those two commits.
+- Patch: [`period-relaxation-changeset.patch`](period-relaxation-changeset.patch). **Refreshed 2026-12-05 against
+  `main` at `c022ecd2`** (`git apply --check` passes on a clean `git archive` of that commit; the previous patch also
+  applied unchanged, and nothing on the touched paths changed between `96feae87` and `c022ecd2`). It now has 10 files:
+  the 6 original ones, plus `config/baie/tool_contracts.json` (regenerated; at `c022ecd2` the file is not stale, and the
+  only drift the patch causes is the two `budget_period` enums), a one-line Web fix in
+  `clients/universal/src/components/BudgetDraftWorkspace.tsx` with tests, and the Desktop boundary test
+  `clients/universal/test/budgetPeriodBoundary.test.ts` (see `CROSS_PLATFORM_PERIODS.md`).
+  **Not landed. The next Production release (Admin restore and Private Beta) stays application-only.**
 - Rollback disposition script (committed now, because the migration's `down` message points to it):
   [`migrations/budget_period_rollback_disposition.rb`](migrations/budget_period_rollback_disposition.rb).
 - Earlier review: §14 of `docs/releases/2026-12-04-release-agent-closeout-handoff.md`.
@@ -34,10 +39,10 @@ whose session is no longer running. **This file and the patch are for review onl
    `for b in public/financial-overview.js public/accounts-table.js public/recurring-bills.js public/budgets.js; do node clients/universal/scripts/build-overview.mjs $b; done; node clients/universal/scripts/build-reports.mjs`.
    Commit the outputs in the same commit, then run `python3 -I ops/check_bundle_freshness.py <sha>`.
    `public/categories.js` and `public/insights.js` do not change.
-2. **Expect drift in `config/baie/tool_contracts.json`.** The `budget.plan_create` and `budget.plan_update`
-   `budget_period` enums gain 7 values. That file is already stale (`Baie::ToolContractsTest`, §14), and
-   `config/baie` is claimed by the inactive `claude-4f5bc6f7-tools`. Regenerate it when the owner recovers
-   that claim (Owner Decision Queue item 4).
+2. **`config/baie/tool_contracts.json` is now inside the patch.** Regenerated with `bin/rails baie:tool_contracts`.
+   At `c022ecd2` regeneration reproduces the committed file byte for byte, so the only diff is the `budget.plan_create`
+   and `budget.plan_update` `budget_period` enums gaining 7 values. Landing it needs the `claude-4f5bc6f7-tools` claims
+   (`app/services/baie`, `lib/tasks/baie_tool_contracts.rake`) handled by the owner if they are still held.
 3. **The Development update stops on purpose.** `ops/migration_safety.rb` (landed in `7aba3152`) classifies the
    migration as `review`: `remove_check_constraint`, the re-added check on existing columns, `remove_index`,
    and the unique partial index on existing columns. That is the intended stop. The owner approves the apply.
@@ -213,3 +218,59 @@ The runner file itself has no uncommitted edits. Recovery needs the owner to aut
   then commit only the one-line runner fix. This fixes `main` (HEAD fixtures, 10/10).
 - (b) Additionally decide what happens to the abandoned resolver, fixture and test edits. Committed together
   with the runner fix they pass, but they are someone else's unreviewed work.
+
+## 6. Refresh results, 2026-12-05 (base `c022ecd2`, PG18.6 scratch cluster, Ruby 4.0.10)
+
+All runs used clean `git archive` copies and disposable clusters (since deleted). No shared database was touched.
+
+**Validation.** Migration `20261205100000` is later than the `db/schema.rb` version (`2026_12_04_100000`). The patched
+`schema.rb` has version `2026_12_05_100000`, and its `finance_budgets_period` and `index_finance_budgets_on_legacy_scope`
+lines are identical to a real `db:schema:dump` after `db:migrate`. `pg_dump -s -t 'finance_budget*'` of a database loaded
+from the patched `schema.rb` equals one migrated from the HEAD schema (the only difference is the random
+`\restrict` token). `financial-schema.json` `budget_periods` equals `budget_period_kinds` (9, same order).
+`Finance::Budget.storable_periods` returns the 9 kinds after the migration and `["month","year"]` after `down`
+(weekly is invalid with "This period type is not available yet...").
+
+**Bundles (documented step, not in the patch).** Built from a clean archive of `c022ecd2` with the patch applied, never
+from the live tree. Baseline first: `python3 -I ops/check_bundle_freshness.py HEAD` passes at `c022ecd2`. After the patch,
+changed outputs are `public/financial-overview.js`, `accounts-table.js`, `recurring-bills.js`, `budgets.js`,
+`reports-studio.js`, and the two hashed chunks (`chunk-VUMQIEXH.js` becomes `chunk-ERUYWSHD.js`, `export-QYFJ5PAY.js`
+becomes `export-OSSQHH73.js`); `categories.js` and `insights.js` are unchanged. After applying the patch and these
+rebuilt bundles in a scratch repo, `check_bundle_freshness.py` reports "all committed bundles match a fresh build".
+Expected sha256 prefixes (first 16 hex): `financial-overview.js 3cfc5cb5b3f2827e`, `accounts-table.js 90d1c4d277535319`,
+`recurring-bills.js f777a9eaad56ba2e`, `budgets.js 402f95410c395438` (includes the draft workspace fix),
+`reports-studio.js fb3c3567c7b58795`, `chunk-ERUYWSHD.js a650e45ca275dd1f`, `export-OSSQHH73.js a5c285e978843a0c`.
+The build commands are the ones in section 1.
+
+**Rehearsal.** Synthetic data: 6 legacy rows (month and year, one per scope, user 9001 and 9002) on the pre-migration
+schema, then after the migration one budget of every other kind (daily, weekly, biweekly, quarter, custom_range, one_time,
+until_goal_reached), a yearly child, an archived and a named monthly duplicate of the legacy scope, and one other user's
+quarter budget: 16 budgets, 4 allocations, 2 goals, 1 notification, 1 period, 1 revision (25 rows with the children).
+
+| Step | Result |
+| --- | --- |
+| Forward migrate with the 6 legacy rows | 0.012 to 0.048 s. `to_jsonb` of all 6 rows and the child table is byte-identical before and after. |
+| Existing-data compatibility | A second live legacy-scope row is still refused by `index_finance_budgets_on_legacy_scope`; a named duplicate is accepted; period `week` is refused by the check; every seeded kind computes a window through `Budget#period_window`. |
+| `db:migrate:down` with relaxed rows | refused (guarded `down`); snapshot byte-identical afterwards |
+| `plan` | 10 offending budgets (8 by period, 2 by shared scope), children 3/2/1/1/1, 1 detached parent link |
+| `archive arch.json` | batch of 10 budgets, 8 child rows, 1 parent link; 10 budgets deleted |
+| `down` | reverted in 0.009 s; old check and `index_finance_budgets_on_scope` are back; `storable_periods` is `["month","year"]` |
+| `restore` before `up` | refused ("the relaxed constraints are not in place") |
+| `up`, then `restore arch.json` | "restored batch: 10 budgets, 8 child rows, 2 parent links". **All 25 rows across the 6 tables are byte-identical to the pre-archive snapshot (same sha256), and the table definitions equal the forward-migrated ones.** |
+
+**Budget tests.** The 76 budget test files (792 tests) with the patched schema loaded: 12915 assertions, **0 errors,
+0 skips, 1 failure: `BudgetEntityRunnerTest` (the known stale eval harness, section 5)**. HEAD baseline: 792 tests, 12906 assertions, 1 failure (the same `BudgetEntityRunnerTest`), 1 error (`UserUsageRegionIntegrationTest`, the archive has no built `application.js`), 1 skip (`BudgetLifecycleTest` apply_due, skipped because `budget_periods` is not widened). The patch removes the skip; the error did not recur in the patched run (environment-dependent, not related).
+Also green with the regenerated contracts: `test/services/baie` and `test/services/ai` (146 tests, 0 failures).
+Vitest (finance-core tests, `test/budget*`, `committedBundlesLoad`, `personalTemplatesPlan`, `ledger*`): 48 files, 912 tests pass;
+`tsc --noEmit` clean. The full `bin/rails test:all` has still not been run (README section 8).
+
+**Classifier.** `ruby ops/migration_safety.rb db/migrate/20261205100000_...rb` exits 1 with `review`: computed constant
+(line 28), `remove_check_constraint` (38), a check added on existing column `period` (39), `remove_index` (41), a unique
+partial index on existing columns (42). An additive migration (`20261204100000`) exits 0. `python3 ops/test_migration_safety.py`:
+22 tests OK. So `dev-update.sh` stops for review as intended.
+
+**What the owner must approve to land.** (1) That this is a database release, separate from Admin restore and Private
+Beta, with a pre-check of `finance_budgets` on the target (the guarded `down` and archive plan assume any offenders are
+recoverable). (2) Applying the migration to Development by hand, because the classifier stops it. (3) Handling the stale
+`claude-4f5bc6f7-tools` claim for `config/baie/tool_contracts.json`. (4) Committing the rebuilt bundles with the patch, then
+`check_bundle_freshness.py <sha>`. (5) The full `bin/rails test:all` on the landing commit.
