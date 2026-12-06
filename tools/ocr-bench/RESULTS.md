@@ -765,3 +765,29 @@ cover less than 70 % of), the boxes of one printed row measure the direction bet
   it the safety assertion holds (no wrong row valid, before or after the person answers); the test's first assertion
   (`draft.needs.length > 0`) no longer holds for `de-statement-curve`, because the page now reads correctly and the
   draft asks nothing; its 17 draft rows are all `rejected` (none `valid`), so nothing is committed silently.
+
+**C4, recognition batch 2 instead of 6: measured, NOT shipped.** Candidate = the A8 pipeline with `REC_BATCH = 2` for
+recognition only (the classifier keeps 6; its crops are padded to a fixed width, so its batch cannot change results).
+A smaller batch pads each crop only to the wider of 2 crops instead of 6, which changes the recogniser's input.
+
+- Accuracy (product-wasm, A8 pipeline `@a2A`/`@a2main`/`@a2stress` → batch 2 `@a2b2A`/`@a2b2main`/`@a2b2stress`):
+  **0 per-document regressions**, 0 improvements on 37 / 121 / 25. Text changed slightly (CER stressA 2.61 → 2.59,
+  clean 0.12 → 0.11, degraded 5.63 → 5.59); every amount, row and critical field is the same; the blurred-decimal
+  recoveries are the same; nothing newly flattened or flagged.
+- Latency, paired (`perf@a2-c4-batch2`: arm b6 = A8 pipeline, arm b2 = the candidate, 2 rounds × 15 chunks × 2 arms
+  = 60 processes, arm order rotated, 0 failures, load 2.3–6.2, median 2.8):
+
+| warm pages | batch 6 median / P95 | batch 2 median / P95 | paired ratio (pages faster) |
+| --- | --- | --- | --- |
+| receipt (48) | 2.22 / 2.90 s | 2.16 / 2.74 s | ×0.955 (32/48) |
+| screenshot (40) | 2.74 / 3.35 s | 2.61 / 3.39 s | ×0.993 (20/40) |
+| statement page (34) | 5.67 / 7.12 s | 5.44 / 7.22 s | ×0.976 (21/34) |
+| recognition stage median (receipt / screen / statement) | 1.66 / 1.89 / 4.16 s | 1.56 / 1.76 / 4.06 s | |
+| cold ready, first page | 309 ms, 2.35 s | 299 ms, 2.25 s | |
+| peak RSS median / max | 792 / 1,044 MB | 836 / 1,095 MB | |
+
+- Decision: only receipts gain beyond the ±3 % A/A noise floor (§14), and only by 4.5 % with a third of the pages
+  slower; screenshots (half the pages faster) and statement pages are inside the noise; peak memory is ~45 MB higher.
+  That is not a real speedup by this program's rule, so `REC_BATCH` stays 6 (Agent C's screen, ×0.92–0.99 at load
+  4–23, was not confirmed on a quieter machine). Recognition is still ~75 % of a page; the remaining levers are the
+  native runtime (§14, OD-8) and more recognition Workers (lead-owned protocol).

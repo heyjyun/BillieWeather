@@ -7,8 +7,8 @@ Full tables: tools/ocr-bench/RESULTS.md §15. Summary JSON: tools/ocr-bench/resu
 
 | Task | Status |
 | --- | --- |
-| A8 curled statements with description-only long lines | IMPLEMENTED + TESTED (PIPELINE_VERSION 5) |
-| C4 recognition batch 2 | IN PROGRESS |
+| A8 curled statements with description-only long lines | IMPLEMENTED + TESTED (PIPELINE_VERSION 5), commit a6a03ef6 |
+| C4 recognition batch 2 | MEASURED, NOT SHIPPED (negative result, RESULTS §15) |
 
 ## A8 (done)
 
@@ -35,7 +35,21 @@ the draft asks nothing, and its 17 rows are all `rejected` (none valid). Suggest
 `draft.needs.length > 0 || draft.rows.every((row) => row.status !== "valid")` (or that wrong valid rows are []) and swap
 in the v5 fixture. The current fixture still passes and still guards finance-core, so nothing is broken meanwhile.
 
-## Claims
+## C4 (done: negative result)
+
+- Candidate: `REC_BATCH = 2` for recognition only (classifier batch stays 6), on top of the A8 pipeline.
+- Accuracy (product-wasm): 0 regressions, 0 improvements on 37 / 121 / 25 (`@a2b2A`, `@a2b2main`, `@a2b2stress` vs
+  `@a2A`, `@a2main`, `@a2stress`); small CER-only text changes.
+- Paired perf (`perf@a2-c4-batch2`, 60 processes, load median 2.8): receipt x0.955 (32/48 faster), screenshot x0.993
+  (20/40), statement x0.976 (21/34); peak RSS median 792 -> 836 MB. Only receipts beyond the +-3 % noise floor, so not
+  shipped; `REC_BATCH` stays 6.
+- Reproduce: copy `src/services/ocr/onnx` twice into `<dir>/{base,b2}/clients/universal/src/services/ocr/onnx` (symlink
+  `clients/universal/node_modules`), set `REC_BATCH = 2` in the b2 copy, bundle `runners/perf.ts` with
+  `--alias:@ocr-onnx=<copy>` into `<dir>/x/onnx/perf-{base,b2}.mjs` (x/models, x/node_modules symlinked), then
+  `.venv/bin/python -I bench/perf.py --arm b6=<...>/perf-base.mjs --arm b2=<...>/perf-b2.mjs --rounds 2 --chunk 4 --suffix a2-c4-batch2`.
+  Bundles were built directly with esbuild, not with build_runners.sh (which rewrites onnx/perf-runner.mjs).
+
+## Claims (released at the end)
 
 `clients/universal/src/services/ocr/onnx/{orientation.ts,pipeline.ts}`, `clients/universal/test/ocrOnnx/{orientation.test.ts,pipeline.test.ts}`,
 `tools/ocr-bench/RESULTS.md`, `tools/ocr-bench/results/raw`, `tools/ocr-bench/results/a2-followup.json`,

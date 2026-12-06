@@ -97,5 +97,69 @@
     5.5
    ]
   }
+ },
+ "c4": {
+  "shipped": false,
+  "candidate": "REC_BATCH 2 for recognition (classifier batch 6)",
+  "accuracy_runs": {
+   "stressA": [
+    "product-wasm@a2A",
+    "product-wasm@a2b2A"
+   ],
+   "main121": [
+    "product-wasm@a2main",
+    "product-wasm@a2b2main"
+   ],
+   "stress25": [
+    "product-wasm@a2stress",
+    "product-wasm@a2b2stress"
+   ]
+  },
+  "regressions": {
+   "stressA": 0,
+   "main121": 0,
+   "stress25": 0
+  },
+  "improvements": 0,
+  "perf_suffix": "a2-c4-batch2",
+  "processes": 60,
+  "failures": 0,
+  "loadavg_1m": {
+   "min": 2.3,
+   "median": 2.8,
+   "max": 6.2
+  },
+  "paired_ratio": {
+   "receipt": {
+    "median": 0.955,
+    "faster": "32/48"
+   },
+   "screenshot": {
+    "median": 0.993,
+    "faster": "20/40"
+   },
+   "statement": {
+    "median": 0.976,
+    "faster": "21/34"
+   }
+  },
+  "warm_median_ms": {
+   "b6": {
+    "receipt": 2217,
+    "screenshot": 2740,
+    "statement": 5673
+   },
+   "b2": {
+    "receipt": 2164,
+    "screenshot": 2606,
+    "statement": 5438
+   }
+  },
+  "peak_rss_mb_median": {
+   "b6": 792,
+   "b2": 836
+  },
+  "noise_floor": "+-3 % (A/A, RESULTS 14)",
+  "decision": "not shipped: only receipts beyond the noise floor (x0.955), screenshots and statements inside it, +45 MB peak RSS"
  }
 }
