@@ -72,6 +72,7 @@ module Finance
     end
 
     def to_h(sync_balance: true)
+      @posted_recurring_dates = @owned_accounts = nil # per run: see owned_account / posted_recurring_dates
       today = @user.finance_today
       profile = Profile.find_by(user_id: @user.id)
       currency = @slice ? @slice[:currency] : Fx::Preferences.new(@user).read[:base_currency]
@@ -86,7 +87,7 @@ module Finance
         balance = BigDecimal(0)
         multiple_units = false
       else
-        balance_summary = sync_balance ? BalanceSync.call(user: @user) : BalanceSync.summary(user: @user)
+        balance_summary = sync_balance ? BalanceSync.call(user: @user, profile: profile) : BalanceSync.summary(user: @user, currency: profile&.currency)
         balance = sync_balance ? (profile.current_balance if profile&.balance_available?) : profile&.displayed_balance(balance_summary)
         multiple_units = self.class.multiple_units?(@user, @profile_currency)
         if multiple_units
@@ -271,7 +272,7 @@ module Finance
         amount = recurring_amount(rule)
         next unless amount
         template = rule.template.is_a?(Hash) ? rule.template : {}
-        account = @user.finance_bank_accounts.find_by(id: template["account_id"])
+        account = owned_account(template["account_id"])
         next unless account
         next if @slice && !@slice[:account_ids].include?(account.id)
         account_currency = account.currency.presence || @profile_currency
@@ -330,8 +331,8 @@ module Finance
 
     def liquid_to_loan?(rule)
       template = rule.template.is_a?(Hash) ? rule.template : {}
-      from = @user.finance_bank_accounts.find_by(id: template["account_id"])
-      to = @user.finance_bank_accounts.find_by(id: template["to_account_id"])
+      from = owned_account(template["account_id"])
+      to = owned_account(template["to_account_id"])
       !!(from && to && LIQUID_TYPES.include?(from.account_type) && to.account_type == "loan")
     end
 
@@ -342,8 +343,21 @@ module Finance
     def occurrence_dates(rule, today)
       future = rule.upcoming(@days + 2, from: today + 1, through: today + @days)
       (rule.due_dates(today) + future).uniq.reject do |date|
-        Transaction.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date).exists?
+        posted_recurring_dates.include?([rule.id, date])
       end
+    end
+
+    # Every (rule, date) already posted, in one query (was one EXISTS per candidate date).
+    def posted_recurring_dates
+      @posted_recurring_dates ||= Transaction.where(user_id: @user.id).where.not(recurring_rule_id: nil).where.not(recurring_on: nil)
+        .distinct.pluck(:recurring_rule_id, :recurring_on).to_set
+    end
+
+    # The person's own account by template id (was a find_by per rule); ids cast the way find_by casts them.
+    def owned_account(id)
+      @owned_accounts ||= @user.finance_bank_accounts.to_a.index_by(&:id)
+      key = ActiveModel::Type::Integer.new.cast(id)
+      key && @owned_accounts[key]
     end
 
     # The midpoint of the estimated range for a variable/estimated amount, else the template's amount

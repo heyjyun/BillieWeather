@@ -20,8 +20,8 @@ module Finance
     def pending_import_count = scoped(StatementDraft).count
     def insight_count = scoped(Insight).count
 
-    def period_start = scoped(Transaction).minimum(:booked_on)
-    def period_end = scoped(Transaction).maximum(:booked_on)
+    def period_start = period.first
+    def period_end = period.last
 
     # The most recent change to a statement, transaction or rule.
     def last_updated_at
@@ -35,10 +35,13 @@ module Finance
     # Approximate bytes this person's financial rows take in Postgres (row data only,
     # without shared index overhead).
     def storage_bytes
-      @storage_bytes ||= STORAGE_TABLES.sum do |table|
+      # One round trip for every table (was one query per table).
+      @storage_bytes ||= begin
         connection = ActiveRecord::Base.connection
-        sql = ActiveRecord::Base.sanitize_sql_array(["SELECT COALESCE(SUM(pg_column_size(t.*)), 0) FROM #{connection.quote_table_name(table)} t WHERE t.user_id = ?", @user_id])
-        connection.select_value(sql).to_i
+        parts = STORAGE_TABLES.map do |table|
+          ActiveRecord::Base.sanitize_sql_array(["SELECT COALESCE(SUM(pg_column_size(t.*)), 0) AS bytes FROM #{connection.quote_table_name(table)} t WHERE t.user_id = ?", @user_id])
+        end
+        connection.select_value("SELECT COALESCE(SUM(bytes), 0) FROM (#{parts.join(" UNION ALL ")}) sizes").to_i
       end
     end
 
@@ -54,6 +57,8 @@ module Finance
     end
 
     private
+
+    def period = @period ||= scoped(Transaction).pick(Arel.sql("MIN(booked_on)"), Arel.sql("MAX(booked_on)")) || [nil, nil]
 
     def scoped(model) = model.where(user_id: @user_id)
   end

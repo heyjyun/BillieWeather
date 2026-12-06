@@ -51,7 +51,32 @@ module Finance
 
       def latest(on:, id: nil)
         row = record_on(on: on, id: id)
-        return unless row
+        row && snapshot_from(row)
+      end
+
+      # latest(on:) for many dates in one query: {date => Snapshot or nil}, with exactly the ordering
+      # of record_on. Ledger aggregations used to issue one query per distinct transaction date.
+      def latest_many(dates)
+        dates = dates.compact.uniq
+        return {} if dates.empty?
+        rows = Sheet.find_by_sql([<<~SQL.squish, dates.map(&:iso8601)])
+          SELECT requested.day AS requested_on, sheet.*
+          FROM unnest(ARRAY[?]::date[]) AS requested(day)
+          CROSS JOIN LATERAL (
+            SELECT * FROM finance_fx_snapshots
+            WHERE effective_on <= requested.day
+            ORDER BY effective_on DESC, (payload->>'provider' = 'Frankfurter') DESC, synchronized_at DESC, id DESC
+            LIMIT 1
+          ) sheet
+        SQL
+        built = {}
+        found = rows.to_h { |row| [row.requested_on.to_date, built[row.id] ||= snapshot_from(row)] }
+        dates.to_h { |date| [date, found[date]] }
+      end
+
+      private
+
+      def snapshot_from(row)
         snapshot = Snapshot.new(**row.payload.symbolize_keys.except(:id, :rate_type))
         raise ArgumentError, "corrupt_snapshot" unless snapshot.id == row.id
         snapshot

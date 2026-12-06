@@ -19,7 +19,9 @@ module Finance
         grouped = Hash.new(0.to_d)
         relation = scope.left_outer_joins(:statement, :bank_account)
         columns = keys + [:id, :booked_on, Arel.sql(AMOUNT), Arel.sql(SOURCE), :settlement_fx, :confirmed_fx, Arel.sql("finance_transactions.settled_currency IS NOT NULL")]
-        relation.pluck(*columns).each do |values|
+        rows = relation.pluck(*columns)
+        prefetch_sheets(rows.filter_map { |values| values[-6] if values[-4] != @currency })
+        rows.each do |values|
           id, date, amount, from, settlement, confirmed, settled = values.last(7)
           # A transaction-specific quote describes the recorded denomination; once the bank settled in its own
           # currency, the settlement is the fact and the older quote no longer applies to this pair.
@@ -49,6 +51,15 @@ module Finance
       end
 
       def sum(scope) = grouped(scope).values.sum(0.to_d)
+
+      private
+
+      # One query for every rate sheet the rows need, instead of one per distinct date in convert.
+      def prefetch_sheets(dates)
+        return if @assumption_on
+        missing = dates.uniq.reject { |date| @sheets.key?(date) }
+        @sheets.merge!(@store.latest_many(missing)) if missing.any?
+      end
     end
   end
 end

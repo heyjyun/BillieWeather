@@ -17,12 +17,23 @@ module Finance
     def sync!(user)
       tree = CategoryTree.new(user)
       nodes = Knowledge.visible_nodes(tree)
-      Knowledge.heads(user).select { |row| row.category_id.present? && %w[candidate shadow].include?(row.state) }.each do |row|
+      candidates = Knowledge.heads(user).select { |row| row.category_id.present? && %w[candidate shadow].include?(row.state) }
+      return if candidates.empty?
+      # Every match key that already has a card, in one query (was one EXISTS per candidate, on every
+      # GET /app/insights/cards).
+      existing = existing_match_keys(user)
+      candidates.each do |row|
         node = nodes[row.category_id]
         next unless node
-        next if existing_insight?(user, row.match_key)
+        next if existing.include?(row.match_key)
         create_insight!(user, row, node)
+        existing << row.match_key
       end
+    end
+
+    def existing_match_keys(user)
+      Insight.where(user: user, category: CATEGORY)
+        .pluck(Arel.sql("content -> 'categorization_suggestion' ->> 'match_key'")).compact.to_set
     end
 
     def existing_insight?(user, match_key)

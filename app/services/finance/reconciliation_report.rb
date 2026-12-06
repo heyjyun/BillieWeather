@@ -128,12 +128,24 @@ module Finance
     # next closing date, should equal the next closing balance. Only adjacent statements with both
     # balances are compared; anything else is "not enough data".
     def balance_checks
-      @balance_checks ||= user.finance_bank_accounts.includes(:statements).flat_map do |account|
+      return @balance_checks if defined?(@balance_checks)
+      accounts = user.finance_bank_accounts.includes(:statements).to_a
+      # One grouped query for every account instead of a SUM per pair of adjacent statements:
+      # {account_id => {booked_on => amount}} over the bank rows of the account's own statements.
+      statement_account = accounts.flat_map { |account| account.statements.map { |statement| [statement.id, account.id] } }.to_h
+      daily = Hash.new { |hash, key| hash[key] = Hash.new(0.to_d) }
+      if statement_account.any?
+        bank_rows.where(statement_id: statement_account.keys).group(:statement_id, :booked_on).sum(:amount).each do |(statement_id, booked_on), amount|
+          daily[statement_account.fetch(statement_id)][booked_on] += amount
+        end
+      end
+      @balance_checks = accounts.flat_map do |account|
         balances = account.statements.select { |statement| statement.closing_balance && statement.closing_balance_on }.sort_by(&:closing_balance_on)
+        days = daily.fetch(account.id, {})
         balances.each_cons(2).filter_map do |previous, current|
           next if previous.closing_balance_on == current.closing_balance_on
-          movements = bank_rows.where(booked_on: (previous.closing_balance_on + 1)..current.closing_balance_on)
-            .where(statement_id: account.statements.map(&:id)).sum(:amount)
+          range = (previous.closing_balance_on + 1)..current.closing_balance_on
+          movements = days.sum(0.to_d) { |booked_on, amount| range.cover?(booked_on) ? amount : 0 }
           # Card and loan statements print the balance owed (positive) while purchases are stored negative.
           movements = -movements if account.liability?
           expected = previous.closing_balance + movements
