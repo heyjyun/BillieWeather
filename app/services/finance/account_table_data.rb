@@ -27,8 +27,11 @@ module Finance
       last_adjustment = live.where(kind: "adjustment", booked_on: ..@today).group(:bank_account_id).maximum(:booked_on)
       used = live.distinct.pluck(:bank_account_id).to_set | @user.finance_statements.distinct.pluck(:bank_account_id) |
         @user.finance_receipts.where.not(bank_account_id: nil).distinct.pluck(:bank_account_id)
-      differs = BalanceSync.reconciliation_evidence(@user)
-      statements = (@accounts.any? { |a| a.account_type.in?(%w[checking savings]) }) ? BalanceSync.summary(user: @user)[:accounts].index_by { |row| row[:account].id } : {}
+      summary = BalanceSync.summary(user: @user)
+      differs = BalanceSync.reconciliation_evidence(@user, summary: summary)
+      statements = (@accounts.any? { |a| a.account_type.in?(%w[checking savings]) }) ? summary[:accounts].index_by { |row| row[:account].id } : {}
+      # Each account's ledger balance on its latest statement's date, one query for all of them.
+      ledger = BalanceSync.ledger_balances(@accounts.filter_map { |a| [a, statements[a.id][:as_of]] if statements[a.id]&.dig(:status) == "known" })
 
       prefs = Fx::Preferences.new(@user).read
       valuation = Fx::Valuation.new(snapshot: Fx::Store.new.latest(on: @today), on: @today)
@@ -45,7 +48,7 @@ module Finance
         candidates << [last_adjustment[account.id], "manual"] if last_adjustment[account.id]
         if (observation = row[:observation])
           candidates << [observation[:as_of], "statement"]
-        elsif statement_matches?(account, statements[account.id])
+        elsif statement_matches?(account, statements[account.id], ledger)
           candidates << [statements[account.id][:as_of], "statement"]
         end
         confirmed_on, confirmed_by = candidates.max_by { |date, by| [date, (by == "manual") ? 1 : 0] }
@@ -167,11 +170,11 @@ module Finance
     end
 
     # The latest dated cash statement equals what the ledger says on that day.
-    def statement_matches?(account, row)
+    def statement_matches?(account, row, ledger)
       return false unless row && row[:status] == "known" && row[:as_of] <= @today && !account.balance_pending?
       return false if account.balance_snapshot? && account.opening_balance_on > row[:as_of]
       return false if account.currency.present? && account.currency != row[:statement].currency
-      account.balance(as_of: row[:as_of]) == row[:balance]
+      ledger.key?(account.id) && ledger[account.id] == row[:balance]
     end
 
     def cents(amount) = (amount.to_d * 100).round.to_i

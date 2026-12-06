@@ -15,11 +15,13 @@ module Finance
     # profile written, so concurrent writers (imports, statement edits) stay serialized exactly as
     # before. `profile` (optional) is the caller's Finance::Profile for this user, loaded in the current
     # request (it decides whether a write is needed, so it must not be a stale copy); it is updated in
-    # place, so callers do not need to reload it.
-    def self.call(user:, profile: nil)
+    # place, so callers do not need to reload it. `accounts` (optional) is every bank account of this
+    # user, already loaded by the caller (finance pages load them anyway); the unlocked read uses them
+    # instead of loading the statements' accounts again. The locked recomputation always reads fresh.
+    def self.call(user:, profile: nil, accounts: nil)
       profile = nil if profile && profile.user_id != user.id
       profile ||= Profile.find_by(user_id: user.id)
-      result = summary(user: user, currency: profile&.currency)
+      result = summary(user: user, currency: profile&.currency, accounts: accounts)
       return result unless profile && pending_write?(profile, result)
       User.find(user.id).with_lock do
         profile.reload
@@ -51,8 +53,17 @@ module Finance
     private_class_method :apply!
 
     # `currency` is the profile's base currency when the caller already has it (saves a query).
-    def self.summary(user:, as_of: nil, currency: nil)
-      statements = Statement.where(user_id: user.id).includes(:bank_account).to_a
+    # `accounts` is all of the user's bank accounts when the caller has them loaded (saves a query); a
+    # statement whose account is not among them is treated like one whose account is not the user's.
+    def self.summary(user:, as_of: nil, currency: nil, accounts: nil)
+      statements = if accounts
+        owned = accounts.select { |account| account.user_id == user.id }.index_by(&:id)
+        Statement.where(user_id: user.id).to_a.each do |statement|
+          statement.association(:bank_account).target = owned[statement.bank_account_id] if statement.bank_account_id
+        end
+      else
+        Statement.where(user_id: user.id).includes(:bank_account).to_a
+      end
       statements.select! { |s| (date = observation_date(s)) && date <= as_of && (!s.closing_balance_on || s.closing_balance_on <= as_of) } if as_of
       groups = statements.select(&:bank_account_id).group_by(&:bank_account_id)
       today = user.finance_today
@@ -102,12 +113,34 @@ module Finance
       }
     end
 
-    def self.reconciliation_evidence(user)
-      summary(user: user)[:accounts].select do |row|
+    # `summary` is this user's summary when the caller already computed it (saves its queries).
+    def self.reconciliation_evidence(user, summary: nil)
+      rows = (summary || self.summary(user: user))[:accounts].select do |row|
         account = row[:account]
         row[:status] == "known" && !account.archived? && (!account.balance_snapshot? || account.opening_balance_on <= row[:as_of]) &&
-          (!account.currency || account.currency == row[:statement].currency) && account.balance(as_of: row[:as_of]) != row[:balance]
-      end.index_by { |row| row[:account].id }
+          (!account.currency || account.currency == row[:statement].currency)
+      end
+      ledger = ledger_balances(rows.map { |row| [row[:account], row[:as_of]] })
+      rows.select { |row| ledger[row[:account].id] != row[:balance] }.index_by { |row| row[:account].id }
+    end
+
+    # BankAccount#balance(as_of:) for several accounts, each at its own date, from one grouped query
+    # (daily sums under the same filters as #balance, added up to each account's date) instead of one
+    # SUM per account.
+    def self.ledger_balances(pairs)
+      return {} if pairs.empty?
+      dates = pairs.map(&:last)
+      scope = Transaction.live.left_outer_joins(:statement, :bank_account).where(bank_account_id: pairs.map { |account, _| account.id })
+        .where("NOT finance_bank_accounts.balance_snapshot OR booked_on > finance_bank_accounts.opening_balance_on")
+        .where("finance_bank_accounts.currency IS NULL OR #{Amounts::Sql.currency} = finance_bank_accounts.currency")
+      scope = scope.where("booked_on <= ?", dates.max) if dates.none?(&:nil?)
+      daily = scope.group(:bank_account_id, :booked_on).sum(Amounts::Sql.posted_amount)
+      pairs.to_h do |account, as_of|
+        value = unless account.balance_pending? || (account.balance_snapshot? && as_of && account.opening_balance_on > as_of)
+          account.opening_balance + daily.sum { |(id, on), amount| (id == account.id && (as_of.nil? || on <= as_of)) ? amount : 0 }
+        end
+        [account.id, value]
+      end
     end
 
     def self.observation_date(statement)

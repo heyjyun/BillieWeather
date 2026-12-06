@@ -113,7 +113,8 @@ module Finance
           amount = if (a.balance_pending? && a.manual?) || mixed_accounts.include?(a.id) || (a.opening_balance_on && a.opening_balance_on > @today)
             nil
           elsif a.balance_snapshot?
-            a.balance(as_of: @today)
+            # BankAccount#balance(as_of: @today), for every snapshot account in one query.
+            a.balance_pending? ? nil : a.opening_balance + snapshot_movements(scoped).fetch(a.id, 0)
           elsif !a.balance_pending? && (a.manual? || a.opening_balance_on.present?)
             a.opening_balance + movements.fetch(a.id, 0)
           else
@@ -126,6 +127,22 @@ module Finance
     end
 
     private
+
+    # Confirmed postings after each snapshot account's opening date up to @today, in the account's own
+    # currency: the same rows BankAccount#balance sums, grouped instead of one query per account.
+    def snapshot_movements(accounts)
+      @snapshot_movements ||= begin
+        ids = accounts.select(&:balance_snapshot?).map(&:id)
+        if ids.empty?
+          {}
+        else
+          Transaction.live.left_outer_joins(:statement, :bank_account).where(bank_account_id: ids)
+            .where("booked_on > finance_bank_accounts.opening_balance_on").where("booked_on <= ?", @today)
+            .where("finance_bank_accounts.currency IS NULL OR #{Amounts::Sql.currency} = finance_bank_accounts.currency")
+            .group(:bank_account_id).sum(Amounts::Sql.posted_amount)
+        end
+      end
+    end
 
     # The scope CashFlowForecast#to_h itself forecasts: every account, in the one reporting currency.
     def whole_ledger?

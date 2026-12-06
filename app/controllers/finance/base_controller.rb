@@ -153,8 +153,8 @@ module Finance
 
     # BalanceSync updates @profile in place and locks only when the stored balance has to change.
     def load_account_balances
-      @balance_summary = BalanceSync.call(user: current_user, profile: @profile)
       @bank_accounts = current_user.finance_bank_accounts.order(:bank_name, :name, :last4).to_a
+      @balance_summary = BalanceSync.call(user: current_user, profile: @profile, accounts: @bank_accounts)
     end
 
     # Expired drafts are already invisible (StatementDraft.active); deleting them is housekeeping, so it
