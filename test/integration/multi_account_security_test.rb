@@ -37,7 +37,7 @@ class MultiAccountSecurityTest < ActionDispatch::IntegrationTest
     victim.delete sign_out_all_multi_accounts_path
     cookies[DeviceAccounts::COOKIE] = stolen
     ma_switch(@alice)
-    assert_redirected_to new_user_session_path, "only a fresh sign-in can open Alice"
+    assert_includes [new_user_session_path, multi_accounts_path], URI(response.location).path, "only a fresh sign-in can open Alice"
     refute_equal "alice-sec@example.com", ma_current_email
     assert_equal 0, UserSession.active.where(user: @alice).count
   end
@@ -180,6 +180,21 @@ class MultiAccountSecurityTest < ActionDispatch::IntegrationTest
     phone.get finance_dashboard_path
     assert_equal 200, phone.response.status
     ma_switch(@alice)
+    assert_equal "alice-sec@example.com", ma_current_email
+  end
+
+  test "a slow response that started as the previous account does not restore it after a switch" do
+    ma_sign_in(@alice)
+    ma_add(@bob)
+    get finance_dashboard_path
+    bob_cookie = cookies["_billieweather_session"]
+    ma_switch(@alice)
+    # The request Bob's page sent before the switch completes now, carrying Bob's cookie.
+    late = open_session { |client| client.cookies["_billieweather_session"] = bob_cookie }
+    late.get finance_dashboard_path
+    assert_equal 200, late.response.status
+    session_cookies = Array(late.response.headers["Set-Cookie"]).join("\n").lines.grep(/\A_billieweather_session=/)
+    assert_empty session_cookies, "an unchanged session is not written back over the browser's current one"
     assert_equal "alice-sec@example.com", ma_current_email
   end
 

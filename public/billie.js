@@ -458,7 +458,8 @@
   function setupDraft(form) {
     if (form.dataset.draftReady) return;
     form.dataset.draftReady = "1";
-    var key = "billie.draft." + location.pathname + "#" + form.dataset.draftKey;
+    // Multi-Account 1.0: drafts belong to the signed-in session that typed them, never the next account.
+    var key = "billie.draft." + (accountTag() || "") + ":" + location.pathname + "#" + form.dataset.draftKey;
     var initial = draftSnapshot(form);
     var initialJson = JSON.stringify(initial);
     var labels = document.body.dataset;
@@ -1133,6 +1134,13 @@
   function setupAccountTabs() {
     var tag = accountTag();
     if (tag === null) return;
+    try {
+      var store = window.sessionStorage;
+      for (var i = store.length - 1; i >= 0; i--) {
+        var name = store.key(i);
+        if (name && name.indexOf("billie.draft.") === 0 && name !== "billie.draft.probe" && name.indexOf("billie.draft." + tag + ":") !== 0) store.removeItem(name);
+      }
+    } catch (error) { /* storage unavailable */ }
     function stale(other) {
       if (other === accountTag()) return;
       if (document.hidden) { window.location.reload(); return; }

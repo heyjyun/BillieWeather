@@ -28,6 +28,8 @@
         </li>
         <% end %>
       </ul>
+      <%# Shared computers: everyone listed here can be reopened with one click until signed out. %>
+      <%= button_to t("billie.multi_account.sign_out_all"), sign_out_all_multi_accounts_path, method: :delete, class: "bw-button bw-account-chooser-signout", id: "chooser-sign-out-all", form: {data: {turbo: false}} %>
       <p class="bw-muted"><%= t("billie.multi_account.choose_or_sign_in") %></p>
     </section>
     <% end %>

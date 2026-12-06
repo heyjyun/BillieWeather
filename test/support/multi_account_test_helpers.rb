@@ -13,10 +13,17 @@ module MultiAccountTestHelpers
   end
 
   # Adds another account the way the menu does: park the current one, then sign in.
-  def ma_add(user, client: self)
+  def ma_add(user, client: self, remember: false)
     client.post add_multi_account_path
     assert_equal new_user_session_path, URI(client.response.location).path
-    ma_sign_in(user, client: client)
+    ma_sign_in(user, client: client, remember: remember)
+  end
+
+  # Closing the browser drops every cookie without an expiry date (the Rails session, the list's live marker, and
+  # the list itself unless it holds a remembered account).
+  def ma_restart_browser(client = self)
+    client.cookies.delete("_billieweather_session")
+    client.cookies.delete(DeviceAccounts::LIVE_COOKIE)
   end
 
   def ma_switch(user, client: self)

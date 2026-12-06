@@ -8,6 +8,11 @@
 # The active account is still the Warden entry in the Rails session cookie; it is also in this list (first).
 class DeviceAccounts
   COOKIE = "_billie_accounts"
+  # On HTTPS the list uses the __Host- prefix: the browser then refuses a copy planted by a sibling subdomain.
+  SECURE_COOKIE = "__Host-billie_accounts"
+  # A browser-session cookie holding the list's nonce. When the browser has been closed it is gone, and every entry
+  # that was not signed in with "Remember me" is signed out and dropped, exactly like the Rails session itself.
+  LIVE_COOKIE = "_billie_accounts_live"
   VERSION = 1
   MAX_LIMIT = 10
   SECRET_LENGTH = 40..100
@@ -53,15 +58,29 @@ class DeviceAccounts
     @ssl = ssl
   end
 
-  # [{"u" => id, "s" => secret}, ...] in most-recently-used order, with anything malformed dropped.
+  def cookie_name = @ssl ? SECURE_COOKIE : COOKIE
+
+  # [{"u" => id, "s" => secret, "r" => remembered}, ...] in most-recently-used order, malformed items dropped.
+  # After the browser was closed (no live marker, or a list from another browser), entries without "Remember me"
+  # are signed out here and dropped.
   def raw
     @raw ||= begin
-      data = @jar.encrypted[COOKIE]
-      list = (data.is_a?(Hash) && data["v"] == VERSION) ? data["a"] : nil
-      Array(list).filter_map do |item|
+      data = @jar.encrypted[cookie_name]
+      valid = data.is_a?(Hash) && data["v"] == VERSION
+      list = Array(valid ? data["a"] : nil).filter_map do |item|
         next unless item.is_a?(Hash) && item["u"].is_a?(Integer) && item["s"].is_a?(String) && SECRET_LENGTH.cover?(item["s"].length)
-        {"u" => item["u"], "s" => item["s"]}
+        {"u" => item["u"], "s" => item["s"], "r" => item["r"] == true}
       end.uniq { |item| item["u"] }.first(MAX_LIMIT)
+      @nonce = data["n"] if valid && data["n"].is_a?(String)
+      live = @nonce && @jar.encrypted[LIVE_COOKIE].is_a?(String) &&
+        ActiveSupport::SecurityUtils.secure_compare(@jar.encrypted[LIVE_COOKIE], @nonce)
+      if list.any? && !live
+        expired, list = list.partition { |item| !item["r"] }
+        expired.each { |item| UserSession.revoke_secret(item["s"], kind: "web", reason: "signed_out") }
+        @raw = list
+        write(list)
+      end
+      list
     end
   end
 
@@ -74,11 +93,15 @@ class DeviceAccounts
   # Puts this account first with this session secret. Signing in again as an account already listed replaces its
   # older session (revoked as "replaced"), so the same person never appears twice. Over the limit, the least
   # recently used other accounts are signed out of this browser.
-  def remember(user, secret)
+  #
+  # remembered: the sign-in ticked "Remember me" (or came back through it). Only such entries outlive the browser.
+  # Moving an already listed session to the front (a switch) keeps its earlier choice.
+  def remember(user, secret, remembered: nil)
     return unless self.class.listable?(user) && secret.is_a?(String)
-    previous = secret_for(user.id)
-    UserSession.revoke_secret(previous, kind: "web", reason: "replaced") if previous && previous != secret
-    list = [{"u" => user.id, "s" => secret}] + raw.reject { |item| item["u"] == user.id }
+    previous = raw.find { |item| item["u"] == user.id }
+    UserSession.revoke_secret(previous["s"], kind: "web", reason: "replaced") if previous && previous["s"] != secret
+    remembered = (previous && previous["s"] == secret) ? previous["r"] : false if remembered.nil?
+    list = [{"u" => user.id, "s" => secret, "r" => remembered}] + raw.reject { |item| item["u"] == user.id }
     list.drop(self.class.limit).each { |item| UserSession.revoke_secret(item["s"], kind: "web", reason: "replaced") }
     write(list.first(self.class.limit))
   end
@@ -108,8 +131,11 @@ class DeviceAccounts
 
   def clear!
     @raw = []
-    @jar.delete(COOKIE, path: "/")
+    @jar.delete(cookie_name, path: "/")
+    @jar.delete(LIVE_COOKIE, path: "/")
   end
+
+  def remembered?(user_id) = raw.find { |item| item["u"] == user_id }&.dig("r") == true
 
   # Entries with their users and live sessions, two queries, without touching last_used_at: showing the menu
   # must not keep a remembered session from ending when idle. Users that no longer exist are dropped.
@@ -133,13 +159,16 @@ class DeviceAccounts
 
   private
 
+  # The list persists (30 days, the longest session) only while it holds a remembered entry; otherwise it ends
+  # with the browser, like the Rails session. The live marker always ends with the browser.
   def write(list)
     @raw = list
     @entries = nil
     return clear! if list.empty?
-    @jar.encrypted[COOKIE] = {
-      value: {"v" => VERSION, "a" => list}, expires: UserSession::LIFETIME.from_now,
-      httponly: true, same_site: :lax, secure: @ssl, path: "/"
-    }
+    @nonce ||= SecureRandom.urlsafe_base64(18)
+    options = {httponly: true, same_site: :lax, secure: @ssl, path: "/"}
+    persistent = list.any? { |item| item["r"] } ? {expires: UserSession::LIFETIME.from_now} : {}
+    @jar.encrypted[cookie_name] = options.merge(persistent).merge(value: {"v" => VERSION, "n" => @nonce, "a" => list})
+    @jar.encrypted[LIVE_COOKIE] = options.merge(value: @nonce)
   end
 end

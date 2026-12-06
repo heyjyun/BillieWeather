@@ -186,22 +186,74 @@ class MultiAccountWebTest < ActionDispatch::IntegrationTest
     assert_select ".bw-account-manage-note", text: I18n.t("billie.multi_account.remove_note")
   end
 
-  test "after a browser restart only valid sessions are offered, each needing one click" do
-    ma_sign_in(@alice)
-    ma_add(@bob)
+  test "after a browser restart only remembered, still valid sessions are offered, each needing one click" do
+    ma_sign_in(@alice, remember: true)
+    ma_add(@bob, remember: true)
+    ma_switch(@alice) # a switch removes the remember-me cookie, so nobody comes back on their own
     UserSession.revoke_secret(ma_secret(@bob), kind: "web")
-    cookies.delete("_billieweather_session") # the session cookie ends with the browser; the list cookie persists
+    ma_restart_browser
     get finance_dashboard_path
     assert_redirected_to new_user_session_path
     get new_user_session_path
     assert_select ".bw-account-choice", 2
     assert_select ".bw-account-choice", text: /#{I18n.t("billie.multi_account.signed_out_status")}/, count: 1
+    assert_select "#chooser-sign-out-all", 1
     ma_switch(@bob)
     assert_redirected_to new_user_session_path, "a revoked session is never restored"
     get new_user_session_path
     assert_select "input[name='user[email]'][value='bob-ma@example.com']"
     ma_switch(@alice)
     assert_equal "alice-ma@example.com", ma_current_email
+  end
+
+  test "closing the browser signs out every account that was not signed in with Remember me" do
+    ma_sign_in(@carol, remember: true)
+    ma_add(@alice)
+    ma_add(@bob)
+    alice_secret, bob_secret, carol_secret = ma_secret(@alice), ma_secret(@bob), ma_secret(@carol)
+    ma_restart_browser
+    get new_user_session_path
+    assert_select ".bw-account-choice", 1
+    assert_select ".bw-account-chooser", text: /Carol/
+    assert_nil UserSession.active_for(alice_secret, kind: "web"), "not remembered: signed out, not left orphaned"
+    assert_nil UserSession.active_for(bob_secret, kind: "web")
+    assert UserSession.active_for(carol_secret, kind: "web")
+    assert_equal [@carol.id], ma_device_list.map { |item| item["u"] }
+  end
+
+  test "without any remembered account the list ends with the browser" do
+    ma_sign_in(@alice)
+    header = Array(response.headers["Set-Cookie"]).join("\n").lines.find { |line| line.start_with?("#{DeviceAccounts::COOKIE}=") }
+    refute_match(/expires=/i, header, "a browser-session cookie")
+    ma_add(@bob, remember: true)
+    header = Array(response.headers["Set-Cookie"]).join("\n").lines.find { |line| line.start_with?("#{DeviceAccounts::COOKIE}=") }
+    assert_match(/expires=/i, header, "persists once it holds a remembered account")
+  end
+
+  test "Sign out of all accounts on the sign-in page ends every listed session" do
+    ma_sign_in(@alice, remember: true)
+    ma_add(@bob, remember: true)
+    secrets = [ma_secret(@alice), ma_secret(@bob)]
+    delete destroy_user_session_path
+    get new_user_session_path
+    assert_select "#chooser-sign-out-all", 1
+    delete sign_out_all_multi_accounts_path
+    assert_redirected_to new_user_session_path
+    secrets.each { |secret| assert_nil UserSession.active_for(secret, kind: "web") }
+    get new_user_session_path
+    assert_select ".bw-account-chooser", 0
+  end
+
+  test "on HTTPS the list cookie uses the __Host- prefix" do
+    https!
+    ma_sign_in(@alice)
+    names = Array(response.headers["Set-Cookie"]).join("\n").lines.map { |line| line.split("=", 2).first }
+    assert_includes names, DeviceAccounts::SECURE_COOKIE
+    refute_includes names, DeviceAccounts::COOKIE
+    header = Array(response.headers["Set-Cookie"]).join("\n").lines.find { |line| line.start_with?("#{DeviceAccounts::SECURE_COOKIE}=") }
+    assert_match(/secure/i, header)
+    assert_match(/path=\//i, header)
+    refute_match(/domain=/i, header)
   end
 
   test "an existing single-account browser from before Multi-Account keeps working" do

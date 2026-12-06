@@ -15,7 +15,10 @@ module BillieRememberDeviceAccount
     # Only real Rails requests carry the cookie jar's keys; a bare Rack env (tools, tests) is left alone.
     if scope.to_s == "user" && env["action_dispatch.key_generator"] && DeviceAccounts.listable?(user)
       secret = DeviceAccounts.warden_secret(session, scope)
-      DeviceAccounts.for(ActionDispatch::Request.new(env)).remember(user, secret) if secret
+      # "Remember me" ticked on this sign-in, or the browser came back through the remember-me cookie.
+      remembered = ActiveModel::Type::Boolean.new.cast(user.try(:remember_me)) == true ||
+        env["warden"]&.winning_strategy.is_a?(Devise::Strategies::Rememberable)
+      DeviceAccounts.for(ActionDispatch::Request.new(env)).remember(user, secret, remembered: remembered) if secret
     end
     result
   end
@@ -39,9 +42,26 @@ module MultiAccountGuard
 
   included do
     before_action :refuse_stale_account_request
+    after_action :keep_concurrent_account_switch
   end
 
   private
+
+  # With the cookie session store every response that loaded the session writes it back. A slow request that started
+  # as account A and finishes after a switch to B would then quietly restore A. When this request did not change
+  # the session, leave the browser's current cookie alone. (DemoStudio::DataContext does the same for workspaces.)
+  def keep_concurrent_account_switch
+    return unless session.loaded?
+    return if session.key?("flash") || !flash.empty?
+    key = request.session_options[:key] || Rails.application.config.session_options[:key]
+    sent = request.cookie_jar.signed_or_encrypted[key]
+    # Rails stores a newly generated CSRF token in the session only after the controller (commit_csrf_token), so
+    # compare against the session as it will be written.
+    current = session.to_hash
+    pending = request.env[ActionController::RequestForgeryProtection::CSRF_TOKEN]
+    current = current.merge("_csrf_token" => pending) if pending
+    request.session_options[:skip] = true if sent.is_a?(Hash) && sent == current
+  end
 
   def refuse_stale_account_request
     sent = request.headers["X-Billie-Account"]
