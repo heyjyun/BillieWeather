@@ -1,0 +1,39 @@
+ko:
+  billie:
+    multi_account:
+      open_menu: 계정 메뉴 열기
+      menu_label: 계정
+      switch_heading: 계정 전환
+      actions_heading: 계정 작업
+      add: 다른 계정 추가
+      add_title: 다른 계정으로 로그인
+      add_description: 다른 계정은 이 브라우저에서 계속 로그인되어 있습니다. 언제든지 다시 전환할 수 있습니다.
+      manage: 계정 관리
+      manage_title: 이 기기의 계정
+      manage_description: 이 브라우저에 로그인된 BillieWeather 계정입니다.
+      sign_out_current: 현재 계정에서 로그아웃
+      sign_out_all: 모든 계정에서 로그아웃
+      sign_out_one: 로그아웃
+      signed_out_status: 로그아웃됨
+      signed_in_status: 로그인됨
+      current_status: 현재
+      switching: 계정 전환 중…
+      switched: "%{name}(으)로 전환했습니다."
+      switch_to: 전환
+      sign_in_again: "%{name} 계정을 사용하려면 다시 로그인하세요."
+      sign_in_again_action: 다시 로그인
+      remove: 이 기기에서 제거
+      remove_named: "%{name} 계정을 이 기기에서 제거"
+      remove_note: 계정을 제거하거나 로그아웃해도 이 브라우저에만 적용됩니다. 계정이나 데이터는 삭제되지 않습니다.
+      removed: 계정을 이 기기에서 제거했습니다.
+      signed_out_current: 해당 계정에서 로그아웃했습니다. 다른 계정은 계속 로그인되어 있습니다.
+      signed_out_all: 이 기기의 모든 계정에서 로그아웃했습니다.
+      limit_reached:
+        other: 이 기기에서는 최대 %{count}개 계정까지 로그인 상태로 유지할 수 있습니다. 먼저 하나를 제거하세요.
+      not_available: 해당 계정은 이 기기에 로그인되어 있지 않습니다.
+      rate_limited: 계정 변경이 너무 많습니다. 1분 후에 다시 시도하세요.
+      choose_title: 계정 선택
+      choose_or_sign_in: 또는 아래에서 다른 계정으로 로그인하세요.
+      cancel_add: 취소하고 %{name}(으)로 돌아가기
+      stale_tab: 다른 탭에서 계정을 전환했습니다. 계속하려면 이 페이지를 새로 고치세요.
+      reload: 새로 고침

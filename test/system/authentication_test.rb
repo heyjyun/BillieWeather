@@ -20,7 +20,7 @@ class AuthenticationSystemTest < ApplicationSystemTestCase
     fill_in "user_password_confirmation", with: example_password
     click_button "Create account"
     assert_current_path finance_dashboard_path
-    assert_selector ".bw-user", text: "Testy"
+    assert_selector ".bw-account-trigger", text: "Testy"
 
     user = User.find_by!(email: "andrew.culver@gmail.com")
     assert_equal "Testy", user.nickname
@@ -52,7 +52,7 @@ class AuthenticationSystemTest < ApplicationSystemTestCase
     fill_in "user_password", with: example_password
     click_button "Log in"
     assert_current_path finance_dashboard_path
-    assert_selector ".bw-user", text: user.email
+    assert_selector ".bw-account-trigger", text: user.email
     sign_out_for(display_details)
 
     new_session_page_for(display_details)

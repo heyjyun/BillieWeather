@@ -1,0 +1,39 @@
+zh-CN:
+  billie:
+    multi_account:
+      open_menu: 打开账户菜单
+      menu_label: 账户
+      switch_heading: 切换账户
+      actions_heading: 账户操作
+      add: 添加其他账户
+      add_title: 登录其他账户
+      add_description: 你的其他账户仍在此浏览器中保持登录，随时可以切换回去。
+      manage: 管理账户
+      manage_title: 此设备上的账户
+      manage_description: 在此浏览器中登录的 BillieWeather 账户。
+      sign_out_current: 退出当前账户
+      sign_out_all: 退出所有账户
+      sign_out_one: 退出登录
+      signed_out_status: 已退出
+      signed_in_status: 已登录
+      current_status: 当前
+      switching: 正在切换账户…
+      switched: 已切换到 %{name}。
+      switch_to: 切换
+      sign_in_again: 请重新登录以使用 %{name}。
+      sign_in_again_action: 重新登录
+      remove: 从此设备移除
+      remove_named: 从此设备移除 %{name}
+      remove_note: 移除账户或退出登录只影响此浏览器，绝不会删除账户或其中的任何数据。
+      removed: 已从此设备移除该账户。
+      signed_out_current: 你已退出该账户，其他账户仍保持登录。
+      signed_out_all: 你已退出此设备上的所有账户。
+      limit_reached:
+        other: 此设备最多可保持 %{count} 个账户登录。请先移除一个。
+      not_available: 该账户未在此设备上登录。
+      rate_limited: 账户切换过于频繁，请稍等一分钟后重试。
+      choose_title: 选择账户
+      choose_or_sign_in: 或在下方登录其他账户。
+      cancel_add: 取消并返回 %{name}
+      stale_tab: 你已在另一个标签页中切换账户。请重新加载此页面以继续。
+      reload: 重新加载

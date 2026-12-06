@@ -1,0 +1,40 @@
+en:
+  billie:
+    multi_account:
+      open_menu: Open the account menu
+      menu_label: Accounts
+      switch_heading: Switch account
+      actions_heading: Account actions
+      add: Add another account
+      add_title: Sign in to another account
+      add_description: Your other accounts stay signed in on this browser. You can switch back at any time.
+      manage: Manage accounts
+      manage_title: Accounts on this device
+      manage_description: The BillieWeather accounts signed in on this browser.
+      sign_out_current: Sign out of current account
+      sign_out_all: Sign out of all accounts
+      sign_out_one: Sign out
+      signed_out_status: Signed out
+      signed_in_status: Signed in
+      current_status: Current
+      switching: Switching account…
+      switched: Switched to %{name}.
+      switch_to: Switch
+      sign_in_again: Sign in again to use %{name}.
+      sign_in_again_action: Sign in again
+      remove: Remove from this device
+      remove_named: Remove %{name} from this device
+      remove_note: Removing an account or signing out only affects this browser. It never deletes the account or any of its data.
+      removed: The account was removed from this device.
+      signed_out_current: You signed out of that account. Your other accounts are still signed in.
+      signed_out_all: You signed out of all accounts on this device.
+      limit_reached:
+        one: You can keep %{count} account signed in on this device. Remove one first.
+        other: You can keep up to %{count} accounts signed in on this device. Remove one first.
+      not_available: That account is not signed in on this device.
+      rate_limited: Too many account changes. Please wait a minute and try again.
+      choose_title: Choose an account
+      choose_or_sign_in: Or sign in to another account below.
+      cancel_add: Cancel and return to %{name}
+      stale_tab: You switched accounts in another tab. Reload this page to continue.
+      reload: Reload

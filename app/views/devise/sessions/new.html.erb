@@ -1,9 +1,36 @@
 <% content_for :title, t("billie.auth.log_in") %>
 <section class="bw-auth-wrap">
   <div class="bw-panel bw-auth-card">
+    <% adding = billie_adding_account? %>
+    <% chooser = billie_account_chooser_entries %>
+    <% return_entry = adding && chooser.find { |entry| entry.user_id == session[:billie_adding_account] && entry.usable? } %>
+    <% if adding %>
+    <p class="bw-eyebrow"><%= t("billie.multi_account.add") %></p>
+    <h1><%= t("billie.multi_account.add_title") %></h1>
+    <p class="bw-muted"><%= t("billie.multi_account.add_description") %></p>
+    <% else %>
     <p class="bw-eyebrow"><%= t("billie.auth.welcome_back") %></p>
     <h1><%= t("billie.account_access.welcome") %></h1>
     <p class="bw-muted"><%= t("billie.auth.login_description") %></p>
+    <% end %>
+    <%# Multi-Account 1.0: accounts still signed in on this browser (docs/architecture/multi-account.md §2.2). %>
+    <% if chooser.any? && !adding %>
+    <section class="bw-account-chooser" aria-labelledby="bw-account-chooser-title">
+      <h2 id="bw-account-chooser-title"><%= t("billie.multi_account.choose_title") %></h2>
+      <ul>
+        <% chooser.each do |entry| %>
+        <li>
+          <%= button_to switch_multi_account_path, params: {user_id: entry.user_id}, class: "bw-account-choice", form: {data: {turbo: false}} do %>
+            <span class="bw-account-avatar" aria-hidden="true"><%= billie_account_initial(entry.user) %></span>
+            <span class="bw-account-text"><strong><%= billie_account_name(entry.user) %></strong><small><%= entry.usable? ? entry.user.email : t("billie.multi_account.signed_out_status") %></small></span>
+          <% end %>
+          <%= button_to multi_account_path(entry.user_id), method: :delete, class: "bw-icon-button bw-account-choice-remove", title: t("billie.multi_account.remove"), "aria-label": t("billie.multi_account.remove_named", name: billie_account_name(entry.user)), form: {data: {turbo: false}} do %>×<% end %>
+        </li>
+        <% end %>
+      </ul>
+      <p class="bw-muted"><%= t("billie.multi_account.choose_or_sign_in") %></p>
+    </section>
+    <% end %>
     <%= render "devise/shared/google_sign_in", context: "signin" %>
     <%= form_for(resource, as: resource_name, url: session_path(resource_name), html: {data: {turbo: false, session_status: users_session_status_path, slow_ms: t("billie.interaction.slowMs"), timeout_ms: t("billie.interaction.timeoutMs"), slow_label: t("billie.interaction.slow"), connection_error: t("billie.interaction.connection")}}) do |form| %>
       <% invalid = flash[:alert] == t("billie.interaction.invalid") %>
@@ -15,7 +42,8 @@
       <%= form.submit t("billie.auth.log_in"), data: {feedback_label: t("billie.interaction.signIn")}, class: "bw-button bw-button-dark" %>
       <div class="bw-slow-feedback" role="status" data-slow-feedback></div>
     <% end %>
-    <p class="bw-auth-switch"><%= t("billie.auth.new_here") %> <%= link_to t("billie.auth.create_an_account"), new_user_registration_path %></p>
+    <% if return_entry %><%= button_to t("billie.multi_account.cancel_add", name: billie_account_name(return_entry.user)), switch_multi_account_path, params: {user_id: return_entry.user_id}, class: "bw-button bw-account-cancel", form: {data: {turbo: false}} %><% end %>
+    <% unless adding %><p class="bw-auth-switch"><%= t("billie.auth.new_here") %> <%= link_to t("billie.auth.create_an_account"), new_user_registration_path %></p><% end %>
     <% if MailDeliveryState.available? %><p><%= link_to t("billie.auth.forgot_password"), new_user_password_path %></p><% end %>
   </div>
 </section>

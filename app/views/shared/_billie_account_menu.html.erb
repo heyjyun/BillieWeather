@@ -1,0 +1,40 @@
+<%# Multi-Account 1.0 account selector (docs/architecture/multi-account.md §4). Collapsed: avatar, name, email,
+    chevron. Everything else appears only after it is opened. Native <details>, so it works without JavaScript;
+    public/billie.js adds arrow-key navigation, positioning and dismissal. %>
+<% person = billie_person %>
+<% entries = billie_account_menu_entries %>
+<details class="bw-account-menu" data-account-menu data-stale-text="<%= t('billie.multi_account.stale_tab') %>" data-reload-text="<%= t('billie.multi_account.reload') %>">
+  <summary class="bw-account-trigger" aria-haspopup="menu" aria-label="<%= t('billie.account_access.signed_in_as', name: billie_account_name(person)) %>. <%= t('billie.multi_account.open_menu') %>">
+    <span class="bw-account-avatar" aria-hidden="true"><%= billie_account_initial(person) %></span>
+    <span class="bw-account-text"><strong><%= person.nickname.presence || t('billie.layout.your_account') %></strong><small title="<%= person.email %>"><%= person.email %></small></span>
+    <svg class="bw-account-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+  </summary>
+  <div class="bw-account-popover" role="menu" aria-label="<%= t('billie.multi_account.menu_label') %>">
+    <p class="bw-account-heading" id="bw-account-switch-heading"><%= t('billie.multi_account.switch_heading') %></p>
+    <div role="group" aria-labelledby="bw-account-switch-heading">
+      <% entries.each do |user, current, usable| %>
+        <% label = capture do %>
+          <span class="bw-account-avatar" aria-hidden="true"><%= billie_account_initial(user) %></span>
+          <span class="bw-account-text"><strong><%= billie_account_name(user) %></strong><small><%= usable ? user.email : t('billie.multi_account.signed_out_status') %></small></span>
+          <% if current %><span class="bw-account-check" aria-hidden="true"><%= finance_icon "check", size: 16 %></span><% end %>
+        <% end %>
+        <% if current %>
+          <div class="bw-account-item" role="menuitemradio" aria-checked="true" tabindex="-1" data-account-current><%= label %></div>
+        <% else %>
+          <%= button_to switch_multi_account_path, params: {user_id: user.id}, class: "bw-account-item", role: "menuitemradio", "aria-checked": "false", tabindex: "-1",
+            data: {account_switch: true, feedback_label: t('billie.multi_account.switching')}, form: {data: {turbo: false}} do %><%= label %><% end %>
+        <% end %>
+      <% end %>
+    </div>
+    <hr class="bw-account-separator" role="separator">
+    <p class="bw-account-heading" id="bw-account-actions-heading"><%= t('billie.multi_account.actions_heading') %></p>
+    <div role="group" aria-labelledby="bw-account-actions-heading">
+      <%= button_to add_multi_account_path, class: "bw-account-action", role: "menuitem", tabindex: "-1", form: {data: {turbo: false}} do %><%= finance_icon "plus", size: 16 %><span><%= t('billie.multi_account.add') %></span><% end %>
+      <%= link_to multi_accounts_path, class: "bw-account-action", role: "menuitem", tabindex: "-1" do %><%= finance_icon "users", size: 16 %><span><%= t('billie.multi_account.manage') %></span><% end %>
+      <%= button_to destroy_user_session_path, method: :delete, class: "bw-account-action", role: "menuitem", tabindex: "-1", id: "sign-out-current",
+        data: {feedback_label: t("billie.interaction.signOut"), account_signout: true}, form: {data: {turbo: false}} do %><%= finance_icon "logout", size: 16 %><span><%= t('billie.multi_account.sign_out_current') %></span><% end %>
+      <%= button_to sign_out_all_multi_accounts_path, method: :delete, class: "bw-account-action", role: "menuitem", tabindex: "-1", id: "sign-out-all",
+        data: {feedback_label: t("billie.interaction.signOut"), account_signout: true}, form: {data: {turbo: false}} do %><%= finance_icon "logout", size: 16 %><span><%= t('billie.multi_account.sign_out_all') %></span><% end %>
+    </div>
+  </div>
+</details>

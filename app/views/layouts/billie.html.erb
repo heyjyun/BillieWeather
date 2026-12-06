@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="<%= t('billie.layout.description') %>">
     <%= csrf_meta_tags %>
+    <%# Multi-Account 1.0: which signed-in session rendered this page (opaque; public/billie.js, MultiAccountGuard). %>
+    <meta name="billie-account" content="<%= billie_account_tag %>">
     <%= csp_meta_tag %>
     <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/favicon.ico" sizes="any">
@@ -83,9 +85,14 @@
         <% end %>
         <% end %>
         <div class="bw-sidebar-bottom">
-          <%# The signed-in account, also while a Demo workspace is shown (DemoStudio::DataContext). %>
+          <%# The signed-in account, also while a Demo workspace is shown (DemoStudio::DataContext). Real people get the
+              Multi-Account 1.0 selector (collapsed by default); demo and Demo Studio synthetic users keep the plain block. %>
+          <% if billie_account_menu? %>
+          <%= render "shared/billie_account_menu" %>
+          <% else %>
           <div class="bw-user" aria-label="<%= t('billie.account_access.signed_in_as', name: billie_person.nickname.presence || billie_person.email) %>"><div><span class="bw-user-kind"><%= t('billie.account_access.account_kind') %></span><strong><%= link_to billie_person.nickname.presence || t('billie.layout.your_account'), settings_anchor_path("settings-profile"), title: t("billie.modules.library.account") %></strong><small title="<%= billie_person.email %>"><%= billie_person.email %></small></div><%= button_to destroy_user_session_path, method: :delete, class: "bw-icon-button", data: {feedback_label: t("billie.interaction.signOut"), compact: true}, title: t('billie.layout.log_out'), form: {data: {turbo: false}}, "aria-label": t('billie.layout.log_out') do %><%= finance_icon "logout" %><% end %></div>
           <%= button_to t('billie.account_access.switch_account'), destroy_user_session_path, method: :delete, params: {switch_account: 1}, class: "bw-sidebar-switch", data: {feedback_label: t("billie.interaction.signOut")}, id: "switch-account", form: {data: {turbo: false}} %>
+          <% end %>
         </div>
       </aside>
     <% end %>

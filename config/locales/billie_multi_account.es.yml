@@ -1,0 +1,40 @@
+es:
+  billie:
+    multi_account:
+      open_menu: Abrir el menú de la cuenta
+      menu_label: Cuentas
+      switch_heading: Cambiar de cuenta
+      actions_heading: Acciones de la cuenta
+      add: Añadir otra cuenta
+      add_title: Inicia sesión en otra cuenta
+      add_description: Tus otras cuentas siguen con la sesión iniciada en este navegador. Puedes volver a ellas cuando quieras.
+      manage: Gestionar cuentas
+      manage_title: Cuentas en este dispositivo
+      manage_description: Las cuentas de BillieWeather con sesión iniciada en este navegador.
+      sign_out_current: Cerrar sesión en la cuenta actual
+      sign_out_all: Cerrar sesión en todas las cuentas
+      sign_out_one: Cerrar sesión
+      signed_out_status: Sesión cerrada
+      signed_in_status: Sesión iniciada
+      current_status: Actual
+      switching: Cambiando de cuenta…
+      switched: Has cambiado a %{name}.
+      switch_to: Cambiar
+      sign_in_again: Vuelve a iniciar sesión para usar %{name}.
+      sign_in_again_action: Volver a iniciar sesión
+      remove: Quitar de este dispositivo
+      remove_named: Quitar %{name} de este dispositivo
+      remove_note: Quitar una cuenta o cerrar sesión solo afecta a este navegador. Nunca elimina la cuenta ni sus datos.
+      removed: La cuenta se ha quitado de este dispositivo.
+      signed_out_current: Has cerrado sesión en esa cuenta. Tus otras cuentas siguen con la sesión iniciada.
+      signed_out_all: Has cerrado sesión en todas las cuentas de este dispositivo.
+      limit_reached:
+        one: Puedes mantener %{count} cuenta con la sesión iniciada en este dispositivo. Quita una primero.
+        other: Puedes mantener hasta %{count} cuentas con la sesión iniciada en este dispositivo. Quita una primero.
+      not_available: Esa cuenta no tiene la sesión iniciada en este dispositivo.
+      rate_limited: Demasiados cambios de cuenta. Espera un minuto y vuelve a intentarlo.
+      choose_title: Elige una cuenta
+      choose_or_sign_in: O inicia sesión en otra cuenta a continuación.
+      cancel_add: Cancelar y volver a %{name}
+      stale_tab: Has cambiado de cuenta en otra pestaña. Vuelve a cargar esta página para continuar.
+      reload: Volver a cargar

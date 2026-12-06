@@ -49,7 +49,7 @@ class DemoStudioWorkflowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#demo-workspace-banner"
     assert_select "#workspace-switcher-name", text: workspace.name
-    assert_select ".bw-user small", text: @admin.email
+    assert_select ".bw-account-trigger small", text: @admin.email # Multi-Account 1.0 selector
     assert_select "#demo-studio-nav", 1, "Demo Data Studio stays in the sidebar"
     get finance_transactions_path
     assert_response :success

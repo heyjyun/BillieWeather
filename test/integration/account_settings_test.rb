@@ -84,7 +84,7 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
     assert_redirected_to finance_settings_category_path("account", anchor: "settings-profile")
     assert_equal "Billie Fan", @user.reload.nickname
     follow_redirect!
-    assert_select ".bw-user strong", text: "Billie Fan"
+    assert_select ".bw-account-trigger strong", text: "Billie Fan" # Multi-Account 1.0 selector
 
     patch nickname_finance_settings_path, params: {user: {nickname: "x" * 41}}
     assert_response :unprocessable_entity

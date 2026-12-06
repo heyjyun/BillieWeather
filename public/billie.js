@@ -375,13 +375,13 @@
     if (document.documentElement.dataset.menuDismissReady) return;
     document.documentElement.dataset.menuDismissReady = "1";
     document.addEventListener("click", function (event) {
-      document.querySelectorAll(".bw-language-menu[open], .bw-theme-menu[open]").forEach(function (menu) {
+      document.querySelectorAll(".bw-language-menu[open], .bw-theme-menu[open], .bw-account-menu[open]").forEach(function (menu) {
         if (!menu.contains(event.target)) menu.open = false;
       });
     });
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
-      document.querySelectorAll(".bw-language-menu[open], .bw-theme-menu[open]").forEach(function (menu) {
+      document.querySelectorAll(".bw-language-menu[open], .bw-theme-menu[open], .bw-account-menu[open]").forEach(function (menu) {
         menu.open = false;
         var summary = menu.querySelector("summary");
         if (summary) summary.focus();
@@ -1098,6 +1098,124 @@
     applyFilter();
   }
 
+  // Multi-Account 1.0 (docs/architecture/multi-account.md §2.3, §4). The account menu is a native <details>;
+  // this adds arrow-key navigation, placement above/below the trigger, and a busy state while switching.
+  function accountTag() {
+    var meta = document.querySelector('meta[name="billie-account"]');
+    return meta ? meta.content : null;
+  }
+
+  // Same-origin requests that change something carry the tag of the session this page was rendered under. After a
+  // switch in another tab the server answers 409 instead of acting as the other account (MultiAccountGuard).
+  function setupAccountHeader() {
+    if (window.__billieAccountFetch || !window.fetch) return;
+    window.__billieAccountFetch = true;
+    var original = window.fetch;
+    window.fetch = function (input, init) {
+      try {
+        var tag = accountTag();
+        var method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
+        var url = new URL(typeof input === "string" || input instanceof URL ? input : input.url, window.location.href);
+        if (tag && method !== "GET" && method !== "HEAD" && url.origin === window.location.origin) {
+          init = Object.assign({}, init);
+          var headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+          if (!headers.has("X-Billie-Account")) headers.set("X-Billie-Account", tag);
+          init.headers = headers;
+        }
+      } catch (error) { /* never block a request */ }
+      return original.call(this, input, init);
+    };
+  }
+
+  // Tabs of this browser tell each other which session they show. A tab rendered under another session is stale:
+  // hidden tabs reload, the visible one shows a notice (unsaved input is not thrown away without asking).
+  var accountChannel = null;
+  function setupAccountTabs() {
+    var tag = accountTag();
+    if (tag === null) return;
+    function stale(other) {
+      if (other === accountTag()) return;
+      if (document.hidden) { window.location.reload(); return; }
+      if (document.querySelector(".bw-account-stale")) return;
+      var source = document.querySelector("[data-account-menu]") || document.body;
+      var notice = document.createElement("div");
+      notice.className = "bw-flash bw-account-stale";
+      notice.setAttribute("role", "alert");
+      notice.textContent = source.dataset.staleText || "";
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "bw-button";
+      button.textContent = source.dataset.reloadText || "↻";
+      button.addEventListener("click", function () { window.location.reload(); });
+      notice.appendChild(button);
+      document.body.appendChild(notice);
+    }
+    try {
+      if (!accountChannel && "BroadcastChannel" in window) {
+        accountChannel = new BroadcastChannel("billie-account");
+        accountChannel.onmessage = function (event) { if (event.data && typeof event.data.tag === "string") stale(event.data.tag); };
+      }
+      if (accountChannel) accountChannel.postMessage({ tag: tag });
+      else {
+        if (!window.__billieAccountStorage) window.__billieAccountStorage = true; else return localStorage.setItem("billie.accountTag", tag);
+        window.addEventListener("storage", function (event) { if (event.key === "billie.accountTag" && event.newValue !== null) stale(event.newValue); });
+        localStorage.setItem("billie.accountTag", tag);
+      }
+    } catch (error) { /* storage or channel unavailable */ }
+  }
+
+  function setupAccountMenu(menu) {
+    if (menu.dataset.accountMenuReady) return;
+    menu.dataset.accountMenuReady = "1";
+    var summary = menu.querySelector("summary");
+    var popover = menu.querySelector(".bw-account-popover");
+    function items() { return Array.prototype.slice.call(popover.querySelectorAll('[role^="menuitem"]')); }
+    function place() {
+      var rect = summary.getBoundingClientRect();
+      var height = popover.offsetHeight;
+      var width = popover.offsetWidth;
+      var below = window.innerHeight - rect.bottom;
+      var left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - width - 8));
+      popover.style.left = left + "px";
+      if (below >= height + 8 || below > rect.top) { popover.style.top = (rect.bottom + 6) + "px"; popover.style.bottom = "auto"; }
+      else { popover.style.bottom = (window.innerHeight - rect.top + 6) + "px"; popover.style.top = "auto"; }
+    }
+    function focusItem(index) {
+      var list = items();
+      if (!list.length) return;
+      list[(index + list.length) % list.length].focus();
+    }
+    menu.addEventListener("toggle", function () {
+      summary.setAttribute("aria-expanded", menu.open ? "true" : "false");
+      if (!menu.open) return;
+      place();
+      var current = popover.querySelector("[data-account-current]");
+      focusItem(Math.max(0, items().indexOf(current)));
+    });
+    summary.setAttribute("aria-expanded", "false");
+    summary.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!menu.open) menu.open = true; else focusItem(event.key === "ArrowDown" ? 0 : -1);
+      }
+    });
+    popover.addEventListener("keydown", function (event) {
+      var list = items();
+      var index = list.indexOf(document.activeElement);
+      if (event.key === "ArrowDown") { event.preventDefault(); focusItem(index + 1); }
+      else if (event.key === "ArrowUp") { event.preventDefault(); focusItem(index - 1); }
+      else if (event.key === "Home") { event.preventDefault(); focusItem(0); }
+      else if (event.key === "End") { event.preventDefault(); focusItem(-1); }
+      else if (event.key === "Tab") { menu.open = false; }
+    });
+    window.addEventListener("resize", function () { if (menu.open) place(); });
+    // Switching, adding or signing out: show the menu as busy until the full page load replaces it, so a second
+    // click cannot race the first.
+    popover.addEventListener("submit", function () {
+      menu.setAttribute("aria-busy", "true");
+    });
+  }
+
   function init() {
     document.querySelectorAll("form[data-draft-key]").forEach(setupDraft);
     document.querySelectorAll("form[data-mode-switch]").forEach(setupModeSwitch);
@@ -1111,6 +1229,9 @@
     document.querySelectorAll("[data-sidebar-appearance]").forEach(setupSidebarAppearance);
     setupSidebarShortcuts();
     setupMenuDismiss();
+    setupAccountHeader();
+    setupAccountTabs();
+    document.querySelectorAll("[data-account-menu]").forEach(setupAccountMenu);
     setupSearchableSelects();
     document.querySelectorAll("[data-dialog-open]").forEach(setupDialogTrigger);
     document.querySelectorAll("[data-copy-text]").forEach(setupCopyButton);

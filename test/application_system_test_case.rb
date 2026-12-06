@@ -206,7 +206,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # sign out.
   def sign_out(display_details = self.display_details)
-    if page.has_button?("Log out", wait: 0)
+    if page.has_css?(".bw-account-trigger", wait: 0)
+      # Multi-Account 1.0: sign-out lives in the account menu (collapsed by default).
+      find(".bw-account-trigger").click
+      find("#sign-out-current").click
+    elsif page.has_button?("Log out", wait: 0)
       click_button "Log out"
     else
       if display_details[:mobile]

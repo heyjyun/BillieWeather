@@ -1654,3 +1654,58 @@ details.bw-asset-fieldset > summary { cursor: pointer; }
 @media (forced-colors: active) { .bw-layout-option:has(input:checked) { outline: 2px solid Highlight; } }
 .bw-sidebar-preview li.bw-preview-group-title { margin-top: 4px; font-size: 11px; font-weight: var(--bw-font-weight-semibold); letter-spacing: .06em; text-transform: uppercase; color: var(--bw-color-text-muted); }
 html[data-sidebar-layout="flat"] .bw-sidebar-preview li.bw-preview-group-title { display: none; }
+
+/* Multi-Account 1.0 account selector (docs/architecture/multi-account.md §4). Collapsed by default: avatar, name,
+   email, chevron. The popover is position: fixed (the sidebar clips horizontally); public/billie.js places it above
+   or below the trigger depending on the room. Without JavaScript it opens above the sidebar's bottom-left corner. */
+.bw-account-menu { position: relative; border-top: 1px solid var(--bw-color-sidebar-border); margin-top: 16px; padding-top: 10px; }
+.bw-account-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 6px; border-radius: var(--bw-radius-md); color: var(--bw-color-sidebar-text); cursor: pointer; list-style: none; }
+.bw-account-trigger::-webkit-details-marker { display: none; }
+.bw-account-trigger:hover, .bw-account-menu[open] > .bw-account-trigger { background: var(--bw-color-sidebar-hover); }
+.bw-account-trigger:focus-visible { outline: 2px solid var(--bw-color-accent); outline-offset: 2px; }
+.bw-account-avatar { height: 32px; width: 32px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 999px; background: var(--bw-color-primary, var(--bw-color-accent)); color: var(--bw-color-text-on-primary, #fff); font-size: var(--bw-font-size-sm); font-weight: var(--bw-font-weight-bold); }
+.bw-account-text { display: flex; flex-direction: column; min-width: 0; flex: 1; text-align: left; }
+.bw-account-text strong { font-size: var(--bw-font-size-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bw-account-text small { font-size: var(--bw-font-size-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bw-account-trigger .bw-account-text small { color: var(--bw-color-sidebar-muted); }
+.bw-account-chevron { flex-shrink: 0; color: var(--bw-color-sidebar-muted); transition: transform var(--bw-motion-fast, .12s) ease; }
+.bw-account-menu:not([open]) .bw-account-chevron { transform: rotate(180deg); }
+.bw-account-popover { position: fixed; left: 12px; bottom: 76px; z-index: 60; width: 280px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow-y: auto; padding: 6px; border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-lg); background: var(--bw-color-surface-raised); color: var(--bw-color-text); box-shadow: var(--bw-shadow-lg); }
+.bw-account-menu:not([open]) .bw-account-popover { display: none; }
+.bw-account-heading { margin: 6px 10px 4px; font-size: var(--bw-font-size-xs); font-weight: var(--bw-font-weight-semibold); color: var(--bw-color-text-muted); text-transform: none; }
+.bw-account-popover form { margin: 0; }
+.bw-account-item, .bw-account-action { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: var(--bw-radius-sm); background: none; color: var(--bw-color-text); font: inherit; font-size: var(--bw-font-size-sm); text-align: left; cursor: pointer; text-decoration: none; }
+.bw-account-item .bw-account-avatar { height: 28px; width: 28px; font-size: var(--bw-font-size-xs); }
+.bw-account-item .bw-account-text small { color: var(--bw-color-text-muted); }
+.bw-account-item[aria-checked="true"] { cursor: default; background: var(--bw-color-accent-soft); color: var(--bw-color-accent-soft-text); }
+.bw-account-item:not([aria-checked="true"]):hover, .bw-account-action:hover, .bw-account-item:focus-visible, .bw-account-action:focus-visible { background: var(--bw-color-surface-muted); outline: none; }
+.bw-account-item:focus-visible, .bw-account-action:focus-visible { box-shadow: inset 0 0 0 2px var(--bw-color-accent); }
+.bw-account-check { margin-left: auto; display: inline-flex; }
+.bw-account-action svg { flex-shrink: 0; color: var(--bw-color-text-muted); }
+.bw-account-separator { border: 0; border-top: 1px solid var(--bw-color-border); margin: 6px 4px; }
+.bw-account-menu[aria-busy="true"] .bw-account-popover { opacity: .6; pointer-events: none; }
+@media (min-width: 761px) {
+  html[data-sidebar="collapsed"] .bw-account-trigger { justify-content: center; padding-inline: 0; }
+  html[data-sidebar="collapsed"] .bw-account-trigger :is(.bw-account-text, .bw-account-chevron) { display: none; }
+}
+/* Sign-in page: account chooser and "Add another account". */
+.bw-account-chooser { margin: 16px 0 20px; }
+.bw-account-chooser h2 { font-size: var(--bw-font-size-sm); margin: 0 0 8px; }
+.bw-account-chooser ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bw-account-chooser li { display: flex; align-items: center; gap: 6px; }
+.bw-account-chooser li > form:first-child { flex: 1; min-width: 0; }
+.bw-account-choice { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-md); background: var(--bw-color-surface); color: var(--bw-color-text); font: inherit; text-align: left; cursor: pointer; }
+.bw-account-choice:hover { border-color: var(--bw-color-border-strong); background: var(--bw-color-surface-muted); }
+.bw-account-choice .bw-account-text small { color: var(--bw-color-text-muted); }
+.bw-account-cancel { width: 100%; margin-top: 10px; }
+/* Manage accounts page. */
+.bw-account-manage-list { list-style: none; margin: 0; padding: 0; }
+.bw-account-manage-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bw-color-border); flex-wrap: wrap; }
+.bw-account-manage-row .bw-account-text small { color: var(--bw-color-text-muted); }
+.bw-account-status { font-size: var(--bw-font-size-xs); padding: 2px 8px; border-radius: 999px; background: var(--bw-color-surface-muted); color: var(--bw-color-text-muted); }
+.bw-account-status[data-tone="success"] { background: var(--bw-color-accent-soft); color: var(--bw-color-accent-soft-text); }
+.bw-account-manage-actions { display: flex; gap: 8px; margin-left: auto; }
+.bw-account-manage-actions form, .bw-account-manage-footer form { margin: 0; }
+.bw-account-manage-note { margin: 14px 0; font-size: var(--bw-font-size-sm); }
+.bw-account-manage-footer { display: flex; gap: 8px; flex-wrap: wrap; }
+.bw-account-stale { position: fixed; inset: 12px 12px auto auto; z-index: 80; display: flex; align-items: center; gap: 12px; max-width: 420px; }

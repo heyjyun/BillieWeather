@@ -1,0 +1,40 @@
+<% content_for :title, t("billie.multi_account.manage") %>
+<%# Multi-Account 1.0 › Manage accounts (docs/architecture/multi-account.md §2.2). Only this browser's sign-ins. %>
+<div class="bw-page-heading"><div><h1><%= t("billie.multi_account.manage_title") %></h1><p><%= t("billie.multi_account.manage_description") %></p></div></div>
+<section class="bw-panel bw-account-manage" aria-labelledby="bw-account-manage-list">
+  <h2 id="bw-account-manage-list" class="bw-sr-only"><%= t("billie.multi_account.manage") %></h2>
+  <ul class="bw-account-manage-list">
+    <% listed = @device_accounts.entries %>
+    <% current = billie_person %>
+    <% rows = [[current, true, true]] + listed.reject { |entry| entry.user_id == current.id }.map { |entry| [entry.user, false, entry.usable?] } %>
+    <% rows.each do |user, is_current, usable| %>
+    <li class="bw-account-manage-row" data-account-row="<%= user.id %>">
+      <span class="bw-account-avatar" aria-hidden="true"><%= billie_account_initial(user) %></span>
+      <span class="bw-account-text">
+        <strong><%= billie_account_name(user) %></strong>
+        <small><%= user.email %></small>
+      </span>
+      <span class="bw-account-status" data-tone="<%= is_current ? 'success' : (usable ? 'neutral' : 'warning') %>">
+        <%= is_current ? t("billie.multi_account.current_status") : (usable ? t("billie.multi_account.signed_in_status") : t("billie.multi_account.signed_out_status")) %>
+      </span>
+      <span class="bw-account-manage-actions">
+        <% if is_current %>
+          <%= button_to t("billie.multi_account.sign_out_current"), destroy_user_session_path, method: :delete, class: "bw-button", form: {data: {turbo: false}} %>
+        <% else %>
+          <% if usable %>
+            <%= button_to t("billie.multi_account.switch_to"), switch_multi_account_path, params: {user_id: user.id}, class: "bw-button", form: {data: {turbo: false}} %>
+          <% else %>
+            <%= button_to t("billie.multi_account.sign_in_again_action"), switch_multi_account_path, params: {user_id: user.id}, class: "bw-button", form: {data: {turbo: false}} %>
+          <% end %>
+          <%= button_to (usable ? t("billie.multi_account.sign_out_one") : t("billie.multi_account.remove")), multi_account_path(user.id), method: :delete, class: "bw-button", form: {data: {turbo: false}}, "aria-label": t("billie.multi_account.remove_named", name: billie_account_name(user)) %>
+        <% end %>
+      </span>
+    </li>
+    <% end %>
+  </ul>
+  <p class="bw-muted bw-account-manage-note"><%= t("billie.multi_account.remove_note") %></p>
+  <div class="bw-account-manage-footer">
+    <%= button_to t("billie.multi_account.add"), add_multi_account_path, class: "bw-button", form: {data: {turbo: false}} %>
+    <%= button_to t("billie.multi_account.sign_out_all"), sign_out_all_multi_accounts_path, method: :delete, class: "bw-button bw-button-danger", form: {data: {turbo: false}, id: "sign-out-all-form"} %>
+  </div>
+</section>

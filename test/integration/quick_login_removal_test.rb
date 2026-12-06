@@ -118,8 +118,9 @@ class QuickLoginRemovalTest < ActionDispatch::IntegrationTest
     assert_redirected_to finance_dashboard_path
     follow_redirect!
     assert_response :success
-    assert_select ".bw-user-kind", "Personal Account"
-    assert_select "#switch-account", "Switch account"
+    # Multi-Account 1.0: the account selector (collapsed) replaces the plain account block and its switch button.
+    assert_select ".bw-account-trigger small", @user.email
+    assert_select ".bw-account-popover form[action='#{add_multi_account_path}']", 1
 
     get finance_transactions_path
     assert_response :success

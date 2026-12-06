@@ -1,0 +1,39 @@
+zh-TW:
+  billie:
+    multi_account:
+      open_menu: 開啟帳戶選單
+      menu_label: 帳戶
+      switch_heading: 切換帳戶
+      actions_heading: 帳戶操作
+      add: 新增其他帳戶
+      add_title: 登入其他帳戶
+      add_description: 你的其他帳戶仍在此瀏覽器中保持登入，隨時可以切換回去。
+      manage: 管理帳戶
+      manage_title: 此裝置上的帳戶
+      manage_description: 在此瀏覽器中登入的 BillieWeather 帳戶。
+      sign_out_current: 登出目前帳戶
+      sign_out_all: 登出所有帳戶
+      sign_out_one: 登出
+      signed_out_status: 已登出
+      signed_in_status: 已登入
+      current_status: 目前
+      switching: 正在切換帳戶…
+      switched: 已切換到 %{name}。
+      switch_to: 切換
+      sign_in_again: 請重新登入以使用 %{name}。
+      sign_in_again_action: 重新登入
+      remove: 從此裝置移除
+      remove_named: 從此裝置移除 %{name}
+      remove_note: 移除帳戶或登出只會影響此瀏覽器，絕不會刪除帳戶或其中的任何資料。
+      removed: 已從此裝置移除該帳戶。
+      signed_out_current: 你已登出該帳戶，其他帳戶仍保持登入。
+      signed_out_all: 你已登出此裝置上的所有帳戶。
+      limit_reached:
+        other: 此裝置最多可保持 %{count} 個帳戶登入。請先移除一個。
+      not_available: 該帳戶未在此裝置上登入。
+      rate_limited: 帳戶切換過於頻繁，請稍候一分鐘再試。
+      choose_title: 選擇帳戶
+      choose_or_sign_in: 或在下方登入其他帳戶。
+      cancel_add: 取消並返回 %{name}
+      stale_tab: 你已在另一個分頁中切換帳戶。請重新載入此頁面以繼續。
+      reload: 重新載入

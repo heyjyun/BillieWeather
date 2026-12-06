@@ -15,6 +15,15 @@ class SessionsController < Devise::SessionsController
     render json: {destination: (after_sign_in_path_for(current_user) if user_signed_in?)}
   end
 
+  # Multi-Account 1.0: re-authenticating a listed account fills in its address (set by MultiAccountsController,
+  # never taken from the URL).
+  def new
+    super do |user|
+      hint = session[:billie_login_hint]
+      user.email = hint if user.email.blank? && hint.is_a?(String)
+    end
+  end
+
   def create
     super do |user|
       finish_sign_in(user)
@@ -52,9 +61,10 @@ class SessionsController < Devise::SessionsController
     interaction_request? ? render(json: {destination: destination}) : redirect_to(destination)
   end
 
-  # "Switch account" signs out and returns to the sign-in page.
+  # "Switch account" (demo accounts) signs out and returns to the sign-in page. With other accounts still signed in
+  # on this browser (Multi-Account 1.0), the sign-in page shows them to choose from; nobody is switched to silently.
   def after_sign_out_path_for(resource_or_scope)
-    params[:switch_account].present? ? new_user_session_path : super
+    (params[:switch_account].present? || DeviceAccounts.for(request).any?) ? new_user_session_path : super
   end
 
   # Read once by GoogleOneTapHelper on the next sign-in page: One Tap must not sign the person straight back in.

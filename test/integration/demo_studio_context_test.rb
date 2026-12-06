@@ -45,7 +45,7 @@ class DemoStudioContextTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#workspace-switcher[data-context=demo] #workspace-switcher-name", text: @d4.name
     assert_select "#demo-workspace-banner"
-    assert_select ".bw-user small", text: @admin.email
+    assert_select ".bw-account-trigger small", text: @admin.email # Multi-Account 1.0 selector
     assert_select "#demo-studio-nav", 1
     assert_select "#dashboard-greeting", text: /Admin/
     # The Overview's browser-side preferences (period choice) are keyed by the data owner.

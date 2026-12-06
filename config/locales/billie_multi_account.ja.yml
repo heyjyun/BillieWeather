@@ -1,0 +1,39 @@
+ja:
+  billie:
+    multi_account:
+      open_menu: アカウントメニューを開く
+      menu_label: アカウント
+      switch_heading: アカウントを切り替え
+      actions_heading: アカウントの操作
+      add: 別のアカウントを追加
+      add_title: 別のアカウントにログイン
+      add_description: ほかのアカウントはこのブラウザでログインしたままです。いつでも切り替えて戻れます。
+      manage: アカウントを管理
+      manage_title: このデバイスのアカウント
+      manage_description: このブラウザでログインしている BillieWeather アカウントです。
+      sign_out_current: 現在のアカウントからログアウト
+      sign_out_all: すべてのアカウントからログアウト
+      sign_out_one: ログアウト
+      signed_out_status: ログアウト済み
+      signed_in_status: ログイン中
+      current_status: 現在
+      switching: アカウントを切り替えています…
+      switched: "%{name} に切り替えました。"
+      switch_to: 切り替え
+      sign_in_again: "%{name} を使うにはもう一度ログインしてください。"
+      sign_in_again_action: もう一度ログイン
+      remove: このデバイスから削除
+      remove_named: "%{name} をこのデバイスから削除"
+      remove_note: アカウントの削除やログアウトはこのブラウザにのみ影響します。アカウントやそのデータが削除されることはありません。
+      removed: アカウントをこのデバイスから削除しました。
+      signed_out_current: そのアカウントからログアウトしました。ほかのアカウントはログインしたままです。
+      signed_out_all: このデバイスのすべてのアカウントからログアウトしました。
+      limit_reached:
+        other: このデバイスでログインしたままにできるアカウントは %{count} 件までです。先に 1 件削除してください。
+      not_available: そのアカウントはこのデバイスでログインしていません。
+      rate_limited: アカウントの切り替えが多すぎます。1 分ほど待ってからもう一度お試しください。
+      choose_title: アカウントを選択
+      choose_or_sign_in: または、下から別のアカウントにログインしてください。
+      cancel_add: キャンセルして %{name} に戻る
+      stale_tab: 別のタブでアカウントを切り替えました。続けるにはこのページを再読み込みしてください。
+      reload: 再読み込み
