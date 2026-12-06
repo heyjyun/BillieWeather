@@ -9,14 +9,16 @@ class MultiAccountMenuTest < ApplicationSystemTestCase
     browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 680, deviceScaleFactor: 1, mobile: false)
 
     # A wider top bar adds a horizontal scrollbar on Linux Chrome, which shifts every fixed element (Ask Billie).
+    # Compare with clientWidth, not 390: Linux Chrome's vertical scrollbar takes 15px of it (macOS overlays do not).
     assert_no_selector ".bw-account-trigger .bw-account-text", visible: true
-    assert_equal 390, settled { page.evaluate_script("document.documentElement.scrollWidth") }
+    scroll_width, client_width = settled { page.evaluate_script("[document.documentElement.scrollWidth, document.documentElement.clientWidth]") }
+    assert_operator scroll_width, :<=, client_width
 
     find(".bw-account-trigger").click
     assert_selector ".bw-account-popover", visible: true
     popover = settled { page.evaluate_script("document.querySelector('.bw-account-popover').getBoundingClientRect().toJSON()") }
     assert_operator popover["left"], :>=, 0
-    assert_operator popover["right"], :<=, 390
+    assert_operator popover["right"], :<=, client_width
     assert_operator popover["bottom"], :<=, 680
   ensure
     browser&.execute_cdp("Emulation.clearDeviceMetricsOverride")

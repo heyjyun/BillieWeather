@@ -1183,7 +1183,9 @@
       var height = popover.offsetHeight;
       var width = popover.offsetWidth;
       var below = window.innerHeight - rect.bottom;
-      var left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - width - 8));
+      // clientWidth excludes a classic vertical scrollbar (innerWidth does not), so the menu never sits under it.
+      var viewport = document.documentElement.clientWidth || window.innerWidth;
+      var left = Math.min(Math.max(8, rect.left), Math.max(8, viewport - width - 8));
       popover.style.left = left + "px";
       if (below >= height + 8 || below > rect.top) { popover.style.top = (rect.bottom + 6) + "px"; popover.style.bottom = "auto"; }
       else { popover.style.bottom = (window.innerHeight - rect.top + 6) + "px"; popover.style.top = "auto"; }
