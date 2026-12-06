@@ -521,3 +521,91 @@ recognition runs once.
 - Perspective, curl and real photos: NOT TESTED.
 - Korean is unchanged. `korean_PP-OCRv5_mobile_rec` is 13.49 MB, Apache-2.0, already in the lab.
 - The 6.8 MB `PP-LCNet_x1_0_doc_ori` page-orientation model (Apache-2.0) is not needed for these fixtures.
+
+## 13. Reproduction, blurred decimal points, perspective and curled pages (Stage F Agent A, 2026-12-06)
+
+Agent A (`claude-e5a1502e-a`). Handoff: `docs/handoff/ocr/agent-a-accuracy.md`. Summary JSON:
+[results/a-accuracy.json](results/a-accuracy.json). **Synthetic documents only; not real-world accuracy.** Every run
+is `product-wasm` (the shipped configuration: onnxruntime-web, 1 thread). Before/after and per-document regressions
+come from `bench/compare.py` (a regression = a document with fewer exact amounts, statement rows or critical fields).
+
+**A3, reproduction on main before any change (`@a3repro`, `@a3stress`).** Every §12 "after" number was reproduced
+exactly: amounts 100.0 / 100.0 / 99.4 / 100.0, degraded statement rows 97.9 %, CER 0.12 / 3.80 / 5.64 / 0.15, critical
+fields 100.0 / 90.5 / 98.7 / 100.0; stress tier rows 100 %, amounts 100 %, CER 8.82, critical 100 %. Against §11:
+0 regressions, the same 16 improvements. 1,289 s for 121 documents at load 5.1 → 7.2 (1-minute), peak RSS 1,059 MB.
+
+**A4, blurred decimal point** (`clients/universal/src/services/ocr/onnx/amountRecovery.ts`). Only a line read as an
+amount with a hyphen for its decimal mark (`82,525-38`, `-43-20`) is a candidate. Its crop is re-read on 5 sharpened
+views. A re-read is accepted only when at least 2 views agree on the same text, which must differ from the first reading only in that
+hyphen becoming `.`/`,`, at confidence ≥ 0.9. No view may disagree. A recovery stays in review: confidence 0.85
+(< LOW_CONFIDENCE 0.9), the original kept in `line.recovery`, warning `decimal_recovered`.
+
+| (121 documents) | before (`@a3repro`) | after (`@a5after`) |
+| --- | --- | --- |
+| degraded statement rows | 97.9 % | **99.3 %** |
+| degraded amounts | 99.4 % | 99.9 % |
+| blur sub-tier rows / amounts | 81.2 / 95.2 % | 93.8 / 98.8 % |
+| clean, multilingual, complex, other degraded sub-tiers | | unchanged |
+| per-document regressions | | 0 |
+
+- 3 of the 4 hyphen readings on `en-statement-blur` were recovered, all to the true value. `83,543-29` had one
+  agreeing view, so it stays unreadable and reviewed. No other document had a candidate.
+- Cost: recovery took 3.4 s of a 22.3 s page (recognition 14.9 s; 20 extra crops), load ≈ 20. Every other page
+  pays a regex per line.
+- Blur 1.8 and 2.6 (fixtures-a): unchanged. At 2.6 the German statement reads a decimal comma as the grouping point
+  (`164.95`, `60.143.53`, 6 amounts). The pipeline has no locale, and the sharpened views read the same text. These are
+  not candidates; finance-core refuses them as unreadable with a `,` decimal (test), so they are reviewed.
+
+**A5, perspective and curled pages.** New tier `stressA` (`gen/generate.py --catalogue a --out fixtures-a`, 37 documents,
+7.4 MB, deterministic; the main and f3 catalogues stay byte-identical). It has blur 1.8 and 2.6 (6 each), and 5 each of:
+- `keystone`: the camera tilted up;
+- `keystone-side`: the camera turned, so the line direction changes about 10° from top to bottom;
+- `keystone-combo`;
+- `curve`: a bow of 1.2 % of the width;
+- `curveheavy`: a bow of 3 %.
+
+Before the fix every amount on these pages was read exactly. What failed was the grouping into rows and the
+total/merchant fields.
+
+Fix (`orientation.ts` `decideFlattening` / `flattenImage`, after the quarter turn and deskew):
+- The direction of the long lines is fitted as `c0 + cy·v + cx·u`.
+- The page is acted on only when the variation is all of these:
+  - at least 2°;
+  - at least 4 standard errors (every clean page is below 3);
+  - explained by the fit (residual ≤ 0.6°).
+- Columns are then shifted so that the lines become horizontal, and the page is detected again (one refinement).
+- The page is reported uncertain (review) and not flattened when either holds:
+  - a bow measured only from long lines covering < 70 % of the text width;
+  - a bend that remains after the refinement.
+
+| stressA sub-tier (docs) | rows before → after | CER before → after | critical before → after |
+| --- | --- | --- | --- |
+| keystone-side (5) | 75.0 → **100.0** | 14.39 → 0.29 | 80.0 → 100.0 |
+| curve (5) | 53.1 → 53.1 | 8.31 → 6.13 | 86.7 → 93.3 |
+| curveheavy (5) | 3.1 → 3.1 | 22.44 → 18.42 | 73.3 → 86.7 |
+| keystone, keystone-combo (5 + 5) | 96.9, 100.0 → unchanged | 0.22, 0.08 → unchanged | 100.0 → 100.0 |
+| blur 1.8, blur 2.6 (6 + 6) | 100.0, 92.2 → unchanged | unchanged | 100.0 → 100.0 |
+| all 37 | 79.2 → 81.9 | 5.87 → 3.36 | 91.9 → 97.3 |
+
+- Amounts stay at 99.2 % (the 6 blur-2.6 comma misreads), with 0 per-document regressions.
+- 12 pages were flattened: every keystone-side page (5), every curve and curveheavy receipt (6), and `en-statement-curve`.
+- `en-statement-curveheavy` was reported uncertain (an extrapolated bow).
+- No page of the main 121 or of the stress 25 was flattened. Both are unchanged, with 0 regressions; the only uncertain
+  page is still `ko-screen-card-dark` (§12).
+- Cost: only flattened pages pay one or two extra detection + classification passes and a warp of 16–311 ms.
+  Detection time per page went from 1.1–5.5 s to 1.5–10.1 s; the median flattened page took 6.2 → 7.0 s (different loads:
+  76 → 12 and 13 → 6). Other pages pay arithmetic on the boxes only.
+
+**Still open (synthetic):**
+- Curled statements whose long lines are only descriptions: `de-statement-curve` (1/16 rows) and
+  `de-statement-curveheavy` (1/16) are neither flattened nor flagged, because their bend is not significant.
+  `en-statement-curveheavy` (0/16) is flagged.
+- The amounts on these pages are exact; the rows pair the wrong cells. Whether finance-core's balance check catches
+  this on these pages is NOT TESTED.
+
+**A6, Korean, lab only, not shipped (OD-4).** `OCR_BENCH_REC=korean_PP-OCRv5_rec_mobile` (product pipeline, node,
+1 thread, 5 `ko-*` documents):
+- CER 30.7 → 2.8 %.
+- Critical fields 33.3 → 60.0 %; every remaining miss is the currency, because the dictionary has no `₩` and reads it as `W`.
+- Amounts 100 → 98.7 %: one receipt total was dropped.
+- Statement rows 100 %.

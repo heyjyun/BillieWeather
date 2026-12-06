@@ -1,0 +1,1299 @@
+{
+ "note": "Synthetic documents only (tools/ocr-bench). Not real-world accuracy. product-wasm = the shipped configuration (onnxruntime-web, 1 thread). Regression = a document with fewer exact amounts, statement rows or critical fields.",
+ "agent": "claude-e5a1502e-a",
+ "date": "2026-12-06",
+ "a3_vs_s11": {
+  "before": "product-wasm",
+  "after": "product-wasm@a3repro",
+  "fixtures": "fixtures",
+  "docs": 121,
+  "groups": {
+   "clean": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "docs": 18
+   },
+   "complex": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.19,
+     "critical_fields": 97.2
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.15,
+     "critical_fields": 100.0
+    },
+    "docs": 14
+   },
+   "degraded": {
+    "before": {
+     "amount_exact": 99.2,
+     "rows_exact": 66.0,
+     "cer": 21.04,
+     "critical_fields": 92.2
+    },
+    "after": {
+     "amount_exact": 99.4,
+     "rows_exact": 97.9,
+     "cer": 5.64,
+     "critical_fields": 98.7
+    },
+    "docs": 54
+   },
+   "multilingual": {
+    "before": {
+     "amount_exact": 99.8,
+     "rows_exact": 98.2,
+     "cer": 3.87,
+     "critical_fields": 90.5
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.8,
+     "critical_fields": 90.5
+    },
+    "docs": 35
+   },
+   "complex:background": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.49,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.49,
+     "critical_fields": 100.0
+    },
+    "docs": 4
+   },
+   "degraded:blur": {
+    "before": {
+     "amount_exact": 95.2,
+     "rows_exact": 81.2,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 95.2,
+     "rows_exact": 81.2,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:crop": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.27,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.27,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:damage": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 93.8,
+     "cer": 4.12,
+     "critical_fields": 88.9
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.97,
+     "critical_fields": 88.9
+    },
+    "docs": 6
+   },
+   "degraded:jpeg": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.39,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.39,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:lowres": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:rot180": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 0.0,
+     "cer": 77.05,
+     "critical_fields": 94.4
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 27.29,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:rot90": {
+    "before": {
+     "amount_exact": 97.6,
+     "rows_exact": 0.0,
+     "cer": 82.9,
+     "critical_fields": 66.7
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 16.16,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:scan": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.21,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.21,
+     "critical_fields": 100.0
+    },
+    "docs": 2
+   },
+   "degraded:skew3": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 18.8,
+     "cer": 18.84,
+     "critical_fields": 83.3
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:thermal": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "docs": 4
+   }
+  },
+  "regressions": [],
+  "improvements": [
+   "en-receipt-grocery-rot90",
+   "en-receipt-grocery-skew3",
+   "en-receipt-retail-rot90",
+   "en-screen-bank-rot180",
+   "en-screen-bank-rot90",
+   "en-statement-damage",
+   "en-statement-rot180",
+   "en-statement-rot90",
+   "en-statement-skew3",
+   "es-receipt-rot90",
+   "es-receipt-skew3",
+   "ja-table",
+   "ko-statement",
+   "zh-Hans-receipt-rot90",
+   "zh-Hans-receipt-skew3",
+   "zh-Hant-statement"
+  ]
+ },
+ "a4_main": {
+  "before": "product-wasm@a3repro",
+  "after": "product-wasm@a4after",
+  "fixtures": "fixtures",
+  "docs": 121,
+  "groups": {
+   "clean": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "docs": 18
+   },
+   "complex": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.15,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.15,
+     "critical_fields": 100.0
+    },
+    "docs": 14
+   },
+   "degraded": {
+    "before": {
+     "amount_exact": 99.4,
+     "rows_exact": 97.9,
+     "cer": 5.64,
+     "critical_fields": 98.7
+    },
+    "after": {
+     "amount_exact": 99.9,
+     "rows_exact": 99.3,
+     "cer": 5.63,
+     "critical_fields": 98.7
+    },
+    "docs": 54
+   },
+   "multilingual": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.8,
+     "critical_fields": 90.5
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.8,
+     "critical_fields": 90.5
+    },
+    "docs": 35
+   },
+   "complex:background": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.49,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.49,
+     "critical_fields": 100.0
+    },
+    "docs": 4
+   },
+   "degraded:blur": {
+    "before": {
+     "amount_exact": 95.2,
+     "rows_exact": 81.2,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 98.8,
+     "rows_exact": 93.8,
+     "cer": 0.54,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:crop": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.27,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.27,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:damage": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.97,
+     "critical_fields": 88.9
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.97,
+     "critical_fields": 88.9
+    },
+    "docs": 6
+   },
+   "degraded:jpeg": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.39,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.39,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:lowres": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:rot180": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 27.29,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 27.29,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:rot90": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 16.16,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 16.16,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:scan": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.21,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.21,
+     "critical_fields": 100.0
+    },
+    "docs": 2
+   },
+   "degraded:skew3": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:thermal": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "docs": 4
+   }
+  },
+  "regressions": [],
+  "improvements": [
+   "en-statement-blur"
+  ]
+ },
+ "final_main": {
+  "before": "product-wasm@a3repro",
+  "after": "product-wasm@a5after",
+  "fixtures": "fixtures",
+  "docs": 121,
+  "groups": {
+   "clean": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "docs": 18
+   },
+   "complex": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.15,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.15,
+     "critical_fields": 100.0
+    },
+    "docs": 14
+   },
+   "degraded": {
+    "before": {
+     "amount_exact": 99.4,
+     "rows_exact": 97.9,
+     "cer": 5.64,
+     "critical_fields": 98.7
+    },
+    "after": {
+     "amount_exact": 99.9,
+     "rows_exact": 99.3,
+     "cer": 5.63,
+     "critical_fields": 98.7
+    },
+    "docs": 54
+   },
+   "multilingual": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.8,
+     "critical_fields": 90.5
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.8,
+     "critical_fields": 90.5
+    },
+    "docs": 35
+   },
+   "complex:background": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.49,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.49,
+     "critical_fields": 100.0
+    },
+    "docs": 4
+   },
+   "degraded:blur": {
+    "before": {
+     "amount_exact": 95.2,
+     "rows_exact": 81.2,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 98.8,
+     "rows_exact": 93.8,
+     "cer": 0.54,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:crop": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.27,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.27,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:damage": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.97,
+     "critical_fields": 88.9
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 3.97,
+     "critical_fields": 88.9
+    },
+    "docs": 6
+   },
+   "degraded:jpeg": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.39,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.39,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:lowres": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:rot180": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 27.29,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 27.29,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:rot90": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 16.16,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 16.16,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:scan": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.21,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.21,
+     "critical_fields": 100.0
+    },
+    "docs": 2
+   },
+   "degraded:skew3": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.12,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "degraded:thermal": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.66,
+     "critical_fields": 100.0
+    },
+    "docs": 4
+   }
+  },
+  "regressions": [],
+  "improvements": [
+   "en-statement-blur"
+  ]
+ },
+ "final_stress": {
+  "before": "product-wasm@a3stress",
+  "after": "product-wasm@a5stress",
+  "fixtures": "fixtures-f3",
+  "docs": 25,
+  "groups": {
+   "stress": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 8.82,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 8.82,
+     "critical_fields": 100.0
+    },
+    "docs": 25
+   },
+   "stress:faded": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.95,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.95,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "stress:fadedheavy": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.8,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": null,
+     "cer": 0.8,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "stress:rot180": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 37.68,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 37.68,
+     "critical_fields": 100.0
+    },
+    "docs": 1
+   },
+   "stress:rot270": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 17.08,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 17.08,
+     "critical_fields": 100.0
+    },
+    "docs": 5
+   },
+   "stress:rot90": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 30.56,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 30.56,
+     "critical_fields": 100.0
+    },
+    "docs": 1
+   },
+   "stress:skew-2": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.0,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.0,
+     "critical_fields": 100.0
+    },
+    "docs": 1
+   },
+   "stress:skew-4": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.19,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.19,
+     "critical_fields": 100.0
+    },
+    "docs": 2
+   },
+   "stress:skew5": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.0,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.0,
+     "critical_fields": 100.0
+    },
+    "docs": 2
+   },
+   "stress:skew8": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.0,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.0,
+     "critical_fields": 100.0
+    },
+    "docs": 1
+   }
+  },
+  "regressions": [],
+  "improvements": []
+ },
+ "a4_stressA": {
+  "before": "product-wasm@aA-before",
+  "after": "product-wasm@aA-after",
+  "fixtures": "fixtures-a",
+  "docs": 37,
+  "groups": {
+   "stressA": {
+    "before": {
+     "amount_exact": 99.2,
+     "rows_exact": 79.2,
+     "cer": 5.87,
+     "critical_fields": 91.9
+    },
+    "after": {
+     "amount_exact": 99.2,
+     "rows_exact": 79.2,
+     "cer": 5.87,
+     "critical_fields": 91.9
+    },
+    "docs": 37
+   },
+   "stressA:blur1.8": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "stressA:blur2.6": {
+    "before": {
+     "amount_exact": 96.1,
+     "rows_exact": 92.2,
+     "cer": 1.22,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 96.1,
+     "rows_exact": 92.2,
+     "cer": 1.22,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "stressA:curve": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 53.1,
+     "cer": 8.31,
+     "critical_fields": 86.7
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 53.1,
+     "cer": 8.31,
+     "critical_fields": 86.7
+    },
+    "docs": 5
+   },
+   "stressA:curveheavy": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 3.1,
+     "cer": 22.44,
+     "critical_fields": 73.3
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 3.1,
+     "cer": 22.44,
+     "critical_fields": 73.3
+    },
+    "docs": 5
+   },
+   "stressA:keystone": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 96.9,
+     "cer": 0.22,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 96.9,
+     "cer": 0.22,
+     "critical_fields": 100.0
+    },
+    "docs": 5
+   },
+   "stressA:keystone-combo": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.08,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.08,
+     "critical_fields": 100.0
+    },
+    "docs": 5
+   },
+   "stressA:keystone-side": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 75.0,
+     "cer": 14.39,
+     "critical_fields": 80.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 75.0,
+     "cer": 14.39,
+     "critical_fields": 80.0
+    },
+    "docs": 5
+   }
+  },
+  "regressions": [],
+  "improvements": []
+ },
+ "final_stressA": {
+  "before": "product-wasm@aA-before",
+  "after": "product-wasm@a5A",
+  "fixtures": "fixtures-a",
+  "docs": 37,
+  "groups": {
+   "stressA": {
+    "before": {
+     "amount_exact": 99.2,
+     "rows_exact": 79.2,
+     "cer": 5.87,
+     "critical_fields": 91.9
+    },
+    "after": {
+     "amount_exact": 99.2,
+     "rows_exact": 81.9,
+     "cer": 3.36,
+     "critical_fields": 97.3
+    },
+    "docs": 37
+   },
+   "stressA:blur1.8": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.36,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "stressA:blur2.6": {
+    "before": {
+     "amount_exact": 96.1,
+     "rows_exact": 92.2,
+     "cer": 1.22,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 96.1,
+     "rows_exact": 92.2,
+     "cer": 1.22,
+     "critical_fields": 100.0
+    },
+    "docs": 6
+   },
+   "stressA:curve": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 53.1,
+     "cer": 8.31,
+     "critical_fields": 86.7
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 53.1,
+     "cer": 6.13,
+     "critical_fields": 93.3
+    },
+    "docs": 5
+   },
+   "stressA:curveheavy": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 3.1,
+     "cer": 22.44,
+     "critical_fields": 73.3
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 3.1,
+     "cer": 18.42,
+     "critical_fields": 86.7
+    },
+    "docs": 5
+   },
+   "stressA:keystone": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 96.9,
+     "cer": 0.22,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 96.9,
+     "cer": 0.22,
+     "critical_fields": 100.0
+    },
+    "docs": 5
+   },
+   "stressA:keystone-combo": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.08,
+     "critical_fields": 100.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.08,
+     "critical_fields": 100.0
+    },
+    "docs": 5
+   },
+   "stressA:keystone-side": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 75.0,
+     "cer": 14.39,
+     "critical_fields": 80.0
+    },
+    "after": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 0.29,
+     "critical_fields": 100.0
+    },
+    "docs": 5
+   }
+  },
+  "regressions": [],
+  "improvements": [
+   "de-statement-keystone-side",
+   "en-receipt-grocery-curveheavy",
+   "en-receipt-grocery-keystone-side",
+   "en-receipt-retail-curveheavy",
+   "en-receipt-retail-keystone-side",
+   "en-statement-curve",
+   "en-statement-keystone-side",
+   "zh-Hans-receipt-keystone-side"
+  ]
+ },
+ "ko_lab": {
+  "before": "product-node-t1@ko-v6small",
+  "after": "product-node-t1@ko-v5korean",
+  "fixtures": "fixtures",
+  "docs": 5,
+  "groups": {
+   "multilingual": {
+    "before": {
+     "amount_exact": 100.0,
+     "rows_exact": 100.0,
+     "cer": 30.67,
+     "critical_fields": 33.3
+    },
+    "after": {
+     "amount_exact": 98.7,
+     "rows_exact": 100.0,
+     "cer": 2.81,
+     "critical_fields": 60.0
+    },
+    "docs": 5
+   }
+  },
+  "regressions": [
+   "ko-receipt-grocery"
+  ],
+  "improvements": [
+   "ko-receipt-restaurant",
+   "ko-screen-bank-light",
+   "ko-screen-card-dark",
+   "ko-statement"
+  ]
+ },
+ "perf": {
+  "a3repro": {
+   "wall_s": 1289,
+   "docs": 121,
+   "peak_rss_mb": 1059,
+   "loadavg_before": [
+    5.1,
+    5.3,
+    6.3
+   ],
+   "loadavg_after": [
+    7.2,
+    18.2,
+    22.7
+   ]
+  },
+  "a4after": {
+   "wall_s": 1267,
+   "docs": 121,
+   "peak_rss_mb": 977,
+   "loadavg_before": [
+    17.3,
+    9.3,
+    5.9
+   ],
+   "loadavg_after": [
+    26.8,
+    22.6,
+    18.6
+   ]
+  },
+  "a5after": {
+   "wall_s": 955,
+   "docs": 121,
+   "peak_rss_mb": 890,
+   "loadavg_before": [
+    27.3,
+    25.2,
+    20.3
+   ],
+   "loadavg_after": [
+    4.8,
+    9.5,
+    13.9
+   ]
+  },
+  "a3stress": {
+   "wall_s": 308,
+   "docs": 25,
+   "peak_rss_mb": 803,
+   "loadavg_before": [
+    17.3,
+    9.3,
+    5.9
+   ],
+   "loadavg_after": [
+    26.9,
+    21.1,
+    12.5
+   ]
+  },
+  "a5stress": {
+   "wall_s": 283,
+   "docs": 25,
+   "peak_rss_mb": 872,
+   "loadavg_before": [
+    27.3,
+    25.2,
+    20.3
+   ],
+   "loadavg_after": [
+    9.8,
+    18.9,
+    19.2
+   ]
+  },
+  "aA-before": {
+   "wall_s": 414,
+   "docs": 37,
+   "peak_rss_mb": 903,
+   "loadavg_before": [
+    75.8,
+    50.3,
+    30.2
+   ],
+   "loadavg_after": [
+    12.3,
+    24.0,
+    25.2
+   ]
+  },
+  "a5A": {
+   "wall_s": 374,
+   "docs": 37,
+   "peak_rss_mb": 819,
+   "loadavg_before": [
+    13.5,
+    14.2,
+    16.9
+   ],
+   "loadavg_after": [
+    6.3,
+    11.0,
+    14.7
+   ]
+  }
+ }
+}
