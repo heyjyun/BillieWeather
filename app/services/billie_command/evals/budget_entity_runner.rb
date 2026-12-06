@@ -30,7 +30,7 @@ module BillieCommand
             handler = HANDLERS.fetch(command.id).new(user: book.user, context: book.context,
               resolver: Execution::EntityResolver.new(book.user, book.context), urls: nil)
             params = if command.id == "budget.allocate"
-              {"budget_id" => ids.fetch(entry.text), "label" => "Materials", "amount" => 5.to_d}
+              {"budget_id" => ids.fetch(entry.text), "label" => "Materials", "amount" => 5.to_d, "method" => "envelope"}
             else
               request.slice("budget_period").merge("category" => entry.text)
             end
