@@ -117,7 +117,12 @@ module Ai
       family = self.model(model, provider: provider)
       return [false, :unknown_model] unless family && family.interface == api.key
       return [false, :tools] if tools && !family.function_calling
-      return [false, :structured_output] if request.schema && family.structured_output != "json_schema"
+      # Categorization sends its allowed-category schema to a constrained-choice family (Requirements.for_request and
+      # tier_refusal already treat it as :choice); every other schema needs a json_schema family.
+      if request.schema
+        wanted = (request.task == Tasks::CATEGORIZE) ? "choice" : "json_schema"
+        return [false, :structured_output] unless family.structured_output == wanted
+      end
       return [false, :streaming] if stream && !family.streaming
       return [false, :context] if estimated_input_tokens(request) > family.context_input_tokens
       return [false, :output] if family.max_output_tokens.positive? && request.max_output_tokens.to_i > family.max_output_tokens
