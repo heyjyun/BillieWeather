@@ -32,6 +32,12 @@ export CHROMIUM_EXECUTABLE
 git -C "$ROOT" archive "$SHA" | tar -x -C "$EXPORT"
 ln -s "$ROOT/node_modules" "$EXPORT/node_modules"
 ln -s "$ROOT/clients/universal/node_modules" "$EXPORT/clients/universal/node_modules"
+# Gems: .bundle/config and vendor/bundle are gitignored, so the export lacks them. In CI ruby/setup-ruby's
+# bundler-cache installs into the checkout's vendor/bundle (path kept in .bundle/config); without these links
+# bin/theme (run by yarn build:css) fails with "bundler: failed to load command: bin/theme". Locally, where
+# gems live in the Ruby install, neither exists and this is a no-op.
+[[ -d "$ROOT/.bundle" ]] && ln -s "$ROOT/.bundle" "$EXPORT/.bundle"
+if [[ -d "$ROOT/vendor/bundle" ]]; then mkdir -p "$EXPORT/vendor"; ln -s "$ROOT/vendor/bundle" "$EXPORT/vendor/bundle"; fi
 cd "$EXPORT"
 echo "commit $SHA, database suffix $TEST_ENV_NUMBER"
 # Compiled Rails assets are gitignored build output: build them from the exported source, as CI does
