@@ -1688,6 +1688,13 @@ html[data-sidebar-layout="flat"] .bw-sidebar-preview li.bw-preview-group-title {
   html[data-sidebar="collapsed"] .bw-account-trigger { justify-content: center; padding-inline: 0; }
   html[data-sidebar="collapsed"] .bw-account-trigger :is(.bw-account-text, .bw-account-chevron) { display: none; }
 }
+/* Phone: the sidebar is the top bar, so the selector is the avatar alone (like the old .bw-user block); name and
+   email would push the bar wider than the screen. */
+@media (max-width: 760px) {
+  .bw-account-menu { border: 0; margin: 0; padding: 0; }
+  .bw-account-trigger { width: auto; min-width: 44px; min-height: 44px; padding: 6px; justify-content: center; }
+  .bw-account-trigger :is(.bw-account-text, .bw-account-chevron) { display: none; }
+}
 /* Sign-in page: account chooser and "Add another account". */
 .bw-account-chooser { margin: 16px 0 20px; }
 .bw-account-chooser h2 { font-size: var(--bw-font-size-sm); margin: 0 0 8px; }
