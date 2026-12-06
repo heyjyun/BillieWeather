@@ -38,6 +38,10 @@ jobs:
       DATABASE_HOST: localhost
       DATABASE_USERNAME: rails
       PGPASSWORD: password
+      # config/database.yml's test section takes username/password from these when CI is set (as _run_tests.yml does);
+      # without them CI=true overrides DATABASE_USERNAME with nil and Postgres sees the runner's OS user.
+      POSTGRES_USER: rails
+      POSTGRES_PASSWORD: password
       AUTH_ENDPOINT: https://no-site.nowhere
       AWS_REGION: us-east-1
     steps:
