@@ -102,6 +102,7 @@ module Finance
 
     # Google accounts get a random password at sign-up; this lets them choose one by email.
     def password_reset
+      raise "mail delivery suspended" if MailDeliveryState.suspended?
       @user.send_reset_password_instructions
       redirect_to settings_anchor_path("settings-password"), status: :see_other, notice: t("billie.account.password_reset_sent", email: @user.email)
     rescue => error

@@ -122,7 +122,12 @@ Rails.application.configure do
   # instead, you should add yours after the comment toward the
   # end of this file. 🚫 ✌️
 
-  if ENV["POSTMARK_API_TOKEN"].present?
+  if ENV["BILLIE_MAIL_DELIVERY"] == "suspended"
+    # Private Beta (ops/cloud-run activate_prod.py settings --mail-delivery suspended): the Postmark credentials stay
+    # bound, but any mail that still reaches the mailer is dropped locally instead of calling Postmark.
+    config.action_mailer.delivery_method = :postmark
+    config.action_mailer.perform_deliveries = false
+  elsif ENV["POSTMARK_API_TOKEN"].present?
     config.action_mailer.delivery_method = :postmark
 
   elsif ENV["MAILGUN_SMTP_SERVER"].present?

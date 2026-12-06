@@ -7,8 +7,7 @@ class PasswordsController < Devise::PasswordsController
   private
 
   def ensure_recovery_delivery_configured
-    return unless Rails.env.production?
-    return if ENV["POSTMARK_API_TOKEN"].present? && ENV["MAIL_FROM"].present?
+    return if MailDeliveryState.available?
 
     recovery_temporarily_unavailable
   end

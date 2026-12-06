@@ -270,6 +270,11 @@ def settings(args):
         raise SystemExit("--public-registration takes open or closed")
     body["rails"]["public_registration"] = body["identity"]["public_registration"] = registration
     report("PASS", "Public registration", registration)
+    # Private Beta mail (owner decision 2026-12-05). Rails only; Identity stays MAIL_DELIVERY=postmark. Written only
+    # when the flag is passed, so a plain settings run keeps today's behaviour.
+    if getattr(args, "mail_delivery", None):
+        body["rails"]["mail_delivery"] = args.mail_delivery
+        report("PASS", "Rails mail delivery", args.mail_delivery)
     # Administrators come from the reviewed ops/cloud-run/admin_identities.json; deploy_prod.py refuses anything else.
     reviewed = env_guard.admin_owner_ids("prod")
     given = list(dict.fromkeys(uid.strip().lower() for uid in (getattr(args, "admin_owner_id", None) or [])))
@@ -414,6 +419,9 @@ def main():
                    help="enable the approved Ask Billie panel on Production Rails")
     s.add_argument("--public-registration", choices=("open", "closed"), default="closed",
                    help="public self-registration on Rails and Identity (closed: private beta, owner instruction 2026-12-05)")
+    s.add_argument("--mail-delivery", choices=("suspended", "postmark"),
+                   help="Rails only: suspended stops every automatic email attempt (Private Beta); postmark is the "
+                        "default behaviour. Omit to leave the deployed behaviour unchanged")
     s.add_argument("--admin-owner-id", action="append", metavar="FINANCE_OWNER_UID",
                    help="optional cross-check: must equal ops/cloud-run/admin_identities.json \"prod\", which is always written")
     s.add_argument("--remove-env", action="append", metavar="SERVICE:NAME=APPROVAL",

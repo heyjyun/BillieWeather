@@ -9,7 +9,7 @@ module AccountSecurityNotice
 
   def deliver(user, kind, **details)
     raise ArgumentError, "unknown security notice" unless KINDS.include?(kind)
-    return if user.email.blank? || user.email_is_oauth_placeholder?
+    return if user.email.blank? || user.email_is_oauth_placeholder? || MailDeliveryState.suspended?
 
     AccountSecurityMailer.with(user: user, **details).public_send(kind).deliver_later
   rescue => error

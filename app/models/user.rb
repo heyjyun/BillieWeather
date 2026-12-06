@@ -177,7 +177,7 @@ class User < ApplicationRecord
   # Welcome mail is optional; account creation does not depend on paid email delivery.
   # The locale is captured now because the mail is delivered later, outside this request.
   def send_welcome_email
-    return if Rails.env.production? && (ENV["POSTMARK_API_TOKEN"].blank? || ENV["MAIL_FROM"].blank?)
+    return unless MailDeliveryState.available?
     WelcomeMailer.with(locale: I18n.locale.to_s).welcome(self).deliver_later
   rescue BilliePostmarkDelivery::Error
     Rails.logger.warn("Optional welcome email could not be delivered.")

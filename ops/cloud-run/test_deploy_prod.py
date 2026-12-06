@@ -138,3 +138,22 @@ def test_public_registration_setting_closes_and_reopens_both_services():
             deploy_prod.configs(settings(public_registration=bad), IMAGES)
     # Once live, the switch is protected configuration: a later deploy cannot silently drop it.
     assert {"BILLIE_PUBLIC_REGISTRATION", "REGISTRATION_ENABLED"} <= env_guard.protected()
+
+
+def test_mail_delivery_setting_is_rails_only_default_off_and_reversible():
+    """Private Beta mail switch: nothing changes unless the setting is present; Identity is never touched."""
+    default = deploy_prod.configs(settings(), IMAGES)
+    assert "BILLIE_MAIL_DELIVERY" not in env(default["billie-prod-rails"])
+    suspended = deploy_prod.configs(dict((k, dict(v, mail_delivery="suspended")) if k.endswith("rails") else (k, v)
+                                         for k, v in settings().items()), IMAGES)
+    assert env(suspended["billie-prod-rails"])["BILLIE_MAIL_DELIVERY"] == "suspended"
+    assert env(suspended["billie-prod-identity"])["MAIL_DELIVERY"] == "postmark"
+    assert "BILLIE_MAIL_DELIVERY" not in env(suspended["billie-prod-identity"])
+    assert "POSTMARK_API_TOKEN" in env(suspended["billie-prod-rails"])  # credentials stay bound
+    back = deploy_prod.configs(dict((k, dict(v, mail_delivery="postmark")) if k.endswith("rails") else (k, v)
+                                    for k, v in settings().items()), IMAGES)
+    assert env(back["billie-prod-rails"])["BILLIE_MAIL_DELIVERY"] == "postmark"
+    for bad in ("Suspended", True, "off"):
+        with pytest.raises(ValueError):
+            deploy_prod.configs(settings(mail_delivery=bad), IMAGES)
+    assert "BILLIE_MAIL_DELIVERY" in env_guard.protected()

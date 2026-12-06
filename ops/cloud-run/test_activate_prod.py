@@ -148,3 +148,24 @@ class S1BindingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MailDeliverySettingTest(unittest.TestCase):
+    def written(self, **extra):
+        args = types.SimpleNamespace(s3_limits="0,0,0,0", s2_model=None, s2_limits=None, s1_model="gemini-decision-1",
+                                     s1_limits=None, google_project=None, enable_ask_billie_global=False,
+                                     enable_receivables=False, enable_web_google=False, **extra)
+        args.out = str(Path(tempfile.mkdtemp()) / "settings.json")
+        with mock.patch.object(activate_prod, "latest_enabled", lambda secret: 1), \
+             mock.patch.object(activate_prod, "secret_value", lambda secret, version: "gemini-3.6-flash"), \
+             mock.patch.object(activate_prod, "report", lambda *a: None):
+            activate_prod.settings(args)
+        return json.loads(Path(args.out).read_text())
+
+    def test_default_off_rails_only_and_reversible(self):
+        default = self.written()
+        self.assertNotIn("mail_delivery", default["rails"])
+        suspended = self.written(mail_delivery="suspended")
+        self.assertEqual(suspended["rails"]["mail_delivery"], "suspended")
+        self.assertNotIn("mail_delivery", suspended["identity"])
+        self.assertEqual(self.written(mail_delivery="postmark")["rails"]["mail_delivery"], "postmark")

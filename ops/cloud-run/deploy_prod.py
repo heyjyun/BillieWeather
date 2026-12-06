@@ -95,6 +95,14 @@ def configs(settings, images, private_service=None, policy_version=None):
             if kind != "rails" or origin != PUBLIC_ORIGINS["rails"] or "GOOGLE_CLIENT_ID" not in versions or not policy_version:
                 raise ValueError("public website Google sign-in requires the bound OAuth client and approved policies")
             entries.append({"name": "BILLIE_WEB_GOOGLE_VERIFIED", "value": "1"})
+        # Private Beta mail (owner decision 2026-12-05): "suspended" writes BILLIE_MAIL_DELIVERY=suspended on Rails
+        # (MailDeliveryState: no security notices, welcome mail, recovery link or reset; Postmark credentials stay bound).
+        # Absent or "postmark" changes nothing. Identity is deliberately untouched (MAIL_DELIVERY stays postmark).
+        mail = config.get("mail_delivery", "postmark")
+        if mail not in ("postmark", "suspended") or (kind != "rails" and "mail_delivery" in config):
+            raise ValueError('mail_delivery must be "postmark" or "suspended" and is a Rails-only setting')
+        if kind == "rails" and "mail_delivery" in config:
+            entries.append({"name": "BILLIE_MAIL_DELIVERY", "value": mail})
         if kind == "rails" and "public_registration" in config:
             entries.append({"name": "BILLIE_PUBLIC_REGISTRATION", "value": registration})
         receivables = config.get("receivables", False)
