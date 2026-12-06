@@ -765,3 +765,84 @@ rebuild; rebuild with the next database release.
 5. Budget 2.0 migration — recommended: separate database release after item 4.
 6. OCR OD-2 (PP-OCRv6 models in the Production Rails image) — owner decision queued by billieweather-81.
 7. Deferred: Postmark/email provider, domain/name, public registration, second macOS account, Developer ID, notarization, external distribution, Production continuous learning.
+
+## 16b. Release-owner handover (claude-aca61274, 2026-12-06) — workstream closed by owner instruction
+
+Owner instruction (this session): finish the running regression, do **not** deploy, hand release integration,
+candidate selection and deployment to another session, and close.
+
+### Production (unchanged since §16a)
+
+`123f1a43cadd3380c8ed226ecade2f246d57b26b` — rails `billie-prod-rails-00025-tlg` (`sha256:3b480902…11e2`), identity
+`billie-prod-identity-00017-b4t` (`sha256:5f0e7875…5361`), 100% traffic; Cloud Run Level 3 sizing (Rails 4 vCPU/8 GiB,
+concurrency 20; Identity 2 vCPU/2 GiB) — relayed by billieweather-23 as owner-confirmed; scheduled jobs on these
+digests. Compliant rollback: 00039-wey / 00028-vim.
+
+### Prepared candidate — NOT deployed: `25fe21b96d6f0755a1b17b95ed9fc84e3be68621` (on origin/main)
+
+Database release (base 123f1a43): `20261204030000_add_book_key_to_finance_assistant_messages`,
+`20261206010000_create_feedback_tables` (both classified additive by ops/migration_safety.rb; schema.rb version
+2026_12_06_010000 contains both). Scope: BAIE recovery (history, feedback ON by default, learning/tools,
+router/security, entity 925008c9 + QA fixes c14f5e09, cdf725d1), Multi-Account 1.0 fixes, Phase I perf, OCR Stage F
+(Production OCR off: no BILLIE_OCR_ENABLED), tsc fix d14ebbed.
+
+Gates recorded in `~/BillieWeather-Releases/audit/25fe21b9…/`: **preflight PASSED**; **backup PASSED**
+(`production-20261206T185448Z.dump.gpg`, sha256 f1926d59…); **rehearse PASSED** (restore + migration on a scratch
+copy: 3.66 s, new tables feedback_learning_signals/report_events/reports/tombstones, rows 36617→36619 = 2 migration
+records, identity schema ok); **regression PASSED** (clean export: Rails 3685 tests, 238099 assertions, 0 failures, 0 errors, 3 skips; Identity 247 passed, 1 skipped; ops 199; Vitest 3684 passed, 13 skipped; tsc 0 errors; cargo 73). Not run: migrate, deploy, identity,
+acceptance, recovery, job re-point.
+
+Release requirements for the next release owner:
+1. Backup/rehearse/migrate are refused when live usage changes row counts between steps — retry in a quiet window.
+2. `SSL_CERT_FILE=services/identity-api/.venv/lib/python3.13/site-packages/certifi/cacert.pem` for activate_prod.py
+   (system python fails TLS, reported only as "URLError").
+3. Settings: `activate_prod.py settings F --enable-receivables --enable-ask-billie-global --enable-web-google
+   --public-registration closed --mail-delivery suspended`; `production_features.py settings F`; deploy with
+   `BILLIE_RELEASE_APPROVAL=auto-<sha12>` from the migrate report.
+4. After deploy: identity, acceptance, recovery; re-point fx / privacy-retention / identity-retention jobs
+   (`ops/cloud-run/scheduled_jobs.py`, PATCH, run fx once); notify billieweather-23 for the Worker asset-cache step
+   (only after acceptance + recovery) and give it deploy start/end timestamps for its latency window.
+5. Feedback is ON by default in Production (owner decision D01); kill switch `BILLIE_FEATURE_FEEDBACK=0`.
+6. Main moved past 25fe21b9 (lint 9ad406b8 touching billie_command, OCR) — if the candidate changes, every gate
+   (including regression) must be re-run for the new SHA.
+
+### Open policy conflict — Explore Demo (no change made)
+
+Conflicting owner instructions: this session received "disable public Explore Demo, administrator-only, server-side";
+billieweather-a3 then relayed "keep it public"; billieweather-23 relayed "F1: admin-only" again. Status quo kept
+(public guest demo, isolation unchanged). The reviewed implementation is preserved, not applied:
+`/private/tmp/claude-501/-Users-jyunz-Documents-Developer-Developping-BillieWeather/aca61274-7b1c-4a6e-8f86-e0e55901b592/scratchpad/explore-demo-admin-only.patch`
+(demo_controller 404 unless signed-in `developer?`, before the rate limit; ops/admin_access.py check 4 →
+`check_demo_closed`, fail closed on any 2xx/3xx or reachable /app — **reduces live coverage** to signed-out refusal,
+ordinary-user refusal then only in Rails tests; ops/test_admin_access.py 6/6). billieweather-a3 tested it on a clean
+export: two test bugs to fix before landing (demo_mode_test.rb:71 compares Devise trackable columns;
+multi_account_web_test.rb:277 uses undefined `login_as`). The scratch path is temporary — copy it if needed.
+
+### Neon credential exposure (documented; no rotation — owner deferral C/D)
+
+Found by billieweather-23 (claude-9b2bd195) 2026-12-06; no secret values recorded here.
+- Production `neondb_owner` (project sparkling-sun-34139417, endpoint ep-raspy-sound-bdlg3br7): password in 6 places in
+  4 local Claude transcripts (2026-11-07 → 11-18). Not used by Cloud Run runtime (billie_rails_runtime /
+  billie_identity_runtime); used by release tooling (backup/rehearse/migrate). Whether it was reset after 11-18 is
+  unverified (Neon console only).
+- Development `billie_development_owner` (project odd-firefly-71205607): 2 local transcripts (2026-12-02, 12-06);
+  legitimate copies .env.local / services/identity-api/.env (0600, gitignored).
+- Not in git history, not on GitHub, not in logs/backups. Readable by the local macOS user and its processes.
+- Deferred, **not safe**: revoke both during the owner's database migration; then update the release tooling's owner
+  connection and run `ops/neon-dev-env.sh` + `--check`. Optionally scrub the transcripts.
+
+### Desktop Stable (no build by this session)
+
+Requirements sent to the App sessions (billieweather-95 relays to the owner; no session currently claims the build;
+owner: no Stable build until after personal Dev.app testing): include bfd1c225 (Register.tsx registration_closed after
+Google), 4e05a52b (periodBounds fail closed), c022ecd2 (wix 0.9.1), 27a8cba8 (scan fails on 5 developer-AI ledger
+markers), Multi-Account 4ceb2f73/f2ba89ba/85879f1c; build must pass ops/release-build.sh (registration_open = closed);
+never localhost origins; keep real data dir/Keychain untouched. Last verified personal candidate
+0.9.1-local.631e020c (not installed).
+
+### Other workstreams
+
+BAIE: billieweather-93 (recovery + CI, QA rounds; entity group done here as 925008c9, TS accountDescription.ts parity
+open). OCR: billieweather-81 (gates preserved, Production OCR off; OD-2 owner decision). Regression/rollback gates:
+billieweather-a3 (595d8aa6, rollback_check.py). Perf/Worker/region migration: billieweather-23. Multi-Account:
+billieweather-95. Budget 2.0 migration: prepared, not landed (PERIOD_RELAXATION_REVIEW.md §7 checklist).
