@@ -8,9 +8,29 @@
 // failure (malformed data, a synchronous throw from render(), or React's own onUncaughtError) must
 // never leave the host blank.
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Every real root a test mounts is unmounted before jsdom is torn down. Leaving them mounted let React's
+// scheduler run after teardown ("ReferenceError: window is not defined" from performWorkUntilDeadline),
+// which Vitest reports as an unhandled error and fails the whole run on CI. Tests that mock
+// react-dom/client themselves replace this wrapper, so their fake roots are not tracked.
+const mountedRoots: { unmount(): void }[] = [];
+beforeEach(() => {
+  vi.doMock("react-dom/client", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("react-dom/client")>();
+    return {
+      ...actual,
+      createRoot: (...args: Parameters<typeof actual.createRoot>) => {
+        const root = actual.createRoot(...args);
+        mountedRoots.push(root);
+        return root;
+      },
+    };
+  });
+});
 
 afterEach(() => {
+  act(() => { mountedRoots.splice(0).forEach((root) => root.unmount()); });
   vi.resetModules();
   vi.doUnmock("react-dom/client");
   document.body.innerHTML = "";
