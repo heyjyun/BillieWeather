@@ -362,3 +362,82 @@ standardrb（新增和修改的 Ruby 文件） →  无问题
 
 在共享工作区里直接跑同一组测试会出现 4 个错误，原因是其他会话未提交的代码（`feedback_reports` 表、`book_key` 列），
 与本次无关，所以以干净导出的结果为准。
+
+---
+
+## 17. 功能清单复核（2026-12-05，workstream A / `claude-aca61274-admin`，HEAD `c022ecd2`）
+
+范围：把 §3、§8、§16 的清单对照当前 `main` 重新核实，并检查 `d963381`（Prod 00016-mjk）之后有没有代码层面的回归。
+没有部署，没有触碰 Production，没有调用付费 API，没有改动任何应用代码。
+
+### 17.1 代码层面对比 `d963381..HEAD`
+
+- `app/controllers/demo_studio`、`app/views/demo_studio`、`config/routes/demo_studio.rb`、`config/initializers/demo_studio.rb`：**零改动**。
+- `app/services/demo_studio`：只有 `generator.rb`、`library_importer.rb`（加 `loan_payment: "gross"`）、`simulator.rb`（`currency_for`）的小改，
+  以及新增 `personal_seed.rb`。没有影响隔离或访问控制。
+- `app/controllers/admin`、`app/views/admin`：只有新增（Account Sync、Billie Credits、Insight Metrics、首页卡片）；没有删除。
+- `config/routes`：只有新增；唯一删除是 `devise.rb` 的 4 行（2FA 移除，有意）。
+- `User#developer?`：`d963381` 之后没有改动（仅新增关联）。规则：已持久化、非 app agent、`finance_owner_uid` 存在、非 Explore Demo 账户，
+  且 uid 在 `BILLIE_ADMIN_OWNER_IDS` 中。
+- `5a6832a1`（私测关闭公开注册）只影响注册、Google 注册和 Identity 完成注册；管理员、已有账户、登录、重置密码、
+  受邀团队不变。
+- 结论：**除了环境变量之外，没有发现无意的代码回归，所以没有需要恢复的代码。**
+
+### 17.2 Demo Data Studio 不依赖邮件验证（Postmark 暂停的影响）
+
+`DemoStudio::Access.authorized?` 与 `eligible?` 是同一条规则：`user.developer?` 且不是合成工作区用户
+（`app/services/demo_studio/access.rb`）。`BaseController#require_operator` 只调用 `Access.authorized?`。邮件绑定
+（`VerificationsController#create`，`deliver_now`）自 owner 2026-12-01 决定起**不再是访问条件**：`Operator` 行不被任何访问检查读取，
+首页对管理员不渲染验证表单。`test/integration/demo_studio_access_test.rb` 明确断言：管理员无需任何绑定即可打开首页和工作区，
+首页没有验证表单，`DemoStudio::Operator.exists?` 为 false。因此 Postmark 413 **不阻断** Production 的 Demo Studio；
+只恢复 `BILLIE_ADMIN_OWNER_IDS` 即可。遗留的 `POST /demo-studio/verification` 只对 `eligible?` 账户可达，管理员不需要走它，
+失败只会得到一个无关紧要的错误页。无需代码修改，也没有放松任何门禁。
+
+### 17.3 清单（HEAD 状态）
+
+| 能力 | HEAD 状态 | 证据 |
+| --- | --- | --- |
+| Admin 身份判定（`developer?`，`BILLIE_ADMIN_OWNER_IDS`，uid 而非邮箱或数字 id） | 代码完好；Production 因变量缺失而失效 | `app/models/user.rb`；§6 |
+| 非管理员 / 未登录 / 受邀或试用普通用户 | 404 或跳转登录；没有任何能力 | `admin_feature_inventory_test`、`admin_routes_access_test` 通过 |
+| Support Admin 页面（15 页）和完整导航 | 完好 | `AdminNavigationHelper`；清单测试 |
+| Avo / Sidekiq 守卫 | 完好 | `config/routes/{avo,sidekiq}.rb`；清单测试 |
+| Demo Studio 入口、首页、详情、评估、ground truth、Reset/Delete | 完好 | 路由与控制器零改动；`demo_studio_workflow_test` 除下述 foreign-schema 错误外通过 |
+| 工作区创建 / 切换 / 横幅 / 退回 Personal | 完好 | `demo_studio_context_test`（9 个测试中的 6 个通过，见 17.5） |
+| 合成数据 D1–D7、模板、导入运行、取消/重试 | 完好；Prod 数据 12-05 只读核对完好（§16.5） | `demo_studio_library_test`、`demo_studio_import_run_test`；`vendor/demo_studio_library` 在 `build-release.sh:27` 与 `COPY . .` 中 |
+| 与真实账本隔离 | 完好：操作者记录不被读写，工作区用户为合成用户，`Access` 排除合成用户 | `demo_studio_context_test`、`demo_studio_workflow_test`（指纹）、`access.rb` |
+| 邮件绑定 | 已不是门禁，遗留代码保留 | 17.2 |
+| Shell 工具 `demo_studio:*`（含 `personal_seed`） | 完好 | `lib/tasks/demo_studio_*.rake` |
+| Web 集成 | 侧边栏入口 + 工作区切换器，仅对管理员 | `_module_nav.html.erb` |
+| 桌面端集成 | **无**：`clients/universal` 中没有任何 Admin / Demo Studio 引用，它们只存在于 Web（Rails） | `grep` 结果 |
+| 部署侧防护（admin_identities.json、env_guard、`administrator_access`、`ops/admin_access.py`） | 完好 | ops 测试 186 passed |
+
+### 17.4 部署前干跑
+
+`activate_prod.py settings` 需要 Secret Manager 与网络（沙箱内 `URLError`），所以没有写出真实 settings 文件。
+改用已有的单元测试覆盖同一代码路径：`test_activate_prod.py::test_settings_always_carry_the_reviewed_administrators`
+（settings 总是带审核过的 Prod 列表，错误的 Dev uid 被拒绝，identity 不带该列表）；`test_deploy_prod.py`
+断言 Rails 模板含 `BILLIE_ADMIN_OWNER_IDS` 且 identity 不含，去掉该变量会抛 `RuntimeError`，该变量属于不能用 `--remove-env` 移除的受保护配置。
+`env_guard.admin_owner_ids("prod")` 返回 1 项（admin@）。
+
+### 17.5 测试命令与结果
+
+```
+ops/cloud-run: services/identity-api/.venv/bin/python -m pytest -q ../test_*.py .   →  186 passed, 41 subtests passed
+                                          (test_activate_prod.py test_deploy_prod.py test_deploy_dev.py → 25 passed)
+RAILS_ENV=test mise exec -- bin/rails test test/integration/{admin_feature_inventory,demo_studio_access,demo_studio_context,
+  demo_studio_workflow,admin_routes_access,public_registration_closed}_test.rb  →  38 tests, 702 assertions, 0 failures, 3 errors
+```
+
+3 个错误全部来自共享工作区里**他人未提交**的文件，不在 HEAD：`feedback_reports` 表不存在（未提交的 `app/models/feedback/`）
+和 `finance_assistant_messages.book_key` 不存在（未提交的迁移 `20261204030000_add_book_key_...`）。与 §16.8 记录的情况相同，
+干净导出时通过。**风险提示**：`DemoStudio::Workspaces.destroy_user!`（Reset/Delete）会遍历所有用户表；如果 Feedback 模型在没有迁移的情况下进入
+部署镜像，Demo Studio 的 Reset/Delete 会失败。发布前应确认镜像中没有未带迁移的模型。
+
+### 17.6 发布后验收需要检查（Production）
+
+1. 线上 `billie-prod-rails` 修订版有 `BILLIE_ADMIN_OWNER_IDS` 且等于 `admin_identities.json` 的 prod 列表；其他环境变量没有减少。
+2. `ops/admin_access.py check` 通过（未登录跳转、`POST /demo` 普通用户 `/app` 200 且所有 Admin 页面 404）。
+3. 以 admin@ 登录：侧边栏有 Demo Data Studio；`/demo-studio` 200 且**没有**“发送验证邮件”表单（不依赖 Postmark）；D1–D7 都是 ready，可切换；Support Admin 导航完整。
+4. 切换到一个 D 工作区后，写入只落在合成用户，切回 Personal 后个人数据不变（只读核对，不要创建/重置真实数据）。
+5. 普通登录用户和试用/受邀用户访问 `/supportadmin`、`/demo-studio` 为 404。
+6. 发布镜像不含没有迁移的 Feedback 模型（见 17.5）。
