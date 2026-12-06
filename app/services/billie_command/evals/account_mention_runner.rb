@@ -48,7 +48,7 @@ module BillieCommand
         actual["currency"] = params["currency"] if params["currency"]
         missing = validated.issue_fields
         foreign = false
-        PURPOSES.merge("account" => params["transaction_type"] == "income" ? :income : :spending).each do |field, purpose|
+        PURPOSES.merge("account" => (params["transaction_type"] == "income") ? :income : :spending).each do |field, purpose|
           value = params[field]
           next unless value
           ref = value.to_s.strip

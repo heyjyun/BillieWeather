@@ -24,7 +24,7 @@ module Feedback
     def scope_for(report)
       return "personal" if PERSONAL_TYPES.include?(report.failure_type)
       return "personal" if report.corrections.to_h.values.any? { |value| value.to_s.match?(RECORD_REF) } && text_of(report).blank?
-      text_of(report).present? || report.answers.present? || report.corrections.to_h.key?("intent") ? "generalizable" : "personal"
+      (text_of(report).present? || report.answers.present? || report.corrections.to_h.key?("intent")) ? "generalizable" : "personal"
     end
 
     # [candidate_text_or_nil, outcome]. Outcome: "accepted", "no_text", "too_long" or "residual_identifier".

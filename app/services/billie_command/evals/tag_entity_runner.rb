@@ -24,7 +24,7 @@ module BillieCommand
 
       def matches?(entry, book, spec)
         raw = {"intent" => "tag.apply", "parameters" => {"query" => spec.fetch("merchant"), "tag" => entry.text},
-          "missing_fields" => [], "ambiguities" => []}
+               "missing_fields" => [], "ambiguities" => []}
         step = Execution::Validator.new(user: book.user, context: book.context).step(raw)
         return false if step.issues.any?
         resolver = Execution::EntityResolver.new(book.user, book.context)
@@ -32,8 +32,8 @@ module BillieCommand
         if outcome.clarify?
           question = outcome.clarifications.sole
           return entry.expect.status == "missing" && outcome.operations.empty? &&
-            question.values_at(:field, :code) == ["tag", "tag_unknown"] &&
-            question.fetch(:options).pluck(:value).sort == spec.fetch("tags").values.sort
+              question.values_at(:field, :code) == ["tag", "tag_unknown"] &&
+              question.fetch(:options).pluck(:value).sort == spec.fetch("tags").values.sort
         end
         ids = outcome.data.fetch(:transaction_ids)
         entry.expect.status == "found" && !outcome.data.fetch(:create_tag) &&

@@ -130,8 +130,7 @@ module Ai
       end
     end
 
-    def run(raw_signals, revisions: InstructionRegistry::REVISIONS, selected: InstructionRegistry::ACTIVE, generator: guidance_generator,
-      regression:, heldout:, on: Date.current, private_terms: [])
+    def run(raw_signals, regression:, heldout:, revisions: InstructionRegistry::REVISIONS, selected: InstructionRegistry::ACTIVE, generator: guidance_generator, on: Date.current, private_terms: [])
       signals = raw_signals.filter_map { |raw| accept(raw) }
       result = {accepted: signals.size, dropped: raw_signals.size - signals.size, candidates: [], regressions: [], defects: []}
       recurring(signals).each do |cluster|
@@ -176,14 +175,14 @@ module Ai
          "cost_micros" => a[:cost_micros], "latency_ms_p95" => a[:latency_ms_p95], "verdict" => verdict}
       end
       record = {"id" => parent.id, "version" => version, "status" => (verdict == "qualified") ? "approved" : "rejected",
-        "scope" => parent.scope, "requires" => parent.requires, "parent" => parent.version, "parent_sha256" => parent.sha256,
-        "rollback_to" => nil, "provenance" => {"source" => "ai/instruction_optimization", "cluster" => cluster.key,
-          "signals" => cluster.signals.size, "owners" => cluster.owners.size, "generator" => "guidance-v1"},
-        "sha256" => Digest::SHA256.hexdigest(text),
-        "transitions" => [{"to" => "candidate", "on" => on.iso8601, "evidence" => "cluster:#{cluster.key}"},
-          {"to" => "testing", "on" => on.iso8601, "evidence" => "evaluation:#{version}.regression"},
-          {"to" => (verdict == "qualified") ? "approved" : "rejected", "on" => on.iso8601, "evidence" => "evaluation:#{version}.heldout"}],
-        "evaluations" => evaluations}
+                "scope" => parent.scope, "requires" => parent.requires, "parent" => parent.version, "parent_sha256" => parent.sha256,
+                "rollback_to" => nil, "provenance" => {"source" => "ai/instruction_optimization", "cluster" => cluster.key,
+                                                       "signals" => cluster.signals.size, "owners" => cluster.owners.size, "generator" => "guidance-v1"},
+                "sha256" => Digest::SHA256.hexdigest(text),
+                "transitions" => [{"to" => "candidate", "on" => on.iso8601, "evidence" => "cluster:#{cluster.key}"},
+                  {"to" => "testing", "on" => on.iso8601, "evidence" => "evaluation:#{version}.regression"},
+                  {"to" => (verdict == "qualified") ? "approved" : "rejected", "on" => on.iso8601, "evidence" => "evaluation:#{version}.heldout"}],
+                "evaluations" => evaluations}
       {cluster: cluster.key, status: record["status"], reasons: reasons, record: record, text: text, baseline: base, measured: cand}
     end
 

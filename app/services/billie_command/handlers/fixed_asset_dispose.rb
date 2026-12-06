@@ -23,7 +23,7 @@ module BillieCommand
         rows = [{label: t("fields.disposal_method"), before: nil, after: I18n.t("billie.fixed_assets.disposal.methods.#{method}", default: method.humanize)},
           {label: t("fields.disposed_on"), before: nil, after: day.iso8601},
           {label: t("fields.proceeds"), before: nil, after: money_label(proceeds && BigDecimal(proceeds), currency)},
-          {label: t("fields.costs"), before: nil, after: money_label(costs ? BigDecimal(costs) : BigDecimal(0), currency)},
+          {label: t("fields.costs"), before: nil, after: money_label(BigDecimal(costs || 0), currency)},
           {label: I18n.t("billie.fixed_assets.disposal.carrying_amount"), before: nil, after: money_label(preview[:carrying_amount], currency)},
           {label: I18n.t("billie.fixed_assets.disposal.book_gain_loss"), before: nil, after: money_label(preview[:gain_or_loss], currency)}]
         if asset.liability_links.exists?
@@ -31,7 +31,7 @@ module BillieCommand
         end
         Outcome.new(card: {type: "change", entity: "fixed_asset", label: asset.name, destructive: true, changes: rows},
           operations: [{op: "update", target: {kind: "fixed_asset", id: asset.id.to_s, label: asset.name}, before: {disposed_on: nil},
-            after: {disposed_on: day.iso8601, disposal_method: method, disposal_price: proceeds, disposal_costs: costs}}],
+                        after: {disposed_on: day.iso8601, disposal_method: method, disposal_price: proceeds, disposal_costs: costs}}],
           versions: {"fixed_asset:#{asset.id}" => version_of(asset)},
           data: {asset_id: asset.id, disposed_on: day.iso8601, proceeds: proceeds, costs: costs, method: method})
       end

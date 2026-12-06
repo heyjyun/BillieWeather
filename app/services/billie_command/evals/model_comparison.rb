@@ -74,7 +74,7 @@ module BillieCommand
           end
           failed = !fields[:error].nil?
           records[id] = Record.new(mode: mode, failed: failed, match: failed ? nil : fields[:intent_match],
-            cost: kind == "unknown" ? nil : cost, cost_kind: kind)
+            cost: (kind == "unknown") ? nil : cost, cost_kind: kind)
         end
         records
       end

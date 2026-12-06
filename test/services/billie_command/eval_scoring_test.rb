@@ -30,7 +30,8 @@ class BillieCommandEvalScoringTest < ActiveSupport::TestCase
     evaluator = Object.new
     evaluator.define_singleton_method(:run) { |**| scored }
     rule = Struct.new(:definition, :version, :id, :label, :conflicts).new(
-      BillieCommand::Learning::RuleRegistry.seed_definitions.first, 1, 1, "test", [])
+      BillieCommand::Learning::RuleRegistry.seed_definitions.first, 1, 1, "test", []
+    )
     stub_method(BillieCommand::Evals::Runner, :new, evaluator) do
       decision = BillieCommand::Evals::PromotionPolicy.offline(rule)
       refute decision.pass

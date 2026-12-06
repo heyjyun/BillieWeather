@@ -58,7 +58,7 @@ module BillieCommand
     # the person's own records only, the handler's prepare, and a preview the PERSON confirms (an agent never can). The
     # resulting execution is confirmed, audited and undone exactly like one from the command bar. `label` names the
     # source for the request log ("ask_billie:budget.create"); no model text is stored as the command.
-    def propose(steps, request_id: SecureRandom.uuid, label:, locale: nil, current_page: "ask_billie", conversation_id: nil)
+    def propose(steps, label:, request_id: SecureRandom.uuid, locale: nil, current_page: "ask_billie", conversation_id: nil)
       plan = Protocol.sanitize_plan({"kind" => "plan", "steps" => steps})
       request = Protocol::Request.new(request_id: request_id, input: label.to_s.first(80), normalized: label.to_s.first(80), locale: locale, client: "web",
         current_page: current_page, client_plan: nil, conversation_id: conversation_id.to_s.match?(Protocol::UUID) ? conversation_id.to_s.downcase : nil)
@@ -640,7 +640,7 @@ module BillieCommand
       spec = step.command.param(field)
       if step.command.id == "transaction.batch_create" && (match = /\Aitems\.(\d+)\.account\z/.match(field))
         item = step.params.fetch("items").fetch(match[1].to_i)
-        purpose = item["transaction_type"] == "income" ? :income : :spending
+        purpose = (item["transaction_type"] == "income") ? :income : :spending
         options = resolver.account_options(purpose, currency: item["currency"])
         return {field: field, code: issue[:code], type: "account", options: options.first(50)}
       end

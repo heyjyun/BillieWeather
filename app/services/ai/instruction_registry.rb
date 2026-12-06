@@ -74,19 +74,19 @@ module Ai
 
     def validate!(entry, versions)
       fail_with = ->(reason) { raise ArgumentError, "instruction #{entry.id}@#{entry.version}: #{reason}" }
-      fail_with.("scope") unless entry.scope.is_a?(Array) && entry.scope.any? && (entry.scope - SCOPES).empty?
-      fail_with.("capabilities") unless entry.requires.is_a?(Array) && entry.requires.any? && (entry.requires - CAPABILITIES).empty?
-      fail_with.("provenance") unless entry.provenance.is_a?(Hash) && entry.provenance["source"].is_a?(String)
+      fail_with.call("scope") unless entry.scope.is_a?(Array) && entry.scope.any? && (entry.scope - SCOPES).empty?
+      fail_with.call("capabilities") unless entry.requires.is_a?(Array) && entry.requires.any? && (entry.requires - CAPABILITIES).empty?
+      fail_with.call("provenance") unless entry.provenance.is_a?(Hash) && entry.provenance["source"].is_a?(String)
       evaluations = entry.evaluations
-      fail_with.("evaluations") unless evaluations.is_a?(Array) && evaluations.all? { |e| evaluation?(e) }
-      fail_with.("evaluation ids") unless evaluations.map { |e| e["id"] }.uniq.size == evaluations.size
+      fail_with.call("evaluations") unless evaluations.is_a?(Array) && evaluations.all? { |e| evaluation?(e) }
+      fail_with.call("evaluation ids") unless evaluations.map { |e| e["id"] }.uniq.size == evaluations.size
       history = entry.transitions
-      fail_with.("transitions") unless history.is_a?(Array) && history.any? && history.all? { |t|
+      fail_with.call("transitions") unless history.is_a?(Array) && history.any? && history.all? { |t|
         t.is_a?(Hash) && t.keys.sort == %w[evidence on to] && DATE.match?(t["on"]) && EVIDENCE.match?(t["evidence"])
       }
       if entry.baseline?
         # Pre-registry text that was already in service: a single recorded activation, no parent.
-        fail_with.("baseline") unless entry.parent.nil? && history.first == history.first.merge("to" => "active", "evidence" => "baseline")
+        fail_with.call("baseline") unless entry.parent.nil? && history.first == history.first.merge("to" => "active", "evidence" => "baseline")
         steps = history.drop(1)
         previous = "active"
       else
@@ -95,26 +95,26 @@ module Ai
       end
       steps.each do |step|
         to = step["to"]
-        fail_with.("transition #{previous || "new"}->#{to}") unless TRANSITIONS.fetch(previous).include?(to)
+        fail_with.call("transition #{previous || "new"}->#{to}") unless TRANSITIONS.fetch(previous).include?(to)
         if to == "approved" && previous == "testing"
           reference = step["evidence"].delete_prefix("evaluation:")
           qualified = evaluations.any? { |e| e["id"] == reference && e["verdict"] == "qualified" }
           both = SPLITS.all? { |split| evaluations.any? { |e| e["split"] == split && e["verdict"] == "qualified" } }
-          fail_with.("approved without qualified regression and held-out evaluations") unless step["evidence"].start_with?("evaluation:") && qualified && both
+          fail_with.call("approved without qualified regression and held-out evaluations") unless step["evidence"].start_with?("evaluation:") && qualified && both
         end
         # Promotion and restoration are reviewed configuration changes.
-        fail_with.("activation without review") if to == "active" && !step["evidence"].start_with?("review:")
+        fail_with.call("activation without review") if to == "active" && !step["evidence"].start_with?("review:")
         previous = to
       end
-      fail_with.("status does not match its transitions") unless history.last["to"] == entry.status
+      fail_with.call("status does not match its transitions") unless history.last["to"] == entry.status
       unless entry.parent.nil?
         parent = versions[[entry.id, entry.parent]]
-        fail_with.("unknown parent") unless parent && parent.sha256 == entry.parent_sha256
-        fail_with.("instruction growth") if entry.text.bytesize > (parent.text.bytesize * GROWTH).floor + GROWTH_SLACK
+        fail_with.call("unknown parent") unless parent && parent.sha256 == entry.parent_sha256
+        fail_with.call("instruction growth") if entry.text.bytesize > (parent.text.bytesize * GROWTH).floor + GROWTH_SLACK
       end
       if entry.status == "active" && entry.parent
         target = versions[[entry.id, entry.rollback_to.to_s]]
-        fail_with.("active revision without a retained rollback") unless target && target.status == "approved" && target.ever_active?
+        fail_with.call("active revision without a retained rollback") unless target && target.status == "approved" && target.ever_active?
       end
     end
 

@@ -35,10 +35,10 @@ class BillieCommandBudgetDeleteTest < ActiveSupport::TestCase
     undone = BillieCommand::Gateway.new(user: @user, urls: URLS).tap { |g| g.undo(done.dig(:payload, :undo, :token)) }.events.log.last
     assert_equal "command.undone", undone[:event]
     restored = @user.finance_budgets.sole
-    assert_equal 12.34.to_d, restored.allocations.sole.planned_amount
+    assert_equal BigDecimal("12.34"), restored.allocations.sole.planned_amount
     assert_equal "weekly", restored.goal.frequency
     assert_equal 2, restored.revisions.count
-    assert_equal ["month", "Food & dining", BigDecimal("500"), 75], [restored.period, restored.category, restored.amount, restored.alert_percent]
+    assert_equal ["month", "Food & dining", BigDecimal(500), 75], [restored.period, restored.category, restored.amount, restored.alert_percent]
   end
 
   test "a budget that does not exist is asked about, and another person's budget is never reached" do

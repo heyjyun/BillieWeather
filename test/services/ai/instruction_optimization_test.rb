@@ -23,14 +23,20 @@ class Ai::InstructionOptimizationTest < ActiveSupport::TestCase
 
   def sealed(evaluator = self.evaluator, lineage: ["syn-heldout-1"])
     calls = []
-    split = Opt::SealedSplit.new(->(text) { calls << text; evaluator.call(text) }, lineage.map { |r| Digest::SHA256.hexdigest(r) })
+    split = Opt::SealedSplit.new(->(text) {
+      calls << text
+      evaluator.call(text)
+    }, lineage.map { |r| Digest::SHA256.hexdigest(r) })
     [split, calls]
   end
 
   test "a validated recurring explanation failure yields a qualified candidate awaiting reviewed promotion" do
     heldout, calls = sealed
     generator_args = nil
-    generator = ->(**args) { generator_args = args; Opt.guidance_generator.call(**args) }
+    generator = ->(**args) {
+      generator_args = args
+      Opt.guidance_generator.call(**args)
+    }
     signals = [signal(1, "a"), signal(2, "b"), signal(3, "c"), signal(4, "c")]
     result = Opt.run(signals, generator: generator, regression: evaluator, heldout: heldout, on: Date.new(2026, 12, 4))
     assert_equal 4, result[:accepted]
@@ -105,13 +111,13 @@ class Ai::InstructionOptimizationTest < ActiveSupport::TestCase
   test "each failure goes to its component: regression cases for parser, entity and retrieval; defect reports otherwise" do
     held, calls = sealed
     make = ->(failure, observations, prefix) {
-      3.times.map { |i| signal("#{prefix}#{i}", "#{prefix}#{i}", failure: failure, "observations" => observations) }
+      3.times.map { |i| signal("#{prefix}#{i}", "#{prefix}#{i}", :failure => failure, "observations" => observations) }
     }
-    signals = make.("wrong_intent", {"parser_route" => true, "intent_correct" => false}, "p") +
-      make.("wrong_entity", {"entity_correct" => false}, "e") +
-      make.("missing_evidence", {"evidence_present" => false}, "r") +
-      make.("wrong_calculation", {"calculation_correct" => false}, "k") +
-      make.("crash", {"exception" => true}, "x")
+    signals = make.call("wrong_intent", {"parser_route" => true, "intent_correct" => false}, "p") +
+      make.call("wrong_entity", {"entity_correct" => false}, "e") +
+      make.call("missing_evidence", {"evidence_present" => false}, "r") +
+      make.call("wrong_calculation", {"calculation_correct" => false}, "k") +
+      make.call("crash", {"exception" => true}, "x")
     result = Opt.run(signals, regression: evaluator, heldout: held)
     assert_empty result[:candidates]
     assert_equal %w[deterministic_parser entity_resolution retrieval], result[:regressions].map { |r| r[:component] }.sort

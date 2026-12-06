@@ -4,6 +4,7 @@
 # and only ever reaches the signed-in person's own reports and AI responses (404 for anyone else's).
 module FeedbackEndpoints
   extend ActiveSupport::Concern
+
   MAX_JSON = 64.kilobytes
   MAX_MULTIPART = 16.megabytes
 
@@ -24,11 +25,11 @@ module FeedbackEndpoints
     eligible = Feedback::Rewards.eligible?(feedback_user)
     shown = eligible || reports.any?(&:reward_eligible)
     render json: {reports: reports.map { |report| report.owner_json(rewards: true) }, rewards: eligible ? Feedback::Submission.reward_menu : nil,
-      founding_member: eligible, copy: Feedback::Copy.for(rewards: shown)}
+                  founding_member: eligible, copy: Feedback::Copy.for(rewards: shown)}
   end
 
   def create
-    limit = request.content_mime_type&.symbol == :multipart_form ? MAX_MULTIPART : MAX_JSON
+    limit = (request.content_mime_type&.symbol == :multipart_form) ? MAX_MULTIPART : MAX_JSON
     return render(json: {error: "too_large"}, status: :content_too_large) if request.content_length.to_i > limit
     return render(json: {error: "demo"}, status: :forbidden) if feedback_user.demo?
     files = Array(params[:attachments]).select { |file| file.is_a?(ActionDispatch::Http::UploadedFile) }

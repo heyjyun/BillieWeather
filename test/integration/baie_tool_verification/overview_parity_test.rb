@@ -47,7 +47,7 @@ class BaieToolVerification::OverviewParityTest < ActionDispatch::IntegrationTest
 
   test "single-currency book: page, aggregate and command agree; excluded, deleted, transfer and out-of-range rows never count" do
     income, expenses = page_totals
-    assert_equal [BigDecimal("3000"), BigDecimal("180")], [income, expenses]
+    assert_equal [BigDecimal(3000), BigDecimal(180)], [income, expenses]
     spending = command_amount("spending.query")
     earned = command_amount("income.query")
     assert_equal ["180.00", "USD", 0], spending.values_at("amount", "currency", "missing")
@@ -63,8 +63,8 @@ class BaieToolVerification::OverviewParityTest < ActionDispatch::IntegrationTest
     Finance::Fx::Store.new.save(Finance::Fx::Snapshot.new(base: "USD", rates: {"USD" => "1", "EUR" => "0.8"}, provider: "Fixture",
       effective_on: Date.new(2026, 11, 14), fetched_at: Time.now.utc.iso8601), synchronized_at: Time.now.utc)
     entry(@owner, Date.new(2026, 11, 15), "-50.00", kind: "expense", category: "Food & dining", currency: "EUR")
-    assert_equal BigDecimal("180"), page_totals(currency: "USD").last, "the USD page never mixes in EUR rows"
-    assert_equal BigDecimal("50"), page_totals(currency: "EUR").last
+    assert_equal BigDecimal(180), page_totals(currency: "USD").last, "the USD page never mixes in EUR rows"
+    assert_equal BigDecimal(50), page_totals(currency: "EUR").last
     spending = command_amount("spending.query")
     assert_equal ["242.50", 0], spending.values_at("amount", "missing"), "50 EUR at 0.8 EUR/USD = 62.50 USD"
     assert_equal ["3000.00", "242.50"], november(ask_read!("billie_financial_summary")).values_at("income", "expenses")
@@ -78,6 +78,6 @@ class BaieToolVerification::OverviewParityTest < ActionDispatch::IntegrationTest
     summary = ask_read!("billie_financial_summary")
     assert_equal 1, summary.dig("data", "missing_valuations")
     assert_equal "180.00", november(summary)["expenses"], "known part only, labelled by missing_valuations"
-    assert_equal BigDecimal("50"), page_totals(currency: "EUR").last
+    assert_equal BigDecimal(50), page_totals(currency: "EUR").last
   end
 end

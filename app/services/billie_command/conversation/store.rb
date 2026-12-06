@@ -99,7 +99,7 @@ module BillieCommand
       # budget is not mistaken for the whole category).
       def self.answer_facts(card)
         card = card.to_h.with_indifferent_access
-        {"intent" => card[:intent], "metric" => card[:metric], "category" => card[:category], "filtered" => (card[:query].present? || nil),
+        {"intent" => card[:intent], "metric" => card[:metric], "category" => card[:category], "filtered" => card[:query].present? || nil,
          "period" => card[:period]&.to_h&.slice("preset", "from", "to", :preset, :from, :to)&.stringify_keys,
          "amount" => card[:amount], "currency" => card[:currency]}.compact
       end

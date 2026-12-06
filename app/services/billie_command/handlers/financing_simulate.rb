@@ -24,7 +24,7 @@ module BillieCommand
           {label: t("simulation.payoff_date"), sub: totals.payoff_date&.iso8601}
         ]
         Outcome.new(card: {type: "list", metric: t("simulation.title"), count: periods, items: items, status: "simulation",
-          url: own_path(:finance_financing, tool: "calculator", principal: step.params["principal"].to_s, rate: step.params["annual_rate"].to_s, term: months)})
+                           url: own_path(:finance_financing, tool: "calculator", principal: step.params["principal"].to_s, rate: step.params["annual_rate"].to_s, term: months)})
       end
     end
   end

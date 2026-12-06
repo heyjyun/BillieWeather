@@ -48,11 +48,15 @@ module BillieCommand
         result = drafts.propose(plan)
         return refusal_or_question(result.errors) unless result.ok
         if activate && !result.activatable
-          raise Refused, result.warnings.any? { |w| w[:code] == "not_fully_allocated" } ? "budget_not_balanced" : "budget_not_activatable"
+          raise Refused, (result.warnings.any? { |w| w[:code] == "not_fully_allocated" }) ? "budget_not_balanced" : "budget_not_activatable"
         end
 
         normalized = result.plan
-        label = normalized["name"] || (project ? project.name : (category ? category_label(category) : I18n.t("billie_command.cards.all_spending")))
+        label = normalized["name"] || (if project
+                                         project.name
+                                       else
+                                         (category ? category_label(category) : I18n.t("billie_command.cards.all_spending"))
+        end)
         status = activate ? "active" : "draft"
         changes = [{field: "amount", before: nil, after: normalized["amount"]}, {field: "method", before: nil, after: normalized["method"]},
           {field: "status", before: nil, after: status}]

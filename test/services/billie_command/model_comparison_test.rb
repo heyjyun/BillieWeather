@@ -25,9 +25,9 @@ class BillieCommandModelComparisonTest < Minitest::Test
   def test_pairs_by_id_and_separates_cache_hits_from_live_and_unknown_modes
     ids = %w[a b c d e]
     baseline = [row("a", false), row("b", true), row("c", true, 0, cached: true, cost_kind: "none"),
-                row("d", false, 0, cached: true, cost_kind: "none"), row("e", nil, nil, cached: nil)]
+      row("d", false, 0, cached: true, cost_kind: "none"), row("e", nil, nil, cached: nil)]
     candidate = [row("d", true), row("a", true), row("b", false), row("e", true),
-                 row("c", true, 0, cached: true, cost_kind: "none")].map { |record| record.transform_keys(&:to_s) }
+      row("c", true, 0, cached: true, cost_kind: "none")].map { |record| record.transform_keys(&:to_s) }
     report = Comparison.compare(case_ids: ids, baseline: baseline, candidate: candidate)
     assert report[:complete]
     assert_equal [5, 1, 1], report[:paired].values_at(:observed, :mixed_mode, :unknown_mode)
@@ -63,9 +63,9 @@ class BillieCommandModelComparisonTest < Minitest::Test
   end
 
   def test_refuses_duplicate_ids_unpaired_samples_bad_flags_and_invalid_costs
-    [ [%w[a a], [], []], [[], [], []], [%w[a], [row("a", true), row("a", false)], []],
+    [[%w[a a], [], []], [[], [], []], [%w[a], [row("a", true), row("a", false)], []],
       [%w[a], [], [row("extra", true)]], [%w[a], [row("a", true, -1)], []],
-      [%w[a], [row("a", true, 2, cost_kind: "none")], []], [%w[a], [row("a", "yes")], []] ].each do |ids, before, after|
+      [%w[a], [row("a", true, 2, cost_kind: "none")], []], [%w[a], [row("a", "yes")], []]].each do |ids, before, after|
       assert_raises(ArgumentError) { Comparison.compare(case_ids: ids, baseline: before, candidate: after) }
     end
     oversized = (0..Comparison::MAX_CASES).lazy.map { |i| "c#{i}" }

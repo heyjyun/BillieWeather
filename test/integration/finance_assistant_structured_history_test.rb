@@ -155,17 +155,21 @@ class FinanceAssistantStructuredHistoryTest < ActionDispatch::IntegrationTest
 
   def with_stub(&block)
     result = {answer: "October comparison and forecast", provider: "Synthetic (mocked)",
-      monthly_summary: {currency: "USD", monthly: [{month: "2026-10-01", income: "17.01", expenses: "4.09", net: "12.92"}]},
-      forecast: {currency: "USD", days: 30, current_balance: BigDecimal("100"), projected_balance: BigDecimal("-12.5"), balance_available: true,
-                 balance_complete: true, missing_valuations: 0, first_shortfall: {date: Date.new(2026, 12, 20), balance: BigDecimal("-12.5")}},
-      sources: [{url: "/app/transactions?category=Food", summary: {message: "{category} in October", vars: {category: "Food"}}}],
-      notices: ["receivables_uncalibrated"],
-      proposals: [{kind: "billie_command", action: "transactions.categorize", execution_id: @execution.id, token: "secret-confirmation-token",
-                   expires_at: 10.minutes.from_now, preview: {}, summary: "categorize · Coffee"}],
-      clarifications: [{question: "Which account?", fields: [{"field" => "account", "options" => [{"label" => "Checking"}, "Savings"]}]}]}
+              monthly_summary: {currency: "USD", monthly: [{month: "2026-10-01", income: "17.01", expenses: "4.09", net: "12.92"}]},
+              forecast: {currency: "USD", days: 30, current_balance: BigDecimal(100), projected_balance: BigDecimal("-12.5"), balance_available: true,
+                         balance_complete: true, missing_valuations: 0, first_shortfall: {date: Date.new(2026, 12, 20), balance: BigDecimal("-12.5")}},
+              sources: [{url: "/app/transactions?category=Food", summary: {message: "{category} in October", vars: {category: "Food"}}}],
+              notices: ["receivables_uncalibrated"],
+              proposals: [{kind: "billie_command", action: "transactions.categorize", execution_id: @execution.id, token: "secret-confirmation-token",
+                           expires_at: 10.minutes.from_now, preview: {}, summary: "categorize · Coffee"}],
+              clarifications: [{question: "Which account?", fields: [{"field" => "account", "options" => [{"label" => "Checking"}, "Savings"]}]}]}
     calls = method(:count_call)
     stub = Object.new
-    stub.define_singleton_method(:call) { |**, &on_delta| calls.call; on_delta&.call(result[:answer]); result }
+    stub.define_singleton_method(:call) { |**, &on_delta|
+      calls.call
+      on_delta&.call(result[:answer])
+      result
+    }
     with_managed { stub_method(Finance::AskBillie, :new, ->(_user) { stub }, &block) }
   end
 

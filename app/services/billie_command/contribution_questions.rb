@@ -2,13 +2,14 @@ module BillieCommand
   # Question selectors are locale keys, never prompt fragments from a user or a model.
   module ContributionQuestions
     REASONS = %w[intent entity classification context financial_reasoning extraction suggested_action unhelpful].freeze
+
     module_function
 
     def for(preview, reason: nil)
       raise ArgumentError, "unknown reason" if reason && !REASONS.include?(reason)
       category = reason || infer(preview)
       {reason: category, question: I18n.t("billie.contribution.questions.#{category}"),
-        optional: true, activity: "expected_behavior"}
+       optional: true, activity: "expected_behavior"}
     end
 
     def eligible_for_invitation?(preview)
@@ -35,7 +36,7 @@ module BillieCommand
       return "extraction" if intent.start_with?("receipt.", "statement.")
       return "financial_reasoning" if intent.start_with?("forecast.", "net_worth.")
       return "entity" if preview[:validation] == "clarification"
-      preview[:execution] == "committed" ? "suggested_action" : "unhelpful"
+      (preview[:execution] == "committed") ? "suggested_action" : "unhelpful"
     end
   end
 end

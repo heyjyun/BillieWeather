@@ -48,7 +48,7 @@ module Feedback
       end
 
       report = Report.new(user: @user, surface: subject.surface, subject_type: subject.subject_type, subject_ref: subject.ref, kind: kind,
-        rating: rating, failure_type: kind == "rating" ? nil : failure, client: @client)
+        rating: rating, failure_type: (kind == "rating") ? nil : failure, client: @client)
       apply_answers(report, subject, failure) unless kind == "rating"
       report.description ||= text("description")
       report.expected_behavior ||= text("expected_behavior")
@@ -115,7 +115,7 @@ module Feedback
         if question[:type] == "choice"
           raise Invalid, "answers" unless question[:options].any? { |option| option[:value] == value }
           scope, field = question[:field].split(".", 2)
-          (scope == "corrections" ? corrections : extra)[field] = value
+          ((scope == "corrections") ? corrections : extra)[field] = value
         else
           report[question[:field]] = value.strip
         end

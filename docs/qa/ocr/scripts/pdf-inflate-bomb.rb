@@ -15,7 +15,11 @@ objects = [
   "<< /Length #{stream.bytesize} /Filter /FlateDecode >>\nstream\n#{stream.b}\nendstream"
 ]
 pdf = +"%PDF-1.4\n".b
-offsets = objects.each_with_index.map { |body, i| o = pdf.bytesize; pdf << "#{i + 1} 0 obj\n".b << body.b << "\nendobj\n".b; o }
+offsets = objects.each_with_index.map { |body, i|
+  o = pdf.bytesize
+  pdf << "#{i + 1} 0 obj\n".b << body.b << "\nendobj\n".b
+  o
+}
 xref = pdf.bytesize
 pdf << "xref\n0 #{objects.size + 1}\n0000000000 65535 f \n".b
 offsets.each { |o| pdf << format("%010d 00000 n \n", o).b }
@@ -30,4 +34,4 @@ rescue => e
   outcome = "#{e.class}"
 end
 puts({file_bytes: pdf.bytesize, inflates_to_mb: mb, ratio: (mb * 1024 * 1024 / pdf.bytesize), seconds: (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(2),
-  rss_growth_mb: ((rss.call - before) / 1024 / 1024), outcome: outcome, under_2mb_limit: pdf.bytesize <= 2 * 1024 * 1024}.inspect)
+      rss_growth_mb: ((rss.call - before) / 1024 / 1024), outcome: outcome, under_2mb_limit: pdf.bytesize <= 2 * 1024 * 1024}.inspect)

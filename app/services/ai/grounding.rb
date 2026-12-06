@@ -109,7 +109,11 @@ module Ai
         when Array then node.each { |v| walk.call(v) }
         when Numeric then found << BigDecimal(node.to_s).abs
         when String
-          parsed = (JSON.parse(node) if node.lstrip.start_with?("{", "[")) rescue nil
+          parsed = begin
+            (JSON.parse(node) if node.lstrip.start_with?("{", "["))
+          rescue
+            nil
+          end
           if parsed
             walk.call(parsed)
           else

@@ -54,7 +54,7 @@ class BillieCommandConversationLifecycleTest < ActiveSupport::TestCase
     card = event[:payload]["cards"].first
     assert_equal ["budget.update", "500.00", "360.00"], [card["intent"], card["changes"].first["before"], card["changes"].first["after"]]
     BillieCommand::Gateway.new(user: @user, urls: URLS).confirm(event[:execution_id], event[:payload]["token"])
-    assert_equal [BigDecimal("360")], @user.finance_budgets.where(category: "Food & dining").pluck(:amount)
+    assert_equal [BigDecimal(360)], @user.finance_budgets.where(category: "Food & dining").pluck(:amount)
   end
 
   test "a yearly answer is not silently used as a monthly budget; a yearly budget from it is fine" do

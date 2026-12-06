@@ -6,6 +6,7 @@ require "test_helper"
 class NetWorthQueryTest < ActiveSupport::TestCase
   include BillieCommand
   include BillieCommand::Handlers
+
   MD = Finance::MarketData
 
   setup do
@@ -21,7 +22,7 @@ class NetWorthQueryTest < ActiveSupport::TestCase
   test "crypto holdings add to net worth and appear in the breakdown" do
     account = Finance::BankAccount.create!(user: @user, manual: true, name: "Crypto", account_type: "investment", crypto_kind: "exchange", currency: "USD")
     Finance::CryptoHolding.create!(bank_account: account, crypto_asset_id: "btc", quantity: "1")
-    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal("30000"), source: "coinbase", fetched_at: Time.current, stale: false))
+    MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal(30000), source: "coinbase", fetched_at: Time.current, stale: false))
     stub_chain_for([]) do
       card = handler(NetWorthQuery).run(nil).card
       crypto_line = card[:breakdown].find { |b| b[:key] == "crypto" }

@@ -65,6 +65,7 @@ module BaieToolVerification
   end
 
   def last_event(events) = events.last
+
   def card_of(events, intent = nil)
     cards = events.last.dig("payload", "cards") || []
     intent ? cards.find { |card| card["intent"] == intent } : cards.first

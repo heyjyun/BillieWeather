@@ -43,6 +43,6 @@ module Finance
       message.merge(monthly_summary: summary, layout: BillieResponse.layout(monthly_summary: summary))
     end
 
-    def as_json(*) = {id: id, role: role, content: content, page: page, financial_context: financial_context, provider: provider, created_at: created_at.iso8601}.merge(role == "assistant" ? {layout: BillieResponse.layout} : {})
+    def as_json(*) = {id: id, role: role, content: content, page: page, financial_context: financial_context, provider: provider, created_at: created_at.iso8601}.merge((role == "assistant") ? {layout: BillieResponse.layout} : {})
   end
 end

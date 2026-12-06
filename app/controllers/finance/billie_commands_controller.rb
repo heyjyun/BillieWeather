@@ -45,7 +45,7 @@ module Finance
       reason = params[:reason]
       return head :unprocessable_entity if reason && !BillieCommand::ContributionQuestions::REASONS.include?(reason)
       render json: {diagnostics: preview, question: BillieCommand::ContributionQuestions.for(preview, reason: reason),
-        reward_invitation: BillieCommand::ContributionQuestions.eligible_for_invitation?(preview) && Community::MembershipEntitlements.contribution_rewards?(current_user)}
+                    reward_invitation: BillieCommand::ContributionQuestions.eligible_for_invitation?(preview) && Community::MembershipEntitlements.contribution_rewards?(current_user)}
     rescue ActiveRecord::RecordNotFound
       head :not_found
     end

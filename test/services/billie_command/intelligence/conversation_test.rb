@@ -60,7 +60,7 @@ class BillieCommandConversationTest < ActiveSupport::TestCase
     assert_equal ["budget", "360.00"], [change["entity"], change["changes"].first["after"]]
     assert_equal 0, @user.finance_budgets.count, "a follow-up still waits for confirmation"
     confirm(event)
-    assert_equal BigDecimal("360"), @user.finance_budgets.find_by!(category: "Food & dining").amount
+    assert_equal BigDecimal(360), @user.finance_budgets.find_by!(category: "Food & dining").amount
   end
 
   test "ellipsis: '交通呢？' asks the same question for another category" do
@@ -93,7 +93,7 @@ class BillieCommandConversationTest < ActiveSupport::TestCase
     assert_equal "command.failed", stale[:event], "the superseded preview can no longer be confirmed"
     assert_equal "command.completed", confirm(event)[:event]
     credit = @user.finance_bank_accounts.find_by!(account_type: "credit_card")
-    assert_equal BigDecimal("100000"), Finance::CreditFacilityProfile.find_by!(bank_account: credit).available_credit
+    assert_equal BigDecimal(100000), Finance::CreditFacilityProfile.find_by!(bank_account: credit).available_credit
   end
 
   test "a card is removed from the pending preview, and another account is added to it" do

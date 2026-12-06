@@ -27,7 +27,7 @@ module BillieCommand
         activate = step.command.id == ACTIVATE
         if activate && !(loaded.ok && loaded.activatable)
           blockers = Array(loaded.warnings) + Array(loaded.errors)
-          raise Refused, blockers.any? { |w| w[:code] == "not_fully_allocated" } ? "budget_not_balanced" : "budget_not_activatable"
+          raise Refused, (blockers.any? { |w| w[:code] == "not_fully_allocated" }) ? "budget_not_balanced" : "budget_not_activatable"
         end
         label = label_of(budget)
         version = drafts.version_of(budget)

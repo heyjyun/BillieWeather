@@ -8,7 +8,7 @@ class ProjectBudgetFxTest < ActiveSupport::TestCase
     assert_equal "USD", context.base_currency
     validator = BillieCommand::Execution::Validator.new(user: user, context: context)
     step = validator.step({"intent" => "budget.update", "parameters" => {"project" => project.id.to_s,
-      "base" => "last_month_spending", "change_direction" => "decrease", "change_percent" => "10"},
+                                                                         "base" => "last_month_spending", "change_direction" => "decrease", "change_percent" => "10"},
       "missing_fields" => [], "ambiguities" => []})
     assert_empty step.issues
     handler = BillieCommand::Handlers::BudgetSet.new(user: user, context: context,

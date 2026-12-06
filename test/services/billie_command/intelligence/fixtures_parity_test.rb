@@ -54,7 +54,7 @@ module BillieCommand
         assert_includes ActionLanguage.issues(over).map { |i| i[:code] }, "available_exceeds_limit"
         assert_raises(ActionLanguage::Invalid) { ActionLanguage.apply_edits(operations, [{"ref" => "op2", "field" => "utilized_credit_x", "value" => "1"}]) }
         shape = ->(ops) { ops.map { |o| [o["ref"], o["entity"], o["selected"], o["depends_on"], o["unknown"], o["relationships"], o["fields"].transform_values { |f| [f["value"], f["state"]] }] } }
-        assert_equal shape.(operations), shape.(ActionLanguage.expand(ActionLanguage.flatten(operations))), "the wire projection loses nothing"
+        assert_equal shape.call(operations), shape.call(ActionLanguage.expand(ActionLanguage.flatten(operations))), "the wire projection loses nothing"
       end
 
       test "credit debt keeps its stated currency and only combines amounts in that currency" do

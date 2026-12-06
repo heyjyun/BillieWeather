@@ -33,29 +33,29 @@ module Feedback
       when "intent"
         [choice("intended_intent", intent ? t("questions.intent.choice_known", intent: intent) : t("questions.intent.choice"),
           ctx[:alternatives].map { |id| {value: id, label: label(id)} } + [other], field: "corrections.intent"),
-         text("description", t("questions.intent.describe"), activity: "detailed_description")]
+          text("description", t("questions.intent.describe"), activity: "detailed_description")]
       when "entity"
         [choice("intended_entity", t("questions.entity.choice"), accounts(user) + [other], field: "corrections.entity"),
-         text("expected_behavior", t("questions.entity.expected"), activity: "expected_behavior")]
+          text("expected_behavior", t("questions.entity.expected"), activity: "expected_behavior")]
       when "classification"
         [choice("correct_category", t("questions.classification.choice"), categories(user) + [other], field: "corrections.category"),
-         text("description", t("questions.classification.why"), activity: "detailed_description")]
+          text("description", t("questions.classification.why"), activity: "detailed_description")]
       when "context"
         [text("description", t("questions.context.missed"), activity: "detailed_description"),
-         text("expected_behavior", t("questions.context.expected"), activity: "expected_behavior")]
+          text("expected_behavior", t("questions.context.expected"), activity: "expected_behavior")]
       when "financial_reasoning"
         [choice("reasoning_part", t("questions.financial_reasoning.part"), REASONING_PARTS.map { |v| {value: v, label: t("options.reasoning.#{v}")} }, field: "answers.reasoning_part"),
-         text("expected_behavior", t("questions.financial_reasoning.expected"), activity: "expected_behavior")]
+          text("expected_behavior", t("questions.financial_reasoning.expected"), activity: "expected_behavior")]
       when "extraction"
         [choice("extraction_field", t("questions.extraction.field"), EXTRACTION_FIELDS.map { |v| {value: v, label: t("options.extraction.#{v}")} }, field: "answers.extraction_field"),
-         text("expected_behavior", t("questions.extraction.correct_value"), activity: "expected_behavior")]
+          text("expected_behavior", t("questions.extraction.correct_value"), activity: "expected_behavior")]
       when "suggested_action"
         [choice("action_issue", plan ? t("questions.suggested_action.issue_with_plan", plan: plan) : t("questions.suggested_action.issue"),
           ACTION_ISSUES.map { |v| {value: v, label: t("options.action.#{v}")} }, field: "answers.action_issue"),
-         text("expected_behavior", t("questions.suggested_action.expected"), activity: "expected_behavior")]
+          text("expected_behavior", t("questions.suggested_action.expected"), activity: "expected_behavior")]
       else
         [text("expected_behavior", t("questions.unhelpful.expected"), activity: "expected_behavior"),
-         text("description", t("questions.unhelpful.describe"), activity: "detailed_description")]
+          text("description", t("questions.unhelpful.describe"), activity: "detailed_description")]
       end
     end
 

@@ -56,7 +56,10 @@ class BillieCommandTaxCommandsTest < ActiveSupport::TestCase
   end
 
   test "a surface whose URL allowlist has no Tax page still runs the commands (the card just has no link)" do
-    strict = ->(name, **_params) { raise ArgumentError, "unknown destination" unless name.to_s == "finance_dashboard"; "/app" }
+    strict = ->(name, **_params) {
+      raise ArgumentError, "unknown destination" unless name.to_s == "finance_dashboard"
+      "/app"
+    }
     g = BillieCommand::Gateway.new(user: @user, urls: strict, interpreter: ->(_u, _c) { MockInterpreter.new(plan("tax.ask", {"question" => "What tax information is missing?"}), 0) }, system_one: nil)
     g.interpret(body("What tax information is missing?"))
     assert_equal "command.completed", last(g)[:event], last(g).inspect

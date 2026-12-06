@@ -55,7 +55,8 @@ module BillieCommand
         # if several different financial fields present a risk.
         compared, agree, risky = rule.shadow_results.where(outcome: %w[agree differ]).pick(
           Arel.sql("COUNT(*)"), Arel.sql("COUNT(*) FILTER (WHERE outcome = 'agree')"),
-          Arel.sql(%q{COUNT(*) FILTER (WHERE outcome = 'differ' AND differences @? '$[*] ? (exists (@.risk) && @.risk != false && @.risk != null)')}))
+          Arel.sql("COUNT(*) FILTER (WHERE outcome = 'differ' AND differences @? '$[*] ? (exists (@.risk) && @.risk != false && @.risk != null)')")
+        )
         agreement = agree.fdiv(compared).round(4) if compared.positive?
         evidence = offline_decision.evidence.merge("shadow_compared" => compared, "shadow_agreed" => agree,
           "shadow_agreement" => agreement, "shadow_risk_differences" => risky)

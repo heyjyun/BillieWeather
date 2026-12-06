@@ -16,11 +16,11 @@ module Feedback
       data = (snapshot || {}).to_h.symbolize_keys.slice(*KEYS).merge(app_version: app_version)
       data.each_with_object({}) do |(key, value), out|
         clean = case value
-                when true, false then value
-                when Integer then value.to_s
-                when String then value if value.match?(SCALAR)
-                when Array then value.grep(String).select { |item| item.match?(SCALAR) }.first(8).presence
-                end
+        when true, false then value
+        when Integer then value.to_s
+        when String then value if value.match?(SCALAR)
+        when Array then value.grep(String).select { |item| item.match?(SCALAR) }.first(8).presence
+        end
         out[key] = clean unless clean.nil?
       end
     end

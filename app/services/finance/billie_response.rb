@@ -109,7 +109,7 @@ module Finance
         monthly = monthly_artifact(stored["monthly_summary"])
         monthly ? [block("monthly_comparison", monthly["monthly_summary"])] : nil
       when ARTIFACT_SCHEMA
-        stored["blocks"].is_a?(Array) && stored["blocks"].size <= MAX_BLOCKS ? stored["blocks"] : nil
+        (stored["blocks"].is_a?(Array) && stored["blocks"].size <= MAX_BLOCKS) ? stored["blocks"] : nil
       end
     end
 
@@ -136,7 +136,11 @@ module Finance
       when "proposal"
         data.keys.sort == %w[action execution_id expires_at summary] && data["execution_id"].to_s.match?(UUID) &&
           data["action"].to_s.match?(/\A[a-z][a-z0-9_.]{0,79}\z/) && data["summary"].is_a?(String) && data["summary"].length.between?(1, 1000) &&
-          (data["expires_at"].nil? || (Time.iso8601(data["expires_at"].to_s) rescue nil).present?)
+          (data["expires_at"].nil? || begin
+            Time.iso8601(data["expires_at"].to_s)
+          rescue
+            nil
+          end.present?)
       when "clarification"
         data.keys.sort == %w[options question] && data["question"].is_a?(String) && data["question"].strip.length.between?(1, 300) &&
           data["options"].is_a?(Array) && data["options"].size <= 8 &&
@@ -170,7 +174,7 @@ module Finance
       return unless url.is_a?(String) && url.length <= 500 && url.match?(%r{\A/[^/\\]}) && !url.match?(/[\s<>"]/)
       label = source.key?("label") ? source["label"] : summary_text(source["summary"])
       label = label.to_s.strip.first(200)
-      {"url" => url, "label" => label.presence || I18n.t("billie.response.source")}.then { |item| source.key?("label") && source["label"] != item["label"] ? nil : item }
+      {"url" => url, "label" => label.presence || I18n.t("billie.response.source")}.then { |item| (source.key?("label") && source["label"] != item["label"]) ? nil : item }
     end
 
     def summary_text(summary)

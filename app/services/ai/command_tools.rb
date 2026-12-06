@@ -91,7 +91,7 @@ module Ai
       return structured unless @text_tool
       structured + [{name: TEXT_TOOL, description: "Hand the person's own words for a change to BillieWeather's command engine, e.g. a description of accounts " \
         "and cards to add, or a follow-up such as \"make the budget 90% of that\". Returns a preview the person confirms; never applies anything.",
-        parameters: {type: "object", properties: {text: {type: "string", maxLength: BillieCommand::Protocol::MAX_INPUT}}, required: %w[text], additionalProperties: false}}]
+                     parameters: {type: "object", properties: {text: {type: "string", maxLength: BillieCommand::Protocol::MAX_INPUT}}, required: %w[text], additionalProperties: false}}]
     end
 
     def call(name, arguments)

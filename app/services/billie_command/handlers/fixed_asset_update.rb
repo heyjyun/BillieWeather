@@ -15,7 +15,11 @@ module BillieCommand
         changes = FIELDS.each_with_object({}) do |(param, field), out|
           value = step.params[param]
           next if value.nil? || value.to_s.empty?
-          out[field] = value.respond_to?(:iso8601) ? value.iso8601 : (value.is_a?(BigDecimal) ? money(value) : value.to_s)
+          out[field] = if value.respond_to?(:iso8601)
+            value.iso8601
+          else
+            (value.is_a?(BigDecimal) ? money(value) : value.to_s)
+          end
         end
         return Outcome.new(clarifications: [clarification("new_name", "nothing_to_change")]) if changes.empty?
         before = operations.values(asset).slice(*changes.keys)

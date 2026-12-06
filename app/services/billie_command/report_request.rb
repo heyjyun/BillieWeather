@@ -32,7 +32,7 @@ module BillieCommand
     def plan(input)
       request = match(input) or return nil
       Protocol.sanitize_plan({"kind" => "plan", "steps" => [{"intent" => "navigation.open",
-        "parameters" => {"page" => "reports", "tab" => "builder", "request" => request}}]})
+                                                             "parameters" => {"page" => "reports", "tab" => "builder", "request" => request}}]})
     end
 
     # Latin words match on a word start ("make" not inside "remake"); CJK/Hangul terms as substrings.

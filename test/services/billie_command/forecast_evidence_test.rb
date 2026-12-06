@@ -9,7 +9,10 @@ class BillieCommand::ForecastEvidenceTest < ActiveSupport::TestCase
     result = {currency: "USD", balance_available: true, balance_complete: true, method: :linear,
               points: [{date: date, balance: 5}], evidence_warnings: []}
     service = Object.new
-    service.define_singleton_method(:to_h) { |sync_balance:| raise if sync_balance; result }
+    service.define_singleton_method(:to_h) { |sync_balance:|
+      raise if sync_balance
+      result
+    }
     handler = BillieCommand::Handlers::ForecastRun.new(user: nil, context: nil, resolver: nil, urls: ->(*) { "/" })
     step = Struct.new(:params).new({"days" => 30})
     stub_method(Finance::CashFlowForecast, :new, service) do

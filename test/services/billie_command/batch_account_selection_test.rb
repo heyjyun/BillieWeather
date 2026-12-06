@@ -69,8 +69,8 @@ class BillieCommandBatchAccountSelectionTest < ActiveSupport::TestCase
     from = account("Maple Checking", "4111", currency: "CAD")
     to = account("Maple Savings", "5222", currency: "CAD")
     ["Transfer CAD 25.75 from Maple Checking to Maple Savings",
-     "Transfer from Maple Checking to Maple Savings CAD 25.75",
-     "Transfer from Maple Checking to Maple Savings 25.75 CAD"].each do |input|
+      "Transfer from Maple Checking to Maple Savings CAD 25.75",
+      "Transfer from Maple Checking to Maple Savings 25.75 CAD"].each do |input|
       event = interpret(input, locale: "en")
       assert_equal "command.confirmation_required", event[:event], input
       assert_equal [from.display_name, to.display_name, "25.75", "CAD"],

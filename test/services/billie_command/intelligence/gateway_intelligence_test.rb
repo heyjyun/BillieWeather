@@ -67,11 +67,11 @@ class BillieCommandGatewayIntelligenceTest < ActiveSupport::TestCase
     assert_equal %w[savings credit_card], saved.map(&:account_type)
     savings, credit = saved
     assert_equal ["CMB Everyday", "CNY", BigDecimal("338950.46"), Date.new(2026, 12, 2), false], [savings.name, savings.currency, savings.opening_balance, savings.opening_balance_on, savings.balance_pending]
-    assert_equal ["CNY", BigDecimal("170000"), true, "China Merchants Bank"], [credit.currency, credit.credit_limit, credit.balance_pending, credit.bank_name]
+    assert_equal ["CNY", BigDecimal(170000), true, "China Merchants Bank"], [credit.currency, credit.credit_limit, credit.balance_pending, credit.bank_name]
     assert_equal 1, @user.finance_bank_accounts.where(account_type: "credit_card").count, "two cards on one line are one liability"
     assert_nil credit.note, "facts are structured records, not note text"
     profile = Finance::CreditFacilityProfile.find_by!(bank_account_id: credit.id)
-    assert_equal [true, BigDecimal("100000"), Date.new(2026, 12, 2), BigDecimal("70000"), "unknown", "present"],
+    assert_equal [true, BigDecimal(100000), Date.new(2026, 12, 2), BigDecimal(70000), "unknown", "present"],
       [profile.shared, profile.available_credit, profile.available_credit_on, profile.utilized_credit, profile.outstanding_status, profile.installment_status]
     links = profile.instrument_links.order(:id).includes(:payment_instrument)
     assert_equal [["CNY", nil, nil], ["USD", "CNY", "partial"]], links.map { |l| [l.currency_code, l.settles_into_currency, l.settlement_mode] }
@@ -183,7 +183,7 @@ class BillieCommandGatewayIntelligenceTest < ActiveSupport::TestCase
     assert_equal "spending.query", change.dig("basis", "source")
     assert_equal 0, @user.finance_budgets.count, "the change waits for confirmation"
     confirm(event)
-    assert_equal BigDecimal("360"), @user.finance_budgets.find_by!(category: "Food & dining").amount
+    assert_equal BigDecimal(360), @user.finance_budgets.find_by!(category: "Food & dining").amount
   end
 
   test "a current-month spending question cannot supply a previous-month budget basis" do
@@ -199,6 +199,6 @@ class BillieCommandGatewayIntelligenceTest < ActiveSupport::TestCase
     _g, event = preview("上个月餐饮花了多少钱？下个月餐饮预算减少10%", page: "overview", locale: "zh-CN")
     assert_equal "300.00", event[:payload]["cards"].first["changes"].first["after"]
     confirm(event)
-    assert_equal BigDecimal("300"), @user.finance_budgets.find_by!(category: "Food & dining").amount
+    assert_equal BigDecimal(300), @user.finance_budgets.find_by!(category: "Food & dining").amount
   end
 end

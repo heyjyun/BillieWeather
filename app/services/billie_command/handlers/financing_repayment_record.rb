@@ -26,7 +26,7 @@ module BillieCommand
             {label: fe("pending.title"), before: nil, after: fe("pending.card")}]
           return Outcome.new(card: {type: "change", entity: "loan_repayment", label: loan.display_name.to_s.first(60), changes: rows},
             operations: [{op: "create", target: {kind: "loan_repayment", id: "new", label: loan.display_name.to_s.first(60)}, before: {},
-              after: {date: date.iso8601, payment: money(BigDecimal(amount.to_s)), allocation: "pending"}}],
+                          after: {date: date.iso8601, payment: money(BigDecimal(amount.to_s)), allocation: "pending"}}],
             versions: {"account:#{loan.id}" => version_of(loan), "account:#{from.id}" => version_of(from)},
             data: {loan_id: loan.id, from_id: from.id, date: date, payment: BigDecimal(amount.to_s).to_s("F"), payment_type: "deferred"})
         end
@@ -48,7 +48,7 @@ module BillieCommand
         rows << {label: fe("repayments.owed_after"), before: money_label(parts.owed_before, currency), after: money_label(parts.owed_after, currency)}
         Outcome.new(card: {type: "change", entity: "loan_repayment", label: loan.display_name.to_s.first(60), changes: rows},
           operations: [{op: "create", target: {kind: "loan_repayment", id: "new", label: loan.display_name.to_s.first(60)}, before: {},
-            after: {date: date.iso8601, payment: money(parts.payment), principal: money(parts.principal), interest: money(parts.interest)}}],
+                        after: {date: date.iso8601, payment: money(parts.payment), principal: money(parts.principal), interest: money(parts.interest)}}],
           versions: {"account:#{loan.id}" => version_of(loan), "account:#{from.id}" => version_of(from)},
           data: {loan_id: loan.id, from_id: from.id, date: date, payment: parts.payment.to_s("F"), interest: parts.interest.to_s("F"),
                  fees: parts.fees.to_s("F"), escrow: parts.escrow.to_s("F"), estimated: estimated, payment_type: payment_type,
@@ -92,7 +92,7 @@ module BillieCommand
         return nil if reference.blank?
         return accounts.find { |account| account.id.to_s == reference.to_s } if reference.to_s.match?(/\A\d+\z/)
         resolution = resolver.account(reference)
-        resolution.found? && accounts.include?(resolution.value) ? resolution.value : nil
+        (resolution.found? && accounts.include?(resolution.value)) ? resolution.value : nil
       end
 
       def ask(field, code, accounts)

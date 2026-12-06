@@ -24,7 +24,7 @@ module BillieCommand
           row[:monitored] ? item.merge(spent: status[:spent] && money(status[:spent]), state: status[:level]&.to_s) : item
         end
         Outcome.new(card: {type: "list", metric: "budgets", count: items.size, active_count: items.count { |item| item[:monitored] }, items: items,
-          currency: base_currency, url: url(:finance_budgets)})
+                           currency: base_currency, url: url(:finance_budgets)})
       end
     end
   end

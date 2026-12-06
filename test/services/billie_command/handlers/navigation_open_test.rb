@@ -11,7 +11,7 @@ class NavigationOpenTest < ActiveSupport::TestCase
     @user = create(:onboarded_user, usage_region: "US")
     @context = ContextBuilder.new(@user).build(locale: "en")
     @resolver = Execution::EntityResolver.new(@user, @context)
-    @urls = ->(name, **params) { "/#{name}#{params.empty? ? "" : "?#{params.to_query}"}" }
+    @urls = ->(name, **params) { "/#{name}#{"?#{params.to_query}" unless params.empty?}" }
     @validator = Execution::Validator.new(user: @user, context: @context)
   end
 

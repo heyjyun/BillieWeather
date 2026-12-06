@@ -43,7 +43,7 @@ class FixedAssetHandlersTest < ActiveSupport::TestCase
   end
 
   test "fixed_asset.create from a sentence: name and type derived, debt unknown (not zero), undo removes it" do
-    outcome = handler(FixedAssetCreate).prepare(step("fixed_asset.create", {"description" => "I bought a Tesla Model 3", "amount" => BigDecimal("42000")}))
+    outcome = handler(FixedAssetCreate).prepare(step("fixed_asset.create", {"description" => "I bought a Tesla Model 3", "amount" => BigDecimal(42000)}))
     assert outcome.card, outcome.clarifications.inspect
     assert_equal "Tesla Model 3", outcome.card[:label]
     saved = handler(FixedAssetCreate).execute(outcome)
@@ -61,7 +61,7 @@ class FixedAssetHandlersTest < ActiveSupport::TestCase
   end
 
   test "fixed_asset.create with a stated current value records a confirmed valuation; Chinese sentence gives a name" do
-    outcome = handler(FixedAssetCreate).prepare(step("fixed_asset.create", {"description" => "添加一套价值的房产", "amount" => BigDecimal("500000"), "amount_role" => "current_value"}))
+    outcome = handler(FixedAssetCreate).prepare(step("fixed_asset.create", {"description" => "添加一套价值的房产", "amount" => BigDecimal(500000), "amount_role" => "current_value"}))
     assert_equal "房产", outcome.card[:label]
     handler(FixedAssetCreate).execute(outcome)
     asset = Finance::FixedAsset.find_by!(user_id: @user.id, name: "房产")
@@ -70,7 +70,7 @@ class FixedAssetHandlersTest < ActiveSupport::TestCase
   end
 
   test "fixed_asset.create without any name asks for it" do
-    outcome = handler(FixedAssetCreate).prepare(step("fixed_asset.create", {"amount" => BigDecimal("100")}))
+    outcome = handler(FixedAssetCreate).prepare(step("fixed_asset.create", {"amount" => BigDecimal(100)}))
     assert outcome.clarify?
     assert_equal "name", outcome.clarifications.first[:field]
   end
@@ -105,14 +105,14 @@ class FixedAssetHandlersTest < ActiveSupport::TestCase
   test "another person's asset id is never reachable" do
     other = create(:onboarded_user)
     theirs = Finance::FixedAsset.create!(user: other, name: "Their house", category: "real_estate", currency: "USD")
-    outcome = handler(FixedAssetValuationRecord).prepare(step("fixed_asset.valuation.record", {"asset" => theirs.id.to_s, "amount" => BigDecimal("1")}))
+    outcome = handler(FixedAssetValuationRecord).prepare(step("fixed_asset.valuation.record", {"asset" => theirs.id.to_s, "amount" => BigDecimal(1)}))
     assert outcome.clarify?
   end
 
   test "fixed_asset.valuation.record keeps earlier values and undo removes only the new one" do
     asset = asset!
     asset.valuations.create!(user: @user, amount: 350_000, valued_on: Date.current - 400, source: "manual")
-    outcome = handler(FixedAssetValuationRecord).prepare(step("fixed_asset.valuation.record", {"asset" => "Lake house", "amount" => BigDecimal("410000"), "source" => "appraisal"}))
+    outcome = handler(FixedAssetValuationRecord).prepare(step("fixed_asset.valuation.record", {"asset" => "Lake house", "amount" => BigDecimal(410000), "source" => "appraisal"}))
     saved = handler(FixedAssetValuationRecord).execute(outcome)
     assert_equal 2, asset.valuations.reload.size
     assert_equal 410_000, asset.reload.latest_valuation.amount.to_i
@@ -153,7 +153,7 @@ class FixedAssetHandlersTest < ActiveSupport::TestCase
     asset = asset!(accounting: {"method" => "non_depreciable"})
     loan = loan!
     Finance::FixedAssets::FinancingChoice.new(user: @user, asset: asset, today: Date.current).apply!(choice: "link_existing", loan_account_id: loan.id)
-    outcome = handler(FixedAssetDispose).prepare(step("fixed_asset.dispose", {"asset" => "Lake house", "proceeds" => BigDecimal("450000"), "costs" => BigDecimal("20000")}))
+    outcome = handler(FixedAssetDispose).prepare(step("fixed_asset.dispose", {"asset" => "Lake house", "proceeds" => BigDecimal(450000), "costs" => BigDecimal(20000)}))
     assert outcome.card[:destructive]
     labels = outcome.card[:changes].map { |row| row[:label] }
     assert_includes labels, I18n.t("billie.fixed_assets.command.fields.remaining_debt")
@@ -187,7 +187,7 @@ class FixedAssetHandlersTest < ActiveSupport::TestCase
 
   test "financing.simulate uses the shared Financing Engine and saves nothing" do
     before = [Finance::BankAccount.count, Finance::FinancingScenario.count, Finance::LoanTerms.count]
-    card = handler(FinancingSimulate).run(step("financing.simulate", {"principal" => BigDecimal("300000"), "annual_rate" => BigDecimal("6.5"), "term_months" => 360})).card
+    card = handler(FinancingSimulate).run(step("financing.simulate", {"principal" => BigDecimal(300000), "annual_rate" => BigDecimal("6.5"), "term_months" => 360})).card
     payment = card[:items].first[:amount]
     assert_equal "1896.20", payment
     expected = Finance::Financing::Payment.level(principal: "300000", annual_rate: "6.5", periods: 360, frequency: "monthly").value.payment

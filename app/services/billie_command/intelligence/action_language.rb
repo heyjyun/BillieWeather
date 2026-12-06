@@ -122,8 +122,8 @@ module BillieCommand
       def prerequisites(operations, ref)
         by_ref = operations.index_by { |op| op["ref"] }
         found = Set.new
-        visit = ->(r) { Array(by_ref[r]&.dig("depends_on")).each { |d| visit.(d) if found.add?(d) } }
-        visit.(ref)
+        visit = ->(r) { Array(by_ref[r]&.dig("depends_on")).each { |d| visit.call(d) if found.add?(d) } }
+        visit.call(ref)
         found
       end
 
@@ -210,8 +210,8 @@ module BillieCommand
         chosen = operations.select { |op| op["selected"] }
         value = ->(op, name) { op.dig("fields", name, "value").to_s }
         chosen.reject { |op| op["entity"] == "payment_instrument" }.map do |op|
-          row = {"name" => value.(op, "name"), "type" => value.(op, "account_type").presence || ((op["entity"] == "credit_facility") ? "credit_card" : "other"),
-                 "currency" => value.(op, "currency"), "institution" => value.(op, "institution"), "last4" => value.(op, "last4"), "amount" => "", "date" => ""}
+          row = {"name" => value.call(op, "name"), "type" => value.call(op, "account_type").presence || ((op["entity"] == "credit_facility") ? "credit_card" : "other"),
+                 "currency" => value.call(op, "currency"), "institution" => value.call(op, "institution"), "last4" => value.call(op, "last4"), "amount" => "", "date" => ""}
           evidence_fields = {
             "name" => "name", "type" => "account_type", "currency" => "currency", "institution" => "institution", "last4" => "last4",
             "amount" => (op["entity"] == "credit_facility") ? "outstanding_balance" : "balance", "date" => "balance_date"
@@ -225,22 +225,22 @@ module BillieCommand
             end
           end
           if op["entity"] == "credit_facility"
-            owed = value.(op, "outstanding_balance")
+            owed = value.call(op, "outstanding_balance")
             cards = chosen.select { |c| c["entity"] == "payment_instrument" && Array(c["depends_on"]).include?(op["ref"]) }
-            row.merge!("amount" => owed, "date" => owed.present? ? value.(op, "balance_date") : "")
-            row["credit_limit"] = value.(op, "credit_limit") if value.(op, "credit_limit").present?
-            row["available_credit"] = value.(op, "available_credit") if value.(op, "available_credit").present?
-            row["shared_credit"] = "true" if value.(op, "shared") == "true" || cards.size > 1
-            row["installments"] = "true" if value.(op, "installments") == "true"
+            row.merge!("amount" => owed, "date" => owed.present? ? value.call(op, "balance_date") : "")
+            row["credit_limit"] = value.call(op, "credit_limit") if value.call(op, "credit_limit").present?
+            row["available_credit"] = value.call(op, "available_credit") if value.call(op, "available_credit").present?
+            row["shared_credit"] = "true" if value.call(op, "shared") == "true" || cards.size > 1
+            row["installments"] = "true" if value.call(op, "installments") == "true"
             if cards.any?
               row["cards"] = cards.map do |c|
-                {"currency" => value.(c, "currency"), "label" => value.(c, "label"), "settles_into" => value.(c, "settles_into").presence,
-                 "settlement_mode" => value.(c, "settles_into").present? ? (value.(c, "settlement_mode").presence || "full") : nil, "last4" => value.(c, "last4").presence}.compact
+                {"currency" => value.call(c, "currency"), "label" => value.call(c, "label"), "settles_into" => value.call(c, "settles_into").presence,
+                 "settlement_mode" => value.call(c, "settles_into").present? ? (value.call(c, "settlement_mode").presence || "full") : nil, "last4" => value.call(c, "last4").presence}.compact
               end
             end
           else
-            amount = value.(op, "balance")
-            row.merge!("amount" => amount, "date" => amount.present? ? value.(op, "balance_date") : "")
+            amount = value.call(op, "balance")
+            row.merge!("amount" => amount, "date" => amount.present? ? value.call(op, "balance_date") : "")
           end
           row
         end

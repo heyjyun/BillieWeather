@@ -23,7 +23,7 @@ module Feedback
       when "context" then "retrieval"
       when "financial_reasoning" then "financial_calculation"
       when "extraction" then "extraction"
-      when "suggested_action" then d["execution"] == "not_committed" ? "execution" : "nlp_instruction"
+      when "suggested_action" then (d["execution"] == "not_committed") ? "execution" : "nlp_instruction"
       when "unhelpful" then deterministic ? "deterministic_parser" : "nlp_instruction"
       else "unknown"
       end
@@ -33,7 +33,7 @@ module Feedback
       return "low" if type.nil?
       return "high" if d["execution"] == "committed" && %w[suggested_action financial_reasoning entity classification].include?(type)
       return "high" if type == "financial_reasoning"
-      rating == "helpful" ? "low" : "medium"
+      (rating == "helpful") ? "low" : "medium"
     end
 
     def cluster_key(cause, type, d)

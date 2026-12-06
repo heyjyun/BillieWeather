@@ -138,7 +138,11 @@ module BillieCommand
           case method
           when "category" then params["category"].present? || category_tree.include?(label)
           when "zero_based"
-            amount = Values.decimal("amount", params["amount"]) rescue nil
+            amount = begin
+              Values.decimal("amount", params["amount"])
+            rescue
+              nil
+            end
             amount && budget.allocations.where.not(label: label).sum(:planned_amount) + amount == budget.amount
           else true
           end
@@ -204,7 +208,7 @@ module BillieCommand
       def perform(id, intent, params, category, switch)
         case intent
         when "budget.allocate"
-          linked = category || (switch == "category" && category_tree.include?(params["label"].to_s.strip) ? params["label"].to_s.strip : nil)
+          linked = category || ((switch == "category" && category_tree.include?(params["label"].to_s.strip)) ? params["label"].to_s.strip : nil)
           actions.allocate(id, label: params["label"], amount: params["amount"], category: linked, kind: params["kind"])
         when "budget.transfer" then actions.transfer(id, from_label: params["from_label"], to_label: params["to_label"], amount: params["amount"])
         when "budget.set_goal"

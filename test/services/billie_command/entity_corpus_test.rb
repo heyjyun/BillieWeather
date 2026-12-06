@@ -59,10 +59,10 @@ class BillieCommandEntityCorpusTest < ActiveSupport::TestCase
 
   test "malformed expectations and oversized or invalid input fail without exposing a value" do
     invalid = [{"status" => "found"}, {"status" => "abstain", "ref" => "account_1"},
-               {"status" => "clarify", "candidates" => ["account_1"]},
-               {"status" => "clarify", "candidates" => %w[account_1 account_1]},
-               {"status" => "clarify", "candidates" => Array.new(Corpus::MAX_CANDIDATES + 1, "x")},
-               {"status" => "found", "ref" => 42}, {"status" => "unsupported_status"}]
+      {"status" => "clarify", "candidates" => ["account_1"]},
+      {"status" => "clarify", "candidates" => %w[account_1 account_1]},
+      {"status" => "clarify", "candidates" => Array.new(Corpus::MAX_CANDIDATES + 1, "x")},
+      {"status" => "found", "ref" => 42}, {"status" => "unsupported_status"}]
     invalid.each { |expectation| assert_raises(Corpus::Invalid) { Corpus.validate!([row(1).merge("expect" => expectation)]) } }
     ["　", "x" * (Corpus::MAX_TEXT_BYTES + 1), "\xff".b].each do |text|
       assert_raises(Corpus::Invalid) { Corpus.validate!([row(1).merge("text" => text)]) }

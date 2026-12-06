@@ -70,7 +70,7 @@ class BillieCommandLearningTest < ActiveSupport::TestCase
     other_request = new_request.call(@user)
     foreign = new_request.call(create(:onboarded_user))
     plan = {"learning" => {"template" => "[amount]", "digest" => Digest::SHA256.hexdigest("[amount]"), "slots" => ["amount"]},
-      "steps" => [{"intent" => "transaction.create", "parameters" => {"amount" => "15"}}]}
+            "steps" => [{"intent" => "transaction.create", "parameters" => {"amount" => "15"}}]}
     execution = original.executions.create!(user: @user, status: "committed", risk: "write", plan: plan, plan_digest: "b" * 64,
       expires_at: 1.day.from_now, idempotency_key: SecureRandom.uuid)
     collect = ->(request) {

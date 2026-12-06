@@ -40,8 +40,8 @@ module Feedback
       question = Finance::AssistantMessage.where(user_id: @user.id, role: "user").where("id < ?", message.id).order(id: :desc).first
       @context = {request: excerpt(question&.content), response: excerpt(message.content), intent: nil, alternatives: [], plan: []}
       @diagnostics = {response_id: message.id.to_s, request_id: question&.id&.to_s, tier: tier(Ai::Tasks::CONVERSATION),
-        api_interface: "ask-billie/1", model_id: message.provider, financial_context: message.financial_context,
-        page: message.page, artifact: message.response_artifact.is_a?(Hash) ? message.response_artifact["version"] : nil}
+                      api_interface: "ask-billie/1", model_id: message.provider, financial_context: message.financial_context,
+                      page: message.page, artifact: message.response_artifact.is_a?(Hash) ? message.response_artifact["version"] : nil}
     end
 
     def load_command
@@ -64,13 +64,13 @@ module Feedback
       meta = insight.generation_meta.is_a?(Hash) ? insight.generation_meta : {}
       @context = {request: nil, response: excerpt(Finance::InsightCardPresentation.title_for(insight)), intent: nil, alternatives: [], plan: []}
       @diagnostics = {response_id: insight.id.to_s, tier: meta["tier"] || tier(Ai::Tasks::INSIGHTS), api_interface: "ai-insight/2",
-        model_id: meta["model"], instruction_version: meta["prompt_version"] || meta["instruction_version"],
-        insight_kind: insight.kind, insight_category: insight.category, source: insight.source}
+                      model_id: meta["model"], instruction_version: meta["prompt_version"] || meta["instruction_version"],
+                      insight_kind: insight.kind, insight_category: insight.category, source: insight.source}
     end
 
     public
 
-    def suspected_failure = @suspected || (surface == "insight" ? "financial_reasoning" : "unhelpful")
+    def suspected_failure = @suspected || ((surface == "insight") ? "financial_reasoning" : "unhelpful")
 
     private
 
@@ -78,7 +78,7 @@ module Feedback
 
     def tier(task)
       Ai::Router.respond_to?(:tier) ? Ai::Router.tier(task) : nil
-    rescue StandardError
+    rescue
       nil
     end
 

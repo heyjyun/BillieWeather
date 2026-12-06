@@ -67,7 +67,7 @@ module Feedback
        attachments: attachments.attached? ? attachments.map { |file| {filename: file.filename.to_s, byte_size: file.byte_size} } : [],
        history: events.map { |event| {status: event.to_status, at: event.created_at.iso8601} },
        created_at: created_at.iso8601, withdrawn_at: withdrawn_at&.iso8601}
-        .merge(rewards && reward_eligible ? {reward: {status: reward_status, potential: reward_quote&.fetch("potential", nil), items: reward_quote&.fetch("items", nil)}} : {})
+        .merge((rewards && reward_eligible) ? {reward: {status: reward_status, potential: reward_quote&.fetch("potential", nil), items: reward_quote&.fetch("items", nil)}} : {})
     end
 
     private

@@ -25,8 +25,8 @@ module BillieCommand
         end
         loan = pending.first&.loan
         Outcome.new(card: {type: "list", metric: I18n.t("billie.financing_engine.review.title", year: today.year), count: items.size, items: items,
-          status: (pending.any? ? "needs_review" : "ok"),
-          url: own_path(:finance_financing, tool: "loans", account_id: loan&.id, anchor: (loan ? "split-#{loan.id}" : nil))})
+                           status: (pending.any? ? "needs_review" : "ok"),
+                           url: own_path(:finance_financing, tool: "loans", account_id: loan&.id, anchor: (loan ? "split-#{loan.id}" : nil))})
       end
     end
   end

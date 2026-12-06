@@ -196,12 +196,12 @@ module MigrationSafety
           when Prism::StringNode then p.unescaped
           when Prism::EmbeddedStatementsNode
             inner = body_of(p.statements)
-            inner.size == 1 ? literal(inner.first) : nil
+            (inner.size == 1) ? literal(inner.first) : nil
           end
         end
         parts.all? ? parts.join : nil
       when Prism::CallNode
-        node.name == :freeze && node.receiver ? literal(node.receiver) : nil
+        (node.name == :freeze && node.receiver) ? literal(node.receiver) : nil
       end
     end
 
@@ -239,16 +239,16 @@ module MigrationSafety
 
     def guard(node)
       ok = case node
-           when Prism::CallNode
-             if node.name == :!
-               return guard(node.receiver)
-             end
-             EXISTS_PREDICATES.include?(node.name) &&
-               (node.receiver.nil? || node.receiver.slice == "connection")
-           when Prism::AndNode, Prism::OrNode then guard(node.left) && guard(node.right)
-           when Prism::ParenthesesNode then body_of(node.body).all? { |s| guard(s) }
-           else false
-           end
+      when Prism::CallNode
+        if node.name == :!
+          return guard(node.receiver)
+        end
+        EXISTS_PREDICATES.include?(node.name) &&
+          (node.receiver.nil? || node.receiver.slice == "connection")
+      when Prism::AndNode, Prism::OrNode then guard(node.left) && guard(node.right)
+      when Prism::ParenthesesNode then body_of(node.body).all? { |s| guard(s) }
+      else false
+      end
       flag(node, "condition is not a schema existence check (#{describe(node)})") unless ok
       ok
     end
@@ -353,7 +353,7 @@ module MigrationSafety
       var = block_param(block)
       body_of(block.body).each do |s|
         if s.is_a?(Prism::CallNode) && s.receiver&.slice == var.to_s && var &&
-           (COLUMN_TYPES.include?(s.name) || NEW_TABLE_EXTRAS.include?(s.name))
+            (COLUMN_TYPES.include?(s.name) || NEW_TABLE_EXTRAS.include?(s.name))
           _, o = arguments(s)
           flag(s, "a column with as: copies data") if o.key?(:as) && s.name != :virtual
           next
@@ -475,17 +475,17 @@ module MigrationSafety
       return if new_table?(table_name)
       sql = literal(expression)
       if sql.nil?
-        flag(node, "add_check_constraint with an unresolvable expression on #{table_name || 'a table'}")
+        flag(node, "add_check_constraint with an unresolvable expression on #{table_name || "a table"}")
         return
       end
       columns = sql_identifiers(sql)
       return if added_in_this_migration?(table_name, columns)
-      flag(node, "adds a check constraint to existing columns of #{table_name || 'a table'} (#{(columns - @added_columns[table_name]).first(4).join(', ')}): validates existing rows and rejects writes older code makes")
+      flag(node, "adds a check constraint to existing columns of #{table_name || "a table"} (#{(columns - @added_columns[table_name]).first(4).join(", ")}): validates existing rows and rejects writes older code makes")
     end
 
     def add_foreign_key(node, table_name, _to_table, opts)
       return if new_table?(table_name)
-      column = opts[:column] ? literal(opts[:column]) : (literal(_to_table)&.then { |t| "#{t.sub(/s\z/, '')}_id" })
+      column = opts[:column] ? literal(opts[:column]) : (literal(_to_table)&.then { |t| "#{t.sub(/s\z/, "")}_id" })
       return if added_in_this_migration?(table_name, [column])
       flag(node, "adds a foreign key on existing column #{table_name}.#{column} (validates existing rows; restricts deletes older code makes)")
     end
@@ -512,7 +512,7 @@ module MigrationSafety
 
     def describe(node)
       text = node.slice.lines.first.to_s.strip
-      text.length > 70 ? "#{text[0, 67]}..." : text
+      (text.length > 70) ? "#{text[0, 67]}..." : text
     end
   end
 end
@@ -525,10 +525,10 @@ if $PROGRAM_NAME == __FILE__
   end
   results = ARGV.map { |f| MigrationSafety.classify_file(f) }
   if json
-    puts JSON.pretty_generate(results.map { |r| { file: r.file, additive: r.additive?, reasons: r.reasons } })
+    puts JSON.pretty_generate(results.map { |r| {file: r.file, additive: r.additive?, reasons: r.reasons} })
   else
     results.each do |r|
-      puts r.additive? ? "#{r.file}: additive" : "#{r.file}: review: #{r.reasons.join('; ')}"
+      puts r.additive? ? "#{r.file}: additive" : "#{r.file}: review: #{r.reasons.join("; ")}"
     end
   end
   exit(results.all?(&:additive?) ? 0 : 1)

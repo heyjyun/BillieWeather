@@ -12,9 +12,9 @@ class Feedback::QuestionGeneratorTest < ActiveSupport::TestCase
 
   test "every failure type gets its own deterministic questions derived from the request and response" do
     expected = {"intent" => %w[intended_intent description], "entity" => %w[intended_entity expected_behavior],
-      "classification" => %w[correct_category description], "context" => %w[description expected_behavior],
-      "financial_reasoning" => %w[reasoning_part expected_behavior], "extraction" => %w[extraction_field expected_behavior],
-      "suggested_action" => %w[action_issue expected_behavior], "unhelpful" => %w[expected_behavior description]}
+                "classification" => %w[correct_category description], "context" => %w[description expected_behavior],
+                "financial_reasoning" => %w[reasoning_part expected_behavior], "extraction" => %w[extraction_field expected_behavior],
+                "suggested_action" => %w[action_issue expected_behavior], "unhelpful" => %w[expected_behavior description]}
     assert_equal Feedback::Report::FAILURE_TYPES.sort, expected.keys.sort
     expected.each do |type, ids|
       first = Feedback::QuestionGenerator.for(@user, @subject, failure_type: type)

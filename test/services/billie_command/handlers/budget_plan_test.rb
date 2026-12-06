@@ -37,9 +37,9 @@ class BillieCommandBudgetPlanTest < ActiveSupport::TestCase
     confirm("budget.allocate", label: "Food", amount: "40.22")
     confirm("budget.allocate", label: "Travel", amount: "30.78")
     moved = confirm("budget.transfer", from_label: "Food", to_label: "Travel", amount: "3.11")
-    assert_equal [37.11.to_d, 33.89.to_d], @budget.allocations.pluck(:planned_amount)
+    assert_equal [BigDecimal("37.11"), BigDecimal("33.89")], @budget.allocations.pluck(:planned_amount)
     assert_equal "command.undone", undo(moved)
-    assert_equal [40.22.to_d, 30.78.to_d], @budget.allocations.pluck(:planned_amount)
+    assert_equal [BigDecimal("40.22"), BigDecimal("30.78")], @budget.allocations.pluck(:planned_amount)
   end
 
   test "new allocations and goals have a lossless undo" do

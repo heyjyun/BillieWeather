@@ -179,7 +179,11 @@ module BillieCommand
         amount = (base * factor).round(2, BigDecimal::ROUND_HALF_UP)
         return nil unless amount.positive?
         span = self.class.span(answer["period"])
-        budget_period = YEARLY.match?(text) ? "year" : (MONTHLY.match?(text) ? "month" : {"year" => "year"}.fetch(span, "month"))
+        budget_period = if YEARLY.match?(text)
+          "year"
+        else
+          (MONTHLY.match?(text) ? "month" : {"year" => "year"}.fetch(span, "month"))
+        end
         return clarify("budget_basis_period") unless span == budget_period
         category = hint || answer["category"]
         existing = @user.finance_budgets.where(period: budget_period, category: category, project_id: nil).exists?
@@ -197,8 +201,16 @@ module BillieCommand
       # month), "other" for anything else (several months, all time).
       def self.span(period)
         period = period.to_h
-        from = Date.iso8601(period["from"].to_s) rescue nil
-        to = Date.iso8601(period["to"].to_s) rescue nil
+        from = begin
+          Date.iso8601(period["from"].to_s)
+        rescue
+          nil
+        end
+        to = begin
+          Date.iso8601(period["to"].to_s)
+        rescue
+          nil
+        end
         return "other" unless from && to && from <= to
         return "month" if from.day == 1 && to <= from.end_of_month
         return "year" if from == from.beginning_of_year && to <= from.end_of_year

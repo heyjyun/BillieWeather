@@ -45,8 +45,16 @@ module BillieCommand
         else
           return Outcome.new(clarifications: [clarification("amount", "missing")])
         end
-        label = project ? project.name : (category ? category_label(category) : I18n.t("billie_command.cards.all_spending"))
-        scope_string = project ? "project:#{project.id}" : (category ? "category:#{category}" : "")
+        label = if project
+          project.name
+        else
+          (category ? category_label(category) : I18n.t("billie_command.cards.all_spending"))
+        end
+        scope_string = if project
+          "project:#{project.id}"
+        else
+          (category ? "category:#{category}" : "")
+        end
         card = {type: "change", entity: "budget", label: label, period: period, currency: base_currency,
                 changes: [{field: "amount", before: existing && money(existing.amount), after: amount}], basis: basis,
                 change: relative && {percent: relative, direction: step.params["change_direction"]}}.compact
@@ -97,7 +105,7 @@ module BillieCommand
         card = SpendingQuery.new(user: user, context: context, resolver: resolver, urls: @urls).run(query, project: project).card
         return [nil, nil] unless card && card[:amount]
         basis = {source: "spending.query", period: "last_month", amount: card[:amount], currency: card[:currency],
-          category: category, project_id: project&.id&.to_s, depends_on: "spending.query"}.compact
+                 category: category, project_id: project&.id&.to_s, depends_on: "spending.query"}.compact
         [BigDecimal(card[:amount]), basis]
       end
 
