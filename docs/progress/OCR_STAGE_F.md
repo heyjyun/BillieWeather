@@ -200,8 +200,10 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | B4 | Platform matrix, OCR_ARCHITECTURE.md / DECISIONS.md D-23, ACCEPTANCE_MATRIX rows | B | DONE e536bbda: agent-b-platforms.md, D-23 |
 | B5 | Firefox | — | BLOCKED (not installed; no downloads) |
 | B6 | Kotlin/JUnit, iOS SDK and device builds; Windows/Linux runtime | — | BLOCKED (no SDK, device or host) |
-| C1 | Persistent Worker, prewarm, resolution selection, rec batching | C | TODO |
-| C2 | Cold/warm/median/P95 latency, memory and CPU under recorded load | C | TODO |
+| C1 | Persistent Worker, prewarm, resolution selection, rec batching | C | DONE 6fe641ca: recognition floor 320 → 240 px, warm receipt ×0.925 / screenshot ×0.909 / statement ×0.874 (paired, quiet), 0 per-document regressions on 183 docs. Worker already persistent (30 s idle); prewarm rejected (<1 s gain, ~365 MB held); batch 2 = next candidate (C4) |
+| C2 | Cold/warm/median/P95 latency, memory and CPU under recorded load | C | DONE 45162cc8/b690562e/19dc3b14 (RESULTS.md §14): quiet machine cold ready 253 ms, warm receipt median 1.92 s / P95 2.23 s, statement page 4.67 / 5.12 s; RSS 364 MB loaded, peak ≤1.04 GB; 50-page soak no leak (fa26a6a9). Node, synthetic, not WebView |
+| C3 | Native onnxruntime on desktop (lab: ×0.51 at 1 thread, ×0.24 at 3 threads, +25 % RSS) | — | TODO (separate task: new Rust dependency + cargo builds; assessment in agent-c-performance.md) |
+| C4 | Recognition batch 2 (×0.92–0.99, changes padding; needs full accuracy runs) | — | TODO |
 | A4 | Blurred decimal point recovery (crop sharpening), measured on synthetic fixtures | A | DONE 7024a89e: degraded rows 97.9 → 99.3 %, 0 regressions over 183 docs; recovered amounts capped at 0.85 confidence (still reviewed), warning decimal_recovered (lead verified the cap and LOW_CONFIDENCE 0.9) |
 | A5 | Perspective/keystone and curved-receipt synthetic fixtures; measure; fix if cheap | A | DONE 7024a89e: fixtures-a (37 docs); line flattening; keystone-side rows 75 → 100 %, stressA CER 5.87 → 3.36, 0 regressions. GAP: de-statement-curve(heavy) rows mis-paired, not flagged (A7) |
 | A6 | Korean recognition | A | DEFERRED-OWNER (OD-4). Lab: CER 30.7 → 2.8 % with korean_PP-OCRv5; ₩ read as W (needs hint + review rule) |
@@ -220,6 +222,6 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | OD-2 | High (before Production website OCR) | Ship PP-OCRv6 models in the Production Rails image (Docker `browser_ocr` stage; `ops/cloud-run/*` owned by codex-release-integration) | Option A: fetch-models with `--check` in the build stage |
 | OD-3 | Low | Keep ML Kit (Android) opt-in only; enabling it needs a privacy disclosure | Keep it off by default |
 | OD-4 | Low | Ship the Korean recognition model (about 13.5 MB more per app bundle) behind a language hint | Defer until OD-1 is resolved; then ship it as an on-demand model |
-| ~~OD-5~~ | — | RESOLVED without the owner (2026-12-06): the leak's cause was fixed (d14ebbed); the 1,991 leftover test dirs (11 MB of synthetic page copies and test CLIs) were removed; `billie-a1-qa` is already empty | — |
+| ~~OD-5~~ | — | RESOLVED without the owner (2026-12-06): the leak's cause was fixed (d14ebbed); the 1,409 leftover test dirs (827 empty) (11 MB of synthetic page copies and test CLIs) were removed; `billie-a1-qa` is already empty | — |
 | OD-7 | Info | The reviewed OCR text (up to 20,000 characters) is stored in plaintext in `finance_receipts.ocr_text` for the receipt's lifetime and is included in account sync, like other ledger data | Keep it; mention it in the privacy notice when OCR ships |
 | OD-6 | High (before any Production OCR) | Production OCR enablement and the Desktop Stable OCR build | Separate release after OD-2, with the section 5 rollback plan |
