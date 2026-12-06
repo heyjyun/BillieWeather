@@ -33,7 +33,8 @@ it("passes a clean Stable build", () => {
 });
 
 it("finds every marker in the frontend or inside the binary", () => {
-  expect(DEVELOPER_AI_MARKERS).toEqual(["chatgpt_begin_login", "dynamic_agent_client", "billie.devAiConnections", "local_ai_stream", "cloud_api_save_key", "Intelligence dashboard", "Development credentials and intelligence layers", "developer-ai"]);
+  expect(DEVELOPER_AI_MARKERS).toEqual(["chatgpt_begin_login", "dynamic_agent_client", "billie.devAiConnections", "local_ai_stream", "cloud_api_save_key", "Intelligence dashboard", "Development credentials and intelligence layers", "developer-ai",
+    "ledger_account_mismatch", "ledger_not_operator", "ledger_switch_off", "billie:ai-ledger", "billie.devAiLedger"]);
   for (const marker of DEVELOPER_AI_MARKERS) {
     rmSync(root, { recursive: true, force: true });
     mkdirSync(root);
@@ -45,6 +46,24 @@ it("finds every marker in the frontend or inside the binary", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(marker);
   }
+});
+
+// A Stable build that leaked only the Ledger Access code (no other developer-AI string) must still fail,
+// and a build that merely carries the shared account flag (developmentOperator) must still pass.
+it("catches each Developer AI Ledger Access marker on its own and still passes the shared operator flag", () => {
+  const ledger = ["ledger_account_mismatch", "ledger_not_operator", "ledger_switch_off", "billie:ai-ledger", "billie.devAiLedger"];
+  for (const marker of ledger) {
+    rmSync(root, { recursive: true, force: true });
+    mkdirSync(root);
+    const paths = fakeBuild({ "dist/assets/ledger.js": `throw new Error("${marker}")` });
+    expect(scanForDeveloperAi(paths).map((f: { marker: string }) => f.marker)).toEqual([marker]);
+    expect(run(paths).status).toBe(1);
+  }
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root);
+  const clean = fakeBuild({ "dist/assets/account.js": "const a={developmentOperator:false,development_operator:false,ledger_unavailable:1}" });
+  expect(scanForDeveloperAi(clean)).toEqual([]);
+  expect(run(clean).status).toBe(0);
 });
 
 it("fails closed when a path is missing or empty", () => {

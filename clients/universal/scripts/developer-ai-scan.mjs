@@ -17,6 +17,8 @@ export const DEVELOPER_AI_MARKERS = Object.freeze([
   "local_ai_stream",
   "cloud_api_save_key", "Intelligence dashboard", "Development credentials and intelligence layers",
   "developer-ai",
+  // Developer AI Ledger Access (services/ai/ledgerAccess.ts, contract.ts): denial details, event, switch key.
+  "ledger_account_mismatch", "ledger_not_operator", "ledger_switch_off", "billie:ai-ledger", "billie.devAiLedger",
 ]);
 
 function filesUnder(path) {
