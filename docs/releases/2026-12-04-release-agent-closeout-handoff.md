@@ -690,3 +690,78 @@ version); no client-API change since c4034493. Desktop handles closed registrati
 6. Abandoned 4f5bc6f7 entity work: assign a session to finish it or discard.
 7. Identity `MAIL_DELIVERY=unavailable` for Private Beta would need a separate reviewed identity-gate change; not needed now.
 8. Deferred: Postmark/email provider, domain/name, public registration, second macOS account, Developer ID, notarization, external distribution, Production continuous learning.
+
+## 16a. Follow-up Private Beta release 2026-12-06 (claude-aca61274) — supersedes the §16 queue
+
+### Production — LIVE, all gates PASSED (including the new `regression` gate) — `123f1a43cadd3380c8ed226ecade2f246d57b26b`, approval `auto-123f1a43cadd`
+
+| | revision | image | traffic |
+|---|---|---|---|
+| Rails | `billie-prod-rails-00025-tlg` | `rails@sha256:3b480902703445c96332afc97755b08ccbe0cbfdc348c259ef97223c58b511e2` | 100% |
+| Identity | `billie-prod-identity-00017-b4t` | `identity@sha256:5f0e7875d8fcec4e6999838b6c10d87c65b24ab612f593a5a7ae005c26c75361` | 100% |
+
+- Why another release: P (`09c9ad72`) closes a real membership hole — any signed-in user could invite any address
+  and that address could register while closed; plus `bfd1c225` (Identity Google sign-up refused right after Google)
+  and `cac2728a` (rack 3.2.9 / oauth2 2.1.0 security advisories). Application-only (no database paths since 27a8cba8).
+- Excluded on purpose (next release, a DATABASE release): BAIE recovery commits `e6e45f94` (book_key migration),
+  `dd2d2c55` (4 feedback tables, flag on by default), `6d11df09`, `88f9c74c`, `c14f5e09`, `cdf725d1`, entity `925008c9`,
+  and the Cloud Run sizing commits `4f85da0d`/`9198a331`.
+- Gates: preflight; **regression** (clean export: Rails 3567 tests 0 failures 0 errors 3 skips; Identity 247 passed
+  1 skipped; ops 198; Vitest 3511 passed 13 skipped; tsc 0; cargo 69); backup `production-20261206T065554Z.dump.gpg`
+  (two earlier attempts refused because live usage changed row counts between backup and check — retried until a quiet
+  window, as designed); rehearse; migrate (no pending); deploy (30 public bundles match); identity; acceptance; recovery.
+- Scheduled jobs re-pointed again (fx, privacy-retention → 3b480902; identity-retention → 5f0e7875); fx ran OK
+  (billie-prod-fx-hrph7).
+- Browser: Sign Up Private Beta page 12/12 (6 locales × 1400/390 px) correct; demo session `/app`, transactions,
+  budgets, reports, insights, categories 200, 0 page errors; demo user `/supportadmin`, `/demo-studio` 404;
+  `/users/password/new` → "Password recovery is temporarily unavailable"; 0 ERROR/5xx on the new revisions.
+- Admin: gate `ops/admin_access.py` passed (live admin ids, ordinary-user refusal). Logs show Demo Data Studio in use
+  06:35–07:09Z (workspace switch `POST /demo-studio/context` 303, `demo-studio.css` loads) — consistent with the owner
+  using it after the 27a8cba8 restore; the formal positive check stays the owner's.
+- **Unreviewed by this session — Cloud Run resize.** At 06:41Z/06:55Z someone (owner's gcloud credentials, not a
+  release-tool deploy) set Rails 4 vCPU/8 GiB, WEB_CONCURRENCY=4, concurrency 20 and Identity 2 vCPU/2 GiB (revisions
+  00036/00039, 00024/00028). It matches commit `9198a331` "Cloud Run Level 3" (docs/operations/CLOUD_RUN_LEVEL3.md
+  claims an owner instruction 2026-12-06). The 123f1a43 deploy carried that live sizing forward unchanged. Owner to confirm.
+- Rollback (ops/cloud-run/rollback_check.py, ROLLBACK.md): previous compliant revisions are now 00039-wey / 00028-vim
+  (same config, 27a8cba8 code — would lose P and bfd1c225); 00021-qj9/00013-f62 are REFUSED (no registration switch,
+  no admin ids). Prefer roll-forward.
+
+### Private Beta policy after 09c9ad72 (workstream P)
+
+While registration is closed a NEW account needs an invitation that exists, is unaccepted, is < 14 days old, matches
+the email, and was issued by an administrator (`developer?`) — enforced in `PublicRegistration`, so Devise, Google
+callback, One Tap and region completion, and web- or API-created invitations are all covered. Existing accounts can
+still be invited to and accept team invitations. Non-admin inviters of a new address see "needs a trial account first";
+with mail suspended inviters see "email was not sent"; a Postmark failure can no longer 500 invitation creation.
+Explore Demo kept (synthetic, `developer?` false, 404 on admin, cannot admit accounts). New owner tasks:
+`billie:accounts:revoke TARGET=production EMAIL=… CONFIRM=…` and `BASE_URL=… billie:accounts:invitation_link
+TARGET=production EMAIL=…` (docs/operations/PRIVATE_BETA_TRIAL_ACCOUNTS.md).
+
+### Engineering since §16
+
+- `925008c9` BAIE entity-resolution change set recovered (owner-authorized, dead claude-4f5bc6f7): 159 candidate cases
+  that duplicated sealed held-out text removed (leak), floors fixed, two resolver over-match risks fixed (typo match on
+  unchecked non-Latin text; dropped unmatched words like "refund"); `test/services/billie_command` 326 tests 0 failures on
+  a clean archive; `baie:evaluate_entities` 220/220 and institution 139/142 (3 documented known-open). Open: the TypeScript
+  `accountDescription.ts` mirror reads fewer currency words than Ruby (needs an accounts-table bundle rebuild).
+- `4e05a52b` finance-core `periodBounds` fails closed for non month/year; `2e69f2da` Budget landing checklist (§7 of
+  PERIOD_RELAXATION_REVIEW.md). Budget migration still NOT landed.
+- Other sessions: billieweather-93 (BAIE recovery of the other 4f5bc6f7 groups + CI), billieweather-a3 (regression gate
+  `595d8aa6`/`123f1a43`, rollback checker, Identity `bfd1c225`), billieweather-81 (OCR Stage F; Production OCR off).
+
+### Stable
+
+0.9.1-local.631e020c still the candidate (not installed). Client runtime changes since: `bfd1c225` (Google sign-up
+refused earlier — the installed build already shows the localized message at submit), `4e05a52b` (only affects rows the
+SQLite CHECK forbids), OCR Stage F engine work (Production OCR off). None materially changes macOS personal use, so no
+rebuild; rebuild with the next database release.
+
+### Owner Decision Queue (authoritative)
+
+1. Confirm the Cloud Run Level 3 resize (4 vCPU/8 GiB Rails, 2 vCPU/2 GiB Identity) was your instruction — recommended: confirm or tell us to revert to Level 1/2 via the deploy tool.
+2. Admin positive check signed in yourself (sidebar → Demo Data Studio, D1–D7, Support Admin nav).
+3. Install Stable 0.9.1-local.631e020c after confirming the PureMac cleanup.
+4. Next DATABASE release (BAIE feedback/history migrations, entity recovery, sizing commit) — recommended: approve once billieweather-93's QA passes; it needs backup/rehearse/migrate with the feedback flag reviewed.
+5. Budget 2.0 migration — recommended: separate database release after item 4.
+6. OCR OD-2 (PP-OCRv6 models in the Production Rails image) — owner decision queued by billieweather-81.
+7. Deferred: Postmark/email provider, domain/name, public registration, second macOS account, Developer ID, notarization, external distribution, Production continuous learning.
