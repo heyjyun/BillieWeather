@@ -63,6 +63,14 @@ Demo Studio consistency flake that passed on 2/2 reruns. Mac app: Vitest multiAc
 full client Vitest (lead re-run after the last Mac app commit): 3585 passed, 13 skipped, 1 failed — `test/ocrOnnx/pipeline.test.ts`
 (REC_BASE_WIDTH padding), which belongs to another session's uncommitted OCR Stage F work, not this mission.
 
+Final runs (2026-12-06, HEAD 35685201): Rails multi-account web + security + session_revocation + system
+(multi_account_menu, authentication, ask_billie_overlay) 61 tests, 822 assertions, 0 failures; Vitest multiAccount 31/31;
+cargo session 9/9. Development :3000 with two synthetic accounts: switching/tabs/sign-out/chooser/restart E2E 29/29;
+cross-account isolation E2E 16/16 (B holds one synthetic statement + transaction with a unique marker: none of it appears
+for A on transactions, search, overview, accounts, statements, categories or reports; B's transaction edit and PATCH answer
+404 for A; B's row unchanged). CI on origin is green for these files (phone overflow and Linux-scrollbar fixes 6a51e9ba,
+cdfc8214).
+
 ## Security review (independent agent, 2026-12-06)
 
 No critical/high. MEDIUM-1 (persistent list defeated "Remember me" on shared computers) fixed in 4565a87d; LOW-1
@@ -110,7 +118,8 @@ responses restoring the previous session fixed in 4565a87d; everything else in t
 
 Accounts (synthetic, Development only; Production has none): A = `~/.billieweather-dev/dev-web-acceptance.json`,
 B = `~/.billieweather-dev/dev-acceptance-b.json` (user 45, created with `billie:accounts:provision TARGET=development`;
-password only in that 0600 file). Public registration stays closed.
+password only in that 0600 file; holds one synthetic statement and transaction, description `MA-ISOLATION-B-…`, to
+check that A never sees it). Keep both accounts for the owner's acceptance. Public registration stays closed.
 
 Website (http://localhost:3000):
 1. Sign in as A. The sidebar bottom shows one compact selector (avatar, name, email, chevron); Settings is unchanged.
