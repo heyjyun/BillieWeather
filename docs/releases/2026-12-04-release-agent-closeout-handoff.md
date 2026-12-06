@@ -525,3 +525,50 @@ release through `ops/release.sh`; no emergency revision. Audit: `docs/audits/ADM
     `POST /demo`, the public flow (rate limit 5/h/IP; cleaned up within a day).
 - **Post-release confirmation (owner, browser).** Sign in as admin@. The sidebar shows Demo Data Studio, the Studio
   lists D1–D7, and `/supportadmin` shows the full Admin navigation.
+
+## 15. Engineering closeout 2026-12-05 evening (claude-aca61274) — supersedes the §14 queue
+
+### Recoveries (owner-authorized 2026-12-05)
+
+- `fd05877e` `clients/universal/test/modules.test.ts` (orphaned Financial Data Hub edit; unclaimed, mtime 12-03 11:12 unchanged, 3-line diff; 47/47).
+- `706e19c0` `config/baie/tool_contracts.json` regenerated after `admin-release` of `claude-4f5bc6f7-tools`' `config/baie` claim (inactive since 12-04, nothing uncommitted); ToolContractsTest 10/10.
+- **Not committed:** `clients/universal/src-tauri/tauri.conf.json` `wix.version` 0.9.0→0.9.1 — the on-disk diff is only that line (no OCR edits), but the Claude Code permission classifier denied the commit; not retried. Owner command below.
+
+### Infrastructure
+
+- `7aba3152` Development migration classifier: `ops/migration_safety.rb` (Prism parse, allowlist, fail closed) used by `ops/dev-update.sh` for pending migrations only. Stops on every drop/remove (index, check constraint, FK, reference), rename, change_column*, unique/partial unique index or constraint on existing columns, NOT NULL without default, raw SQL, data/model calls, helpers, unknown statements. 22 new tests. The budget migration now stops on all 4 statements. Of 234 committed migrations 158 would classify additive, 76 would stop (deliberately conservative; only pending ones are judged). Reviewed apply path: `bin/billie-dev-db db:migrate` then `ops/dev-update.sh run --force`. Dev deployed d83ae1af afterwards with no failure.
+- `f0e1f742` Release gates: Web/backend chain preflight→backup→rehearse→migrate→deploy|verify-deploy→identity→acceptance→recovery no longer needs any Desktop gate; Desktop chain identity→stable-build→install→`stable-acceptance` (new, read-only, records the app rollback). Every post-deploy stage now requires the latest deploy record to be a verified Cloud Run Production release (stricter). 61/61 ops tests.
+- For c4034493: `acceptance` PASSED and `recovery` PASSED (backend rollback → rails 00020-5m8 / identity 00013-f62; database → Neon restore point / verified backup). **The Web release c4034493 is complete.**
+
+### Production account acceptance — BLOCKED by Postmark (owner action)
+
+`96feae87` docs/releases/2026-12-05-account-acceptance.md; script kept as `d83ae1af` `ops/acceptance/account_acceptance.mjs`. One synthetic `@blackhole.postmarkapp.com` registration → Identity `POST /v1/registrations` 503 `mail_unavailable`; Identity log `mail_delivery_failed status=422 error_code=413` (Postmark: account not approved to send). Postmark server "BillieWeather Production" last accepted a message 2026-12-01 23:29Z. **Effect: every Production email sign-up, verification and password-reset email fails since ~12-01; Google sign-in unaffected.** The `acceptance` gate's "verified web sign-up 200" only loads the page, so it did not catch this. Leftover: one `pending_registrations` row (status failed, secrets already cleared), purged by `billie-prod-identity-retention` ~2026-12-14. `activate_prod.py` PENDING wording ("emailed code" → link) not edited: claimed by `claude-b01a5ca5`.
+
+### Budget constraint change set (prepared, NOT landed) — `26f9732e`
+
+`docs/handoff/budget-engine/PERIOD_RELAXATION_REVIEW.md`, `period-relaxation-changeset.patch` (applies to 96feae87), `migrations/budget_period_rollback_disposition.rb`. Migration renumbered `20261205100000` (the old 20261204010100 predates the schema version and would be silently marked applied); guarded `down` refuses while relaxed rows exist; schema.rb finance_budgets hunks from a real dump; `financial-schema.json` 9 period kinds; homepage test; `Finance::Budget.storable_periods` fixed to trust the live constraint (else a rolled-back DB 500s). Rollback: `plan` → `archive OUT.json` (locked transaction, side table + SHA-256 JSON, then delete) → `down` → later `up` + `restore`; rehearsed byte-identical restore of 6 tables. Budget tests 792: skip 1→0. Landing also needs rebuilt Web bundles (embed the schema JSON) and Dev-update review approval. Desktop SQLite needs no change.
+
+### BudgetEntityRunnerTest
+
+Stale eval runner, not a product defect: since 6433ebde `budget.allocate` on a simple budget first asks a method-switch question; the runner omits `method`. One-line runner fix → 10/10. Paths claimed by inactive `claude-4f5bc6f7-entity`; its uncommitted resolver/fixture edits predate 6433ebde and do not fix it. Needs owner authorization (admin-release of `app/services/billie_command/evals/budget_entity_runner.rb`).
+
+### Stable
+
+- `/Applications/BillieWeather.app` missing: unified log shows PureMac (com.puremac.app, newly launched 03:51 CST via a user launch) moved com.billieweather.client and com.billieweather.client.dev plus Xmind, calibre, Battle.net, Deskflow, BetterDisplay, bilibili etc. to the Trash at 04:05–04:11; Finder emptied the Trash at 04:07:14. No agent touched the path. Real data dir untouched (mtime 02:54:58). Only surviving 179 bundle: `clients/universal/src-tauri/target-stable-local/…` (codesign ok, but it points at localhost — the known 179 defect).
+- New candidate `~/BillieWeather-Releases/personal-builds/0.9.1-local.631e020c/` — 0.9.1 build 1383, source 631e020c, backend c4034493 (no backend release needed: no route/controller/serializer/identity/db changes; 33 client API paths identical), schema 37, DMG sha256 `82299e0e545702b8d10dbc9ce0563ce14e5a8e00500dc1a66d540bb6f0596676`, ad-hoc. Includes 9e3f4a25 (budget view undo). All scans, identity check (Production origins only), codesign pass. Clean archive 631e020c: tsc clean, cargo 65+4, Vitest 3465 pass / 6 skip / 1 fail (`package.test.ts` wix version — the denied commit above).
+- Isolated authenticated test (Development backend, synthetic dev account; variant `com.billieweather.client.isolatedtest` with own keychain/data/WebKit/scheme, localhost-only CSP): session restored, `GET /account` 200, ledger opened and migrated 37/37, integrity ok, bound to the account. Creating a transaction / budget view undo / Reports could not be driven non-intrusively (no tauri-driver on macOS, no test hooks); covered by Vitest/cargo only. Fully cleaned up; Dev session revoked.
+- Install rehearsal with app absent: install OK, backup holds data only; `--rollback` of that backup refuses "no app in backup" → rollback = reinstall `0.9.1-local.c4034493` or manual data restore (INSTALL.md), both rehearsed.
+
+### Another Production release?
+
+Not needed now: c4034493→d83ae1af has no database, identity, route or controller changes and no Production defect fix; Stable 631e020c works against c4034493. If wanted later, `d83ae1af` is a coherent application-release candidate (bundle freshness passes, classify: application release). The blocking Production problem is Postmark, which no deploy fixes.
+
+### Owner Decision Queue (authoritative)
+
+1. **Postmark**: get the account approved / reinstated for the "BillieWeather Production" server (error 413). Then run `gcloud secrets versions access latest --secret=billie-prod-postmark-token --project=billieweather | node ops/acceptance/account_acceptance.mjs <outdir>`. Consider making the acceptance gate send one real blackhole email.
+2. **wix version** (one line, denied for agents): `ops/main-commit.sh commit <your-label> -m "tauri.conf.json: wix.version 0.9.1 to match package.json" clients/universal/src-tauri/tauri.conf.json` (only that line is modified).
+3. **Stable**: confirm the PureMac cleanup was intended; install `0.9.1-local.631e020c` (`ops/install-stable.sh --status`, `--check "$R"`, `"$R"`); then `ops/release.sh` desktop chain if you want it recorded.
+4. **Budget change set**: approve landing `period-relaxation-changeset.patch` (+ bundle rebuild, Dev-update review apply).
+5. **BudgetEntityRunner**: authorize admin-release of `budget_entity_runner.rb` for the one-line fix; decide on the abandoned resolver/fixture edits.
+6. **AI Insight intake** (section above, from billieweather-1d): review `docs/handoff/ai-insight-2/RELEASE_SCAN_MARKERS_PATCH.md` (release-scan gate change); note Ask Billie/BillieCommand/Next Step now use `CashFlowForecast.canonical`.
+7. Deferred by instruction: second macOS account, Developer ID, notarization, Production continuous learning.
