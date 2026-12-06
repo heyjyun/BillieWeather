@@ -15,8 +15,18 @@ Unchanged: timeout 300 s, Gen2, request-based billing, startup CPU boost, images
 account, IAM (`allUsers` invoker behind the `billie-prod-edge` origin guard), domains, `RAILS_MAX_THREADS=5`,
 Identity `DB_POOL_MAX=3`. Both the service-level floor (`run.googleapis.com/minScale`, now absent) and the revision-level
 `autoscaling.knative.dev/minScale` (`'0'`) are zero, so both services scale to zero. Cost: the first request after an
-idle period waits for a cold start (Rails boots Puma and preloads the app in about 18 s; the edge may time out or show
-a slow first page).
+idle period waits for a cold start. Measured container startup (Cloud Monitoring `startup_latencies`, 2026-12-06):
+Rails about 35 s (p50 34.6 s, p99 36.3 s: four-worker Puma preload plus the uploads bucket mount), Identity about
+5.1 s. A cold Identity request answered in 5.5 s versus 0.2 s warm. A 35 s first request can exceed browser or edge
+patience; owner decision pending (see below).
+
+Scale-to-zero check (2026-12-06 07:00-07:35 UTC): Identity reached zero instances after about ten idle minutes and
+served the next request cold. Rails did not reach zero in the window, because public internet scanners request the
+`api.billieweather.com` origin about every five minutes (`/index.php?...com_acym`, `/wp-admin/...`, 404s that still start
+and keep an instance) and a real user session was active at 07:09. The configuration allows zero (service-level
+`minScale` absent, revision-level `minScale` 0); in practice Rails stays warm while such background traffic runs.
+Blocking scanner paths at the Cloudflare edge before they reach Cloud Run would let it idle to zero; that is an edge
+change that needs the owner's approval and was not made.
 
 ## Concurrency, workers and connections
 
