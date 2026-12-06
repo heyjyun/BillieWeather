@@ -132,6 +132,25 @@ def test_closed_registration_refuses_google_sign_up_even_when_the_flow_was_verif
     assert sql.execute("SELECT count(*) AS n FROM public.users").fetchone()["n"] == 0
 
 
+def test_closed_registration_says_so_at_verification_for_a_new_google_identity(make_client, settings, google, sql):
+    """Private beta: the app is told right after Google that sign-up is closed, instead of asking for a nickname first.
+    Existing accounts keep their outcomes (sign-in and linking are not registration)."""
+    client = GoogleClient(CLIENT_ID, "google-secret", settings.google_redirect_uri, http=httpx.Client(transport=httpx.MockTransport(google.handler)))
+    closed = make_client(google_client=client, registration_enabled=False)
+    flow = AppFlow(closed)
+    signed_in_to_google(google, flow)
+    status = flow.post("status").json()
+    assert status["status"] == "verified" and status["outcome"] == "unavailable" and status["failure"] == "registration_closed"
+    refused = flow.post("complete", password="app passphrase", password_confirmation="app passphrase", usage_region="XG", nickname="Rain")
+    assert refused.status_code in (403, 409)
+    assert sql.execute("SELECT count(*) AS n FROM public.users").fetchone()["n"] == 0
+    # An existing account with that address still gets link_required while closed.
+    sql.execute("INSERT INTO public.users (email, encrypted_password, usage_region, created_at, updated_at) VALUES ('person@gmail.com', 'x', 'US', now(), now())")
+    again = AppFlow(closed)
+    signed_in_to_google(google, again)
+    assert again.post("status").json()["outcome"] == "link_required"
+
+
 def test_complete_validates_region_and_password(gclient, google):
     flow = AppFlow(gclient)
     signed_in_to_google(google, flow)

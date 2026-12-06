@@ -668,7 +668,11 @@ export function GoogleSignInFlow({ flow, passwordless, initialNickname = "", ini
             setStep({ kind: "info", email, message: g[code] ?? errorText(caught) });
           }
         }
-      } else setStep({ kind: "info", email, message: g[status.failure ?? ""] ?? r.googleFlow.account_unavailable });
+      } else {
+        // Google-specific reasons first, then the shared error texts (registration_closed while sign-up is closed).
+        const reason = status.failure ?? "";
+        setStep({ kind: "info", email, message: g[reason] ?? (r.errors as Record<string, string>)[reason] ?? r.googleFlow.account_unavailable });
+      }
       return true;
     }
     const failed = passwordless ? gs : r.googleFlow;

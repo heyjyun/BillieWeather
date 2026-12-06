@@ -242,6 +242,9 @@ class GoogleFlows:
             return (*(blocker or ("already_linked", None)), linked["email"])
         existing = accounts.find_by_email(conn, identity.email)
         if existing is None:
+            # Private beta: say so now, not after the app has asked for a nickname and region (complete() refuses too).
+            if not self.settings.registration_enabled:
+                return "unavailable", "registration_closed", identity.email
             return "new_account", None, identity.email
         return (*(self._link_blocker(existing) or ("link_required", None)), identity.email)
 

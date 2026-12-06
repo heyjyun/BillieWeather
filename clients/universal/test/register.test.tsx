@@ -430,6 +430,16 @@ describe("Google", () => {
     await waitFor(() => expect(signIn).toHaveBeenCalledWith("g@example.org", "website pass"));
   });
 
+  it("private beta: a new Google identity is told sign-up is closed right after Google, with no account form", async () => {
+    await startGoogle();
+    status = { status: "verified", outcome: "unavailable", failure: "registration_closed", email: "g@example.org" };
+    expect(await screen.findByText(en.errors.registration_closed, {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: en.googleFlow.newHeading })).toBeNull();
+    expect(screen.queryByText(en.googleFlow.account_unavailable)).toBeNull();
+    expect(requests.some((r) => r.path.endsWith("/complete"))).toBe(false);
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
   it("cancelled in the browser: back to the form, nothing created", async () => {
     await startGoogle();
     status = { status: "cancelled", failure: "cancelled" };
