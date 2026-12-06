@@ -63,10 +63,10 @@
         <% if admin_area %>
         <span class="bw-nav-label"><%= t('billie.community.nav.support_admin') %></span>
         <nav class="bw-nav" aria-label="<%= t('billie.community.nav.support_admin') %>">
-          <%= finance_nav t('billie.community.nav.overview'), admin_root_path, "dashboard", active: controller_path == "admin/home" %>
-          <%= finance_nav t('billie.community.nav.admin'), admin_community_path, "users", active: controller_path.start_with?("admin/community") %>
-          <%= finance_nav t('billie.community.nav.payment_methods'), admin_payment_methods_path, "qr", active: controller_path == "admin/payment_methods" %>
-          <%= finance_nav t('billie_command.admin.nav'), admin_command_intelligence_path, "insights", active: controller_path == "admin/command_intelligence" %>
+          <%# Every completed admin page (AdminNavigationHelper, docs/operations/ADMIN_FEATURE_INVENTORY.md). %>
+          <% admin_navigation_entries.each do |item| %>
+            <%= finance_nav item.label, item.path, item.icon, active: item.active, tone: "admin-#{item.id}" %>
+          <% end %>
           <%= link_to billie_features_path, class: "bw-nav-link", target: "_blank", rel: "noopener" do %><%= finance_icon "heart" %><span><%= t('billie.community.nav.membership') %> ↗</span><% end %>
           <%= link_to finance_dashboard_path, class: "bw-nav-link bw-nav-back" do %><%= finance_icon "arrow" %><span><%= t('billie.community.nav.back_to_app') %></span><% end %>
         </nav>

@@ -44,27 +44,28 @@ class SettingsTest(unittest.TestCase):
     def test_receivables_is_opt_in_for_production_rails(self):
         run_settings(ALL, enable_receivables=True)
 
-    def test_administrator_access_is_written_for_rails_only_and_flagged_when_missing(self):
+    def test_settings_always_carry_the_reviewed_administrators(self):
         uid = "22aeef3a-184c-4609-80f8-01917b26d94a"
-        _, reports = run_settings(ALL)
-        self.assertIn(("PENDING", "Administrator access"), [r[:2] for r in reports])
         with mock.patch.object(activate_prod, "latest_enabled", lambda secret: 1), \
              mock.patch.object(activate_prod, "secret_value", lambda secret, version: "gemini-3.6-flash"), \
              mock.patch.object(activate_prod, "report", lambda *a: None):
-            args = types.SimpleNamespace(s3_limits="0,0,0,0", s2_model=None, s2_limits=None, s1_model="gemini-decision-1",
-                                         s1_limits=None, google_project=None, enable_ask_billie_global=False,
-                                         enable_receivables=False, enable_web_google=False,
-                                         admin_owner_id=[uid.upper(), uid])
-            out = Path(tempfile.mkdtemp()) / "settings.json"
-            args.out = str(out)
-            activate_prod.settings(args)
-            written = json.loads(out.read_text())
-            self.assertEqual(written["rails"]["admin_owner_ids"], [uid])
-            self.assertNotIn("admin_owner_ids", written["identity"])
-            args.admin_owner_id = ["admin@billieweather.com"]
-            args.out = str(Path(tempfile.mkdtemp()) / "settings.json")
-            with self.assertRaises(SystemExit):
+            def write(**extra):
+                args = types.SimpleNamespace(s3_limits="0,0,0,0", s2_model=None, s2_limits=None, s1_model="gemini-decision-1",
+                                             s1_limits=None, google_project=None, enable_ask_billie_global=False,
+                                             enable_receivables=False, enable_web_google=False, **extra)
+                args.out = str(Path(tempfile.mkdtemp()) / "settings.json")
                 activate_prod.settings(args)
+                return json.loads(Path(args.out).read_text())
+            self.assertEqual(write()["rails"]["admin_owner_ids"], [uid])
+            self.assertEqual(write(admin_owner_id=[uid.upper()])["rails"]["admin_owner_ids"], [uid])
+            self.assertNotIn("admin_owner_ids", write()["identity"])
+            with self.assertRaises(SystemExit):
+                write(admin_owner_id=["67666bac-887e-4be1-87f1-aa2b582092a9"])  # a Development identity
+            self.assertEqual(write(remove_env=["rails:OLD_SWITCH=owner instruction 2026-12-06"])["rails"]["remove_env"],
+                             {"OLD_SWITCH": "owner instruction 2026-12-06"})
+            for bad in ("rails:BILLIE_ADMIN_OWNER_IDS=owner", "web:OLD=ref", "rails:OLD_SWITCH"):
+                with self.assertRaises(SystemExit):
+                    write(remove_env=[bad])
 
     def test_google_sign_in_secrets_are_audited_and_bound_per_service(self):
         rails, identity = activate_prod.RAILS_SA, activate_prod.IDENTITY_SA

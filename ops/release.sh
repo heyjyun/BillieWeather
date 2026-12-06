@@ -30,7 +30,8 @@
 #                  Create/deploy it first: POSTMARK_API_TOKEN=… MAIL_FROM=… ops/release_identity.py create --commit <sha>
 #   acceptance     Web/backend Production smoke: health, auth boundaries, sign-up/verification endpoints, CORS,
 #                  and the approved features in ops/production-features.json (live env + routes;
-#                  ops/production_features.py). Needs only the Production chain (… deploy, identity), never Stable.
+#                  ops/production_features.py), and administrator access (ops/admin_access.py). Needs only the
+#                  Production chain (… deploy, identity), never Stable.
 #   recovery       records the rollback path for backend and database (and the Stable app when this commit was
 #                  installed); verifies backups exist
 #
@@ -300,6 +301,11 @@ stage_acceptance() {
   # Feature-level acceptance: every approved feature is on in the serving revision and its routes exist.
   local features; features="$(python3 -B ops/production_features.py check "$BILLIE_PROD_API_URL")" || { echo "${checks[*]}; $features"; return 1; }
   checks+=("$features")
+  # Administrator access (ops/admin_access.py, 2026-12-04 regression): the serving revision carries the reviewed
+  # administrators, they exist as real accounts (read-only session), and signed-out and ordinary signed-in users
+  # are refused on every admin page. /up 200 is not evidence that the admin area works.
+  local admin; admin="$(python3 -B ops/admin_access.py check "$BILLIE_PROD_API_URL")" || { echo "${checks[*]}; $admin"; return 1; }
+  checks+=("$admin")
   echo "${checks[*]}; account-level acceptance (register, verify, sign in/out, reset, sync) is recorded separately in docs/releases"
 }
 

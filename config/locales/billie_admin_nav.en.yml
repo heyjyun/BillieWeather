@@ -1,0 +1,37 @@
+# Support Admin navigation labels (AdminNavigationHelper, docs/operations/ADMIN_FEATURE_INVENTORY.md).
+en:
+  billie:
+    admin_nav:
+      overview:
+        label: "Overview"
+        description: "Status of the Support Admin area."
+      community:
+        label: "Members"
+        description: "Members, honor badges and support access."
+      account_sync:
+        label: "Account Data Sync"
+        description: "Transfer official account business records between environments."
+      ai_catalog:
+        label: "BillieWeather AI"
+        description: "Plans, allowances, model prices and routing."
+      payment_methods:
+        label: "Payment Methods"
+        description: "QR codes and the methods shown in the support dialog."
+      login_history:
+        label: "Login History"
+        description: "Sign-ins and administrator page visits: search and export."
+      insight_metrics:
+        label: "AI Insight Metrics"
+        description: "Aggregate AI Insight quality and usage, never a person's content."
+      billie_credits:
+        label: "Billie Credits"
+        description: "Review reward claims, adjustments, policies and reconciliation."
+      command_intelligence:
+        label: "Command Intelligence"
+        description: "Billie Command rules, evaluations and learning review."
+      feedback_triage:
+        label: "Feedback Triage"
+        description: "Review, validate and resolve product feedback reports."
+      demo_studio:
+        label: "Demo Data Studio"
+        description: "Synthetic financial workspaces, library profiles D1–D7 and evaluations."

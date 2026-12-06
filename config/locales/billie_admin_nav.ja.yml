@@ -1,0 +1,37 @@
+# Support Admin navigation labels (AdminNavigationHelper, docs/operations/ADMIN_FEATURE_INVENTORY.md).
+ja:
+  billie:
+    admin_nav:
+      overview:
+        label: "概要"
+        description: "サポート管理エリアの状態。"
+      community:
+        label: "メンバー"
+        description: "メンバー、名誉バッジ、サポートアクセス。"
+      account_sync:
+        label: "アカウントデータ同期"
+        description: "公式アカウントの業務データを環境間で転送します。"
+      ai_catalog:
+        label: "BillieWeather AI"
+        description: "プラン、利用枠、モデル価格、ルーティング。"
+      payment_methods:
+        label: "支払い方法"
+        description: "QR コードとサポートダイアログに表示する方法。"
+      login_history:
+        label: "ログイン履歴"
+        description: "サインインと管理ページの閲覧：検索とエクスポート。"
+      insight_metrics:
+        label: "AI Insight 指標"
+        description: "AI Insight の品質と利用状況の集計。個人の内容は含みません。"
+      billie_credits:
+        label: "Billie Credits"
+        description: "報酬申請、調整、ポリシー、照合の確認。"
+      command_intelligence:
+        label: "Command Intelligence"
+        description: "Billie Command のルール、評価、学習レビュー。"
+      feedback_triage:
+        label: "フィードバック仕分け"
+        description: "製品フィードバックの確認、検証、解決。"
+      demo_studio:
+        label: "Demo Data Studio"
+        description: "合成の財務ワークスペース、ライブラリ D1–D7、評価。"

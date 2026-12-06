@@ -77,7 +77,8 @@ def test_deploy_configs_attach_baie_tiers_and_public_origins():
     settings = {
         "rails": {"origin": "https://api.billieweather.com",
                   "secret_versions": dict(RAILS_PROD, BILLIE_ORIGIN_AUTH_SECRET=1),
-                  "baie_layers": ["S3,flash,gemini-3.8-flash,,60,10000,5000000,20000000"]},
+                  "baie_layers": ["S3,flash,gemini-3.8-flash,,60,10000,5000000,20000000"],
+                  "admin_owner_ids": ["22aeef3a-184c-4609-80f8-01917b26d94a"]},
         "identity": {"origin": "https://id.billieweather.com",
                      "secret_versions": dict(IDENTITY_PROD, BILLIE_ORIGIN_AUTH_SECRET=1)},
     }

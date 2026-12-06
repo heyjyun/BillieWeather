@@ -15,12 +15,13 @@ from urllib.request import Request, build_opener
 
 from deploy_dev import API, LOCATION, NoRedirect, request, smoke, token
 from service import NUMBER, PROJECT, REGION, manifest
+import env_guard  # noqa: E402
 import release_verify  # noqa: E402
 
 SERVICES = ("rails", "identity")
 # Served through the Cloudflare Worker (ops/cloudflare, docs/infrastructure/DOMAIN_AND_CLOUDFLARE.md).
 PUBLIC_ORIGINS = {"rails": "https://api.billieweather.com", "identity": "https://id.billieweather.com"}
-OWNER_UID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+OWNER_UID = env_guard.OWNER_UID
 
 
 def approved_web_policy(root, commit):
@@ -99,8 +100,12 @@ def configs(settings, images, private_service=None, policy_version=None):
         if (not isinstance(admins, list) or (admins and kind != "rails") or len(set(admins)) != len(admins)
                 or any(not isinstance(uid, str) or not OWNER_UID.fullmatch(uid) for uid in admins)):
             raise ValueError("admin_owner_ids must be a Rails list of distinct lowercase finance_owner_uid UUIDs")
+        if kind == "rails" and origin == PUBLIC_ORIGINS["rails"] and sorted(admins) != sorted(env_guard.admin_owner_ids("prod")):
+            raise ValueError("public Production Rails needs admin_owner_ids equal to ops/cloud-run/admin_identities.json "
+                             "\"prod\" (activate_prod.py settings writes it)")
         if admins:
             entries.append({"name": "BILLIE_ADMIN_OWNER_IDS", "value": ",".join(admins)})
+        removals = env_guard.validate_removals(config.get("remove_env", {}))
         if policy_version and origin == PUBLIC_ORIGINS[kind]:
             entries.append({"name": "BILLIE_WEB_POLICY_VERSION", "value": policy_version})
         if kind == "rails" and origin == PUBLIC_ORIGINS["rails"]:
@@ -115,6 +120,7 @@ def configs(settings, images, private_service=None, policy_version=None):
                     entry["value"] += ",https://billieweather.com," + PUBLIC_ORIGINS["rails"]
         fingerprint = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:32]
         body["template"]["labels"] = {"billie-config": fingerprint}
+        body["_remove_env"] = removals  # popped by deploy(); never sent to Cloud Run
         result[name] = body
     return result
 
@@ -135,13 +141,6 @@ def policy_allowed(existing, policy, body, private_service=None):
         guarded = any(entry.get("name") == "BILLIE_ORIGIN_AUTH_SECRET" for entry in body["template"]["containers"][0].get("env", []))
         return guarded and not private_service
     return True
-
-
-def dropped_env(existing, body):
-    """Environment variable names the live service template has and the new template lacks (names only, never values)."""
-    def names(template):
-        return {entry["name"] for container in template.get("containers", []) for entry in container.get("env", [])}
-    return sorted(names(existing.get("template", {})) - names(body["template"]))
 
 
 def serves_latest(service):
@@ -247,6 +246,7 @@ def deploy(settings, images, private_service=None, policy_version=None):
         body["_origin_auth"] = references.get("BILLIE_ORIGIN_AUTH_SECRET")
     for name, body in bodies.items():
         origin_ref = body.pop("_origin_auth", None)
+        removals = body.pop("_remove_env", {})
         url = f"{API}{LOCATION}/services/{name}"
         try:
             existing = request(url, headers)
@@ -260,10 +260,9 @@ def deploy(settings, images, private_service=None, policy_version=None):
             public_invoker = any("allUsers" in binding.get("members", []) for binding in policy.get("bindings", []))
             if not policy_allowed(existing, policy, body, private_service):
                 raise RuntimeError(f"{name} has an unexpected Production service policy")
-            dropped = dropped_env(existing, body)
-            if dropped:
-                print(f"WARNING {name}: this deploy removes environment variables the live revision has: "
-                      f"{', '.join(dropped)}. Add each one that is still needed to the deploy settings.", flush=True)
+            # Refuse to drop live configuration unless the settings authorize that exact removal (env_guard).
+            for variable, reference in env_guard.check_drops(name, existing, body, removals):
+                print(f"{name}: removing {variable} (authorized: {reference})", flush=True)
             # A deploy makes the new revision live: traffic always follows the latest ready revision, so a
             # manual pin (gcloud run services update-traffic) cannot leave the previous code serving.
             body["traffic"] = [{"type": "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST", "percent": 100}]

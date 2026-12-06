@@ -16,19 +16,22 @@ here and to the test's `INVENTORIED_CONTROLLERS`. Update both together.
 | --- | --- | --- | --- | --- | --- |
 | Home / overview | `/supportadmin` | `admin/home` | none | Support Admin sidebar (Overview) | admin_routes_access_test |
 | Community (members, honors, support access) | `/supportadmin/community`, `/supportadmin/community/users/:id` | `admin/community`, `admin/community_users`, `admin/community_honors`, `admin/community_support_accesses` | none | Sidebar, home card | community tests |
-| Account Data Sync | `/supportadmin/account-sync`, `/supportadmin/account-sync/runs/:id` | `admin/account_sync` | none (needs a verified release DB, otherwise 422) | Home card | admin_account_sync_test |
-| AI catalog | `/supportadmin/ai` | `admin/ai_catalog` | none | Home card | ai_admin_usage_test |
+| Account Data Sync | `/supportadmin/account-sync`, `/supportadmin/account-sync/runs/:id` | `admin/account_sync` | none (needs a verified release DB, otherwise 422) | Sidebar, home card | admin_account_sync_test |
+| AI catalog | `/supportadmin/ai` | `admin/ai_catalog` | none | Sidebar, home card | ai_admin_usage_test |
 | Payment methods | `/supportadmin/payment-methods` | `admin/payment_methods` | none | Sidebar, home card | payment_methods_admin_test |
-| Login History (index, search, recent, CSV export) | `/supportadmin/login-history`, `/search`, `/users/:user_id/recent`, `/export` | `admin/login_history` | none (config/routes/login_history.rb) | none (type the URL) | admin_login_history_test |
-| AI Insight Metrics | `/supportadmin/insight-metrics` | `admin/insight_metrics` | none (config/routes/ai_insight_metrics.rb) | none (type the URL) | insight_metrics_admin_test |
-| Command Intelligence | `/supportadmin/command-intelligence`, `/rules/:id` | `admin/command_intelligence` | none (config/routes/billie_command.rb) | Sidebar | command_intelligence_admin_test |
-| Billie Credits review, policies, reconciliation (JSON), analytics (JSON) | `/supportadmin/credits`, `/policies`, `/reconciliation`, `/analytics` | `admin/billie_credits` | `BillieCredits::Feature.enabled?` (always on in development/test; production needs `BILLIE_FEATURE_BILLIE_CREDITS=1`; routes absent otherwise) | none (type the URL) | billie_credits_test |
-| Feedback triage (uncommitted at time of writing, owned by another session) | `/supportadmin/feedback` | `admin/feedback_triage` | Feedback flag (config/routes/feedback.rb) | none yet | Inventory test (only if route and `feedback_reports` table exist) |
+| Login History (index, search, recent, CSV export) | `/supportadmin/login-history`, `/search`, `/users/:user_id/recent`, `/export` | `admin/login_history` | none (config/routes/login_history.rb) | Sidebar, home card | admin_login_history_test |
+| AI Insight Metrics | `/supportadmin/insight-metrics` | `admin/insight_metrics` | none (config/routes/ai_insight_metrics.rb) | Sidebar, home card | insight_metrics_admin_test |
+| Command Intelligence | `/supportadmin/command-intelligence`, `/rules/:id` | `admin/command_intelligence` | none (config/routes/billie_command.rb) | Sidebar, home card | command_intelligence_admin_test |
+| Billie Credits review, policies, reconciliation (JSON), analytics (JSON) | `/supportadmin/credits`, `/policies`, `/reconciliation`, `/analytics` | `admin/billie_credits` | `BillieCredits::Feature.enabled?` (always on in development/test; production needs `BILLIE_FEATURE_BILLIE_CREDITS=1`; routes absent otherwise) | Sidebar, home card (only while the flag is on) | billie_credits_test |
+| Feedback triage (uncommitted at time of writing, owned by another session) | `/supportadmin/feedback` | `admin/feedback_triage` | Feedback flag (config/routes/feedback.rb) | Sidebar, home card, automatically once the route, `Feedback::Flag` and the `feedback_reports` table all exist | Inventory test (only if route and `feedback_reports` table exist) |
 
-Support Admin sidebar entries (app/views/layouts/billie.html.erb, `admin_area`): Overview, Community, Payment methods,
-Command Intelligence, Membership (public page), Back to app. Home cards (app/views/admin/home/index.html.erb):
-Community, Account Data Sync, AI catalog, Payment methods, Membership. Login History, Insight Metrics and Credits have
-no in-app link.
+Navigation (since 2026-12-05): `AdminNavigationHelper#admin_navigation_entries` (app/helpers/admin_navigation_helper.rb)
+is the one list behind the Support Admin sidebar (app/views/layouts/billie.html.erb, `admin_area`) and the home cards
+(app/views/admin/home/index.html.erb): Overview, Members, Account Data Sync, BillieWeather AI, Payment Methods, Login
+History, AI Insight Metrics, Billie Credits (flag on), Command Intelligence, Feedback Triage (once ready), Demo Data
+Studio, then Membership (public page) and Back to app. Labels: config/locales/billie_admin_nav.*.yml. A new admin page
+goes into that list, this table and the Inventory test's `NAVIGATION`; the test fails when a page is reachable only by
+typing its URL. Navigation never grants access: every page keeps its own server-side gate.
 
 ## Demo Data Studio (`/demo-studio`, base `DemoStudio::BaseController`)
 
@@ -53,3 +56,13 @@ sidebar entry, empty-env 404). Design: docs/architecture/demo-data-studio.md.
 - Signed-out visitors are redirected to sign-in by Devise (302/401) on Support Admin; signed-in non-admins get 404.
 - `/supportadmin/account-sync` returns 422 (not 200) for an admin when no release target is configured; the Inventory
   test accepts 200 or 422 for that page only.
+
+## Release verification (Production)
+
+- Deploy: `ops/cloud-run/deploy_prod.py` writes `BILLIE_ADMIN_OWNER_IDS` from the reviewed
+  `ops/cloud-run/admin_identities.json` and refuses a deploy without exactly that list, or one that drops any live
+  variable without an authorized `remove_env` (`ops/cloud-run/env_guard.py`). `deploy_dev.py` does the same with the
+  Development identities.
+- Acceptance: `ops/production_features.py check` (feature `administrator_access`: live env value plus anonymous
+  probes) and `ops/admin_access.py check` (live env, read-only identity lookup, signed-out and ordinary signed-in
+  refusal). Required environment inventory: docs/operations/PRODUCTION_FEATURE_FLAGS.md › Required environment.

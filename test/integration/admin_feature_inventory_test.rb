@@ -137,17 +137,50 @@ class AdminFeatureInventoryTest < ActionDispatch::IntegrationTest
     assert_select "#demo-studio-nav", 0
   end
 
-  test "the Support Admin sidebar lists the main admin entries" do
+  # Every completed admin page is reachable from the interface (AdminNavigationHelper): the Support Admin sidebar
+  # on every admin page, and a home card. A page missing here was reachable only by typing its URL.
+  NAVIGATION = {
+    "Support Admin home" => "/supportadmin",
+    "Community" => "/supportadmin/community",
+    "Account Data Sync" => "/supportadmin/account-sync",
+    "AI catalog" => "/supportadmin/ai",
+    "Payment methods" => "/supportadmin/payment-methods",
+    "Login History" => "/supportadmin/login-history",
+    "AI Insight Metrics" => "/supportadmin/insight-metrics",
+    "Billie Credits review" => "/supportadmin/credits",
+    "Command Intelligence" => "/supportadmin/command-intelligence",
+    "Demo Data Studio" => "/demo-studio"
+  }.freeze
+
+  def navigation
+    nav = NAVIGATION.dup
+    nav["Feedback triage"] = "/supportadmin/feedback" if admin_pages.key?("Feedback triage")
+    nav
+  end
+
+  test "every completed admin page is in the Support Admin sidebar on every admin page" do
+    grant_admin!(@admin)
+    sign_in @admin
+    [admin_root_path, "/supportadmin/login-history", "/supportadmin/insight-metrics"].each do |page|
+      get page
+      assert_response :success
+      navigation.each do |name, href|
+        assert_select "nav.bw-nav a.bw-nav-link[href='#{href}']", {minimum: 1}, "#{name} missing from the Support Admin sidebar on #{page}"
+      end
+    end
+  end
+
+  test "every admin page other than the overview has a Support Admin home card" do
     grant_admin!(@admin)
     sign_in @admin
     get admin_root_path
-    assert_response :success
-    [admin_root_path, admin_community_path, admin_payment_methods_path, admin_command_intelligence_path].each do |href|
-      assert_select "nav.bw-nav a[href='#{href}']", minimum: 1, message: "Support Admin sidebar link #{href}"
+    navigation.except("Support Admin home").each do |name, href|
+      assert_select "a.bw-admin-home-card[href='#{href}']", {minimum: 1}, "#{name} has no Support Admin home card"
     end
-    [admin_account_sync_path, admin_ai_catalog_path, admin_payment_methods_path, admin_community_path].each do |href|
-      assert_select "a.bw-admin-home-card[href='#{href}']", minimum: 1, message: "Support Admin home card #{href}"
-    end
+  end
+
+  test "every navigation entry is an inventoried admin page" do
+    assert_empty navigation.values - admin_pages.values, "navigation links a page the inventory does not test"
   end
 
   test "with BILLIE_ADMIN_OWNER_IDS empty the same account gets 404 on Support Admin and Demo Data Studio" do

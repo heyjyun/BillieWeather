@@ -502,3 +502,26 @@ Added by the AI Insight 2.0 workstream at handoff. Append-only; the §14 queue a
   - The device-AI ledger switch now applies only to the summary conversations, which only exist in Dev builds.
 - Already in §14: `config/baie` recovery (item 4) and `BudgetEntityRunnerTest`. Both are also registered as
   Budget D-7/D-8 in `docs/progress/BUDGET_MASTER_TASKS.md` (`1aacdc32`).
+
+## Intake from the Admin / Demo Studio regression audit (2026-12-05, claude-b01a5ca5) — for the release owner queue
+
+Append-only. Owner decision 2026-12-05: **Option A** — restore administrator access in the next official Production
+release through `ops/release.sh`; no emergency revision. Audit: `docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md`.
+
+- **What is broken live.** `BILLIE_ADMIN_OWNER_IDS` was hand-set on rails `00016-mjk` and dropped by the scripted
+  v0.9.1 deploy (`00019-69z`, 2026-12-04 06:15Z). `00020`/`00021` (current) inherit it, so every admin page
+  (Support Admin, Login History, Account Sync, Credits, Demo Data Studio, Avo, Sidekiq) answers 404 to admin@.
+  Production data is intact. Read-only check on 2026-12-05: admin@ = user 9, and D1–D7 are all `ready` with
+  consistency passed and no incomplete statements.
+- **What the next release does automatically** (on `main` since this intake):
+  - `activate_prod.py settings` always writes `admin_owner_ids` from `ops/cloud-run/admin_identities.json` "prod".
+  - `production_features.py settings` (deploy gate) and `deploy_prod.py` refuse settings without that list.
+  - `deploy_prod.py` refuses to drop any live variable unless it is authorized with `--remove-env rails:NAME=<ref>`.
+- **Release owner actions.**
+  - Regenerate the settings file with the current `activate_prod.py`; an older settings file is refused.
+  - Expect the deploy to *add* `BILLIE_ADMIN_OWNER_IDS`. It removes nothing: the live and generated templates match
+    otherwise (compared 2026-12-05).
+  - Acceptance now also runs `ops/admin_access.py check`. It creates one synthetic Explore Demo account through
+    `POST /demo`, the public flow (rate limit 5/h/IP; cleaned up within a day).
+- **Post-release confirmation (owner, browser).** Sign in as admin@. The sidebar shows Demo Data Studio, the Studio
+  lists D1–D7, and `/supportadmin` shows the full Admin navigation.

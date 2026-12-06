@@ -43,19 +43,43 @@ compared with live Rails `billie-prod-rails-00016-mjk`.
 | `BILLIE_OCR_ENABLED` / `VITE_BILLIE_OCR_ENABLED` | unset | Intentionally off: server OCR needs the macOS-only CLI; the OCR program is still uncommitted work |
 | `BILLIE_COMMAND_CROSS_USER_LEARNING` | unset | Intentionally off until the owner authorizes cross-user learning |
 | `BILLIE_DEV_AI_LIVE`, `VITE_BILLIE_DEVELOPER_AI`, credential registry / intelligence / learning client routes | off | Intentionally Dev-only (AI Connections are Mac Dev app only, owner decision 2026-11-30) |
-| `BILLIE_AI_OPEN_ACCESS_UNTIL` | 2026-12-02T10:00:00Z | Time-boxed setting, not a feature switch |
+| `BILLIE_AI_OPEN_ACCESS_UNTIL` | 2026-12-02T10:00:00Z (removed 2026-12-04, expired) | Time-boxed setting, not a feature switch |
 | Feature Library modules (`ModuleCatalog`) | n/a | Availability comes from the shared schema, not the environment, so it is identical in Production |
 
 Result: Receivables Risk was the only completed feature unintentionally excluded from Production.
 
-## Administrator access, 2026-12-05
+## Required environment
 
-`BILLIE_ADMIN_OWNER_IDS` (User#developer?) is not a feature flag, but it gates every admin page: Support Admin,
-Login History, Account Sync, AI catalog, Insight metrics, Billie Credits admin, Demo Data Studio, Avo and Sidekiq.
-It was set by hand on `billie-prod-rails-00016-mjk` (2026-12-01) and dropped by the scripted deploy that created
-`00019-69z` (2026-12-04 06:15Z, v0.9.1), because the deploy template replaces the whole environment. Since then it
-is a deploy setting: `activate_prod.py settings --admin-owner-id <finance_owner_uid>`. Audit:
-`docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md`.
+A Cloud Run deploy replaces a service's whole environment with the rendered template (`ops/cloud-run/service.py`
+manifest plus the deploy settings). A variable set by hand with `gcloud run services update` is dropped by the next
+deploy: that removed `BILLIE_ADMIN_OWNER_IDS` from Production at `billie-prod-rails-00019-69z` (2026-12-04, v0.9.1),
+and every admin page answered 404 until a release restores it (docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md).
+
+| Configuration | Production Rails | Production Identity | Development Rails | Source |
+| --- | --- | --- | --- | --- |
+| Database target (`BILLIE_DB_ENV/HOST/NAME/TARGET_ID`, `DATABASE_URL`) | production | production | development | `service.py` `TARGETS`, Secret Manager |
+| Signing keys (`BILLIE_SECRET_KEY_BASE` / `TOKEN_HMAC_KEY`), origin guard (`BILLIE_ORIGIN_AUTH_SECRET`), AI credential keys, identity assertion key, Google, Postmark | pinned versions | pinned versions | signing key only | `activate_prod.py settings` (`RAILS_VERSIONS`, `IDENTITY_VERSIONS`) |
+| Hosts and origins (`BASE_URL`, `BILLIE_PUBLIC_HOSTS`, `CORS_ALLOWED_ORIGINS`), `BILLIE_WEB_POLICY_VERSION` | public origins | public origins | run.app | `deploy_prod.configs` |
+| Approved features | `ops/production-features.json` | | | `production_features.py` |
+| Administrators (`BILLIE_ADMIN_OWNER_IDS`) | admin@ (`22aeef3a-…d94a`) | not used | the four Development official accounts | `ops/cloud-run/admin_identities.json` (per environment, finance_owner_uid of that database) |
+
+Safeguards (`ops/cloud-run/env_guard.py`):
+
+- **No silent removal.** `deploy_prod.py` and `deploy_dev.py` compare the live template with the new one and refuse
+  when a live variable would disappear. An intentional removal needs an explicit authorization per variable:
+  `activate_prod.py settings … --remove-env rails:NAME="<owner approval reference>"` (Production) or
+  `deploy_dev.py <commit> --remove-env NAME="<reference>"` (Development); the deploy log records each one.
+- **Protected configuration** (administrators, signing keys, origin guard, database target, AI credential keys, policy
+  version, public hosts, and every approved feature's variable) can never be removed that way; changing it means
+  changing the deploy tooling in a reviewed commit.
+- **Administrators** are written from the reviewed list; a public Production Rails deploy without exactly that list
+  is refused, and the acceptance gate checks the serving revision (`administrator_access` feature,
+  `ops/admin_access.py`).
+
+Comparison on 2026-12-05: with release-style settings (receivables, Ask Billie, Google sign-in, administrators), the
+generated Production templates match the live `billie-prod-rails-00021-qj9` and `billie-prod-identity-00013-f62`
+exactly except `BILLIE_ADMIN_OWNER_IDS`, which is missing live. No other hand-set variable exists.
+`BILLIE_AI_OPEN_ACCESS_UNTIL` (expired 2026-12-02T10:00Z) was dropped in the same deploy with no effect.
 
 ## Desktop Stable
 

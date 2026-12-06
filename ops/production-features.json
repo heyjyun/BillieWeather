@@ -43,6 +43,21 @@
       "probes": []
     },
     {
+      "id": "administrator_access",
+      "name": "Administrator access: Support Admin, Login History, AI Insight Metrics, Demo Data Studio, Avo, Sidekiq",
+      "approved": "owner policy 2026-12-01 (admin@ only); restoration in the next release approved 2026-12-05 (Option A, docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md). The value must equal ops/cloud-run/admin_identities.json \"prod\"",
+      "service": "rails",
+      "env": {"BILLIE_ADMIN_OWNER_IDS": "22aeef3a-184c-4609-80f8-01917b26d94a"},
+      "settings": {"admin_owner_ids": ["22aeef3a-184c-4609-80f8-01917b26d94a"]},
+      "probes": [
+        {"path": "/supportadmin", "expect": "redirect_sign_in"},
+        {"path": "/supportadmin/login-history", "expect": "redirect_sign_in"},
+        {"path": "/supportadmin/insight-metrics", "expect": "redirect_sign_in"},
+        {"path": "/supportadmin/account-sync", "expect": "redirect_sign_in"},
+        {"path": "/demo-studio", "expect": 404}
+      ]
+    },
+    {
       "id": "module_sync",
       "name": "Feature Library / sidebar sync",
       "approved": "Production baseline",

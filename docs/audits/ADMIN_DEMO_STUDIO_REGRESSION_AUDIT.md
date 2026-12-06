@@ -1,11 +1,12 @@
 # Admin 与 Demo Data Studio 功能回归审计（2026-12-05）
 
-- 审计人：Claude Code（会话标签 `claude-admin-audit`），主会话负责根因分析；Admin 清单测试交由一个低成本子代理编写（见 §9）。
+- 审计人：Claude Code（会话标签 `claude-admin-audit` / `claude-b01a5ca5`）。第一阶段由主会话负责根因分析，Admin 清单测试交由一个低成本子代理编写（见 §9）；第二阶段（owner 2026-12-05 批准的改进）全部在主会话内完成，没有使用子代理（见 §16）。
 - 范围：Demo Data Studio 全部功能，以及整个 Admin 界面（`/supportadmin`、Login History、Account Sync、AI 目录、
   Insight Metrics、Billie Credits 管理、Avo、Sidekiq、用户菜单 Admin 入口）。
 - 环境：本地 Development（`ops/dev-update.sh` 运行时，commit `ab8046f3`）、Development Cloud Run
   （`billie-dev-rails-00009-88q`）、Production Cloud Run（`billie-prod-rails-00021-qj9`，commit `c4034493`）。
-- 约束：未部署；未改动生产环境；未调用付费 API；未读取生产数据库；只在 `main` 上提交本审计声明的文件。
+- 约束：未部署 Production，未改动生产环境；未调用付费 API；只在 `main` 上提交本审计声明的文件。第二阶段经 owner 授权：
+  对生产库做了一次只读检查（会话 `default_transaction_read_only=on`），并按批准部署了 Development Cloud Run（见 §16）。
 
 > 标记说明：**【已验证】**＝有命令输出或代码作证；**【推断】**＝合理假设，尚未直接验证。
 
@@ -29,8 +30,11 @@
 
 **影响时间窗：2026-12-04 06:15Z 至今（约 1.5 天），仅限 Production。** 本地 Development 正常（见 §4）。
 
-**可恢复性：完全可恢复。** 代码完整，只需把该变量恢复到生产 Rails 服务。按代码路径，Demo 工作区数据（D1–D7）
-不会因为 404 被删除，但这一点**未直接验证**（未读生产库，见 §10）。
+**可恢复性：完全可恢复。** 代码完整，只需把该变量恢复到生产 Rails 服务。**【已验证】** 生产库只读检查（§16.5）确认
+admin@ 为 user 9，D1–D7 七个工作区全部完好。
+
+**最终处理（owner 2026-12-05 决定，方案 A）**：在下一次正式发布中恢复。部署工具现在会自动写入该变量，并拒绝丢失它的部署；
+发布验收会检查 Admin 可用性。交接内容已写入发布 handoff（§16.7）。
 
 ---
 
@@ -197,77 +201,164 @@ mise exec -- bundle exec standardrb test/integration/admin_feature_inventory_tes
 
 **没有改动任何应用代码**（Demo Studio 和 Admin 的 controller、view、model 都不需要改）。
 
+> 第二阶段把这里的“告警”升级成了“阻断”，并补齐了 Admin 导航和发布验收，见 §16。
+
 ---
 
-## 10. 证据限制
+## 10. 证据限制（最终）
 
-- **生产数据库未读取**：D1–D7 工作区是否仍在生产库中，属于**【推断】**（代码中没有任何删除路径会因 404 触发；
-  `cleanup_orphans!` 只清理操作者账户被删除的情况；Explore Demo 清理用的是另一个域名 `demo.billieweather.invalid`）。
-  恢复后在 Studio 首页即可确认。
-- **无法以 admin@ 身份登录生产环境做端到端验证**：没有凭据，也不应使用。根因链来自代码加部署配置，证据完整。
+- **生产环境没有以 admin@ 身份做浏览器端到端登录**：需要该账户密码，自动化不应持有它。授权访问的证明由三部分组成：
+  ① 线上修订版带有审核过的 Admin 列表（gcloud 只读检查）；② 该 uid 在生产库中对应真实账户（只读查询，已验证）；
+  ③ 同一 commit 的进程内已登录测试中，管理员能打开全部 Admin 页面且导航齐全。owner 发布后用浏览器确认一次即可（§16.7）。
+- **Development Cloud Run 上的普通用户检查失败，原因与本次无关**：该服务仍运行 12-02 的镜像（没有 Account Sync、Insight Metrics
+  路由），数据库角色也缺少 `finance_fixed_assets` 表的权限，演示账户打开 `/app` 返回 500。这是旧镜像与已演进的 Neon
+  development schema 之间的既有落差（§16.4）。同一检查在本地 Development（当前 `main`）上全部通过。
+- **Feedback 分诊无法验证**：`feedback_reports` 的迁移在任何地方都不存在（已提交和未提交的都没有）。负责该功能的会话
+  （`claude-4f5bc6f7`）在 2026-12-04 的发布 handoff 中已被记为不活跃，文件自 12-04 01:13 起没有变化（§16.6）。
 - **仓库中没有 Demo Studio 的历史截图。**
-- 本地 Development 库中 Demo 工作区序列 `last_value=1`，无法区分“用过 1 次”和“从未使用”。
 
 ---
 
-## 11. 恢复方案、工作量与优先级
+## 11. 恢复方案与状态（最终）
 
-| # | 项目 | 方案 | 工作量 | 优先级 | 需要谁 |
-| --- | --- | --- | --- | --- | --- |
-| R1 | 恢复 Production Admin（含 Demo Studio 全部功能） | **方案 A（推荐）**：下一次按 `ops/release.sh` 发布时，用新版 `activate_prod.py settings … --admin-owner-id 22aeef3a-184c-4609-80f8-01917b26d94a` 生成 settings。**方案 B（立即）**：`gcloud run services update billie-prod-rails --region=us-east5 --update-env-vars=BILLIE_ADMIN_OWNER_IDS=22aeef3a-184c-4609-80f8-01917b26d94a`。当前流量为 `latestRevision: true`，新修订版会立即接管 100% 流量；镜像不变，回滚到 `00021-qj9` 即可。方案 B 之后的发布仍必须带 `--admin-owner-id`，否则会再次丢失 | A：随发布；B：约 5 分钟 | **P0** | **owner 授权**（生产变更） |
-| R2 | 恢复后验证 | admin@ 登录：侧边栏 Demo Data Studio 入口、`/demo-studio` 列表中有 D1–D7、切换器、`/supportadmin` | 10 分钟 | P0 | owner 或授权会话 |
-| R3 | 本地 Development 导入 D1–D7（如需在 Dev 演示） | Studio 页面 Import，或 `bin/rails demo_studio:library:import` | 15 分钟 | P2 | 可自行完成（仅 Dev 合成数据） |
-| R4 | Dev Cloud Run 是否需要 Admin | 若需要，部署 Dev 时设置该变量（`deploy_dev.py` 同样缺这个设置） | 30 分钟 | P3 | owner 决定 |
-
----
-
-## 12. 预防建议
-
-1. **手工设置的环境变量必须进入部署工具**（本次已为 Admin 补上）。今后任何 `gcloud run services update --update-env-vars`
-   都应在同一天补进 `deploy_prod.py` settings 和 runbook。
-2. **把“丢失环境变量告警”升级为阻断**（需 owner 决定，因为这属于发布门禁）：线上有、新模板没有的变量，
-   除非 settings 中明确列在 `drop_env` 里，否则拒绝部署。
-3. **发布验收加入已登录的 Admin 冒烟检查**：用 admin 会话请求 `/supportadmin` 和 `/demo-studio`，期望 200。
-   目前的验收只覆盖未登录路径（同样属于门禁变更，需 owner 决定）。
-4. **Admin 功能清单测试**（已新增）：新增或删除 Admin controller 会使测试失败，迫使清单同步更新。
-5. **开关审计纳入“权限类环境变量”**：`PRODUCTION_FEATURE_FLAGS.md` 的审计表今后要包含 `BILLIE_ADMIN_OWNER_IDS`。
+| # | 项目 | 结果 | 状态 |
+| --- | --- | --- | --- |
+| R1 | 恢复 Production Admin（含 Demo Studio） | owner 选择**方案 A**：下一次正式发布。`activate_prod.py settings` 已自动写入审核过的列表，部署门禁和验收都会强制检查 | **等待下一次发布**（交接见 §16.7） |
+| R2 | 发布后验证 | 验收阶段自动执行 `ops/admin_access.py`，owner 再用浏览器确认一次 | 随发布 |
+| R3 | 本地 Development 导入 D1–D7 | 未执行（不在批准范围内；需要时用 Studio 的 Import） | 可选 |
+| R4 | Development Cloud Run 的 Admin | 已配置并部署（`billie-dev-rails-00010-v2q`），使用 Development 自己的 4 个官方账户 uid，以后每次部署都会自动写入 | **完成** |
 
 ---
 
-## 13. 需要 owner 决定的事项
+## 12. 预防措施（已实施）
 
-1. **R1 选方案 A 还是 B**，以及是否授权执行方案 B 的那一条 `gcloud` 命令（生产变更，本会话不会自行执行）。
-2. 是否把 `dropped_env` 告警升级为发布阻断（§12-2），以及是否在验收中加入已登录 Admin 冒烟检查（§12-3）。
-   两者都属于发布门禁，按既有规则不自行修改。
-3. Dev Cloud Run 是否需要 Admin（R4）。
+| 建议 | 实施 |
+| --- | --- |
+| 手工设置的环境变量必须进入部署工具 | Admin 列表进入 `ops/cloud-run/admin_identities.json`（按环境区分，须经代码审核） |
+| 丢失环境变量从告警升级为阻断 | `env_guard.check_drops`：Prod 和 Dev 部署遇到线上有、新模板没有的变量就拒绝；只能用 `--remove-env` 逐个授权，受保护配置不能这样移除 |
+| 必需环境变量清单 | `PRODUCTION_FEATURE_FLAGS.md` › Required environment；`production-features.json` 新增 `administrator_access` |
+| 已登录的 Admin 冒烟检查 | `ops/admin_access.py` 接入 `ops/release.sh acceptance`：线上环境变量、只读身份核对、未登录拒绝、普通登录用户 404 |
+| Admin 页面必须能从界面进入 | `AdminNavigationHelper` 统一驱动侧边栏和首页卡片；测试要求每个页面都在导航中 |
+| `/up` 200 不等于功能可用 | 验收不再只看健康检查（见上两行） |
+
+---
+
+## 13. 仍需 owner 处理的事项
+
+1. **下一次正式发布**（方案 A）：发布负责人用当前的 `activate_prod.py` 重新生成 settings，按 §16.7 交接执行。
+2. **Development Cloud Run 刷新（可选）**：该服务停在 12-02 镜像，并缺少新表的数据库权限。是否要用当前 `main` 重建镜像
+   并补齐角色权限（需要 Cloud Build），由 owner 决定。本次没有执行。
+3. **Feedback 分诊**：等负责的会话恢复，或由 owner 指定人接手，提交 `feedback_reports` 迁移。届时导航和回归测试会自动纳入，
+   不需要再改 Admin 代码。
 
 ## 14. Admin 清单测试的覆盖范围与附带发现
 
-`test/integration/admin_feature_inventory_test.rb`（子代理编写，Sonnet；主会话复跑并审阅）覆盖：
+`test/integration/admin_feature_inventory_test.rb`（第一阶段由子代理编写、主会话复跑审阅；第二阶段由主会话扩展）覆盖：
 
-- 清单中的 15 个 Admin 页面：管理员得到 200（Account Sync 允许 422，见下），普通登录用户得到 404，未登录访客被拒绝。
+- 清单中的 15 个 Admin 页面：管理员得到 200（Account Sync 允许 422），普通登录用户得到 404，未登录访客被拒绝。
 - Avo、Sidekiq：管理员可以访问，其他人被拒绝。
-- 管理员能在 `/app` 看到 Demo Data Studio 侧边栏入口（`#demo-studio-nav`），普通用户看不到。
-- 清空 `BILLIE_ADMIN_OWNER_IDS` 后，同一账户在 `/supportadmin`、`/demo-studio` 得到 404，侧边栏入口消失。
-  这条测试复现了本次生产回归的失效模式。
-- 完整性守卫：遍历全部路由，`admin/*` 或 `demo_studio/*` controller 只要没进清单，或清单项丢了路由，测试就失败。
+- Demo Data Studio 侧边栏入口：管理员可见，普通用户不可见。
+- 清空 `BILLIE_ADMIN_OWNER_IDS` 后，同一账户得到 404，侧边栏入口消失（复现本次失效模式）。
+- 完整性守卫：`admin/*`、`demo_studio/*` controller 必须都在清单中。
+- **第二阶段新增**：每个已完成的 Admin 页面都必须出现在每个 Admin 页面的侧边栏中，并有首页卡片；导航中的每一项都必须是清单测试覆盖的页面。
 
-附带发现（都不是回归，记录备查）：
+附带发现：Account Sync 在没有发布数据库目标时返回 422，属预期；用户菜单里的 Admin 链接（`_user_items.html.erb:22`）
+不在 `/app` 布局中渲染，现在有了 Support Admin 导航，不再是唯一入口。
 
-1. `/supportadmin/account-sync` 在没有配置发布数据库目标时返回 422（“Account Sync requires a verified release database.”），
-   见 `app/controllers/admin/account_sync_controller.rb:48`，属于预期行为。
-2. 用户菜单中的 Admin 链接（`_user_items.html.erb:22`）不在 finance `/app` 布局中渲染，目前没有测试覆盖。
-3. Login History、Insight Metrics、Billie Credits、Feedback 分诊在应用内没有链接，只能输入 URL 访问。这是现状，
-   不是回归。是否在 Support Admin 侧边栏或首页卡片中补上入口，由 owner 决定。
-4. 另一会话未提交的 Feedback 工作已暴露 `/supportadmin/feedback` 路由，但 `feedback_reports` 表还不在 schema 中。
-   在测试库中访问该页会报 `PG::UndefinedTable`。测试会跳过它，等该会话提交迁移后自动纳入检查。
-
-## 15. 状态汇总
+## 15. 状态汇总（最终）
 
 | 类别 | 内容 |
 | --- | --- |
-| IMPLEMENTED | 部署工具支持 Admin 设置、环境变量丢失告警、settings 参数、runbook 和文档、Admin 功能清单与回归测试 |
-| TESTED | `ops/cloud-run` 91 passed；Rails Admin 清单与 Demo Studio 访问测试 13/215/0 |
-| DEPLOYED | 提交到 `main` 后自动进入 Development（不影响运行行为：改动只涉及发布工具、测试和文档） |
-| LIVE VERIFIED | 本地 Development：4 个 Admin 账户的 `developer?` 和 `Access.authorized?` 都为 true |
-| BLOCKED BY OWNER ACTION | Production 恢复（R1 方案 A 或 B）；§12-2、§12-3 的门禁升级；R4 |
+| IMPLEMENTED | 部署阻断与授权移除机制、按环境区分的 Admin 身份、必需环境变量清单、`administrator_access` 功能门禁、`ops/admin_access.py` 发布验收、完整 Admin 导航（6 种语言）、回归测试 |
+| TESTED | ops Python 测试 165 passed；Rails（干净导出 + 独立测试库）91 tests / 43,653 assertions / 0 failures / 0 errors；standardrb 无问题 |
+| DEPLOYED | Development：提交后由 `ops/dev-update.sh` 自动部署；Development Cloud Run `billie-dev-rails-00010-v2q`。Production：**未部署**（按方案 A 等下一次发布） |
+| LIVE VERIFIED | Dev Cloud Run：环境变量等于审核列表，未登录访客被拒绝；本地 Development：未登录访客被拒绝，普通登录用户 `/app` 200 且 5 个 Admin 页面全部 404；Production 只读：admin@ 存在、D1–D7 完好，并且新检查正确报出当前 `00021-qj9` 缺少该变量 |
+| BLOCKED BY OWNER ACTION | Production 恢复（下一次正式发布）；Dev Cloud Run 镜像刷新（可选）；Feedback 迁移（另一会话） |
+
+---
+
+## 16. 第二阶段实施记录（2026-12-05，owner 批准后）
+
+### 16.1 部署阻断（`ops/cloud-run/env_guard.py`、`deploy_prod.py`、`deploy_dev.py`、`activate_prod.py`）
+
+- **拒绝静默删除**：部署前对比线上模板和新模板。线上有、新模板没有的变量，除非在 settings 的 `remove_env`
+  中逐个授权（`activate_prod.py settings --remove-env rails:NAME="<批准依据>"`，Dev 用 `deploy_dev.py --remove-env NAME=<依据>`），
+  否则直接拒绝，部署日志会记录每一项授权移除。
+- **受保护配置**（Admin 列表、签名密钥、origin guard、数据库目标、AI 凭据密钥、政策版本、公开主机，以及所有已批准功能的变量）
+  不能通过 `remove_env` 移除，只能在经过审核的提交中修改部署工具。
+- **Admin 身份按环境区分**：`ops/cloud-run/admin_identities.json`。Prod 只有 admin@（`22aeef3a-…d94a`）；Dev 是 Development
+  库中的 4 个官方账户（admin、hello、noreply、support），uid 取自 Development 库本身，和 Prod 没有交集（测试中有断言）。
+  公开 Production Rails 的部署必须恰好带上这份 Prod 列表，否则拒绝；`--admin-owner-id` 只作交叉核对。
+- **其他遗漏排查**：用发布时的 settings 生成 Production 模板，与线上 `00021-qj9`、identity `00013-f62` 逐项比较。
+  **唯一差异是 `BILLIE_ADMIN_OWNER_IDS`**，没有其他只存在于线上的手工变量。
+
+### 16.2 发布验收（`ops/production-features.json`、`ops/admin_access.py`、`ops/release.sh acceptance`）
+
+- `administrator_access` 功能：部署前，settings 必须包含审核列表；验收时，线上修订版的值必须等于审核列表，且匿名访问
+  `/supportadmin`、`/supportadmin/login-history`、`/supportadmin/insight-metrics`、`/supportadmin/account-sync`
+  要重定向到登录页，访问 `/demo-studio` 要得到 404。
+- `ops/admin_access.py check`（接入 acceptance）：① 线上环境变量；② 只读核对每个 uid 都是真实账户；③ 未登录访问被拒绝；
+  ④ 通过 `POST /demo` 建立一个普通用户会话，确认 `/app` 200，且每个 Admin 页面都是 404。**它明确不把 `/up` 200 当作证据。**
+- 对当前 Production 的只读试运行（不含 ④）得到 `administrator access NOT verified: live env: billie-prod-rails-00021-qj9
+  BILLIE_ADMIN_OWNER_IDS missing`，正确识别了本次回归。
+
+### 16.3 Admin 导航（`app/helpers/admin_navigation_helper.rb`、`layouts/billie.html.erb`、`admin/home/index.html.erb`）
+
+- 一份列表同时驱动 Support Admin 侧边栏和首页卡片：概览、会员、账户数据同步、BillieWeather AI、付款方式、**登录历史**、
+  **AI Insight 指标**、**Billie Credits**（功能开关开启时）、Command Intelligence、**反馈分诊**（路由、开关、数据表都就绪后自动出现）、
+  **Demo Data Studio**。新增 6 种语言文案 `config/locales/billie_admin_nav.*.yml`。
+- 导航只负责“能找到”，不授予权限：每个页面仍在服务端检查 `developer?`，普通用户依旧得到 404（测试覆盖）。
+
+### 16.4 Development Cloud Run
+
+- `deploy_dev.py` 现在写入 Development 的 Admin 列表，并使用同样的阻断机制。新增 `--service`，可以只部署单个服务。
+- 已部署 `billie-dev-rails-00010-v2q`：镜像未变（`00fe4904` 的 rails 镜像），100% 流量，`BILLIE_ADMIN_OWNER_IDS` 等于审核过的 Dev 列表，
+  没有删除任何变量。
+- 实测：线上环境变量检查和匿名拒绝都通过；普通用户检查因既有问题失败（`/app` 500：`PG::InsufficientPrivilege` on
+  `finance_fixed_assets`；旧镜像也缺少新路由）。这与本次改动无关，见 §13-2。
+
+### 16.5 生产 D1–D7 只读核对（2026-12-05）
+
+只读会话（`transaction_read_only = on`）。admin@ = user 9。
+
+| 工作区 | 状态 | 一致性 | 交易行 | 不完整对账单 | 未来日期行 | 他人数据 | 发票 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| D1 | ready | 通过 | 3,057 | 0 | 0 | 0 | 0 |
+| D2 | ready | 通过 | 3,272 | 0 | 0 | 0 | 0 |
+| D3 | ready | 通过 | 4,143 | 0 | 0 | 0 | 239 |
+| D4 | ready | 通过 | 7,048 | 0 | 0 | 0 | 881 |
+| D5 | ready | 通过 | 3,353 | 0 | 0 | 0 | 0 |
+| D6 | ready | 通过 | 2,531 | 0 | 0 | 0 | 0 |
+| D7 | ready | 通过 | 0（空状态设计） | 0 | 0 | 0 | 0 |
+
+所有工作区都是 60 个月历史，导入状态 `succeeded`，合成用户都在 `studio.billieweather.invalid` 域名下，最后更新时间是
+2026-12-02，此后没有变化。D4 的 7,048 行 / 881 张发票与资料库文档一致。**没有修改或重新导入任何生产数据。**
+
+### 16.6 Feedback 分诊协调
+
+- 负责的会话标签是 `claude-4f5bc6f7-feedback`。认领时间 2026-12-03；文件最后修改于 2026-12-04 01:13；`feedback_reports`
+  迁移不存在。该会话在 `docs/releases/2026-12-04-release-agent-closeout-handoff.md` 中被记为不活跃。
+- 按规则，没有改动、复制或替代它的文件，也没有替它写迁移。Admin 导航（`feedback_triage_ready?`）和回归测试（`OPTIONAL_ADMIN_PAGES`）
+  会在迁移、路由和开关就绪后**自动**纳入 Feedback 分诊。
+
+### 16.7 Production 发布交接
+
+已写入 `docs/releases/2026-12-04-release-agent-closeout-handoff.md`（“Intake from the Admin / Demo Studio regression audit”）：
+发布负责人用当前的 `activate_prod.py` 重新生成 settings（旧 settings 会被拒绝）；预期部署只会**新增** `BILLIE_ADMIN_OWNER_IDS`，
+不删除任何变量；验收会额外运行 `ops/admin_access.py`，并通过 `POST /demo` 创建一个合成演示账户（公开流程，一天内清理）；
+发布后 owner 以 admin@ 登录确认 Demo Data Studio 入口、D1–D7 和完整 Admin 导航。
+
+### 16.8 第二阶段测试证据
+
+```
+ops: services/identity-api/.venv/bin/python -m pytest -q test_*.py cloud-run/   →  165 passed, 41 subtests passed
+Rails（git archive HEAD + 本次改动，资源已构建，独立测试库 TEST_ENV_NUMBER=_adminaudit，跑完后已删除）:
+  admin_feature_inventory, admin_routes_access, admin_account_sync, admin_login_history, billie_credits,
+  community_support, payment_methods_admin, two_factor_enforcement, billie_localization, command_intelligence_admin,
+  insight_metrics_admin, demo_studio_access, demo_studio_context, demo_studio_workflow
+  →  91 tests, 43,653 assertions, 0 failures, 0 errors, 0 skips
+standardrb（新增和修改的 Ruby 文件） →  无问题
+```
+
+在共享工作区里直接跑同一组测试会出现 4 个错误，原因是其他会话未提交的代码（`feedback_reports` 表、`book_key` 列），
+与本次无关，所以以干净导出的结果为准。

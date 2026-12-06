@@ -8,7 +8,12 @@ import production_features as pf  # noqa: E402
 
 MANIFEST = pf.load()
 LIVE_ENV = {"BILLIE_FEATURE_RECEIVABLES": "1", "BILLIE_FEATURE_ASK_BILLIE_GLOBAL": "1", "BILLIE_PRODUCTION_AI_LIVE": "1",
-            "BILLIE_WEB_GOOGLE_VERIFIED": "1", "BILLIE_MODULE_SYNC": "1", "DATABASE_URL": None}
+            "BILLIE_WEB_GOOGLE_VERIFIED": "1", "BILLIE_MODULE_SYNC": "1", "DATABASE_URL": None,
+            "BILLIE_ADMIN_OWNER_IDS": "22aeef3a-184c-4609-80f8-01917b26d94a"}
+ADMINS = ["22aeef3a-184c-4609-80f8-01917b26d94a"]
+SIGN_IN = (302, "https://billieweather.com/users/sign_in")
+ADMIN_REFUSED = {"/supportadmin": SIGN_IN, "/supportadmin/login-history": SIGN_IN, "/supportadmin/insight-metrics": SIGN_IN,
+                 "/supportadmin/account-sync": SIGN_IN, "/demo-studio": (404, "")}
 
 
 class ManifestTest(unittest.TestCase):
@@ -26,14 +31,36 @@ class ManifestTest(unittest.TestCase):
         self.assertTrue(all(row["reason"] for row in MANIFEST["intentionally_off"]))
 
 
+class AdministratorAccessTest(unittest.TestCase):
+    def test_administrator_access_matches_the_reviewed_identities(self):
+        sys.path.insert(0, str(Path(__file__).parent / "cloud-run"))
+        import env_guard
+        feature = next(f for f in MANIFEST["required"] if f["id"] == "administrator_access")
+        reviewed = env_guard.admin_owner_ids("prod")
+        self.assertEqual(feature["env"], {"BILLIE_ADMIN_OWNER_IDS": ",".join(reviewed)})
+        self.assertEqual(feature["settings"], {"admin_owner_ids": reviewed})
+        self.assertIn("BILLIE_ADMIN_OWNER_IDS", env_guard.protected())
+
+    def test_a_revision_without_the_administrators_fails_acceptance(self):
+        without = {k: v for k, v in LIVE_ENV.items() if k != "BILLIE_ADMIN_OWNER_IDS"}
+        problems = pf.check_env(MANIFEST, {"rails": [("billie-prod-rails-00021-qj9", without)]})
+        self.assertEqual(problems, ["administrator_access: billie-prod-rails-00021-qj9 has BILLIE_ADMIN_OWNER_IDS=None, "
+                                    "needs '22aeef3a-184c-4609-80f8-01917b26d94a'"])
+
+    def test_a_settings_file_without_administrators_is_refused(self):
+        rails = {"receivables": True, "ask_billie_global": True, "web_google_verified": True}
+        self.assertEqual(pf.check_settings(MANIFEST, {"rails": rails, "identity": {}}),
+                         ['administrator_access: settings rails.admin_owner_ids must be ["22aeef3a-184c-4609-80f8-01917b26d94a"]'])
+
+
 class SettingsTest(unittest.TestCase):
     def test_missing_receivables_setting_is_refused(self):
-        settings = {"rails": {"ask_billie_global": True, "web_google_verified": True}, "identity": {}}
+        settings = {"rails": {"ask_billie_global": True, "web_google_verified": True, "admin_owner_ids": ADMINS}, "identity": {}}
         problems = pf.check_settings(MANIFEST, settings)
         self.assertEqual(problems, ["receivables_risk: settings rails.receivables must be true"])
 
     def test_complete_settings_pass_and_identity_only_deploy_is_not_judged(self):
-        rails = {"receivables": True, "ask_billie_global": True, "web_google_verified": True}
+        rails = {"receivables": True, "ask_billie_global": True, "web_google_verified": True, "admin_owner_ids": ADMINS}
         self.assertEqual(pf.check_settings(MANIFEST, {"rails": rails, "identity": {}}), [])
         self.assertEqual(pf.check_settings(MANIFEST, {"identity": {}}), [])
 
@@ -71,7 +98,8 @@ class ProbeTest(unittest.TestCase):
 
     def test_flag_off_404_fails(self):
         responses = {"/app/receivables": (404, ""), "/app/forecast/scenarios": (404, ""),
-                     "/api/client/v1/finance/receivables": (404, ""), "/api/client/v1/module_preferences": (401, "")}
+                     "/api/client/v1/finance/receivables": (404, ""), "/api/client/v1/module_preferences": (401, ""),
+                     **ADMIN_REFUSED}
         problems, _ = pf.check_probes(MANIFEST, "https://api.billieweather.com", self.fetcher(responses))
         self.assertEqual(len(problems), 3)
         self.assertTrue(all("expected" in p for p in problems))
@@ -79,14 +107,16 @@ class ProbeTest(unittest.TestCase):
     def test_flag_on_passes(self):
         sign_in = (302, "https://billieweather.com/users/sign_in")
         responses = {"/app/receivables": sign_in, "/app/forecast/scenarios": sign_in,
-                     "/api/client/v1/finance/receivables": (401, ""), "/api/client/v1/module_preferences": (401, "")}
+                     "/api/client/v1/finance/receivables": (401, ""), "/api/client/v1/module_preferences": (401, ""),
+                     **ADMIN_REFUSED}
         problems, passed = pf.check_probes(MANIFEST, "https://api.billieweather.com/", self.fetcher(responses))
         self.assertEqual(problems, [])
-        self.assertEqual(len(passed), 4)
+        self.assertEqual(len(passed), 9)
 
     def test_redirect_elsewhere_is_not_a_pass(self):
         responses = {"/app/receivables": (302, "https://billieweather.com/"), "/app/forecast/scenarios": (500, ""),
-                     "/api/client/v1/finance/receivables": (200, ""), "/api/client/v1/module_preferences": (401, "")}
+                     "/api/client/v1/finance/receivables": (200, ""), "/api/client/v1/module_preferences": (401, ""),
+                     **ADMIN_REFUSED}
         problems, _ = pf.check_probes(MANIFEST, "https://api.billieweather.com", self.fetcher(responses))
         self.assertEqual(len(problems), 3)
 
@@ -97,7 +127,8 @@ class CliTest(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
             json.dump({"rails": {"ask_billie_global": True, "web_google_verified": True}}, handle)
         self.assertEqual(pf.main(["settings", handle.name]), 1)
-        Path(handle.name).write_text(json.dumps({"rails": {"receivables": True, "ask_billie_global": True, "web_google_verified": True}}))
+        Path(handle.name).write_text(json.dumps({"rails": {"receivables": True, "ask_billie_global": True, "web_google_verified": True,
+                                                           "admin_owner_ids": ADMINS}}))
         self.assertEqual(pf.main(["settings", handle.name]), 0)
         Path(handle.name).unlink()
 

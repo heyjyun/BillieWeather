@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "note": "Administrator identities per environment (User#developer?, BILLIE_ADMIN_OWNER_IDS). Each value is the account's immutable finance_owner_uid in THAT environment's database; numeric ids and emails differ between databases and are never accepted. deploy_prod.py and deploy_dev.py write exactly this list into the Rails service and refuse a deploy that would change or drop it, so a change goes through a reviewed commit. Policy: docs/operations/AUTHORIZED_OPERATIONS.md; audit: docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md.",
+  "prod": [
+    {"email": "admin@billieweather.com", "finance_owner_uid": "22aeef3a-184c-4609-80f8-01917b26d94a", "approved": "owner policy 2026-12-01 (Production lists admin@ only)"}
+  ],
+  "dev": [
+    {"email": "admin@billieweather.com", "finance_owner_uid": "67666bac-887e-4be1-87f1-aa2b582092a9", "approved": "Development official accounts, as granted in the local Development runtime (.env.local)"},
+    {"email": "hello@billieweather.com", "finance_owner_uid": "5407ab4f-33c2-4c12-980b-f1566c554b29", "approved": "Development official accounts, as granted in the local Development runtime (.env.local)"},
+    {"email": "noreply@billieweather.com", "finance_owner_uid": "c343a064-51c1-46bc-b0e4-1f6cd194e98e", "approved": "Development official accounts, as granted in the local Development runtime (.env.local)"},
+    {"email": "support@billieweather.com", "finance_owner_uid": "235e18d9-0243-4b90-8c98-3f860e6ebe3f", "approved": "Development official accounts, as granted in the local Development runtime (.env.local)"}
+  ]
+}

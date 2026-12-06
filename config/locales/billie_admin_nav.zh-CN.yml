@@ -1,0 +1,37 @@
+# Support Admin navigation labels (AdminNavigationHelper, docs/operations/ADMIN_FEATURE_INVENTORY.md).
+zh-CN:
+  billie:
+    admin_nav:
+      overview:
+        label: "概览"
+        description: "支持管理区的状态。"
+      community:
+        label: "会员"
+        description: "会员、荣誉徽章与支持访问权限。"
+      account_sync:
+        label: "账户数据同步"
+        description: "在环境之间转移官方账户的业务记录。"
+      ai_catalog:
+        label: "BillieWeather AI"
+        description: "套餐、额度、模型价格与路由。"
+      payment_methods:
+        label: "付款方式"
+        description: "二维码以及支持对话框中显示的付款方式。"
+      login_history:
+        label: "登录历史"
+        description: "登录与管理页面访问记录：搜索和导出。"
+      insight_metrics:
+        label: "AI Insight 指标"
+        description: "AI Insight 质量与使用情况的汇总，不含任何个人内容。"
+      billie_credits:
+        label: "Billie Credits"
+        description: "审核奖励申请、调整、政策与对账。"
+      command_intelligence:
+        label: "Command Intelligence"
+        description: "Billie Command 规则、评估与学习审核。"
+      feedback_triage:
+        label: "反馈分诊"
+        description: "审核、验证并处理产品反馈报告。"
+      demo_studio:
+        label: "Demo Data Studio"
+        description: "合成财务工作区、资料库 D1–D7 与评估。"

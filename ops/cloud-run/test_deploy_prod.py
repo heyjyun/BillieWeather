@@ -6,16 +6,21 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import deploy_prod  # noqa: E402
+import env_guard  # noqa: E402
 from test_service import DIGEST, IDENTITY_PROD, RAILS_PROD, env  # noqa: E402
 
 PREFIX = "us-east5-docker.pkg.dev/billieweather/billie-images/"
 IMAGES = {"rails": PREFIX + "rails@" + DIGEST, "identity": PREFIX + "identity@" + DIGEST}
 
 
+ADMIN = "22aeef3a-184c-4609-80f8-01917b26d94a"  # ops/cloud-run/admin_identities.json "prod"
+
+
 def settings(**rails):
     return {
         "rails": {"origin": "https://api.billieweather.com", "secret_versions": dict(RAILS_PROD, BILLIE_ORIGIN_AUTH_SECRET=1),
-                  "baie_layers": ["S3,flash,gemini-3.8-flash,,60,10000,5000000,20000000"], **rails},
+                  "baie_layers": ["S3,flash,gemini-3.8-flash,,60,10000,5000000,20000000"],
+                  "admin_owner_ids": [ADMIN], **rails},
         "identity": {"origin": "https://id.billieweather.com", "secret_versions": dict(IDENTITY_PROD, BILLIE_ORIGIN_AUTH_SECRET=1)},
     }
 
@@ -65,30 +70,51 @@ def test_a_pinned_traffic_split_is_not_reported_as_deployed():
                                                                       {"revision": "rails-00006", "percent": 50}]))
 
 
-ADMIN = "22aeef3a-184c-4609-80f8-01917b26d94a"
 
-
-def test_administrator_access_is_part_of_the_deploy_settings():
+def test_public_production_rails_must_carry_the_reviewed_administrators():
     # 2026-12-04: a deploy rebuilt the environment without BILLIE_ADMIN_OWNER_IDS (set by hand on 2026-12-01) and every
     # admin page answered 404 (docs/audits/ADMIN_DEMO_STUDIO_REGRESSION_AUDIT.md).
-    bodies = deploy_prod.configs(settings(admin_owner_ids=[ADMIN]), IMAGES)
+    bodies = deploy_prod.configs(settings(), IMAGES)
     assert env(bodies["billie-prod-rails"])["BILLIE_ADMIN_OWNER_IDS"] == ADMIN
     assert "BILLIE_ADMIN_OWNER_IDS" not in env(bodies["billie-prod-identity"])
-    assert "BILLIE_ADMIN_OWNER_IDS" not in env(deploy_prod.configs(settings(), IMAGES)["billie-prod-rails"])
-    for bad in ("admin@billieweather.com", "9", ADMIN.upper(), None):
+    assert "_remove_env" in bodies["billie-prod-rails"]  # deploy() pops it before calling Cloud Run
+    for missing in ([], ["5407ab4f-33c2-4c12-980b-f1566c554b29"]):  # none, or a Development identity
+        with pytest.raises(ValueError, match="admin_identities.json"):
+            deploy_prod.configs(settings(admin_owner_ids=missing), IMAGES)
+    for bad in (["admin@billieweather.com"], ["9"], [ADMIN.upper()], [None], ADMIN, [ADMIN, ADMIN]):
         with pytest.raises(ValueError, match="admin_owner_ids"):
-            deploy_prod.configs(settings(admin_owner_ids=[bad]), IMAGES)
-    with pytest.raises(ValueError, match="admin_owner_ids"):
-        deploy_prod.configs(settings(admin_owner_ids=ADMIN), IMAGES)
-    with pytest.raises(ValueError, match="admin_owner_ids"):
-        deploy_prod.configs(settings(admin_owner_ids=[ADMIN, ADMIN]), IMAGES)
+            deploy_prod.configs(settings(admin_owner_ids=bad), IMAGES)
 
 
-def test_a_deploy_names_the_live_environment_variables_it_would_drop():
+def live_with(body, *extra):
+    names = [entry["name"] for entry in body["template"]["containers"][0]["env"]]
+    return {"template": {"containers": [{"env": [{"name": n, "value": "x"} for n in [*names, *extra]]}]}}
+
+
+def test_a_deploy_refuses_to_drop_live_configuration_unless_the_removal_is_authorized():
     body = deploy_prod.configs(settings(), IMAGES)["billie-prod-rails"]
-    live_names = [entry["name"] for entry in body["template"]["containers"][0]["env"]]
-    existing = {"template": {"containers": [{"env": [{"name": n, "value": "x"} for n in live_names]
-                                             + [{"name": "BILLIE_ADMIN_OWNER_IDS", "value": ADMIN}]}]}}
-    assert deploy_prod.dropped_env(existing, body) == ["BILLIE_ADMIN_OWNER_IDS"]
-    kept = deploy_prod.configs(settings(admin_owner_ids=[ADMIN]), IMAGES)["billie-prod-rails"]
-    assert deploy_prod.dropped_env(existing, kept) == []
+    assert env_guard.check_drops("rails", live_with(body), body, {}) == []
+    with pytest.raises(RuntimeError, match="OLD_SWITCH"):
+        env_guard.check_drops("rails", live_with(body, "OLD_SWITCH"), body, {})
+    approved = deploy_prod.configs(settings(remove_env={"OLD_SWITCH": "owner instruction 2026-12-06"}), IMAGES)["billie-prod-rails"]
+    assert env_guard.check_drops("rails", live_with(body, "OLD_SWITCH"), body, approved["_remove_env"]) == \
+        [("OLD_SWITCH", "owner instruction 2026-12-06")]
+    # The 2026-12-04 failure: live had the administrator list, the new template did not.
+    without = dict(body, template={"containers": [{"env": [e for e in body["template"]["containers"][0]["env"]
+                                                           if e["name"] != "BILLIE_ADMIN_OWNER_IDS"]}]})
+    with pytest.raises(RuntimeError, match="BILLIE_ADMIN_OWNER_IDS"):
+        env_guard.check_drops("rails", live_with(body), without, {})
+
+
+def test_protected_configuration_cannot_be_authorized_for_removal():
+    for name in ("BILLIE_ADMIN_OWNER_IDS", "BILLIE_ORIGIN_AUTH_SECRET", "BILLIE_FEATURE_RECEIVABLES", "DATABASE_URL"):
+        with pytest.raises(ValueError, match="protected"):
+            deploy_prod.configs(settings(remove_env={name: "owner instruction"}), IMAGES)
+    for bad in ({"OLD_SWITCH": ""}, {"lower": "ref"}, ["OLD_SWITCH"]):
+        with pytest.raises(ValueError, match="remove_env"):
+            deploy_prod.configs(settings(remove_env=bad), IMAGES)
+
+
+def test_the_reviewed_identities_differ_per_environment():
+    prod, dev = env_guard.admin_owner_ids("prod"), env_guard.admin_owner_ids("dev")
+    assert prod == [ADMIN] and not set(prod) & set(dev)
