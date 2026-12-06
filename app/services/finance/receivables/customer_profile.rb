@@ -13,16 +13,21 @@ module Finance
       RECENT_WINDOW_DAYS = 180
       DETERIORATION_THRESHOLD_DAYS = 7
 
-      def self.for(customer, as_of: customer.user.finance_today) = new(customer, as_of: as_of).to_h
+      def self.for(customer, as_of: customer.user.finance_today, **preloaded) = new(customer, as_of: as_of, **preloaded).to_h
 
-      def initialize(customer, as_of:)
+      # Analysis builds a profile for every customer; it passes what it already loaded so a profile
+      # costs no queries of its own: `user`, `invoices` (ALL of this customer's invoices with payments,
+      # not only those issued by as_of), `currency`, a shared `converter` for that currency, and
+      # `promise_events` (LearnedAdjustments.promise_events_by_customer). Omitted values are read here.
+      def initialize(customer, as_of:, user: nil, invoices: nil, currency: nil, converter: nil, promise_events: nil)
         @customer = customer
-        @user = customer.user
+        @user = user || customer.user
         @as_of = as_of
-        @invoices = customer.invoices.includes(:payments).to_a
+        @invoices = invoices || customer.invoices.includes(:payments).to_a
         @history = History.new(@invoices, as_of: @as_of)
-        @currency = Fx::Preferences.new(@user).read[:base_currency].to_s.presence || "USD"
-        @converter = Currency.new(to: @currency)
+        @currency = currency || Fx::Preferences.new(@user).read[:base_currency].to_s.presence || "USD"
+        @converter = converter || Currency.new(to: @currency)
+        @promise_events = promise_events
       end
 
       def to_h
@@ -102,6 +107,10 @@ module Finance
       # Subjective agreement/disagreement with a prediction is never used here — only objectively
       # observed promise outcomes (Finance::ReceivableCollectionEvent kinds, never NEUTRAL_KINDS).
       def promise_fulfillment_rate
+        if @promise_events
+          return nil if @promise_events.empty?
+          return (@promise_events.count { |event| event.kind == "payment_promise_fulfilled" }.to_f / @promise_events.size).round(4)
+        end
         events = Finance::ReceivableCollectionEvent.where(user: @user, customer: @customer, effective_on: ..@as_of)
           .where(kind: %w[payment_promise_fulfilled payment_promise_missed])
         return nil if events.empty?

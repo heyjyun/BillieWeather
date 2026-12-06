@@ -50,4 +50,37 @@ class FinanceForecastAssumptionBuilderTest < ActiveSupport::TestCase
       assert_equal [], result
     end
   end
+
+  test "re-capturing an existing snapshot reads its assumptions once and creates only what is missing" do
+    one = {rule_id: 1, date: Date.current + 5, amount: BigDecimal(-50), currency: "USD", amount_kind: "fixed"}
+    two = {rule_id: 2, date: Date.current + 6, amount: BigDecimal(-60), currency: "USD", amount_kind: "fixed"}
+    first = Finance::ForecastAssumptionBuilder.build!(user: @user, snapshot: @snapshot, forecast: forecast(recurring_occurrences: [one, two]))
+
+    selects = 0
+    counter = ->(*, payload) { selects += 1 if payload[:sql].start_with?("SELECT") && !payload[:cached] }
+    again = ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      # The date as a string (as JSON round-trips deliver it) is the same key as the stored Date.
+      Finance::ForecastAssumptionBuilder.build!(user: @user, snapshot: @snapshot,
+        forecast: forecast(recurring_occurrences: [one.merge(date: one[:date].iso8601), two]))
+    end
+    assert_equal 1, selects
+    assert_equal first.map(&:id), again.map(&:id)
+
+    three = {rule_id: 3, date: Date.current + 7, amount: BigDecimal(-70), currency: "USD", amount_kind: "fixed"}
+    rows = Finance::ForecastAssumptionBuilder.build!(user: @user, snapshot: @snapshot, forecast: forecast(recurring_occurrences: [one, two, three]))
+    assert_equal first.map(&:id), rows.first(2).map(&:id)
+    assert_equal 3, Finance::ForecastAssumption.for_user(@user).where(forecast_snapshot: @snapshot).count
+  end
+
+  test "another person's assumptions on the same snapshot id are never reused" do
+    other = create(:user)
+    other_snapshot = Finance::ForecastSnapshot.create!(user: other, generated_at: Time.current, generated_on: Date.current,
+      days: 30, requested_engine: "linear", method: "linear", currency: "USD", balance_available: true, balance_complete: true,
+      has_history: true, data_readiness: "ready")
+    occurrence = {rule_id: 1, date: Date.current + 5, amount: BigDecimal(-50), currency: "USD", amount_kind: "fixed"}
+    theirs = Finance::ForecastAssumptionBuilder.build!(user: other, snapshot: other_snapshot, forecast: forecast(recurring_occurrences: [occurrence]))
+    mine = Finance::ForecastAssumptionBuilder.build!(user: @user, snapshot: @snapshot, forecast: forecast(recurring_occurrences: [occurrence]))
+    refute_equal theirs.map(&:id), mine.map(&:id)
+    assert_equal [@user.id], mine.map(&:user_id)
+  end
 end

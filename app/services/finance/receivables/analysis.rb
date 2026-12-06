@@ -38,7 +38,14 @@ module Finance
       private
 
       def build
-        invoices = ReceivableInvoice.for_user(@user).where(issued_on: ..@as_of).includes(:customer, :payments).to_a
+        # One read of the person's invoices serves both the analysis (issued by as_of) and every
+        # CustomerProfile (all of a customer's invoices); promise events are read once for all
+        # customers. Same rows and results as before, without per-customer and per-invoice queries.
+        all_invoices = ReceivableInvoice.for_user(@user).includes(:customer, :payments).to_a
+        @invoices_by_customer = all_invoices.group_by(&:customer_id)
+        invoices = all_invoices.select { |invoice| invoice.issued_on <= @as_of }
+        @promise_events = LearnedAdjustments.promise_events_by_customer(user_id: @user.id, as_of: @as_of)
+        @learned = {}
         @missing_valuations = 0
         by_customer = invoices.group_by(&:customer_id)
         histories = by_customer.transform_values { |list| History.new(list, as_of: @as_of) }
@@ -102,7 +109,8 @@ module Finance
         score = nil
         features = nil
         if open
-          features = Features.extract(invoice, history: history, as_of: @as_of)
+          learned = @learned[invoice.customer_id] ||= LearnedAdjustments.for(invoice.customer, as_of: @as_of, events: @promise_events.fetch(invoice.customer_id, []))
+          features = Features.extract(invoice, history: history, as_of: @as_of, learned: learned)
           score = @scorer.score(features)
         end
         classification = if written_off then "bad_debt"
@@ -197,9 +205,10 @@ module Finance
                         else
                           "insufficient_data"
                         end,
-            intelligence: CustomerProfile.for(invoices.first.customer, as_of: @as_of).slice(
-              :promise_fulfillment_rate, :write_off_rate, :recent_behavior, :observations
-            )
+            intelligence: CustomerProfile.for(invoices.first.customer, as_of: @as_of, user: @user, invoices: @invoices_by_customer.fetch(customer_id),
+              currency: @currency, converter: profile_converter, promise_events: @promise_events.fetch(customer_id, [])).slice(
+                :promise_fulfillment_rate, :write_off_rate, :recent_behavior, :observations
+              )
           }
         end.sort_by { |row| [-BigDecimal(row[:outstanding]), row[:name].downcase] }
       end
@@ -217,6 +226,8 @@ module Finance
          note: "The schedule shows projected collections on open invoices before combining them with other cash flows.",
          points: days}
       end
+
+      def profile_converter = @profile_converter ||= Currency.new(to: @currency)
 
       def conversion(from)
         return BigDecimal(1) if from == @currency

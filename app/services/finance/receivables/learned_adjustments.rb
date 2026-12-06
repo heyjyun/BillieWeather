@@ -40,11 +40,22 @@ module Finance
       # customer's collection-probability estimate.
       PROMISE_KINDS = %w[payment_promise_fulfilled payment_promise_missed].freeze
 
-      def self.for(customer, as_of: customer.user.finance_today) = new(customer, as_of: as_of).to_h
+      def self.for(customer, as_of: customer.user.finance_today, events: nil) = new(customer, as_of: as_of, events: events).to_h
 
-      def initialize(customer, as_of:)
+      # Every promise-outcome event of one person as of a date, grouped by customer and in the order
+      # net_evidence_by_invoice reads them: one query for a whole Analysis instead of one per invoice.
+      # Pass a customer's list (or [] when absent) as `events:`.
+      def self.promise_events_by_customer(user_id:, as_of:)
+        Finance::ReceivableCollectionEvent.where(user_id: user_id, effective_on: ..as_of, kind: PROMISE_KINDS)
+          .order(:effective_on, :id).to_a.group_by(&:customer_id)
+      end
+
+      # `events:` is this customer's preloaded promise_events_by_customer list (same user, as_of and
+      # order); nil reads them from the database.
+      def initialize(customer, as_of:, events: nil)
         @customer = customer
         @as_of = as_of
+        @events = events
       end
 
       def to_h
@@ -65,7 +76,7 @@ module Finance
       # Finance::Receivables::Evaluation refuses to let repeated daily snapshots of the same invoice
       # inflate its own sample size: one invoice is always one sample here too.
       def net_evidence_by_invoice
-        events = Finance::ReceivableCollectionEvent.where(user_id: @customer.user_id, customer_id: @customer.id, effective_on: ..@as_of)
+        events = @events || Finance::ReceivableCollectionEvent.where(user_id: @customer.user_id, customer_id: @customer.id, effective_on: ..@as_of)
           .where(kind: PROMISE_KINDS).order(:effective_on, :id)
         net = {}
         events.each do |event|

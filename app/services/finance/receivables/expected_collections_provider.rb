@@ -15,8 +15,10 @@ module Finance
       HORIZON_DAYS = 90
       MIN_PROBABILITY = 0.5
 
-      def self.call(user:, as_of: user.finance_today, horizon_days: HORIZON_DAYS)
-        new(user: user, as_of: as_of, horizon_days: horizon_days).call
+      # `analysis:` lets a caller that also shows the Analysis (the forecast page) share one build of
+      # it; it is used only when it is for the same as_of, otherwise a fresh one is built here.
+      def self.call(user:, as_of: user.finance_today, horizon_days: HORIZON_DAYS, analysis: nil)
+        new(user: user, as_of: as_of, horizon_days: horizon_days, analysis: analysis).call
       end
 
       def self.total_by_date(user:, as_of: user.finance_today, horizon_days: HORIZON_DAYS)
@@ -25,14 +27,21 @@ module Finance
         end
       end
 
-      def initialize(user:, as_of:, horizon_days:)
+      def initialize(user:, as_of:, horizon_days:, analysis: nil)
         @user = user
         @as_of = as_of
         @horizon_days = horizon_days
+        @analysis = analysis if analysis && analysis.as_of == as_of
       end
 
       def call
-        analysis.scored_rows.select { |row| row[:open] }.filter_map { |row| entry_for(row) }
+        open_rows = analysis.scored_rows.select { |row| row[:open] }
+        return [] if open_rows.empty?
+        # Today's prediction snapshot per invoice in one query (unique per invoice and day), not one
+        # find_by per expected collection.
+        @snapshot_ids = ReceivablePredictionSnapshot.where(invoice_id: open_rows.map { |row| row[:invoice].id }, generated_on: @as_of)
+          .pluck(:invoice_id, :id).to_h
+        open_rows.filter_map { |row| entry_for(row) }
       end
 
       private
@@ -50,7 +59,7 @@ module Finance
           invoice_id: invoice.id, customer_id: invoice.customer_id,
           expected_on: expected_on, expected_amount: (outstanding * BigDecimal(score.eventual_probability.to_s)).round(2),
           currency: invoice.currency, confidence: score.confidence, source: "receivables_prediction_snapshot",
-          prediction_snapshot_id: invoice.prediction_snapshots.find_by(generated_on: @as_of)&.id,
+          prediction_snapshot_id: @snapshot_ids[invoice.id],
           already_counted_as_recurring_income: recurring_rule_for(invoice.customer_id).present?,
           matched_recurring_rule_id: recurring_rule_for(invoice.customer_id)
         }

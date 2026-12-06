@@ -3,7 +3,7 @@ module Finance
     def show
       @forecast = CashFlowForecast.new(user: current_user, days: params.fetch(:days, 30),
         income_adjustment: params.fetch(:income_adjustment, 0), expense_adjustment: params.fetch(:expense_adjustment, 0),
-        engine: params[:engine], fold_expected_collections: true).to_h
+        engine: params[:engine], fold_expected_collections: true, receivables_analysis: receivables_analysis).to_h
       capture_snapshot
       load_receivables_layer
     rescue CashFlowForecast::InvalidScenario => error
@@ -14,6 +14,14 @@ module Finance
     end
 
     private
+
+    # One receivables Analysis per request, shared by the forecast's expected-collections fold and the
+    # receivables layer below (it was built twice per page view). Read-only, and nothing in this action
+    # writes receivables data between the two uses.
+    def receivables_analysis
+      return unless Receivables.enabled?
+      @receivables_analysis ||= Receivables::Analysis.new(user: current_user)
+    end
 
     # Preserves this forecast as evidence for later reconciliation (docs/architecture/
     # cash-flow-forecast-2.md §Immutable Forecast Snapshots). Never blocks the page: a failure here
@@ -34,7 +42,7 @@ module Finance
     # A failure here never breaks the forecast page.
     def load_receivables_layer
       return unless Receivables.enabled? && ReceivableInvoice.for_user(current_user).where(status: "open").exists?
-      analysis = Receivables::Analysis.new(user: current_user).to_h
+      analysis = receivables_analysis.to_h
       exclusions = ReceivablePayment.forecast_exclusions(current_user, as_of: finance_today)
       baseline = @forecast
       if @forecast[:balance_available] && exclusions.any?

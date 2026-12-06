@@ -26,7 +26,7 @@ module Finance
       end
 
       # invoice: an open ReceivableInvoice; history: the customer's Receivables::History as of `as_of`.
-      def extract(invoice, history:, as_of:)
+      def extract(invoice, history:, as_of:, learned: nil)
         outstanding = invoice.outstanding(as_of)
         amount = invoice.amount.to_d
         paid = invoice.paid_amount(as_of)
@@ -38,7 +38,7 @@ module Finance
         # actually did on OTHER invoices, not an opinion about this one. nil (not 0) below the evidence
         # threshold, so Scorers::Baseline can tell "no learned evidence yet" from "learned evidence of
         # exactly zero effect" and never silently apply a fabricated adjustment.
-        learned = Receivables::LearnedAdjustments.for(invoice.customer, as_of: as_of)
+        learned ||= Receivables::LearnedAdjustments.for(invoice.customer, as_of: as_of)
         Vector.new(version: VERSION, values: {
           amount: amount.to_f,
           outstanding: outstanding.to_f,

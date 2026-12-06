@@ -17,8 +17,9 @@ module Finance
     # pre-existing, differently-scoped computation for the Scenario Analysis tab) never double-counts
     # against it; see docs comment on Finance::Receivables::ExpectedCollectionsProvider.
     def initialize(user:, days: 30, income_adjustment: 0, expense_adjustment: 0, engine: nil, fx_snapshot: nil, excluded_income_ids: [],
-      fold_expected_collections: false)
+      fold_expected_collections: false, receivables_analysis: nil)
       @user = user
+      @receivables_analysis = receivables_analysis
       @fx_assumption = fx_snapshot
       @excluded_income_ids = excluded_income_ids
       @fold_expected_collections = fold_expected_collections
@@ -307,7 +308,7 @@ module Finance
     def fold_expected_collections(today:, currency:, sheet:, horizon_end:)
       empty = {deltas: Hash.new(BigDecimal(0)), entries: [], included_count: 0}
       return empty unless @fold_expected_collections && !@slice && defined?(Finance::Receivables) && Finance::Receivables.enabled?
-      raw = Finance::Receivables::ExpectedCollectionsProvider.call(user: @user, as_of: today, horizon_days: @days)
+      raw = Finance::Receivables::ExpectedCollectionsProvider.call(user: @user, as_of: today, horizon_days: @days, analysis: @receivables_analysis)
       deltas = Hash.new(BigDecimal(0))
       entries = []
       raw.each do |entry|
