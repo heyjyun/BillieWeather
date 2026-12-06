@@ -176,7 +176,7 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | --- | --- | --- | --- |
 | A1 | Re-run the OCR unit/integration suites at HEAD | Main | DONE: 278 pass, 3 skip (opt-in real), 0 fail at eabbb942 |
 | A2 | Verify the installed Dev.app OCR contents (inspect-dev-app.sh, no GUI) | Main | DONE: build 1402 = 27a8cba8; engines apple-vision,onnx; no Tesseract assets; 6 ONNX assets match manifest and lock |
-| A3 | Reproduce the F3 product-wasm bench (RESULTS.md §12) | A | TODO |
+| A3 | Reproduce the F3 product-wasm bench (RESULTS.md §12) | A | DONE: reproduced exactly (degraded rows 97.9 %, stress 100 %, 0 regressions); RESULTS.md §13 |
 | B1 | Fallback tests via registerPlatformEngines: Vision unavailable, ONNX missing, worker crash, timeout, all disabled | B | DONE 4620e12c: 24 tests (mocked engines, real adapters); lead re-ran |
 | B2 | Offline: CSP and Worker fetch scope, fetch-denied test | B | DONE 4620e12c: real models in Node with network guarded, 5 tests; website CSP gap = E-3 |
 | B3 | ONNX in Playwright WebKit (app reader and website `/finance-ocr/`) | B | DONE for the website bundle (WebKit + Chromium, opt-in harness onnxBrowser.real.test.ts); app build in WKWebView NOT TESTED. D-25 fixed (PP-OCR failure now falls back to Tesseract; negative control 7/7 fail on old code) |
@@ -185,9 +185,10 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | B6 | Kotlin/JUnit, iOS SDK and device builds; Windows/Linux runtime | — | BLOCKED (no SDK, device or host) |
 | C1 | Persistent Worker, prewarm, resolution selection, rec batching | C | TODO |
 | C2 | Cold/warm/median/P95 latency, memory and CPU under recorded load | C | TODO |
-| A4 | Blurred decimal point recovery (crop sharpening), measured on synthetic fixtures | A | TODO |
-| A5 | Perspective/keystone and curved-receipt synthetic fixtures; measure; fix if cheap | A | TODO |
-| A6 | Korean recognition | A | DEFERRED-OWNER (OD-4) for shipping; lab measurement allowed |
+| A4 | Blurred decimal point recovery (crop sharpening), measured on synthetic fixtures | A | DONE 7024a89e: degraded rows 97.9 → 99.3 %, 0 regressions over 183 docs; recovered amounts capped at 0.85 confidence (still reviewed), warning decimal_recovered (lead verified the cap and LOW_CONFIDENCE 0.9) |
+| A5 | Perspective/keystone and curved-receipt synthetic fixtures; measure; fix if cheap | A | DONE 7024a89e: fixtures-a (37 docs); line flattening; keystone-side rows 75 → 100 %, stressA CER 5.87 → 3.36, 0 regressions. GAP: de-statement-curve(heavy) rows mis-paired, not flagged (A7) |
+| A6 | Korean recognition | A | DEFERRED-OWNER (OD-4). Lab: CER 30.7 → 2.8 % with korean_PP-OCRv5; ₩ read as W (needs hint + review rule) |
+| A7 | Curled statements whose long lines are descriptions: rows mis-paired without a flag; check finance-core balance check, flag or fix | Main | TODO |
 | E1 | Independent security and privacy review of the current OCR code paths | E | DONE: docs/qa/ocr/SECURITY_STAGEF_REVIEW.md; nothing High; E-1 fixed 74610bc3 |
 | E3 | E-2 `/finance-ocr/` one-year cache on unversioned names; E-3 no Rails CSP for the reader | Main | DEFERRED (Production prerequisite inside the OD-2 package) |
 | D1 | Independent QA and bug repair after integration | D | TODO |
