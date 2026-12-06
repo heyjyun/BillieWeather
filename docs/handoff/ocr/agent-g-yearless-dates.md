@@ -75,12 +75,16 @@ Reproduce:
 Fixture: `clients/universal/test/ocr-fixtures/yearless-statements.json` (31 KB). It was generated from
 `tools/ocr-bench/results/raw/product-wasm@a2main.jsonl` and `tools/ocr-bench/fixtures/truth.json`.
 
+## Status
+
+DONE: commit e08fb566. Tests: the required suite has 50 files / 993 tests passing, `tsc --noEmit` reports 0 errors, and the i18n/import UI tests pass (5 files / 43 tests).
+
 ## Open gaps / requests
 
-- **Lead's file `clients/universal/test/ocrCurvedStatement.test.ts` line 45** asserts that the curled page
-  `de-statement-curve` "asks a question or has no valid row". That only held because yearless dates rejected
-  every row. With the fix, the page reads 16/16 correct rows, all valid, with acceptedWrong []. The safety
-  assertion on line 46 still passes. The line must be dropped or replaced by the lead (claimed by `claude-e5a1502e`).
+- Done in e08fb566 with the lead's approval: `clients/universal/test/ocrCurvedStatement.test.ts` line 45 used to
+  assert "asks a question or no row valid". That only held because yearless dates rejected every row. It now
+  asserts "asks a question, or rows were read and none was accepted wrong". de-statement-curve now reads 16/16
+  correct and valid.
 - ja-statement: currency falls back to the device currency (EUR). The `¥` appears only on the closing line in the
   body, and the preamble has no currency. zh-Hant still asks for the decimal separator (amounts without decimals).
   Both are existing currency-detection behaviour and out of scope.
