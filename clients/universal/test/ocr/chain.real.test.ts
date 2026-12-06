@@ -1,15 +1,14 @@
 // The whole desktop chain with both REAL engines: Apple Vision (the Swift source the app links) reads what
 // it can, the bundled Tesseract reads the pages Vision failed on, and the import pipeline gets one document.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createOcrDraft } from "@billie/finance-core";
 import { appleVisionDesktopEngine } from "../../src/services/ocr/nativeEngines";
 import { tesseractEngine } from "../../src/services/ocr/tesseractEngine";
 import { OCR_ASSETS } from "../../vite.config";
-import { buildVisionCli, context, draftFor, FIXTURES, imagesFor, score, TRUTH, VISION_SETUP_TIMEOUT } from "./realEngine";
+import { buildVisionCli, scratchDir, context, draftFor, FIXTURES, imagesFor, score, TRUTH, VISION_SETUP_TIMEOUT } from "./realEngine";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
@@ -23,7 +22,7 @@ describe.skipIf(!available)("Vision then Tesseract (real engines)", () => {
   let reads: number[] = [];
   let failing = new Set<number>();
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "billie-chain-"));
+    dir = scratchDir("billie-chain-");
     cli = buildVisionCli(); // prepared once: a cold model compile stopped by the 25 s limit below made every Vision read fail
   }, VISION_SETUP_TIMEOUT);
   beforeEach(() => {
@@ -41,7 +40,7 @@ describe.skipIf(!available)("Vision then Tesseract (real engines)", () => {
     });
   });
   const tesseract = async () => {
-    const lang = mkdtempSync(join(tmpdir(), "billie-chain-lang-"));
+    const lang = scratchDir("billie-chain-lang-");
     for (const [name, path] of Object.entries(OCR_ASSETS)) if (name.startsWith("ocr/lang/")) symlinkSync(path, join(lang, name.slice("ocr/lang/".length)));
     return tesseractEngine({ workerPath: join(dirname(require.resolve("tesseract.js/package.json")), "src/worker-script/node/index.js"), corePath: "node:tesseract.js-core", langPath: lang, cacheMethod: "none" });
   };

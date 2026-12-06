@@ -193,7 +193,7 @@ threshold, account-bound launch rule and deadline. Recovery checkpoint: `~/.bill
 | E1 | Independent security and privacy review of the current OCR code paths | E | DONE: docs/qa/ocr/SECURITY_STAGEF_REVIEW.md; nothing High; E-1 fixed 74610bc3 |
 | E3 | E-2 `/finance-ocr/` one-year cache on unversioned names; E-3 no Rails CSP for the reader | Main | DEFERRED (Production prerequisite inside the OD-2 package) |
 | D1 | Independent QA and bug repair after integration | D | TODO |
-| F1 | Cleanup: tracked `vision-app.failed-run1.perf.json`, untracked F2/F6 handoffs, test temp leftovers | F | TODO |
+| F1 | Cleanup: tracked `vision-app.failed-run1.perf.json`, untracked F2/F6 handoffs, test temp leftovers | Main | DONE: F2/F6 handoffs committed (9269cfd6); perf.json kept (only committed trace of the failed run RESULTS.md cites); root cause of the leftovers fixed — the nightly real-engine suites leaked ~150 temp dirs per night (1,409 total); scratchDir() with afterAll cleanup, verified 22 real tests leave 0 new dirs. Deleting the existing 1,409 empty dirs + billie-a1-qa = OD-5 |
 | E2 | Development deployment verification and final Chinese report | Main | TODO |
 
 ### 8.3 Owner Decision Queue

@@ -1,5 +1,6 @@
 // Shared helpers for the real-engine OCR tests: ground truth, scoring, and the import pipeline
 // driven by a real engine's output. Synthetic fixtures only (test/ocr-fixtures/generate.py).
+import { afterAll } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,9 +24,23 @@ export const VISION_SETUP_TIMEOUT = 800_000;
  * on a cold cache failed on every run, forever. The name stays "billie-vision-cli" so every temporary build
  * shares one cache, and one worker prepares at a time so the others find it warm instead of compiling again.
  */
+/**
+ * A temporary directory removed when this test worker exits (pass or fail). The real-engine suites run
+ * nightly; before this helper every run left its directories behind (1,404 under $TMPDIR by 2026-12-06).
+ */
+const scratchDirs: string[] = [];
+// Registered while the importing test file is collected, so it runs after that file's tests. (A
+// process "exit" hook does not fire: Vitest tears its workers down.)
+afterAll(() => { for (const item of scratchDirs.splice(0)) rmSync(item, { recursive: true, force: true }); });
+export function scratchDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  scratchDirs.push(dir);
+  return dir;
+}
+
 export function buildVisionCli(): string {
   const swift = join(__dirname, "../../src-tauri/ocr-apple");
-  const cli = join(mkdtempSync(join(tmpdir(), "billie-vision-")), "billie-vision-cli");
+  const cli = join(scratchDir("billie-vision-"), "billie-vision-cli");
   execFileSync("xcrun", ["swiftc", "-O", join(swift, "BillieVisionOCR.swift"), join(swift, "cli/main.swift"), "-o", cli], {
     stdio: "pipe", timeout: 170_000, killSignal: "SIGKILL",
   });

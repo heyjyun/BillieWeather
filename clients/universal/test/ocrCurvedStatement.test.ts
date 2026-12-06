@@ -36,7 +36,7 @@ function acceptedWrong(draft: ImportDraft, doc: Doc) {
 }
 
 describe("curled statement rows are never accepted unproven (A7)", () => {
-  for (const [name, doc] of Object.entries((fixture as { documents: Record<string, Doc> }).documents)) {
+  for (const [name, doc] of Object.entries((fixture as unknown as { documents: Record<string, Doc> }).documents)) {
     it(`${name}: the draft stops for a person and accepts no wrong row, before and after the person answers`, async () => {
       const draft = await draftFor(doc);
       // Nothing can be committed silently: the import asks a question (decimal or mapping) first.

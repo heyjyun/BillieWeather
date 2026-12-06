@@ -2,11 +2,11 @@
 // (src-tauri/ocr-apple/BillieVisionOCR.swift) into a CLI, runs it on synthetic statement images
 // and feeds the real output through the real import pipeline. Skipped on other platforms.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mergeOcrResults, parseOcrResult, type OcrResult } from "@billie/finance-core";
-import { buildVisionCli, draftFor, FIXTURES, IMAGE_CASES, score, table, TRUTH, VISION_SETUP_TIMEOUT, type Score } from "./realEngine";
+import { buildVisionCli, scratchDir, draftFor, FIXTURES, IMAGE_CASES, score, table, TRUTH, VISION_SETUP_TIMEOUT, type Score } from "./realEngine";
 
 const OCR_PROCESS_OPTIONS = { encoding: "utf8", timeout: 25_000, killSignal: "SIGKILL" } as const;
 const available = process.platform === "darwin" && (() => {
@@ -63,7 +63,7 @@ describe.skipIf(!available)("Apple Vision (real engine)", () => {
   }, 60_000);
 
   it("reports undecodable input as an error instead of text", () => {
-    const dir = mkdtempSync(join(tmpdir(), "billie-vision-bad-"));
+    const dir = scratchDir("billie-vision-bad-");
     writeFileSync(join(dir, "bad.png"), "not an image");
     const output = execFileSync(cli, ["en-US", join(dir, "bad.png")], OCR_PROCESS_OPTIONS);
     expect(parseOcrResult(JSON.parse(output))).toMatchObject({ pages: [], errors: [{ code: "decode_failed" }] });
