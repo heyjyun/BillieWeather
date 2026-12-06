@@ -1,0 +1,210 @@
+diff --git a/app/models/finance/budget.rb b/app/models/finance/budget.rb
+index 199d8efadaed07508b16125e26d04b753f1bd2b4..fd4e97a81eeba7f9da5a803e1772fb6ddb33156b 100644
+--- a/app/models/finance/budget.rb
++++ b/app/models/finance/budget.rb
+@@ -29,19 +29,22 @@ module Finance
+     # (dates, goal reached) are Finance::BudgetLifecycle.check, which BudgetActions#transition_status applies.
+     TRANSITIONS = Domain::BUDGET_TRANSITIONS
+ 
+-    # Period kinds the live finance_budgets_period check constraint accepts (read once per process). Until the
+-    # reviewed relaxation (docs/handoff/budget-engine/migrations/20261204010100_*) lands this is month/year, and
+-    # every other Budget spec §7 kind is refused with the period_kind_unavailable validation error instead of a
+-    # database error; once the constraint is widened the new kinds are accepted without a code change.
++    # Period kinds the live finance_budgets_period check constraint accepts (read once per process). The constraint
++    # is authoritative, not Domain::BUDGET_PERIODS: before the relaxation (db/migrate/20261205100000_*) is applied,
++    # or after it is rolled back while budget_periods stays widened, this is month/year and every other Budget spec
++    # §7 kind is refused with the period_kind_unavailable validation error instead of a database error; with the
++    # constraint widened the new kinds are accepted without a code change. Unreadable: the original month/year.
++    LEGACY_PERIODS = %w[month year].freeze
++
+     def self.storable_periods
+       @storable_periods ||= begin
+         definition = connection.select_value(<<~SQL.squish)
+           SELECT pg_get_constraintdef(oid) FROM pg_constraint
+           WHERE conname = 'finance_budgets_period' AND conrelid = 'finance_budgets'::regclass
+         SQL
+-        (Domain::BUDGET_PERIODS | (definition.to_s.scan(/'([a-z_]+)'/).flatten & Domain::BUDGET_PERIOD_KINDS)).freeze
++        (Domain::BUDGET_PERIOD_KINDS & definition.to_s.scan(/'([a-z_]+)'/).flatten).presence&.freeze || LEGACY_PERIODS
+       rescue ActiveRecord::ActiveRecordError
+-        Domain::BUDGET_PERIODS
++        LEGACY_PERIODS
+       end
+     end
+ 
+diff --git a/db/migrate/20261205100000_relax_budget_period_and_scope_constraints.rb b/db/migrate/20261205100000_relax_budget_period_and_scope_constraints.rb
+new file mode 100644
+index 0000000000000000000000000000000000000000..683d68bc19b30a983fca5719635eceabdcd1f57b
+--- /dev/null
++++ b/db/migrate/20261205100000_relax_budget_period_and_scope_constraints.rb
+@@ -0,0 +1,66 @@
++# Follow-up to 20261204010000, NOT strictly additive, so it needs the owner's review before it lands
++# (docs/handoff/budget-engine/PERIOD_RELAXATION_REVIEW.md). It relaxes two existing constraints; `up` reads,
++# writes and removes no row, and every existing row satisfies both the old and the new rules:
++# - finance_budgets_period: widened from month/year to every Budget spec §7 period kind (a strict superset);
++# - index_finance_budgets_on_scope: replaced by index_finance_budgets_on_legacy_scope, the same uniqueness
++#   restricted to LIVE (scheduled/active/paused) legacy-shaped budgets (no name, no dates, no compound scope):
++#   drafts, completed and archived budgets (§12: not monitored) and named, dated or compound budgets (§13
++#   "multiple budgets simultaneously") may share a period and scope.
++# Lands together with "budget_periods" widened to budget_period_kinds in
++# packages/finance-core/schema/financial-schema.json, so Finance::Budget accepts the new periods.
++#
++# Rollback: `down` restores both original definitions, but only when no row depends on the relaxation. Rows
++# created afterwards (a non month/year period, or a second budget in one legacy scope) would make the old
++# constraint or the old unique index fail half way, so `down` refuses BEFORE any DDL and lists them. Dispose
++# of them first with the reviewed, archiving step:
++#   bin/rails runner docs/handoff/budget-engine/migrations/budget_period_rollback_disposition.rb plan
++#   bin/rails runner docs/handoff/budget-engine/migrations/budget_period_rollback_disposition.rb archive OUT.json
++# which copies every offending budget and its child rows to the side table budget_period_rollback_archive and
++# to OUT.json, deletes them in the same transaction, and can `restore` them after the relaxation is re-applied.
++class RelaxBudgetPeriodAndScopeConstraints < ActiveRecord::Migration[8.1]
++  OLD_PERIODS = "period::text = ANY (ARRAY['month'::character varying::text, 'year'::character varying::text])"
++  NEW_PERIODS = "period::text = ANY (ARRAY['daily', 'weekly', 'biweekly', 'month', 'quarter', 'year', 'custom_range', 'one_time', 'until_goal_reached'])"
++  LEGACY_SCOPE = "user_id, period, COALESCE(category, ''::character varying), COALESCE(project_id, (0)::bigint)"
++  LIVE_LEGACY = "status::text = ANY (ARRAY['scheduled', 'active', 'paused']) AND starts_on IS NULL AND ends_on IS NULL AND scope_rules = '{}'::jsonb AND name IS NULL"
++
++  # Rows the original constraint / unique index would reject. Shared with the disposition script.
++  OFFENDING_PERIOD_SQL = "SELECT id FROM finance_budgets WHERE period NOT IN ('month', 'year')"
++  OFFENDING_SCOPE_SQL = <<~SQL.squish
++    SELECT id FROM (
++      SELECT id, row_number() OVER (
++        PARTITION BY user_id, period, COALESCE(category, ''), COALESCE(project_id, 0)
++        ORDER BY (#{LIVE_LEGACY}) DESC, id
++      ) AS position FROM finance_budgets WHERE period IN ('month', 'year')
++    ) ranked WHERE position > 1
++  SQL
++
++  def up
++    remove_check_constraint :finance_budgets, OLD_PERIODS, name: "finance_budgets_period"
++    add_check_constraint :finance_budgets, NEW_PERIODS, name: "finance_budgets_period"
++
++    remove_index :finance_budgets, LEGACY_SCOPE, name: "index_finance_budgets_on_scope", unique: true, if_exists: true
++    add_index :finance_budgets, LEGACY_SCOPE, name: "index_finance_budgets_on_legacy_scope", unique: true, where: LIVE_LEGACY
++  end
++
++  def down
++    periods = select_values(OFFENDING_PERIOD_SQL).map(&:to_i).sort
++    scopes = select_values(OFFENDING_SCOPE_SQL).map(&:to_i).sort
++    if periods.any? || scopes.any?
++      raise ActiveRecord::IrreversibleMigration, <<~MSG
++        Refusing to restore the month/year period constraint and the unconditional scope index: rows created under
++        the relaxed rules would violate them. Nothing was changed.
++          finance_budgets with a period other than month/year (#{periods.size}): #{periods.first(50).join(", ")}#{" ..." if periods.size > 50}
++          finance_budgets sharing a legacy scope with another budget (#{scopes.size}, the live legacy one is kept): #{scopes.first(50).join(", ")}#{" ..." if scopes.size > 50}
++        Archive and remove them first (reviewed data disposition), then roll back again:
++          bin/rails runner docs/handoff/budget-engine/migrations/budget_period_rollback_disposition.rb plan
++          bin/rails runner docs/handoff/budget-engine/migrations/budget_period_rollback_disposition.rb archive <archive.json>
++      MSG
++    end
++
++    remove_index :finance_budgets, name: "index_finance_budgets_on_legacy_scope", if_exists: true
++    add_index :finance_budgets, LEGACY_SCOPE, name: "index_finance_budgets_on_scope", unique: true
++
++    remove_check_constraint :finance_budgets, NEW_PERIODS, name: "finance_budgets_period"
++    add_check_constraint :finance_budgets, OLD_PERIODS, name: "finance_budgets_period"
++  end
++end
+diff --git a/db/schema.rb b/db/schema.rb
+index 04d2d56081e264fe148694272754abdbcdbf0cd4..504ece827b2fb41e6fc4cb40b2e1821e419656c1 100644
+--- a/db/schema.rb
++++ b/db/schema.rb
+@@ -10,7 +10,7 @@
+ #
+ # It's strongly recommended that you check this file into your version control system.
+ 
+-ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
++ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
+   # These are extensions that must be enabled in order to support this database
+   enable_extension "pg_catalog.plpgsql"
+   enable_extension "pgcrypto"
+@@ -949,7 +949,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
+     t.jsonb "notification_preferences", default: {}, null: false
+     t.jsonb "automation", default: {}, null: false
+     t.string "source_template", limit: 120
+-    t.index "user_id, period, COALESCE(category, ''::character varying), COALESCE(project_id, (0)::bigint)", name: "index_finance_budgets_on_scope", unique: true
++    t.index "user_id, period, COALESCE(category, ''::character varying), COALESCE(project_id, (0)::bigint)", name: "index_finance_budgets_on_legacy_scope", unique: true, where: "(((status)::text = ANY (ARRAY['scheduled'::text, 'active'::text, 'paused'::text])) AND (starts_on IS NULL) AND (ends_on IS NULL) AND (scope_rules = '{}'::jsonb) AND (name IS NULL))"
+     t.index ["parent_budget_id"], name: "index_finance_budgets_on_parent_budget_id"
+     t.index ["project_id"], name: "index_finance_budgets_on_project_id"
+     t.index ["user_id", "status", "ends_on"], name: "index_finance_budgets_on_owner_status_end"
+@@ -959,7 +959,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
+     t.check_constraint "amount > 0::numeric", name: "finance_budgets_amount"
+     t.check_constraint "ends_on IS NULL OR starts_on IS NULL OR ends_on >= starts_on", name: "finance_budgets_dates"
+     t.check_constraint "method::text = ANY (ARRAY['simple'::text, 'category'::text, 'envelope'::text, 'percentage'::text, 'zero_based'::text, 'goal'::text, 'revenue_expense'::text, 'hybrid'::text])", name: "finance_budgets_method"
+-    t.check_constraint "period::text = ANY (ARRAY['month'::character varying::text, 'year'::character varying::text])", name: "finance_budgets_period"
++    t.check_constraint "period::text = ANY (ARRAY['daily'::text, 'weekly'::text, 'biweekly'::text, 'month'::text, 'quarter'::text, 'year'::text, 'custom_range'::text, 'one_time'::text, 'until_goal_reached'::text])", name: "finance_budgets_period"
+     t.check_constraint "status::text = ANY (ARRAY['draft'::text, 'scheduled'::text, 'active'::text, 'paused'::text, 'completed'::text, 'archived'::text])", name: "finance_budgets_status"
+   end
+ 
+diff --git a/docs/handoff/budget-engine/migrations/20261204010100_relax_budget_period_and_scope_constraints.rb b/docs/handoff/budget-engine/migrations/20261204010100_relax_budget_period_and_scope_constraints.rb
+deleted file mode 100644
+index 554eca05d93c3abc8bffe155debdb7fae0923125..0000000000000000000000000000000000000000
+--- a/docs/handoff/budget-engine/migrations/20261204010100_relax_budget_period_and_scope_constraints.rb
++++ /dev/null
+@@ -1,25 +0,0 @@
+-# Follow-up to 20261204010000, NOT strictly additive, so it needs the Director's review before it lands:
+-# it relaxes two existing constraints (no data is read, written or removed; every existing row satisfies both
+-# the old and the new rules):
+-# - finance_budgets_period: widened from month/year to every Budget spec §7 period kind (a strict superset);
+-# - index_finance_budgets_on_scope: replaced by index_finance_budgets_on_legacy_scope, the same uniqueness
+-#   restricted to LIVE (scheduled/active/paused) legacy-shaped budgets (no name, no dates, no compound scope):
+-#   drafts, completed and archived budgets (§12: not monitored) and named, dated or compound budgets (§13
+-#   "multiple budgets simultaneously") may share a period and scope (Agent C's request folded in).
+-# Reversible (`change`); rollback restores both original definitions. Requires the columns of 20261204010000.
+-# After it lands, widen "budget_periods" in packages/finance-core/schema/financial-schema.json to the
+-# budget_period_kinds list, so Finance::Budget accepts the new periods.
+-class RelaxBudgetPeriodAndScopeConstraints < ActiveRecord::Migration[8.1]
+-  OLD_PERIODS = "period::text = ANY (ARRAY['month'::character varying::text, 'year'::character varying::text])"
+-  NEW_PERIODS = "period::text = ANY (ARRAY['daily', 'weekly', 'biweekly', 'month', 'quarter', 'year', 'custom_range', 'one_time', 'until_goal_reached'])"
+-  LEGACY_SCOPE = "user_id, period, COALESCE(category, ''::character varying), COALESCE(project_id, (0)::bigint)"
+-
+-  def change
+-    remove_check_constraint :finance_budgets, OLD_PERIODS, name: "finance_budgets_period"
+-    add_check_constraint :finance_budgets, NEW_PERIODS, name: "finance_budgets_period"
+-
+-    remove_index :finance_budgets, LEGACY_SCOPE, name: "index_finance_budgets_on_scope", unique: true, if_exists: true
+-    add_index :finance_budgets, LEGACY_SCOPE, name: "index_finance_budgets_on_legacy_scope", unique: true,
+-      where: "status::text = ANY (ARRAY['scheduled', 'active', 'paused']) AND starts_on IS NULL AND ends_on IS NULL AND scope_rules = '{}'::jsonb AND name IS NULL"
+-  end
+-end
+diff --git a/packages/finance-core/schema/financial-schema.json b/packages/finance-core/schema/financial-schema.json
+index fc3eb7c549c3f2a4bf4a95f44300d56de1787ce1..5aa716b64d7760069ce9e226512e4d31e716735b 100644
+--- a/packages/finance-core/schema/financial-schema.json
++++ b/packages/finance-core/schema/financial-schema.json
+@@ -259,8 +259,15 @@
+     "restore_backup"
+   ],
+   "budget_periods": [
++    "daily",
++    "weekly",
++    "biweekly",
+     "month",
+-    "year"
++    "quarter",
++    "year",
++    "custom_range",
++    "one_time",
++    "until_goal_reached"
+   ],
+   "budget_methods": [
+     "simple",
+@@ -280,7 +287,7 @@
+     "completed",
+     "archived"
+   ],
+-  "budget_period_kinds_comment": "budget_periods = the periods the stores persist today; budget_period_kinds = every Budget spec §7 period (packages/finance-core/src/budget/periods.ts, app/services/finance/budget_periods.rb). Once migration docs/handoff/budget-engine/migrations lands, budget_periods widens to budget_period_kinds.",
++  "budget_period_kinds_comment": "budget_periods = the periods the Rails store persists (finance_budgets_period, widened by db/migrate/20261205100000_relax_budget_period_and_scope_constraints.rb); budget_period_kinds = every Budget spec §7 period (packages/finance-core/src/budget/periods.ts, app/services/finance/budget_periods.rb). They are equal since that migration. The Desktop SQLite budgets table (migration 0007) still stores month/year only and never receives cloud budgets.",
+   "budget_period_kinds": [
+     "daily",
+     "weekly",
+diff --git a/test/integration/finance_budgets_homepage_test.rb b/test/integration/finance_budgets_homepage_test.rb
+index bf20a90b990f1a793fcc54c060f81d9bd1fc9bb1..ba160717d7bb0b74ef1d85e1f01ea9767561c6ec 100644
+--- a/test/integration/finance_budgets_homepage_test.rb
++++ b/test/integration/finance_budgets_homepage_test.rb
+@@ -29,7 +29,7 @@ class FinanceBudgetsHomepageTest < ActionDispatch::IntegrationTest
+     assert_equal finance_budgets_path(format: :json), data.dig("endpoints", "list")
+     assert_equal finance_budget_path("__ID__", format: :json), data.dig("endpoints", "update")
+     assert_equal finance_budget_template_path("__ID__", format: :json), data.dig("endpoints", "template")
+-    assert_equal %w[month year], data.fetch("periods").map { |period| period["value"] }
++    assert_equal %w[daily weekly biweekly month quarter year custom_range one_time until_goal_reached], data.fetch("periods").map { |period| period["value"] }
+     assert_equal "", data.fetch("scopes").first["value"]
+     assert(data.fetch("scopes").any? { |scope| scope["value"] == "category:Food & dining" })
+   end
