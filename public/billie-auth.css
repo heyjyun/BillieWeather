@@ -60,6 +60,14 @@
   border-top-color: var(--bw-color-primary, var(--bw-color-accent-strong)); animation: bw-auth-spin 0.9s linear infinite; }
 @keyframes bw-auth-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bw-auth-spinner { animation-duration: 2.4s; } }
+/* Private beta: the Sign Up page while public registration is closed (devise/registrations/closed). */
+.bw-auth-badge { justify-self: center; margin: 0 auto; width: fit-content; padding: 2px 10px; border-radius: 999px;
+  border: 1px solid var(--bw-color-border-strong); background: var(--bw-color-surface-muted); color: var(--bw-color-text-muted);
+  font-size: var(--bw-font-size-xs); font-weight: var(--bw-font-weight-semibold); letter-spacing: 0.04em; text-transform: uppercase; }
+#registration-closed { display: grid; gap: 14px; }
+#registration-closed .bw-auth-contact { color: var(--bw-color-text); overflow-wrap: anywhere; }
+.bw-signup-card .bw-button-locked { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.bw-signup-card a.bw-button { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 @media (max-width: 480px) {
   .bw-signup { min-height: auto; }
   .bw-auth-wrap.bw-signup { padding: 20px 12px 40px; }

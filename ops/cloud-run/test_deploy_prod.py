@@ -118,3 +118,23 @@ def test_protected_configuration_cannot_be_authorized_for_removal():
 def test_the_reviewed_identities_differ_per_environment():
     prod, dev = env_guard.admin_owner_ids("prod"), env_guard.admin_owner_ids("dev")
     assert prod == [ADMIN] and not set(prod) & set(dev)
+
+
+def test_public_registration_setting_closes_and_reopens_both_services():
+    """Private beta (owner instruction 2026-12-05): one setting per service, explicit in both templates."""
+    closed = deploy_prod.configs(dict((k, dict(v, public_registration="closed")) for k, v in settings().items()), IMAGES)
+    assert env(closed["billie-prod-rails"])["BILLIE_PUBLIC_REGISTRATION"] == "closed"
+    assert env(closed["billie-prod-identity"])["REGISTRATION_ENABLED"] == "false"
+    assert "BILLIE_PUBLIC_REGISTRATION" not in env(closed["billie-prod-identity"])
+    reopened = deploy_prod.configs(dict((k, dict(v, public_registration="open")) for k, v in settings().items()), IMAGES)
+    assert env(reopened["billie-prod-rails"])["BILLIE_PUBLIC_REGISTRATION"] == "open"
+    assert env(reopened["billie-prod-identity"])["REGISTRATION_ENABLED"] == "true"
+    # Without the key nothing changes from the earlier templates (open, no Rails variable).
+    default = deploy_prod.configs(settings(), IMAGES)
+    assert "BILLIE_PUBLIC_REGISTRATION" not in env(default["billie-prod-rails"])
+    assert env(default["billie-prod-identity"])["REGISTRATION_ENABLED"] == "true"
+    for bad in ("Closed", True, "off"):
+        with pytest.raises(ValueError):
+            deploy_prod.configs(settings(public_registration=bad), IMAGES)
+    # Once live, the switch is protected configuration: a later deploy cannot silently drop it.
+    assert {"BILLIE_PUBLIC_REGISTRATION", "REGISTRATION_ENABLED"} <= env_guard.protected()

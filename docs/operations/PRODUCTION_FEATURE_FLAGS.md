@@ -48,6 +48,17 @@ compared with live Rails `billie-prod-rails-00016-mjk`.
 
 Result: Receivables Risk was the only completed feature unintentionally excluded from Production.
 
+## Public registration switch (private beta, 2026-12-05)
+
+| Flag | Service | Production | Meaning |
+| --- | --- | --- | --- |
+| `BILLIE_PUBLIC_REGISTRATION` | Rails | `closed` | `PublicRegistration`: closed Sign Up page, Devise `POST /users` 403, Google sign-up refused; unset or `open` = open; any other value = closed |
+| `REGISTRATION_ENABLED` | Identity | `false` | `/v1/registrations`, Google flow completion and verified-registration completion answer 403 `registration_closed`; `/v1/config` reports `registration_open: false` |
+
+Both come from the one `public_registration` deploy setting and are required entries
+(`public_registration_closed`, `public_registration_closed_identity`). Team invitations, existing accounts, admin
+access and `billie:accounts:provision` keep working. Details: [RELEASE_POLICY.md](RELEASE_POLICY.md).
+
 ## Required environment
 
 A Cloud Run deploy replaces a service's whole environment with the rendered template (`ops/cloud-run/service.py`

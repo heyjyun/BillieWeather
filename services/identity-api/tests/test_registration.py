@@ -295,6 +295,19 @@ def test_closed_registration(make_client):
     assert response.status_code == 403 and response.json() == {"error": "registration_closed"}
 
 
+def test_closing_registration_also_stops_sign_ups_verified_before_it_closed(make_client, mail, sql):
+    started = register_minimal(make_client()).json()
+    assert verify(make_client(), token_from(mail)).status_code == 201
+    closed = make_client(registration_enabled=False)
+    assert closed.get("/v1/config").json()["registration_open"] is False
+    response = complete(closed, started)
+    assert response.status_code == 403 and response.json() == {"error": "registration_closed"}
+    assert users(sql) == []
+    # Reopening (the reversible switch) lets the same verified sign-up finish.
+    assert complete(make_client(), started).status_code == 201
+    assert len(users(sql)) == 1
+
+
 def test_mail_outage_is_reported_and_leaves_nothing_usable(client, mail, sql):
     mail.fail = True
     response = register_minimal(client)

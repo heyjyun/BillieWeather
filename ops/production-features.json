@@ -58,6 +58,24 @@
       ]
     },
     {
+      "id": "public_registration_closed",
+      "name": "Private beta: public self-registration closed on the website (sign-up page, Devise POST /users, Google sign-up)",
+      "approved": "owner instruction 2026-12-05 (temporarily disable public self-registration; reversible flag). Reopen: --public-registration open, then move this entry and its Identity twin to intentionally_off",
+      "service": "rails",
+      "env": {"BILLIE_PUBLIC_REGISTRATION": "closed"},
+      "settings": {"public_registration": "closed"},
+      "probes": []
+    },
+    {
+      "id": "public_registration_closed_identity",
+      "name": "Private beta: Identity refuses email and Google sign-up, including sign-ups verified before closing",
+      "approved": "owner instruction 2026-12-05 (same switch as public_registration_closed)",
+      "service": "identity",
+      "env": {"REGISTRATION_ENABLED": "false"},
+      "settings": {"public_registration": "closed"},
+      "probes": []
+    },
+    {
       "id": "module_sync",
       "name": "Feature Library / sidebar sync",
       "approved": "Production baseline",

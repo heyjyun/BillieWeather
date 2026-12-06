@@ -61,7 +61,15 @@ def configs(settings, images, private_service=None, policy_version=None):
         if not images[kind].startswith(prefix):
             raise ValueError(f"unexpected {kind} image repository")
         versions = config["secret_versions"]
+        # Public self-registration (owner instruction 2026-12-05: private beta, invitation only). One setting per
+        # service: "closed" writes BILLIE_PUBLIC_REGISTRATION=closed on Rails (PublicRegistration: sign-up page, Devise
+        # POST /users, Google sign-up) and REGISTRATION_ENABLED=false on Identity (email and Google sign-up, and the
+        # completion of sign-ups verified earlier); "open" reverses both. Absent keeps the previous behaviour (open).
+        registration = config.get("public_registration", "open")
+        if registration not in ("open", "closed"):
+            raise ValueError('public_registration must be "open" or "closed"')
         body = manifest(argparse.Namespace(environment="prod", service=kind, origin=origin,
+                                            registration_closed=registration == "closed",
                                             digest=images[kind][len(prefix):],
                                             private_rails_candidate=private_service == "rails",
                                             baie_layer=config.get("baie_layers", []) if kind == "rails" else [],
@@ -87,6 +95,8 @@ def configs(settings, images, private_service=None, policy_version=None):
             if kind != "rails" or origin != PUBLIC_ORIGINS["rails"] or "GOOGLE_CLIENT_ID" not in versions or not policy_version:
                 raise ValueError("public website Google sign-in requires the bound OAuth client and approved policies")
             entries.append({"name": "BILLIE_WEB_GOOGLE_VERIFIED", "value": "1"})
+        if kind == "rails" and "public_registration" in config:
+            entries.append({"name": "BILLIE_PUBLIC_REGISTRATION", "value": registration})
         receivables = config.get("receivables", False)
         if not isinstance(receivables, bool) or (receivables and kind != "rails"):
             raise ValueError("receivables must be a Rails boolean setting")

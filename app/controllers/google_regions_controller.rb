@@ -24,7 +24,7 @@ class GoogleRegionsController < ApplicationController
     return render :new, status: :unprocessable_entity if @user.errors.any?
 
     service = GoogleSignIn.new(auth: @pending_auth, usage_region: region, nickname: @user.nickname,
-      allow_signup: show_sign_up_options?, create_team: session[:invitation_uuid].blank?)
+      allow_signup: show_sign_up_options? && PublicRegistration.allowed?(invitation_uuid: session[:invitation_uuid]), create_team: session[:invitation_uuid].blank?)
     user = service.call
     session.delete(:pending_google_signup)
     sign_in(:user, user, event: :authentication)

@@ -66,10 +66,23 @@ revisions, images and verification. Then append a `deploy` gate line, because la
 the base. Rollback is `update-traffic --to-revisions <previous revision>=100`. The schema is additive, so older
 code runs on it. The database restore point is in the migrate report.
 
-Public email registration is open in Production (owner-authorized launch, 2026-12-01). Every Production Identity
-manifest carries an explicit `REGISTRATION_ENABLED=true` (`ops/cloud-run/service.py`); `registration_closed`
-closes it deliberately. Email verification, Postmark delivery and the rate limits stay required. Keep the value
-when rolling out by hand.
+Public self-registration is **closed** for the private beta (owner instruction, 2026-12-05; it was open from the
+2026-12-01 launch). One deploy setting, `public_registration` (`activate_prod.py settings --public-registration
+closed|open`, default closed), writes `BILLIE_PUBLIC_REGISTRATION=closed` on Rails (`PublicRegistration`: the Sign Up
+page shows "Public registration is temporarily closed" with a trial-request link; Devise `POST /users` and Google
+sign-up are refused server-side) and `REGISTRATION_ENABLED=false` on Identity (email and Google sign-up, and the
+completion of sign-ups verified before closing). Existing accounts, sign-in, password reset, administrators, addressed
+team invitations and `billie:accounts:provision` are unaffected. Both variables are required approved configuration
+in `ops/production-features.json`, so they are protected from silent removal and checked on the serving revisions at
+acceptance. Email verification, Postmark delivery and the rate limits stay required. Keep the values when rolling out
+by hand. To reopen: `--public-registration open`, and move the two `public_registration_closed*` entries to
+`intentionally_off`.
+
+Open item (owner decision, 2026-12-05): `ops/release.sh` `identity` still expects `registration_open: true`, and
+`acceptance` still expects the Identity sign-up form on `/users/sign_up`; `ops/release-build.sh` also requires
+`registration_open`. With registration closed those gates fail by design until the owner updates them (an agent may
+not edit a release gate for its own release). `ops/production_features.py registration` prints the approved state
+for the gates to compare against.
 
 ## Feature-level acceptance
 

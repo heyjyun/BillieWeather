@@ -292,6 +292,9 @@ class RegistrationService:
         """Creates the account. Only the client holding the registration secret can call this, and
         only after `verify` has proven the address — never automatically, and never from the link
         page itself."""
+        # Closing registration also stops sign-ups that were already verified before it closed.
+        if not self.settings.registration_enabled:
+            raise ApiError(403, "registration_closed")
         now = self.clock()
         failure: ApiError | None = None
         result: dict | None = None

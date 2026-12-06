@@ -8,6 +8,8 @@ ops/production-features.json lists every feature the owner approved for Producti
   probe <base-url>                     anonymous requests show each feature's routes exist: a flag that is off
                                        makes them 404, on they redirect to sign-in or answer 401
   check <base-url>                     env + probe (used by ops/release.sh acceptance)
+  registration                         prints the approved public self-registration state, open or closed (the
+                                       identity and acceptance gates expect exactly that state)
 
 Why: Receivables Risk shipped in the code but stayed invisible in Production because nothing checked that
 BILLIE_FEATURE_RECEIVABLES=1 reached the live revision (docs/operations/PRODUCTION_FEATURE_FLAGS.md).
@@ -35,6 +37,12 @@ def load(path=MANIFEST):
             if key not in feature:
                 raise ValueError(f"feature {feature.get('id')!r} lacks {key}")
     return data
+
+
+def registration_state(manifest):
+    """"closed" while the owner-approved private beta (public_registration_closed_identity) is required, else "open"."""
+    ids = {feature["id"] for feature in manifest["required"]}
+    return "closed" if "public_registration_closed_identity" in ids else "open"
 
 
 def check_settings(manifest, settings):
@@ -109,13 +117,16 @@ def live_revisions(services, project=PROJECT, region=REGION, gcloud=_gcloud):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=["settings", "env", "probe", "check"])
+    parser.add_argument("command", choices=["settings", "env", "probe", "check", "registration"])
     parser.add_argument("target", nargs="?", help="settings file (settings) or base URL (probe, check)")
     parser.add_argument("--project", default=PROJECT)
     parser.add_argument("--region", default=REGION)
     parser.add_argument("--manifest", default=MANIFEST)
     args = parser.parse_args(argv)
     manifest = load(args.manifest)
+    if args.command == "registration":
+        print(registration_state(manifest))
+        return 0
     problems, passed = [], []
     if args.command == "settings":
         problems = check_settings(manifest, json.loads(Path(args.target).read_text()))

@@ -263,6 +263,13 @@ def settings(args):
         body["rails"]["receivables"] = True
     if args.enable_ask_billie_global:
         body["rails"]["ask_billie_global"] = True
+    # Public self-registration: closed since the owner instruction of 2026-12-05 (private beta). Both services carry
+    # the same value; --public-registration open reverses it (then update ops/production-features.json to match).
+    registration = getattr(args, "public_registration", None) or "closed"
+    if registration not in ("open", "closed"):
+        raise SystemExit("--public-registration takes open or closed")
+    body["rails"]["public_registration"] = body["identity"]["public_registration"] = registration
+    report("PASS", "Public registration", registration)
     # Administrators come from the reviewed ops/cloud-run/admin_identities.json; deploy_prod.py refuses anything else.
     reviewed = env_guard.admin_owner_ids("prod")
     given = list(dict.fromkeys(uid.strip().lower() for uid in (getattr(args, "admin_owner_id", None) or [])))
@@ -405,6 +412,8 @@ def main():
     s.add_argument("--enable-receivables", action="store_true", help="enable Receivables Risk on Production Rails")
     s.add_argument("--enable-ask-billie-global", action="store_true",
                    help="enable the approved Ask Billie panel on Production Rails")
+    s.add_argument("--public-registration", choices=("open", "closed"), default="closed",
+                   help="public self-registration on Rails and Identity (closed: private beta, owner instruction 2026-12-05)")
     s.add_argument("--admin-owner-id", action="append", metavar="FINANCE_OWNER_UID",
                    help="optional cross-check: must equal ops/cloud-run/admin_identities.json \"prod\", which is always written")
     s.add_argument("--remove-env", action="append", metavar="SERVICE:NAME=APPROVAL",

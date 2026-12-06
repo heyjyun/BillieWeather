@@ -1,0 +1,30 @@
+# Public self-registration switch (owner instruction 2026-12-05: private beta, invitation only).
+#
+# BILLIE_PUBLIC_REGISTRATION=closed closes every way to create an account yourself on the website: the
+# sign-up page (/users/sign_up shows "Public registration is temporarily closed"), Devise POST /users, and
+# Google sign-up (OmniAuth redirect, One Tap and the nickname/region completion step). Unset or "open" keeps
+# them open, so the change is reversible by configuration alone. Any other value counts as closed.
+#
+# Not affected: existing accounts and every sign-in method, password reset, administrators, addressed team
+# invitations (the invited address may still register), and billie:accounts:provision. Identity
+# (services/identity-api) has its own switch, REGISTRATION_ENABLED=false; Production sets both from the one
+# `public_registration` deploy setting (ops/cloud-run/deploy_prod.py, ops/production-features.json).
+module PublicRegistration
+  TRIAL_EMAIL = "yzhou63@chicagobooth.edu"
+  TRIAL_REQUEST_URL = "mailto:#{TRIAL_EMAIL}?subject=BillieWeather%20Trial%20Account%20Request"
+
+  def self.open?
+    value = ENV["BILLIE_PUBLIC_REGISTRATION"].to_s.strip.downcase
+    value.empty? || value == "open"
+  end
+
+  def self.closed?
+    !open?
+  end
+
+  # A new account may be created: registration is open, or the person holds a real team invitation.
+  def self.allowed?(invitation_uuid: nil)
+    return true if open?
+    invitation_uuid.is_a?(String) && invitation_uuid.present? && Invitation.exists?(uuid: invitation_uuid)
+  end
+end

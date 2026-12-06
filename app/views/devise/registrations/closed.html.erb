@@ -1,0 +1,24 @@
+<%# The Sign Up page while public registration is closed (PublicRegistration, private beta). Same card,
+    tokens and layout as verified.html.erb; no form, no script, and nothing here can create an account. %>
+<% w = "billie.web_registration" %>
+<% content_for :title, t("#{w}.signup.title") %>
+<link rel="stylesheet" href="/billie-auth.css">
+<section class="bw-auth-wrap bw-signup">
+  <div class="bw-panel bw-auth-card bw-signup-card" id="registration-closed" data-registration="closed">
+    <p class="bw-auth-brand"><%= render "shared/billie_brand_mark" %><span>BillieWeather</span></p>
+    <p class="bw-auth-badge"><%= t("#{w}.closed.badge") %></p>
+    <div class="bw-auth-icon bw-auth-icon-accent" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+    </div>
+    <h1 id="signup-title"><%= t("#{w}.closed.title") %></h1>
+    <p class="bw-auth-center"><%= t("#{w}.closed.body_html", email: content_tag(:strong, PublicRegistration::TRIAL_EMAIL, class: "bw-auth-contact")) %></p>
+    <div class="bw-auth-actions">
+      <button type="button" class="bw-button bw-button-dark bw-button-locked" disabled aria-disabled="true" aria-describedby="signup-title">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+        <span><%= t("#{w}.signup.submit") %></span>
+      </button>
+      <a class="bw-button bw-button-outline" data-request-trial href="<%= PublicRegistration::TRIAL_REQUEST_URL %>"><%= t("#{w}.closed.request_trial") %></a>
+    </div>
+    <p class="bw-auth-switch"><%= t("#{w}.signup.have_account") %> <%= link_to t("#{w}.signup.sign_in"), new_user_session_path %></p>
+  </div>
+</section>

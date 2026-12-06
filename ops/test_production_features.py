@@ -9,7 +9,9 @@ import production_features as pf  # noqa: E402
 MANIFEST = pf.load()
 LIVE_ENV = {"BILLIE_FEATURE_RECEIVABLES": "1", "BILLIE_FEATURE_ASK_BILLIE_GLOBAL": "1", "BILLIE_PRODUCTION_AI_LIVE": "1",
             "BILLIE_WEB_GOOGLE_VERIFIED": "1", "BILLIE_MODULE_SYNC": "1", "DATABASE_URL": None,
-            "BILLIE_ADMIN_OWNER_IDS": "22aeef3a-184c-4609-80f8-01917b26d94a"}
+            "BILLIE_ADMIN_OWNER_IDS": "22aeef3a-184c-4609-80f8-01917b26d94a", "BILLIE_PUBLIC_REGISTRATION": "closed"}
+IDENTITY_LIVE = [("billie-prod-identity-00014", {"REGISTRATION_ENABLED": "false", "TOKEN_HMAC_KEY": None})]
+CLOSED = {"public_registration": "closed"}
 ADMINS = ["22aeef3a-184c-4609-80f8-01917b26d94a"]
 SIGN_IN = (302, "https://billieweather.com/users/sign_in")
 ADMIN_REFUSED = {"/supportadmin": SIGN_IN, "/supportadmin/login-history": SIGN_IN, "/supportadmin/insight-metrics": SIGN_IN,
@@ -43,36 +45,64 @@ class AdministratorAccessTest(unittest.TestCase):
 
     def test_a_revision_without_the_administrators_fails_acceptance(self):
         without = {k: v for k, v in LIVE_ENV.items() if k != "BILLIE_ADMIN_OWNER_IDS"}
-        problems = pf.check_env(MANIFEST, {"rails": [("billie-prod-rails-00021-qj9", without)]})
+        problems = pf.check_env(MANIFEST, {"rails": [("billie-prod-rails-00021-qj9", without)], "identity": IDENTITY_LIVE})
         self.assertEqual(problems, ["administrator_access: billie-prod-rails-00021-qj9 has BILLIE_ADMIN_OWNER_IDS=None, "
                                     "needs '22aeef3a-184c-4609-80f8-01917b26d94a'"])
 
     def test_a_settings_file_without_administrators_is_refused(self):
-        rails = {"receivables": True, "ask_billie_global": True, "web_google_verified": True}
-        self.assertEqual(pf.check_settings(MANIFEST, {"rails": rails, "identity": {}}),
+        rails = {"receivables": True, "ask_billie_global": True, "web_google_verified": True, **CLOSED}
+        self.assertEqual(pf.check_settings(MANIFEST, {"rails": rails, "identity": CLOSED}),
                          ['administrator_access: settings rails.admin_owner_ids must be ["22aeef3a-184c-4609-80f8-01917b26d94a"]'])
 
 
 class SettingsTest(unittest.TestCase):
     def test_missing_receivables_setting_is_refused(self):
-        settings = {"rails": {"ask_billie_global": True, "web_google_verified": True, "admin_owner_ids": ADMINS}, "identity": {}}
+        settings = {"rails": {"ask_billie_global": True, "web_google_verified": True, "admin_owner_ids": ADMINS, **CLOSED},
+                    "identity": CLOSED}
         problems = pf.check_settings(MANIFEST, settings)
         self.assertEqual(problems, ["receivables_risk: settings rails.receivables must be true"])
 
     def test_complete_settings_pass_and_identity_only_deploy_is_not_judged(self):
+        rails = {"receivables": True, "ask_billie_global": True, "web_google_verified": True, "admin_owner_ids": ADMINS, **CLOSED}
+        self.assertEqual(pf.check_settings(MANIFEST, {"rails": rails, "identity": CLOSED}), [])
+        self.assertEqual(pf.check_settings(MANIFEST, {"identity": CLOSED}), [])
+
+
+class PublicRegistrationTest(unittest.TestCase):
+    """Private beta (owner instruction 2026-12-05): both services must serve the closed switch."""
+
+    def test_closed_registration_is_required_on_rails_and_identity(self):
+        self.assertEqual(pf.registration_state(MANIFEST), "closed")
+        sys.path.insert(0, str(Path(__file__).parent / "cloud-run"))
+        import env_guard
+        self.assertTrue({"BILLIE_PUBLIC_REGISTRATION", "REGISTRATION_ENABLED"} <= env_guard.protected())
+
+    def test_a_revision_that_reopened_registration_fails_acceptance(self):
+        reopened = dict(LIVE_ENV, BILLIE_PUBLIC_REGISTRATION="open")
+        problems = pf.check_env(MANIFEST, {"rails": [("rails-00022", reopened)],
+                                           "identity": [("identity-00014", {"REGISTRATION_ENABLED": "true"})]})
+        self.assertEqual(problems, ["public_registration_closed: rails-00022 has BILLIE_PUBLIC_REGISTRATION='open', needs 'closed'",
+                                    "public_registration_closed_identity: identity-00014 has REGISTRATION_ENABLED='true', needs 'false'"])
+
+    def test_settings_without_the_switch_are_refused(self):
         rails = {"receivables": True, "ask_billie_global": True, "web_google_verified": True, "admin_owner_ids": ADMINS}
-        self.assertEqual(pf.check_settings(MANIFEST, {"rails": rails, "identity": {}}), [])
-        self.assertEqual(pf.check_settings(MANIFEST, {"identity": {}}), [])
+        self.assertEqual(pf.check_settings(MANIFEST, {"rails": rails, "identity": {}}),
+                         ['public_registration_closed: settings rails.public_registration must be "closed"',
+                          'public_registration_closed_identity: settings identity.public_registration must be "closed"'])
+
+    def test_state_is_open_once_the_entries_are_removed(self):
+        reopened = dict(MANIFEST, required=[f for f in MANIFEST["required"] if not f["id"].startswith("public_registration_closed")])
+        self.assertEqual(pf.registration_state(reopened), "open")
 
 
 class EnvTest(unittest.TestCase):
     def test_every_serving_revision_needs_the_flag(self):
         without = dict(LIVE_ENV)
         del without["BILLIE_FEATURE_RECEIVABLES"]
-        problems = pf.check_env(MANIFEST, {"rails": [("rails-00016", without), ("rails-00017", LIVE_ENV)]})
+        problems = pf.check_env(MANIFEST, {"rails": [("rails-00016", without), ("rails-00017", LIVE_ENV)], "identity": IDENTITY_LIVE})
         self.assertEqual(len(problems), 1)
         self.assertIn("rails-00016 has BILLIE_FEATURE_RECEIVABLES=None", problems[0])
-        self.assertEqual(pf.check_env(MANIFEST, {"rails": [("rails-00017", LIVE_ENV)]}), [])
+        self.assertEqual(pf.check_env(MANIFEST, {"rails": [("rails-00017", LIVE_ENV)], "identity": IDENTITY_LIVE}), [])
 
     def test_no_serving_revision_is_a_failure(self):
         self.assertTrue(pf.check_env(MANIFEST, {"rails": []}))
@@ -128,7 +158,7 @@ class CliTest(unittest.TestCase):
             json.dump({"rails": {"ask_billie_global": True, "web_google_verified": True}}, handle)
         self.assertEqual(pf.main(["settings", handle.name]), 1)
         Path(handle.name).write_text(json.dumps({"rails": {"receivables": True, "ask_billie_global": True, "web_google_verified": True,
-                                                           "admin_owner_ids": ADMINS}}))
+                                                           "admin_owner_ids": ADMINS, **CLOSED}, "identity": CLOSED}))
         self.assertEqual(pf.main(["settings", handle.name]), 0)
         Path(handle.name).unlink()
 

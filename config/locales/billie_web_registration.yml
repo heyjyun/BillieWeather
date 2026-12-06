@@ -27,6 +27,11 @@ en:
         have_account: Already have an account?
         sign_in: Sign in
         scripts: Turn on JavaScript to create your account.
+      closed:
+        badge: "Private Beta"
+        title: "Public registration is temporarily closed"
+        body_html: "BillieWeather is currently available by invitation only. To request a trial account, please contact %{email}."
+        request_trial: "Request a Trial Account"
       errors:
         email_blank: Enter your email address.
         email_invalid: Enter a valid email address, like you@example.com.
@@ -118,6 +123,11 @@ es:
         have_account: "¿Ya tienes una cuenta?"
         sign_in: Inicia sesión
         scripts: Activa JavaScript para crear tu cuenta.
+      closed:
+        badge: "Beta privada"
+        title: "El registro público está cerrado temporalmente"
+        body_html: "Por ahora, BillieWeather solo está disponible por invitación. Para solicitar una cuenta de prueba, escribe a %{email}."
+        request_trial: "Solicitar una cuenta de prueba"
       errors:
         email_blank: Introduce tu correo electrónico.
         email_invalid: Introduce un correo válido, como tu@ejemplo.com.
@@ -209,6 +219,11 @@ zh-CN:
         have_account: 已有账户？
         sign_in: 登录
         scripts: 请开启 JavaScript 以创建账户。
+      closed:
+        badge: "内测版"
+        title: "公开注册暂时关闭"
+        body_html: "BillieWeather 目前仅限受邀使用。如需申请试用账户，请联系 %{email}。"
+        request_trial: "申请试用账户"
       errors:
         email_blank: 请输入邮箱地址。
         email_invalid: 请输入有效的邮箱地址，例如 you@example.com。
@@ -300,6 +315,11 @@ zh-TW:
         have_account: 已經有帳戶？
         sign_in: 登入
         scripts: 請開啟 JavaScript 以建立帳戶。
+      closed:
+        badge: "封閉測試版"
+        title: "公開註冊暫時關閉"
+        body_html: "BillieWeather 目前僅限受邀使用。如需申請試用帳戶，請聯絡 %{email}。"
+        request_trial: "申請試用帳戶"
       errors:
         email_blank: 請輸入電子郵件地址。
         email_invalid: 請輸入有效的電子郵件地址，例如 you@example.com。
@@ -391,6 +411,11 @@ ja:
         have_account: すでにアカウントをお持ちですか？
         sign_in: ログイン
         scripts: アカウントを作成するには JavaScript を有効にしてください。
+      closed:
+        badge: "プライベートベータ"
+        title: "一般登録は一時的に停止しています"
+        body_html: "BillieWeather は現在、招待制でご利用いただけます。トライアルアカウントをご希望の方は %{email} までご連絡ください。"
+        request_trial: "トライアルアカウントを申請"
       errors:
         email_blank: メールアドレスを入力してください。
         email_invalid: 有効なメールアドレス（例：you@example.com）を入力してください。
@@ -482,6 +507,11 @@ ko:
         have_account: 이미 계정이 있으신가요?
         sign_in: 로그인
         scripts: 계정을 만들려면 JavaScript를 켜 주세요.
+      closed:
+        badge: "비공개 베타"
+        title: "공개 가입이 일시적으로 중단되었습니다"
+        body_html: "BillieWeather는 현재 초대를 받은 분만 이용할 수 있습니다. 체험 계정을 신청하려면 %{email}(으)로 문의해 주세요."
+        request_trial: "체험 계정 신청"
       errors:
         email_blank: 이메일 주소를 입력하세요.
         email_invalid: you@example.com과 같은 올바른 이메일 주소를 입력하세요.

@@ -44,6 +44,22 @@ class SettingsTest(unittest.TestCase):
     def test_receivables_is_opt_in_for_production_rails(self):
         run_settings(ALL, enable_receivables=True)
 
+    def test_public_registration_is_closed_by_default_on_both_services_and_reversible(self):
+        def written(**extra):
+            args = types.SimpleNamespace(s3_limits="0,0,0,0", s2_model=None, s2_limits=None, s1_model="gemini-decision-1",
+                                         s1_limits=None, google_project=None, enable_ask_billie_global=False,
+                                         enable_receivables=False, enable_web_google=False, **extra)
+            args.out = str(Path(tempfile.mkdtemp()) / "settings.json")
+            with mock.patch.object(activate_prod, "latest_enabled", lambda secret: 1), \
+                 mock.patch.object(activate_prod, "secret_value", lambda secret, version: "gemini-3.6-flash"), \
+                 mock.patch.object(activate_prod, "report", lambda *a: None):
+                activate_prod.settings(args)
+            return json.loads(Path(args.out).read_text())
+        default = written()
+        self.assertEqual((default["rails"]["public_registration"], default["identity"]["public_registration"]), ("closed", "closed"))
+        reopened = written(public_registration="open")
+        self.assertEqual((reopened["rails"]["public_registration"], reopened["identity"]["public_registration"]), ("open", "open"))
+
     def test_settings_always_carry_the_reviewed_administrators(self):
         uid = "22aeef3a-184c-4609-80f8-01917b26d94a"
         with mock.patch.object(activate_prod, "latest_enabled", lambda secret: 1), \

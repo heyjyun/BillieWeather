@@ -6,6 +6,9 @@ class RegistrationsController < Devise::RegistrationsController
   # Devise cannot prove mailbox ownership. The public sign-up page registers through the Identity
   # service, which emails a single-use verification link (IdentitySignUp). An addressed team
   # invitation keeps the existing Devise flow.
+  # Private beta (PublicRegistration): while closed, the page explains how to request a trial account and
+  # nothing here creates one, except for the address an existing team invitation was sent to.
+  before_action :refuse_closed_registration, only: [:new, :create]
   before_action :refuse_unverified_sign_up, only: [:new, :create]
   # While Demo Data Studio shows a Demo workspace (DemoStudio::DataContext), the privacy page describes that workspace;
   # deleting the signed-in account from there is refused until the person is back in their Personal Workspace.
@@ -27,6 +30,14 @@ class RegistrationsController < Devise::RegistrationsController
     end
   end
   prepend WelcomeByNickname
+
+  private def refuse_closed_registration
+    return if PublicRegistration.open?
+    invitation = current_invitation
+    return if invitation && (action_name == "new" || invitation_matches_registration?(invitation))
+    response.headers["Cache-Control"] = "no-store"
+    render "devise/registrations/closed", status: (action_name == "new") ? :ok : :forbidden
+  end
 
   private def refuse_unverified_sign_up
     if action_name == "new" && IdentitySignUp.available? && !invitation_requested?
