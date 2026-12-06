@@ -71,6 +71,22 @@ describe("OCR misreads of the decimal point are never re-parsed into another num
     expect(parseAmount(text, ".", 2).ok).toBe(false);
   });
 
+  // Readings of a blurred German statement (tools/ocr-bench fixtures-a, de-statement-blur2.6): 164,95 -> "164.95", 60.143,53 -> "60.143.53".
+  it.each(["164.95", "60.143.53", "399.32", "61.205.36"])("%s is unreadable with a ',' decimal", (text) => {
+    expect(parseAmount(text, ",", 2).ok).toBe(false);
+  });
+
+  it("an amount recovered from a blurred decimal point (engine confidence 0.85) is reviewed, never accepted as is", async () => {
+    // amountRecovery.ts (Stage F A4) caps a recovered line at 0.85: the value is offered, the row stays in review.
+    const page = statement();
+    page.lines = page.lines.map((item) => (item.text === "8.00" ? { ...item, confidence: 0.85, words: item.words.map((w) => ({ ...w, confidence: 0.85 })) } : item));
+    const draft = await createDraft(png, "photo.png", context({ ocr: engineFor(result([page])) }));
+    expect(draft.rows[2].amountMinor).toBe(-800);
+    expect(draft.rows[2].status).toBe("needs_review");
+    expect(codes(draft, 2)).toContain("low_confidence");
+    expect(draft.rows[0].status).toBe("valid");
+  });
+
   it("keeps currency precision exact: 0, 2 and 3 decimals; extra digits are refused, never rounded", () => {
     expect(parseAmount("¥3,280", ".", 0)).toMatchObject({ ok: true, value: { minor: 3280 } });
     expect(parseAmount("¥3,280.5", ".", 0).ok).toBe(false);

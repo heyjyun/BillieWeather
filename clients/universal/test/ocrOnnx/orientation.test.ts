@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { decideOrientation, lineGeometry, rotateImage } from "../../src/services/ocr/onnx/orientation";
+import { decideFlattening, decideOrientation, flattenImage, FLATTEN_MIN_DEGREES, lineGeometry, rotateImage } from "../../src/services/ocr/onnx/orientation";
 import { ctcAlphabet, recognizePage, rgbaToBgr, type BgrImage, type OrtSessionLike, type Point } from "../../src/services/ocr/onnx/pipeline";
 import { pageFrame } from "../../src/services/ocr/onnx/onnxEngine";
 import { decodePng } from "./png";
@@ -80,6 +80,71 @@ describe("page orientation: decision from line boxes and classifier votes", () =
     expect(decideOrientation(rows(2, 0), [0.99, 0.99])).toMatchObject({ rotation: 0, skew: 0 });
     expect(decideOrientation(Array.from({ length: 8 }, (_, i) => line(50 + i * 30, 50, 20, 18, 90)), new Array(8).fill(0.99))).toMatchObject({ rotation: 0 });
     expect(decideOrientation([], [])).toMatchObject({ rotation: 0, skew: 0, uncertain: false });
+  });
+});
+
+describe("bent lines: flattening decision and warp (Stage F A5)", () => {
+  // A page 1000 x 1400 with lines in two columns down the page.
+  const W = 1000; const H = 1400;
+  const page = (angle: (u: number, v: number) => number, jitter = 0) => {
+    const quads: Point[][] = [];
+    for (let i = 0; i < 24; i += 1) {
+      for (const cx of [250, 700]) {
+        const cy = 100 + i * 50;
+        quads.push(line(cx, cy, 360, 24, angle(cx / W - 0.5, cy / H - 0.5) + (i % 2 === 0 ? jitter : -jitter)));
+      }
+    }
+    return quads;
+  };
+
+  it("straight or uniformly tilted lines are left alone", () => {
+    expect(decideFlattening(page(() => 0, 0.15), W, H)).toMatchObject({ apply: false, uncertain: false });
+    expect(decideFlattening(page(() => 2.5, 0.15), W, H)).toMatchObject({ apply: false, uncertain: false });
+  });
+
+  it("a perspective fan (direction changes top to bottom) and a bow (left to right) are measured and flattened", () => {
+    const fan = decideFlattening(page((_u, v) => 10 * v, 0.15), W, H);
+    expect(fan).toMatchObject({ apply: true, uncertain: false });
+    expect(fan.cy).toBeCloseTo(10, 0);
+    expect(Math.abs(fan.cx)).toBeLessThan(1);
+    const bow = decideFlattening(page((u) => -8 * u, 0.15), W, H);
+    expect(bow).toMatchObject({ apply: true });
+    expect(bow.cx).toBeCloseTo(-8, 0);
+  });
+
+  it("few lines, a small variation, or noise that the field does not explain are not acted on; a large unexplained bend is uncertain", () => {
+    expect(decideFlattening(page((_u, v) => 10 * v).slice(0, 4), W, H).apply).toBe(false);
+    expect(decideFlattening(page((_u, v) => (FLATTEN_MIN_DEGREES - 1) * v, 0.1), W, H).apply).toBe(false);
+    const messy = decideFlattening(page((_u, v) => 12 * v, 2.5), W, H);
+    expect(messy.apply).toBe(false);
+    expect(messy.uncertain).toBe(true);
+  });
+
+  it("a bow measured only from long lines on the left of a wide page is marked extrapolated (not flattened, reviewed)", () => {
+    // Long description lines on the left (x 80..560) and short amount boxes up to the right edge.
+    const quads: Point[][] = [];
+    for (let i = 0; i < 20; i += 1) {
+      const cy = 100 + i * 60;
+      const x = 200 + (i % 4) * 80;
+      const left = line(x, cy, 240, 24, -8 * (x / W - 0.5) + (i % 2 ? 0.1 : -0.1));
+      quads.push(left, line(900, cy, 80, 24, 0));
+    }
+    const bow = decideFlattening(quads, W, H);
+    expect(bow.cx).not.toBe(0);
+    expect(bow.extrapolated).toBe(true);
+    const fan = decideFlattening(page((_u, v) => 10 * v, 0.15), W, H);
+    expect(fan.extrapolated).toBe(false);
+  });
+
+  it("the warp moves a bowed dark line back to one row and keeps the page size", () => {
+    // A dark curve y = 60 + W * rx * u^2 / 2: the line shape whose direction is cx * u degrees (centre lower, like a curled page).
+    const cx = -8; const rx = (cx * Math.PI) / 180;
+    const img = solid(400, 120, (x, y) => { const u = (x + 0.5) / 400 - 0.5; return Math.abs(y - (60 + 400 * (rx * u * u) / 2)) < 1.5 ? 0 : 255; });
+    const flat = flattenImage(img, 0, cx);
+    expect([flat.width, flat.height]).toEqual([400, 120]);
+    const darkRow = (x: number) => { let best = 0; let row = -1; for (let y = 0; y < 120; y += 1) { const d = 255 - flat.data[(y * 400 + x) * 3]; if (d > best) { best = d; row = y; } } return row; };
+    const rowsAt = [5, 100, 200, 300, 395].map(darkRow);
+    expect(Math.max(...rowsAt) - Math.min(...rowsAt)).toBeLessThanOrEqual(1);
   });
 });
 

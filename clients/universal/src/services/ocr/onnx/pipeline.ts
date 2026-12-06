@@ -16,8 +16,16 @@
 //     recognised, so lines come back in the upright frame (OcrPage.rotation semantics). A line whose
 //     classifier vote disagrees with its upright page is read both ways and the more confident
 //     reading is kept.
+//   - bent lines (orientation.ts decideFlattening, Stage F A5): when the line direction changes across
+//     the upright page (camera perspective, curled receipt) and a smooth field explains it, columns are
+//     shifted so the lines become horizontal and the page is detected again; otherwise it is uncertain.
+//   - blurred decimal points (amountRecovery.ts, Stage F A4): a line read as an amount with a hyphen
+//     for its decimal point (`82,525-38`) is re-read on sharpened views of its crop; the reading is
+//     replaced only when several views agree on the same text with just the hyphen turned into a
+//     decimal separator, and the line keeps `recovery.original` and a confidence below the review line.
 // Nothing here guesses text: a line is what the recogniser decoded, with its mean confidence.
-import { decideOrientation, rotateImage, type OrientationDecision, type QuarterTurn } from "./orientation";
+import { decideFlattening, decideOrientation, FLATTEN_MIN_DEGREES, FLATTEN_REFINE_DEGREES, flattenImage, rotateImage, type OrientationDecision, type QuarterTurn } from "./orientation";
+import { recoverDecimalPoints, suspiciousDecimalMarks, type RecoveryTrace } from "./amountRecovery";
 
 export const DET_MIN_SIDE = 736;
 export const DET_MAX_SIDE = 1536;
@@ -31,7 +39,7 @@ export const REC_BATCH = 6;
 export const CLS_WIDTH = 192;
 export const CLS_THRESHOLD = 0.9;
 export const TEXT_SCORE = 0.5;
-export const PIPELINE_VERSION = 2;
+export const PIPELINE_VERSION = 3;
 
 export type Point = [number, number];
 
@@ -53,9 +61,14 @@ export interface PipelineLine {
   confidence: number;
   /** Four corners in page pixels: top-left, top-right, bottom-right, bottom-left of the text line. */
   polygon: Point[];
+  /**
+   * Present when the text is a blurred-decimal recovery (amountRecovery.ts): `original` is what the
+   * recogniser read first. The confidence of such a line is capped below the review line.
+   */
+  recovery?: RecoveryTrace;
 }
 
-export interface PipelineTiming { prepare: number; detect: number; boxes: number; classify: number; recognize: number; /** Present when the page was turned: the time spent turning it (its second detection is in detect/boxes/classify). */ orient?: number }
+export interface PipelineTiming { prepare: number; detect: number; boxes: number; classify: number; recognize: number; /** Present when the page was turned: the time spent turning it (its second detection is in detect/boxes/classify). */ orient?: number; /** Present when the page was flattened: the time spent warping it. */ flatten?: number; /** Present when lines were re-read for a blurred decimal point (amountRecovery.ts). */ recover?: number }
 
 /** The frame the lines are in, and how it was obtained from the decoded image. */
 export interface PipelinePage {
@@ -68,8 +81,10 @@ export interface PipelinePage {
   rotation: QuarterTurn;
   /** Clockwise tilt in degrees that was removed after the quarter turn (0 when none). */
   skew: number;
-  /** The orientation decision: `uncertain` pages must be reviewed. */
+  /** The orientation decision: `uncertain` pages must be reviewed (also set when bent lines could not be flattened). */
   orientation: Pick<OrientationDecision, "confidence" | "uncertain">;
+  /** Present when bent lines were flattened (orientation.ts, Stage F A5): the direction at the centre (c0) and its change top to bottom (cy) and left to right (cx) that were removed, degrees. */
+  flatten?: { c0: number; cy: number; cx: number };
 }
 
 /** Thrown between stages when the caller's `shouldStop` turns true. */
@@ -430,6 +445,10 @@ export interface PipelineOptions {
   now?: () => number;
   /** Page orientation and deskew (default true). */
   orient?: boolean;
+  /** Flattening of bent lines (perspective, curl), default true; only with `orient`. */
+  flatten?: boolean;
+  /** Blurred decimal point recovery (default true): amount-shaped readings like `82,525-38` are re-read on sharpened crops. */
+  recover?: boolean;
 }
 
 interface DetectedPass { image: BgrImage; quads: Point[][]; crops: BgrImage[]; p180: number[] }
@@ -485,20 +504,60 @@ export async function recognizePage(image: BgrImage, models: PipelineModels, ten
       if (after.rotation !== 0 || after.uncertain) orientation = { confidence: Math.min(decision.confidence, after.confidence), uncertain: true };
     }
   }
+  // Bent lines (camera perspective, curled paper): the upright page is flattened once and detected again;
+  // lines that bend in a way the fit cannot explain, or still bend afterwards, make the page uncertain.
+  let flatten: PipelinePage["flatten"];
+  if (options.orient !== false && options.flatten !== false && !orientation.uncertain && pass.quads.length > 0) {
+    const flat = decideFlattening(pass.quads, pass.image.width, pass.image.height);
+    // A bow extrapolated beyond the long lines is not acted on (measured: flattening it lost rows), only reviewed.
+    if (flat.uncertain || (flat.apply && flat.extrapolated)) orientation = { ...orientation, uncertain: true };
+    else if (flat.apply) {
+      // The field is fitted again on the flattened page; a remaining variation is added to the first one
+      // and the decoded page is warped once more from the unflattened image (one resampling each time).
+      const base = pass.image;
+      let field = { c0: flat.c0, cy: flat.cy, cx: flat.cx };
+      for (let round = 0; round < 2; round += 1) {
+        const t0 = now();
+        const flattened = flattenImage(base, field.cy, field.cx, field.c0);
+        check();
+        timing.flatten = (timing.flatten ?? 0) + now() - t0;
+        pass = await detectPass(flattened, models, tensor, maxSide, check, now, timing);
+        flatten = { ...field };
+        const after = decideFlattening(pass.quads, pass.image.width, pass.image.height, FLATTEN_REFINE_DEGREES);
+        if (after.uncertain) { orientation = { ...orientation, uncertain: true }; break; }
+        if (!after.apply) break; // flat
+        if (round === 1) {
+          // Still bending after the refinement: a small rest is accepted, a large one is not trusted.
+          if (Math.max(Math.abs(after.cy), Math.abs(after.cx)) >= FLATTEN_MIN_DEGREES) orientation = { ...orientation, uncertain: true };
+          break;
+        }
+        field = { c0: field.c0 + after.c0, cy: field.cy + after.cy, cx: field.cx + after.cx };
+      }
+    }
+  }
   const t5 = now();
   // Lines the classifier turned on a page that is upright are read both ways (the more confident reading
   // wins): one stained or damaged line must not be read upside down when the page around it is upright.
   const crops = pass.crops.map((crop, index) => (pass.p180[index] > CLS_THRESHOLD ? rotateHalf(crop) : crop));
   const dissenters = options.orient === false ? [] : pass.p180.map((p, index) => (p > CLS_THRESHOLD ? index : -1)).filter((index) => index >= 0);
   const decoded = await read([...crops, ...dissenters.map((index) => pass.crops[index])], models.recognizer, models.alphabet, tensor, check);
+  const chosen = crops.slice();
   dissenters.forEach((index, k) => {
     const unturned = decoded[crops.length + k];
-    if (unturned.confidence > decoded[index].confidence) decoded[index] = unturned;
+    if (unturned.confidence > decoded[index].confidence) { decoded[index] = unturned; chosen[index] = pass.crops[index]; }
   });
   timing.recognize += now() - t5;
-  const lines = pass.quads.map((polygon, index) => ({ text: decoded[index].text, confidence: decoded[index].confidence, polygon }))
-    .filter((line) => line.text.trim() !== "" && line.confidence >= TEXT_SCORE);
-  return { lines, timing, width: pass.image.width, height: pass.image.height, rotation, skew, orientation };
+  // Blurred decimal points: only lines read as an amount with a hyphen for its decimal point are re-read,
+  // a recovery needs agreeing sharpened views, and a recovered line stays below the review line.
+  const lines: PipelineLine[] = pass.quads.map((polygon, index) => ({ text: decoded[index].text, confidence: decoded[index].confidence, polygon }));
+  const readings = lines.map((line) => (line.confidence >= TEXT_SCORE ? line : { text: "", confidence: 0 }));
+  if (options.recover !== false && readings.some((reading) => suspiciousDecimalMarks(reading.text).length > 0)) {
+    const t6 = now();
+    const found = await recoverDecimalPoints(readings, chosen, (views) => read(views, models.recognizer, models.alphabet, tensor, check));
+    found.forEach((reading, index) => { if (reading) lines[index] = { ...lines[index], ...reading }; });
+    timing.recover = now() - t6;
+  }
+  return { lines: lines.filter((line) => line.text.trim() !== "" && line.confidence >= TEXT_SCORE), timing, width: pass.image.width, height: pass.image.height, rotation, skew, orientation, ...(flatten ? { flatten } : {}) };
 }
 
 function byAspect(crops: BgrImage[]): number[] {
@@ -527,7 +586,8 @@ async function classify(crops: BgrImage[], session: OrtSessionLike, tensor: Tens
   return out;
 }
 
-async function read(crops: BgrImage[], session: OrtSessionLike, alphabet: readonly string[], tensor: TensorFactory, check: () => void): Promise<Array<{ text: string; confidence: number }>> {
+/** Recognises crops (batched by aspect ratio); results come back in the order of `crops`. */
+export async function read(crops: BgrImage[], session: OrtSessionLike, alphabet: readonly string[], tensor: TensorFactory, check: () => void = () => {}): Promise<Array<{ text: string; confidence: number }>> {
   const order = byAspect(crops);
   const out: Array<{ text: string; confidence: number }> = new Array(crops.length);
   for (let start = 0; start < order.length; start += REC_BATCH) {

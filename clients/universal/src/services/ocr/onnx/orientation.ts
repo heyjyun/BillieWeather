@@ -154,3 +154,130 @@ export function rotateImage(image: BgrImage, degrees: number): BgrImage {
   }
   return { width, height, data: out };
 }
+
+// ------------------------------------------------------------------ flattening (Stage F A5)
+// A camera photo of a page held at an angle (perspective) or a curled receipt bends the text lines:
+// their direction changes across the page (top to bottom for a page turned sideways in front of the
+// camera, left to right for a bowed page). One global deskew cannot straighten them, and rows then mix.
+// The line boxes already measure the direction field: a weighted least-squares fit
+//   angle = c0 + cy * v + cx * u      (u, v: line centre, -0.5..0.5 across the page)
+// gives how much it varies. When it varies by FLATTEN_MIN_DEGREES or more, the variation is
+// significant (FLATTEN_MIN_T standard errors: few or clustered lines are not evidence) and the fit
+// explains the lines (residual below FLATTEN_MAX_RESIDUAL), every column is shifted vertically so the lines become
+// horizontal: out(x, y) = in(x, y + d(x, y)) with d the integral of tan(angle - c0) along x. Columns stay
+// columns. When the variation is large but the fit does not explain it, the page is reported uncertain.
+
+/** Angle variation across the page (degrees, either direction) from which a page is flattened. */
+export const FLATTEN_MIN_DEGREES = 2;
+/** The fit must explain the lines this well (weighted RMS degrees), otherwise the page is uncertain. */
+export const FLATTEN_MAX_RESIDUAL = 0.6;
+/**
+ * A bow (left-to-right variation) is extrapolated from the long lines; when they cover less than this
+ * share of the page's text width (a statement whose long lines are all descriptions on the left), the
+ * shape of the right-hand side is a guess: the page is not flattened, it is reported uncertain.
+ */
+export const FLATTEN_MIN_COVERAGE = 0.7;
+/** After one flattening, a remaining variation of this many degrees (significant) is refined once more. */
+export const FLATTEN_REFINE_DEGREES = 1;
+/** Long lines needed for a flattening decision. */
+export const FLATTEN_MIN_LINES = 6;
+/** A variation counts only when it is this many standard errors away from zero (clean pages: below 3; bent: 4.4 to 34). */
+export const FLATTEN_MIN_T = 4;
+
+export interface FlatteningDecision {
+  /** Mean direction of the lines at the page centre (degrees); removed together with the variation. */
+  c0: number;
+  /** Degrees of line direction change from the top to the bottom (cy) and from the left to the right (cx) of the page. */
+  cy: number;
+  cx: number;
+  /** Weighted RMS of the fit, degrees. */
+  residual: number;
+  /** True: the page should be flattened with (cy, cx). */
+  apply: boolean;
+  /** True: the lines bend by a lot but not in a way the fit explains; the page must be reviewed. */
+  uncertain: boolean;
+  /** True: a bow fitted from long lines that cover too little of the text width (FLATTEN_MIN_COVERAGE): do not flatten, review. */
+  extrapolated: boolean;
+  lines: number;
+}
+
+function solve3(m: number[][], b: number[]): number[] | null {
+  const a = m.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < 3; c += 1) {
+    let pivot = c;
+    for (let r = c + 1; r < 3; r += 1) if (Math.abs(a[r][c]) > Math.abs(a[pivot][c])) pivot = r;
+    if (Math.abs(a[pivot][c]) < 1e-9) return null;
+    [a[c], a[pivot]] = [a[pivot], a[c]];
+    for (let r = 0; r < 3; r += 1) {
+      if (r === c) continue;
+      const f = a[r][c] / a[c][c];
+      for (let k = c; k < 4; k += 1) a[r][k] -= f * a[c][k];
+    }
+  }
+  return [a[0][3] / a[0][0], a[1][3] / a[1][1], a[2][3] / a[2][2]];
+}
+
+/** Measures how the direction of the (roughly horizontal) long lines changes across an upright page. */
+export function decideFlattening(quads: readonly (readonly Point[])[], width: number, height: number, minDegrees = FLATTEN_MIN_DEGREES): FlatteningDecision {
+  const lines = quads.map((quad) => ({ ...lineGeometry(quad), u: quad.reduce((s, p) => s + p[0], 0) / 4 / width - 0.5, v: quad.reduce((s, p) => s + p[1], 0) / 4 / height - 0.5,
+    x0: Math.min(...quad.map((p) => p[0])), x1: Math.max(...quad.map((p) => p[0])) }))
+    .filter((line) => line.thickness > 0 && line.length >= SKEW_MIN_ASPECT * line.thickness && Math.abs(line.angle) <= 45);
+  const none: FlatteningDecision = { c0: 0, cy: 0, cx: 0, residual: 0, apply: false, uncertain: false, extrapolated: false, lines: lines.length };
+  if (lines.length < FLATTEN_MIN_LINES) return none;
+  // Weighted least squares, weights = line length / mean length.
+  const meanLength = lines.reduce((sum, line) => sum + line.length, 0) / lines.length;
+  const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const b = [0, 0, 0];
+  for (const line of lines) {
+    const row = [1, line.v, line.u];
+    const w = line.length / meanLength;
+    for (let i = 0; i < 3; i += 1) { b[i] += w * row[i] * line.angle; for (let j = 0; j < 3; j += 1) m[i][j] += w * row[i] * row[j]; }
+  }
+  const c = solve3(m, b);
+  if (!c) return none;
+  let sum = 0; let weight = 0;
+  for (const line of lines) { const r = line.angle - (c[0] + c[1] * line.v + c[2] * line.u); sum += (line.length / meanLength) * r * r; weight += line.length / meanLength; }
+  const residual = Math.sqrt(sum / weight);
+  // Standard errors of the coefficients: sigma^2 * diag((A' W A)^-1).
+  const sigma2 = sum / Math.max(1, lines.length - 3);
+  const se = [1, 2].map((k) => { const column = solve3(m, [0, 1, 2].map((i) => (i === k ? 1 : 0))); return column ? Math.sqrt(Math.max(0, sigma2 * column[k])) : Infinity; });
+  const significant = (value: number, error: number) => Math.abs(value) >= FLATTEN_MIN_T * Math.max(error, 1e-6);
+  const cy = significant(c[1], se[0]) ? c[1] : 0;
+  const cx = significant(c[2], se[1]) ? c[2] : 0;
+  const bent = Math.max(Math.abs(cy), Math.abs(cx)) >= minDegrees;
+  if (!bent) return { ...none, c0: c[0], cy, cx, residual };
+  const fits = residual <= FLATTEN_MAX_RESIDUAL;
+  const xs = (quad: readonly Point[]) => quad.map((p) => p[0]);
+  const textLeft = Math.min(...quads.flatMap(xs)); const textRight = Math.max(...quads.flatMap(xs));
+  const longLeft = Math.min(...lines.map((line) => line.x0)); const longRight = Math.max(...lines.map((line) => line.x1));
+  const extrapolated = cx !== 0 && (longRight - longLeft) < FLATTEN_MIN_COVERAGE * (textRight - textLeft);
+  return { c0: c[0], cy, cx, residual, apply: fits, uncertain: !fits, extrapolated, lines: lines.length };
+}
+
+/**
+ * Shifts every column so that lines whose direction follows angle = c0 + cy * v + cx * u (degrees)
+ * become horizontal: out(x, y) = in(x, y + d(x, y)), d = W * integral from the centre of tan(angle) du.
+ * Bilinear, uncovered pixels white, same size.
+ */
+export function flattenImage(image: BgrImage, cy: number, cx: number, c0 = 0): BgrImage {
+  const { width: W, height: H, data } = image;
+  const out = new Float32Array(data.length).fill(255);
+  const ry = (cy * Math.PI) / 180;
+  const rx = (cx * Math.PI) / 180;
+  const r0 = (c0 * Math.PI) / 180;
+  for (let x = 0; x < W; x += 1) {
+    const u = (x + 0.5) / W - 0.5;
+    for (let y = 0; y < H; y += 1) {
+      const v = (y + 0.5) / H - 0.5;
+      // integral of (ry * v + rx * s) ds from 0 to u, small-angle form (tan is within 0.3 % below 5 degrees)
+      const sy = y + W * (r0 * u + ry * v * u + (rx * u * u) / 2);
+      if (sy < -0.5 || sy > H - 0.5) continue;
+      const y0 = Math.max(0, Math.min(H - 1, Math.floor(sy)));
+      const y1 = Math.min(H - 1, y0 + 1);
+      const f = Math.max(0, Math.min(1, sy - y0));
+      const a = (y0 * W + x) * 3; const b = (y1 * W + x) * 3; const o = (y * W + x) * 3;
+      out[o] = data[a] * (1 - f) + data[b] * f; out[o + 1] = data[a + 1] * (1 - f) + data[b + 1] * f; out[o + 2] = data[a + 2] * (1 - f) + data[b + 2] * f;
+    }
+  }
+  return { width: W, height: H, data: out };
+}

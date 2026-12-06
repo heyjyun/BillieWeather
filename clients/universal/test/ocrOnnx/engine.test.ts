@@ -288,3 +288,50 @@ describe("PP-OCRv6 engine: page orientation (Stage F3)", () => {
     expect(v1.warnings).toEqual(expect.arrayContaining(["orientation_uncertain", "unverified_reading"]));
   });
 });
+
+describe("PP-OCRv6 engine: blurred decimal point (Stage F A4)", () => {
+  // The page read gives "424-24"; the sharpened views read "424.24" (scripted by call count).
+  const dictionary = "4\n2\n-\n.";
+  function blurred(): Omit<OnnxWorkerDeps, "post"> {
+    let recCalls = 0;
+    const base = deps();
+    return {
+      ...base,
+      fetchAsset: async (url) => (url.endsWith(PPOCR_MODEL_FILES.dictionary) ? new TextEncoder().encode(dictionary) : base.fetchAsset(url)),
+      runtime: async (assetUrl) => {
+        const runtime = await base.runtime(assetUrl);
+        return {
+          ...runtime,
+          createSession: async (model) => {
+            if (new TextDecoder().decode(model) !== "rec") return runtime.createSession(model);
+            return { inputNames: ["x"], outputNames: ["y"], run: async (feeds) => {
+              const n = (feeds.x as { dims: number[] }).dims[0];
+              recCalls += 1;
+              const text = recCalls === 1 ? [1, 2, 1, 3, 2, 1] : [1, 2, 1, 4, 2, 1];
+              const classes = 1 + 4 + 1;
+              const data = new Float32Array(n * text.length * classes);
+              for (let k = 0; k < n; k += 1) text.forEach((best, step) => { data[(k * text.length + step) * classes + best] = 0.95; });
+              return { y: { data, dims: [n, text.length, classes] } };
+            } } satisfies OrtSessionLike;
+          },
+        };
+      },
+    };
+  }
+
+  it("a recovered amount stays reviewable: confidence below 0.9 and the warning decimal_recovered (v2 and v1)", async () => {
+    const output = await engine(blurred()).recognize({ images: [image(1)], languages: ["en"], documentType: "statement" });
+    expect(output.pages[0].lines[0].text).toBe("424.24");
+    expect(output.pages[0].lines[0].confidence).toBeLessThan(0.9);
+    expect(output.pages[0].lines[0].words.every((word) => (word.confidence ?? 1) < 0.9)).toBe(true);
+    expect(output.warnings).toContain("decimal_recovered");
+    const legacy = ppocrV6SmallEngine({ assetBase: "./", documentUrl: "https://app.example.test/index.html", createWorker: () => inProcessWorker(blurred()) });
+    const v1 = await legacy.recognize({ images: [image(1)], languages: ["en"] }) as { warnings?: string[] };
+    expect(v1.warnings).toContain("decimal_recovered");
+  });
+
+  it("a page without a candidate carries no recovery warning", async () => {
+    const output = await engine().recognize({ images: [image(1)], languages: ["en"], documentType: "statement" });
+    expect(output.warnings ?? []).not.toContain("decimal_recovered");
+  });
+});

@@ -15,6 +15,10 @@
 // `orientationUncertain`, put in `reread` (another engine reads it too) and the result carries the
 // warning `orientation_uncertain` (v1 face: `unverified_reading`), so every value on it is reviewed.
 //
+// Blurred decimal points (Stage F A4, amountRecovery.ts): a line read as `82,525-38` may come back as
+// `82,525.38` when several sharpened re-reads agree. Such a line keeps a confidence below the review
+// line (so its row is reviewed) and the result carries the warning `decimal_recovered`.
+//
 // What it does NOT do, reported in `unsupported`:
 //   - word_boxes / word_confidence: the model reads whole lines; words are the line's text split at
 //     spaces with boxes apportioned by character width and the line's confidence;
@@ -78,8 +82,8 @@ class Stopped extends Error {
 
 const WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/u;
 
-/** The core's result: the v1 result plus the pages whose orientation is uncertain (turned into reread/warnings by each face). */
-type CoreResult = OcrResult & { uncertainPages: number[] };
+/** The core's result: the v1 result plus the pages whose orientation is uncertain (turned into reread/warnings by each face) and the pages with a recovered decimal point. */
+type CoreResult = OcrResult & { uncertainPages: number[]; recoveredPages: number[] };
 
 /** The page frame the Worker reported, validated: anything malformed means "upright, as decoded". */
 export function pageFrame(answer: { rotation?: unknown; skew?: unknown; orientation?: unknown }): { rotation: OcrPage["rotation"]; skew: number; uncertain: boolean } {
@@ -217,7 +221,8 @@ function createCore(options: PpOcrOptions) {
     const emit = (event: OcrEvent) => { try { input.onEvent?.(event); } catch { /* a throwing callback never affects recognition */ } };
     const supported = languages.filter((language) => (PPOCR_LANGUAGES as readonly string[]).includes(language));
     const uncertainPages: number[] = [];
-    const result: CoreResult = { uncertainPages,
+    const recoveredPages: number[] = [];
+    const result: CoreResult = { uncertainPages, recoveredPages,
       engine: { id: PPOCR_ENGINE_ID, version: PPOCR_ENGINE_VERSION }, languages: supported, pages: [], errors: [],
       unsupported: ["word_boxes", "word_confidence", ...languages.filter((language) => !supported.includes(language)).map((language) => `language:${language}`)],
     };
@@ -262,6 +267,7 @@ function createCore(options: PpOcrOptions) {
           const page: OcrPage = { page: image.page, width: answer.width, height: answer.height, rotation: frame.rotation, lines: answer.lines.map(toOcrLine),
             ...(frame.skew !== 0 ? { skew: frame.skew } : {}), ...(frame.uncertain ? { orientationUncertain: true } : {}) };
           if (frame.uncertain) uncertainPages.push(image.page);
+          if (answer.lines.some((line) => line.recovery !== undefined)) recoveredPages.push(image.page);
           result.pages.push(page);
         } else if (answer.type === "failed") {
           // HEIC/TIFF are not decodable by every WebView: reported as unsupported so another engine is tried.
@@ -317,10 +323,11 @@ export function ppocrV6SmallEngine(options: PpOcrOptions): OcrEngine {
   return {
     info: { id: PPOCR_ENGINE_ID, location: "device", languages: [...PPOCR_LANGUAGES] },
     async recognize(input) {
-      const { uncertainPages, ...rest } = await core.recognize(input, false);
+      const { uncertainPages, recoveredPages, ...rest } = await core.recognize(input, false);
       const output: OcrResult & { warnings?: string[] } = rest;
       // No second engine behind the v1 face: the reading is kept and marked unverified, so the review checks every field.
       if (uncertainPages.length > 0) output.warnings = [...new Set([...(output.warnings ?? []), "orientation_uncertain", "unverified_reading"])];
+      if (recoveredPages.length > 0) output.warnings = [...new Set([...(output.warnings ?? []), "decimal_recovered"])];
       return output;
     },
   };
@@ -373,11 +380,12 @@ export function ppocrV6SmallEngineV2(options: PpOcrV2Options): OcrEngineV2 {
       }
     },
     async recognize(request): Promise<OcrEngineOutput> {
-      const { uncertainPages, ...output }: OcrEngineOutput & { uncertainPages: number[] } = await core.recognize({ images: request.images, languages: request.languages, signal: request.signal, onEvent: request.onEvent }, true);
+      const { uncertainPages, recoveredPages, ...output }: OcrEngineOutput & { uncertainPages: number[]; recoveredPages: number[] } = await core.recognize({ images: request.images, languages: request.languages, signal: request.signal, onEvent: request.onEvent }, true);
       if (uncertainPages.length > 0) {
         output.reread = [...new Set([...(output.reread ?? []), ...uncertainPages])];
         output.warnings = [...new Set([...(output.warnings ?? []), "orientation_uncertain"])];
       }
+      if (recoveredPages.length > 0) output.warnings = [...new Set([...(output.warnings ?? []), "decimal_recovered"])];
       if (output.errors.some((error) => error.native !== undefined && FAULT_NATIVE.has(error.native))) output.health = "fault";
       return output;
     },

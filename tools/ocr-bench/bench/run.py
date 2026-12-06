@@ -41,7 +41,9 @@ def engine_cmd(engine, jobs_path, files):
         flags = []
         for x in extra:
             flags += ["--max-side", x[1:]] if x.startswith("s") else ["--threads", x[1:]]
-        return ["node", os.path.join(HERE, "onnx/product-runner.mjs"), jobs_path, "--backend", backend, *flags], "jobs"
+        # OCR_BENCH_PRODUCT_RUNNER: another bundle of the same runner (e.g. a work-in-progress build next to a running bench)
+        runner = os.environ.get("OCR_BENCH_PRODUCT_RUNNER", os.path.join(HERE, "onnx/product-runner.mjs"))
+        return ["node", runner, jobs_path, "--backend", backend, *flags], "jobs"
     if engine.startswith("onnx-"):
         # onnx-<backend>-<config>[-t<threads>]
         _, backend, config, *extra = engine.split("-")
@@ -67,6 +69,8 @@ def normalise(engine, raw):
         page = {"page": p.get("page"), "width": p.get("width"), "height": p.get("height"), "rotation": p.get("rotation", 0), "lines": lines}
         if p.get("orientationUncertain"):
             page["orientationUncertain"] = True
+        if p.get("flatten"):
+            page["flatten"] = p["flatten"]
         pages.append(page)
     out = {"pages": pages, "errors": raw.get("errors") or []}
     variants = raw.get("variants") or {}
