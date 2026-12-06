@@ -108,3 +108,17 @@ def test_privacy_retention_runs_the_cleanup_on_the_rails_image_after_the_databas
     assert all(v["name"] != "uploads" for v in task.get("volumes", []))
     with pytest.raises(ValueError):
         scheduled_jobs.render(IDENTITY, "privacy-retention")
+
+
+def test_jobs_keep_their_own_limits_and_never_inherit_the_service_size():
+    import copy
+    big = copy.deepcopy(RAILS)
+    big["spec"]["template"]["spec"]["containers"][0]["resources"]["limits"] = {"cpu": "4", "memory": "8Gi"}
+    for task in ("fx", "privacy-retention"):
+        if task in scheduled_jobs.TASKS and scheduled_jobs.TASKS[task]["service"] == "rails":
+            limits = scheduled_jobs.render(big, task)["template"]["template"]["containers"][0]["resources"]["limits"]
+            assert limits == {"cpu": "1", "memory": "2Gi"}
+    big_identity = copy.deepcopy(IDENTITY)
+    big_identity["spec"]["template"]["spec"]["containers"][0]["resources"] = {"limits": {"cpu": "2", "memory": "2Gi"}}
+    limits = scheduled_jobs.render(big_identity, "identity-retention")["template"]["template"]["containers"][0]["resources"]["limits"]
+    assert limits == {"cpu": "1", "memory": "512Mi"}

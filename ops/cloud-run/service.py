@@ -15,10 +15,10 @@ TARGETS = {
     "prod": ("production", "ep-raspy-sound-bdlg3br7.c-8.us-east-2.aws.neon.tech", "neondb",
              "billieweather-production-sparkling-sun-34139417"),
 }
-# Container limits by (production, rails). Production Level 2 (2026-12-06): Rails 2 vCPU / 4 GiB, Identity 1 vCPU /
-# 1 GiB. Development keeps the original 1 vCPU / 2 GiB and 1 vCPU / 512 MiB. Rollback: set the Level 1 values
-# (Rails 1 / 2Gi, Identity 1 / 512Mi), WEB_CONCURRENCY=0 and Identity max 3, then redeploy (see CLOUD_RUN_LEVEL2.md).
-LIMITS = {(True, True): {"cpu": "2", "memory": "4Gi"}, (True, False): {"cpu": "1", "memory": "1Gi"},
+# Container limits by (production, rails). Production Level 3 (2026-12-06): Rails 4 vCPU / 8 GiB, Identity 2 vCPU /
+# 2 GiB. Development keeps 1 vCPU / 2 GiB and 1 vCPU / 512 MiB. Level 2 (rollback target) was Rails 2 / 4Gi,
+# WEB_CONCURRENCY 2, concurrency 10, min 1; Identity 1 / 1Gi, min 1 (see docs/operations/CLOUD_RUN_LEVEL3.md).
+LIMITS = {(True, True): {"cpu": "4", "memory": "8Gi"}, (True, False): {"cpu": "2", "memory": "2Gi"},
           (False, True): {"cpu": "1", "memory": "2Gi"}, (False, False): {"cpu": "1", "memory": "512Mi"}}
 
 
@@ -43,10 +43,10 @@ def manifest(args):
     shared_redis = "REDIS_URL" in versions
     shared_postgres = rails and (prod or getattr(args, "shared_state", False)) and not shared_redis
     if rails:
-        # Level 2 Production Rails (2 vCPU) runs two Puma workers of five threads: ten threads match the Cloud Run
-        # request concurrency of ten and use both vCPUs (MRI threads share one GVL per process). Every process owns
-        # a five-connection pool, so one instance opens at most ten database connections.
-        env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="2" if prod else "0", RAILS_MAX_THREADS="5",
+        # Level 3 Production Rails (4 vCPU) runs four Puma workers of five threads: twenty threads match the Cloud Run
+        # request concurrency of twenty and use all four vCPUs (MRI threads share one GVL per process). Every process
+        # owns a five-connection pool, so one instance opens at most twenty database connections.
+        env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="4" if prod else "0", RAILS_MAX_THREADS="5",
                    BILLIE_MODULE_SYNC="1", RAILS_SERVE_STATIC_FILES="1", HIDE_THINGS="true")
         secrets["BILLIE_SECRET_KEY_BASE"] = "rails-signing-key"
         if shared_redis:
@@ -129,7 +129,7 @@ def manifest(args):
                  "resources": {"limits": LIMITS[(prod, rails)], "cpuIdle": True, "startupCpuBoost": True},
                  "startupProbe": {"httpGet": {"path": "/up" if rails else "/health", "port": 8080},
                                   "periodSeconds": 5, "timeoutSeconds": 3, "failureThreshold": 40}}
-    template = {"maxInstanceRequestConcurrency": 10, "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
+    template = {"maxInstanceRequestConcurrency": 20 if (prod and rails) else 10, "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
                 "serviceAccount": f"{name}@{PROJECT}.iam.gserviceaccount.com", "containers": [container]}
     if rails:
         bucket_environment = "production" if prod else "dev"
@@ -137,11 +137,11 @@ def manifest(args):
                                                           "mountOptions": ["uid=10001", "gid=10001"]}}]
         container["volumeMounts"] = [{"name": "uploads", "mountPath": "/app/storage"}]
     attach(template, args.environment, getattr(args, "baie_layer", []), allowed=("S1", "S2", "S3") if rails else ())
-    # Level 2 (2026-12-06): Production Rails scales to three instances, Production Identity to two; both keep one
-    # warm instance (minInstanceCount above). Development stays at one.
+    # Level 3 (2026-12-06): Production Rails scales to three instances, Production Identity to two, and both scale
+    # to zero (minInstanceCount 0 here is the service-level floor; the revision-level minScale is also 0).
     max_instances = 2 if (prod and not rails) else 3 if (shared_redis or shared_postgres) else 1
     return {"ingress": "INGRESS_TRAFFIC_ALL", "invokerIamDisabled": False,
-            "labels": {"environment": environment}, "scaling": {"minInstanceCount": int(prod),
+            "labels": {"environment": environment}, "scaling": {"minInstanceCount": 0,
                         "maxInstanceCount": max_instances},
             "template": template}
 

@@ -1,5 +1,7 @@
 # Cloud Run Level 2 (Production, 2026-12-06)
 
+> **Superseded by [Level 3](CLOUD_RUN_LEVEL3.md) the same day** (4 vCPU / 8 GiB Rails, 2 vCPU / 2 GiB Identity, minimum zero). This page remains the Level 1 rollback reference and the cost basis.
+
 Owner instruction, 2026-12-06. Authoritative definition: `ops/cloud-run/service.py` (`LIMITS`, `WEB_CONCURRENCY`,
 `max_instances`; tested in `ops/cloud-run/test_service.py`). Region `us-east5`, project `billieweather`.
 

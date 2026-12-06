@@ -26,15 +26,15 @@ def env(body):
     return {e["name"]: e.get("value", "<secret>") for e in body["template"]["containers"][0]["env"]}
 
 
-def test_production_rails_shares_state_in_postgresql_with_one_warm_instance():
+def test_production_rails_level3_shares_state_in_postgresql_and_scales_to_zero():
     body = render("prod", "rails", RAILS_PROD, "https://billie-prod-rails-575127624994.us-east5.run.app")
-    assert body["scaling"] == {"minInstanceCount": 1, "maxInstanceCount": 3}
-    assert body["template"]["containers"][0]["resources"]["limits"] == {"cpu": "2", "memory": "4Gi"}
-    assert body["template"]["maxInstanceRequestConcurrency"] == 10
+    assert body["scaling"] == {"minInstanceCount": 0, "maxInstanceCount": 3}
+    assert body["template"]["containers"][0]["resources"]["limits"] == {"cpu": "4", "memory": "8Gi"}
+    assert body["template"]["maxInstanceRequestConcurrency"] == 20
     assert body["template"]["executionEnvironment"] == "EXECUTION_ENVIRONMENT_GEN2"
     assert body["template"]["containers"][0]["resources"]["startupCpuBoost"] is True
-    # two five-thread Puma workers serve the ten concurrent requests; each process has a five-connection pool
-    assert (env(body)["WEB_CONCURRENCY"], env(body)["RAILS_MAX_THREADS"]) == ("2", "5")
+    # four five-thread Puma workers serve the twenty concurrent requests; each process has a five-connection pool
+    assert (env(body)["WEB_CONCURRENCY"], env(body)["RAILS_MAX_THREADS"]) == ("4", "5")
     assert env(body)["BILLIE_SHARED_STATE"] == "postgresql"
     assert "REDIS_URL" not in env(body)
     assert body["template"]["containers"][0]["resources"]["cpuIdle"] is True  # request-based billing
@@ -54,8 +54,9 @@ def test_development_scales_to_zero_and_keeps_process_local_state():
 def test_production_identity_uses_the_shared_limiter_and_may_scale_out():
     body = render("prod", "identity", IDENTITY_PROD, "https://billie-prod-identity-575127624994.us-east5.run.app")
     assert env(body)["RATE_LIMIT_STORE"] == "postgres"
-    assert body["scaling"] == {"minInstanceCount": 1, "maxInstanceCount": 2}
-    assert body["template"]["containers"][0]["resources"]["limits"] == {"cpu": "1", "memory": "1Gi"}
+    assert body["scaling"] == {"minInstanceCount": 0, "maxInstanceCount": 2}
+    assert body["template"]["containers"][0]["resources"]["limits"] == {"cpu": "2", "memory": "2Gi"}
+    assert body["template"]["maxInstanceRequestConcurrency"] == 10
     assert env(body)["DB_POOL_MAX"] == "3"
     dev = render("dev", "identity", {"DATABASE_URL": 1, "TOKEN_HMAC_KEY": 1})
     assert env(dev)["RATE_LIMIT_STORE"] == "memory" and dev["scaling"]["maxInstanceCount"] == 1

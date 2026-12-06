@@ -59,6 +59,11 @@ def convert_env(entries):
     return converted
 
 
+# Jobs run briefly and never inherit the service's container size (Production Rails is 4 vCPU / 8 GiB at Level 3).
+# These are the limits the existing Production jobs have always used.
+JOB_LIMITS = {"rails": {"cpu": "1", "memory": "2Gi"}, "identity": {"cpu": "1", "memory": "512Mi"}}
+
+
 def render(service: dict, task: str, image: str | None = None) -> dict:
     spec = TASKS[task]
     template = service["spec"]["template"]["spec"]
@@ -80,7 +85,7 @@ def render(service: dict, task: str, image: str | None = None) -> dict:
                                          "items": [{"version": i["key"], "path": i["path"]} for i in v["secret"].get("items", [])]}}
                for name, v in secret_volumes.items() if any(m["name"] == name for m in mounts)]
     job_container = {"image": image or live_image, "command": spec["command"], "args": spec["args"], "env": env,
-                     "resources": {"limits": container.get("resources", {}).get("limits", {"cpu": "1", "memory": "512Mi"})}}
+                     "resources": {"limits": dict(JOB_LIMITS[spec["service"]])}}
     if mounts:
         job_container["volumeMounts"] = [{"name": m["name"], "mountPath": m["mountPath"]} for m in mounts]
     task_template = {"containers": [job_container], "maxRetries": 1, "timeout": "600s",
