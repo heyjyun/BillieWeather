@@ -33,15 +33,19 @@ Exit status 0 only when every checked revision is COMPLIANT.
 
 ## State on 2026-12-06 (validated live)
 
+Serving: release 123f1a43, `billie-prod-rails-00025-tlg` / `billie-prod-identity-00017-b4t`, both COMPLIANT.
+
 | Revision | Verdict |
 | --- | --- |
-| `billie-prod-rails-00022-4hx` (27a8cba8, serving) | COMPLIANT |
-| `billie-prod-identity-00014-l4x` (27a8cba8, serving) | COMPLIANT |
+| `billie-prod-rails-00022-4hx`, `-00036-yec`, `-00039-wey` (27a8cba8) | COMPLIANT: rollback targets |
+| `billie-prod-identity-00014-l4x`, `-00024-giw`, `-00028-vim` (27a8cba8) | COMPLIANT: rollback targets |
 | `billie-prod-rails-00021-qj9` (c4034493) | REFUSED: code predates 5a6832a1; no registration switch; no administrators |
 | `billie-prod-identity-00013-f62` (00fe4904) | REFUSED: code predates 5a6832a1; `REGISTRATION_ENABLED=true` |
 
-So until the next release, **there is no compliant older revision**: a problem in 27a8cba8 is fixed by rolling
-forward. From the next release on, 00022-4hx / 00014-l4x are the compliant rollback targets.
+Revision numbers are not release order (no-traffic revisions are created by env updates and job re-pointing), so
+always pick the target with `rollback_check.py candidates` and check it; never by number alone. Rolling back from
+123f1a43 to 27a8cba8 keeps the closed registration and administrators, but drops the 123f1a43 fixes
+(administrator-only invitations, unsent-invitation notices): the release owner decides whether that is acceptable.
 
 ## Procedure (for the release owner, under an owner instruction)
 
