@@ -424,4 +424,27 @@ describe("syncFromWeb merges dimensions end to end", () => {
     expect(row.merchant).toBe("Zed Bakers");
     expect(row.tags).toEqual(["Reimbursable"]);
   });
+
+  it("downloads /categories and each /transactions page once per sync, and again on the next sync", async () => {
+    const { store } = await newStore();
+    const counts = new Map<string, number>();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input).replace(`${API_ORIGIN}/api/client/v1/finance`, "");
+      counts.set(url, (counts.get(url) ?? 0) + 1);
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+      if (url === "") return json({ currency: "USD", version: "v1", statement_count: 1, transaction_count: 2 });
+      if (url === "/statements") return json({ statements: [{ id: 501, filename: "w.csv", currency: "USD", sha256: "c".repeat(64), transaction_count: 2, closing_balance: null, closing_balance_on: null, imported_at: "2026-01-01T00:00:00Z" }] });
+      if (url === "/rules") return json({ rules: [] });
+      if (url === "/categories") return json({ categories: [], tree: [], merchants: [{ id: 1, name: "Zed Bakers", note: null, archived: false }], projects: [], tags: [] });
+      const row = (id: number) => ({ id, statement_id: 501, booked_on: "2026-01-05", description: `ROW ${id}`, amount: "-5.0", category: "Shopping", tax_review: false, excluded: false, merchant_id: 1, project_id: null, tag_ids: [] });
+      if (url === "/transactions?after_id=0") return json({ transactions: [row(7001)], next_after_id: 7001 });
+      if (url === "/transactions?after_id=7001") return json({ transactions: [row(7002)], next_after_id: null });
+      return new Response("{}", { status: 404 });
+    });
+    expect(await syncFromWeb(store, "tok")).toMatchObject({ status: "updated", result: { transactionsAdded: 2 } });
+    expect((await store.transactions()).map(entry => entry.merchant)).toEqual(["Zed Bakers", "Zed Bakers"]);
+    expect([counts.get("/categories"), counts.get("/transactions?after_id=0"), counts.get("/transactions?after_id=7001")]).toEqual([1, 1, 1]);
+    expect(await syncFromWeb(store, "tok", { force: true })).toMatchObject({ status: "updated" });
+    expect([counts.get("/categories"), counts.get("/transactions?after_id=0"), counts.get("/transactions?after_id=7001")]).toEqual([2, 2, 2]);
+  });
 });

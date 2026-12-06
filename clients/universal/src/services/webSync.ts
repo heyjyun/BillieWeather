@@ -13,8 +13,15 @@ import { randomId } from "./ids";
 
 const FINANCE = `${API_ORIGIN}/api/client/v1/finance`;
 
-// `missing`: the value for a 404 (an endpoint this server does not offer); without it a 404 is "unknown".
-async function get<T>(path: string, token: string, options: { missing?: () => T; signal?: AbortSignal } = {}): Promise<T> {
+type Reply = { status: number; ok: boolean; json: () => Promise<unknown> };
+
+// During one syncFromWeb run, fetchWebData and fetchWebDimensions both read /categories, and
+// fetchWebData and fetchWebTransactionDimensions both page through /transactions. Within a run (same
+// token) each of those URLs is downloaded once and its JSON shared; nothing is kept after the run.
+const SHARED_PATH = /^\/(?:categories|transactions\?after_id=\d+)$/;
+let syncScope: { token: string; replies: Map<string, Promise<Reply>> } | null = null;
+
+async function request(path: string, token: string, signal?: AbortSignal): Promise<Reply> {
   let response: Response;
   try {
     response = await fetch(`${FINANCE}${path}`, {
@@ -22,11 +29,27 @@ async function get<T>(path: string, token: string, options: { missing?: () => T;
       headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
       credentials: "omit",
       cache: "no-store",
-      signal: options.signal,
+      signal,
     });
   } catch {
     throw new AccountError("offline");
   }
+  let parsed: Promise<unknown> | undefined;
+  return { status: response.status, ok: response.ok, json: () => (parsed ??= response.json()) };
+}
+
+// `missing`: the value for a 404 (an endpoint this server does not offer); without it a 404 is "unknown".
+async function get<T>(path: string, token: string, options: { missing?: () => T; signal?: AbortSignal } = {}): Promise<T> {
+  const scope = syncScope;
+  const shared = scope && scope.token === token && !options.signal && SHARED_PATH.test(path);
+  let reply: Promise<Reply>;
+  if (shared) {
+    reply = scope.replies.get(path) ?? request(path, token);
+    scope.replies.set(path, reply);
+  } else {
+    reply = request(path, token, options.signal);
+  }
+  const response = await reply;
   if (response.status === 404 && options.missing) return options.missing();
   if (response.status === 401) throw new AccountError("unauthorized");
   if (response.status === 429) throw new AccountError("rate_limited");
@@ -342,17 +365,28 @@ export async function syncFromWeb(store: FinanceStore, token: string, options: {
     await store.markWebChecked(null);
     return { status: "upToDate" };
   }
-  const data = await fetchWebData(token, summary, await store.cachedKnowledge());
-  const result = await store.applyWebData(data);
-  const dimensions = await fetchWebDimensions(token);
-  const { localIdFor } = await applyWebDimensions(store, dimensions);
-  if (dimensions.tagRuleBook) await cacheTagRuleBook(store, dimensions.tagRuleBook);
-  // Transaction-level merchant/project/tag assignments reference transactions that must already be
-  // downloaded (applyWebData, just above) and dimensions that must already have a local id (applyWebDimensions,
-  // just above) — this pass always runs last.
-  if (!dimensions.unsupported) await applyWebTransactionDimensions(store, await fetchWebTransactionDimensions(token), localIdFor);
-  await store.markWebChecked(data.version);
-  return { status: "updated", result };
+  const scope = { token, replies: new Map<string, Promise<Reply>>() };
+  syncScope = scope;
+  try {
+    // /categories and the /transactions pages are downloaded once and shared by the three readers
+    // (see SHARED_PATH); the dimensions request starts alongside the data download. Applying keeps its
+    // order: data, then dimensions, then transaction dimensions.
+    const dimensionsRequest = fetchWebDimensions(token);
+    dimensionsRequest.catch(() => undefined);
+    const data = await fetchWebData(token, summary, await store.cachedKnowledge());
+    const result = await store.applyWebData(data);
+    const dimensions = await dimensionsRequest;
+    const { localIdFor } = await applyWebDimensions(store, dimensions);
+    if (dimensions.tagRuleBook) await cacheTagRuleBook(store, dimensions.tagRuleBook);
+    // Transaction-level merchant/project/tag assignments reference transactions that must already be
+    // applied (applyWebData, just above) and dimensions that must already have a local id (applyWebDimensions,
+    // just above) — this pass always runs last.
+    if (!dimensions.unsupported) await applyWebTransactionDimensions(store, await fetchWebTransactionDimensions(token), localIdFor);
+    await store.markWebChecked(data.version);
+    return { status: "updated", result };
+  } finally {
+    if (syncScope === scope) syncScope = null;
+  }
 }
 
 

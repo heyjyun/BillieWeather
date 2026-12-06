@@ -11,6 +11,8 @@ import {PageHeading} from "../components/common";
 import {openAskBillie, setAskBilliePlaceholder} from "../components/AskBilliePanel";
 import {useAccount} from "../hooks/useAccount";
 import {fetchInsightSuggestion} from "../services/insightSuggestion";
+import {newlyDisplayed} from "../insights/displayedOnce";
+import {API_ORIGIN} from "../services/account";
 
 type View = "for_you" | "history" | "learning";
 
@@ -72,7 +74,8 @@ export function Insights() {
       const fetched = await resolvedClient.listCards(nextView === "history" ? "history" : "for_you");
       setCards(fetched);
       setUnavailable(false);
-      for (const card of fetched) void resolvedClient.recordEvent(card.id, "displayed");
+      // Recorded once per card per session (src/insights/displayedOnce.ts), not on every refresh.
+      for (const id of newlyDisplayed(API_ORIGIN, fetched)) void resolvedClient.recordEvent(id, "displayed");
     } catch (error) {
       setCards([]);
       setUnavailable(error instanceof InsightsApiError);

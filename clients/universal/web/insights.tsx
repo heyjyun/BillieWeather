@@ -11,6 +11,7 @@ import type {InsightsCopy} from "../src/i18n/insights";
 import {LearningPanel} from "../src/insights/LearningPanel";
 import {InsightList} from "../src/insights/InsightList";
 import {webInsightsClient} from "./insightsBackend";
+import {newlyDisplayed} from "../src/insights/displayedOnce";
 
 type View = "for_you" | "history" | "learning";
 
@@ -55,7 +56,8 @@ function Root({copy, currencyLocale}: {copy: InsightsCopy; currencyLocale: strin
     if (next === "learning") return;
     const fetched = await client.listCards(next === "history" ? "history" : "for_you").catch(() => []);
     setCards(fetched);
-    for (const card of fetched) void client.recordEvent(card.id, "displayed");
+    // Recorded once per card per browser-tab session (src/insights/displayedOnce.ts), not on every page load.
+    for (const id of newlyDisplayed(window.location.origin, fetched)) void client.recordEvent(id, "displayed");
   }, [client]);
 
   useEffect(() => { void refresh(view); }, [view, refresh]);

@@ -12,6 +12,26 @@ function isPreference(value: unknown): value is FxPreferences {
     [pref.fx_auto_refresh, pref.fx_show_original, pref.fx_show_change].every(field => typeof field === "boolean");
 }
 
+// Every page with money on it (Accounts, Manual, FX position, Currency settings) calls useFx, and each
+// mount used to download the FX archive again. Mounts within FX_SHARE_MS share one request per token and
+// known archive version; an explicit refresh (refresh()) always asks the server again.
+export const FX_SHARE_MS = 60_000;
+type FxReply = Awaited<ReturnType<typeof fetchFx>>;
+const sharedFx = new Map<string, {at: number; reply: Promise<FxReply>}>();
+
+export function sharedFetchFx(token: string, known: string | null | undefined, force = false, now = Date.now()): Promise<FxReply> {
+  for (const [key, entry] of sharedFx) if (now - entry.at >= FX_SHARE_MS) sharedFx.delete(key);
+  const key = `${token}\u0000${known ?? ""}`;
+  const hit = sharedFx.get(key);
+  if (hit && !force) return hit.reply;
+  const reply = fetchFx(token, known);
+  sharedFx.set(key, {at: now, reply});
+  reply.catch(() => { if (sharedFx.get(key)?.reply === reply) sharedFx.delete(key); });
+  return reply;
+}
+
+export function clearSharedFx() { sharedFx.clear(); }
+
 export function useFx() {
   const { store, currency } = useFinance();
   const { offline, getToken } = useAccount();
@@ -41,7 +61,7 @@ export function useFx() {
         sheet = await cache.asOf(new Date().toISOString().slice(0,10));
         if (token && active) {
           const known = await store.ledger.setting("fx.archive_version");
-          const remote = await fetchFx(token, known);
+          const remote = await sharedFetchFx(token, known, revision > 0);
           if (!active) return;
           if (!isPreference(remote.preferences)) throw new Error("invalid_fx_preferences");
           if (remote.archive) await cache.saveBatch(remote.archive);
