@@ -629,7 +629,7 @@ sampled every 50 ms.
 ranged from 6 to 75 (median 15), so absolute times are inflated against a quiet machine (a smoke run at load 3.7 read
 the probe receipt in 2.3 s and a warm receipt in 2.5 s). Compare arms only through the paired ratios.
 
-**C2 baseline: shipped configuration, A/A** (`perf@c2-baseline`, 2 rounds × 15 chunks × 2 identical arms = 60
+**C2 baseline: shipped configuration before C1 (floor 320), A/A** (`perf@c2-baseline`, 2 rounds × 15 chunks × 2 identical arms = 60
 processes, 0 failures). The two identical arms agree within 3 % per document type (paired median ratio 1.011 / 0.969 /
 0.985), which is the noise floor of this method at this load.
 
@@ -651,3 +651,72 @@ processes, 0 failures). The two identical arms agree within 3 % per document typ
 - The Worker is already persistent (onnxEngine.ts): one Worker loads the models once and keeps them across pages and
   documents until 30 s without work; cancelling or a timeout terminates it. `test/ocrOnnx/largeDocument.test.ts`
   (fa26a6a9) checks this on a 50-page statement (the policy maximum), including a cancellation on page 20.
+
+**Memory over a 50-page statement** (`perf@c2-soak50`, one Worker handler, 50 statement pages in a row, load 8.8):
+RSS after each page stayed between 262 and 874 MB with no upward trend (first ten pages 262–698 MB, last ten
+512–874 MB); peak 932 MB; ArrayBuffers 133–275 MB. No leak across pages. The 50-page policy maximum is bounded by
+the per-page peak, not by the page count.
+
+**C1, recognition padding floor 320 → 240 px** (commit 6fe641ca, PIPELINE_VERSION 4). Short crops (amounts, dates)
+were padded to 320 px, and recognition, about 75 % of a page, costs in proportion to the padded width.
+
+| floor (node, 1 thread, 121 docs) | per-document regressions | recognition median receipt / screen / statement |
+| --- | --- | --- |
+| 320 (shipped before) | | 2.24 / 3.24 / 7.24 s (load ≈ 30) |
+| 240 | **0** | 1.99 / 2.48 / 4.90 s |
+| 160 | 3 (decimal point lost on short amounts: `-224-53`, `-554·35`) | 1.59 / 1.88 / 3.43 s |
+| 0 (no floor) | 4 | 1.61 / 1.90 / 3.77 s |
+
+(The node runs were not paired; their loads differed. Only the regressions column counts from them.)
+
+- Accuracy, shipped configuration (product-wasm with floor 240, `bench/compare.py`): 0 per-document regressions and
+  0 improvements on the main 121 (`@a5after` → `@c240`), the stress 25 (`@a5stress` → `@c240stress`) and stressA 37
+  (`@a5A` → `@c240A`). Every tier total is unchanged; the en-statement-blur recovery still recovers 3 of 4 hyphens.
+  The working-tree build was checked to give the same text as the lab knob on 4 documents.
+- Latency, paired (`perf@c1-rec240b`: a bundle pinned to the previous commit vs the new code, 2 rounds, 60 processes,
+  load 2.7–21, median 6): warm pages **×0.882** receipts (41/48 pages faster), ×0.882 screenshots (31/40), ×0.879
+  statement pages (29/34). Medians before → after: receipt 4.12 → 3.77 s (P95 5.59 → 5.27), screenshot 4.78 → 4.29 s
+  (7.00 → 5.98), statement page 9.42 → 8.82 s (15.67 → 12.46). Cold start (≈0.5 s) and memory unchanged
+  (RSS loaded 365 MB, peak 776–798 MB median).
+
+**Before/after on a quiet machine** (`perf@c1-quiet`, paired, 1 round, 30 processes, load 1.8–2.5, 0 failures): every
+one of the 61 warm pages was faster with floor 240.
+
+| shipped wasm, 1 thread | before (floor 320) median / P95 | after (floor 240) median / P95 | paired ratio |
+| --- | --- | --- | --- |
+| cold: process start → models ready | 258 / 279 ms | 253 / 274 ms | |
+| cold start → first result (probe receipt) | 2.31 s | 2.17 s | |
+| first page after the load | 2.04 / 2.07 s | 1.91 / 1.93 s | |
+| warm receipt (24) | 2.12 / 2.42 s | **1.92 / 2.23 s** | ×0.925 (24/24 faster) |
+| warm screenshot (20) | 2.57 / 2.90 s | 2.35 / 2.60 s | ×0.909 (20/20) |
+| warm statement page (17) | 5.34 / 5.84 s | 4.67 / 5.12 s | ×0.874 (17/17) |
+| RSS loaded / peak median / peak max | 367 / 809 / 1,128 MB | 364 / 835 / 1,040 MB | |
+
+The ~2 s warm receipt target is met on a quiet machine (median 1.92 s, P95 2.23 s); under the shared load of the
+other runs (median load 6–15) the same receipt takes 3.8–5.3 s.
+
+**Tried and not shipped.**
+- Recognition batch size (`perf@c1-batch`, floor 240, 1 round, load 4–23): 12 instead of 6 gave ×1.00–1.03 (no gain);
+  2 gave ×0.94 / ×0.92 / ×0.99 (receipt / screenshot / statement). A smaller batch changes the padding of each
+  crop, so it needs the full accuracy check; not done in this cycle (candidate for the next one).
+- Prewarming the Worker when the OCR UI opens: not done. The load is 0.25–0.7 s and the first page is not slower than
+  a warm one, so prewarming saves under a second, but it would hold ~365 MB every time the OCR UI opens without being
+  used. The Worker already persists across pages and documents for 30 s.
+- Copies and allocations (rgbaToBgr, crops, flattening, recovery): pre-processing + boxes + classifier are < 0.5 s of a
+  page; flattening and recovery only run on the few pages that need them (§13). No measurable win to take.
+
+**Native onnxruntime (desktop): assessment only, nothing built.** `runners/perf.ts` can swap the runtime for
+onnxruntime-node 1.31.1 (native CPU EP, lab only, `OCR_PERF_BACKEND=node`), same pipeline. Paired, quiet machine
+(`perf@c-native`, load 2.0–2.5, 9 documents, 1 round; small sample):
+
+| runtime | cold ready | warm receipt / screenshot / statement | paired ratio vs wasm | peak RSS |
+| --- | ---: | --- | --- | ---: |
+| wasm, 1 thread (shipped, floor 240) | 254 ms | 1.78 / 2.45 / 4.79 s | | 1,016 MB |
+| native, 1 thread | 115 ms | 0.89 / 1.23 / 2.47 s | ×0.51 | 1,267 MB |
+| native, 3 threads | 109 ms | 0.41 / 0.56 / 1.10 s | ×0.24 | 1,342 MB |
+
+A native engine in the Tauri shell (the `ort` crate behind a command) would make desktop OCR 2× faster on one thread
+and about 4× on three, at ~25 % more peak memory, but it needs a Rust dependency with its own native library (onnxruntime-node 1.31.1 ships a 44 MB macOS arm64 directory)
+per platform, a new IPC path for pixels and results, and its own security review (OCR then runs in the app process,
+not in a Worker that can be terminated). The Web keeps wasm either way. Recommendation: worth a separate,
+owner-approved task; not needed for the ~2 s receipt target on a quiet machine.
