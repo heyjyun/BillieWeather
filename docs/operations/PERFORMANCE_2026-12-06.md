@@ -250,3 +250,87 @@ triggers into the new database's schema from the start.
   billie-command.js); no Rails compression middleware added.
 - `billie-command.js` (445 KB, 142 KB gzip) loads with `defer` on finance pages; once immutable it costs
   one download per release, so lazy loading was not worth delaying the command bar's first keystroke.
+
+### 8.5 Follow-up consolidation (c2b8851e, db73d001)
+
+- Cash-flow forecast: the four history dates (baseline and overall, first and last) in one conditional
+  MIN/MAX aggregate; the averaging window reuses the baseline's first date when history is current.
+- Loan repayment exclusions: loan accounts of all active transfer rules in one query.
+- One forecast run reads the user's bank accounts once (balance summary, currency check, recurring overlay).
+- Receivables evaluation: counts in one query, mature snapshots loaded once for all horizons and the
+  payment-date error; expected collections: one DISTINCT ON query for every customer's recurring match.
+- Equivalence tests compare each against the queries it replaces.
+
+Local harness: **761 -> 729 queries** (Phase I+II: 1490 -> 729). /app/forecast 66 -> 54,
+/app/next_steps 65 -> 54, /app/receivables 32 -> 28, forecast section 25 -> 20.
+
+Also shipped: `BilliePublicAssets::Middleware` reads the path and version before the app runs (36397e70).
+Warden's 401 rewrites `PATH_INFO`, so an anonymous `/app.js?v=<hex>` kept Devise's `no-cache` and
+Cloudflare held it (EXPIRED, revalidated each time). No private response was exposed: the Worker strips
+Cookie and Authorization from cacheable requests.
+
+## 9. Production results
+
+### 9.1 Release 03b9c7e7 (rails billie-prod-rails-00026-s9q, 2026-12-06 23:14Z)
+
+Probe: `POST /demo` guest session, 5 requests per page, median; before on 00025-tlg (22:00Z), after on
+00026-s9q (23:24Z). Same synthetic demo dataset both times.
+
+| Page | Before ms | After ms | Change |
+|---|---|---|---|
+| /app | 604 | 524 | -13 % |
+| /app/transactions | 1188 | 916 | -23 % |
+| /app/accounts | 1573 | 1374 | -13 % |
+| /app/reports | 1185 | 796 | -33 % |
+| /app/forecast | 1736 | 1464 | -16 % |
+| /app/next_steps | 853 | 632 | -26 % |
+| /app/receivables | 834 | 607 | -27 % |
+| Overview forecast section | 1048 | 1047 | 0 % |
+| Sum of all 22 probed pages and sections | 19228 | 15993 | -17 % |
+
+Cloud Run request logs, successful `/app*` requests (small samples, include probe and acceptance
+traffic, cold starts not separated):
+
+| Revision | n | P50 ms | P95 ms | P99 ms |
+|---|---|---|---|---|
+| 00025-tlg (4 days before) | 193 | 747 | 3919 | 7794 |
+| 00026-s9q (first 2 hours) | 134 | 529 | 1216 | 2125 |
+
+HTML pages alone: P50 922 -> 683, P95 4097 -> 1265. `/app.json` sections: P50 202 -> 166, P95 1342 -> 817.
+Re-measure once real traffic has accumulated; these are early numbers.
+
+### 9.2 Release db73d001 (rails billie-prod-rails-00027-42l, 2026-12-07 00:33Z)
+
+Application release: no migrations, Identity image reused (00017-b4t), the same Cloud Run settings as
+03b9c7e7 (Level 3, min 0, max 3, concurrency 20; registration closed, mail suspended). Every gate
+passed, including the full regression on a clean export (Rails 3701 tests, 0 failures). Rollback: rails
+00026-s9q. Jobs fx and privacy-retention re-pointed to the new digest; fx ran once and succeeded.
+
+Same probe, immediately before (00026-s9q, 00:20Z) and after (00027-42l, 00:40Z):
+
+| Page | Before ms | After ms | Change |
+|---|---|---|---|
+| /app/forecast | 1121 | 987 | -12 % |
+| Overview forecast section | 999 | 813 | -19 % |
+| /app/reports | 844 | 660 | -22 % |
+| /app/categories | 1164 | 999 | -14 % |
+| /app/next_steps | 706 | 658 | -7 % |
+| /app/receivables | 691 | 652 | -6 % |
+| Sum of all 22 probed pages and sections | 16454 | 15598 | -5 % |
+
+With 5 requests per page, pages under ~700 ms vary by up to ~±20 % between runs (several untouched
+pages moved by that much in both directions). Only the forecast pages' change is larger than that noise
+and matches the change made.
+
+Edge after this release: anonymous `/app.js?v=<hex>` returns 401 `no-store` (BYPASS; it was cached as
+EXPIRED). The current `billie.css?v=` returns HIT with `immutable`, a wrong version returns `no-store`,
+and `/app` returns `private, no-store`.
+
+### 9.3 What is left, in order of effect
+
+1. Database co-location (8.1): the replacement database in GCP us-east5. About 20 ms less per query, on
+   pages that still run 20-60 queries. This is larger than everything else on this list combined.
+2. Per-user summary cache (8.3), built into the replacement database's schema with the version triggers.
+3. Remaining per-page duplicates: `Fx::Portfolio#value` runs one balance SUM per currency group, and
+   the account menu re-reads the user and session rows (Multi-Account, `DeviceAccounts#entries`). Each
+   costs one or two queries per page.
