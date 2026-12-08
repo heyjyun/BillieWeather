@@ -130,4 +130,27 @@ class FinanceL4PreviewTest < ActionDispatch::IntegrationTest
     assert_equal "consent_required", response.parsed_body["code"]
     assert_equal ["Uncategorized"], @user.finance_transactions.distinct.pluck(:category)
   end
+
+  test "production refuses L4 without the second flag, logs one structured warning, and uses the legacy path" do
+    messages = []
+    logger = Object.new
+    logger.define_singleton_method(:warn) { |message| messages << message }
+    Finance::Nlp::L4Adapter.reset_production_refusal_log!
+    production = ActiveSupport::EnvironmentInquirer.new("production")
+    with_flag do
+      Rails.stub(:env, production) do
+        Rails.stub(:logger, logger) do
+          refute Finance::Nlp::L4Adapter.enabled?
+          refute Finance::Nlp::L4Adapter.enabled?
+          assert_equal 1, messages.length
+          refute_match(/qwerty|zorblax/i, messages.first)
+          assert_equal "production_not_approved", JSON.parse(messages.first)["reason"]
+          ENV["BILLIE_NLP_L4_PRODUCTION_APPROVED"] = "1"
+          assert Finance::Nlp::L4Adapter.enabled?
+        end
+      end
+    end
+  ensure
+    ENV.delete("BILLIE_NLP_L4_PRODUCTION_APPROVED")
+  end
 end

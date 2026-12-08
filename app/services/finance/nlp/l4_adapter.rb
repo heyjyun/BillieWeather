@@ -40,7 +40,22 @@ module Finance
       Item = Data.define(:key, :text, :direction, :ids, :reason, :candidates, :folded, :lexicon)
       Result = Data.define(:rows, :sent, :cached, :remaining, :skipped, :rejected, :error)
 
-      def self.enabled? = ENV["BILLIE_NLP_L4"] == "1"
+      PRODUCTION_APPROVAL = "BILLIE_NLP_L4_PRODUCTION_APPROVED"
+
+      # BILLIE_NLP_L4=1 enables L4. In Production it also needs the explicit second flag; without it L4 stays off (the
+      # legacy path runs) and one structured warning (no text, no ids) is logged per process.
+      def self.enabled?
+        return false unless ENV["BILLIE_NLP_L4"] == "1"
+        return true unless Rails.env.production?
+        return true if ENV[PRODUCTION_APPROVAL] == "1"
+        unless @production_refusal_logged
+          @production_refusal_logged = true
+          Rails.logger.warn(JSON.generate(event: "nlp_l4_refused", reason: "production_not_approved", required_flag: PRODUCTION_APPROVAL))
+        end
+        false
+      end
+
+      def self.reset_production_refusal_log! = (@production_refusal_logged = false)
 
       # Visible category paths a model may answer with: hidden subtrees and the transfer subtree left out, as in
       # AiCategorizer#offered_paths, plus Uncategorized (abstention).

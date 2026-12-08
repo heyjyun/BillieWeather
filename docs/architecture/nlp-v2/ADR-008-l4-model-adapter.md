@@ -221,7 +221,9 @@ own 0.95 gate and is never stored or shown.
 ## Owner decisions needed
 
 - OD-L4-1: enable `BILLIE_NLP_L4` in Development, then Production, and accept paid live S1 calls for it. Nothing
-  here makes a paid call; no integration is live.
+  here makes a paid call; no integration is live. Production additionally needs the explicit second flag
+  `BILLIE_NLP_L4_PRODUCTION_APPROVED=1` (`L4Adapter.enabled?`): without it, `BILLIE_NLP_L4=1` is ignored in
+  `Rails.env.production?`, one structured warning (no text) is logged per process and the legacy path runs.
 - OD-L4-2: send `normalized.folded` instead of `AiCategorizer.clean_text` (ADR-006 recommendation); changes the
   inputs FIE V2 documents, so it is announced first.
 - OD-L4-3: richer context for "cases needing context" (account type, sign-only amount is already the direction) or
