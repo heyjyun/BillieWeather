@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { Categorizer } from "../../packages/finance-core/src/categorizer";
 import { inferKind } from "../../packages/finance-core/src/ledger/domain";
 import { merchantIdentity } from "../../packages/finance-core/src/receipt/merchant";
-import { calibration, coverageCurve, outcome, summarize, type BenchCase, type Prediction } from "./metrics";
+import { calibration, coverageCurve, merchantOutcome, outcome, summarize, type BenchCase, type Prediction } from "./metrics";
 import { systems as extraSystems } from "./systems";
 
 export type System = { name: string; describe: string; classify: (item: BenchCase) => Prediction };
@@ -72,6 +72,12 @@ for (const system of SYSTEMS.filter((entry) => wanted === "all" || entry.name ==
   for (const [tag, row] of Object.entries(perTag)) console.log(`${tag.padEnd(14)} ${String(row.cases).padStart(3)} ${percent(row.accuracy)} ${percent(row.errorRate)}`);
   if (reliability) {
     console.log(`calibration (ECE ${percent(reliability.ece)}): ` + reliability.bins.map((bin) => `[${bin.from}-${bin.to}) n=${bin.count} conf ${percent(bin.meanConfidence)} right ${percent(bin.precision)}`).join("  "));
+  }
+  if (args.includes("--merchants")) {
+    for (const { item, prediction } of pairs) {
+      const result = merchantOutcome(item, prediction);
+      if (result === "wrong" || result === "false_merchant" || result === "miss") console.log(`  ${result.padEnd(14)} ${item.id} ${JSON.stringify(item.description.slice(0, 60))} -> ${JSON.stringify(prediction.merchantNames)} (want ${item.expect.merchant})`);
+    }
   }
   if (args.includes("--errors")) {
     for (const { item, prediction } of pairs) {

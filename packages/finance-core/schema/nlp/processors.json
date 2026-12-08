@@ -1,0 +1,36 @@
+{
+  "$comment": "What a bank prints in front of (or around) the business name. channels say how the card or account was used and carry no merchant; processors are companies that collect the payment for someone else. `star` forms are matched before a '*' (\"SQ *NAME\"); `lead` forms are matched as whole leading words; `cjk` forms are matched as a leading substring, with the separators - _ : ： · and spaces after them. kind: pos (point-of-sale provider, the merchant follows), aggregator (the merchant follows), wallet (the merchant follows when one is printed), platform (the company also sells its own services under the same prefix, so the full text is matched first), p2p (money usually goes to a person).",
+  "channels": [
+    { "id": "pos", "lead": ["pos purchase", "pos debit", "pos withdrawal", "pos pur", "pos", "point of sale", "非接触消费", "pos消费"] },
+    { "id": "debit_card", "lead": ["debit card purchase", "debit purchase", "debit card", "card purchase", "checkcard", "check card", "visa purchase", "dbt crd", "dbt purchase", "purchase authorized on", "purchase", "recurring payment authorized on", "recurring payment", "recurring debit card", "recurring"] },
+    { "id": "ach", "lead": ["ach debit", "ach withdrawal", "ach pmt", "ach payment", "ach credit", "ach deposit", "ach", "web pmt", "electronic withdrawal", "electronic pmt", "preauthorized debit", "pre authorized debit", "direct debit", "ext"] },
+    { "id": "cn_bank", "lead": ["消费", "快捷支付", "网上支付", "跨行消费", "银联消费", "銀聯消費", "银联入账", "扫码支付", "扫二维码付款", "二维码支付", "无卡自助消费", "代扣", "代付", "批量代扣"] }
+  ],
+  "processors": [
+    { "id": "square", "name": "Square", "kind": "pos", "star": ["sq", "gosq.com", "sq gosq.com"] },
+    { "id": "toast", "name": "Toast", "kind": "pos", "star": ["tst"], "implies": "food.restaurants" },
+    { "id": "clover", "name": "Clover", "kind": "pos", "star": ["clv", "clover"] },
+    { "id": "paypal", "name": "PayPal", "kind": "wallet", "star": ["paypal", "pp", "py"], "lead": ["paypal"] },
+    { "id": "stripe", "name": "Stripe", "kind": "aggregator", "star": ["stripe"] },
+    { "id": "shopify", "name": "Shopify", "kind": "aggregator", "star": ["sp"], "lead": ["sp"] },
+    { "id": "apple_pay", "name": "Apple Pay", "kind": "wallet", "star": ["apl pay", "aplpay", "apple pay"], "lead": ["apple pay", "aplpay", "apl pay"] },
+    { "id": "google_pay", "name": "Google Pay", "kind": "wallet", "lead": ["google pay", "gpay"] },
+    { "id": "google", "name": "Google", "kind": "platform", "star": ["google", "ggl"] },
+    { "id": "apple", "name": "Apple", "kind": "platform", "star": ["apl", "apple"] },
+    { "id": "amazon_pay", "name": "Amazon Pay", "kind": "wallet", "star": ["amazon pay", "amzn pay"], "lead": ["amazon pay", "amzn pay"] },
+    { "id": "cash_app", "name": "Cash App", "kind": "p2p", "star": ["sqc", "cash app", "sqc cash app"], "lead": ["cash app"] },
+    { "id": "venmo", "name": "Venmo", "kind": "p2p", "star": ["venmo"], "lead": ["venmo"] },
+    { "id": "zelle", "name": "Zelle", "kind": "p2p", "lead": ["zelle"] },
+    { "id": "klarna", "name": "Klarna", "kind": "aggregator", "star": ["klarna"] },
+    { "id": "afterpay", "name": "Afterpay", "kind": "aggregator", "star": ["afterpay"] },
+    { "id": "affirm", "name": "Affirm", "kind": "aggregator", "star": ["affirm"] },
+    { "id": "sumup", "name": "SumUp", "kind": "pos", "star": ["sumup"] },
+    { "id": "zettle", "name": "Zettle", "kind": "pos", "star": ["zettle", "izettle", "iz"] },
+    { "id": "alipay", "name": "支付宝", "kind": "wallet", "cjk": ["支付宝", "支付寶", "alipay"], "lead": ["alipay"] },
+    { "id": "wechat_pay", "name": "微信支付", "kind": "wallet", "cjk": ["微信支付", "财付通", "財付通", "微信", "wechat pay", "weixin", "tenpay"], "lead": ["wechat pay", "wechat", "weixin", "tenpay"] },
+    { "id": "unionpay", "name": "银联", "kind": "wallet", "cjk": ["云闪付", "雲閃付", "银联在线", "银联", "銀聯", "unionpay"], "lead": ["unionpay"] },
+    { "id": "jd_pay", "name": "京东支付", "kind": "wallet", "cjk": ["京东支付", "网银在线"] },
+    { "id": "meituan_pay", "name": "美团支付", "kind": "wallet", "cjk": ["美团支付"] },
+    { "id": "douyin_pay", "name": "抖音支付", "kind": "wallet", "cjk": ["抖音支付"] }
+  ]
+}
