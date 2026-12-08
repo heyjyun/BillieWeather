@@ -12,6 +12,14 @@ async function imported() {
   return { db, store };
 }
 
+// The NLP engine now recognizes AWS, so the AI tests use an invented business it does not know (stays Uncategorized).
+async function importedUnknown() {
+  const { db, store } = await newStore();
+  const csv = "Date,Description,Amount,Balance\n2026-01-15,AARDVANTH LTD 3021,-61.20,983.05\n2026-02-11,=HYPERLINK(evil),-1.00,982.05\n2026-02-12,STARBUCKS,-5.00,977.05\n";
+  await importFile(store, new TextEncoder().encode(csv), "q.csv", "USD");
+  return { db, store };
+}
+
 const byDescription = async (store: FinanceStore, description: string) => (await store.transactions()).find((t) => t.description === description)!;
 
 describe("custom categories", () => {
@@ -143,10 +151,10 @@ describe("Categorize with AI (local side)", () => {
   });
 
   it("applies suggestions only to rows that are still Uncategorized and only with known categories", async () => {
-    const { store } = await imported();
+    const { store } = await importedUnknown();
     await store.addCategory("Cloud");
     const groups = await store.aiCandidates();
-    expect(groups.map((group) => group.text)).toEqual(["AMAZON WEB SERVICES AWS.AMAZON.CO", "HYPERLINK evil"]);
+    expect(groups.map((group) => group.text)).toEqual(["AARDVANTH LTD", "HYPERLINK evil"]);
     // Meanwhile the person files the second one themselves: the AI must not overwrite it.
     await store.setCategory((await byDescription(store, "=HYPERLINK(evil)")).id, "Shopping", false);
     const changed = await store.applyAiCategories(groups, [
@@ -155,7 +163,7 @@ describe("Categorize with AI (local side)", () => {
       { key: "9", category: "Health" }, // unknown key
     ]);
     expect(changed).toBe(1);
-    expect((await byDescription(store, "AMAZON WEB SERVICES AWS.AMAZON.CO")).category).toBe("Cloud");
+    expect((await byDescription(store, "AARDVANTH LTD 3021")).category).toBe("Cloud");
     expect((await byDescription(store, "=HYPERLINK(evil)")).category).toBe("Shopping");
     expect(await store.rules()).toEqual([]); // AI guesses are not remembered as rules
 
@@ -164,17 +172,17 @@ describe("Categorize with AI (local side)", () => {
   });
 
   it("ignores unknown names, Transfers, and Income for money going out", async () => {
-    const { store } = await imported();
+    const { store } = await importedUnknown();
     const groups = await store.aiCandidates();
     expect(await store.applyAiCategories(groups, [{ key: "1", category: "Crypto" }, { key: "2", category: "Transfers" }])).toBe(0);
     expect(await store.applyAiCategories(groups, [{ key: "1", category: "Income" }])).toBe(0);
     expect(await store.applyAiCategories(groups, [{ key: "1", category: "Business" }])).toBe(1);
-    expect((await byDescription(store, "AMAZON WEB SERVICES AWS.AMAZON.CO")).taxReview).toBe(true); // like Rails
+    expect((await byDescription(store, "AARDVANTH LTD 3021")).taxReview).toBe(true); // like Rails
   });
 
   // Phase 0.5 (audit R3, local side): an AI run is one audited, undoable batch.
   it("records an AI run as one ai_apply batch that can be undone", async () => {
-    const { store } = await imported();
+    const { store } = await importedUnknown();
     const groups = await store.aiCandidates();
     const { changed, batchId } = await store.applyAiCategoriesBatch(groups, [{ key: "1", category: "Shopping" }]);
     expect(changed).toBe(1);
@@ -188,21 +196,21 @@ describe("Categorize with AI (local side)", () => {
     expect(summary?.action).toBe("ai_apply"); // the Activity list offers Undo for it
 
     expect(await store.ledger.undoBatch(batchId!)).toBe(1);
-    expect((await byDescription(store, "AMAZON WEB SERVICES AWS.AMAZON.CO")).category).toBe("Uncategorized");
+    expect((await byDescription(store, "AARDVANTH LTD 3021")).category).toBe("Uncategorized");
   });
 
   it("undo never overwrites a category a person chose after the AI run", async () => {
-    const { store } = await imported();
+    const { store } = await importedUnknown();
     const groups = await store.aiCandidates();
     const { batchId } = await store.applyAiCategoriesBatch(groups, [{ key: "1", category: "Shopping" }]);
-    const aws = await byDescription(store, "AMAZON WEB SERVICES AWS.AMAZON.CO");
+    const aws = await byDescription(store, "AARDVANTH LTD 3021");
     await store.setCategory(aws.id, "Health", false);
     expect(await store.ledger.undoBatch(batchId!)).toBe(0);
     expect((await byDescription(store, aws.description)).category).toBe("Health");
   });
 
   it("writes nothing when the batch fails part-way", async () => {
-    const { db } = await imported();
+    const { db } = await importedUnknown();
     const driver = sqljsDriver(db);
     // The last statement of the batch fails: the whole batch must roll back.
     const failing = { ...driver, transaction: (statements: Parameters<typeof driver.transaction>[0]) => driver.transaction([...statements, { sql: "INSERT INTO no_such_table VALUES (1)" }]) };

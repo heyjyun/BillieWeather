@@ -4,7 +4,7 @@
       "bookedOn": "2026-02-19",
       "description": "PLANET FITNESS CLUB",
       "amountCents": -2499,
-      "category": "Health",
+      "category": "Fitness",
       "taxReview": false,
       "excluded": false
     },
@@ -12,7 +12,7 @@
       "bookedOn": "2026-02-18",
       "description": "Interest paid",
       "amountCents": 12,
-      "category": "Income",
+      "category": "Investment income",
       "taxReview": false,
       "excluded": false
     },

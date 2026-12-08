@@ -1,10 +1,11 @@
 // Port of app/services/finance/snapshot.rb. Transfers and excluded rows never count
 // toward income, spending, months, or categories.
+import { defaultKindOfName } from "./taxonomy";
 import type { Category, CategoryTotal, Currency, IsoDate, MonthlyTotal, Period, Snapshot, Statement, Transaction, TransactionKind } from "@billie/shared-types";
 
 /** The stored kind, or the legacy rule for rows without one (financial-schema.json legacyKind). */
 export const kindOf = (transaction: Transaction): TransactionKind =>
-  transaction.kind ?? (transaction.category === "Transfers" ? "transfer" : transaction.amountCents > 0 ? "income" : "expense");
+  transaction.kind ?? (defaultKindOfName(transaction.category) === "transfer" ? "transfer" : transaction.amountCents > 0 ? "income" : "expense");
 
 /** Counted in income/expense totals: only income, expense and refund kinds, never excluded rows. */
 export const isCounted = (transaction: Transaction) => !transaction.excluded && ["income", "expense", "refund"].includes(kindOf(transaction));

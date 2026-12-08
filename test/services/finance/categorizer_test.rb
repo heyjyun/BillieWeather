@@ -18,11 +18,15 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
     assert_equal "Takeout & delivery", categorize("UBER   *EATS HELP.UBER.COM", -24)
     assert_equal "Takeout & delivery", categorize("UBER *EATS 2QTM8R3P", -31)
     assert_equal "Taxi & rideshare", categorize("UBER   *TRIP HELP.UBER.COM", -17)
-    assert_equal "Uncategorized", categorize("AMAZON WEB SERVICES AWS.AMAZON", -41)
+    # The NLP engine knows AWS as its own business (before it, the keyword lists left it Uncategorized so that
+    # "amazon" would not file it as Shopping); the keyword lists alone still do.
+    assert_equal "Software & services", categorize("AMAZON WEB SERVICES AWS.AMAZON", -41)
+    assert_equal "Uncategorized", categorize("AMAZON WEB SERVICES AWS.AMAZON", -41, Finance::Categorizer.new(user: @user, nlp: false))
     assert_equal "Shopping", categorize("AMAZON MKTPLACE PMTS", -19)
-    assert_equal "Utilities", categorize("COMCAST CABLE", -80)
+    assert_equal "Internet & TV", categorize("COMCAST CABLE", -80)
     # CVS has its own leaf (Pharmacy), so the generic "health" word list is exercised with a clinic instead.
-    assert_equal "Health", categorize("SOME URGENT CARE CLINIC", -12)
+    assert_equal "Medical", categorize("SOME URGENT CARE CLINIC", -12)
+    assert_equal "Health", categorize("SOME URGENT CARE CLINIC", -12, Finance::Categorizer.new(user: @user, nlp: false))
     assert_equal "Pharmacy", categorize("CVS/PHARMACY #1234", -12)
     assert_equal "Rent", categorize("Rent payment", -1400)
     assert_equal "Coffee & tea", categorize("STARBUCKS STORE 1234", -6)
@@ -57,18 +61,22 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
   end
 
   test "positive amounts are income, transfers are detected, unknown merchants stay uncategorized" do
-    assert_equal "Income", categorize("ACME PAYROLL", 3000)
-    assert_equal "Transfers", categorize("Transfer to savings", -500)
+    assert_equal "Salary", categorize("ACME PAYROLL", 3000)
+    assert_equal "Income", categorize("ACME PAYROLL", 3000, Finance::Categorizer.new(user: @user, nlp: false))
+    assert_equal "Income", categorize("ACME WIDGETS REMITTANCE", 3000)
+    assert_equal "Account transfer", categorize("Transfer to savings", -500)
     assert_equal "Uncategorized", categorize("ZXQ WIDGETS LLC", -20)
   end
 
   # Same cases as packages/finance-core/test/core.test.ts ("card payments printed with punctuation").
   test "card payments printed with punctuation are transfers, not income" do
-    assert_equal "Transfers", categorize("AUTOPAY PAYMENT - THANK YOU", 500)
-    assert_equal "Transfers", categorize("ONLINE PAYMENT, THANK YOU", 500)
-    assert_equal "Transfers", categorize("CREDIT-CARD PAYMENT", -500)
+    # The NLP engine names the kind of transfer; every category under Transfers stays out of the totals.
+    assert_equal "Credit card payment", categorize("AUTOPAY PAYMENT - THANK YOU", 500)
+    assert_equal "Credit card payment", categorize("ONLINE PAYMENT, THANK YOU", 500)
+    assert_equal "Credit card payment", categorize("CREDIT-CARD PAYMENT", -500)
+    assert_equal "Transfers", categorize("AUTOPAY PAYMENT - THANK YOU", 500, Finance::Categorizer.new(user: @user, nlp: false))
     assert_equal "Income", categorize("PAYMENT THANK YOURSELF SPA", 50)
-    assert_equal "Utilities", categorize("COMCAST AUTOPAY", -80)
+    assert_equal "Internet & TV", categorize("COMCAST AUTOPAY", -80)
   end
 
   test "a person-to-person payment is not hidden as a transfer" do

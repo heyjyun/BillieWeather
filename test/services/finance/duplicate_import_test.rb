@@ -15,15 +15,15 @@ class Finance::DuplicateImportTest < ActiveSupport::TestCase
 
   test "an overlapping export of the same account adds only the new rows" do
     account = Finance::BankAccount.create!(user: @user, manual: true, name: "Card", account_type: "credit_card")
-    import("october.csv", "Date,Description,Amount\n2026-10-03,ZXQ GROCERY #12,-120.00\n2026-10-09,ZXQ OUTFITTERS,-80.00\n", account: account)
-    statement, importer = import("ninety-days.csv", "Date,Description,Amount\n2026-10-03,zxq  grocery #12,-120.00\n2026-10-09,ZXQ OUTFITTERS,-80.00\n2026-10-15,ZXQ OUTFITTERS RETURN,30.00\n2026-10-28,PAYMENT RECEIVED - THANK YOU,170.00\n", account: account)
+    import("october.csv", "Date,Description,Amount\n2026-10-03,ZXQ GROCERY #12,-120.00\n2026-10-09,ZXQ WIDGETCO,-80.00\n", account: account)
+    statement, importer = import("ninety-days.csv", "Date,Description,Amount\n2026-10-03,zxq  grocery #12,-120.00\n2026-10-09,ZXQ WIDGETCO,-80.00\n2026-10-15,ZXQ WIDGETCO RETURN,30.00\n2026-10-28,PAYMENT RECEIVED - THANK YOU,170.00\n", account: account)
     assert_equal 2, importer.duplicates_skipped
     assert_equal 2, statement.transaction_count
     assert_equal 4, @user.finance_transactions.count
-    refund = @user.finance_transactions.find_by!(original_description: "ZXQ OUTFITTERS RETURN")
+    refund = @user.finance_transactions.find_by!(original_description: "ZXQ WIDGETCO RETURN")
     assert_equal ["refund", "Uncategorized"], [refund.kind, refund.category], "money in on a card is a refund (no keyword names the store)"
     payment = @user.finance_transactions.find_by!(original_description: "PAYMENT RECEIVED - THANK YOU")
-    assert_equal ["card_payment", "Transfers"], [payment.kind, payment.category]
+    assert_equal ["card_payment", "Credit card payment"], [payment.kind, payment.category]
     snapshot = Finance::Snapshot.new(user: @user).to_h
     assert_equal BigDecimal(0), snapshot[:income], "a card refund or repayment is not income"
     assert_equal BigDecimal(170), snapshot[:expenses], "120 + 80 - 30"

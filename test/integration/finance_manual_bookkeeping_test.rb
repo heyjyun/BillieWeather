@@ -163,8 +163,9 @@ class FinanceManualBookkeepingTest < ActionDispatch::IntegrationTest
       [row.original_description, row.description, row.category, row.merchant.name, row.tags.map(&:name), row.amount]
     patch finance_entry_path(row), params: {entry: {amount: "1", booked_on: "2020-01-01", description: "Dinner"}}
     assert_equal [BigDecimal(-60), Date.new(2026, 10, 31)], row.reload.values_at(:amount, :booked_on)
-    # The merchant rule is learned from the original text, not the edited one.
-    assert_equal "zelle to", @user.finance_merchant_rules.sole.merchant_key
+    # A payment to a person names no merchant ("zelle to" would match every Zelle payment): the change stays with
+    # this entry and no rule is remembered (docs/architecture/nlp-v2/ADR-004-feedback-scope.md).
+    assert_empty @user.finance_merchant_rules
   end
 
   test "batch change and undo from the activity log" do

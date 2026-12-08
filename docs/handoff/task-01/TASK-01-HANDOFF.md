@@ -30,6 +30,7 @@ REPOSITORY-AUDIT.md maps all of these. PERFORMANCE-CLOSURE.md covers the test en
 | 8 | Money is `numeric(15,2)`; 3-decimal currencies are not representable | DB §1.1, test-infra §5.4 |
 | 9 | Client sync is download-only, has no cursor or tombstones, and the device keeps provenance the server drops | DB §5.3, statement §0 |
 | 10 | Other campaigns (FIE V2 branches, OCR H2) add no migration and write no finance rows. FIE's forecast extractor depends on the signatures and default results of `BalanceSync.summary`, `Fx::LedgerValues#grouped` and `Fx::Portfolio#value` | cross-campaign §2-§4 |
+| 11 | NLP V2 landed on `main` after the inventories were written (0118e215, 1981873f). It changes how `Finance::Categorizer` and finance-core assign categories to new rows, adds `app/services/finance/nlp` and `rake finance:nlp:preview`; no migration. Categorization drives `kind` through `sync_kinds_for_category!` (mutation §1 row 6), so it is a write path into totals | `git show 0118e215 --stat`, docs/progress/NLP_V2_CAMPAIGN.md |
 
 ## 3. Tools ready to use
 
@@ -46,6 +47,22 @@ REPOSITORY-AUDIT.md maps all of these. PERFORMANCE-CLOSURE.md covers the test en
   `test/services/finance/account_facts_test.rb`.
 - Environment commands: PERFORMANCE-CLOSURE.md §1. Rails needs `eval "$(mise env -s bash)"`, Node needs
   `mise exec node@24.15.0`, and Redis and PostgreSQL run as scratch instances on free ports.
+
+### Baseline headlines (BASELINE-BENCHMARKS.md, 7f374566; local machine shared with other sessions, so a single number is noise to about 15%)
+
+- No small-ledger regression after the Performance campaign. Paired runs on `main` and `2ca0ff16`:
+  - round trips fell for Transactions (21 to 10), Account edit (20 to 13) and Overview (13 to 4), with wall time at
+    parity;
+  - Reports and Reconciliation are faster on `main`.
+- L4 (1M entries):
+  - Categories, AI Insight and Tax take about 9 to 10 s per page, and the cost is in Ruby (30 to 45 M allocations),
+    not the database. These are the clearest targets for materialization.
+  - Statements, now paginated, takes 8 round trips, 211 ms and 110 KB of HTML (17 MB before).
+- Calculators at L3 (100k entries) take 3 to 5 statements each, 22 for the whole overview. `AccountFacts` takes
+  175 ms and `Fx::LedgerValues#grouped` 362 ms.
+- Writes:
+  - Importing 1,000 CSV rows takes 69 to 103 statements.
+  - Deleting an entry costs 11 statements, and purging it 19, per entry; neither has a bulk mode.
 
 ## 4. Rules that constrain implementation
 

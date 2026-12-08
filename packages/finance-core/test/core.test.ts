@@ -53,11 +53,13 @@ describe("file checks", () => {
 describe("card payments printed with punctuation", () => {
   it("are transfers, not income, while real bills still count", () => {
     const categorizer = new Categorizer([]);
-    expect(categorizer.categorize("AUTOPAY PAYMENT - THANK YOU", 50000)).toBe("Transfers");
-    expect(categorizer.categorize("ONLINE PAYMENT, THANK YOU", 50000)).toBe("Transfers");
-    expect(categorizer.categorize("CREDIT-CARD PAYMENT", -50000)).toBe("Transfers");
+    // The engine files card payments under the Transfers subcategory "Credit card payment" (kind transfer, excluded from totals).
+    for (const [description, amount] of [["AUTOPAY PAYMENT - THANK YOU", 50000], ["ONLINE PAYMENT, THANK YOU", 50000], ["CREDIT-CARD PAYMENT", -50000]] as const) {
+      expect(categorizer.categorize(description, amount)).toBe("Credit card payment");
+      expect(categorizer.explain(description, amount).key).toBe("transfers.card_payment");
+    }
     expect(categorizer.categorize("PAYMENT THANK YOURSELF SPA", 5000)).toBe("Income");
-    expect(categorizer.categorize("COMCAST AUTOPAY", -8000)).toBe("Utilities");
+    expect(categorizer.categorize("COMCAST AUTOPAY", -8000)).toBe("Internet & TV");
   });
 });
 

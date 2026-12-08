@@ -96,14 +96,14 @@ class Finance::LearningOrchestratorTest < ActiveSupport::TestCase
   # The publication mechanism on a reviewed entry System 0 does not know (a real gap): it publishes, syncs to
   # clients with its own version, and rolls back to zero.
   test "reviewed public knowledge for a System 0 gap publishes with an independent version, syncs and rolls back to zero" do
-    gap = {1 => ["amzn mktp", "amazon", "shopping"]}
+    gap = {1 => ["amzn digital", "amazon", "shopping"]}
     with_catalog(gap) do
       global = O.scope_for(@user, "global")
       finish(start(global), global)
       snapshot = Finance::Knowledge.snapshot(@user)
       assert_equal 1, snapshot.fetch(:global_version)
-      assert_equal ["amzn mktp"], snapshot[:rules].pluck(:merchant)
-      assert_equal "Shopping", Finance::Categorizer.new(user: @user).categorize("amzn mktp", -1)
+      assert_equal ["amzn digital"], snapshot[:rules].pluck(:merchant)
+      assert_equal "Shopping", Finance::Categorizer.new(user: @user).categorize("amzn digital", -1)
       O.rollback(global, 0, @user)
       after = Finance::Knowledge.snapshot(@user, since: snapshot[:version], digest: snapshot[:digest])
       assert_equal 2, after[:global_version]

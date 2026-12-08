@@ -17,6 +17,7 @@ export interface ParityOutput {
   merchant: { id: string | null; name: string; known: boolean; method: string | null; parent: string | null } | null;
   processor: string | null;
   channel: string | null;
+  correctionScope: string;
   evidence: Array<{ layer: string; id: string; text: string }>;
   normalized: {
     clean: string; folded: string; merchantText: string; storeNumber: string | null; region: string | null;
@@ -29,7 +30,7 @@ export function parityOutput(result: Classification): ParityOutput {
   return {
     key: result.key, suggestion: result.suggestion, candidates: result.candidates, score: result.score, band: result.band,
     method: result.method, semantic: result.semantic, decided: result.decided, reasons: result.reasons, merchant: result.merchant,
-    processor: result.processor, channel: result.channel, evidence: result.evidence,
+    processor: result.processor, channel: result.channel, correctionScope: result.correctionScope, evidence: result.evidence,
     normalized: {
       clean: normalized.clean, folded: normalized.folded, merchantText: normalized.merchantText, storeNumber: normalized.storeNumber,
       region: normalized.region, references: normalized.references, truncated: normalized.truncated,

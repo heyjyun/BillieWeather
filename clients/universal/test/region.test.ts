@@ -17,6 +17,9 @@ import { REPORT_FIELDS } from "../src/services/localReport";
 const enc = (text: string) => new TextEncoder().encode(text);
 
 // A small statement mixing US, Chinese and UK descriptions (amounts in USD, money out negative).
+// The NLP engine recognizes the big merchants (Meituan, Tesco, Starbucks) in any region and leaves a person-to-person
+// payment (Zelle) Uncategorized on purpose. The last three lines are ones only the regional rules decide
+// (LIRR: US, 高铁: CN, DVLA: GB); the engine does not know them.
 const MIXED = enc([
   "Date,Description,Amount",
   "2026-03-01,ACME CORP PAYROLL,2500.00",
@@ -25,6 +28,9 @@ const MIXED = enc([
   "2026-03-04,TESCO STORES 3021,-25.10",
   "2026-03-05,STARBUCKS STORE #1234,-5.75",
   "2026-03-06,MYSTERY VENDOR 99,-9.99",
+  "2026-03-07,LIRR TICKET,-11.00",
+  "2026-03-08,高铁 购票,-55.00",
+  "2026-03-09,DVLA VEHICLE TAX,-18.50",
 ].join("\n"));
 
 /** Previews a file with the region chosen on the Import page, then confirms it as the page does. */
@@ -80,7 +86,8 @@ describe("2. the selected region is saved as statement metadata", () => {
     const result = await importFile(store, pdf, "uk.pdf", "USD", "GB");
     expect(result).toMatchObject({ kind: "imported", format: "pdf" });
     expect((await store.statements())[0].region).toBe("GB");
-    expect(await byDescription(store)).toMatchObject({ "TESCO STORES 3021": "Food & dining" });
+    // Recognized by the engine whatever the region (the GB rule would only have said Food & dining).
+    expect(await byDescription(store)).toMatchObject({ "TESCO STORES 3021": "Groceries" });
   });
 
   it("an unknown code is never stored", async () => {
@@ -93,16 +100,19 @@ describe("2. the selected region is saved as statement metadata", () => {
 
 describe("3. regional rules improve recognition", () => {
   it.each([
-    ["US", { "ZELLE PAYMENT TO J SMITH": "Transfers", "支付宝-美团外卖订单": "Uncategorized", "TESCO STORES 3021": "Uncategorized" }],
-    ["CN", { "ZELLE PAYMENT TO J SMITH": "Uncategorized", "支付宝-美团外卖订单": "Food & dining", "TESCO STORES 3021": "Uncategorized" }],
-    ["GB", { "ZELLE PAYMENT TO J SMITH": "Uncategorized", "支付宝-美团外卖订单": "Uncategorized", "TESCO STORES 3021": "Food & dining" }],
+    ["US", { "LIRR TICKET": "Transport", "高铁 购票": "Uncategorized", "DVLA VEHICLE TAX": "Uncategorized" }],
+    ["CN", { "LIRR TICKET": "Uncategorized", "高铁 购票": "Transport", "DVLA VEHICLE TAX": "Uncategorized" }],
+    ["GB", { "LIRR TICKET": "Uncategorized", "高铁 购票": "Uncategorized", "DVLA VEHICLE TAX": "Transport" }],
   ])("%s", async (region, expected) => {
     const { store, db } = await newStore();
     await importWithRegion(store, MIXED, "m.csv", region);
     const categories = await byDescription(store);
     expect(categories).toMatchObject(expected);
-    // Everything the general rules decide is the same in every region.
-    expect(categories).toMatchObject({ "ACME CORP PAYROLL": "Income", "STARBUCKS STORE #1234": "Coffee & tea", "MYSTERY VENDOR 99": "Uncategorized" });
+    // Everything the engine and the general rules decide is the same in every region; a person-to-person payment stays Uncategorized.
+    expect(categories).toMatchObject({
+      "ACME CORP PAYROLL": "Salary", "STARBUCKS STORE #1234": "Coffee & tea", "支付宝-美团外卖订单": "Takeout & delivery", "TESCO STORES 3021": "Groceries",
+      "ZELLE PAYMENT TO J SMITH": "Uncategorized", "MYSTERY VENDOR 99": "Uncategorized",
+    });
     // Rows only the region decided are marked so a reclassification can revisit them.
     const marked = db.exec("SELECT description FROM transactions WHERE category_source = 'region'")[0].values.flat();
     expect(marked).toEqual(Object.entries(expected).filter(([, category]) => category !== "Uncategorized").map(([description]) => description));
@@ -127,18 +137,18 @@ describe("4. a person's own choices take precedence", () => {
     const [feb] = await store.transactions();
     await store.setCategory(feb.id, "Housing", true);
 
-    // Preview edit: the person picks Shopping for the Tesco row before confirming.
+    // Preview edit: the person picks Shopping for the DVLA row (a line only the GB rules decide) before confirming.
     const draft = await importDraftFile(store, MIXED, "m.csv", "USD", undefined, "GB");
-    const tesco = draft.rows.find((row) => row.originalDescription === "TESCO STORES 3021")!;
+    const dvla = draft.rows.find((row) => row.originalDescription === "DVLA VEHICLE TAX")!;
     const { reviseDraft } = await import("@billie/finance-core");
     const context = await importContext(store, "GB");
-    const edited = reviseDraft(draft, { edits: { ...draft.edits, [tesco.id]: { category: "Shopping" } } }, context);
+    const edited = reviseDraft(draft, { edits: { ...draft.edits, [dvla.id]: { category: "Shopping" } } }, context);
     await commitDraft(store, edited, context);
     const march = (await store.statements()).find((s) => s.filename === "m.csv")!;
 
     let categories = await byDescription(store);
     expect(categories["ZELLE PAYMENT TO J SMITH"]).toBe("Housing"); // remembered rule beat the US/region rules
-    expect(categories["TESCO STORES 3021"]).toBe("Shopping"); // preview edit beat the GB rule
+    expect(categories["DVLA VEHICLE TAX"]).toBe("Shopping"); // preview edit beat the GB rule
 
     // A correction after import.
     const mystery = (await store.transactions()).find((t) => t.description === "MYSTERY VENDOR 99")!;
@@ -149,7 +159,7 @@ describe("4. a person's own choices take precedence", () => {
       await store.reclassifyStatements([march.id]);
       categories = await byDescription(store);
       expect(categories["ZELLE PAYMENT TO J SMITH"]).toBe("Housing");
-      expect(categories["TESCO STORES 3021"]).toBe("Shopping");
+      expect(categories["DVLA VEHICLE TAX"]).toBe("Shopping");
       expect(categories["MYSTERY VENDOR 99"]).toBe("Business");
     }
   });
@@ -157,14 +167,14 @@ describe("4. a person's own choices take precedence", () => {
   it("a category chosen with AI is not reclassified, even where the region has a rule", async () => {
     const { store } = await newStore();
     await importWithRegion(store, MIXED, "m.csv", null);
-    const meituan = (await store.transactions()).find((t) => t.description === "支付宝-美团外卖订单")!;
+    const train = (await store.transactions()).find((t) => t.description === "高铁 购票")!;
     const groups = await store.aiCandidates();
-    const group = groups.find((candidate) => candidate.ids.includes(meituan.id))!;
+    const group = groups.find((candidate) => candidate.ids.includes(train.id))!;
     expect(await store.applyAiCategories(groups, [{ key: group.key, category: "Shopping" }])).toBe(1);
     const [statement] = await store.statements();
     await store.setStatementRegion([statement.id], "CN");
     await store.reclassifyStatements([statement.id]);
-    expect((await byDescription(store))["支付宝-美团外卖订单"]).toBe("Shopping"); // the CN rule would say Food & dining
+    expect((await byDescription(store))["高铁 购票"]).toBe("Shopping"); // the CN rule would say Transport
   });
 });
 
@@ -181,10 +191,10 @@ describe("5. changing the region never changes financial data", () => {
     expect(await byDescription(store)).toEqual(categoriesBefore); // metadata only, nothing silently reclassified
     expect((await store.statements())[0].region).toBe("CN");
 
-    expect(await store.reclassifyStatements([statement.id])).toBe(2); // Zelle → Uncategorized, Meituan → Food
+    expect(await store.reclassifyStatements([statement.id])).toBe(2); // LIRR → Uncategorized (US rule gone), 高铁 → Transport (CN rule)
     expect(await financial(store)).toEqual(before);
     const categories = await byDescription(store);
-    expect(categories).toMatchObject({ "ZELLE PAYMENT TO J SMITH": "Uncategorized", "支付宝-美团外卖订单": "Food & dining" });
+    expect(categories).toMatchObject({ "LIRR TICKET": "Uncategorized", "高铁 购票": "Transport", "ZELLE PAYMENT TO J SMITH": "Uncategorized", "支付宝-美团外卖订单": "Takeout & delivery" });
     const totals = buildSnapshot({ transactions: await store.transactions(), statements: await store.statements(), period: { startDate: null, endDate: null }, currency: "USD" });
     expect([totals.incomeCents, totals.balanceCents, totals.transactionCount]).toEqual([totalsBefore.incomeCents, totalsBefore.balanceCents, totalsBefore.transactionCount]);
 

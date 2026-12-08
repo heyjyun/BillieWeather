@@ -13,10 +13,13 @@ module Finance
 
     # Saves the rule and applies it to this account's other Uncategorized transactions
     # from the same merchant. Returns the number of other transactions updated, or nil
-    # when no rule could be made (no usable merchant name, or category "Uncategorized").
+    # when no rule could be made (no usable merchant name, category "Uncategorized", or a line that names no merchant).
     def self.remember!(user:, description:, amount:, category:)
       key = Categorizer.merchant_key(description)
       return nil if key.nil? || category == Transaction::UNCATEGORIZED
+      # A transfer, a check or a payment to a person shares its first words with every other one ("zelle to"):
+      # the change stays with that transaction (docs/architecture/nlp-v2/ADR-004-feedback-scope.md).
+      return nil if line_only?(description, amount)
 
       income = amount.to_d.positive?
       begin
@@ -27,6 +30,11 @@ module Finance
         retry
       end
       Categorizer.apply_rule_to_uncategorized(user: user, key: key, income: income, category: category)
+    end
+
+    def self.line_only?(description, amount)
+      reading = Nlp::Classify.shared.classify(description: description.to_s, amount_minor: amount.to_d.positive? ? 1 : -1)
+      reading["correctionScope"] == "transaction"
     end
 
     private

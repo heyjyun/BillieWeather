@@ -4,7 +4,23 @@
 // client's job. Error codes match the Rails I18n keys under billie.backend.*.
 import { CATEGORIES, CURRENCIES, type Category, type Currency, type IsoDate, type ParsedStatement, type ParsedTransaction } from "@billie/shared-types";
 import { Categorizer } from "./categorizer";
-import { legacyKeyForName } from "./taxonomy";
+import { flatDefaultCategories, legacyKeyForName, SYSTEM_KEYS } from "./taxonomy";
+
+// Business and every default under it, as this person names them (Rails: CategoryTree#business?): a business
+// purchase is flagged for tax review whichever Business subcategory it was filed in.
+const BUSINESS_NAMES = new WeakMap<Categorizer, Set<Category>>();
+function businessNames(categorizer: Categorizer): Set<Category> {
+  let names = BUSINESS_NAMES.get(categorizer);
+  if (!names) {
+    const root = categorizer.resolve(SYSTEM_KEYS.business);
+    // A deleted subcategory resolves to its parent, a deleted Business to Uncategorized: neither adds a name.
+    names = new Set(flatDefaultCategories.filter((entry) => entry.key === SYSTEM_KEYS.business || entry.key.startsWith(`${SYSTEM_KEYS.business}.`))
+      .map((entry) => categorizer.resolve(entry.key)).filter((name) => name !== "Uncategorized"));
+    if (root === "Uncategorized") names.clear();
+    BUSINESS_NAMES.set(categorizer, names);
+  }
+  return names;
+}
 
 /** A file's category: one of the person's (any letter case), an old built-in name (as the person's current name for it), else Uncategorized. */
 function fileCategory(given: string, options: ImportOptions): Category {
@@ -223,7 +239,7 @@ export function parseStatement(text: string, options: ImportOptions): ParsedStat
     const category: Category = columns.category !== undefined && given !== ""
       ? fileCategory(given, options)
       : options.categorizer.categorize(description, amountCents);
-    return { bookedOn: parseDate(value(fields, "date"), line), description, amountCents, category, taxReview: category === options.categorizer.resolve("business"), excluded: false };
+    return { bookedOn: parseDate(value(fields, "date"), line), description, amountCents, category, taxReview: businessNames(options.categorizer).has(category), excluded: false };
   }
 
   function parseMoney(raw: string, line: number, blankZero: boolean): number {

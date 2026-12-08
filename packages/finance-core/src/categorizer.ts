@@ -8,6 +8,7 @@ import { normalizeRegion, regionalCategoryKey, type StatementRegion } from "./re
 import { UNCATEGORIZED } from "./taxonomy";
 import { merchantIdentity } from "./receipt/merchant";
 import merchantAliases from "../schema/merchant-aliases.json";
+import { sharedNlp, type Classification, type FinancialNlp } from "./nlp";
 
 /** Canonical merchant -> default category key, same data and reasoning as categorizer.rb's CATEGORY_DEFAULTS. */
 const CATEGORY_DEFAULTS: Readonly<Record<string, string>> = merchantAliases.category_defaults ?? {};
@@ -146,8 +147,11 @@ export function merchantKey(description: string): string | null {
 
 const ruleKey = (merchant: string, income: boolean) => `${income ? "in" : "out"}:${merchant}`;
 
-/** Which step decided a category. "region" means only the statement's optional region matched. */
-export type CategoryReason = "learned" | "transfer" | "income" | "rule" | "region" | "none";
+/** Which step decided a category. "nlp" is the financial NLP engine (src/nlp); "region" means only the statement's optional region matched. */
+export type CategoryReason = "learned" | "transfer" | "income" | "nlp" | "rule" | "region" | "none";
+
+/** What `explain` answers. `nlp` is the engine's full reading of the line (evidence, score, merchant), whichever step decided. */
+export interface Explanation { category: Category; reason: CategoryReason; key: string | null; nlp: Classification | null }
 
 /** A server-approved knowledge rule (Finance::Knowledge.snapshot). `source` "personal" = the person's approved learning;
  * "public" (or absent, e.g. an older cache) = reviewed public knowledge, which outranks System 0 only with `override`. */
@@ -159,6 +163,11 @@ export interface CategorizerOptions {
   region?: string | null;
   /** The person's categories: keys resolve to their current names (else the defaults' names). */
   tree?: CategoryTree | null;
+  /**
+   * The financial NLP engine. Default: the shared engine. Pass an engine built with a person's own entries, or
+   * `false` for the keyword lists alone (the behaviour before the engine; the benchmark's baseline).
+   */
+  nlp?: FinancialNlp | false;
 }
 
 export class Categorizer {
@@ -168,12 +177,14 @@ export class Categorizer {
   /** The statement's optional country/region (regions.ts), or null when not specified. */
   readonly region: StatementRegion | null;
   private tree: CategoryTree | null;
+  private nlp: FinancialNlp | null;
 
   constructor(rules: readonly MerchantRule[] = [], options: CategorizerOptions = {}) {
     this.knowledge = new Map(options.knowledge?.map((rule) => [rule.merchant, rule]));
     this.learned = new Map(rules.map((rule) => [ruleKey(rule.merchantKey, rule.income), rule.category]));
     this.region = normalizeRegion(options.region);
     this.tree = options.tree ?? null;
+    this.nlp = options.nlp === false ? null : options.nlp ?? sharedNlp();
     this.visibleKeys = new Set(this.knowledge.size ? this.tree?.flatten().map(node => node.key) : []);
   }
 
@@ -192,15 +203,21 @@ export class Categorizer {
    * supplementary step, so without a region (or with one that has no rules) results are unchanged.
    * `key` is the default's key the keyword step matched (null for learned rules and Uncategorized).
    */
-  explain(description: string, amountCents: number, accountType: AccountType | null = null): { category: Category; reason: CategoryReason; key: string | null } {
-    // Context-aware precedence, identical to Finance::Categorizer#categorize (docs/architecture/learning-cycle.md):
-    // explicit person rules > structural recognition (transfers, income, card payments; never re-filed as spending) >
-    // approved personal learning > public reviewed overrides > built-in System 0 > public gap-filling knowledge >
-    // regional rules > Uncategorized (model predictions are only proposals, elsewhere).
+  explain(description: string, amountCents: number, accountType: AccountType | null = null): Explanation {
+    // Context-aware precedence, identical to Finance::Categorizer#categorize (docs/architecture/learning-cycle.md and
+    // docs/architecture/nlp-v2/): explicit person rules > accounting movements the NLP engine recognizes (fees,
+    // interest, payroll, card payments, transfers; "decided: no category" for person-to-person payments and checks) >
+    // structural recognition (transfers, income, card payments; never re-filed as spending) > approved personal
+    // learning > public reviewed overrides > the NLP engine's business or descriptive term > built-in keyword lists >
+    // public gap-filling knowledge > regional rules > Uncategorized (model predictions are only proposals, elsewhere).
     const key = merchantKey(description);
     const learned = key ? this.learned.get(ruleKey(key, amountCents > 0)) : undefined;
-    if (learned) return { category: learned, reason: "learned", key: null };
-    const decided = (systemKey: string | null, reason: CategoryReason) => ({ category: this.resolve(systemKey), reason, key: systemKey });
+    const nlp = this.nlp ? this.nlp.classify({ description, amountMinor: amountCents, accountType }) : null;
+    if (learned) return { category: learned, reason: "learned", key: null, nlp };
+    const decided = (systemKey: string | null, reason: CategoryReason): Explanation => ({ category: this.resolve(systemKey), reason, key: systemKey, nlp });
+    // "Deliberately none" (a payment to a person, a check) holds for money going out; money coming in is left to the
+    // structural step below, which calls it income as before.
+    if (nlp && nlp.method === "semantic" && (nlp.key !== null || (nlp.decided && amountCents <= 0))) return decided(nlp.key, "nlp");
     if (TRANSFERS.test(description)) return decided("transfers", "transfer");
     if (amountCents > 0) {
       // Money in is Income only when it is income: a refund keeps an expense category (it reduces
@@ -209,8 +226,12 @@ export class Categorizer {
       if (kind === "income") return decided("income", "income");
       if (kind === "card_payment" || kind === "transfer") return decided("transfers", "transfer");
     }
-    const knowledge = this.knowledgeFor(description, amountCents);
+    const knowledge = this.knowledgeFor(description, amountCents, nlp);
     if (knowledge && (knowledge.rule.source === "personal" || knowledge.rule.override === true)) return knowledge.result;
+    if (nlp && nlp.key !== null) return decided(nlp.key, "nlp");
+    // A line that carries text addressed to a classifier is not handed to the keyword lists, which would read
+    // that text as a description of the purchase.
+    if (nlp?.normalized.instructionText) return { category: UNCATEGORIZED, reason: "none", key: null, nlp };
     const identity = merchantIdentity(description);
     const categoryDefault = identity.known && identity.key ? CATEGORY_DEFAULTS[identity.key] : undefined;
     if (categoryDefault) return decided(categoryDefault, "rule");
@@ -219,16 +240,16 @@ export class Categorizer {
     if (rule) return decided(rule[0], "rule");
     if (knowledge) return knowledge.result;
     const regional = regionalCategoryKey(this.region, description);
-    return regional ? decided(regional, "region") : { category: UNCATEGORIZED, reason: "none", key: null };
+    return regional ? decided(regional, "region") : { category: UNCATEGORIZED, reason: "none", key: null, nlp };
   }
 
   /** An approved knowledge rule for an expense with an exact merchant name, if it is live and its category visible. */
-  private knowledgeFor(description: string, amountCents: number): { rule: KnowledgeRule; result: { category: Category; reason: CategoryReason; key: string | null } } | null {
+  private knowledgeFor(description: string, amountCents: number, nlp: Classification | null): { rule: KnowledgeRule; result: Explanation } | null {
     if (!(amountCents < 0 && description.length <= 80 && /^[a-zA-Z &'\s-]+$/.test(description))) return null;
     const rule = this.knowledge.get(description.trim().toLowerCase().replace(/\s+/g, " "));
     const node = rule && this.tree?.byKeyNode(rule.key);
     if (!(rule && node && rule.expires > Date.now() / 1000 && node.kind === "expense" && this.visibleKeys.has(node.key))) return null;
-    return { rule, result: { category: node.name, reason: "learned", key: node.key } };
+    return { rule, result: { category: node.name, reason: "learned", key: node.key, nlp } };
   }
 }
 
