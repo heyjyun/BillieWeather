@@ -39,7 +39,7 @@ Columns: ID | WS | Description | Model | Agent | Depends | Claims | Impl | Verif
 
 | ID | WS | Description | Model | Agent | Depends | Claims | Impl | Verify | Commits | Risks | Owner auth |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| H-memo | H | Architecture memo from H9 evidence: supervised workers, cancellation/timeouts, packaging, signing, memory limits, model integrity, startup, multi-document load, Apple Vision interop, WASM fallback; recommendation keeps WASM plus Apple Vision (old OCR D1) | Opus | - | none | `docs/architecture/ocr/` | Ready | - | - | - | none |
+| H-memo | H | Architecture memo from H9 evidence: supervised workers, cancellation/timeouts, packaging, signing, memory limits, model integrity, startup, multi-document load, Apple Vision interop, WASM fallback; recommendation keeps WASM plus Apple Vision (old OCR D1) | Sonnet | claude-852f5f73-onnx | none | released | Implemented | Verified (doc review by lead; optional ort spike not run, needs network download) | b4475117 | RSS +45-51 % measured in H9 (not +25 %); onnxruntime-node ignores terminate | D-8 for phase 2 |
 | H-proto | H | Isolated native-ONNX subprocess prototype behind a flag with automatic WASM fallback, only if policy permits; end-to-end comparison (old OCR D2, D3, E1, E2) | Sonnet | - | H-memo | `clients/universal/src-tauri`, `src/services/ocr/onnx/` (isolated) | Deferred | - | - | No large native dependency in Stable/Production without a release decision | D-8 |
 
 ### I. Development environment recovery
