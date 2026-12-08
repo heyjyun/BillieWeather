@@ -8,4 +8,4 @@ Campaign: Financial Data Consistency & Materialization Engine. All agents work o
 | Coordination | `claude-eeacfe1b-coord` | Sonnet 5.5 | Cross-campaign state, announcements, recheck at checkpoints | `docs/campaigns/task-01/CROSS-CAMPAIGN-COORDINATION.md`, `docs/campaigns/task-01/AGENT-OWNERSHIP.md`, appended sections in `docs/handoff/CROSS_CAMPAIGN_COORDINATION.md` |
 | (further rows added by the lead) | | | | |
 
-Rules: claim individual files before editing; release claims when done; never touch other sessions' uncommitted changes (for example `docs/progress/NLP_OCR_PHASE3_OWNER_BRIEF.md`); no AI trailers in commit messages other than those the harness requires.
+Rules: claim individual files before editing; release claims when done; never touch other sessions' uncommitted changes (for example `docs/progress/NLP_OCR_PHASE3_OWNER_BRIEF.md`); no Co-Authored-By or AI trailers in commit messages (project rule).
