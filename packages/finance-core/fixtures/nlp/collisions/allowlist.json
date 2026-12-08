@@ -1,0 +1,2459 @@
+{
+"$comment": "Reviewed, intended collisions between lexicon names and ordinary language (see test/nlp/collisionCheck.ts). Each entry names one lexicon alias, the probes it may match, and why that is acceptable. A new collision fails test/nlp/collisions.test.ts until it is fixed (preferably with an exact-only name, `x`, or a weak name, `w`, or by removing the alias) or listed here; an entry that no longer matches anything also fails, so the list cannot rot.",
+"entries": [
+{
+"alias": "% arabica",
+"probes": [
+"arabica"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "acorns",
+"probes": [
+"acorns"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "acorns",
+"probes": [
+"adorns"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "adobe",
+"probes": [
+"adobe"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "aeon",
+"probes": [
+"aeon"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "aerie",
+"probes": [
+"aerie"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "airasia",
+"probes": [
+"acrasia"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "airtel",
+"probes": [
+"airted"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "aladin",
+"probes": [
+"alanin"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "allegro",
+"probes": [
+"allegro"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "amazon",
+"probes": [
+"amazon"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "amtrak",
+"probes": [
+"amtrac"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "anthem",
+"probes": [
+"anthem"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "anthem",
+"probes": [
+"anther"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "anthropic",
+"probes": [
+"anthropic"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "anthropologie",
+"probes": [
+"anthropologies"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "arco",
+"probes": [
+"arco"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "asana",
+"probes": [
+"asana"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "astound",
+"probes": [
+"astound"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "at&t",
+"probes": [
+"att"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "audible",
+"probes": [
+"addible",
+"audibly"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "audible",
+"probes": [
+"audible"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "avista",
+"probes": [
+"arista"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "azure",
+"probes": [
+"azure"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "babbel",
+"probes": [
+"babble",
+"barbel"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bashas'",
+"probes": [
+"bashaw",
+"bashes"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bc liquor",
+"probes": [
+"beliquor"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "beams",
+"probes": [
+"beams"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "beefeater",
+"probes": [
+"beefeater"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "beefeater",
+"probes": [
+"beefeaters"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bennet",
+"probes": [
+"bannet",
+"bennes",
+"bonnet"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bennet",
+"probes": [
+"bennet"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "bethesda",
+"probes": [
+"bethesda"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "bethesda",
+"probes": [
+"bethesdas"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "betterment",
+"probes": [
+"betterment"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "betterment",
+"probes": [
+"betterments"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "big o tires",
+"probes": [
+"bigotries"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "black cabs",
+"probes": [
+"blackcaps"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "blizzard",
+"probes": [
+"blizzard"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "blizzard",
+"probes": [
+"blizzards",
+"blizzardy"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "block house",
+"probes": [
+"blockhouse",
+"blockhouses"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "blokker",
+"probes": [
+"blocker"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "blue bottle",
+"probes": [
+"bluebottle",
+"bluebottles"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bolt.eu",
+"probes": [
+"bolted",
+"bolter"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "boohoo",
+"probes": [
+"booboo"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "boohoo",
+"probes": [
+"boohoo"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "booklive",
+"probes": [
+"booklice"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "booths",
+"probes": [
+"booths"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "booths",
+"probes": [
+"broths"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bossini",
+"probes": [
+"bossing"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bowlero",
+"probes": [
+"bowlers"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bowtie",
+"probes": [
+"bawtie",
+"bootie"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bp products",
+"probes": [
+"byproducts"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bruster's",
+"probes": [
+"blusters",
+"bruiters",
+"brushers",
+"bursters"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "bunnings",
+"probes": [
+"buntings",
+"burnings"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "burberry",
+"probes": [
+"barberry"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "cabela's",
+"probes": [
+"cabalas"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "calmac",
+"probes": [
+"calpac"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "carrefour",
+"probes": [
+"carrefour"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "carrefour",
+"probes": [
+"carrefours"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "carter's",
+"probes": [
+"carters"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "carvel",
+"probes": [
+"carvel"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "casey's",
+"probes": [
+"coseys"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "caviar",
+"probes": [
+"caviar"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "central market",
+"probes": [
+"central market"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "cerebral",
+"probes": [
+"cerebral"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "cerebral",
+"probes": [
+"cerebrals"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "chapters",
+"probes": [
+"chapters"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "chevron",
+"probes": [
+"chevron"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "chewy",
+"probes": [
+"chewy"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "chico's",
+"probes": [
+"chicos"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "christian aid",
+"probes": [
+"christianias"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "clarks",
+"probes": [
+"charks",
+"clacks",
+"clanks",
+"claros"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "claro",
+"probes": [
+"claro"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "clerky",
+"probes": [
+"clergy"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "coles",
+"probes": [
+"coles"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "comfort inn",
+"probes": [
+"comforting"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "condis",
+"probes": [
+"condos"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "coned",
+"probes": [
+"coned"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "conoha",
+"probes": [
+"concha"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "coupang",
+"probes": [
+"couping"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "coursera",
+"probes": [
+"coursers"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "cox comm",
+"probes": [
+"coxcomb"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "crocs",
+"probes": [
+"crocs"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "culver's",
+"probes": [
+"cullers",
+"culvert"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "culver's",
+"probes": [
+"culvers"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "cunard",
+"probes": [
+"canard"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "cyclebar",
+"probes": [
+"cyclecar"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "dc water",
+"probes": [
+"dewater"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "debeka",
+"probes": [
+"debeak"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "decathlon",
+"probes": [
+"decathlon"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "decathlon",
+"probes": [
+"decathlons"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "decolar",
+"probes": [
+"decolor"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "dillard's",
+"probes": [
+"dullards"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "direct line",
+"probes": [
+"direct line"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "directv",
+"probes": [
+"directs"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "discord inc",
+"probes": [
+"discording"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "discovery+",
+"probes": [
+"discovers"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "discovery+",
+"probes": [
+"discovery"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "discovery+",
+"probes": [
+"discovery channel"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "domino's",
+"probes": [
+"domines"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "domino's",
+"probes": [
+"dominos"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "dunkin'",
+"probes": [
+"dunlin"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "earthlink",
+"probes": [
+"earthling"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "economist",
+"probes": [
+"economise",
+"economists"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "economist",
+"probes": [
+"economist"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "educative",
+"probes": [
+"educative"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "egghead",
+"probes": [
+"egghead"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "emirates",
+"probes": [
+"emigrates"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "emirates",
+"probes": [
+"emirates"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "ems",
+"probes": [
+"ems"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "equinox",
+"probes": [
+"equinox"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "every plate",
+"probes": [
+"everyplace"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "evides",
+"probes": [
+"elides",
+"evades",
+"evites"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "fandango",
+"probes": [
+"fandango"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "fandango",
+"probes": [
+"fandangos"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "fareway",
+"probes": [
+"faraway"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "fidelity",
+"probes": [
+"fidelity"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "filmin",
+"probes": [
+"filmic"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "firestone",
+"probes": [
+"firestone"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "firestone",
+"probes": [
+"firestones"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "fitness first",
+"probes": [
+"fitness first"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "fiverr",
+"probes": [
+"fivers"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "flunch",
+"probes": [
+"flench",
+"flinch"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "flying j",
+"probes": [
+"flyings"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "foot locker",
+"probes": [
+"footlockers"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "footlocker",
+"probes": [
+"footlocker"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "free mobile",
+"probes": [
+"free mobile"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "fresh market",
+"probes": [
+"fresh market"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "gadis",
+"probes": [
+"gadis"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "gerbes",
+"probes": [
+"grebes"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "glossier",
+"probes": [
+"glassier",
+"glossies"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "glossier",
+"probes": [
+"glossier"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "go sport",
+"probes": [
+"gosport"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "goldsmiths",
+"probes": [
+"goldsmith"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "goldsmiths",
+"probes": [
+"goldsmiths"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "grab",
+"probes": [
+"grab"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "greggs",
+"probes": [
+"gregos"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "greyhound",
+"probes": [
+"greyhound"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "greyhound",
+"probes": [
+"greyhounds"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "grocery outlet",
+"probes": [
+"grocery outlet"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "haggen",
+"probes": [
+"hagged"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "hallmark",
+"probes": [
+"hallmark"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "hallmark",
+"probes": [
+"hallmarks"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "hardee's",
+"probes": [
+"hardens",
+"hardies"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "harrods",
+"probes": [
+"harrows"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "harvester",
+"probes": [
+"harvested",
+"harvesters"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "harvester",
+"probes": [
+"harvester"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "hebe",
+"probes": [
+"hebe"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "hennes",
+"probes": [
+"hennas"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "hertz",
+"probes": [
+"hertz"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "hippopotamus",
+"probes": [
+"hippopotamus"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "holiday inn",
+"probes": [
+"holidaying"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "hollys",
+"probes": [
+"hollas",
+"hollos"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "hooters",
+"probes": [
+"hoofers",
+"hookers",
+"hoopers"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "hooters",
+"probes": [
+"hooters"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "hopper",
+"probes": [
+"hipper",
+"hooper",
+"hopped"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "hopper",
+"probes": [
+"hopper"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "hyperoptic",
+"probes": [
+"hyperopic"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "ibis",
+"probes": [
+"ibis"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "id mobile",
+"probes": [
+"immobile"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "iliad",
+"probes": [
+"iliad"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "impark",
+"probes": [
+"imbark",
+"impart"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "impark",
+"probes": [
+"impark"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "indigo",
+"probes": [
+"indign"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "indigo",
+"probes": [
+"indigo"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "ingles",
+"probes": [
+"ingles"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "ingles",
+"probes": [
+"inkles"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "inpost",
+"probes": [
+"impost",
+"inmost"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "intelligentsia",
+"probes": [
+"intelligential",
+"intelligentsias"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "intelligentsia",
+"probes": [
+"intelligentsia"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "intercontinental",
+"probes": [
+"intercontinental"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "iparking",
+"probes": [
+"imparking"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "isilines",
+"probes": [
+"isolines"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "joules",
+"probes": [
+"joules"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "just eat",
+"probes": [
+"justest"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "k-water",
+"probes": [
+"krater"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "kaiser",
+"probes": [
+"kaiser"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "kayak",
+"probes": [
+"kayak"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "kindle",
+"probes": [
+"kindle"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "kindle",
+"probes": [
+"kindly"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "kings island",
+"probes": [
+"kings island"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "kohl's",
+"probes": [
+"kohls"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "kraken",
+"probes": [
+"kraken"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "kroger",
+"probes": [
+"kroner"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "l'oreal",
+"probes": [
+"loreal"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "lebara",
+"probes": [
+"labara"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "love's",
+"probes": [
+"loves"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "lowe's",
+"probes": [
+"lowes"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "luckin",
+"probes": [
+"luckie"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "lumen",
+"probes": [
+"lumen"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "manaca",
+"probes": [
+"manana",
+"maraca"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "marathon gas",
+"probes": [
+"marathoners"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "mariano's",
+"probes": [
+"marranos"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "marshalls",
+"probes": [
+"marshalls"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "maxim's",
+"probes": [
+"maxima"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "maxim's",
+"probes": [
+"maxims"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "maxis",
+"probes": [
+"maxis"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "menchie's",
+"probes": [
+"munchies"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "metrobus",
+"probes": [
+"metro bus"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "migros",
+"probes": [
+"micros"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "miniso",
+"probes": [
+"minish"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "minted",
+"probes": [
+"milted",
+"minced",
+"minded",
+"minter",
+"misted"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "minted",
+"probes": [
+"minted"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "mohela",
+"probes": [
+"mohels"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "monsoon",
+"probes": [
+"monsoon"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "neoness",
+"probes": [
+"newness"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "neste k",
+"probes": [
+"nested",
+"nester"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "nhs prescription",
+"probes": [
+"nonprescription"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "notion ai",
+"probes": [
+"notional"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "now entertainment",
+"probes": [
+"nonentertainment"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "oculus",
+"probes": [
+"oculus"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "orbitz",
+"probes": [
+"orbits"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "osmosis",
+"probes": [
+"osmoses",
+"ostosis"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "osmosis",
+"probes": [
+"osmosis"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "overstock",
+"probes": [
+"overstock"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "overstock",
+"probes": [
+"overstocks"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "pampers",
+"probes": [
+"pampero",
+"paupers",
+"pumpers"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "pampers",
+"probes": [
+"pampers"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "pandora",
+"probes": [
+"pandora"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "pandora",
+"probes": [
+"pandore",
+"pandura"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "paramount+",
+"probes": [
+"paramount"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "paramount+",
+"probes": [
+"paramounts"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "parkmobile",
+"probes": [
+"park mobile"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "patreon",
+"probes": [
+"patroon"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "pavilions",
+"probes": [
+"pavilions"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "pavilions",
+"probes": [
+"pavillons"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "peacock",
+"probes": [
+"peacock"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "peacock",
+"probes": [
+"petcock"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "peacocks",
+"probes": [
+"peacocks"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "peacocks",
+"probes": [
+"peacocky",
+"petcocks"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "perplexity",
+"probes": [
+"perplexity"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "popeyes",
+"probes": [
+"popeyed"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "poshmark",
+"probes": [
+"postmark"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "postmates",
+"probes": [
+"postdates"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "potbelly",
+"probes": [
+"potbelly"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "ppl electric",
+"probes": [
+"preelectric"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "premier inn",
+"probes": [
+"premiering"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "procare",
+"probes": [
+"procarp",
+"procure"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "prometric",
+"probes": [
+"pyrometric"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "prudential",
+"probes": [
+"prudential"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "qantas",
+"probes": [
+"qanats"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "quizlet",
+"probes": [
+"quillet"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "ralphs",
+"probes": [
+"ralphs"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "ravelry",
+"probes": [
+"ravelly",
+"revelry"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "redner's",
+"probes": [
+"redders",
+"redness",
+"renders"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "reebok",
+"probes": [
+"rhebok"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "reformation",
+"probes": [
+"recordation",
+"reformations",
+"reformative"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "reformation",
+"probes": [
+"reformation"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "regal",
+"probes": [
+"regal"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "rei",
+"probes": [
+"rei"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "repark",
+"probes": [
+"remark",
+"repack",
+"reperk"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "repark",
+"probes": [
+"repark"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "replit",
+"probes": [
+"replot"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "rippling",
+"probes": [
+"rimpling"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "rippling",
+"probes": [
+"rippling"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "rubio's",
+"probes": [
+"rubies"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "rutter's",
+"probes": [
+"ratters",
+"ritters",
+"rotters"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "scandic",
+"probes": [
+"scaldic",
+"scandia"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "scandic",
+"probes": [
+"scandic"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "schnucks",
+"probes": [
+"schmucks"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "scholastic",
+"probes": [
+"scholastic"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "scholastic",
+"probes": [
+"scholastics",
+"scholiastic"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "schwab",
+"probes": [
+"schwas"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "scribd",
+"probes": [
+"scribe",
+"scried"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "seamless",
+"probes": [
+"seamless"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "seamless",
+"probes": [
+"seatless"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "sephora",
+"probes": [
+"senhora"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "septa",
+"probes": [
+"septa"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "shaws",
+"probes": [
+"shaws"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "sherpa",
+"probes": [
+"sherpa"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "shopee",
+"probes": [
+"shoppe"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "simons",
+"probes": [
+"simony"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "skechers",
+"probes": [
+"sketchers"
+],
+"reason": "Common misspelling of the same brand (Skechers)."
+},
+{
+"alias": "sky mobile",
+"probes": [
+"skimobile"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "skymark",
+"probes": [
+"skylark"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "slack",
+"probes": [
+"slack"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "snapper",
+"probes": [
+"slapper",
+"snapped",
+"snipper",
+"swapper"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "snapper",
+"probes": [
+"snapper"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "sobeys",
+"probes": [
+"sobers"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "softbank",
+"probes": [
+"softback"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "sonder",
+"probes": [
+"sonder"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "sorel",
+"probes": [
+"sorel"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "southern co-op",
+"probes": [
+"southernwood"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "southwes",
+"probes": [
+"southwest"
+],
+"reason": "The airline statement form SOUTHWES(T); not a collision with a different business."
+},
+{
+"alias": "southwest gas",
+"probes": [
+"southwesters"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "sp services",
+"probes": [
+"sp services"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "spar",
+"probes": [
+"spar"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "spec's",
+"probes": [
+"specs"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "speedway",
+"probes": [
+"speedway"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "speedway",
+"probes": [
+"speedways"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "stagecoach",
+"probes": [
+"stagecoach"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "starlink",
+"probes": [
+"starling"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "state farm",
+"probes": [
+"state farm"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "sun life",
+"probes": [
+"sunlike"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "sundai",
+"probes": [
+"sundae"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "sunpass",
+"probes": [
+"surpass"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "sunwing",
+"probes": [
+"sunning"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "super 8",
+"probes": [
+"superb"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "super h mart",
+"probes": [
+"supersmart"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "super u",
+"probes": [
+"supers"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "supercell",
+"probes": [
+"supersell"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "supercuts",
+"probes": [
+"supercute"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "swiggy",
+"probes": [
+"swingy"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "tai hing",
+"probes": [
+"tailing"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "tealive",
+"probes": [
+"tealike"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "telcel",
+"probes": [
+"tercel"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "telia",
+"probes": [
+"telia"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "ticktick",
+"probes": [
+"ticktack",
+"ticktock"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "tidal",
+"probes": [
+"tidal"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "tipness",
+"probes": [
+"tipless"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "tonal",
+"probes": [
+"tonal"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "topaz",
+"probes": [
+"topaz"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "tops market",
+"probes": [
+"tops market"
+],
+"reason": "A real brand written as ordinary words, or an unlikely two-word typo of one. Reviewed 2026-12-08."
+},
+{
+"alias": "topshop",
+"probes": [
+"toyshop"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "torrid",
+"probes": [
+"toroid",
+"torpid"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "torrid",
+"probes": [
+"torrid"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "trimet",
+"probes": [
+"trijet",
+"trimer",
+"trivet"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "true move",
+"probes": [
+"truelove"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "tully's",
+"probes": [
+"tulles"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "twilio",
+"probes": [
+"twilit"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "twitch",
+"probes": [
+"twitch"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "unipol",
+"probes": [
+"unipod"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "vanguard",
+"probes": [
+"vanguard"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "vanguard",
+"probes": [
+"vanguards"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "veloce",
+"probes": [
+"veloce"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "videoland",
+"probes": [
+"videoland"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "videoland",
+"probes": [
+"videolands"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "vinted",
+"probes": [
+"vented"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "vitens",
+"probes": [
+"vixens"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "winners",
+"probes": [
+"winners"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "workman",
+"probes": [
+"workman"
+],
+"reason": "Brand name that is also an ordinary word. Reviewed 2026-12-08: the brand reading dominates in statement text. Names whose ordinary meaning is more common were moved to weak names (w) instead."
+},
+{
+"alias": "workman",
+"probes": [
+"workmen"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "zapier",
+"probes": [
+"zanier",
+"zapper"
+],
+"reason": "Rare, archaic, plural or inflected word that is not a plausible start of a statement merchant, within the engine's edit distance of the name. Reviewed 2026-12-08."
+},
+{
+"alias": "一卡通",
+"probes": [
+"一卡通充值"
+],
+"reason": "Same business: the term is the business name plus a service word. Reviewed 2026-12-08."
+},
+{
+"alias": "京东",
+"probes": [
+"京东路",
+"北京东路",
+"南京东路"
+],
+"reason": "A street or compound word that contains the brand name; a Chinese merchant line that names only the street is rare. Reviewed 2026-12-08 (residual risk, recorded in the commit)."
+},
+{
+"alias": "天猫",
+"probes": [
+"天猫精灵"
+],
+"reason": "A street or compound word that contains the brand name; a Chinese merchant line that names only the street is rare. Reviewed 2026-12-08 (residual risk, recorded in the commit)."
+},
+{
+"alias": "家乐福",
+"probes": [
+"家乐福路"
+],
+"reason": "A street or compound word that contains the brand name; a Chinese merchant line that names only the street is rare. Reviewed 2026-12-08 (residual risk, recorded in the commit)."
+},
+{
+"alias": "新幹線",
+"probes": [
+"新幹線代"
+],
+"reason": "Same business: the term is the business name plus a service word. Reviewed 2026-12-08."
+},
+{
+"alias": "滴滴",
+"probes": [
+"滴滴答答"
+],
+"reason": "A street or compound word that contains the brand name; a Chinese merchant line that names only the street is rare. Reviewed 2026-12-08 (residual risk, recorded in the commit)."
+},
+{
+"alias": "美团",
+"probes": [
+"美团路"
+],
+"reason": "A street or compound word that contains the brand name; a Chinese merchant line that names only the street is rare. Reviewed 2026-12-08 (residual risk, recorded in the commit)."
+}
+]
+}

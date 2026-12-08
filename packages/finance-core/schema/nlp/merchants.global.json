@@ -13,7 +13,7 @@
     {"id": "amazon.music", "name": "Amazon Music", "parent": "amazon", "cat": "entertainment.streaming", "a": ["amazon music", "amzn music"]},
     {"id": "amazon.tips", "name": "Amazon Tips", "parent": "amazon", "cat": null, "alt": ["food.groceries", "food.takeout"], "a": ["amazon tips"]},
     {"id": "apple.bill", "name": "Apple Services", "cat": null, "alt": ["entertainment.streaming", "business.software"], "a": ["apple.com/bill", "itunes.com/bill", "itunes.com", "itunes", "apple services", "app store", "icloud"]},
-    {"id": "apple.store", "name": "Apple Store", "cat": "shopping.electronics", "a": ["apple store", "apple online store", "apple.com/us", "apple retail", "apple r", "苹果零售店", "苹果直营店", "apple授权店", "애플 스토어", "アップルストア"]},
+    {"id": "apple.store", "name": "Apple Store", "cat": "shopping.electronics", "a": ["apple store", "apple online store", "apple.com/us", "apple retail", "苹果零售店", "苹果直营店", "apple授权店", "애플 스토어", "アップルストア"], "x": ["apple r"]},
     {"id": "apple.music", "name": "Apple Music", "cat": "entertainment.streaming", "a": ["apple music", "apple tv", "apple arcade", "애플 뮤직", "アップルミュージック"]},
     {"id": "google.youtube", "name": "YouTube", "cat": "entertainment.streaming", "a": ["youtube premium", "youtubepremium", "youtube tv", "youtube music", "google youtube", "youtube", "유튜브", "유튜브 프리미엄", "ユーチューブ"]},
     {"id": "google.workspace", "name": "Google Workspace", "cat": "business.software", "a": ["google gsuite", "gsuite", "google workspace", "google cloud", "google domains", "google storage"]},
@@ -31,7 +31,7 @@
     {"id": "spotify", "name": "Spotify", "cat": "entertainment.streaming", "a": ["spotify usa", "spotify ab", "spotify p", "spotify", "스포티파이", "スポティファイ"]},
     {"id": "disney_plus", "name": "Disney+", "cat": "entertainment.streaming", "a": ["disney plus", "disneyplus", "disney+", "dplus", "디즈니플러스", "디즈니+", "ディズニープラス"]},
     {"id": "hbo_max", "name": "Max", "cat": "entertainment.streaming", "a": ["hbo max", "hbomax", "help.max.com", "hbo"]},
-    {"id": "steam", "name": "Steam", "cat": "entertainment.games", "a": ["steamgames.com", "steamgames", "steam games", "steam purchase", "steampowered", "valve", "스팀", "スチーム"], "w": ["steam"]},
+    {"id": "steam", "name": "Steam", "cat": "entertainment.games", "a": ["steamgames.com", "steamgames", "steam games", "steam purchase", "steampowered", "스팀", "スチーム"], "w": ["steam", "valve"]},
     {"id": "nintendo", "name": "Nintendo", "cat": "entertainment.games", "a": ["nintendo", "nintendo americaus", "nintendo eshop", "닌텐도", "ニンテンドースイッチ"]},
     {"id": "playstation", "name": "PlayStation", "cat": "entertainment.games", "a": ["playstation network", "playstation", "sony playstation", "psn", "플레이스테이션"]},
     {"id": "epic_games", "name": "Epic Games", "cat": "entertainment.games", "a": ["epic games", "epicgames", "blizzard", "riot games", "roblox", "ea origin", "electronic arts"], "group": true},
@@ -63,7 +63,7 @@
     {"id": "enterprise", "name": "Enterprise", "cat": "travel.car_rental", "a": ["enterprise rent a car", "enterprise rentacar", "national car rental", "alamo rent a car"], "group": true},
     {"id": "adobe", "name": "Adobe", "cat": "business.software", "a": ["adobe", "adobe creative cloud", "adobe systems", "adobe acropro", "adobe inc", "어도비", "アドビ"]},
     {"id": "github", "name": "GitHub", "cat": "business.software", "a": ["github", "github inc", "gitlab"], "group": true},
-    {"id": "notion", "name": "Notion", "cat": "business.software", "a": ["notion labs", "notion.so", "notion"]},
+    {"id": "notion", "name": "Notion", "cat": "business.software", "a": ["notion labs", "notion.so"], "w": ["notion"]},
     {"id": "openai", "name": "OpenAI", "cat": "business.software", "a": ["openai", "chatgpt", "openai chatgpt", "anthropic", "claude.ai", "midjourney", "perplexity", "오픈ai", "オープンai"], "group": true},
     {"id": "dropbox", "name": "Dropbox", "cat": "business.software", "a": ["dropbox", "box.com", "evernote", "1password", "lastpass", "nordvpn", "expressvpn"], "group": true},
     {"id": "zoom", "name": "Zoom", "cat": "business.software", "a": ["zoom.us", "zoom video", "slack", "slack technologies", "atlassian", "figma", "canva", "squarespace", "wix.com", "godaddy", "namecheap", "cloudflare", "digitalocean", "heroku", "vercel", "netlify", "linode", "jetbrains", "intuit quickbooks", "quickbooks", "docusign", "mailchimp", "hubspot", "salesforce", "airtable", "asana", "trello", "grammarly", "줌 화상회의"], "group": true},
@@ -81,9 +81,9 @@
     {"id": "red_cross", "name": "Red Cross", "cat": "financial.charity", "a": ["red cross", "american red cross", "unicef", "doctors without borders", "world wildlife fund", "wwf", "salvation army", "gofundme", "st jude", "united way", "wikimedia", "oxfam", "红十字会", "壹基金", "腾讯公益", "希望工程"], "group": true},
     {"id": "wise", "name": "Wise", "cat": null, "alt": ["transfers.account_transfer"], "a": ["transferwise", "wise.com", "wise payments", "western union", "moneygram", "remitly", "xoom", "revolut", "트랜스퍼와이즈"], "group": true},
     {"id": "nytimes", "name": "The New York Times", "cat": "entertainment.books_music", "a": ["nytimes", "new york times", "ny times", "wsj", "wall street journal", "washington post", "the economist", "economist", "financial times", "ft.com", "the atlantic", "new yorker", "medium.com", "substack", "patreon", "bloomberg"], "group": true},
-    {"id": "peloton", "name": "Peloton", "cat": "health.fitness", "a": ["peloton", "strava", "classpass", "myfitnesspal", "fitbit premium", "whoop", "keep会员"], "group": true},
+    {"id": "peloton", "name": "Peloton", "cat": "health.fitness", "a": ["peloton", "classpass", "myfitnesspal", "fitbit premium", "keep会员"], "group": true, "w": ["whoop"], "x": ["strava"]},
     {"id": "delta", "name": "Delta Air Lines", "cat": "travel.flights", "a": ["delta air", "delta air lines", "delta airlines", "delta com"]},
     {"id": "united", "name": "United Airlines", "cat": "travel.flights", "a": ["united airlines", "united air"], "w": ["united"]},
-    {"id": "airlines.intl", "name": "Airline", "cat": "travel.flights", "a": ["british airways", "lufthansa", "air france", "klm", "emirates", "qatar airways", "singapore airlines", "cathay pacific", "qantas", "air canada", "japan airlines", "jal", "korean air", "turkish airlines", "ryanair", "easyjet", "wizz air", "vueling", "iberia", "aeromexico", "air india", "indigo", "airasia", "scoot", "jetstar", "etihad", "virgin atlantic", "westjet", "norwegian air", "tap air portugal", "eva air", "china airlines", "全日空", "日本航空", "國泰航空", "国泰航空", "長榮航空", "中華航空"], "group": true}
+    {"id": "airlines.intl", "name": "Airline", "cat": "travel.flights", "a": ["british airways", "lufthansa", "air france", "klm", "emirates", "qatar airways", "singapore airlines", "cathay pacific", "qantas", "air canada", "japan airlines", "jal", "korean air", "turkish airlines", "ryanair", "easyjet", "wizz air", "vueling", "iberia", "aeromexico", "air india", "indigo", "airasia", "jetstar", "etihad", "virgin atlantic", "westjet", "norwegian air", "tap air portugal", "eva air", "china airlines", "全日空", "日本航空", "國泰航空", "国泰航空", "長榮航空", "中華航空"], "group": true, "w": ["scoot"]}
   ]
 }

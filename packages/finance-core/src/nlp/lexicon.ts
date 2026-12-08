@@ -62,7 +62,7 @@ export interface Term { key: string; strong: boolean }
 
 export interface Prefix { id: string; name: string; kind: string; type: "channel" | "processor"; implies: string | null }
 
-interface RawEntity { id: string; name: string; cat: string | null; alt?: string[]; parent?: string; group?: boolean; yields?: boolean; a: string[]; w?: string[] }
+interface RawEntity { id: string; name: string; cat: string | null; alt?: string[]; parent?: string; group?: boolean; yields?: boolean; a: string[]; w?: string[]; x?: string[] }
 interface RawRule { id: string; semantic: string; key: string | null; candidates?: string[]; dir: string; account?: string; score: number; soft?: boolean; whole?: boolean; yields_to_entity?: boolean; institution?: string; any: string[]; not?: string[] }
 
 const MERCHANT_FILES: Array<{ layer: string; entities: RawEntity[] }> = [merchantsGlobal, merchantsUs, merchantsCn, merchantsHktw, merchantsJp, merchantsKr, merchantsIntl] as never;
@@ -118,18 +118,22 @@ function load() {
     for (const raw of file.entities) {
       const entity: Entity = { id: raw.id, name: raw.name, layer: file.layer, cat: raw.cat, alt: raw.alt ?? [], parent: raw.parent ?? null, group: raw.group === true, yields: raw.yields === true };
       ENTITIES.set(entity.id, entity);
-      NAMES_OF.set(entity.id, [...raw.a, ...(raw.w ?? [])]);
-      const all = [...raw.a, ...(raw.w ?? [])].map((name) => ({ name, phrase: fold(name) })).filter((item) => item.phrase !== "");
+      NAMES_OF.set(entity.id, [...raw.a, ...(raw.w ?? []), ...(raw.x ?? [])]);
+      const all = [...raw.a, ...(raw.w ?? []), ...(raw.x ?? [])].map((name) => ({ name, phrase: fold(name) })).filter((item) => item.phrase !== "");
       const brandOf = (name: string): string => {
         const phrase = fold(name);
         const inside = all.filter((item) => item.phrase.length < phrase.length && (hasCjk(item.phrase) ? phrase.includes(item.phrase) : ` ${phrase} `.includes(` ${item.phrase} `)));
         inside.sort((a, b) => a.phrase.length - b.phrase.length || (a.phrase < b.phrase ? -1 : 1));
         return inside[0]?.name ?? name;
       };
-      for (const [list, weak] of [[raw.a, false], [raw.w ?? [], true]] as const) {
+      for (const [list, weak, exact] of [[raw.a, false, false], [raw.w ?? [], true, false], [raw.x ?? [], false, true]] as const) {
         for (const name of list) {
           const entry: EntityName = { entity, weak, raw: name, brand: entity.group ? brandOf(name) : name };
           const phrase = ENTITY_NAMES.add(name, entry);
+          // An exact-only name ("x") is a strong name matched as whole words and nothing else: no spaces removed,
+          // no OCR skeleton, no edit distance, no missing Chinese character. For a brand one edit from an ordinary
+          // word ("publix"/"public", "doutor"/"doctor"); found by test/nlp/collisions.test.ts.
+          if (exact) continue;
           if (phrase !== "" && !weak && /^\p{Script=Han}{3,6}$/u.test(phrase)) {
             const chars = [...phrase];
             for (let index = 0; index < chars.length; index++) ambiguous(CJK_WILD, droppedWild, [...chars.slice(0, index), "?", ...chars.slice(index + 1)].join(""), entry, sameEntity);
@@ -209,8 +213,8 @@ export function validateLexicon(): string[] {
       if (raw.cat === null && raw.alt === undefined) problems.push(`${where}: an undecided entity must list its alternatives (alt)`);
       if (rootOf(raw.cat ?? "") === "transfers") problems.push(`${where}: merchants may not file into the transfer subtree (it removes spending from totals); use semantics.json`);
       if (rootOf(raw.cat ?? "") === "income") problems.push(`${where}: merchants may not file into income`);
-      if (!raw.a.length && !(raw.w ?? []).length) problems.push(`${where}: no names`);
-      for (const [list, weak] of [[raw.a, false], [raw.w ?? [], true]] as const) {
+      if (!raw.a.length && !(raw.w ?? []).length && !(raw.x ?? []).length) problems.push(`${where}: no names`);
+      for (const [list, weak] of [[raw.a, false], [raw.w ?? [], true], [raw.x ?? [], false]] as const) {
         for (const name of list) {
           const phrase = fold(name);
           if (phrase === "") { problems.push(`${where}: name ${JSON.stringify(name)} folds to nothing`); continue; }
