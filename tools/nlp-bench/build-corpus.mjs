@@ -13,6 +13,9 @@ export const SOURCES = new Set(["bank", "card", "ocr", "manual", "processor"]);
 export const TAGS = new Set(("common unseen ambiguous processor intl zh mixed ocr abbrev refund transfer card_payment income fee interest loan tax " +
   "investment cash subscription p2p conflict adversarial manual").split(" "));
 
+// Optional finer `language` label on a hand-written case (ADR-007). `lang` stays en | zh | mixed.
+export const LANGUAGES = new Set(["en", "latin", "zh", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "it", "pt", "nl", "ru", "cyrillic", "arabic", "other", "und"]);
+
 const cjk = /[㐀-鿿぀-ヿ가-힯]/;
 const latin = /[A-Za-z]{2,}/;
 export const language = (text) => (cjk.test(text) ? (latin.test(text) ? "mixed" : "zh") : "en");
@@ -31,6 +34,7 @@ export function problems(item) {
   if (!KINDS.has(expect.kind)) say(`kind ${expect.kind}`);
   if ((expect.kind === "refund" || expect.kind === "income") && !(item.amountMinor > 0)) say("refund/income must be money in");
   if (expect.kind === "expense" && !(item.amountMinor < 0)) say("expense must be money out");
+  if (item.language !== undefined && !LANGUAGES.has(item.language)) say(`language ${item.language}`);
   if (!Array.isArray(item.tags) || item.tags.length === 0) say("no tags");
   for (const tag of item.tags ?? []) if (!TAGS.has(tag)) say(`tag ${tag}`);
   return found;

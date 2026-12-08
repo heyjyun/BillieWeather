@@ -1,0 +1,28 @@
+{
+  "note": "Hand-written oracle for detectLanguage (TS) and Finance::Nlp::Language.detect (Ruby). ADR-007. lang is the original en/zh/mixed class.",
+  "cases": [
+    { "text": "STARBUCKS STORE #1234 SEATTLE WA", "lang": "en", "script": "latin", "language": "latin" },
+    { "text": "Café Zürich Straße 12", "lang": "en", "script": "latin", "language": "latin" },
+    { "text": "A", "lang": "en", "script": "latin", "language": "latin" },
+    { "text": "星巴克 美团", "lang": "zh", "script": "han", "language": "zh" },
+    { "text": "支付宝-美团外卖 订单", "lang": "zh", "script": "han", "language": "zh-Hans" },
+    { "text": "银行转账 手续费", "lang": "zh", "script": "han", "language": "zh-Hans" },
+    { "text": "銀行轉帳 手續費 買單", "lang": "zh", "script": "han", "language": "zh-Hant" },
+    { "text": "银行 銀行", "lang": "zh", "script": "han", "language": "zh" },
+    { "text": "微信支付 STARBUCKS 电话费", "lang": "mixed", "script": "han", "language": "zh-Hans" },
+    { "text": "FPS 轉數快 電話費", "lang": "mixed", "script": "han", "language": "zh-Hant" },
+    { "text": "ユニクロ 返金", "lang": "zh", "script": "kana", "language": "ja" },
+    { "text": "セブンイレブン 東京", "lang": "zh", "script": "kana", "language": "ja" },
+    { "text": "ローソン LAWSON 渋谷店", "lang": "mixed", "script": "kana", "language": "ja" },
+    { "text": "ｾﾌﾞﾝｲﾚﾌﾞﾝ", "lang": "zh", "script": "kana", "language": "ja" },
+    { "text": "スターバックス 银行", "lang": "zh", "script": "kana", "language": "ja" },
+    { "text": "스타벅스 강남점", "lang": "zh", "script": "hangul", "language": "ko" },
+    { "text": "GS25 편의점 SEOUL", "lang": "mixed", "script": "hangul", "language": "ko" },
+    { "text": "東京", "lang": "zh", "script": "han", "language": "zh" },
+    { "text": "ПЯТЁРОЧКА 1234", "lang": "en", "script": "cyrillic", "language": "cyrillic" },
+    { "text": "مطعم الشام", "lang": "en", "script": "arabic", "language": "arabic" },
+    { "text": "ΣΚΛΑΒΕΝΙΤΗΣ", "lang": "en", "script": "other", "language": "other" },
+    { "text": "1234 #*-", "lang": "en", "script": "none", "language": "und" },
+    { "text": "", "lang": "en", "script": "none", "language": "und" }
+  ]
+}

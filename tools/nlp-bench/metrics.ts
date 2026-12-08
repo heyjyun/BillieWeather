@@ -8,6 +8,8 @@ export interface BenchCase {
   accountType: string | null;
   source: string;
   lang: string;
+  /** Optional finer language label (ADR-007); when absent the bench detects it from the description. */
+  language?: string;
   expect: { key: string | null; accept: string[]; kind: string; merchant: string | null };
   tags: string[];
 }

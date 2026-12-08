@@ -7,6 +7,7 @@ import { Categorizer } from "../../packages/finance-core/src/categorizer";
 import { inferKind } from "../../packages/finance-core/src/ledger/domain";
 import { merchantIdentity } from "../../packages/finance-core/src/receipt/merchant";
 import { calibration, coverageCurve, merchantOutcome, outcome, summarize, type BenchCase, type Prediction } from "./metrics";
+import { detectLanguage } from "../../packages/finance-core/src/nlp";
 import { systems as extraSystems } from "./systems";
 
 export type System = { name: string; describe: string; classify: (item: BenchCase) => Prediction };
@@ -41,6 +42,9 @@ const file = join(root, "tools/nlp-bench/corpus", `${set}.jsonl`);
 if (!existsSync(file)) throw new Error(`no corpus ${file}`);
 const cases: BenchCase[] = readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 
+const KNOWN_LANGUAGES = new Set(["en", "latin", "zh", "zh-Hans", "zh-Hant", "ja", "ko", "cyrillic", "arabic", "und"]);
+const languageOf = (item: BenchCase) => { const label = item.language ?? detectLanguage(item.description).language; return KNOWN_LANGUAGES.has(label) ? label : "other"; };
+
 const percent = (value: number | null) => (value === null ? "   n/a" : `${(value * 100).toFixed(1).padStart(5)}%`);
 const report: Record<string, unknown> = { set, cases: cases.length, systems: {} };
 
@@ -58,8 +62,14 @@ for (const system of SYSTEMS.filter((entry) => wanted === "all" || entry.name ==
     const part = summarize(pairs.filter(({ item }) => item.tags.includes(tag)));
     return [tag, { cases: part.cases, accuracy: part.accuracy, errorRate: part.errorRate, recall: part.recall }];
   }));
+  // Opt-in (--by-language) so the default report and JSON stay byte for byte as before. Uses the case's own
+  // `language` label when it has one, otherwise the engine's detector (ADR-007); unknown labels count as "other".
+  const perLanguage = args.includes("--by-language") ? Object.fromEntries([...new Set(cases.map(languageOf))].sort().map((language) => {
+    const part = summarize(pairs.filter(({ item }) => languageOf(item) === language));
+    return [language, { cases: part.cases, accuracy: part.accuracy, errorRate: part.errorRate, recall: part.recall, coverage: part.coverage }];
+  })) : null;
   const reliability = calibration(pairs);
-  (report.systems as Record<string, unknown>)[system.name] = { describe: system.describe, summary, perTag, calibration: reliability, coverage: reliability ? coverageCurve(pairs) : null, perCaseMicros, casesPerSecond: 1e6 / perCaseMicros };
+  (report.systems as Record<string, unknown>)[system.name] = { describe: system.describe, summary, perTag, ...(perLanguage ? { perLanguage } : {}), calibration: reliability, coverage: reliability ? coverageCurve(pairs) : null, perCaseMicros, casesPerSecond: 1e6 / perCaseMicros };
 
   console.log(`\n== ${system.name} on ${set} (${cases.length} cases) — ${system.describe}`);
   console.log(`accuracy ${percent(summary.accuracy)}   precision ${percent(summary.precision)}   recall ${percent(summary.recall)}   exact ${percent(summary.exact)}   top3 ${percent(summary.top3)}`);
@@ -70,6 +80,10 @@ for (const system of SYSTEMS.filter((entry) => wanted === "all" || entry.name ==
   for (const [name, row] of Object.entries(summary.perRoot)) console.log(`${name.padEnd(14)} ${String(row.support).padStart(3)} ${percent(row.precision)} ${percent(row.recall)} ${percent(row.f1)}`);
   console.log("tag             n    acc    err");
   for (const [tag, row] of Object.entries(perTag)) console.log(`${tag.padEnd(14)} ${String(row.cases).padStart(3)} ${percent(row.accuracy)} ${percent(row.errorRate)}`);
+  if (perLanguage) {
+    console.log("language        n    acc    err    rec    cov");
+    for (const [language, row] of Object.entries(perLanguage)) console.log(`${language.padEnd(14)} ${String(row.cases).padStart(3)} ${percent(row.accuracy)} ${percent(row.errorRate)} ${percent(row.recall)} ${percent(row.coverage)}`);
+  }
   if (reliability) {
     console.log(`calibration (ECE ${percent(reliability.ece)}): ` + reliability.bins.map((bin) => `[${bin.from}-${bin.to}) n=${bin.count} conf ${percent(bin.meanConfidence)} right ${percent(bin.precision)}`).join("  "));
   }

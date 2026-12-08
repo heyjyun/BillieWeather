@@ -17,7 +17,8 @@ A case is one transaction as the app sees it at import time. One JSON object per
 | `amountMinor` | Signed integer in minor units. Negative is money out of the account, positive is money in. |
 | `accountType` | `checking`, `savings`, `credit_card`, `cash`, `investment`, `loan`, or `null` when unknown. |
 | `source` | `bank` (bank statement), `card` (credit card statement), `ocr` (receipt or scanned statement text), `manual` (typed by a person), `processor` (payment app export: PayPal, Alipay, WeChat Pay). |
-| `lang` | `en`, `zh` or `mixed`. |
+| `lang` | `en`, `zh` or `mixed`. A coarse script class (any CJK text is `zh`, CJK plus Latin words is `mixed`, everything else `en`), kept unchanged so existing labels and figures stay valid. Japanese and Korean lines are therefore `zh` or `mixed`; use `language` to say what they are. |
+| `language` | Optional finer label: `en`, `ja`, `ko`, `zh`, `zh-Hans`, `zh-Hant`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `ru`, `latin`, `cyrillic`, `arabic`, `other`, `und`. When absent, the bench detects it from the text with the engine's `detectLanguage` (ADR-007). Latin text is `latin` unless the author labels the language. Run `./tools/nlp-bench/run.sh <set> --by-language` for a per-language table; labels not in the bench's table count as `other`. |
 | `expect.key` | The correct default-category key (list below), or `null` when the description does not determine a category. |
 | `expect.accept` | Other keys that are also correct. Always include the parent of `key` unless the parent would be misleading. May be empty. |
 | `expect.kind` | The accounting kind: `expense`, `income`, `refund`, `transfer`, `card_payment`. |
