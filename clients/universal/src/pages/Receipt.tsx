@@ -5,7 +5,7 @@ import { AsyncButton, StatusIndicator, useInteractionCopy, useOperation } from "
 // never presented as fact) -> duplicate guard against the local ledger -> one manual expense or
 // refund. Nothing is merged, deleted or edited automatically. "Send to BillieWeather web" is a
 // separate, explicit button; nothing leaves the device otherwise.
-import { allCategories, formatMoney, type MatchResult, type ReceiptExtraction, type ReceiptIssue } from "@billie/finance-core";
+import { allCategories, decideReconciliation, EMPTY_RECONCILE_STATE, formatMoney, type MatchResult, type ReconcileAction, type ReconcileState, type ReceiptExtraction, type ReceiptIssue } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ReceiptSuggestion } from "../components/ReceiptSuggestion";
@@ -21,12 +21,13 @@ import { DocumentTooLarge, receiptExtensions, webDocuments, type LocalDocument }
 import { randomId } from "../services/ids";
 import { LedgerError } from "../services/ledger";
 import {
-  MAX_RECEIPT_BYTES, REVIEW_FIELDS, amountCents, certaintyOf, checkDuplicates, checkReceipt, entryFromReceipt, extractReceipt, fieldCheck, initialValues, localToday, manualRecognition, matchCandidates, ReceiptError, recognizeReceipt, webFields,
+  MAX_RECEIPT_BYTES, REVIEW_FIELDS, amountCents, certaintyOf, checkDuplicates, checkReceipt, entryFromReceipt, extractReceipt, fieldCheck, initialValues, localToday, manualRecognition, matchCandidates, rankedCandidates, ReceiptError, recognizeReceipt, webFields,
   type Certainty, type ReceiptFieldKey, type ReceiptValues, type RecognizedReceipt,
 } from "../services/receipt";
 import { CheckNote, RecognitionDiagnostics, RecognitionFailure, RecognitionNotices, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
 import { advance, START, type RecognitionProgress } from "../components/ocr/progress";
 import { FieldSuggestion, LineItemSuggestion } from "../components/ocr/FieldSuggestion";
+import { ReconcileList } from "../components/ocr/ReconcileList";
 import { ShadowSafetyPanel } from "../components/ocr/ShadowSafetyPanel";
 import type { ReceiptFieldSuggestion } from "../services/ocr/receiptSuggestions";
 import { shadowReceiptView } from "../services/ocr/shadowReview";
@@ -77,6 +78,8 @@ export function Receipt() {
   const [checked, setChecked] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
   const [guard, setGuard] = useState<Guard | null>(null);
+  // B6: confirm / reject / undo / reconsider decisions, kept for this session only (no table stores them yet).
+  const [decisions, setDecisions] = useState<ReconcileState>(EMPTY_RECONCILE_STATE);
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState("");
   const [reading, setReading] = useState<AbortController | null>(null);
@@ -109,7 +112,7 @@ export function Receipt() {
   const book = account?.currency ?? bookCurrency ?? null;
 
   function reset() {
-    setCapture(null); setValues(null); setEdited(new Set()); setChecked(false); setProblems([]); setGuard(null); setDone(null); setError(""); setWeb(null); setKept(null);
+    setCapture(null); setValues(null); setEdited(new Set()); setChecked(false); setProblems([]); setGuard(null); setDone(null); setError(""); setWeb(null); setKept(null); setDecisions(EMPTY_RECONCILE_STATE);
   }
 
   async function onFile(files: LocalDocument[]) {
@@ -271,9 +274,10 @@ export function Receipt() {
   }
 
   /** "Keep as the same purchase": nothing is added, nothing in the ledger changes. */
-  function keepExisting(id: number | string | null) {
+  function keepExisting(id: number | string | null, ids: Array<number | string> = id === null ? [] : [id]) {
     if (id === null) return setError(x.duplicate.pickFirst);
     const existing = describe(id);
+    if (capture) setDecisions((state) => decideReconciliation(state, { type: "confirm", receiptRef: capture.id, ids }));
     setGuard(null);
     setDone({ kind: "kept", description: existing?.description ?? "", amount: existing?.amount ?? "" });
   }
@@ -324,7 +328,19 @@ export function Receipt() {
   const issues = capture?.extraction.issues ?? [];
   function cancelRead() { reader.current?.abort(); }
   const best = guard?.result.best ? describe(guard.result.best.ids[0]) : null;
-  const ambiguousIds = guard && guard.result.level === "ambiguous" ? [...new Set(guard.result.proposals.flatMap((proposal) => proposal.ids))] : [];
+  const ranked = useMemo(() => (guard && capture && values ? rankedCandidates(capture.id, values, transactions, accounts, bookCurrency, decisions) : null), [guard, capture, values, transactions, accounts, bookCurrency, decisions]);
+  const stateOf = (id: number | string) => ranked?.candidates.find((item) => item.ids.includes(id))?.state ?? "suggested";
+  const ambiguousIds = guard && guard.result.level === "ambiguous" ? [...new Set(guard.result.proposals.flatMap((proposal) => proposal.ids))].filter((id) => stateOf(id) !== "rejected") : [];
+  const bestRejected = guard?.result.best ? stateOf(guard.result.best.ids[0]) === "rejected" : false;
+  const decide = (action: ReconcileAction) => {
+    setDecisions((state) => decideReconciliation(state, action));
+    if (action.type === "reject" && guard && guard.pick !== null && action.ids.includes(guard.pick)) setGuard({ ...guard, pick: null });
+  };
+  const reconcileList = ranked && capture && (
+    <ReconcileList ranked={ranked} describe={describe} currency={account?.currency ?? book ?? "USD"} canUndo={decisions.history.length > 0} busy={busy}
+      onConfirm={(ids) => keepExisting(ids[0], ids)} onReject={(ids) => decide({ type: "reject", receiptRef: capture.id, ids })}
+      onReconsider={(ids) => decide({ type: "reconsider", receiptRef: capture.id, ids })} onUndo={() => decide({ type: "undo" })} />
+  );
 
   const webSection = (
     <div className="bw-receipt-web">
@@ -364,7 +380,10 @@ export function Receipt() {
       {capture && values && done && (
         <section className="bw-panel" aria-live="polite">
           <p ref={stage} tabIndex={-1} className="bw-message bw-message-ok" role="status">{interpolate(x.done[done.kind], { description: done.description, amount: done.amount })}</p>
-          <div className="bw-actions"><button type="button" className="bw-button bw-button-outline" onClick={reset}>{x.done.another}</button></div>
+          <div className="bw-actions">
+            <button type="button" className="bw-button bw-button-outline" onClick={reset}>{x.done.another}</button>
+            {done.kind === "kept" && <button type="button" className="bw-button bw-button-outline" onClick={() => { decide({ type: "undo" }); setDone(null); }}>{x.reconcile.undoKept}</button>}
+          </div>
           {!capture.manual && webSection}
         </section>
       )}
@@ -455,8 +474,9 @@ export function Receipt() {
             <InlineDialog className="bw-message bw-message-warn" role="alertdialog" label={x.duplicate.title} onCancel={() => setGuard(null)}>
               <strong>{x.duplicate.title}</strong>
               <p>{interpolate(x.duplicate.same, best)}</p>
+              {reconcileList}
               <div className="bw-actions">
-                <button type="button" className="bw-button bw-button-dark" disabled={busy} onClick={() => keepExisting(guard.result.best!.ids[0])}>{x.duplicate.keep}</button>
+                {!bestRejected && <button type="button" className="bw-button bw-button-dark" disabled={busy} onClick={() => keepExisting(guard.result.best!.ids[0], guard.result.best!.ids)}>{x.duplicate.keep}</button>}
                 <button type="button" className="bw-button bw-button-outline" disabled={busy} onClick={() => void save()}>{x.duplicate.different}</button>
               </div>
             </InlineDialog>
@@ -476,6 +496,7 @@ export function Receipt() {
                   );
                 })}
               </div>
+              {reconcileList}
               <div className="bw-actions">
                 <button type="button" className="bw-button bw-button-dark" disabled={busy || guard.pick === null} onClick={() => keepExisting(guard.pick)}>{x.duplicate.pick}</button>
                 <button type="button" className="bw-button bw-button-outline" disabled={busy} onClick={() => void save()}>{x.duplicate.none}</button>
