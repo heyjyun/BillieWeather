@@ -138,10 +138,11 @@ module Finance
         .where("NOT finance_bank_accounts.balance_snapshot OR booked_on > finance_bank_accounts.opening_balance_on")
         .where("finance_bank_accounts.currency IS NULL OR #{Amounts::Sql.currency} = finance_bank_accounts.currency")
       scope = scope.where("booked_on <= ?", dates.max) if dates.none?(&:nil?)
-      daily = scope.group(:bank_account_id, :booked_on).sum(Amounts::Sql.posted_amount)
+      # Each account adds up its own days only (every account over every account's days was accounts x days).
+      daily = scope.group(:bank_account_id, :booked_on).sum(Amounts::Sql.posted_amount).group_by { |(id, _), _| id }
       pairs.to_h do |account, as_of|
         unknown = account.balance_pending? || (account.balance_snapshot? && as_of && account.opening_balance_on > as_of)
-        value = (account.opening_balance + daily.sum { |(id, on), amount| (id == account.id && (as_of.nil? || on <= as_of)) ? amount : 0 } unless unknown)
+        value = (account.opening_balance + daily.fetch(account.id, []).sum { |(_, on), amount| (as_of.nil? || on <= as_of) ? amount : 0 } unless unknown)
         [account.id, value]
       end
     end

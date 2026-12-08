@@ -37,6 +37,8 @@ module BilliePerf
       ids = create_accounts
       create_statements(ids)
       create_transactions(ids)
+      # Statistics first: without them the planner has chosen a plan for close_statements that ran for minutes.
+      connection.execute("ANALYZE finance_transactions, finance_statements, finance_bank_accounts")
       close_statements
       connection.execute("ANALYZE finance_transactions, finance_statements, finance_bank_accounts")
       self

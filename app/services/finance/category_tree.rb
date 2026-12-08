@@ -12,11 +12,16 @@ module Finance
 
     attr_reader :user
 
+    COLUMNS = %i[id name parent_id system_key category_kind sort_order hidden expanded].freeze
+
+    # The rows a tree is built from. `rows_scope(user).select(*COLUMNS)` is the statement #initialize runs, for
+    # a page that sends its reads together (BillieQueryPipeline).
+    def self.rows_scope(user) = Category.where(user_id: Category.user_id_of(user)).order(:sort_order, Arel.sql("lower(name)"), :id)
+
     def initialize(user, seed_defaults: true)
       @user = user
       Category.ensure_seeded!(user) if seed_defaults
-      @rows = Category.where(user_id: Category.user_id_of(user)).order(:sort_order, Arel.sql("lower(name)"), :id)
-        .pluck(:id, :name, :parent_id, :system_key, :category_kind, :sort_order, :hidden, :expanded)
+      @rows = self.class.rows_scope(user).pluck(*COLUMNS)
       build
     end
 

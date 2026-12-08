@@ -43,10 +43,15 @@ module Finance
       end
 
       def record_on(on:, id: nil)
-        scope = Sheet.where(effective_on: ..on)
-        return scope.find_by(id: id) if id
-        scope.order(effective_on: :desc).order(Arel.sql("(payload->>'provider' = 'Frankfurter') DESC"))
-          .order(synchronized_at: :desc, id: :desc).first
+        return Sheet.where(effective_on: ..on).find_by(id: id) if id
+        latest_scope(on: on).first
+      end
+
+      # The rate sheets in force on a day, best first (#record_on takes the first). A relation, so a page can
+      # send `latest_scope(on:).limit(1)` together with its other reads (BillieQueryPipeline).
+      def latest_scope(on:)
+        Sheet.where(effective_on: ..on).order(effective_on: :desc).order(Arel.sql("(payload->>'provider' = 'Frankfurter') DESC"))
+          .order(synchronized_at: :desc, id: :desc)
       end
 
       def latest(on:, id: nil)

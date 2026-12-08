@@ -15,8 +15,10 @@ module Finance
       forecast = CashFlowForecast.canonical(user: user).to_h if ready
       shortfall = forecast&.fetch(:points)&.drop(1)&.find { |point| point[:balance].negative? }
       links = user.finance_transaction_links.suggested.joins(:from_transaction).merge(Transaction.live)
-      overview = OverviewData.new(user: user, profile: profile, accounts: accounts, account: nil, currency: profile.currency, period: nil, today: today)
-      observations = BalanceSync.reconciliation_evidence(user)
+      # One pass over the ledger for the statement comparison (AccountFacts), shared with the overview.
+      facts = AccountFacts.new(user: user, today: today, profile_currency: profile.currency, accounts: accounts)
+      overview = OverviewData.new(user: user, profile: profile, accounts: accounts, account: nil, currency: profile.currency, period: nil, today: today, facts: facts)
+      observations = BalanceSync.reconciliation_evidence(user, facts: facts)
       {accounts: accounts.map { |a| {id: a.id, name: a.display_name, institution: a.bank_name, pending: a.balance_pending?, observation: observations[a.id]&.then { |row| [row[:as_of].iso8601, profile.currency, row[:balance].to_s("F")].join(" · ") }, archived: a.archived?} },
        transactions: entries.count, latest: entries.where(booked_on: ..today).maximum(:booked_on)&.iso8601, statements: user.finance_statements.count, unclassified: entries.included.where(category: Transaction::UNCATEGORIZED, kind: %w[income expense refund]).count,
        duplicates: links.where(link_type: "duplicate_of").count, matches: TransferReview.new(user).candidates.size,

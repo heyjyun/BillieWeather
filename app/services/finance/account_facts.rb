@@ -129,7 +129,17 @@ module Finance
       ids.map { |id| [id, observed[id]&.dig(:as_of), evidence_dates[id]] }.reject { |_, observation, evidence| observation.nil? && evidence.nil? }
     end
 
-    def load
+    public
+
+    # The one statement behind every figure here. Public so a page can send it together with its other
+    # reads (BillieQueryPipeline); #load then finds the result in the query cache.
+    def sql
+      @sql ||= build_sql
+    end
+
+    private
+
+    def build_sql
       connection = Transaction.connection
       date = ->(value) { value ? "#{connection.quote(value.iso8601)}::date" : "NULL::date" }
       values = cutoffs.map { |id, observation, evidence| "(#{Integer(id)}::bigint, #{date.call(observation)}, #{date.call(evidence)})" }
@@ -156,8 +166,11 @@ module Finance
         WHERE t.user_id = #{Integer(@user.id)} AND t.deleted_at IS NULL AND t.superseded_by_id IS NULL AND t.settled_into_id IS NULL
         GROUP BY t.bank_account_id, #{Amounts::Sql.currency}
       SQL
-      sql = sql.gsub("finance_transactions.", "t.")
-      connection.select_all(sql, "Finance::AccountFacts").map do |row|
+      sql.gsub("finance_transactions.", "t.")
+    end
+
+    def load
+      Transaction.connection.select_all(sql, "Finance::AccountFacts").map do |row|
         Group.new(account_id: row["account_id"], currency: row["currency"], entries: row["entries"], last_on: to_date(row["last_on"]),
           last_adjustment_on: to_date(row["last_adjustment_on"]), mixed: row["mixed"],
           to_today: decimal(row["to_today"]), to_today_after_opening: decimal(row["to_today_after_opening"]),

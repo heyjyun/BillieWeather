@@ -19,6 +19,15 @@ module Finance
       @ai = {available: ai_available?, consented: AskBilliePermission.allowed?(current_user)}
     end
 
+    # Sent with the page shell in one round trip (BaseController#warm_page_queries).
+    def page_queries
+      return [] unless action_name == "index"
+      queries = AccountTableData.independent_queries(current_user, today: finance_today)
+      queries << FixedAsset.where(user_id: current_user.id).ordered if module_enabled?("fixed_assets")
+      queries
+    end
+    private :page_queries
+
     def new
       @account = current_user.finance_bank_accounts.new(manual: true, display_type: params[:type].presence_in(BankAccount::DISPLAY_TYPES) || "cash",
         currency: @profile.currency, opening_balance_on: finance_today)
@@ -46,7 +55,8 @@ module Finance
     end
 
     def edit
-      @observation = BalanceSync.reconciliation_evidence(current_user)[@account.id]
+      facts = AccountFacts.new(user: current_user, today: finance_today, profile_currency: @profile.currency, accounts: @bank_accounts)
+      @observation = BalanceSync.reconciliation_evidence(current_user, facts: facts)[@account.id]
       @balance = @account.balance
       load_form_options
     end

@@ -25,7 +25,7 @@ module Finance
     def rows
       amounts = currencies.flat_map { |code| overview(code).balances }.index_by { |row| row[:account].id }
       used = @accounts.select { |a| facts.entry_count(a.id).positive? }.map(&:id).to_set | facts.statements.filter_map(&:bank_account_id) |
-        @user.finance_receipts.where.not(bank_account_id: nil).distinct.pluck(:bank_account_id)
+        self.class.receipt_accounts(@user).pluck(:bank_account_id)
       summary = facts.summary
       differs = BalanceSync.reconciliation_evidence(@user, facts: facts)
       statements = (@accounts.any? { |a| a.account_type.in?(%w[checking savings]) }) ? summary[:accounts].index_by { |row| row[:account].id } : {}
@@ -109,12 +109,32 @@ module Finance
       nil
     end
 
+    RECENT = 5
+
+    # The reads of this page that depend on nothing but the person, for the controller to send in one round
+    # trip with the page shell (BillieQueryPipeline). Each is the relation its reader below, or the view, runs;
+    # test/performance/query_budget_test.rb fails when one of them stops matching.
+    def self.independent_queries(user, today:)
+      [user.finance_bank_accounts.ordered, Book.where(user: user, default_book: true).limit(1), Fx::Store.new.latest_scope(on: today).limit(1),
+        CryptoHolding.where(user_id: user.id), receipt_accounts(user).select(:bank_account_id), recent_scope(user, RECENT),
+        user.finance_user_institutions.order(:name).select(:name), user.finance_account_categories.visible.ordered, user.finance_tags.order(:name),
+        Ai::Preference.where(user_id: user.id).limit(1)]
+    end
+
+    def self.receipt_accounts(user) = user.finance_receipts.where.not(bank_account_id: nil).distinct
+
+    # The person's `limit` latest live entries of each of their accounts, by account then newest first. One
+    # index probe per account (bank_account_id, booked_on) instead of ranking every entry of the ledger.
+    def self.recent_scope(user, limit)
+      latest = user.finance_transactions.live.where("finance_transactions.bank_account_id = accounts.id").order(booked_on: :desc, id: :desc).limit(Integer(limit))
+      Transaction.from("finance_bank_accounts accounts CROSS JOIN LATERAL (#{latest.to_sql}) finance_transactions")
+        .where("accounts.user_id = ?", user.id).order(:bank_account_id, booked_on: :desc, id: :desc)
+    end
+
     # The five latest live entries of each account, for the account drawer.
-    def recent(limit: 5)
-      ranked = @user.finance_transactions.live.where.not(bank_account_id: nil)
-        .select("finance_transactions.*, ROW_NUMBER() OVER (PARTITION BY bank_account_id ORDER BY booked_on DESC, id DESC) AS position")
+    def recent(limit: RECENT)
       by_id = @accounts.index_by(&:id)
-      Transaction.from(ranked, :finance_transactions).where("position <= ?", limit).order(:bank_account_id, booked_on: :desc, id: :desc).each_with_object({}) do |entry, out|
+      self.class.recent_scope(@user, limit).each_with_object({}) do |entry, out|
         account = by_id[entry.bank_account_id]
         next unless account
         (out[account.id.to_s] ||= []) << {date: entry.booked_on.iso8601, description: entry.description.to_s.first(80), amount: cents(entry.amount), currency: currency_of(account)}
@@ -125,8 +145,16 @@ module Finance
 
     def currency_of(account) = account.currency.presence || @profile.currency
 
+    # The first reader also sends the reads that need the account list (the ledger pass, pockets, currency
+    # ledgers, display preferences) in one round trip; their readers then find them in the query cache.
     def facts
-      @facts ||= AccountFacts.new(user: @user, today: @today, profile_currency: @profile.currency, accounts: @accounts)
+      @facts ||= AccountFacts.new(user: @user, today: @today, profile_currency: @profile.currency, accounts: @accounts).tap do |facts|
+        ids = @accounts.map(&:id)
+        BillieQueryPipeline.warm(BillieQueryPipeline.sql(facts.sql, "Finance::AccountFacts"),
+          Fx::Portfolio::Pocket.where(bank_account_id: ids, observed_on: ..@today).select("DISTINCT ON (bank_account_id, currency) *").order(:bank_account_id, :currency, observed_on: :desc),
+          AccountCurrencyLedger.where(bank_account_id: ids, status: "active").select(:bank_account_id, :currency_code),
+          AccountDisplayPreference.where(user_id: @user.id, bank_account_id: ids).select(:bank_account_id, :currency_display_mode))
+      end
     end
 
     def prefs
