@@ -12,7 +12,7 @@ module BillieCommand
     #   billie_command_turns          conversation turns deleted once expired (TTL policy: BillieCommand::Turn.ttl)
     # Rules, rule history, eval runs and personal preferences are kept (the person can delete preferences).
     #
-    # Safety: one run at a time (advisory lock; a concurrent run is recorded as "skipped"); each person's rows
+    # Safety: one run at a time (transaction-level advisory lock; a concurrent run is recorded as "skipped"); each person's rows
     # are processed in their own transaction (tenant isolation: a failure for one person changes nothing for
     # them and does not stop the others); everything is time-based, so a rerun after a failure simply finishes
     # the work (idempotent). Every run leaves a RetentionRun row and one log line for monitoring.
@@ -20,7 +20,7 @@ module BillieCommand
       PLAN_DAYS = 30
       METADATA_DAYS = 180
       SHADOW_DAYS = 180
-      LOCK_KEY = 0x0B11_1E_C0 # pg advisory lock id for this job
+      LOCK_KEY = 0x0B11_1E_C0 # pg advisory xact lock id for this job
       BATCH = 500
 
       module_function
@@ -29,27 +29,30 @@ module BillieCommand
         run = RetentionRun.create!(status: "running", started_at: now)
         counts = Hash.new(0)
         failures = 0
-        locked = false
-        ActiveRecord::Base.connection_pool.with_connection do |connection|
-          locked = connection.select_value("SELECT pg_try_advisory_lock(#{LOCK_KEY})")
-          unless locked
-            run.update!(status: "skipped", finished_at: Time.current, error: "another retention run holds the lock")
-            return report(run)
+        # Transaction-level advisory lock: released at COMMIT/ROLLBACK on the same server connection, so it stays
+        # correct behind PgBouncer transaction pooling (a session lock could be taken and released on different
+        # backends there). Each person's work runs in a savepoint, so one failure still changes nothing for them.
+        skipped = false
+        ActiveRecord::Base.transaction do
+          connection = ActiveRecord::Base.connection
+          unless connection.select_value("SELECT pg_try_advisory_xact_lock(#{LOCK_KEY})")
+            skipped = true
+            next
           end
-          begin
-            users_with_work(now).each do |user_id|
-              ActiveRecord::Base.transaction do
-                for_user(user_id, now).each { |key, value| counts[key] += value }
-              end
-            rescue ActiveRecord::ActiveRecordError => error
-              failures += 1
-              Rails.logger.warn("[billie_command_retention] user #{user_id} failed: #{error.class}")
+          users_with_work(now).each do |user_id|
+            ActiveRecord::Base.transaction(requires_new: true) do
+              for_user(user_id, now).each { |key, value| counts[key] += value }
             end
-            counts[:global_samples_deleted] += Sample.where(scope: "global", user_id: nil, expires_at: ..now).delete_all
-            counts[:shadow_results_deleted] += ShadowResult.where(created_at: ...(now - SHADOW_DAYS.days)).delete_all
-          ensure
-            connection.select_value("SELECT pg_advisory_unlock(#{LOCK_KEY})")
+          rescue ActiveRecord::ActiveRecordError => error
+            failures += 1
+            Rails.logger.warn("[billie_command_retention] user #{user_id} failed: #{error.class}")
           end
+          counts[:global_samples_deleted] += Sample.where(scope: "global", user_id: nil, expires_at: ..now).delete_all
+          counts[:shadow_results_deleted] += ShadowResult.where(created_at: ...(now - SHADOW_DAYS.days)).delete_all
+        end
+        if skipped
+          run.update!(status: "skipped", finished_at: Time.current, error: "another retention run holds the lock")
+          return report(run)
         end
         run.update!(status: failures.zero? ? "succeeded" : "partial", counts: counts, failures: failures, finished_at: Time.current)
         report(run)
