@@ -133,8 +133,10 @@ module Finance
 
     # The one statement behind every figure here. Public so a page can send it together with its other
     # reads (BillieQueryPipeline); #load then finds the result in the query cache.
+    # With the materialization engine on, it is the statement over the monthly facts (same rows, see
+    # Materialization::AccountGroups); #load falls back to the whole-ledger statement when the facts are not fresh.
     def sql
-      @sql ||= build_sql
+      @sql ||= materialized? ? materialized_groups.sql : build_sql
     end
 
     private
@@ -169,8 +171,22 @@ module Finance
       sql.gsub("finance_transactions.", "t.")
     end
 
+    def materialized? = Materialization.mode == "on" && Materialization.signal?
+
+    def materialized_groups
+      @materialized_groups ||= Materialization::AccountGroups.new(user_id: @user.id, today: @today, profile_currency: @profile_currency, cutoffs: cutoffs)
+    end
+
+    def live_sql
+      @live_sql ||= build_sql
+    end
+
     def load
-      Transaction.connection.select_all(sql, "Finance::AccountFacts").map do |row|
+      rows = Materialization.serve(@user.id, reader: "account_facts",
+        live: -> { Transaction.connection.select_all(live_sql, "Finance::AccountFacts").to_a },
+        materialized: -> { materialized_groups.call },
+        same: ->(live, facts) { self.class.comparable(live) == self.class.comparable(facts) })
+      rows.map do |row|
         Group.new(account_id: row["account_id"], currency: row["currency"], entries: row["entries"], last_on: to_date(row["last_on"]),
           last_adjustment_on: to_date(row["last_adjustment_on"]), mixed: row["mixed"],
           to_today: decimal(row["to_today"]), to_today_after_opening: decimal(row["to_today_after_opening"]),
@@ -181,6 +197,19 @@ module Finance
     end
 
     def decimal(value) = value.nil? ? 0.to_d : value.to_d
+
+    public
+
+    # Rows of either statement in one comparable form (order, NULL sums and numeric scale do not matter).
+    def self.comparable(rows)
+      rows.map do |row|
+        [row["account_id"], row["currency"], row["entries"].to_i, row["last_on"]&.to_s, row["last_adjustment_on"]&.to_s, row["mixed"] == true,
+          *%w[to_today to_today_after_opening after_observation to_evidence to_evidence_after_opening].map { |key| row[key].nil? ? 0.to_d : row[key].to_d },
+          row["native_rows"].to_i, row["native_rows_after_opening"].to_i]
+      end.sort_by { |values| [values[0], values[1].to_s] }
+    end
+
+    private
 
     def to_date(value) = value.is_a?(String) ? Date.iso8601(value) : value
   end

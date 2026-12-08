@@ -30,7 +30,9 @@ class DemoStudio::PersonalSeedTest < ActiveSupport::TestCase
 
   def admin_rows
     connection = ActiveRecord::Base.connection
-    connection.tables.select { |table| connection.column_exists?(table, :user_id) && connection.column_exists?(table, :id) }.sort.to_h do |table|
+    # The materialization engine's change log and facts are derived bookkeeping, not the admin's records.
+    tables = connection.tables - Finance::Materialization::TABLES
+    tables.select { |table| connection.column_exists?(table, :user_id) && connection.column_exists?(table, :id) }.sort.to_h do |table|
       derived = DemoStudio::PersonalSeed::DERIVED_COLUMNS.fetch(table, []).map { |column| " - #{connection.quote(column)}" }.join
       [table, connection.select_rows("SELECT id::text, md5((to_jsonb(r)#{derived})::text) FROM #{connection.quote_table_name(table)} r WHERE user_id = #{@admin.id}").to_h]
     end

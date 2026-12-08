@@ -22,11 +22,12 @@ module Finance
     def initialize(user:)
       @user = user
       @values = Fx::LedgerValues.new(currency: Fx::Preferences.new(user).read[:base_currency])
+      @flows = Flows.new(values: @values)
     end
 
     # Category names that own a color, in slot order.
     def palette
-      @palette ||= totals_by_category(spending)
+      @palette ||= totals_by_category(spending_scope)
         .reject { |name, _amount| name == UNCATEGORIZED }
         .sort_by { |name, amount| [-amount, name] }
         .first(SLOTS).map(&:first)
@@ -41,8 +42,7 @@ module Finance
     # The split of spending in a date range: colored categories biggest first, then Other
     # (with the categories it holds), then Uncategorized.
     def mix(start_date: nil, end_date: nil, account_id: nil)
-      scope = account_id ? spending.where(bank_account_id: account_id) : spending
-      totals = totals_by_category(within(scope, start_date, end_date))
+      totals = totals_by_category(spending_scope(from: start_date, to: end_date, account_id: account_id))
       total = totals.values.sum(BigDecimal(0))
       named = totals.slice(*palette)
         .sort_by { |name, amount| [-amount, name] }
@@ -63,14 +63,14 @@ module Finance
       window = month_window(months)
       return [] if window.empty?
       sums = Hash.new { |hash, key| hash[key] = Hash.new(BigDecimal(0)) }
-      @values.grouped(within(spending, window.first, window.last.end_of_month), :booked_on, :category).each do |(date, stored), amount|
+      @flows.grouped(spending_scope(from: window.first, to: window.last.end_of_month), :month, :category).each do |(month, stored), amount|
         category = tree.root_of(stored)
         key = if palette.include?(category)
           category
         else
           ((category == UNCATEGORIZED) ? UNCATEGORIZED : OTHER)
         end
-        sums[date.beginning_of_month][key] -= amount
+        sums[month][key] -= amount
       end
       order = palette + [OTHER, UNCATEGORIZED]
       window.map do |month|
@@ -89,9 +89,9 @@ module Finance
       window = month_window(months)
       return {months: [], average: nil, latest: nil} if window.empty?
       sums = Hash.new(BigDecimal(0))
-      scope = within(spending.where(category: tree.subtree(name)), window.first, window.last.end_of_month)
-      @values.grouped(scope, :booked_on).each do |date, amount|
-        sums[date.beginning_of_month] -= amount
+      scope = spending_scope(from: window.first, to: window.last.end_of_month, categories: tree.subtree(name))
+      @flows.grouped(scope, :month).each do |month, amount|
+        sums[month] -= amount
       end
       rows = window.map { |month| {month: month, amount: sums[month]} }
       active = rows.drop_while { |row| row[:amount].zero? }
@@ -122,10 +122,9 @@ module Finance
       Transaction.where(user_id: @user.id).included.expense_kind
     end
 
-    def within(scope, start_date, end_date)
-      scope = scope.where("booked_on >= ?", start_date) if start_date
-      scope = scope.where("booked_on <= ?", end_date) if end_date
-      scope
+    # Counted spending as a Finance::Flows scope: the same entries as #spending within the given bounds.
+    def spending_scope(from: nil, to: nil, account_id: nil, categories: nil)
+      Flows::Scope.new(user_id: @user.id, from: from, to: to, account_id: account_id, kinds: Domain::EXPENSE_KINDS, categories: categories)
     end
 
     def tree
@@ -134,7 +133,7 @@ module Finance
 
     # Spending per top-level category (subcategories counted in their root).
     def totals_by_category(scope)
-      @values.grouped(scope, :category).each_with_object(Hash.new(BigDecimal(0))) { |(name, amount), totals| totals[tree.root_of(name)] -= amount }
+      @flows.grouped(scope, :category).each_with_object(Hash.new(BigDecimal(0))) { |(name, amount), totals| totals[tree.root_of(name)] -= amount }
         .select { |_name, amount| amount.positive? }
     end
 

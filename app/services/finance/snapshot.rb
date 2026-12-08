@@ -27,11 +27,14 @@ module Finance
       profile = Profile.find_by(user_id: @user.id)
       currency = Fx::Preferences.new(@user).read[:base_currency]
       values = Fx::LedgerValues.new(currency: currency)
-      income_by_category = values.grouped(included.income_kind, :category)
+      # The same entries as `included`, in the form Finance::Flows can also answer from the materialized facts.
+      flows = Flows.new(values: values)
+      counted = Flows::Scope.new(user_id: @user.id, from: @start_date, to: @end_date, account_id: @account_id)
+      income_by_category = flows.grouped(counted.with(kinds: Domain::INCOME_KINDS), :category)
       income = income_by_category.values.sum(BigDecimal(0))
       # A refund (positive, kind refund) reduces spending; a card repayment or transfer never counts.
-      expenses = -values.sum(included.expense_kind)
-      monthly = values.grouped(included, BOOKING_MONTH, :kind)
+      expenses = -flows.sum(counted.with(kinds: Domain::EXPENSE_KINDS))
+      monthly = flows.grouped(counted, :month, :kind)
         .group_by { |(month, _kind), _amount| month }
         .sort_by(&:first)
         .map do |month, totals|
@@ -40,7 +43,7 @@ module Finance
           outgoing = -Domain::EXPENSE_KINDS.sum(BigDecimal(0)) { |kind| amounts_by_kind.fetch(kind, 0) }
           {month: month, income: incoming, expenses: outgoing, net: incoming - outgoing}
         end
-      categories = values.grouped(included.expense_kind, :category)
+      categories = flows.grouped(counted.with(kinds: Domain::EXPENSE_KINDS), :category)
         .map { |name, amount| {name: name, amount: -amount} }
         .select { |category| category[:amount].positive? }
         .sort_by { |category| -category[:amount] }

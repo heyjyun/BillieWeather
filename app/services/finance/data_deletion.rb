@@ -47,6 +47,8 @@ module Finance
       # Starting over: the next read creates the default categories again (Finance::Category.ensure_seeded!).
       User.where(id: @user.id).update_all("finance_categories_seeded_at = NULL, finance_knowledge_version = finance_knowledge_version + 1")
       Category.remember_seeded(@user, nil)
+      # Derived facts and the change log of the rows deleted above (the deletes themselves were just logged).
+      Materialization.forget(@user.id)
       counts
     end
 

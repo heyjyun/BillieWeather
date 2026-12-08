@@ -7,7 +7,8 @@ module Finance
     class LedgerValues
       SOURCE = Amounts::Sql.currency
       AMOUNT = Amounts::Sql::BASIS_AMOUNT
-      attr_reader :missing_ids, :evidence
+      # `first_seen`: {key => smallest transaction id} of the latest #grouped call (the order of its keys).
+      attr_reader :missing_ids, :evidence, :currency, :first_seen
 
       def initialize(currency:, store: Store.new, assumption_on: nil, snapshot: nil)
         @currency, @store, @assumption_on = currency, store, assumption_on
@@ -20,9 +21,12 @@ module Finance
       # SUM. Everything else - other currencies, no currency, amounts finer than the currency's minor unit - is
       # converted row by row exactly as before. The two sets partition the scope. A year of one-currency history
       # used to be plucked and converted row by row several times per page.
-      def grouped(scope, *keys)
+      # `direct: false` skips the database sum for a scope known to hold no such rows (Finance::Flows passes the
+      # rows its facts did not answer for); the result is the same, one statement less.
+      def grouped(scope, *keys, direct: true)
         relation = scope.left_outer_joins(:statement, :bank_account)
-        direct, first_seen = direct_sums(relation, keys)
+        direct, first_seen = direct ? direct_sums(relation, keys) : nil
+        @first_seen = first_seen ||= {}
         grouped = Hash.new(0.to_d)
         relation = relation.where("NOT COALESCE(#{direct_condition}, FALSE)") if direct
         columns = keys + [:id, :booked_on, Arel.sql(AMOUNT), Arel.sql(SOURCE), :settlement_fx, :confirmed_fx, Arel.sql("finance_transactions.settled_currency IS NOT NULL")]
@@ -38,7 +42,7 @@ module Finance
           converted = convert(date, amount, from, settlement, confirmed)
           if converted[:converted_amount]
             grouped[key] += BigDecimal(converted[:converted_amount])
-            first_seen[key] = id if direct && (first_seen[key].nil? || id < first_seen[key])
+            first_seen[key] = id if first_seen[key].nil? || id < first_seen[key]
             @evidence[id] = converted unless from == @currency
           else
             @missing_ids.add(id)
@@ -65,13 +69,14 @@ module Finance
 
       def sum(scope) = grouped(scope).values.sum(0.to_d)
 
-      private
-
       # SQL predicate of the rows #grouped sums in the database (see there). NULL when the row has no currency.
+      # Public for Finance::Flows, which takes those sums from the materialized facts instead.
       def direct_condition
         places = Integer(Registry::UNITS.fetch(@currency))
         "#{SOURCE} = #{Transaction.connection.quote(@currency)} AND #{AMOUNT} = ROUND(#{AMOUNT}, #{places})"
       end
+
+      private
 
       # [{key => BigDecimal}, {key => smallest id}] for the directly summed rows, or nil when the scope cannot be
       # grouped as it is (own grouping, limit, offset, distinct, select or order) or the currency is unknown.
