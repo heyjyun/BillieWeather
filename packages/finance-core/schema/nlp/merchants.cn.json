@@ -59,6 +59,6 @@
     {"id": "software.cn", "name": "云与软件服务", "group": true, "cat": "business.software", "a": ["阿里云计算", "阿里云", "腾讯云计算", "腾讯云", "华为云", "百度智能云", "七牛云", "又拍云", "京东云", "火山引擎", "北京百度网讯", "百度文库", "wps会员", "金山办公", "西部数码", "印象笔记", "有道云笔记", "阿里巴巴云"]},
     {"id": "ads.cn", "name": "广告平台", "group": true, "cat": "business.advertising", "a": ["巨量引擎", "巨量千川", "腾讯广告", "百度推广", "微信广告", "广点通", "快手磁力", "小红书聚光", "京准通", "淘宝直通车", "阿里妈妈", "万相台"]},
     {"id": "water.cn", "name": "水务公司", "group": true, "cat": "utilities.water", "a": ["自来水公司", "自来水集团", "水务集团", "北京自来水集团", "上海城投水务", "深圳水务集团", "广州自来水", "重庆水务", "东深供水", "首创水务", "北控水务", "供水总公司"]},
-    {"id": "cosmetics.global", "name": "美妆品牌", "group": true, "cat": "health.personal_care", "a": ["完美日记", "花西子", "珀莱雅", "薇诺娜", "欧莱雅", "雅诗兰黛", "兰蔻", "资生堂", "悦诗风吟", "innisfree", "倩碧", "海蓝之谜", "娇韵诗", "sk-ii", "玉兰油", "estee lauder", "lancome", "shiseido", "l'oreal", "clinique", "olay", "maybelline", "mac cosmetics", "nars cosmetics", "charlotte tilbury", "fenty beauty", "rare beauty", "laneige", "肌肤之钥", "cle de peau", "la mer"]}
+    {"id": "cosmetics.global", "name": "美妆品牌", "group": true, "cat": "health.personal_care", "a": ["完美日记", "花西子", "珀莱雅", "薇诺娜", "欧莱雅", "雅诗兰黛", "兰蔻", "资生堂", "悦诗风吟", "innisfree", "倩碧", "海蓝之谜", "娇韵诗", "sk-ii", "玉兰油", "estee lauder", "lancome", "shiseido", "l'oreal", "olay", "maybelline", "mac cosmetics", "nars cosmetics", "charlotte tilbury", "fenty beauty", "rare beauty", "laneige", "肌肤之钥", "cle de peau", "la mer"]}
   ]
 }

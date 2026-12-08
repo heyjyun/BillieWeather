@@ -590,3 +590,34 @@ CGV 용산아이파크몰 | -1400000 | credit_card | card | entertainment.events
 역삼 필라테스 | -3500000 | credit_card | card | health.fitness | health | expense | - | unseen,intl
 행복 어린이집 보육료 | -1200000 | checking | bank | family.childcare | family | expense | - | unseen,intl
 홍대 헤어샵 | -4500000 | credit_card | card | health.personal_care | health | expense | - | unseen,intl
+# --- lexicon expansion, workstream D (United Kingdom and Europe)
+TESCO EXTRA 4421 CARDIFF GB | -6240 | credit_card | card | food.groceries | food | expense | tesco | common,intl
+BOOTS UK 1182 LEEDS | -1450 | credit_card | card | health | health,shopping | expense | - | common,intl
+TFL TRAVEL CH TFL.GOV.UK/CP | -840 | credit_card | card | transport.transit | transport | expense | tfl | common,intl
+PRET A MANGER 0412 LONDON | -695 | credit_card | card | food.coffee | food,food.restaurants | expense | pret a manger | common,intl
+DELIVEROO LONDON GB | -2480 | credit_card | card | food.takeout | food | expense | deliveroo | common,intl
+NANDO'S 0231 MANCHESTER | -3120 | credit_card | card | food.restaurants | food | expense | nando's | common,intl
+PRIMARK 4410 BIRMINGHAM | -2400 | credit_card | card | shopping.clothing | shopping | expense | primark | common,intl
+OCTOPUS ENERGY LTD | -9800 | checking | bank | utilities.electricity | utilities | expense | octopus energy | common,intl
+THAMES WATER UTILITIES | -4200 | checking | bank | utilities.water | utilities | expense | thames water | common,intl
+PURE GYM LTD DD | -2499 | checking | bank | health.fitness | health | expense | pure gym | common,intl
+AVIVA INSURANCE DD | -3380 | checking | bank | financial.insurance | financial | expense | aviva | common,intl
+LIDL SAGT DANKE 4412 BERLIN | -3250 | credit_card | card | food.groceries | food | expense | lidl | common,intl
+REWE MARKT GMBH 3321 KOELN | -5410 | credit_card | card | food.groceries | food | expense | rewe | common,intl
+ROSSMANN 0812 HAMBURG | -1789 | credit_card | card | health.personal_care | health,shopping | expense | rossmann | common,intl
+DB VERTRIEB GMBH BAHN | -4950 | credit_card | card | transport.transit | transport | expense | db vertrieb | common,intl
+BOLT.EU/O/2312 TALLINN | -890 | credit_card | card | transport.rideshare | transport | expense | bolt | common,intl
+BOLT FOOD HELSINKI | -2150 | credit_card | card | food.takeout | food | expense | bolt food | common,intl
+CARREFOUR MARKET 0712 LYON FR | -4780 | credit_card | card | food.groceries | food | expense | carrefour market | common,intl
+SNCF CONNECT PARIS | -7900 | credit_card | card | transport.transit | transport | expense | sncf connect | common,intl
+BOULANGERIE DU MARCHE 75011 PARIS | -380 | credit_card | card | food | food | expense | - | unseen,intl
+CABINET DENTAIRE MARTIN LYON | -6500 | credit_card | card | health.dental_vision | health | expense | - | unseen,intl
+MERCADONA 0412 MADRID ES | -5310 | credit_card | card | food.groceries | food | expense | mercadona | common,intl
+PELUQUERIA SOL BARCELONA | -3200 | credit_card | card | health.personal_care | health | expense | - | unseen,intl
+ESSELUNGA 0221 MILANO IT | -6120 | credit_card | card | food.groceries | food | expense | esselunga | common,intl
+STUDIO MEDICO ROSSI ROMA | -8000 | credit_card | card | health.medical | health | expense | - | unseen,intl
+ALBERT HEIJN 1431 AMSTERDAM NL | -3790 | credit_card | card | food.groceries | food | expense | albert heijn | common,intl
+KAPSALON MARIJKE UTRECHT | -4500 | credit_card | card | health.personal_care | health | expense | - | unseen,intl
+IDEAL*ZALANDO BV | -8900 | checking | processor | shopping | shopping,shopping.clothing | expense | zalando | common,intl,processor
+ZAHNARZTPRAXIS DR. WEBER MUENCHEN | -12000 | credit_card | card | health.dental_vision | health | expense | - | unseen,intl
+TIERARZT PRAXIS HAMBURG | -9500 | credit_card | card | family.vet | family | expense | - | unseen,intl
