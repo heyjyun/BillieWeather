@@ -7,6 +7,7 @@
 // field carries the segments it was read from, the evidence for its role, the other readings that
 // were considered and whether the document's arithmetic proves it. `accept` is true only for what
 // is proven; everything else is for a person.
+import { attachAlternates, type FusionReport } from "./fusion/align";
 import { currenciesForHint, parseAmount } from "../universal/amount";
 import { currencyExponent, KNOWN_CURRENCIES } from "../universal/currency";
 import type { DateOrder } from "../universal/dates";
@@ -38,6 +39,12 @@ export interface AnalyzeOptions {
    * them. Off by default: a repaired value is shown with its original text and waits for a person.
    */
   acceptRepairs?: boolean;
+  /**
+   * H5: the same pages as read by other engines. Their readings never replace the primary result: where they differ they
+   * become candidates for the document's arithmetic to choose among, and a disagreement on an untested value (a date) is
+   * reported. See fusion/align.ts.
+   */
+  otherEngines?: readonly OcrResult[];
 }
 
 const CARD = /credit\s*card|kreditkarte|carte\s*de\s*cr[ée]dit|tarjeta\s*de\s*cr[ée]dito|信用卡|クレジット|신용카드|minimum\s*payment|payment\s*due\s*date|credit\s*limit|mindestbetrag|paiement\s*minimum|pago\s*m[íi]nimo|最低还款|最低還款|card\s*ending|card\s*number|card\s*statement|relev[ée]\s*de\s*carte|kartenabrechnung|kartenkonto|estado\s*de\s*(?:cuenta\s*de\s*)?tarjeta|カード|카드|(?:total\s*)?amount\s*due|montant\s*d[ûu]|f[äa]lliger\s*betrag|应还款|應繳|お支払い額|statement\s*balance/i;
@@ -160,6 +167,14 @@ export function analyzeFinancialDocument(given: OcrResult, options: AnalyzeOptio
   const decimal = options.decimal ?? documentDecimal(numeric, exponent);
   const context = { decimal, exponent };
   const pages: FinPage[] = layoutDocument(result, context);
+  let fusion: FusionReport | null = null;
+  for (const other of (options.otherEngines ?? []).slice(0, 3)) {
+    const checked = wellFormed(other);
+    if (checked.lines > MAX_ANALYZED_LINES) continue;
+    fusion ??= { engines: [result.engine.id], compared: 0, agreed: 0, disagreed: 0, unmatched: 0 };
+    fusion.engines.push(checked.result.engine.id);
+    attachAlternates(pages, layoutDocument(checked.result, context), fusion);
+  }
   const rows = pages.flatMap((page) => page.rows);
   const text = rows.map((row) => row.text).join("\n").normalize("NFKC");
   const issues: DocIssue[] = [...currency.issues];
@@ -243,7 +258,7 @@ export function analyzeFinancialDocument(given: OcrResult, options: AnalyzeOptio
         : false);
   if (statement && (currency.field.status === "ambiguous" || currency.field.value === null)) for (const record of statement.transactions) record.accept = false;
   return {
-    version: DOCINTEL_VERSION, docType, docTypeCandidates: candidates, pages, today: options.today, dateOrderChosen: options.dateOrder != null, engines: [...new Set(pages.map((page) => page.engine))],
+    version: DOCINTEL_VERSION, docType, docTypeCandidates: candidates, pages, today: options.today, dateOrderChosen: options.dateOrder != null, ...(fusion ? { fusion } : {}), engines: [...new Set(pages.map((page) => page.engine))],
     languages: [...new Set([...(result.languages ?? []), ...result.pages.flatMap((page) => (page.language ? [page.language] : []))])],
     currency: currency.field, exponent, decimal, institution, statement, receipt, constraints, issues, accept,
   };

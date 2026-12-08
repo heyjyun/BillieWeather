@@ -34,6 +34,10 @@ export interface Segment extends OcrBox {
   /** Centre after the page's residual skew is removed; layout works on these. */
   cx: number;
   cy: number;
+  /** H5: what other engines read in the same place when they read something else. Candidates, never replacements. */
+  alternates?: Array<{ engine: string; text: string; confidence: number | null }>;
+  /** H5: other engines that read the same text here. Agreement is not proof: engines share mistakes. */
+  agreedBy?: string[];
 }
 
 /** Segments that share a text line, left to right. Rows are in reading order within a page. */
@@ -248,6 +252,8 @@ export interface FinancialDocument {
   /** The day the analysis took as "today" (dates after it are not accepted), and whether a person fixed the date order. */
   today?: string;
   dateOrderChosen?: boolean;
+  /** H5: present when more than one engine's reading of the pages was given. */
+  fusion?: { engines: string[]; compared: number; agreed: number; disagreed: number; unmatched: number };
   engines: string[];
   languages: string[];
   currency: Field<string>;

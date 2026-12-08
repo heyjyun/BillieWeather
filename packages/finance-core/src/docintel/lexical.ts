@@ -142,6 +142,24 @@ export function amountReadings(printed: string, context: AmountContext): AmountR
   return [...best.values()].sort((a, b) => a.cost - b.cost || Math.abs(a.minor) - Math.abs(b.minor)).slice(0, MAX_READINGS);
 }
 
+/**
+ * H5: the readings of a segment as an amount, with what other engines read in its place added as candidates. An
+ * alternate enters only with its literal reading (an engine's text is not repaired on another engine's behalf), costs
+ * more than the primary text, and carries the engine's name in its edits, so that a value chosen from it is always
+ * reported as differing from the primary reading.
+ */
+export function segmentAmountReadings(segment: { text: string; alternates?: ReadonlyArray<{ engine: string; text: string }> }, context: AmountContext): AmountReading[] {
+  const own = amountReadings(segment.text, context);
+  if (!segment.alternates || segment.alternates.length === 0) return own;
+  const out = [...own];
+  for (const alternate of segment.alternates) {
+    const literal = amountReadings(alternate.text, context).find((reading) => reading.cost === 0);
+    if (!literal || out.some((known) => known.minor === literal.minor)) continue;
+    out.push({ ...literal, cost: 1, edits: [`engine_alternate:${alternate.engine}`] });
+  }
+  return out.sort((a, b) => a.cost - b.cost).slice(0, MAX_READINGS + 2);
+}
+
 export interface DateReading {
   /** Full ISO date, or null for a day and month printed without a year. */
   iso: string | null;

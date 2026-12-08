@@ -20,7 +20,7 @@ import {
   type StatementSection, type TableColumn, type TransactionRecord, type VisualRow,
 } from "./ir";
 import { cluster1d, leftOf, median, rightOf } from "./layout";
-import { amountReadings, dateReadings, tokenKind, type AmountContext, type AmountReading, type DateReading } from "./lexical";
+import { amountReadings, segmentAmountReadings, dateReadings, tokenKind, type AmountContext, type AmountReading, type DateReading } from "./lexical";
 
 export interface StatementContext extends AmountContext {
   today: string;
@@ -441,7 +441,7 @@ function understandTable(pages: readonly FinPage[], context: StatementContext): 
   if (anchors.length < 2) return null;
 
   // 5. Opening and closing balances, and the statement period, from the rows outside the table.
-  const readings = (segments: readonly Segment[]) => amountReadings(segments.map((segment) => segment.text).join(" "), context);
+  const readings = (segments: readonly Segment[]) => (segments.length === 1 ? segmentAmountReadings(segments[0], context) : amountReadings(segments.map((segment) => segment.text).join(" "), context));
   const labelledBalance = (pattern: RegExp): { segments: Segment[]; readings: AmountReading[] } | null => {
     for (let index = 0; index < loose.length; index += 1) {
       const { row } = loose[index];
@@ -635,6 +635,12 @@ function understandTable(pages: readonly FinPage[], context: StatementContext): 
         const resolved = resolveYearless(segment.text, yearless.order, period);
         if (resolved?.ok && reading.cost === 0) found.push({ iso: resolved.iso, reading, inferred: true });
       }
+    }
+    // H5: another engine's literal reading of the same cell. It stands in when the primary text is no date at all, and is
+    // otherwise kept as an alternative: no arithmetic tests a date, so two engines disagreeing is the signal there is.
+    for (const alternate of segment.alternates ?? []) {
+      const literal = dateReadings(alternate.text, order).find((reading) => reading.cost === 0 && reading.iso !== null);
+      if (literal?.iso && !found.some((item) => item.iso === literal.iso)) found.push({ iso: literal.iso, reading: { ...literal, cost: 1, edits: [`engine_alternate:${alternate.engine}`] }, inferred: false });
     }
     const rowIssues: DocIssue[] = [];
     const best = found[0];

@@ -17,7 +17,7 @@ import {
   type StatementUnderstanding, type TransactionRecord, type VisualRow,
 } from "./ir";
 import { cluster1d, leftOf, median, rightOf } from "./layout";
-import { amountReadings, dateReadings, type AmountContext, type AmountReading } from "./lexical";
+import { amountReadings, dateReadings, segmentAmountReadings, type AmountContext, type AmountReading } from "./lexical";
 import { findSaleStructure, type SaleLine } from "./receiptStructure";
 
 export type AmountRole = ReceiptAmountField | "tender" | "change" | "total_weak";
@@ -122,7 +122,7 @@ export function understandReceipt(pages: readonly FinPage[], given: ReceiptConte
     if (amounts.length === 0 && next && next.page === row.page && roleOf(next.text) === null && amountSegments(next, context).length === next.segments.length) amounts = amountSegments(next, context);
     const segment = amounts[amounts.length - 1];
     if (!segment || !moneyShaped(segment.text, context.exponent)) return;
-    roleRows.push({ role, row, segment, readings: amountReadings(segment.text, context) });
+    roleRows.push({ role, row, segment, readings: segmentAmountReadings(segment, context) });
   });
   // A line printed with a minus between the subtotal and the total takes money off, whatever the shop calls it
   // ("Treuebonus", "Member reward"): a discount by position and sign when no line is named as one.

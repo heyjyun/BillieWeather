@@ -1,0 +1,65 @@
+{
+  "note": "Synthetic recognition output, not real engines. Primary = a corrupted variant; second = the uncorrupted page (perfect) or another corruption (imperfect). Known data (dev, held-out, blind-1), strict policy with account currency.",
+  "totals": {
+    "alone": {
+      "documents": 61,
+      "truth": 743,
+      "right": 567,
+      "verified": 268,
+      "verifiedWrong": 0,
+      "suggested": 6,
+      "suggestedWrong": 0,
+      "fromAlternate": 0,
+      "fromAlternateWrong": 0,
+      "compared": 0,
+      "disagreed": 0,
+      "unmatched": 0,
+      "secondReadingRequested": 30
+    },
+    "withPerfectSecond": {
+      "documents": 61,
+      "truth": 743,
+      "right": 577,
+      "verified": 263,
+      "verifiedWrong": 0,
+      "suggested": 13,
+      "suggestedWrong": 0,
+      "fromAlternate": 10,
+      "fromAlternateWrong": 0,
+      "compared": 4371,
+      "disagreed": 122,
+      "unmatched": 8,
+      "secondReadingRequested": 25
+    },
+    "withImperfectSecond": {
+      "documents": 61,
+      "truth": 743,
+      "right": 570,
+      "verified": 274,
+      "verifiedWrong": 0,
+      "suggested": 9,
+      "suggestedWrong": 0,
+      "fromAlternate": 3,
+      "fromAlternateWrong": 0,
+      "compared": 4361,
+      "disagreed": 160,
+      "unmatched": 18,
+      "secondReadingRequested": 31
+    },
+    "selective": {
+      "documents": 61,
+      "truth": 743,
+      "right": 570,
+      "verified": 273,
+      "verifiedWrong": 0,
+      "suggested": 9,
+      "suggestedWrong": 0,
+      "fromAlternate": 3,
+      "fromAlternateWrong": 0,
+      "compared": 2673,
+      "disagreed": 105,
+      "unmatched": 10,
+      "secondReadingRequested": 28
+    }
+  }
+}

@@ -267,6 +267,12 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
   const printedDates = records.map((record) => record.date.provenance.map((item) => item.text).join(""));
   const groupVerdict = settleGroupOrder(printedDates.filter((text) => twoDigitGroups(text) !== null), document.today ?? "9999-12-31", statement.periodStart && statement.periodEnd ? { start: statement.periodStart, end: statement.periodEnd } : null);
   const chosenOrder = document.dateOrderChosen === true;
+  // H5: nothing on the page tests a date, so another engine reading a different date in the same cell is the one
+  // signal there is that it was misread. (Engines agreeing is not counted as proof: they share mistakes.)
+  const enginesDisagreeOnDate = (record: TransactionRecord): boolean => record.date.provenance.some((source) => {
+    const segment = geo.segments.get(source.segment);
+    return (segment?.alternates ?? []).some((alternate) => dateReadings(alternate.text, null).some((reading) => reading.cost === 0 && (reading.iso !== null || reading.partial !== null)) && alternate.text.replace(/\s+/g, "") !== segment!.text.replace(/\s+/g, ""));
+  });
   const groupOrderOpen = (record: TransactionRecord): boolean => {
     const groups = twoDigitGroups(record.date.provenance.map((item) => item.text).join(""));
     if (!groups || chosenOrder) return false;
@@ -343,6 +349,7 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
     else if (has("date_out_of_sequence") || has("date_outside_period")) { dateGrade = "contradicted"; dateReasons.push(has("date_outside_period") ? "outside_printed_period" : "out_of_sequence"); }
     else if (record.date.status === "ambiguous" || has("date_order_ambiguous") || issue("date_order_ambiguous")) { dateGrade = "weak"; dateReasons.push("day_month_order_not_proven"); }
     else if (groupOrderOpen(record)) { dateGrade = "weak"; dateReasons.push("year_position_not_proven"); }
+    else if (enginesDisagreeOnDate(record)) { dateGrade = "weak"; dateReasons.push("engines_disagree_on_date"); }
     else if (record.date.edits.length > 0) { dateGrade = "weak"; dateReasons.push("date_reading_differs_from_text"); }
     else if (reviewIssue("year_inferred")) { dateGrade = "weak"; dateReasons.push("year_guessed"); }
     else if (dateElsewhere) { dateGrade = "weak"; dateReasons.push("date_taken_from_another_row"); }
