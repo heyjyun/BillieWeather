@@ -1,6 +1,7 @@
-// Entry point: `buildCorpus("dev")` returns the deterministic dev split. Held-out families register in families-heldout.ts.
+// Entry point: `buildCorpus("dev")` returns the deterministic dev split. Held-out families register in families-heldout.ts, blind ones in families-blind.ts.
 import { CORRUPTORS } from "./corrupt";
 import { DEV_FAMILIES } from "./families-dev";
+import { BLIND_FAMILIES } from "./families-blind";
 import { HELDOUT_FAMILIES } from "./families-heldout";
 import { SEED_BASE, type Family } from "./family";
 import { hashString, makePrng } from "./prng";
@@ -18,13 +19,20 @@ function corrupted(base: Draft, name: H1Corruption, severity: 1 | 2, tag: string
   return CORRUPTORS[name](base, makePrng(hashString(`${tag}/${name}-${severity}`)), { severity });
 }
 
+/** Blind split: a page that is ambiguous by construction never gets a better support level than "ambiguous", whatever the corruptions did. */
+function floorSupport(d: Draft): Draft {
+  if (!d.truth.inherentlyAmbiguous || d.truth.support === "ambiguous" || d.truth.support === "unrecoverable") return d;
+  return { ...d, truth: { ...d.truth, support: "ambiguous" } };
+}
+const fin = (d: Draft): H1Case => finish(floorSupport(d));
+
 function buildFamily(split: H1Split, family: Family, familyIndex: number): H1Case[] {
   const clean: Draft[] = Array.from({ length: CLEAN_SEEDS }, (_, k) => {
     const draft = family.build(makePrng(SEED_BASE[split] + familyIndex * 1000 + k), k);
     return { ...draft, split, id: `${split}/${family.name}/s${k}` };
   });
-  const out: H1Case[] = clean.map(finish);
-  const withId = (base: Draft, suffix: string, result: Draft): H1Case => finish({ ...result, id: `${base.id}/${suffix}` });
+  const out: H1Case[] = clean.map(fin);
+  const withId = (base: Draft, suffix: string, result: Draft): H1Case => fin({ ...result, id: `${base.id}/${suffix}` });
 
   // Each family gets EFFECTIVE_PER_FAMILY corruptions, starting at a family-specific place in the ring so every corruption is used somewhere.
   const effective: Array<{ name: H1Corruption; seed: number }> = [];
@@ -52,9 +60,9 @@ function buildFamily(split: H1Split, family: Family, familyIndex: number): H1Cas
   return out;
 }
 
-export function buildCorpus(split: "dev" | "heldout"): H1Case[] {
-  const families = split === "dev" ? DEV_FAMILIES : HELDOUT_FAMILIES;
+export function buildCorpus(split: H1Split): H1Case[] {
+  const families = split === "dev" ? DEV_FAMILIES : split === "heldout" ? HELDOUT_FAMILIES : BLIND_FAMILIES;
   return families.flatMap((family, index) => buildFamily(split, family, index));
 }
 
-export { DEV_FAMILIES, HELDOUT_FAMILIES };
+export { DEV_FAMILIES, HELDOUT_FAMILIES, BLIND_FAMILIES };

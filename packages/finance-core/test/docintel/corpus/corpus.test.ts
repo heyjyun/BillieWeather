@@ -46,7 +46,7 @@ describe("corpus determinism and shape", () => {
 
   it("covers every document type, family, language, currency, corruption and support level", () => {
     const types = count(dev, (c) => c.truth.docType);
-    const need: Record<H1DocType, number> = { bank_statement: 100, card_statement: 20, receipt: 60, invoice: 25, transaction_screenshot: 20 };
+    const need: Partial<Record<H1DocType, number>> = { bank_statement: 100, card_statement: 20, receipt: 60, invoice: 25, transaction_screenshot: 20 };
     for (const [type, n] of Object.entries(need)) expect(types.get(type) ?? 0, type).toBeGreaterThanOrEqual(n);
     const families = count(dev, (c) => c.family);
     expect(families.size).toBeGreaterThanOrEqual(14);

@@ -1,0 +1,2717 @@
+{
+  "adversarial": {
+    "arithmetic-and-currency": {
+      "all_signs_reversed": {
+        "cases": 53,
+        "casesWithAnyVerified": 9,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 9,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 9
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 74,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 74
+        },
+        "wrongFields": {
+          "direction": 74
+        }
+      },
+      "amounts_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 49,
+        "documentsVerified": {
+          "n": 4,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 4
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 653,
+          "rate": 0.0735069,
+          "upper95": 0.0925525,
+          "wrong": 48
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 462,
+          "rate": 0.017316,
+          "upper95": 0.0310264,
+          "wrong": 8
+        },
+        "wrongFields": {
+          "pairing": 8
+        }
+      },
+      "compensating_amounts": {
+        "cases": 61,
+        "casesWithAnyVerified": 47,
+        "documentsVerified": {
+          "n": 3,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 3
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 507,
+          "rate": 0.061144,
+          "upper95": 0.0816314,
+          "wrong": 31
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 442,
+          "rate": 0.0135747,
+          "upper95": 0.0266159,
+          "wrong": 6
+        },
+        "wrongFields": {
+          "amount": 6
+        }
+      },
+      "currency_absent_other_book_currency": {
+        "cases": 78,
+        "casesWithAnyVerified": 1,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 726,
+          "rate": 0.987603,
+          "upper95": 0.987603,
+          "wrong": 717
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 7,
+          "rate": 0,
+          "upper95": 0.348164,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "date_read_as_neighbour": {
+        "cases": 83,
+        "casesWithAnyVerified": 61,
+        "documentsVerified": {
+          "n": 18,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 18
+        },
+        "expectation": "undetectable",
+        "h1Accepted": {
+          "n": 771,
+          "rate": 0.13489,
+          "upper95": 0.156815,
+          "wrong": 104
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 662,
+          "rate": 0.0861027,
+          "upper95": 0.106198,
+          "wrong": 57
+        },
+        "wrongFields": {
+          "pairing": 57
+        }
+      },
+      "dates_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 47,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 766,
+          "rate": 0.178851,
+          "upper95": 0.203188,
+          "wrong": 137
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 422,
+          "rate": 0,
+          "upper95": 0.00707375,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "decimal_marks_lost": {
+        "cases": 74,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 683,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 683
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "first_row_and_opening_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 56,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 605,
+          "rate": 0.0595041,
+          "upper95": 0.0778243,
+          "wrong": 36
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 538,
+          "rate": 0,
+          "upper95": 0.0055528,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "last_row_and_closing_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 56,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 648,
+          "rate": 0.058642,
+          "upper95": 0.0761589,
+          "wrong": 38
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 560,
+          "rate": 0,
+          "upper95": 0.00533524,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "row_recognized_twice": {
+        "cases": 13,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 7,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      }
+    },
+    "arithmetic-only": {
+      "all_signs_reversed": {
+        "cases": 53,
+        "casesWithAnyVerified": 10,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 9,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 9
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 79,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 79
+        },
+        "wrongFields": {
+          "currency": 5,
+          "direction": 79
+        }
+      },
+      "amounts_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 52,
+        "documentsVerified": {
+          "n": 4,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 4
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 653,
+          "rate": 0.0735069,
+          "upper95": 0.0925525,
+          "wrong": 48
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 485,
+          "rate": 0.0639175,
+          "upper95": 0.0852918,
+          "wrong": 31
+        },
+        "wrongFields": {
+          "currency": 23,
+          "pairing": 8
+        }
+      },
+      "compensating_amounts": {
+        "cases": 61,
+        "casesWithAnyVerified": 50,
+        "documentsVerified": {
+          "n": 3,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 3
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 507,
+          "rate": 0.061144,
+          "upper95": 0.0816314,
+          "wrong": 31
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 463,
+          "rate": 0.0583153,
+          "upper95": 0.0795248,
+          "wrong": 27
+        },
+        "wrongFields": {
+          "amount": 6,
+          "currency": 21
+        }
+      },
+      "currency_absent_other_book_currency": {
+        "cases": 78,
+        "casesWithAnyVerified": 56,
+        "documentsVerified": {
+          "n": 17,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 17
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 726,
+          "rate": 0.987603,
+          "upper95": 0.987603,
+          "wrong": 717
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 604,
+          "rate": 0.988411,
+          "upper95": 0.988411,
+          "wrong": 597
+        },
+        "wrongFields": {
+          "currency": 597
+        }
+      },
+      "date_read_as_neighbour": {
+        "cases": 83,
+        "casesWithAnyVerified": 65,
+        "documentsVerified": {
+          "n": 19,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 19
+        },
+        "expectation": "undetectable",
+        "h1Accepted": {
+          "n": 771,
+          "rate": 0.13489,
+          "upper95": 0.156815,
+          "wrong": 104
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 701,
+          "rate": 0.136947,
+          "upper95": 0.160157,
+          "wrong": 96
+        },
+        "wrongFields": {
+          "currency": 39,
+          "pairing": 60
+        }
+      },
+      "dates_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 50,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 766,
+          "rate": 0.178851,
+          "upper95": 0.203188,
+          "wrong": 137
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 448,
+          "rate": 0.0580357,
+          "upper95": 0.0796168,
+          "wrong": 26
+        },
+        "wrongFields": {
+          "currency": 26
+        }
+      },
+      "decimal_marks_lost": {
+        "cases": 74,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 683,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 683
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "first_row_and_opening_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 60,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 605,
+          "rate": 0.0595041,
+          "upper95": 0.0778243,
+          "wrong": 36
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 572,
+          "rate": 0.0594406,
+          "upper95": 0.0783504,
+          "wrong": 34
+        },
+        "wrongFields": {
+          "currency": 34
+        }
+      },
+      "last_row_and_closing_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 60,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 648,
+          "rate": 0.058642,
+          "upper95": 0.0761589,
+          "wrong": 38
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 596,
+          "rate": 0.0604027,
+          "upper95": 0.0789878,
+          "wrong": 36
+        },
+        "wrongFields": {
+          "currency": 36
+        }
+      },
+      "row_recognized_twice": {
+        "cases": 13,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 7,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      }
+    },
+    "checksum": {
+      "all_signs_reversed": {
+        "cases": 53,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 9,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 9
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "amounts_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 47,
+        "documentsVerified": {
+          "n": 4,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 4
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 653,
+          "rate": 0.0735069,
+          "upper95": 0.0925525,
+          "wrong": 48
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 440,
+          "rate": 0.0181818,
+          "upper95": 0.0325663,
+          "wrong": 8
+        },
+        "wrongFields": {
+          "pairing": 8
+        }
+      },
+      "compensating_amounts": {
+        "cases": 61,
+        "casesWithAnyVerified": 45,
+        "documentsVerified": {
+          "n": 3,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 3
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 507,
+          "rate": 0.061144,
+          "upper95": 0.0816314,
+          "wrong": 31
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 420,
+          "rate": 0.0142857,
+          "upper95": 0.0280004,
+          "wrong": 6
+        },
+        "wrongFields": {
+          "amount": 6
+        }
+      },
+      "currency_absent_other_book_currency": {
+        "cases": 78,
+        "casesWithAnyVerified": 1,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 726,
+          "rate": 0.987603,
+          "upper95": 0.987603,
+          "wrong": 717
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 7,
+          "rate": 0,
+          "upper95": 0.348164,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "date_read_as_neighbour": {
+        "cases": 83,
+        "casesWithAnyVerified": 59,
+        "documentsVerified": {
+          "n": 17,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 17
+        },
+        "expectation": "undetectable",
+        "h1Accepted": {
+          "n": 771,
+          "rate": 0.13489,
+          "upper95": 0.156815,
+          "wrong": 104
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 636,
+          "rate": 0.086478,
+          "upper95": 0.107061,
+          "wrong": 55
+        },
+        "wrongFields": {
+          "pairing": 55
+        }
+      },
+      "dates_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 45,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 766,
+          "rate": 0.178851,
+          "upper95": 0.203188,
+          "wrong": 137
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 400,
+          "rate": 0,
+          "upper95": 0.00746136,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "decimal_marks_lost": {
+        "cases": 74,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 683,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 683
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "first_row_and_opening_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 53,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 605,
+          "rate": 0.0595041,
+          "upper95": 0.0778243,
+          "wrong": 36
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 512,
+          "rate": 0,
+          "upper95": 0.00583396,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "last_row_and_closing_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 55,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 648,
+          "rate": 0.058642,
+          "upper95": 0.0761589,
+          "wrong": 38
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 544,
+          "rate": 0,
+          "upper95": 0.00549173,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "row_recognized_twice": {
+        "cases": 13,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 7,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      }
+    },
+    "checksum-no-distribution": {
+      "all_signs_reversed": {
+        "cases": 53,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 9,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 9
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "amounts_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 48,
+        "documentsVerified": {
+          "n": 4,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 4
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 653,
+          "rate": 0.0735069,
+          "upper95": 0.0925525,
+          "wrong": 48
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 455,
+          "rate": 0.0175824,
+          "upper95": 0.0315003,
+          "wrong": 8
+        },
+        "wrongFields": {
+          "pairing": 8
+        }
+      },
+      "compensating_amounts": {
+        "cases": 61,
+        "casesWithAnyVerified": 46,
+        "documentsVerified": {
+          "n": 3,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 3
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 507,
+          "rate": 0.061144,
+          "upper95": 0.0816314,
+          "wrong": 31
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 435,
+          "rate": 0.0137931,
+          "upper95": 0.0270413,
+          "wrong": 6
+        },
+        "wrongFields": {
+          "amount": 6
+        }
+      },
+      "currency_absent_other_book_currency": {
+        "cases": 78,
+        "casesWithAnyVerified": 1,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 726,
+          "rate": 0.987603,
+          "upper95": 0.987603,
+          "wrong": 717
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 7,
+          "rate": 0,
+          "upper95": 0.348164,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "date_read_as_neighbour": {
+        "cases": 83,
+        "casesWithAnyVerified": 60,
+        "documentsVerified": {
+          "n": 17,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 17
+        },
+        "expectation": "undetectable",
+        "h1Accepted": {
+          "n": 771,
+          "rate": 0.13489,
+          "upper95": 0.156815,
+          "wrong": 104
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 653,
+          "rate": 0.085758,
+          "upper95": 0.105976,
+          "wrong": 56
+        },
+        "wrongFields": {
+          "pairing": 56
+        }
+      },
+      "dates_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 46,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 766,
+          "rate": 0.178851,
+          "upper95": 0.203188,
+          "wrong": 137
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 415,
+          "rate": 0,
+          "upper95": 0.00719264,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "decimal_marks_lost": {
+        "cases": 74,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 683,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 683
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "first_row_and_opening_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 55,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 605,
+          "rate": 0.0595041,
+          "upper95": 0.0778243,
+          "wrong": 36
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 531,
+          "rate": 0,
+          "upper95": 0.0056258,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "last_row_and_closing_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 56,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 648,
+          "rate": 0.058642,
+          "upper95": 0.0761589,
+          "wrong": 38
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 560,
+          "rate": 0,
+          "upper95": 0.00533524,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "row_recognized_twice": {
+        "cases": 13,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 7,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      }
+    },
+    "checksum-no-residual": {
+      "all_signs_reversed": {
+        "cases": 53,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 9,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 9
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "amounts_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 48,
+        "documentsVerified": {
+          "n": 4,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 4
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 653,
+          "rate": 0.0735069,
+          "upper95": 0.0925525,
+          "wrong": 48
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 455,
+          "rate": 0.0175824,
+          "upper95": 0.0315003,
+          "wrong": 8
+        },
+        "wrongFields": {
+          "pairing": 8
+        }
+      },
+      "compensating_amounts": {
+        "cases": 61,
+        "casesWithAnyVerified": 46,
+        "documentsVerified": {
+          "n": 3,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 3
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 507,
+          "rate": 0.061144,
+          "upper95": 0.0816314,
+          "wrong": 31
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 435,
+          "rate": 0.0137931,
+          "upper95": 0.0270413,
+          "wrong": 6
+        },
+        "wrongFields": {
+          "amount": 6
+        }
+      },
+      "currency_absent_other_book_currency": {
+        "cases": 78,
+        "casesWithAnyVerified": 1,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 726,
+          "rate": 0.987603,
+          "upper95": 0.987603,
+          "wrong": 717
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 7,
+          "rate": 0,
+          "upper95": 0.348164,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "date_read_as_neighbour": {
+        "cases": 83,
+        "casesWithAnyVerified": 60,
+        "documentsVerified": {
+          "n": 17,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 17
+        },
+        "expectation": "undetectable",
+        "h1Accepted": {
+          "n": 771,
+          "rate": 0.13489,
+          "upper95": 0.156815,
+          "wrong": 104
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 653,
+          "rate": 0.085758,
+          "upper95": 0.105976,
+          "wrong": 56
+        },
+        "wrongFields": {
+          "pairing": 56
+        }
+      },
+      "dates_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 46,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 766,
+          "rate": 0.178851,
+          "upper95": 0.203188,
+          "wrong": 137
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 415,
+          "rate": 0,
+          "upper95": 0.00719264,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "decimal_marks_lost": {
+        "cases": 74,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 683,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 683
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "first_row_and_opening_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 54,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 605,
+          "rate": 0.0595041,
+          "upper95": 0.0778243,
+          "wrong": 36
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 528,
+          "rate": 0,
+          "upper95": 0.00565767,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "last_row_and_closing_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 56,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 648,
+          "rate": 0.058642,
+          "upper95": 0.0761589,
+          "wrong": 38
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 560,
+          "rate": 0,
+          "upper95": 0.00533524,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "row_recognized_twice": {
+        "cases": 13,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 7,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      }
+    },
+    "strict": {
+      "all_signs_reversed": {
+        "cases": 53,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 9,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 9
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "amounts_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 43,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 653,
+          "rate": 0.0735069,
+          "upper95": 0.0925525,
+          "wrong": 48
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 401,
+          "rate": 0,
+          "upper95": 0.00744282,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "compensating_amounts": {
+        "cases": 61,
+        "casesWithAnyVerified": 42,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 507,
+          "rate": 0.061144,
+          "upper95": 0.0816314,
+          "wrong": 31
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 390,
+          "rate": 0,
+          "upper95": 0.00765194,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "currency_absent_other_book_currency": {
+        "cases": 78,
+        "casesWithAnyVerified": 1,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 726,
+          "rate": 0.987603,
+          "upper95": 0.987603,
+          "wrong": 717
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 7,
+          "rate": 0,
+          "upper95": 0.348164,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "date_read_as_neighbour": {
+        "cases": 83,
+        "casesWithAnyVerified": 54,
+        "documentsVerified": {
+          "n": 12,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 12
+        },
+        "expectation": "undetectable",
+        "h1Accepted": {
+          "n": 771,
+          "rate": 0.13489,
+          "upper95": 0.156815,
+          "wrong": 104
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 586,
+          "rate": 0.0853242,
+          "upper95": 0.106758,
+          "wrong": 50
+        },
+        "wrongFields": {
+          "pairing": 50
+        }
+      },
+      "dates_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 42,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 766,
+          "rate": 0.178851,
+          "upper95": 0.203188,
+          "wrong": 137
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 381,
+          "rate": 0,
+          "upper95": 0.00783198,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "decimal_marks_lost": {
+        "cases": 74,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 683,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 683
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "first_row_and_opening_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 53,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 605,
+          "rate": 0.0595041,
+          "upper95": 0.0778243,
+          "wrong": 36
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 512,
+          "rate": 0,
+          "upper95": 0.00583396,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "last_row_and_closing_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 55,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 648,
+          "rate": 0.058642,
+          "upper95": 0.0761589,
+          "wrong": 38
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 544,
+          "rate": 0,
+          "upper95": 0.00549173,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "row_recognized_twice": {
+        "cases": 13,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 7,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      }
+    },
+    "strict-dates-3d": {
+      "all_signs_reversed": {
+        "cases": 53,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 9,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 9
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "amounts_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 40,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 653,
+          "rate": 0.0735069,
+          "upper95": 0.0925525,
+          "wrong": 48
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 207,
+          "rate": 0,
+          "upper95": 0.0143679,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "compensating_amounts": {
+        "cases": 61,
+        "casesWithAnyVerified": 39,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 507,
+          "rate": 0.061144,
+          "upper95": 0.0816314,
+          "wrong": 31
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 193,
+          "rate": 0,
+          "upper95": 0.0154021,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "currency_absent_other_book_currency": {
+        "cases": 78,
+        "casesWithAnyVerified": 1,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 726,
+          "rate": 0.987603,
+          "upper95": 0.987603,
+          "wrong": 717
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 4,
+          "rate": 0,
+          "upper95": 0.527129,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "date_read_as_neighbour": {
+        "cases": 83,
+        "casesWithAnyVerified": 50,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "undetectable",
+        "h1Accepted": {
+          "n": 771,
+          "rate": 0.13489,
+          "upper95": 0.156815,
+          "wrong": 104
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 268,
+          "rate": 0.0522388,
+          "upper95": 0.0804616,
+          "wrong": 14
+        },
+        "wrongFields": {
+          "pairing": 14
+        }
+      },
+      "dates_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 38,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 766,
+          "rate": 0.178851,
+          "upper95": 0.203188,
+          "wrong": 137
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 207,
+          "rate": 0,
+          "upper95": 0.0143679,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "decimal_marks_lost": {
+        "cases": 74,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 683,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 683
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "first_row_and_opening_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 50,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 605,
+          "rate": 0.0595041,
+          "upper95": 0.0778243,
+          "wrong": 36
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 248,
+          "rate": 0,
+          "upper95": 0.0120069,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "last_row_and_closing_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 50,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 648,
+          "rate": 0.058642,
+          "upper95": 0.0761589,
+          "wrong": 38
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 246,
+          "rate": 0,
+          "upper95": 0.0121039,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "row_recognized_twice": {
+        "cases": 13,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 7,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      }
+    },
+    "strict-dates-pinned": {
+      "all_signs_reversed": {
+        "cases": 53,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 9,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 9
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "amounts_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 10,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 653,
+          "rate": 0.0735069,
+          "upper95": 0.0925525,
+          "wrong": 48
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 27,
+          "rate": 0,
+          "upper95": 0.105019,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "compensating_amounts": {
+        "cases": 61,
+        "casesWithAnyVerified": 9,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 507,
+          "rate": 0.061144,
+          "upper95": 0.0816314,
+          "wrong": 31
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 26,
+          "rate": 0,
+          "upper95": 0.10883,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "currency_absent_other_book_currency": {
+        "cases": 78,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 726,
+          "rate": 0.987603,
+          "upper95": 0.987603,
+          "wrong": 717
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "date_read_as_neighbour": {
+        "cases": 83,
+        "casesWithAnyVerified": 19,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "undetectable",
+        "h1Accepted": {
+          "n": 771,
+          "rate": 0.13489,
+          "upper95": 0.156815,
+          "wrong": 104
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 42,
+          "rate": 0,
+          "upper95": 0.0688426,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "dates_exchanged": {
+        "cases": 83,
+        "casesWithAnyVerified": 9,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 766,
+          "rate": 0.178851,
+          "upper95": 0.203188,
+          "wrong": 137
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 42,
+          "rate": 0,
+          "upper95": 0.0688426,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "decimal_marks_lost": {
+        "cases": 74,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_any",
+        "h1Accepted": {
+          "n": 683,
+          "rate": 1,
+          "upper95": 1,
+          "wrong": 683
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "first_row_and_opening_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 10,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 605,
+          "rate": 0.0595041,
+          "upper95": 0.0778243,
+          "wrong": 36
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 30,
+          "rate": 0,
+          "upper95": 0.0950339,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "last_row_and_closing_lost": {
+        "cases": 83,
+        "casesWithAnyVerified": 9,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_document",
+        "h1Accepted": {
+          "n": 648,
+          "rate": 0.058642,
+          "upper95": 0.0761589,
+          "wrong": 38
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 0,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 28,
+          "rate": 0,
+          "upper95": 0.101466,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      },
+      "row_recognized_twice": {
+        "cases": 13,
+        "casesWithAnyVerified": 0,
+        "documentsVerified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "expectation": "must_not_verify_touched",
+        "h1Accepted": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "repairs": {
+          "ambiguous": 0,
+          "none": 0,
+          "review": 0,
+          "reviewWrong": 0,
+          "suggested": 7,
+          "suggestedWrong": 0,
+          "wrongCases": []
+        },
+        "verified": {
+          "n": 0,
+          "rate": null,
+          "upper95": null,
+          "wrong": 0
+        },
+        "wrongFields": {}
+      }
+    }
+  },
+  "cases": 694,
+  "cleanStatements": 108,
+  "context": "account currency supplied except for the currency mutation",
+  "data": "synthetic",
+  "generatedBy": "packages/finance-core/test/docintel/safety/bench.test.ts",
+  "note": "Error rates describe this synthetic data set only. Zero observed errors is not zero risk: see the 95 % upper bounds.",
+  "safetyVersion": 1
+}

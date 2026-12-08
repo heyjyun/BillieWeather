@@ -17,3 +17,5 @@ export * from "./financial";
 export * from "./taxonomy";
 export * from "./categoryTree";
 export * from "./fx";
+// OCR Stage H2, shadow mode only: a report beside the existing import flow. It authorises nothing (see docs/architecture/ocr/FINANCIAL_SAFETY.md).
+export { shadowFinancialSafety, type ShadowReport, type ShadowSuggestion } from "./docintel/safety/shadow";

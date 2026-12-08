@@ -71,7 +71,7 @@ describe("held-out determinism, identity and disjointness", () => {
 
   it("covers every document type, the new languages, currencies, corruptions and support levels", () => {
     const types = count(held, (c) => c.truth.docType);
-    const need: Record<H1DocType, number> = { bank_statement: 80, card_statement: 12, receipt: 50, invoice: 30, transaction_screenshot: 12 };
+    const need: Partial<Record<H1DocType, number>> = { bank_statement: 80, card_statement: 12, receipt: 50, invoice: 30, transaction_screenshot: 12 };
     for (const [type, n] of Object.entries(need)) expect(types.get(type) ?? 0, type).toBeGreaterThanOrEqual(n);
     const languages = count(held, (c) => c.language);
     for (const language of ["en", "de", "fr", "es", "it", "nl", "pt", "ko"]) expect(languages.get(language) ?? 0, language).toBeGreaterThanOrEqual(10);

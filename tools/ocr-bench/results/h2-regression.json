@@ -1,0 +1,5167 @@
+{
+  "data": "synthetic",
+  "generatedBy": "packages/finance-core/test/docintel/safety/bench.test.ts",
+  "note": "Error rates describe this synthetic data set only. Zero observed errors is not zero risk: see the 95 % upper bounds.",
+  "regression": {
+    "dev": {
+      "performance": {
+        "cases": 408,
+        "h1Ms": {
+          "max": 35.3991,
+          "median": 1.67308,
+          "p95": 10.3676,
+          "total": 1163.83
+        },
+        "h2IncrementalMs": {
+          "max": 35.7281,
+          "median": 0.196833,
+          "p95": 0.621958,
+          "total": 153.901
+        },
+        "h2ShareOfH1": 0.132237
+      },
+      "policies": {
+        "arithmetic-and-currency": {
+          "cases": 408,
+          "coverage": 0.466009,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 89,
+            "review_required": 1184,
+            "suggested_correction": 9,
+            "verified_candidate": 1323
+          },
+          "documentsVerified": {
+            "n": 74,
+            "rate": 0,
+            "upper95": 0.0396744,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.466962,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 9,
+            "rate": 0,
+            "upper95": 0.283129,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1323,
+            "rate": 0,
+            "upper95": 0.00226179,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "arithmetic-and-currency+context": {
+          "cases": 408,
+          "coverage": 0.608313,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 89,
+            "review_required": 777,
+            "suggested_correction": 12,
+            "verified_candidate": 1727
+          },
+          "documentsVerified": {
+            "n": 131,
+            "rate": 0,
+            "upper95": 0.0226087,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.30419,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1727,
+            "rate": 0,
+            "upper95": 0.00173314,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "arithmetic-only": {
+          "cases": 408,
+          "coverage": 0.608313,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 89,
+            "review_required": 688,
+            "suggested_correction": 12,
+            "verified_candidate": 1816
+          },
+          "documentsVerified": {
+            "n": 132,
+            "rate": 0.00757576,
+            "upper95": 0.0354327,
+            "wrong": 1
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.30419,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1816,
+            "rate": 0.0490088,
+            "upper95": 0.0581752,
+            "wrong": 89
+          },
+          "wrongCases": [
+            "dev/stmt-debit-credit-balance/s4 [document]",
+            "dev/stmt-debit-credit-balance/s4",
+            "dev/stmt-signed-balance/s2",
+            "dev/stmt-signed-balance/s2/date_separator-1",
+            "dev/stmt-signed-balance/s2/date_separator-2",
+            "dev/stmt-signed-balance/s2/date_separator-1+column_shift-2",
+            "dev/stmt-side-panel/s5",
+            "dev/stmt-side-panel/s5/dropped_line-1",
+            "dev/stmt-side-panel/s5/dropped_line-2",
+            "dev/stmt-wrapped-desc/s4",
+            "dev/stmt-wrapped-desc/s4/skew-1",
+            "dev/stmt-wrapped-desc/s4/skew-2"
+          ],
+          "wrongFields": {
+            "currency": 89
+          }
+        },
+        "arithmetic-only+context": {
+          "cases": 408,
+          "coverage": 0.608313,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 89,
+            "review_required": 688,
+            "suggested_correction": 12,
+            "verified_candidate": 1816
+          },
+          "documentsVerified": {
+            "n": 132,
+            "rate": 0.00757576,
+            "upper95": 0.0354327,
+            "wrong": 1
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.30419,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1816,
+            "rate": 0.0490088,
+            "upper95": 0.0581752,
+            "wrong": 89
+          },
+          "wrongCases": [
+            "dev/stmt-debit-credit-balance/s4 [document]",
+            "dev/stmt-debit-credit-balance/s4",
+            "dev/stmt-signed-balance/s2",
+            "dev/stmt-signed-balance/s2/date_separator-1",
+            "dev/stmt-signed-balance/s2/date_separator-2",
+            "dev/stmt-signed-balance/s2/date_separator-1+column_shift-2",
+            "dev/stmt-side-panel/s5",
+            "dev/stmt-side-panel/s5/dropped_line-1",
+            "dev/stmt-side-panel/s5/dropped_line-2",
+            "dev/stmt-wrapped-desc/s4",
+            "dev/stmt-wrapped-desc/s4/skew-1",
+            "dev/stmt-wrapped-desc/s4/skew-2"
+          ],
+          "wrongFields": {
+            "currency": 89
+          }
+        },
+        "checksum": {
+          "cases": 408,
+          "coverage": 0.439239,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 323,
+            "review_required": 1028,
+            "suggested_correction": 7,
+            "verified_candidate": 1247
+          },
+          "documentsVerified": {
+            "n": 60,
+            "rate": 0,
+            "upper95": 0.0487029,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.497583,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 7,
+            "rate": 0,
+            "upper95": 0.348164,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1247,
+            "rate": 0,
+            "upper95": 0.00239947,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum+context": {
+          "cases": 408,
+          "coverage": 0.564283,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 287,
+            "review_required": 704,
+            "suggested_correction": 12,
+            "verified_candidate": 1602
+          },
+          "documentsVerified": {
+            "n": 130,
+            "rate": 0,
+            "upper95": 0.0227806,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.354553,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1602,
+            "rate": 0,
+            "upper95": 0.00186825,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum-no-distribution": {
+          "cases": 408,
+          "coverage": 0.452976,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 323,
+            "review_required": 989,
+            "suggested_correction": 7,
+            "verified_candidate": 1286
+          },
+          "documentsVerified": {
+            "n": 60,
+            "rate": 0,
+            "upper95": 0.0487029,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.481869,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 7,
+            "rate": 0,
+            "upper95": 0.348164,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1286,
+            "rate": 0,
+            "upper95": 0.00232679,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum-no-distribution+context": {
+          "cases": 408,
+          "coverage": 0.591405,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 287,
+            "review_required": 627,
+            "suggested_correction": 12,
+            "verified_candidate": 1679
+          },
+          "documentsVerified": {
+            "n": 130,
+            "rate": 0,
+            "upper95": 0.0227806,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.323529,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1679,
+            "rate": 0,
+            "upper95": 0.00178265,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum-no-residual": {
+          "cases": 408,
+          "coverage": 0.446636,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 323,
+            "review_required": 1007,
+            "suggested_correction": 7,
+            "verified_candidate": 1268
+          },
+          "documentsVerified": {
+            "n": 60,
+            "rate": 0,
+            "upper95": 0.0487029,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.489122,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 7,
+            "rate": 0,
+            "upper95": 0.348164,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1268,
+            "rate": 0,
+            "upper95": 0.00235978,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum-no-residual+context": {
+          "cases": 408,
+          "coverage": 0.585065,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 287,
+            "review_required": 645,
+            "suggested_correction": 12,
+            "verified_candidate": 1661
+          },
+          "documentsVerified": {
+            "n": 130,
+            "rate": 0,
+            "upper95": 0.0227806,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.330782,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1661,
+            "rate": 0,
+            "upper95": 0.00180195,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict": {
+          "cases": 408,
+          "coverage": 0.390983,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 323,
+            "review_required": 1165,
+            "suggested_correction": 7,
+            "verified_candidate": 1110
+          },
+          "documentsVerified": {
+            "n": 31,
+            "rate": 0,
+            "upper95": 0.0921141,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.55278,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 7,
+            "rate": 0,
+            "upper95": 0.348164,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1110,
+            "rate": 0,
+            "upper95": 0.00269522,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict+context": {
+          "cases": 408,
+          "coverage": 0.501937,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 287,
+            "review_required": 881,
+            "suggested_correction": 12,
+            "verified_candidate": 1425
+          },
+          "documentsVerified": {
+            "n": 93,
+            "rate": 0,
+            "upper95": 0.0316989,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.425866,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 1425,
+            "rate": 0,
+            "upper95": 0.00210006,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict-dates-3d": {
+          "cases": 408,
+          "coverage": 0.183163,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 323,
+            "review_required": 1760,
+            "suggested_correction": 2,
+            "verified_candidate": 520
+          },
+          "documentsVerified": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.790492,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 2,
+            "rate": 0,
+            "upper95": 0.776393,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 520,
+            "rate": 0,
+            "upper95": 0.00574446,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict-dates-3d+context": {
+          "cases": 408,
+          "coverage": 0.232124,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 287,
+            "review_required": 1653,
+            "suggested_correction": 6,
+            "verified_candidate": 659
+          },
+          "documentsVerified": {
+            "n": 65,
+            "rate": 0,
+            "upper95": 0.0450423,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.734488,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 6,
+            "rate": 0,
+            "upper95": 0.393038,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 659,
+            "rate": 0,
+            "upper95": 0.00453556,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict-dates-pinned": {
+          "cases": 408,
+          "coverage": 0.0172596,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 323,
+            "review_required": 2233,
+            "verified_candidate": 49
+          },
+          "documentsVerified": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.980258,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 0,
+            "rate": null,
+            "upper95": null,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 49,
+            "rate": 0,
+            "upper95": 0.059306,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict-dates-pinned+context": {
+          "cases": 408,
+          "coverage": 0.038746,
+          "decisions": {
+            "conflicting_evidence": 246,
+            "insufficient_evidence": 287,
+            "review_required": 2204,
+            "suggested_correction": 4,
+            "verified_candidate": 110
+          },
+          "documentsVerified": {
+            "n": 65,
+            "rate": 0,
+            "upper95": 0.0450423,
+            "wrong": 0
+          },
+          "extractedUnits": 2851,
+          "falseRejection": 0.955681,
+          "h1Accepted": {
+            "n": 1950,
+            "rate": 0.0487179,
+            "upper95": 0.0575126,
+            "wrong": 95
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 6,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 6,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 2482,
+          "suggestedCorrections": {
+            "n": 4,
+            "rate": 0,
+            "upper95": 0.527129,
+            "wrong": 0
+          },
+          "truthUnits": 2839,
+          "verified": {
+            "n": 110,
+            "rate": 0,
+            "upper95": 0.0268664,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        }
+      },
+      "strict": {
+        "byCorruption": {
+          "char_confusion": {
+            "coverage": 0.607362,
+            "h1Accepted": {
+              "n": 106,
+              "rate": 0,
+              "upper95": 0.027866,
+              "wrong": 0
+            },
+            "right": 163,
+            "units": 173,
+            "verified": {
+              "n": 99,
+              "rate": 0,
+              "upper95": 0.0298067,
+              "wrong": 0
+            }
+          },
+          "clean": {
+            "coverage": 0.52707,
+            "h1Accepted": {
+              "n": 544,
+              "rate": 0.0772059,
+              "upper95": 0.0987164,
+              "wrong": 42
+            },
+            "right": 628,
+            "units": 713,
+            "verified": {
+              "n": 331,
+              "rate": 0,
+              "upper95": 0.00900972,
+              "wrong": 0
+            }
+          },
+          "column_shift": {
+            "coverage": 0.193548,
+            "h1Accepted": {
+              "n": 74,
+              "rate": 0.0810811,
+              "upper95": 0.153765,
+              "wrong": 6
+            },
+            "right": 124,
+            "units": 172,
+            "verified": {
+              "n": 24,
+              "rate": 0,
+              "upper95": 0.117346,
+              "wrong": 0
+            }
+          },
+          "currency_symbol": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 165,
+              "rate": 0,
+              "upper95": 0.0179921,
+              "wrong": 0
+            },
+            "right": 177,
+            "units": 182,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "date_separator": {
+            "coverage": 0.61165,
+            "h1Accepted": {
+              "n": 122,
+              "rate": 0.204918,
+              "upper95": 0.274286,
+              "wrong": 25
+            },
+            "right": 103,
+            "units": 171,
+            "verified": {
+              "n": 63,
+              "rate": 0,
+              "upper95": 0.0464385,
+              "wrong": 0
+            }
+          },
+          "decimal_separator": {
+            "coverage": 0.394118,
+            "h1Accepted": {
+              "n": 120,
+              "rate": 0,
+              "upper95": 0.0246554,
+              "wrong": 0
+            },
+            "right": 170,
+            "units": 177,
+            "verified": {
+              "n": 67,
+              "rate": 0,
+              "upper95": 0.0437276,
+              "wrong": 0
+            }
+          },
+          "dropped_line": {
+            "coverage": 0.226563,
+            "h1Accepted": {
+              "n": 67,
+              "rate": 0.119403,
+              "upper95": 0.205143,
+              "wrong": 8
+            },
+            "right": 128,
+            "units": 157,
+            "verified": {
+              "n": 29,
+              "rate": 0,
+              "upper95": 0.0981446,
+              "wrong": 0
+            }
+          },
+          "duplicate_row": {
+            "coverage": 0.514286,
+            "h1Accepted": {
+              "n": 81,
+              "rate": 0,
+              "upper95": 0.0363088,
+              "wrong": 0
+            },
+            "right": 140,
+            "units": 190,
+            "verified": {
+              "n": 72,
+              "rate": 0,
+              "upper95": 0.0407537,
+              "wrong": 0
+            }
+          },
+          "low_confidence": {
+            "coverage": 0.17033,
+            "h1Accepted": {
+              "n": 95,
+              "rate": 0,
+              "upper95": 0.031042,
+              "wrong": 0
+            },
+            "right": 182,
+            "units": 185,
+            "verified": {
+              "n": 31,
+              "rate": 0,
+              "upper95": 0.0921141,
+              "wrong": 0
+            }
+          },
+          "merged_cells": {
+            "coverage": 0.509934,
+            "h1Accepted": {
+              "n": 119,
+              "rate": 0,
+              "upper95": 0.02486,
+              "wrong": 0
+            },
+            "right": 151,
+            "units": 179,
+            "verified": {
+              "n": 77,
+              "rate": 0,
+              "upper95": 0.0381585,
+              "wrong": 0
+            }
+          },
+          "negative_format": {
+            "coverage": 0.5,
+            "h1Accepted": {
+              "n": 113,
+              "rate": 0,
+              "upper95": 0.0261626,
+              "wrong": 0
+            },
+            "right": 128,
+            "units": 130,
+            "verified": {
+              "n": 64,
+              "rate": 0,
+              "upper95": 0.0457297,
+              "wrong": 0
+            }
+          },
+          "noise_lines": {
+            "coverage": 0.491228,
+            "h1Accepted": {
+              "n": 130,
+              "rate": 0,
+              "upper95": 0.0227806,
+              "wrong": 0
+            },
+            "right": 171,
+            "units": 178,
+            "verified": {
+              "n": 84,
+              "rate": 0,
+              "upper95": 0.035035,
+              "wrong": 0
+            }
+          },
+          "skew": {
+            "coverage": 0.0898876,
+            "h1Accepted": {
+              "n": 77,
+              "rate": 0.25974,
+              "upper95": 0.354636,
+              "wrong": 20
+            },
+            "right": 89,
+            "units": 143,
+            "verified": {
+              "n": 8,
+              "rate": 0,
+              "upper95": 0.312344,
+              "wrong": 0
+            }
+          },
+          "split_cell": {
+            "coverage": 0.587879,
+            "h1Accepted": {
+              "n": 125,
+              "rate": 0,
+              "upper95": 0.023681,
+              "wrong": 0
+            },
+            "right": 165,
+            "units": 175,
+            "verified": {
+              "n": 97,
+              "rate": 0,
+              "upper95": 0.0304118,
+              "wrong": 0
+            }
+          },
+          "thousands_separator": {
+            "coverage": 0.694805,
+            "h1Accepted": {
+              "n": 131,
+              "rate": 0,
+              "upper95": 0.0226087,
+              "wrong": 0
+            },
+            "right": 154,
+            "units": 157,
+            "verified": {
+              "n": 107,
+              "rate": 0,
+              "upper95": 0.0276092,
+              "wrong": 0
+            }
+          }
+        },
+        "byCurrency": {
+          "CHF": {
+            "coverage": 0.735099,
+            "h1Accepted": {
+              "n": 122,
+              "rate": 0,
+              "upper95": 0.0242562,
+              "wrong": 0
+            },
+            "right": 151,
+            "units": 190,
+            "verified": {
+              "n": 111,
+              "rate": 0,
+              "upper95": 0.0266276,
+              "wrong": 0
+            }
+          },
+          "CNY": {
+            "coverage": 0.440217,
+            "h1Accepted": {
+              "n": 95,
+              "rate": 0,
+              "upper95": 0.031042,
+              "wrong": 0
+            },
+            "right": 184,
+            "units": 190,
+            "verified": {
+              "n": 81,
+              "rate": 0,
+              "upper95": 0.0363088,
+              "wrong": 0
+            }
+          },
+          "EUR": {
+            "coverage": 0.514078,
+            "h1Accepted": {
+              "n": 868,
+              "rate": 0,
+              "upper95": 0.00344536,
+              "wrong": 0
+            },
+            "right": 1101,
+            "units": 1209,
+            "verified": {
+              "n": 566,
+              "rate": 0,
+              "upper95": 0.00527883,
+              "wrong": 0
+            }
+          },
+          "GBP": {
+            "coverage": 0.486034,
+            "h1Accepted": {
+              "n": 222,
+              "rate": 0,
+              "upper95": 0.0134036,
+              "wrong": 0
+            },
+            "right": 358,
+            "units": 383,
+            "verified": {
+              "n": 174,
+              "rate": 0,
+              "upper95": 0.0170695,
+              "wrong": 0
+            }
+          },
+          "JPY": {
+            "coverage": 0.268939,
+            "h1Accepted": {
+              "n": 216,
+              "rate": 0,
+              "upper95": 0.0137734,
+              "wrong": 0
+            },
+            "right": 264,
+            "units": 274,
+            "verified": {
+              "n": 71,
+              "rate": 0,
+              "upper95": 0.0413157,
+              "wrong": 0
+            }
+          },
+          "KWD": {
+            "coverage": 0.38,
+            "h1Accepted": {
+              "n": 23,
+              "rate": 0,
+              "upper95": 0.122123,
+              "wrong": 0
+            },
+            "right": 50,
+            "units": 67,
+            "verified": {
+              "n": 19,
+              "rate": 0,
+              "upper95": 0.145869,
+              "wrong": 0
+            }
+          },
+          "TWD": {
+            "coverage": 0.906667,
+            "h1Accepted": {
+              "n": 70,
+              "rate": 0,
+              "upper95": 0.0418933,
+              "wrong": 0
+            },
+            "right": 75,
+            "units": 75,
+            "verified": {
+              "n": 68,
+              "rate": 0,
+              "upper95": 0.0430986,
+              "wrong": 0
+            }
+          },
+          "USD": {
+            "coverage": 0.0668896,
+            "h1Accepted": {
+              "n": 239,
+              "rate": 0,
+              "upper95": 0.0124562,
+              "wrong": 0
+            },
+            "right": 299,
+            "units": 318,
+            "verified": {
+              "n": 20,
+              "rate": 0,
+              "upper95": 0.139108,
+              "wrong": 0
+            }
+          },
+          "none": {
+            "coverage": null,
+            "h1Accepted": {
+              "n": 95,
+              "rate": 1,
+              "upper95": 1,
+              "wrong": 95
+            },
+            "right": 0,
+            "units": 145,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          }
+        },
+        "byDocType": {
+          "bank_statement": {
+            "coverage": 0.552314,
+            "h1Accepted": {
+              "n": 1724,
+              "rate": 0.0551044,
+              "upper95": 0.0650124,
+              "wrong": 95
+            },
+            "right": 1988,
+            "units": 2231,
+            "verified": {
+              "n": 1098,
+              "rate": 0,
+              "upper95": 0.00272464,
+              "wrong": 0
+            }
+          },
+          "card_statement": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 135,
+              "rate": 0,
+              "upper95": 0.0219462,
+              "wrong": 0
+            },
+            "right": 228,
+            "units": 267,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "invoice": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 24,
+              "rate": 0,
+              "upper95": 0.117346,
+              "wrong": 0
+            },
+            "right": 30,
+            "units": 48,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "receipt": {
+            "coverage": 0.12766,
+            "h1Accepted": {
+              "n": 67,
+              "rate": 0,
+              "upper95": 0.0437276,
+              "wrong": 0
+            },
+            "right": 94,
+            "units": 120,
+            "verified": {
+              "n": 12,
+              "rate": 0,
+              "upper95": 0.220922,
+              "wrong": 0
+            }
+          },
+          "transaction_screenshot": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 142,
+            "units": 185,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          }
+        },
+        "byFamily": {
+          "card-cr-summary": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 135,
+              "rate": 0,
+              "upper95": 0.0219462,
+              "wrong": 0
+            },
+            "right": 228,
+            "units": 267,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "invoice-cjk": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 19,
+              "rate": 0,
+              "upper95": 0.145869,
+              "wrong": 0
+            },
+            "right": 21,
+            "units": 24,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "invoice-western": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 5,
+              "rate": 0,
+              "upper95": 0.45072,
+              "wrong": 0
+            },
+            "right": 9,
+            "units": 24,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "receipt-discount": {
+            "coverage": 0.545455,
+            "h1Accepted": {
+              "n": 19,
+              "rate": 0,
+              "upper95": 0.145869,
+              "wrong": 0
+            },
+            "right": 22,
+            "units": 24,
+            "verified": {
+              "n": 12,
+              "rate": 0,
+              "upper95": 0.220922,
+              "wrong": 0
+            }
+          },
+          "receipt-eu-tax-included": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 10,
+              "rate": 0,
+              "upper95": 0.258866,
+              "wrong": 0
+            },
+            "right": 16,
+            "units": 24,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "receipt-ja-jpy": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 13,
+              "rate": 0,
+              "upper95": 0.205817,
+              "wrong": 0
+            },
+            "right": 24,
+            "units": 24,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "receipt-restaurant-tip": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 8,
+              "rate": 0,
+              "upper95": 0.312344,
+              "wrong": 0
+            },
+            "right": 10,
+            "units": 24,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "receipt-thermal-us": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 17,
+              "rate": 0,
+              "upper95": 0.161566,
+              "wrong": 0
+            },
+            "right": 22,
+            "units": 24,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "screenshot-banking-app": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 142,
+            "units": 185,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "stmt-debit-credit-balance": {
+            "coverage": 0.688213,
+            "h1Accepted": {
+              "n": 249,
+              "rate": 0.0522088,
+              "upper95": 0.0817258,
+              "wrong": 13
+            },
+            "right": 263,
+            "units": 279,
+            "verified": {
+              "n": 181,
+              "rate": 0,
+              "upper95": 0.0164148,
+              "wrong": 0
+            }
+          },
+          "stmt-multipage": {
+            "coverage": 0.773196,
+            "h1Accepted": {
+              "n": 444,
+              "rate": 0,
+              "upper95": 0.00672443,
+              "wrong": 0
+            },
+            "right": 485,
+            "units": 499,
+            "verified": {
+              "n": 375,
+              "rate": 0,
+              "upper95": 0.0079568,
+              "wrong": 0
+            }
+          },
+          "stmt-no-header": {
+            "coverage": 0.351351,
+            "h1Accepted": {
+              "n": 223,
+              "rate": 0,
+              "upper95": 0.0133439,
+              "wrong": 0
+            },
+            "right": 259,
+            "units": 266,
+            "verified": {
+              "n": 91,
+              "rate": 0,
+              "upper95": 0.0323842,
+              "wrong": 0
+            }
+          },
+          "stmt-side-panel": {
+            "coverage": 0.412214,
+            "h1Accepted": {
+              "n": 117,
+              "rate": 0.128205,
+              "upper95": 0.19053,
+              "wrong": 15
+            },
+            "right": 131,
+            "units": 171,
+            "verified": {
+              "n": 54,
+              "rate": 0,
+              "upper95": 0.0539658,
+              "wrong": 0
+            }
+          },
+          "stmt-signed-balance": {
+            "coverage": 0.619266,
+            "h1Accepted": {
+              "n": 221,
+              "rate": 0.167421,
+              "upper95": 0.214292,
+              "wrong": 37
+            },
+            "right": 218,
+            "units": 276,
+            "verified": {
+              "n": 135,
+              "rate": 0,
+              "upper95": 0.0219462,
+              "wrong": 0
+            }
+          },
+          "stmt-signed-no-balance": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 112,
+              "rate": 0,
+              "upper95": 0.0263931,
+              "wrong": 0
+            },
+            "right": 201,
+            "units": 242,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "stmt-two-dates": {
+            "coverage": 0.415094,
+            "h1Accepted": {
+              "n": 145,
+              "rate": 0,
+              "upper95": 0.0204483,
+              "wrong": 0
+            },
+            "right": 212,
+            "units": 235,
+            "verified": {
+              "n": 88,
+              "rate": 0,
+              "upper95": 0.0334695,
+              "wrong": 0
+            }
+          },
+          "stmt-wrapped-desc": {
+            "coverage": 0.794521,
+            "h1Accepted": {
+              "n": 213,
+              "rate": 0.140845,
+              "upper95": 0.186155,
+              "wrong": 30
+            },
+            "right": 219,
+            "units": 263,
+            "verified": {
+              "n": 174,
+              "rate": 0,
+              "upper95": 0.0170695,
+              "wrong": 0
+            }
+          }
+        },
+        "byLanguage": {
+          "de": {
+            "coverage": 0.648115,
+            "h1Accepted": {
+              "n": 489,
+              "rate": 0,
+              "upper95": 0.00610751,
+              "wrong": 0
+            },
+            "right": 557,
+            "units": 623,
+            "verified": {
+              "n": 361,
+              "rate": 0,
+              "upper95": 0.00826409,
+              "wrong": 0
+            }
+          },
+          "en": {
+            "coverage": 0.301273,
+            "h1Accepted": {
+              "n": 484,
+              "rate": 0,
+              "upper95": 0.00617041,
+              "wrong": 0
+            },
+            "right": 707,
+            "units": 768,
+            "verified": {
+              "n": 213,
+              "rate": 0,
+              "upper95": 0.013966,
+              "wrong": 0
+            }
+          },
+          "es": {
+            "coverage": 0.498489,
+            "h1Accepted": {
+              "n": 227,
+              "rate": 0,
+              "upper95": 0.0131104,
+              "wrong": 0
+            },
+            "right": 331,
+            "units": 378,
+            "verified": {
+              "n": 165,
+              "rate": 0,
+              "upper95": 0.0179921,
+              "wrong": 0
+            }
+          },
+          "fr": {
+            "coverage": 0.414835,
+            "h1Accepted": {
+              "n": 274,
+              "rate": 0,
+              "upper95": 0.0108738,
+              "wrong": 0
+            },
+            "right": 364,
+            "units": 398,
+            "verified": {
+              "n": 151,
+              "rate": 0,
+              "upper95": 0.0196438,
+              "wrong": 0
+            }
+          },
+          "ja": {
+            "coverage": 0.268939,
+            "h1Accepted": {
+              "n": 246,
+              "rate": 0.121951,
+              "upper95": 0.161759,
+              "wrong": 30
+            },
+            "right": 264,
+            "units": 334,
+            "verified": {
+              "n": 71,
+              "rate": 0,
+              "upper95": 0.0413157,
+              "wrong": 0
+            }
+          },
+          "zh-Hans": {
+            "coverage": 0.440217,
+            "h1Accepted": {
+              "n": 108,
+              "rate": 0.12037,
+              "upper95": 0.184549,
+              "wrong": 13
+            },
+            "right": 184,
+            "units": 203,
+            "verified": {
+              "n": 81,
+              "rate": 0,
+              "upper95": 0.0363088,
+              "wrong": 0
+            }
+          },
+          "zh-Hant": {
+            "coverage": 0.906667,
+            "h1Accepted": {
+              "n": 122,
+              "rate": 0.42623,
+              "upper95": 0.504719,
+              "wrong": 52
+            },
+            "right": 75,
+            "units": 147,
+            "verified": {
+              "n": 68,
+              "rate": 0,
+              "upper95": 0.0430986,
+              "wrong": 0
+            }
+          }
+        },
+        "whyRightUnitsWereNotVerified": {
+          "amount:identity_fails": 126,
+          "amount:individual_balance_link": 9,
+          "amount:jointly_consistent_all_read_as_printed": 264,
+          "amount:jointly_consistent_only": 32,
+          "amount:minor_unit_not_evidenced": 10,
+          "amount:no_identity_tests_it": 247,
+          "currency:book_currency_assumed": 104,
+          "currency:symbol_shared_book_currency_assumed": 203,
+          "date:bounded_by_sequence": 51,
+          "date:date_bounded_on_one_side_only": 45,
+          "direction:debit_credit_columns_inferred": 2,
+          "direction:descriptions_contradict_signs": 6,
+          "direction:invoice_party_not_known": 27,
+          "direction:sign_frame_not_evidenced": 51,
+          "document_level_cap": 18,
+          "identity:identical_rows_not_separately_witnessed": 7,
+          "no_description": 3,
+          "recognition_flagged": 101,
+          "row_separation_poor": 7,
+          "total:another_payable_amount_printed": 3,
+          "total:fails:items=subtotal": 1,
+          "total:fails:items=total": 18,
+          "total:fails:subtotal+tax=total": 3,
+          "total:reading_differs_from_text": 4,
+          "total:second_reader_disagrees": 7,
+          "total:single_witness_only": 23
+        }
+      },
+      "strictWithContext": {
+        "byCorruption": {
+          "char_confusion": {
+            "coverage": 0.625767,
+            "h1Accepted": {
+              "n": 106,
+              "rate": 0,
+              "upper95": 0.027866,
+              "wrong": 0
+            },
+            "right": 163,
+            "units": 173,
+            "verified": {
+              "n": 102,
+              "rate": 0,
+              "upper95": 0.0289428,
+              "wrong": 0
+            }
+          },
+          "clean": {
+            "coverage": 0.606688,
+            "h1Accepted": {
+              "n": 544,
+              "rate": 0.0772059,
+              "upper95": 0.0987164,
+              "wrong": 42
+            },
+            "right": 628,
+            "units": 713,
+            "verified": {
+              "n": 381,
+              "rate": 0,
+              "upper95": 0.00783198,
+              "wrong": 0
+            }
+          },
+          "column_shift": {
+            "coverage": 0.33871,
+            "h1Accepted": {
+              "n": 74,
+              "rate": 0.0810811,
+              "upper95": 0.153765,
+              "wrong": 6
+            },
+            "right": 124,
+            "units": 172,
+            "verified": {
+              "n": 42,
+              "rate": 0,
+              "upper95": 0.0688426,
+              "wrong": 0
+            }
+          },
+          "currency_symbol": {
+            "coverage": 0.564972,
+            "h1Accepted": {
+              "n": 165,
+              "rate": 0,
+              "upper95": 0.0179921,
+              "wrong": 0
+            },
+            "right": 177,
+            "units": 182,
+            "verified": {
+              "n": 100,
+              "rate": 0,
+              "upper95": 0.029513,
+              "wrong": 0
+            }
+          },
+          "date_separator": {
+            "coverage": 0.864078,
+            "h1Accepted": {
+              "n": 122,
+              "rate": 0.204918,
+              "upper95": 0.274286,
+              "wrong": 25
+            },
+            "right": 103,
+            "units": 171,
+            "verified": {
+              "n": 89,
+              "rate": 0,
+              "upper95": 0.0330997,
+              "wrong": 0
+            }
+          },
+          "decimal_separator": {
+            "coverage": 0.629412,
+            "h1Accepted": {
+              "n": 120,
+              "rate": 0,
+              "upper95": 0.0246554,
+              "wrong": 0
+            },
+            "right": 170,
+            "units": 177,
+            "verified": {
+              "n": 107,
+              "rate": 0,
+              "upper95": 0.0276092,
+              "wrong": 0
+            }
+          },
+          "dropped_line": {
+            "coverage": 0.414063,
+            "h1Accepted": {
+              "n": 67,
+              "rate": 0.119403,
+              "upper95": 0.205143,
+              "wrong": 8
+            },
+            "right": 128,
+            "units": 157,
+            "verified": {
+              "n": 53,
+              "rate": 0,
+              "upper95": 0.0549555,
+              "wrong": 0
+            }
+          },
+          "duplicate_row": {
+            "coverage": 0.528571,
+            "h1Accepted": {
+              "n": 81,
+              "rate": 0,
+              "upper95": 0.0363088,
+              "wrong": 0
+            },
+            "right": 140,
+            "units": 190,
+            "verified": {
+              "n": 74,
+              "rate": 0,
+              "upper95": 0.0396744,
+              "wrong": 0
+            }
+          },
+          "low_confidence": {
+            "coverage": 0.269231,
+            "h1Accepted": {
+              "n": 95,
+              "rate": 0,
+              "upper95": 0.031042,
+              "wrong": 0
+            },
+            "right": 182,
+            "units": 185,
+            "verified": {
+              "n": 49,
+              "rate": 0,
+              "upper95": 0.059306,
+              "wrong": 0
+            }
+          },
+          "merged_cells": {
+            "coverage": 0.649007,
+            "h1Accepted": {
+              "n": 119,
+              "rate": 0,
+              "upper95": 0.02486,
+              "wrong": 0
+            },
+            "right": 151,
+            "units": 179,
+            "verified": {
+              "n": 98,
+              "rate": 0,
+              "upper95": 0.0301062,
+              "wrong": 0
+            }
+          },
+          "negative_format": {
+            "coverage": 0.835938,
+            "h1Accepted": {
+              "n": 113,
+              "rate": 0,
+              "upper95": 0.0261626,
+              "wrong": 0
+            },
+            "right": 128,
+            "units": 130,
+            "verified": {
+              "n": 107,
+              "rate": 0,
+              "upper95": 0.0276092,
+              "wrong": 0
+            }
+          },
+          "noise_lines": {
+            "coverage": 0.497076,
+            "h1Accepted": {
+              "n": 130,
+              "rate": 0,
+              "upper95": 0.0227806,
+              "wrong": 0
+            },
+            "right": 171,
+            "units": 178,
+            "verified": {
+              "n": 85,
+              "rate": 0,
+              "upper95": 0.0346301,
+              "wrong": 0
+            }
+          },
+          "skew": {
+            "coverage": 0.146067,
+            "h1Accepted": {
+              "n": 77,
+              "rate": 0.25974,
+              "upper95": 0.354636,
+              "wrong": 20
+            },
+            "right": 89,
+            "units": 143,
+            "verified": {
+              "n": 13,
+              "rate": 0,
+              "upper95": 0.205817,
+              "wrong": 0
+            }
+          },
+          "split_cell": {
+            "coverage": 0.612121,
+            "h1Accepted": {
+              "n": 125,
+              "rate": 0,
+              "upper95": 0.023681,
+              "wrong": 0
+            },
+            "right": 165,
+            "units": 175,
+            "verified": {
+              "n": 101,
+              "rate": 0,
+              "upper95": 0.0292252,
+              "wrong": 0
+            }
+          },
+          "thousands_separator": {
+            "coverage": 0.798701,
+            "h1Accepted": {
+              "n": 131,
+              "rate": 0,
+              "upper95": 0.0226087,
+              "wrong": 0
+            },
+            "right": 154,
+            "units": 157,
+            "verified": {
+              "n": 123,
+              "rate": 0,
+              "upper95": 0.0240613,
+              "wrong": 0
+            }
+          }
+        },
+        "byCurrency": {
+          "CHF": {
+            "coverage": 0.735099,
+            "h1Accepted": {
+              "n": 122,
+              "rate": 0,
+              "upper95": 0.0242562,
+              "wrong": 0
+            },
+            "right": 151,
+            "units": 190,
+            "verified": {
+              "n": 111,
+              "rate": 0,
+              "upper95": 0.0266276,
+              "wrong": 0
+            }
+          },
+          "CNY": {
+            "coverage": 0.5,
+            "h1Accepted": {
+              "n": 95,
+              "rate": 0,
+              "upper95": 0.031042,
+              "wrong": 0
+            },
+            "right": 184,
+            "units": 190,
+            "verified": {
+              "n": 92,
+              "rate": 0,
+              "upper95": 0.0320379,
+              "wrong": 0
+            }
+          },
+          "EUR": {
+            "coverage": 0.577657,
+            "h1Accepted": {
+              "n": 868,
+              "rate": 0,
+              "upper95": 0.00344536,
+              "wrong": 0
+            },
+            "right": 1101,
+            "units": 1209,
+            "verified": {
+              "n": 636,
+              "rate": 0,
+              "upper95": 0.00469919,
+              "wrong": 0
+            }
+          },
+          "GBP": {
+            "coverage": 0.486034,
+            "h1Accepted": {
+              "n": 222,
+              "rate": 0,
+              "upper95": 0.0134036,
+              "wrong": 0
+            },
+            "right": 358,
+            "units": 383,
+            "verified": {
+              "n": 174,
+              "rate": 0,
+              "upper95": 0.0170695,
+              "wrong": 0
+            }
+          },
+          "JPY": {
+            "coverage": 0.462121,
+            "h1Accepted": {
+              "n": 216,
+              "rate": 0,
+              "upper95": 0.0137734,
+              "wrong": 0
+            },
+            "right": 264,
+            "units": 274,
+            "verified": {
+              "n": 122,
+              "rate": 0,
+              "upper95": 0.0242562,
+              "wrong": 0
+            }
+          },
+          "KWD": {
+            "coverage": 0.38,
+            "h1Accepted": {
+              "n": 23,
+              "rate": 0,
+              "upper95": 0.122123,
+              "wrong": 0
+            },
+            "right": 50,
+            "units": 67,
+            "verified": {
+              "n": 19,
+              "rate": 0,
+              "upper95": 0.145869,
+              "wrong": 0
+            }
+          },
+          "TWD": {
+            "coverage": 0.933333,
+            "h1Accepted": {
+              "n": 70,
+              "rate": 0,
+              "upper95": 0.0418933,
+              "wrong": 0
+            },
+            "right": 75,
+            "units": 75,
+            "verified": {
+              "n": 70,
+              "rate": 0,
+              "upper95": 0.0418933,
+              "wrong": 0
+            }
+          },
+          "USD": {
+            "coverage": 0.672241,
+            "h1Accepted": {
+              "n": 239,
+              "rate": 0,
+              "upper95": 0.0124562,
+              "wrong": 0
+            },
+            "right": 299,
+            "units": 318,
+            "verified": {
+              "n": 201,
+              "rate": 0,
+              "upper95": 0.0147936,
+              "wrong": 0
+            }
+          },
+          "none": {
+            "coverage": null,
+            "h1Accepted": {
+              "n": 95,
+              "rate": 1,
+              "upper95": 1,
+              "wrong": 95
+            },
+            "right": 0,
+            "units": 145,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          }
+        },
+        "byDocType": {
+          "bank_statement": {
+            "coverage": 0.684105,
+            "h1Accepted": {
+              "n": 1724,
+              "rate": 0.0551044,
+              "upper95": 0.0650124,
+              "wrong": 95
+            },
+            "right": 1988,
+            "units": 2231,
+            "verified": {
+              "n": 1360,
+              "rate": 0,
+              "upper95": 0.00220032,
+              "wrong": 0
+            }
+          },
+          "card_statement": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 135,
+              "rate": 0,
+              "upper95": 0.0219462,
+              "wrong": 0
+            },
+            "right": 228,
+            "units": 267,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "invoice": {
+            "coverage": 0.9,
+            "h1Accepted": {
+              "n": 24,
+              "rate": 0,
+              "upper95": 0.117346,
+              "wrong": 0
+            },
+            "right": 30,
+            "units": 48,
+            "verified": {
+              "n": 27,
+              "rate": 0,
+              "upper95": 0.105019,
+              "wrong": 0
+            }
+          },
+          "receipt": {
+            "coverage": 0.404255,
+            "h1Accepted": {
+              "n": 67,
+              "rate": 0,
+              "upper95": 0.0437276,
+              "wrong": 0
+            },
+            "right": 94,
+            "units": 120,
+            "verified": {
+              "n": 38,
+              "rate": 0,
+              "upper95": 0.0758077,
+              "wrong": 0
+            }
+          },
+          "transaction_screenshot": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 142,
+            "units": 185,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          }
+        },
+        "byFamily": {
+          "card-cr-summary": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 135,
+              "rate": 0,
+              "upper95": 0.0219462,
+              "wrong": 0
+            },
+            "right": 228,
+            "units": 267,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "invoice-cjk": {
+            "coverage": 0.904762,
+            "h1Accepted": {
+              "n": 19,
+              "rate": 0,
+              "upper95": 0.145869,
+              "wrong": 0
+            },
+            "right": 21,
+            "units": 24,
+            "verified": {
+              "n": 19,
+              "rate": 0,
+              "upper95": 0.145869,
+              "wrong": 0
+            }
+          },
+          "invoice-western": {
+            "coverage": 0.888889,
+            "h1Accepted": {
+              "n": 5,
+              "rate": 0,
+              "upper95": 0.45072,
+              "wrong": 0
+            },
+            "right": 9,
+            "units": 24,
+            "verified": {
+              "n": 8,
+              "rate": 0,
+              "upper95": 0.312344,
+              "wrong": 0
+            }
+          },
+          "receipt-discount": {
+            "coverage": 0.909091,
+            "h1Accepted": {
+              "n": 19,
+              "rate": 0,
+              "upper95": 0.145869,
+              "wrong": 0
+            },
+            "right": 22,
+            "units": 24,
+            "verified": {
+              "n": 20,
+              "rate": 0,
+              "upper95": 0.139108,
+              "wrong": 0
+            }
+          },
+          "receipt-eu-tax-included": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 10,
+              "rate": 0,
+              "upper95": 0.258866,
+              "wrong": 0
+            },
+            "right": 16,
+            "units": 24,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "receipt-ja-jpy": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 13,
+              "rate": 0,
+              "upper95": 0.205817,
+              "wrong": 0
+            },
+            "right": 24,
+            "units": 24,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "receipt-restaurant-tip": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 8,
+              "rate": 0,
+              "upper95": 0.312344,
+              "wrong": 0
+            },
+            "right": 10,
+            "units": 24,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "receipt-thermal-us": {
+            "coverage": 0.818182,
+            "h1Accepted": {
+              "n": 17,
+              "rate": 0,
+              "upper95": 0.161566,
+              "wrong": 0
+            },
+            "right": 22,
+            "units": 24,
+            "verified": {
+              "n": 18,
+              "rate": 0,
+              "upper95": 0.153318,
+              "wrong": 0
+            }
+          },
+          "screenshot-banking-app": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 142,
+            "units": 185,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "stmt-debit-credit-balance": {
+            "coverage": 0.798479,
+            "h1Accepted": {
+              "n": 249,
+              "rate": 0.0522088,
+              "upper95": 0.0817258,
+              "wrong": 13
+            },
+            "right": 263,
+            "units": 279,
+            "verified": {
+              "n": 210,
+              "rate": 0,
+              "upper95": 0.0141641,
+              "wrong": 0
+            }
+          },
+          "stmt-multipage": {
+            "coverage": 0.773196,
+            "h1Accepted": {
+              "n": 444,
+              "rate": 0,
+              "upper95": 0.00672443,
+              "wrong": 0
+            },
+            "right": 485,
+            "units": 499,
+            "verified": {
+              "n": 375,
+              "rate": 0,
+              "upper95": 0.0079568,
+              "wrong": 0
+            }
+          },
+          "stmt-no-header": {
+            "coverage": 0.826255,
+            "h1Accepted": {
+              "n": 223,
+              "rate": 0,
+              "upper95": 0.0133439,
+              "wrong": 0
+            },
+            "right": 259,
+            "units": 266,
+            "verified": {
+              "n": 214,
+              "rate": 0,
+              "upper95": 0.0139012,
+              "wrong": 0
+            }
+          },
+          "stmt-side-panel": {
+            "coverage": 0.664122,
+            "h1Accepted": {
+              "n": 117,
+              "rate": 0.128205,
+              "upper95": 0.19053,
+              "wrong": 15
+            },
+            "right": 131,
+            "units": 171,
+            "verified": {
+              "n": 87,
+              "rate": 0,
+              "upper95": 0.0338476,
+              "wrong": 0
+            }
+          },
+          "stmt-signed-balance": {
+            "coverage": 0.743119,
+            "h1Accepted": {
+              "n": 221,
+              "rate": 0.167421,
+              "upper95": 0.214292,
+              "wrong": 37
+            },
+            "right": 218,
+            "units": 276,
+            "verified": {
+              "n": 162,
+              "rate": 0,
+              "upper95": 0.0183222,
+              "wrong": 0
+            }
+          },
+          "stmt-signed-no-balance": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 112,
+              "rate": 0,
+              "upper95": 0.0263931,
+              "wrong": 0
+            },
+            "right": 201,
+            "units": 242,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "stmt-two-dates": {
+            "coverage": 0.650943,
+            "h1Accepted": {
+              "n": 145,
+              "rate": 0,
+              "upper95": 0.0204483,
+              "wrong": 0
+            },
+            "right": 212,
+            "units": 235,
+            "verified": {
+              "n": 138,
+              "rate": 0,
+              "upper95": 0.0214743,
+              "wrong": 0
+            }
+          },
+          "stmt-wrapped-desc": {
+            "coverage": 0.794521,
+            "h1Accepted": {
+              "n": 213,
+              "rate": 0.140845,
+              "upper95": 0.186155,
+              "wrong": 30
+            },
+            "right": 219,
+            "units": 263,
+            "verified": {
+              "n": 174,
+              "rate": 0,
+              "upper95": 0.0170695,
+              "wrong": 0
+            }
+          }
+        },
+        "byLanguage": {
+          "de": {
+            "coverage": 0.648115,
+            "h1Accepted": {
+              "n": 489,
+              "rate": 0,
+              "upper95": 0.00610751,
+              "wrong": 0
+            },
+            "right": 557,
+            "units": 623,
+            "verified": {
+              "n": 361,
+              "rate": 0,
+              "upper95": 0.00826409,
+              "wrong": 0
+            }
+          },
+          "en": {
+            "coverage": 0.557284,
+            "h1Accepted": {
+              "n": 484,
+              "rate": 0,
+              "upper95": 0.00617041,
+              "wrong": 0
+            },
+            "right": 707,
+            "units": 768,
+            "verified": {
+              "n": 394,
+              "rate": 0,
+              "upper95": 0.00757455,
+              "wrong": 0
+            }
+          },
+          "es": {
+            "coverage": 0.564955,
+            "h1Accepted": {
+              "n": 227,
+              "rate": 0,
+              "upper95": 0.0131104,
+              "wrong": 0
+            },
+            "right": 331,
+            "units": 378,
+            "verified": {
+              "n": 187,
+              "rate": 0,
+              "upper95": 0.0158923,
+              "wrong": 0
+            }
+          },
+          "fr": {
+            "coverage": 0.546703,
+            "h1Accepted": {
+              "n": 274,
+              "rate": 0,
+              "upper95": 0.0108738,
+              "wrong": 0
+            },
+            "right": 364,
+            "units": 398,
+            "verified": {
+              "n": 199,
+              "rate": 0,
+              "upper95": 0.0149412,
+              "wrong": 0
+            }
+          },
+          "ja": {
+            "coverage": 0.462121,
+            "h1Accepted": {
+              "n": 246,
+              "rate": 0.121951,
+              "upper95": 0.161759,
+              "wrong": 30
+            },
+            "right": 264,
+            "units": 334,
+            "verified": {
+              "n": 122,
+              "rate": 0,
+              "upper95": 0.0242562,
+              "wrong": 0
+            }
+          },
+          "zh-Hans": {
+            "coverage": 0.5,
+            "h1Accepted": {
+              "n": 108,
+              "rate": 0.12037,
+              "upper95": 0.184549,
+              "wrong": 13
+            },
+            "right": 184,
+            "units": 203,
+            "verified": {
+              "n": 92,
+              "rate": 0,
+              "upper95": 0.0320379,
+              "wrong": 0
+            }
+          },
+          "zh-Hant": {
+            "coverage": 0.933333,
+            "h1Accepted": {
+              "n": 122,
+              "rate": 0.42623,
+              "upper95": 0.504719,
+              "wrong": 52
+            },
+            "right": 75,
+            "units": 147,
+            "verified": {
+              "n": 70,
+              "rate": 0,
+              "upper95": 0.0418933,
+              "wrong": 0
+            }
+          }
+        },
+        "whyRightUnitsWereNotVerified": {
+          "amount:identity_fails": 126,
+          "amount:individual_balance_link": 8,
+          "amount:jointly_consistent_all_read_as_printed": 264,
+          "amount:jointly_consistent_only": 32,
+          "amount:minor_unit_not_evidenced": 10,
+          "amount:no_identity_tests_it": 247,
+          "date:bounded_by_sequence": 51,
+          "date:date_bounded_on_one_side_only": 45,
+          "direction:debit_credit_columns_inferred": 2,
+          "direction:descriptions_contradict_signs": 6,
+          "direction:sign_frame_not_evidenced": 51,
+          "document_level_cap": 18,
+          "identity:identical_rows_not_separately_witnessed": 7,
+          "no_description": 3,
+          "recognition_flagged": 116,
+          "row_separation_poor": 12,
+          "total:another_payable_amount_printed": 3,
+          "total:fails:items=subtotal": 1,
+          "total:fails:items=total": 18,
+          "total:fails:subtotal+tax=total": 3,
+          "total:reading_differs_from_text": 4,
+          "total:second_reader_disagrees": 7,
+          "total:single_witness_only": 23
+        }
+      }
+    },
+    "heldout": {
+      "performance": {
+        "cases": 309,
+        "h1Ms": {
+          "max": 12.4069,
+          "median": 2.08463,
+          "p95": 6.10133,
+          "total": 752.979
+        },
+        "h2IncrementalMs": {
+          "max": 0.806083,
+          "median": 0.200666,
+          "p95": 0.592333,
+          "total": 71.4325
+        },
+        "h2ShareOfH1": 0.0948666
+      },
+      "policies": {
+        "arithmetic-and-currency": {
+          "cases": 309,
+          "coverage": 0.217129,
+          "decisions": {
+            "conflicting_evidence": 241,
+            "insufficient_evidence": 826,
+            "review_required": 1197,
+            "suggested_correction": 5,
+            "verified_candidate": 540
+          },
+          "documentsVerified": {
+            "n": 15,
+            "rate": 0,
+            "upper95": 0.181036,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.667897,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1626,
+          "suggestedCorrections": {
+            "n": 5,
+            "rate": 0,
+            "upper95": 0.45072,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 540,
+            "rate": 0,
+            "upper95": 0.00553229,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "arithmetic-and-currency+context": {
+          "cases": 309,
+          "coverage": 0.388822,
+          "decisions": {
+            "conflicting_evidence": 208,
+            "insufficient_evidence": 752,
+            "review_required": 875,
+            "suggested_correction": 7,
+            "verified_candidate": 967
+          },
+          "documentsVerified": {
+            "n": 16,
+            "rate": 0,
+            "upper95": 0.17075,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.430171,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1697,
+          "suggestedCorrections": {
+            "n": 7,
+            "rate": 0,
+            "upper95": 0.348164,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 967,
+            "rate": 0,
+            "upper95": 0.00309317,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "arithmetic-only": {
+          "cases": 309,
+          "coverage": 0.388822,
+          "decisions": {
+            "conflicting_evidence": 241,
+            "insufficient_evidence": 826,
+            "review_required": 768,
+            "suggested_correction": 7,
+            "verified_candidate": 967
+          },
+          "documentsVerified": {
+            "n": 16,
+            "rate": 0,
+            "upper95": 0.17075,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.405289,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1626,
+          "suggestedCorrections": {
+            "n": 7,
+            "rate": 0,
+            "upper95": 0.348164,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 967,
+            "rate": 0,
+            "upper95": 0.00309317,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "arithmetic-only+context": {
+          "cases": 309,
+          "coverage": 0.388822,
+          "decisions": {
+            "conflicting_evidence": 208,
+            "insufficient_evidence": 752,
+            "review_required": 875,
+            "suggested_correction": 7,
+            "verified_candidate": 967
+          },
+          "documentsVerified": {
+            "n": 16,
+            "rate": 0,
+            "upper95": 0.17075,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.430171,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1697,
+          "suggestedCorrections": {
+            "n": 7,
+            "rate": 0,
+            "upper95": 0.348164,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 967,
+            "rate": 0,
+            "upper95": 0.00309317,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum": {
+          "cases": 309,
+          "coverage": 0.188983,
+          "decisions": {
+            "conflicting_evidence": 241,
+            "insufficient_evidence": 1233,
+            "review_required": 861,
+            "suggested_correction": 4,
+            "verified_candidate": 470
+          },
+          "documentsVerified": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.710947,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1626,
+          "suggestedCorrections": {
+            "n": 4,
+            "rate": 0,
+            "upper95": 0.527129,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 470,
+            "rate": 0,
+            "upper95": 0.00635363,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum+context": {
+          "cases": 309,
+          "coverage": 0.355448,
+          "decisions": {
+            "conflicting_evidence": 208,
+            "insufficient_evidence": 1260,
+            "review_required": 451,
+            "suggested_correction": 6,
+            "verified_candidate": 884
+          },
+          "documentsVerified": {
+            "n": 16,
+            "rate": 0,
+            "upper95": 0.17075,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.479081,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1697,
+          "suggestedCorrections": {
+            "n": 6,
+            "rate": 0,
+            "upper95": 0.393038,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 884,
+            "rate": 0,
+            "upper95": 0.0033831,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum-no-distribution": {
+          "cases": 309,
+          "coverage": 0.209489,
+          "decisions": {
+            "conflicting_evidence": 241,
+            "insufficient_evidence": 1233,
+            "review_required": 809,
+            "suggested_correction": 5,
+            "verified_candidate": 521
+          },
+          "documentsVerified": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.679582,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1626,
+          "suggestedCorrections": {
+            "n": 5,
+            "rate": 0,
+            "upper95": 0.45072,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 521,
+            "rate": 0,
+            "upper95": 0.00573347,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum-no-distribution+context": {
+          "cases": 309,
+          "coverage": 0.37877,
+          "decisions": {
+            "conflicting_evidence": 208,
+            "insufficient_evidence": 1260,
+            "review_required": 392,
+            "suggested_correction": 7,
+            "verified_candidate": 942
+          },
+          "documentsVerified": {
+            "n": 16,
+            "rate": 0,
+            "upper95": 0.17075,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.444903,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1697,
+          "suggestedCorrections": {
+            "n": 7,
+            "rate": 0,
+            "upper95": 0.348164,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 942,
+            "rate": 0,
+            "upper95": 0.00317513,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum-no-residual": {
+          "cases": 309,
+          "coverage": 0.191797,
+          "decisions": {
+            "conflicting_evidence": 241,
+            "insufficient_evidence": 1233,
+            "review_required": 854,
+            "suggested_correction": 4,
+            "verified_candidate": 477
+          },
+          "documentsVerified": {
+            "n": 12,
+            "rate": 0,
+            "upper95": 0.220922,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.706642,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1626,
+          "suggestedCorrections": {
+            "n": 4,
+            "rate": 0,
+            "upper95": 0.527129,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 477,
+            "rate": 0,
+            "upper95": 0.00626068,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "checksum-no-residual+context": {
+          "cases": 309,
+          "coverage": 0.359871,
+          "decisions": {
+            "conflicting_evidence": 208,
+            "insufficient_evidence": 1260,
+            "review_required": 440,
+            "suggested_correction": 6,
+            "verified_candidate": 895
+          },
+          "documentsVerified": {
+            "n": 16,
+            "rate": 0,
+            "upper95": 0.17075,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.472599,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1697,
+          "suggestedCorrections": {
+            "n": 6,
+            "rate": 0,
+            "upper95": 0.393038,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 895,
+            "rate": 0,
+            "upper95": 0.00334159,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict": {
+          "cases": 309,
+          "coverage": 0.182147,
+          "decisions": {
+            "conflicting_evidence": 241,
+            "insufficient_evidence": 1233,
+            "review_required": 878,
+            "suggested_correction": 4,
+            "verified_candidate": 453
+          },
+          "documentsVerified": {
+            "n": 1,
+            "rate": 0,
+            "upper95": 0.95,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.721402,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1626,
+          "suggestedCorrections": {
+            "n": 4,
+            "rate": 0,
+            "upper95": 0.527129,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 453,
+            "rate": 0,
+            "upper95": 0.00659128,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict+context": {
+          "cases": 309,
+          "coverage": 0.345798,
+          "decisions": {
+            "conflicting_evidence": 208,
+            "insufficient_evidence": 1260,
+            "review_required": 475,
+            "suggested_correction": 6,
+            "verified_candidate": 860
+          },
+          "documentsVerified": {
+            "n": 4,
+            "rate": 0,
+            "upper95": 0.527129,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.493223,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1697,
+          "suggestedCorrections": {
+            "n": 6,
+            "rate": 0,
+            "upper95": 0.393038,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 860,
+            "rate": 0,
+            "upper95": 0.00347735,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict-dates-3d": {
+          "cases": 309,
+          "coverage": 0.0965018,
+          "decisions": {
+            "conflicting_evidence": 241,
+            "insufficient_evidence": 1233,
+            "review_required": 1091,
+            "suggested_correction": 4,
+            "verified_candidate": 240
+          },
+          "documentsVerified": {
+            "n": 0,
+            "rate": null,
+            "upper95": null,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.852399,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1626,
+          "suggestedCorrections": {
+            "n": 4,
+            "rate": 0,
+            "upper95": 0.527129,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 240,
+            "rate": 0,
+            "upper95": 0.0124046,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict-dates-3d+context": {
+          "cases": 309,
+          "coverage": 0.168878,
+          "decisions": {
+            "conflicting_evidence": 208,
+            "insufficient_evidence": 1260,
+            "review_required": 917,
+            "suggested_correction": 4,
+            "verified_candidate": 420
+          },
+          "documentsVerified": {
+            "n": 3,
+            "rate": 0,
+            "upper95": 0.631597,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.752504,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1697,
+          "suggestedCorrections": {
+            "n": 4,
+            "rate": 0,
+            "upper95": 0.527129,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 420,
+            "rate": 0,
+            "upper95": 0.00710732,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict-dates-pinned": {
+          "cases": 309,
+          "coverage": 0.0269401,
+          "decisions": {
+            "conflicting_evidence": 241,
+            "insufficient_evidence": 1233,
+            "review_required": 1268,
+            "verified_candidate": 67
+          },
+          "documentsVerified": {
+            "n": 0,
+            "rate": null,
+            "upper95": null,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.958795,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1626,
+          "suggestedCorrections": {
+            "n": 0,
+            "rate": null,
+            "upper95": null,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 67,
+            "rate": 0,
+            "upper95": 0.0437276,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        },
+        "strict-dates-pinned+context": {
+          "cases": 309,
+          "coverage": 0.0301568,
+          "decisions": {
+            "conflicting_evidence": 208,
+            "insufficient_evidence": 1260,
+            "review_required": 1266,
+            "verified_candidate": 75
+          },
+          "documentsVerified": {
+            "n": 3,
+            "rate": 0,
+            "upper95": 0.631597,
+            "wrong": 0
+          },
+          "extractedUnits": 2809,
+          "falseRejection": 0.955804,
+          "h1Accepted": {
+            "n": 1085,
+            "rate": 0,
+            "upper95": 0.00275724,
+            "wrong": 0
+          },
+          "repairs": {
+            "ambiguous": 0,
+            "none": 0,
+            "review": 0,
+            "reviewWrong": 0,
+            "suggested": 0,
+            "suggestedWrong": 0,
+            "wrongCases": []
+          },
+          "rightUnits": 1697,
+          "suggestedCorrections": {
+            "n": 0,
+            "rate": null,
+            "upper95": null,
+            "wrong": 0
+          },
+          "truthUnits": 2487,
+          "verified": {
+            "n": 75,
+            "rate": 0,
+            "upper95": 0.0391559,
+            "wrong": 0
+          },
+          "wrongCases": [],
+          "wrongFields": {}
+        }
+      },
+      "strict": {
+        "byCorruption": {
+          "char_confusion": {
+            "coverage": 0.517647,
+            "h1Accepted": {
+              "n": 59,
+              "rate": 0,
+              "upper95": 0.0495076,
+              "wrong": 0
+            },
+            "right": 85,
+            "units": 156,
+            "verified": {
+              "n": 44,
+              "rate": 0,
+              "upper95": 0.0658188,
+              "wrong": 0
+            }
+          },
+          "clean": {
+            "coverage": 0.338272,
+            "h1Accepted": {
+              "n": 279,
+              "rate": 0,
+              "upper95": 0.01068,
+              "wrong": 0
+            },
+            "right": 405,
+            "units": 712,
+            "verified": {
+              "n": 137,
+              "rate": 0,
+              "upper95": 0.0216293,
+              "wrong": 0
+            }
+          },
+          "column_shift": {
+            "coverage": 0.221154,
+            "h1Accepted": {
+              "n": 80,
+              "rate": 0,
+              "upper95": 0.0367542,
+              "wrong": 0
+            },
+            "right": 104,
+            "units": 192,
+            "verified": {
+              "n": 23,
+              "rate": 0,
+              "upper95": 0.122123,
+              "wrong": 0
+            }
+          },
+          "currency_symbol": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 71,
+              "rate": 0,
+              "upper95": 0.0413157,
+              "wrong": 0
+            },
+            "right": 97,
+            "units": 124,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "date_separator": {
+            "coverage": 0.402597,
+            "h1Accepted": {
+              "n": 36,
+              "rate": 0,
+              "upper95": 0.0798465,
+              "wrong": 0
+            },
+            "right": 77,
+            "units": 174,
+            "verified": {
+              "n": 31,
+              "rate": 0,
+              "upper95": 0.0921141,
+              "wrong": 0
+            }
+          },
+          "decimal_separator": {
+            "coverage": 0.521739,
+            "h1Accepted": {
+              "n": 87,
+              "rate": 0,
+              "upper95": 0.0338476,
+              "wrong": 0
+            },
+            "right": 138,
+            "units": 202,
+            "verified": {
+              "n": 72,
+              "rate": 0,
+              "upper95": 0.0407537,
+              "wrong": 0
+            }
+          },
+          "dropped_line": {
+            "coverage": 0.390244,
+            "h1Accepted": {
+              "n": 84,
+              "rate": 0,
+              "upper95": 0.035035,
+              "wrong": 0
+            },
+            "right": 123,
+            "units": 191,
+            "verified": {
+              "n": 48,
+              "rate": 0,
+              "upper95": 0.0605034,
+              "wrong": 0
+            }
+          },
+          "duplicate_row": {
+            "coverage": 0.481818,
+            "h1Accepted": {
+              "n": 85,
+              "rate": 0,
+              "upper95": 0.0346301,
+              "wrong": 0
+            },
+            "right": 110,
+            "units": 186,
+            "verified": {
+              "n": 53,
+              "rate": 0,
+              "upper95": 0.0549555,
+              "wrong": 0
+            }
+          },
+          "low_confidence": {
+            "coverage": 0.193548,
+            "h1Accepted": {
+              "n": 41,
+              "rate": 0,
+              "upper95": 0.0704611,
+              "wrong": 0
+            },
+            "right": 93,
+            "units": 174,
+            "verified": {
+              "n": 18,
+              "rate": 0,
+              "upper95": 0.153318,
+              "wrong": 0
+            }
+          },
+          "merged_cells": {
+            "coverage": 0.246154,
+            "h1Accepted": {
+              "n": 83,
+              "rate": 0,
+              "upper95": 0.0354496,
+              "wrong": 0
+            },
+            "right": 130,
+            "units": 164,
+            "verified": {
+              "n": 32,
+              "rate": 0,
+              "upper95": 0.0893682,
+              "wrong": 0
+            }
+          },
+          "negative_format": {
+            "coverage": 0.0446429,
+            "h1Accepted": {
+              "n": 77,
+              "rate": 0,
+              "upper95": 0.0381585,
+              "wrong": 0
+            },
+            "right": 112,
+            "units": 117,
+            "verified": {
+              "n": 5,
+              "rate": 0,
+              "upper95": 0.45072,
+              "wrong": 0
+            }
+          },
+          "noise_lines": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 61,
+              "rate": 0,
+              "upper95": 0.047924,
+              "wrong": 0
+            },
+            "right": 82,
+            "units": 177,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "skew": {
+            "coverage": 0.594595,
+            "h1Accepted": {
+              "n": 25,
+              "rate": 0,
+              "upper95": 0.112928,
+              "wrong": 0
+            },
+            "right": 37,
+            "units": 199,
+            "verified": {
+              "n": 22,
+              "rate": 0,
+              "upper95": 0.127305,
+              "wrong": 0
+            }
+          },
+          "split_cell": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 44,
+              "rate": 0,
+              "upper95": 0.0658188,
+              "wrong": 0
+            },
+            "right": 74,
+            "units": 143,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "thousands_separator": {
+            "coverage": 0.0740741,
+            "h1Accepted": {
+              "n": 61,
+              "rate": 0,
+              "upper95": 0.047924,
+              "wrong": 0
+            },
+            "right": 81,
+            "units": 127,
+            "verified": {
+              "n": 6,
+              "rate": 0,
+              "upper95": 0.393038,
+              "wrong": 0
+            }
+          }
+        },
+        "byCurrency": {
+          "EUR": {
+            "coverage": 0.242005,
+            "h1Accepted": {
+              "n": 765,
+              "rate": 0,
+              "upper95": 0.00390833,
+              "wrong": 0
+            },
+            "right": 1157,
+            "units": 2133,
+            "verified": {
+              "n": 280,
+              "rate": 0,
+              "upper95": 0.010642,
+              "wrong": 0
+            }
+          },
+          "GBP": {
+            "coverage": 0.21097,
+            "h1Accepted": {
+              "n": 135,
+              "rate": 0,
+              "upper95": 0.0219462,
+              "wrong": 0
+            },
+            "right": 237,
+            "units": 356,
+            "verified": {
+              "n": 50,
+              "rate": 0,
+              "upper95": 0.0581551,
+              "wrong": 0
+            }
+          },
+          "KRW": {
+            "coverage": 0.541667,
+            "h1Accepted": {
+              "n": 28,
+              "rate": 0,
+              "upper95": 0.101466,
+              "wrong": 0
+            },
+            "right": 48,
+            "units": 127,
+            "verified": {
+              "n": 26,
+              "rate": 0,
+              "upper95": 0.10883,
+              "wrong": 0
+            }
+          },
+          "USD": {
+            "coverage": 0.527174,
+            "h1Accepted": {
+              "n": 157,
+              "rate": 0,
+              "upper95": 0.0189002,
+              "wrong": 0
+            },
+            "right": 184,
+            "units": 193,
+            "verified": {
+              "n": 97,
+              "rate": 0,
+              "upper95": 0.0304118,
+              "wrong": 0
+            }
+          }
+        },
+        "byDocType": {
+          "bank_statement": {
+            "coverage": 0.32311,
+            "h1Accepted": {
+              "n": 1068,
+              "rate": 0,
+              "upper95": 0.00280106,
+              "wrong": 0
+            },
+            "right": 1402,
+            "units": 1916,
+            "verified": {
+              "n": 453,
+              "rate": 0,
+              "upper95": 0.00659128,
+              "wrong": 0
+            }
+          },
+          "card_statement": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 83,
+            "units": 252,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "invoice": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 4,
+              "rate": 0,
+              "upper95": 0.527129,
+              "wrong": 0
+            },
+            "right": 12,
+            "units": 104,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "receipt": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 13,
+              "rate": 0,
+              "upper95": 0.205817,
+              "wrong": 0
+            },
+            "right": 27,
+            "units": 335,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "transaction_screenshot": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 102,
+            "units": 202,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          }
+        },
+        "byFamily": {
+          "h-card-foreign-sublines": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 83,
+            "units": 252,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-credit-note": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 3,
+            "units": 33,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-invoice-multi-vat": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 4,
+              "rate": 0,
+              "upper95": 0.527129,
+              "wrong": 0
+            },
+            "right": 9,
+            "units": 71,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-receipt-fuel": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 10,
+              "rate": 0,
+              "upper95": 0.258866,
+              "wrong": 0
+            },
+            "right": 12,
+            "units": 64,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-receipt-hotel-folio": {
+            "coverage": null,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 0,
+            "units": 183,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-receipt-multi-tax": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 3,
+              "rate": 0,
+              "upper95": 0.631597,
+              "wrong": 0
+            },
+            "right": 15,
+            "units": 88,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-screenshot-wallet": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 102,
+            "units": 202,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-stmt-balance-before-amount": {
+            "coverage": 0.469636,
+            "h1Accepted": {
+              "n": 219,
+              "rate": 0,
+              "upper95": 0.013586,
+              "wrong": 0
+            },
+            "right": 247,
+            "units": 290,
+            "verified": {
+              "n": 116,
+              "rate": 0,
+              "upper95": 0.0254947,
+              "wrong": 0
+            }
+          },
+          "h-stmt-daily-carry-forward": {
+            "coverage": 0.609589,
+            "h1Accepted": {
+              "n": 226,
+              "rate": 0,
+              "upper95": 0.013168,
+              "wrong": 0
+            },
+            "right": 292,
+            "units": 573,
+            "verified": {
+              "n": 178,
+              "rate": 0,
+              "upper95": 0.0166891,
+              "wrong": 0
+            }
+          },
+          "h-stmt-drcr-marker": {
+            "coverage": 0.183333,
+            "h1Accepted": {
+              "n": 149,
+              "rate": 0,
+              "upper95": 0.0199048,
+              "wrong": 0
+            },
+            "right": 180,
+            "units": 257,
+            "verified": {
+              "n": 33,
+              "rate": 0,
+              "upper95": 0.0867812,
+              "wrong": 0
+            }
+          },
+          "h-stmt-negative-parens": {
+            "coverage": 0.117857,
+            "h1Accepted": {
+              "n": 236,
+              "rate": 0,
+              "upper95": 0.0126136,
+              "wrong": 0
+            },
+            "right": 280,
+            "units": 294,
+            "verified": {
+              "n": 33,
+              "rate": 0,
+              "upper95": 0.0867812,
+              "wrong": 0
+            }
+          },
+          "h-stmt-two-line-rows": {
+            "coverage": 0.34359,
+            "h1Accepted": {
+              "n": 146,
+              "rate": 0,
+              "upper95": 0.0203096,
+              "wrong": 0
+            },
+            "right": 195,
+            "units": 208,
+            "verified": {
+              "n": 67,
+              "rate": 0,
+              "upper95": 0.0437276,
+              "wrong": 0
+            }
+          },
+          "h-stmt-yearless-period": {
+            "coverage": 0.125,
+            "h1Accepted": {
+              "n": 92,
+              "rate": 0,
+              "upper95": 0.0320379,
+              "wrong": 0
+            },
+            "right": 208,
+            "units": 294,
+            "verified": {
+              "n": 26,
+              "rate": 0,
+              "upper95": 0.10883,
+              "wrong": 0
+            }
+          }
+        },
+        "byLanguage": {
+          "de": {
+            "coverage": 0.233216,
+            "h1Accepted": {
+              "n": 145,
+              "rate": 0,
+              "upper95": 0.0204483,
+              "wrong": 0
+            },
+            "right": 283,
+            "units": 396,
+            "verified": {
+              "n": 66,
+              "rate": 0,
+              "upper95": 0.0443752,
+              "wrong": 0
+            }
+          },
+          "en": {
+            "coverage": 0.349169,
+            "h1Accepted": {
+              "n": 292,
+              "rate": 0,
+              "upper95": 0.0102069,
+              "wrong": 0
+            },
+            "right": 421,
+            "units": 549,
+            "verified": {
+              "n": 147,
+              "rate": 0,
+              "upper95": 0.0201729,
+              "wrong": 0
+            }
+          },
+          "es": {
+            "coverage": 0.119048,
+            "h1Accepted": {
+              "n": 57,
+              "rate": 0,
+              "upper95": 0.0511995,
+              "wrong": 0
+            },
+            "right": 84,
+            "units": 140,
+            "verified": {
+              "n": 10,
+              "rate": 0,
+              "upper95": 0.258866,
+              "wrong": 0
+            }
+          },
+          "fr": {
+            "coverage": 0.213333,
+            "h1Accepted": {
+              "n": 24,
+              "rate": 0,
+              "upper95": 0.117346,
+              "wrong": 0
+            },
+            "right": 75,
+            "units": 160,
+            "verified": {
+              "n": 16,
+              "rate": 0,
+              "upper95": 0.17075,
+              "wrong": 0
+            }
+          },
+          "it": {
+            "coverage": 0.403587,
+            "h1Accepted": {
+              "n": 136,
+              "rate": 0,
+              "upper95": 0.0217866,
+              "wrong": 0
+            },
+            "right": 223,
+            "units": 627,
+            "verified": {
+              "n": 90,
+              "rate": 0,
+              "upper95": 0.032738,
+              "wrong": 0
+            }
+          },
+          "ko": {
+            "coverage": 0.541667,
+            "h1Accepted": {
+              "n": 28,
+              "rate": 0,
+              "upper95": 0.101466,
+              "wrong": 0
+            },
+            "right": 48,
+            "units": 127,
+            "verified": {
+              "n": 26,
+              "rate": 0,
+              "upper95": 0.10883,
+              "wrong": 0
+            }
+          },
+          "nl": {
+            "coverage": 0.0294118,
+            "h1Accepted": {
+              "n": 220,
+              "rate": 0,
+              "upper95": 0.0135247,
+              "wrong": 0
+            },
+            "right": 272,
+            "units": 471,
+            "verified": {
+              "n": 8,
+              "rate": 0,
+              "upper95": 0.312344,
+              "wrong": 0
+            }
+          },
+          "pt": {
+            "coverage": 0.409091,
+            "h1Accepted": {
+              "n": 183,
+              "rate": 0,
+              "upper95": 0.0162369,
+              "wrong": 0
+            },
+            "right": 220,
+            "units": 339,
+            "verified": {
+              "n": 90,
+              "rate": 0,
+              "upper95": 0.032738,
+              "wrong": 0
+            }
+          }
+        },
+        "whyRightUnitsWereNotVerified": {
+          "amount:decimal_mark_ambiguous": 153,
+          "amount:identity_fails": 25,
+          "amount:individual_balance_link": 6,
+          "amount:jointly_consistent_all_read_as_printed": 24,
+          "amount:minor_unit_not_evidenced": 7,
+          "amount:no_identity_tests_it": 227,
+          "amount:several_readings_fit": 2,
+          "column_roles_uncertain": 18,
+          "currency:book_currency_assumed": 402,
+          "currency:symbol_shared_book_currency_assumed": 44,
+          "date:bounded_by_sequence": 6,
+          "date:date_bounded_on_one_side_only": 36,
+          "date:date_reading_differs_from_text": 4,
+          "direction:balance_movement": 36,
+          "direction:debit_credit_columns_inferred": 42,
+          "direction:invoice_party_not_known": 3,
+          "direction:sign_frame_not_evidenced": 23,
+          "document_level_cap": 45,
+          "identity:identical_rows_not_separately_witnessed": 3,
+          "no_description": 2,
+          "recognition_flagged": 29,
+          "total:fails:items=total": 13,
+          "total:fails:subtotal+tax=total": 7,
+          "total:fails:tender=total": 1,
+          "total:larger_amount_below_total": 1,
+          "total:second_reader_disagrees": 1,
+          "total:single_witness_only": 13
+        }
+      },
+      "strictWithContext": {
+        "byCorruption": {
+          "char_confusion": {
+            "coverage": 0.517647,
+            "h1Accepted": {
+              "n": 59,
+              "rate": 0,
+              "upper95": 0.0495076,
+              "wrong": 0
+            },
+            "right": 85,
+            "units": 156,
+            "verified": {
+              "n": 44,
+              "rate": 0,
+              "upper95": 0.0658188,
+              "wrong": 0
+            }
+          },
+          "clean": {
+            "coverage": 0.530233,
+            "h1Accepted": {
+              "n": 279,
+              "rate": 0,
+              "upper95": 0.01068,
+              "wrong": 0
+            },
+            "right": 430,
+            "units": 712,
+            "verified": {
+              "n": 228,
+              "rate": 0,
+              "upper95": 0.0130532,
+              "wrong": 0
+            }
+          },
+          "column_shift": {
+            "coverage": 0.605769,
+            "h1Accepted": {
+              "n": 80,
+              "rate": 0,
+              "upper95": 0.0367542,
+              "wrong": 0
+            },
+            "right": 104,
+            "units": 192,
+            "verified": {
+              "n": 63,
+              "rate": 0,
+              "upper95": 0.0464385,
+              "wrong": 0
+            }
+          },
+          "currency_symbol": {
+            "coverage": 0.536082,
+            "h1Accepted": {
+              "n": 71,
+              "rate": 0,
+              "upper95": 0.0413157,
+              "wrong": 0
+            },
+            "right": 97,
+            "units": 124,
+            "verified": {
+              "n": 52,
+              "rate": 0,
+              "upper95": 0.0559822,
+              "wrong": 0
+            }
+          },
+          "date_separator": {
+            "coverage": 0.402597,
+            "h1Accepted": {
+              "n": 36,
+              "rate": 0,
+              "upper95": 0.0798465,
+              "wrong": 0
+            },
+            "right": 77,
+            "units": 174,
+            "verified": {
+              "n": 31,
+              "rate": 0,
+              "upper95": 0.0921141,
+              "wrong": 0
+            }
+          },
+          "decimal_separator": {
+            "coverage": 0.521739,
+            "h1Accepted": {
+              "n": 87,
+              "rate": 0,
+              "upper95": 0.0338476,
+              "wrong": 0
+            },
+            "right": 138,
+            "units": 202,
+            "verified": {
+              "n": 72,
+              "rate": 0,
+              "upper95": 0.0407537,
+              "wrong": 0
+            }
+          },
+          "dropped_line": {
+            "coverage": 0.412587,
+            "h1Accepted": {
+              "n": 84,
+              "rate": 0,
+              "upper95": 0.035035,
+              "wrong": 0
+            },
+            "right": 143,
+            "units": 191,
+            "verified": {
+              "n": 59,
+              "rate": 0,
+              "upper95": 0.0495076,
+              "wrong": 0
+            }
+          },
+          "duplicate_row": {
+            "coverage": 0.718182,
+            "h1Accepted": {
+              "n": 85,
+              "rate": 0,
+              "upper95": 0.0346301,
+              "wrong": 0
+            },
+            "right": 110,
+            "units": 186,
+            "verified": {
+              "n": 79,
+              "rate": 0,
+              "upper95": 0.0372107,
+              "wrong": 0
+            }
+          },
+          "low_confidence": {
+            "coverage": 0.311828,
+            "h1Accepted": {
+              "n": 41,
+              "rate": 0,
+              "upper95": 0.0704611,
+              "wrong": 0
+            },
+            "right": 93,
+            "units": 174,
+            "verified": {
+              "n": 29,
+              "rate": 0,
+              "upper95": 0.0981446,
+              "wrong": 0
+            }
+          },
+          "merged_cells": {
+            "coverage": 0.446154,
+            "h1Accepted": {
+              "n": 83,
+              "rate": 0,
+              "upper95": 0.0354496,
+              "wrong": 0
+            },
+            "right": 130,
+            "units": 164,
+            "verified": {
+              "n": 58,
+              "rate": 0,
+              "upper95": 0.0503393,
+              "wrong": 0
+            }
+          },
+          "negative_format": {
+            "coverage": 0.482143,
+            "h1Accepted": {
+              "n": 77,
+              "rate": 0,
+              "upper95": 0.0381585,
+              "wrong": 0
+            },
+            "right": 112,
+            "units": 117,
+            "verified": {
+              "n": 54,
+              "rate": 0,
+              "upper95": 0.0539658,
+              "wrong": 0
+            }
+          },
+          "noise_lines": {
+            "coverage": 0.682927,
+            "h1Accepted": {
+              "n": 61,
+              "rate": 0,
+              "upper95": 0.047924,
+              "wrong": 0
+            },
+            "right": 82,
+            "units": 177,
+            "verified": {
+              "n": 56,
+              "rate": 0,
+              "upper95": 0.0520895,
+              "wrong": 0
+            }
+          },
+          "skew": {
+            "coverage": 0.349206,
+            "h1Accepted": {
+              "n": 25,
+              "rate": 0,
+              "upper95": 0.112928,
+              "wrong": 0
+            },
+            "right": 63,
+            "units": 199,
+            "verified": {
+              "n": 22,
+              "rate": 0,
+              "upper95": 0.127305,
+              "wrong": 0
+            }
+          },
+          "split_cell": {
+            "coverage": 0.5,
+            "h1Accepted": {
+              "n": 44,
+              "rate": 0,
+              "upper95": 0.0658188,
+              "wrong": 0
+            },
+            "right": 74,
+            "units": 143,
+            "verified": {
+              "n": 37,
+              "rate": 0,
+              "upper95": 0.0777747,
+              "wrong": 0
+            }
+          },
+          "thousands_separator": {
+            "coverage": 0.666667,
+            "h1Accepted": {
+              "n": 61,
+              "rate": 0,
+              "upper95": 0.047924,
+              "wrong": 0
+            },
+            "right": 81,
+            "units": 127,
+            "verified": {
+              "n": 54,
+              "rate": 0,
+              "upper95": 0.0539658,
+              "wrong": 0
+            }
+          }
+        },
+        "byCurrency": {
+          "EUR": {
+            "coverage": 0.486123,
+            "h1Accepted": {
+              "n": 765,
+              "rate": 0,
+              "upper95": 0.00390833,
+              "wrong": 0
+            },
+            "right": 1189,
+            "units": 2133,
+            "verified": {
+              "n": 578,
+              "rate": 0,
+              "upper95": 0.00516952,
+              "wrong": 0
+            }
+          },
+          "GBP": {
+            "coverage": 0.485232,
+            "h1Accepted": {
+              "n": 135,
+              "rate": 0,
+              "upper95": 0.0219462,
+              "wrong": 0
+            },
+            "right": 237,
+            "units": 356,
+            "verified": {
+              "n": 115,
+              "rate": 0,
+              "upper95": 0.0257135,
+              "wrong": 0
+            }
+          },
+          "KRW": {
+            "coverage": 0.298851,
+            "h1Accepted": {
+              "n": 28,
+              "rate": 0,
+              "upper95": 0.101466,
+              "wrong": 0
+            },
+            "right": 87,
+            "units": 127,
+            "verified": {
+              "n": 26,
+              "rate": 0,
+              "upper95": 0.10883,
+              "wrong": 0
+            }
+          },
+          "USD": {
+            "coverage": 0.766304,
+            "h1Accepted": {
+              "n": 157,
+              "rate": 0,
+              "upper95": 0.0189002,
+              "wrong": 0
+            },
+            "right": 184,
+            "units": 193,
+            "verified": {
+              "n": 141,
+              "rate": 0,
+              "upper95": 0.0210222,
+              "wrong": 0
+            }
+          }
+        },
+        "byDocType": {
+          "bank_statement": {
+            "coverage": 0.61127,
+            "h1Accepted": {
+              "n": 1068,
+              "rate": 0,
+              "upper95": 0.00280106,
+              "wrong": 0
+            },
+            "right": 1402,
+            "units": 1916,
+            "verified": {
+              "n": 857,
+              "rate": 0,
+              "upper95": 0.0034895,
+              "wrong": 0
+            }
+          },
+          "card_statement": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 154,
+            "units": 252,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "invoice": {
+            "coverage": 0.25,
+            "h1Accepted": {
+              "n": 4,
+              "rate": 0,
+              "upper95": 0.527129,
+              "wrong": 0
+            },
+            "right": 12,
+            "units": 104,
+            "verified": {
+              "n": 3,
+              "rate": 0,
+              "upper95": 0.631597,
+              "wrong": 0
+            }
+          },
+          "receipt": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 13,
+              "rate": 0,
+              "upper95": 0.205817,
+              "wrong": 0
+            },
+            "right": 27,
+            "units": 335,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "transaction_screenshot": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 102,
+            "units": 202,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          }
+        },
+        "byFamily": {
+          "h-card-foreign-sublines": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 154,
+            "units": 252,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-credit-note": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 3,
+            "units": 33,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-invoice-multi-vat": {
+            "coverage": 0.333333,
+            "h1Accepted": {
+              "n": 4,
+              "rate": 0,
+              "upper95": 0.527129,
+              "wrong": 0
+            },
+            "right": 9,
+            "units": 71,
+            "verified": {
+              "n": 3,
+              "rate": 0,
+              "upper95": 0.631597,
+              "wrong": 0
+            }
+          },
+          "h-receipt-fuel": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 10,
+              "rate": 0,
+              "upper95": 0.258866,
+              "wrong": 0
+            },
+            "right": 12,
+            "units": 64,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-receipt-hotel-folio": {
+            "coverage": null,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 0,
+            "units": 183,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-receipt-multi-tax": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 3,
+              "rate": 0,
+              "upper95": 0.631597,
+              "wrong": 0
+            },
+            "right": 15,
+            "units": 88,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-screenshot-wallet": {
+            "coverage": 0,
+            "h1Accepted": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            },
+            "right": 102,
+            "units": 202,
+            "verified": {
+              "n": 0,
+              "rate": null,
+              "upper95": null,
+              "wrong": 0
+            }
+          },
+          "h-stmt-balance-before-amount": {
+            "coverage": 0.720648,
+            "h1Accepted": {
+              "n": 219,
+              "rate": 0,
+              "upper95": 0.013586,
+              "wrong": 0
+            },
+            "right": 247,
+            "units": 290,
+            "verified": {
+              "n": 178,
+              "rate": 0,
+              "upper95": 0.0166891,
+              "wrong": 0
+            }
+          },
+          "h-stmt-daily-carry-forward": {
+            "coverage": 0.609589,
+            "h1Accepted": {
+              "n": 226,
+              "rate": 0,
+              "upper95": 0.013168,
+              "wrong": 0
+            },
+            "right": 292,
+            "units": 573,
+            "verified": {
+              "n": 178,
+              "rate": 0,
+              "upper95": 0.0166891,
+              "wrong": 0
+            }
+          },
+          "h-stmt-drcr-marker": {
+            "coverage": 0.427778,
+            "h1Accepted": {
+              "n": 149,
+              "rate": 0,
+              "upper95": 0.0199048,
+              "wrong": 0
+            },
+            "right": 180,
+            "units": 257,
+            "verified": {
+              "n": 77,
+              "rate": 0,
+              "upper95": 0.0381585,
+              "wrong": 0
+            }
+          },
+          "h-stmt-negative-parens": {
+            "coverage": 0.728571,
+            "h1Accepted": {
+              "n": 236,
+              "rate": 0,
+              "upper95": 0.0126136,
+              "wrong": 0
+            },
+            "right": 280,
+            "units": 294,
+            "verified": {
+              "n": 204,
+              "rate": 0,
+              "upper95": 0.0145777,
+              "wrong": 0
+            }
+          },
+          "h-stmt-two-line-rows": {
+            "coverage": 0.661538,
+            "h1Accepted": {
+              "n": 146,
+              "rate": 0,
+              "upper95": 0.0203096,
+              "wrong": 0
+            },
+            "right": 195,
+            "units": 208,
+            "verified": {
+              "n": 129,
+              "rate": 0,
+              "upper95": 0.0229552,
+              "wrong": 0
+            }
+          },
+          "h-stmt-yearless-period": {
+            "coverage": 0.4375,
+            "h1Accepted": {
+              "n": 92,
+              "rate": 0,
+              "upper95": 0.0320379,
+              "wrong": 0
+            },
+            "right": 208,
+            "units": 294,
+            "verified": {
+              "n": 91,
+              "rate": 0,
+              "upper95": 0.0323842,
+              "wrong": 0
+            }
+          }
+        },
+        "byLanguage": {
+          "de": {
+            "coverage": 0.310954,
+            "h1Accepted": {
+              "n": 145,
+              "rate": 0,
+              "upper95": 0.0204483,
+              "wrong": 0
+            },
+            "right": 283,
+            "units": 396,
+            "verified": {
+              "n": 88,
+              "rate": 0,
+              "upper95": 0.0334695,
+              "wrong": 0
+            }
+          },
+          "en": {
+            "coverage": 0.608076,
+            "h1Accepted": {
+              "n": 292,
+              "rate": 0,
+              "upper95": 0.0102069,
+              "wrong": 0
+            },
+            "right": 421,
+            "units": 549,
+            "verified": {
+              "n": 256,
+              "rate": 0,
+              "upper95": 0.0116339,
+              "wrong": 0
+            }
+          },
+          "es": {
+            "coverage": 0.333333,
+            "h1Accepted": {
+              "n": 57,
+              "rate": 0,
+              "upper95": 0.0511995,
+              "wrong": 0
+            },
+            "right": 84,
+            "units": 140,
+            "verified": {
+              "n": 28,
+              "rate": 0,
+              "upper95": 0.101466,
+              "wrong": 0
+            }
+          },
+          "fr": {
+            "coverage": 0.213333,
+            "h1Accepted": {
+              "n": 24,
+              "rate": 0,
+              "upper95": 0.117346,
+              "wrong": 0
+            },
+            "right": 75,
+            "units": 160,
+            "verified": {
+              "n": 16,
+              "rate": 0,
+              "upper95": 0.17075,
+              "wrong": 0
+            }
+          },
+          "it": {
+            "coverage": 0.578475,
+            "h1Accepted": {
+              "n": 136,
+              "rate": 0,
+              "upper95": 0.0217866,
+              "wrong": 0
+            },
+            "right": 223,
+            "units": 627,
+            "verified": {
+              "n": 129,
+              "rate": 0,
+              "upper95": 0.0229552,
+              "wrong": 0
+            }
+          },
+          "ko": {
+            "coverage": 0.298851,
+            "h1Accepted": {
+              "n": 28,
+              "rate": 0,
+              "upper95": 0.101466,
+              "wrong": 0
+            },
+            "right": 87,
+            "units": 127,
+            "verified": {
+              "n": 26,
+              "rate": 0,
+              "upper95": 0.10883,
+              "wrong": 0
+            }
+          },
+          "nl": {
+            "coverage": 0.598684,
+            "h1Accepted": {
+              "n": 220,
+              "rate": 0,
+              "upper95": 0.0135247,
+              "wrong": 0
+            },
+            "right": 304,
+            "units": 471,
+            "verified": {
+              "n": 182,
+              "rate": 0,
+              "upper95": 0.0163253,
+              "wrong": 0
+            }
+          },
+          "pt": {
+            "coverage": 0.613636,
+            "h1Accepted": {
+              "n": 183,
+              "rate": 0,
+              "upper95": 0.0162369,
+              "wrong": 0
+            },
+            "right": 220,
+            "units": 339,
+            "verified": {
+              "n": 135,
+              "rate": 0,
+              "upper95": 0.0219462,
+              "wrong": 0
+            }
+          }
+        },
+        "whyRightUnitsWereNotVerified": {
+          "amount:decimal_mark_ambiguous": 185,
+          "amount:identity_fails": 25,
+          "amount:individual_balance_link": 6,
+          "amount:jointly_consistent_all_read_as_printed": 24,
+          "amount:minor_unit_not_evidenced": 7,
+          "amount:no_identity_tests_it": 266,
+          "amount:several_readings_fit": 2,
+          "column_roles_uncertain": 21,
+          "date:bounded_by_sequence": 6,
+          "date:date_bounded_on_one_side_only": 36,
+          "date:date_reading_differs_from_text": 4,
+          "direction:balance_movement": 36,
+          "direction:debit_credit_columns_inferred": 42,
+          "direction:sign_frame_not_evidenced": 23,
+          "document_level_cap": 48,
+          "identity:identical_rows_not_separately_witnessed": 7,
+          "no_description": 4,
+          "recognition_flagged": 59,
+          "total:fails:items=total": 13,
+          "total:fails:subtotal+tax=total": 7,
+          "total:fails:tender=total": 1,
+          "total:larger_amount_below_total": 1,
+          "total:second_reader_disagrees": 1,
+          "total:single_witness_only": 13
+        }
+      }
+    }
+  },
+  "safetyVersion": 1,
+  "seeds": {
+    "dev": 10000,
+    "heldout": 900000
+  }
+}
