@@ -158,7 +158,7 @@ export type DocIssueCode =
   | "direction_unproven" | "unverified" | "low_confidence" | "page_uncertain" | "column_uncertain" | "row_incomplete"
   | "precision" | "missing_pages" | "doc_type_uncertain" | "year_inferred" | "garbled"
   // H3: the date was printed once for a group of rows and this row takes it from the group, not from its own line.
-  | "date_inherited" | "calendar_converted";
+  | "date_inherited" | "calendar_converted" | "input_too_large";
 
 export interface DocIssue {
   code: DocIssueCode;
@@ -228,6 +228,15 @@ export interface ReceiptUnderstanding {
   discount: Field<number>;
   taxIncluded: boolean;
   lineItems: Array<{ description: string; amount: Field<number>; row: number }>;
+  /**
+   * H6: figures that are not the total and must not be taken for it. `prepaid` is an advance already paid and deducted;
+   * `amountDue` what is then still owed; `tendered` what was handed over (several means of payment added up) and
+   * `change` what came back. Present only when the document's arithmetic identifies them.
+   */
+  prepaid?: Field<number>;
+  amountDue?: Field<number>;
+  tendered?: Field<number>;
+  change?: Field<number>;
 }
 
 export interface FinancialDocument {

@@ -115,8 +115,39 @@ function detectCurrency(segments: readonly Segment[], options: AnalyzeOptions): 
   return { field: emptyField<string>(), issues };
 }
 
+/** The most recognized lines one document may hold. A 200-page statement has about 10 000; nothing real has more. */
+export const MAX_ANALYZED_LINES = 12_000;
+
+/**
+ * The recognition result with everything that violates its type removed: entries that are not objects, text that is not
+ * a string, a missing words list. Engines are separate programs (a native bridge, a worker); what they hand over is
+ * checked here, once, so that nothing downstream can throw on it.
+ */
+function wellFormed(given: OcrResult): { result: OcrResult; lines: number } {
+  const element = <T extends { text: string }>(item: T | null | undefined): item is T => typeof item === "object" && item !== null && typeof item.text === "string";
+  const source = (typeof given === "object" && given !== null ? given : {}) as Partial<OcrResult>;
+  let lines = 0;
+  const pages = (Array.isArray(source.pages) ? source.pages : []).filter((page) => typeof page === "object" && page !== null).map((page) => {
+    // A run of thousands of spaces carries no more than a run of eight, and costs every later pattern match dearly.
+    const squeeze = <T extends { text: string }>(item: T): T => (item.text.length > 64 && /\s{9}/.test(item.text) ? { ...item, text: item.text.replace(/\s{9,}/g, "        ") } : item);
+    const kept = (Array.isArray(page.lines) ? page.lines : []).filter(element).map((line) => ({ ...squeeze(line), words: (Array.isArray(line.words) ? line.words : []).filter(element).map(squeeze) }));
+    lines += kept.length;
+    return { ...page, lines: kept };
+  });
+  return {
+    result: { ...(source as OcrResult), engine: source.engine ?? { id: "unknown", version: "" }, languages: Array.isArray(source.languages) ? source.languages : [], pages, errors: Array.isArray(source.errors) ? source.errors : [], unsupported: Array.isArray(source.unsupported) ? source.unsupported : [] },
+    lines,
+  };
+}
+
 /** Understands one recognized financial document. Never throws on odd input: an unreadable document is `unknown` with nothing accepted. */
-export function analyzeFinancialDocument(result: OcrResult, options: AnalyzeOptions): FinancialDocument {
+export function analyzeFinancialDocument(given: OcrResult, options: AnalyzeOptions): FinancialDocument {
+  const { result, lines } = wellFormed(given);
+  if (lines > MAX_ANALYZED_LINES) {
+    // Far beyond any document a person imports: not analysed at all rather than analysed in part.
+    const empty = analyzeFinancialDocument({ ...result, pages: [] }, options);
+    return { ...empty, accept: false, issues: [...empty.issues, { code: "input_too_large", severity: "review", vars: { lines, limit: MAX_ANALYZED_LINES } }] };
+  }
   // Conventions first: the currency decides the precision, the precision decides how "1,234" reads.
   const rough = layoutDocument(result, { decimal: null, exponent: 2 });
   const roughSegments = rough.flatMap((page) => page.rows.flatMap((row) => row.segments));
