@@ -1,0 +1,498 @@
+{
+ "description": "ADR-010 PersonalPrecedence.resolve (shadow). Ruby: test/services/finance/personal_precedence_test.rb; TS: packages/finance-core/test/personalClassification/precedence.test.ts. Synthetic.",
+ "cases": [
+  {
+   "name": "a locked category outranks every rule and lowers the rest to skipped",
+   "direction": "out",
+   "invariants": {
+    "locked": {
+     "category_key": "Dining",
+     "kind_class": "expense"
+    }
+   },
+   "candidates": [
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Rent",
+     "kind_class": "expense",
+     "source_id": "r1"
+    },
+    {
+     "layer": 4,
+     "source": "s4",
+     "category_key": "Transfers",
+     "kind_class": "transfer"
+    }
+   ],
+   "expect": {
+    "category_key": "Dining",
+    "layer": 1,
+    "source_id": null,
+    "invariant": null,
+    "skipped": [
+     {
+      "layer": 2,
+      "reason": "locked"
+     },
+     {
+      "layer": 4,
+      "reason": "locked"
+     }
+    ],
+    "proposals": []
+   }
+  },
+  {
+   "name": "a confirmed link (layer 0) outranks a locked row and rules",
+   "direction": "out",
+   "invariants": {
+    "fixed": {
+     "category_key": "Transfers",
+     "kind_class": "transfer",
+     "invariant": "confirmed_link"
+    },
+    "locked": {
+     "category_key": "Dining",
+     "kind_class": "expense"
+    }
+   },
+   "candidates": [
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Shopping",
+     "kind_class": "expense",
+     "source_id": "r1"
+    }
+   ],
+   "expect": {
+    "category_key": "Transfers",
+    "layer": 0,
+    "source_id": null,
+    "invariant": "confirmed_link",
+    "skipped": [
+     {
+      "layer": 2,
+      "reason": "invariant"
+     }
+    ],
+    "proposals": []
+   }
+  },
+  {
+   "name": "an explicit rule outranks learning and semantics in the same kind class",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Groceries",
+     "kind_class": "expense",
+     "source_id": "r1"
+    },
+    {
+     "layer": 3,
+     "source": "s3",
+     "category_key": "Dining",
+     "kind_class": "expense"
+    },
+    {
+     "layer": 5,
+     "source": "s5",
+     "category_key": "Shopping",
+     "kind_class": "expense"
+    }
+   ],
+   "expect": {
+    "category_key": "Groceries",
+    "layer": 2,
+    "source_id": "r1",
+    "invariant": null,
+    "skipped": [],
+    "proposals": [],
+    "kind_class": "expense"
+   }
+  },
+  {
+   "name": "an explicit rule may cross kind classes (a person stated it)",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Rent",
+     "kind_class": "expense",
+     "source_id": "r2"
+    },
+    {
+     "layer": 4,
+     "source": "s4",
+     "category_key": "Transfers",
+     "kind_class": "transfer"
+    }
+   ],
+   "expect": {
+    "category_key": "Rent",
+    "layer": 2,
+    "source_id": "r2",
+    "invariant": null,
+    "skipped": [],
+    "proposals": [],
+    "kind_class": "expense"
+   }
+  },
+  {
+   "name": "a learned preference cannot turn a recognized movement into spending",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 3,
+     "source": "s3",
+     "category_key": "Dining",
+     "kind_class": "expense",
+     "source_id": "k1"
+    },
+    {
+     "layer": 4,
+     "source": "s4",
+     "category_key": "Transfers",
+     "kind_class": "transfer"
+    }
+   ],
+   "expect": {
+    "category_key": "Transfers",
+    "layer": 4,
+    "source_id": null,
+    "invariant": null,
+    "skipped": [
+     {
+      "layer": 3,
+      "reason": "guard"
+     }
+    ],
+    "proposals": [],
+    "kind_class": "transfer"
+   }
+  },
+  {
+   "name": "a learned preference changes the category inside the same kind class",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 3,
+     "source": "s3",
+     "category_key": "Dining",
+     "kind_class": "expense",
+     "source_id": "k1"
+    },
+    {
+     "layer": 5,
+     "source": "s5",
+     "category_key": "Shopping",
+     "kind_class": "expense"
+    }
+   ],
+   "expect": {
+    "category_key": "Dining",
+    "layer": 3,
+    "source_id": "k1",
+    "invariant": null,
+    "skipped": [],
+    "proposals": [],
+    "kind_class": "expense"
+   }
+  },
+  {
+   "name": "a learned preference stands when no lower layer produced a kind class",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 3,
+     "source": "s3",
+     "category_key": "Dining",
+     "kind_class": "expense",
+     "source_id": "k1"
+    }
+   ],
+   "expect": {
+    "category_key": "Dining",
+    "layer": 3,
+    "source_id": "k1",
+    "invariant": null,
+    "skipped": [],
+    "proposals": [],
+    "kind_class": "expense"
+   }
+  },
+  {
+   "name": "no automatic decision puts money out into an income category (X-3), even an explicit rule",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Salary",
+     "kind_class": "income",
+     "source_id": "r3"
+    },
+    {
+     "layer": 5,
+     "source": "s5",
+     "category_key": "Shopping",
+     "kind_class": "expense"
+    }
+   ],
+   "expect": {
+    "category_key": "Shopping",
+    "layer": 5,
+    "source_id": null,
+    "invariant": null,
+    "skipped": [
+     {
+      "layer": 2,
+      "reason": "guard"
+     }
+    ],
+    "proposals": [],
+    "kind_class": "expense"
+   }
+  },
+  {
+   "name": "money in may use an expense category (a refund)",
+   "direction": "in",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Shopping",
+     "kind_class": "expense",
+     "source_id": "r4"
+    },
+    {
+     "layer": 4,
+     "source": "s4",
+     "category_key": "Income",
+     "kind_class": "income"
+    }
+   ],
+   "expect": {
+    "category_key": "Shopping",
+    "layer": 2,
+    "source_id": "r4",
+    "invariant": null,
+    "skipped": [],
+    "proposals": [],
+    "kind_class": "expense"
+   }
+  },
+  {
+   "name": "a fixed kind class (layer 0) stops a rule of another class",
+   "direction": "out",
+   "invariants": {
+    "fixed_kind_class": "transfer"
+   },
+   "candidates": [
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Shopping",
+     "kind_class": "expense",
+     "source_id": "r5"
+    },
+    {
+     "layer": 4,
+     "source": "s4",
+     "category_key": "Transfers",
+     "kind_class": "transfer"
+    }
+   ],
+   "expect": {
+    "category_key": "Transfers",
+    "layer": 4,
+    "source_id": null,
+    "invariant": "kind_class",
+    "skipped": [
+     {
+      "layer": 2,
+      "reason": "invariant"
+     }
+    ],
+    "proposals": [],
+    "kind_class": "transfer"
+   }
+  },
+  {
+   "name": "a rule onto a hidden category is skipped",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Old",
+     "kind_class": "expense",
+     "hidden": true
+    },
+    {
+     "layer": 5,
+     "source": "s5",
+     "category_key": "Shopping",
+     "kind_class": "expense"
+    }
+   ],
+   "expect": {
+    "category_key": "Shopping",
+    "layer": 5,
+    "source_id": null,
+    "invariant": null,
+    "skipped": [
+     {
+      "layer": 2,
+      "reason": "hidden_category"
+     }
+    ],
+    "proposals": [],
+    "kind_class": "expense"
+   }
+  },
+  {
+   "name": "two rules of one layer that disagree: the first wins, the other is recorded as a conflict",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Groceries",
+     "kind_class": "expense",
+     "source_id": "r6"
+    },
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Dining",
+     "kind_class": "expense",
+     "source_id": "r7"
+    }
+   ],
+   "expect": {
+    "category_key": "Groceries",
+    "layer": 2,
+    "source_id": "r6",
+    "invariant": null,
+    "skipped": [
+     {
+      "layer": 2,
+      "reason": "conflict"
+     }
+    ],
+    "proposals": [],
+    "kind_class": "expense"
+   }
+  },
+  {
+   "name": "an AI suggestion is a proposal and never decides",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 7,
+     "source": "s7",
+     "category_key": "Dining",
+     "kind_class": "expense"
+    }
+   ],
+   "expect": {
+    "category_key": null,
+    "layer": null,
+    "source_id": null,
+    "invariant": null,
+    "skipped": [],
+    "proposals": [
+     "Dining"
+    ]
+   }
+  },
+  {
+   "name": "an AI suggestion beside a lexicon decision stays a proposal",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 5,
+     "source": "s5",
+     "category_key": "Shopping",
+     "kind_class": "expense"
+    },
+    {
+     "layer": 7,
+     "source": "s7",
+     "category_key": "Dining",
+     "kind_class": "expense"
+    }
+   ],
+   "expect": {
+    "category_key": "Shopping",
+    "layer": 5,
+    "source_id": null,
+    "invariant": null,
+    "skipped": [],
+    "proposals": [
+     "Dining"
+    ],
+    "kind_class": "expense"
+   }
+  },
+  {
+   "name": "no candidates decides nothing (Uncategorized)",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [],
+   "expect": {
+    "category_key": null,
+    "layer": null,
+    "source_id": null,
+    "invariant": null,
+    "skipped": [],
+    "proposals": []
+   }
+  },
+  {
+   "name": "input order does not matter: layers decide",
+   "direction": "out",
+   "invariants": {},
+   "candidates": [
+    {
+     "layer": 5,
+     "source": "s5",
+     "category_key": "Shopping",
+     "kind_class": "expense"
+    },
+    {
+     "layer": 2,
+     "source": "s2",
+     "category_key": "Groceries",
+     "kind_class": "expense",
+     "source_id": "r8"
+    }
+   ],
+   "expect": {
+    "category_key": "Groceries",
+    "layer": 2,
+    "source_id": "r8",
+    "invariant": null,
+    "skipped": [],
+    "proposals": [],
+    "kind_class": "expense"
+   }
+  }
+ ]
+}
