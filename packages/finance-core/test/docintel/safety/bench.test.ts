@@ -134,17 +134,19 @@ describe.skipIf(mode !== "known")("H2 evaluation on known data", () => {
   }, 600_000);
 });
 
-describe.skipIf(mode !== "blind")("H2 evaluation on the independent blind split", () => {
+describe.skipIf(mode !== "blind" && mode !== "blind2")("H2 evaluation on the independent blind split", () => {
   test("blind", async () => {
     const { buildCorpus } = await import("../corpus");
-    const { BLIND_CORPUS_VERSION } = await import("../corpus/locale-blind");
-    const items = buildCorpus("blind");
+    // H3-H10 campaign: H2_BENCH=blind2 runs the second independent split (seed base 7 000 000) with the same scorer.
+    const second = mode === "blind2";
+    const BLIND_CORPUS_VERSION = second ? (await import("../corpus/families-blind2")).BLIND2_CORPUS_VERSION : (await import("../corpus/locale-blind")).BLIND_CORPUS_VERSION;
+    const items = buildCorpus(second ? "blind2" : "blind");
     const results = items.map((item) => runCase(item, STRICT_POLICY));
     const withContext = items.map((item) => runCase(item, STRICT_POLICY, CONTEXT));
     invariants(results);
     const unsupported = results.filter((result) => (result.item.truth.docType as string) === "other");
     const blind = {
-      ...header, tag: process.env.H2_BENCH_TAG ?? null, cases: items.length, corpusVersion: BLIND_CORPUS_VERSION, seedBase: 5_000_000, policies: policies(items), strict: breakdowns(results), strictWithContext: breakdowns(withContext),
+      ...header, tag: process.env.H2_BENCH_TAG ?? null, cases: items.length, corpusVersion: BLIND_CORPUS_VERSION, seedBase: second ? 7_000_000 : 5_000_000, policies: policies(items), strict: breakdowns(results), strictWithContext: breakdowns(withContext),
       unsupportedDocuments: {
         cases: unsupported.length,
         casesWithAnyVerified: unsupported.filter((result) => result.units.some((unit) => unit.decision === "verified_candidate")).length,
@@ -163,6 +165,6 @@ describe.skipIf(mode !== "blind")("H2 evaluation on the independent blind split"
       bySupport: groupRates(results, (unit) => unit.support), riskCoverage: riskCoverage(withContext), performance: performance_(results),
     };
     console.log(`H2 blind: strict ${JSON.stringify(summary(tally(results)).verified)} coverage ${summary(tally(results)).coverage?.toFixed(3)} | +context ${JSON.stringify(summary(tally(withContext)).verified)} | unsupported ${JSON.stringify(blind.unsupportedDocuments)}`);
-    save(`h2-blind${process.env.H2_BENCH_TAG ? `-${process.env.H2_BENCH_TAG}` : ""}`, blind);
+    save(`${second ? "h3-blind2" : "h2-blind"}${process.env.H2_BENCH_TAG ? `-${process.env.H2_BENCH_TAG}` : ""}`, blind);
   }, 600_000);
 });
