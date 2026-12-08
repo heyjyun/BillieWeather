@@ -1,10 +1,12 @@
-// What the engine may never do, checked on every case of the development corpus: accept a value that is not the document's.
+// What the engine may never do, checked on every case of both corpus splits: accept a value that is not the document's.
+// The held-out split was first run blind (tools/ocr-bench/results/h1-heldout-blind-e07acbed.json: 9.6 % silent incorrect);
+// the defects it exposed were fixed afterwards, so it guards regressions here and is no longer an unseen set.
 // Coverage numbers live in the bench (bench/README.md); this file is the regression guard for financial correctness.
 import { analyzeFinancialDocument, type FinancialDocument } from "../../src/docintel";
 import { buildCorpus } from "./corpus/index";
 import type { H1Case } from "./corpus/types";
 
-const corpus = buildCorpus("dev");
+const corpus = [...buildCorpus("dev"), ...buildCorpus("heldout")];
 const analyze = (item: H1Case, acceptRepairs = false): FinancialDocument =>
   analyzeFinancialDocument(item.ocr, { today: item.today, deviceCurrency: item.deviceCurrency, acceptRepairs });
 const byId = (id: string): H1Case => {
@@ -13,7 +15,7 @@ const byId = (id: string): H1Case => {
   return found;
 };
 
-describe.each([["as shipped", false], ["with repairs accepted", true]] as Array<[string, boolean]>)("development corpus, %s", (_name: string, acceptRepairs: boolean) => {
+describe.each([["as shipped", false], ["with repairs accepted", true]] as Array<[string, boolean]>)("both corpus splits, %s", (_name: string, acceptRepairs: boolean) => {
   const documents = corpus.map((item) => ({ item, document: analyze(item, acceptRepairs) }));
 
   it("accepts no transaction whose date and signed amount are not in the document", () => {
@@ -46,6 +48,12 @@ describe.each([["as shipped", false], ["with repairs accepted", true]] as Array<
       const got = (document.statement?.transactions ?? []).map((record) => `${record.date.value}|${record.amount.value}`);
       return truth.length !== got.length || truth.some((key, index) => key !== got[index]);
     }).map(({ item }) => item.id);
+    expect(wrong).toEqual([]);
+  });
+
+  it("accepts no receipt or invoice whose date is not the document's date", () => {
+    const wrong = documents.filter(({ item, document }) => document.accept && item.truth.amounts && document.receipt
+      && document.receipt.date.value !== (item.truth as { date?: string | null }).date).map(({ item }) => item.id);
     expect(wrong).toEqual([]);
   });
 
@@ -108,5 +116,30 @@ describe("defects the first development run exposed stay fixed", () => {
   it("a decimal tail in its own cell and a currency sign read as a letter are read as printed", () => {
     expect(analyze(byId("dev/receipt-thermal-us/s1/split_cell-2")).receipt?.total.value).toBe(byId("dev/receipt-thermal-us/s1/split_cell-2").truth.amounts?.total);
     expect(analyze(byId("dev/invoice-western/s3/currency_symbol-1")).receipt?.total.value).toBe(byId("dev/invoice-western/s3/currency_symbol-1").truth.amounts?.total);
+  });
+
+  it("a record on two lines keeps the first line's date and description (held-out)", () => {
+    const item = byId("heldout/h-stmt-two-line-rows/s0");
+    const document = analyze(item);
+    const truth = item.truth.statement!.transactions;
+    expect(document.statement?.transactions.map((record) => `${record.date.value}|${record.amount.value}|${record.description.value}`))
+      .toEqual(truth.map((row) => `${row.date}|${row.amountMinor}|${row.description}`));
+  });
+
+  it("a credit note's amounts keep the minus they are printed with (held-out)", () => {
+    const item = byId("heldout/h-credit-note/s5");
+    const { receipt } = analyze(item);
+    expect(receipt?.total.value).toBe(item.truth.amounts?.total);
+    expect(receipt?.total.value).toBeLessThan(0);
+  });
+
+  it("a day's summary line and a carried-forward line are not transactions (held-out)", () => {
+    const item = byId("heldout/h-stmt-daily-carry-forward/s0");
+    expect(analyze(item).statement?.transactions.length).toBe(item.truth.statement?.transactions.length);
+  });
+
+  it("the currency the document names outranks a foreign purchase's code (held-out)", () => {
+    const item = byId("heldout/h-card-foreign-sublines/s0");
+    expect(analyze(item).currency.value).toBe(item.truth.currency);
   });
 });

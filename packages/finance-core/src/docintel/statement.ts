@@ -136,12 +136,16 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
   };
   const headerRows = pages.flatMap((page) => page.rows.filter(isHeaderRow).map((row) => ({ row, page })));
   let headerPosting: "first" | "second" | null = null;
+  // The first column is the posting date only where another column is headed as the transaction's own date. Beside a
+  // value date ("Valuta"), the booking date is the date of the transaction.
+  let transactionHeaderAside = false;
   for (const { row, page } of headerRows) {
     for (const segment of row.segments) {
       const field = fieldForHeader(segment.text, true);
       if (!field) continue;
       const [left, right] = [nx(page, leftOf(segment)), nx(page, rightOf(segment))];
       if (field === "postingDate" || field === "transactionDate") {
+        if (field === "transactionDate" && Math.abs(left - dateLeft) > tolerance * 3) transactionHeaderAside = true;
         if (field === "postingDate" && headerPosting === null) headerPosting = Math.abs(left - dateLeft) <= tolerance * 3 ? "first" : "second";
         continue;
       }
@@ -198,6 +202,8 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
     let headerSeen = false;
     let previousBottom = -Infinity;
     const pending: VisualRow[] = [];
+    // A dated line of text with no amounts: the first line of a record whose amounts are printed on the next.
+    let lead: { row: VisualRow; date: Segment; words: Segment[] } | null = null;
     for (const row of page.rows) {
       if (headerIds.has(row.id)) {
         headerSeen = true;
@@ -222,6 +228,17 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
           if (!place.certain) anchor.uncertainColumn = true;
         }
         anchor.description = inTable.filter((segment) => segment !== dateSegment && segment !== anchor.posting && !numericHere.includes(segment));
+        // A description column printed right of the amounts.
+        if (anchor.description.length === 0) anchor.description = row.segments.filter((segment) => nx(page, leftOf(segment)) > tableRight - tolerance * 2 && kindOf(segment).kind === "text");
+        if (lead && anchor.description.length === 0 && !anchor.posting && row.top - lead.row.bottom <= pitch * 0.9) {
+          // Two lines, two dates: the first line's date is the transaction's, the second line's is its value date.
+          anchor.posting = dateSegment;
+          anchor.date = lead.date;
+          anchor.description = lead.words;
+          anchor.extra.push({ ...lead.row, segments: [] });
+          if (loose[loose.length - 1]?.row === lead.row) loose.pop();
+        }
+        lead = null;
         for (const segment of anchor.description) descriptionLeft = Math.min(descriptionLeft, nx(page, leftOf(segment)));
         // Description lines printed above the first row of a page continue the previous page's last row.
         if (pending.length > 0 && anchors.length > 0 && anchors[anchors.length - 1].page !== page) {
@@ -244,6 +261,13 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
           }
         };
         const words = inTable.filter((segment) => !numericHere.includes(segment));
+        // One figure repeating the last row's balance under a label ("Saldo neu  10.600,27") closes the table.
+        const lastCells = [...current.numeric.values()].flat();
+        // The same for a day's or a page's summary line ("Day's net movement  -13.20  19,710.52"): it restates the
+        // balance the last transaction reached, so it is not a movement of its own.
+        const lastMinors = lastCells.map((cell) => amountReadings(cell.text, context)[0]?.minor);
+        const repeats = current.numeric.size > 0 && words.length > 0 && lastMinors.includes(amountReadings(numericHere[numericHere.length - 1].text, context)[0]?.minor);
+        if (repeats) { loose.push({ row, page }); previousBottom = row.bottom; continue; }
         if (current.numeric.size === 0) {
           // A record printed on two lines: the date and description first, the amounts under them.
           place(current);
@@ -262,6 +286,8 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
           continue;
         }
       }
+      const leadWords = dateSegment && numericHere.length === 0 && !labelled ? inTable.filter((segment) => segment !== dateSegment && kindOf(segment).kind === "text") : [];
+      lead = dateSegment && leadWords.length > 0 ? { row, date: dateSegment, words: leadWords } : null;
       // A wrapped description line: text only, under the description, close to the row above.
       const textOnly = inTable.length > 0 && !labelled && inTable.every((segment) => kindOf(segment).kind === "text" || nx(page, rightOf(segment)) < firstNumericLeft)
         && !inTable.some((segment) => inDateColumn(page, segment)) && inTable.some((segment) => nx(page, leftOf(segment)) > dateRight - tolerance && nx(page, leftOf(segment)) < firstNumericLeft);
@@ -420,7 +446,7 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
   const chainRows = rowsFor(chosen.roles, chosen.sign, true);
   const balanceColumn = chosen.roles.indexOf("balance");
   const amountColumns = chosen.roles.map((role, index) => (role === "amount" || role === "debit" || role === "credit" ? index : -1)).filter((index) => index >= 0);
-  const firstDate = headerPosting === "first" ? "posting" : "transaction";
+  const firstDate = headerPosting === "first" && transactionHeaderAside ? "posting" : "transaction";
   const transactions: TransactionRecord[] = anchors.map((anchor, index) => {
     const result = solved.rows[index];
     const amountSegments = amountColumns.flatMap((column) => anchor.numeric.get(column) ?? []);
@@ -453,6 +479,8 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
       value: descriptionSegments.map((segment) => segment.text).join(" ").replace(/\s+/g, " ").trim(), status: "read", alternatives: [], edits: [], confidence: lowestConfidence(descriptionSegments),
       provenance: provenanceOf(descriptionSegments), evidence: [{ kind: "position", code: anchor.extra.length > 0 ? "description_wrapped" : "description_column" }],
     };
+    // A transaction nobody can name is not finished, however well its amount adds up.
+    if (description.value === null) recordIssues.push({ code: "row_incomplete", severity: "review", field: "description" });
     const review = recordIssues.some((item) => item.severity === "review");
     return {
       id: `t${index + 1}`, page: anchor.page.page, rows: [anchor.row.id, ...anchor.extra.map((row) => row.id)], date: date.field, postingDate: postingDate?.field ?? emptyField<string>(), description,

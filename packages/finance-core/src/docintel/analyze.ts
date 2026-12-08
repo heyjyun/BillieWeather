@@ -57,6 +57,10 @@ function printedDecimals(segments: readonly Segment[]): number | null {
 function detectCurrency(segments: readonly Segment[], options: AnalyzeOptions): { field: Field<string>; issues: DocIssue[] } {
   if (options.currency) return { field: { ...emptyField<string>(), value: options.currency, status: "read", evidence: [{ kind: "context", code: "chosen_by_person" }] }, issues: [] };
   const codes = new Map<string, Segment[]>();
+  // A code the document names as its currency ("Account currency: GBP") outranks codes that only stand beside an amount
+  // (a purchase abroad: "EUR 128.06 @ 0.8491").
+  const named = new Map<string, Segment[]>();
+  const LABEL = /currency|währung|devise|moneda|divisa|valuta|moeda|munt|币种|幣別|货币|貨幣|通貨|통화/i;
   const hints = new Map<string, Segment[]>();
   const note = (map: Map<string, Segment[]>, key: string, segment: Segment) => map.set(key, [...(map.get(key) ?? []), segment]);
   for (const segment of segments) {
@@ -64,7 +68,9 @@ function detectCurrency(segments: readonly Segment[], options: AnalyzeOptions): 
     for (const match of text.matchAll(/(?:^|[^A-Za-z])([A-Z]{3})(?=$|[^A-Za-z])/g)) {
       const code = match[1];
       const beside = new RegExp(`(?:\\d\\s?${code}|${code}\\s?[-+(]?\\d)`).test(text) || /currency|währung|devise|moneda|币种|幣別|货币|貨幣|通貨/i.test(text);
-      if (KNOWN_CURRENCIES.has(code) && !NOT_A_CODE.has(code) && beside) note(codes, code, segment);
+      const labelled = LABEL.test(text);
+      if (KNOWN_CURRENCIES.has(code) && !NOT_A_CODE.has(code) && (beside || labelled)) note(codes, code, segment);
+      if (KNOWN_CURRENCIES.has(code) && !NOT_A_CODE.has(code) && labelled) note(named, code, segment);
     }
     // Symbols count where they touch a number, as parseAmount reads them.
     const parsed = [parseAmount(text, ".", 4), parseAmount(text, ",", 4)].find((item) => item.ok);
@@ -78,8 +84,9 @@ function detectCurrency(segments: readonly Segment[], options: AnalyzeOptions): 
   const issues: DocIssue[] = [];
   const device = options.deviceCurrency ?? null;
   const seen = (list: Iterable<Segment[]>) => [...list].flat().slice(0, 4);
-  if (codes.size === 1) {
-    const [code] = codes.keys();
+  if (codes.size === 1 || named.size === 1) {
+    const [code] = named.size === 1 ? named.keys() : codes.keys();
+    if (codes.size > 1) return { field: { ...emptyField<string>(), value: code, status: "read", provenance: provenanceOf(seen(named.values())), confidence: lowestConfidence(seen(named.values())), evidence: [{ kind: "label", code: "currency_label" }] }, issues };
     return { field: { ...emptyField<string>(), value: code, status: "read", provenance: provenanceOf(seen(codes.values())), confidence: lowestConfidence(seen(codes.values())), evidence: [{ kind: "format", code: "iso_code" }] }, issues };
   }
   if (codes.size > 1) {

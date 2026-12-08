@@ -37,6 +37,9 @@ const INVOICE = /\b(invoice|rechnung|facture|factura|fattura|bill\s*to|rechnungs
 const DUE = /\b(due\s*date|payment\s*due|due\s*by|zahlbar\s*bis|fällig(?:keit)?(?:\s*am)?|[ée]ch[ée]ance|vencimiento|fecha\s*de\s*vencimiento)\b|支払期限|お支払期限|到期日|付款期限|납부기한/i;
 const NUMBER = /\b(?:invoice|rechnungs?|facture|factura|receipt|order|beleg)\s*(?:no\.?|number|nr\.?|nummer|num[ée]ro|n[°ºo]\.?|#)?\s*[:#.]?\s*([A-Z0-9][A-Z0-9/-]{3,})\b|(?:发票号码?|發票號碼?|請求書番号|伝票番号)\s*[:：]?\s*([A-Z0-9-]{4,})/i;
 
+const TODAY = /^(today|heute|aujourd'?hui|hoy|oggi|vandaag|hoje|今天|今日|오늘)$/i;
+const YESTERDAY = /^(yesterday|gestern|hier|ayer|ieri|gisteren|ontem|昨天|昨日|어제)$/i;
+
 export function roleOf(text: string): AmountRole | null {
   const clean = text.normalize("NFKC");
   // "Total with tip", "Total incl. gratuity": the total, not the tip.
@@ -196,6 +199,16 @@ export function understandReceipt(pages: readonly FinPage[], context: ReceiptCon
       amount: field(solution.items[index]?.value ?? null, solution.items[index]?.status ?? "missing", entry.candidates, entry.segment ? [entry.segment] : [], [{ kind: "position", code: "item_line" }]),
     })),
   };
+  // A credit note prints its total with a minus: the document gives money back, and every amount on it has that sign.
+  const printedTotal = totalSegments[0] ? amountReadings(totalSegments[0].text, context).find((reading) => Math.abs(reading.minor) === solution.values.total?.minor) : undefined;
+  if (printedTotal && printedTotal.minor < 0 && printedTotal.explicitSign === "negative") {
+    const negate = (target: Field<number>) => {
+      if (target.value !== null) target.value = -target.value;
+      target.alternatives = target.alternatives.map((alternative) => ({ ...alternative, value: -alternative.value }));
+      target.evidence = [...target.evidence, { kind: "label", code: "credit_note_negative_total" }];
+    };
+    for (const target of [receipt.total, receipt.subtotal, receipt.tax, ...receipt.lineItems.map((item) => item.amount)]) negate(target);
+  }
   if (extraction.issues.includes("date_ambiguous") && receipt.date.value !== null) receipt.date.status = "ambiguous";
 
   // Invoice details: number and due date, read next to their labels.
@@ -226,6 +239,8 @@ export function understandReceipt(pages: readonly FinPage[], context: ReceiptCon
       return reading?.iso && reading.iso !== receipt.dueDate.value ? [{ segment, reading }] : [];
     })[0];
     if (other) receipt.date = { ...emptyField<string>(), value: other.reading.iso, status: other.reading.orderAmbiguous ? "ambiguous" : "read", provenance: provenanceOf([other.segment]), confidence: other.segment.confidence, evidence: [{ kind: "label", code: "date" }] };
+    // No other date on the page: the document's own date was not read. The due date does not stand in for it.
+    else receipt.date = emptyField<string>();
   }
 
   if (solution.failed.some((code) => code.startsWith("subtotal"))) issues.push({ code: "totals_mismatch", severity: "review", field: "total", ...(solution.differenceMinor !== null ? { vars: { differenceMinor: solution.differenceMinor } } : {}) });
@@ -281,13 +296,27 @@ export function understandList(pages: readonly FinPage[], context: AmountContext
       for (const anchor of anchors) if (!best || Math.abs(anchor.cy - segment.cy) < Math.abs(best.cy - segment.cy)) best = anchor;
       if (best && Math.abs(best.cy - segment.cy) <= height * 1.6) owned.get(best)!.push(segment);
     }
+    // Group headers: a row that is only a date, or a word for today or yesterday, dates the movements listed under it.
+    const taken = new Set<Segment>([...anchors, ...[...owned.values()].flat()]);
+    const shift = (days: number) => { const day = new Date(`${context.today}T00:00:00Z`); day.setUTCDate(day.getUTCDate() - days); return day.toISOString().slice(0, 10); };
+    const groups = page.rows.flatMap((row) => {
+      if (row.segments.length !== 1 || taken.has(row.segments[0])) return [];
+      const [segment] = row.segments;
+      const word = segment.text.normalize("NFKC").trim();
+      if (TODAY.test(word)) return [{ segment, iso: shift(0) as string | null, reading: null as ReturnType<typeof dateReadings>[number] | null }];
+      if (YESTERDAY.test(word)) return [{ segment, iso: shift(1) as string | null, reading: null as ReturnType<typeof dateReadings>[number] | null }];
+      const reading = dateReadings(word, null).find((item) => item.cost === 0 && (item.iso !== null || item.partial !== null));
+      return reading && !/\d[.,]\d{2}\b/.test(word) ? [{ segment, iso: reading.iso, reading }] : [];
+    });
     for (const anchor of anchors) {
       const band = owned.get(anchor)!.sort((a, b) => a.cy - b.cy || leftOf(a) - leftOf(b));
       const reading = amountReadings(anchor.text, context)[0];
-      const dateSegment = band.find((segment) => dateReadings(segment.text, null).some((item) => item.cost === 0));
-      const dateReading = dateSegment ? dateReadings(dateSegment.text, null).find((item) => item.cost === 0)! : null;
+      const own = band.find((segment) => dateReadings(segment.text, null).some((item) => item.cost === 0));
+      const group = own ? undefined : [...groups].reverse().find((item) => item.segment.cy < anchor.cy);
+      const dateSegment = own ?? group?.segment;
+      const dateReading = own ? dateReadings(own.text, null).find((item) => item.cost === 0)! : group?.reading ?? null;
       const recordIssues: DocIssue[] = [{ code: "unverified", severity: "review", field: "amount" }];
-      let iso = dateReading?.iso ?? null;
+      let iso = dateReading?.iso ?? group?.iso ?? null;
       if (dateReading && !iso && dateReading.partial?.kind === "exact") {
         // A day and month on a screen: the most recent such day that is not in the future.
         const year = Number(context.today.slice(0, 4));
@@ -296,9 +325,10 @@ export function understandList(pages: readonly FinPage[], context: AmountContext
         recordIssues.push({ code: "year_inferred", severity: "review", field: "date" });
       }
       if (!iso) recordIssues.push({ code: dateReading ? "date_order_ambiguous" : "row_incomplete", severity: "review", field: "date" });
+      else if (group && !group.reading) recordIssues.push({ code: "year_inferred", severity: "info", field: "date", vars: { relativeTo: context.today } });
       const signed = reading.explicitSign !== null || reading.absolute;
       if (!signed) recordIssues.push({ code: "direction_unproven", severity: "review", field: "amount" });
-      const text = band.filter((segment) => segment !== dateSegment);
+      const text = band.filter((segment) => segment !== own);
       records.push({
         id: `t${records.length + 1}`, page: page.page, rows: [], continuesAcrossPage: false, issues: recordIssues, accept: false,
         date: iso && dateSegment ? { ...emptyField<string>(), value: iso, status: dateReading?.orderAmbiguous ? "ambiguous" : "read", provenance: provenanceOf([dateSegment]), confidence: dateSegment.confidence, evidence: [{ kind: "position", code: "beside_amount" }] } : emptyField<string>(),

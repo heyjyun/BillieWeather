@@ -812,8 +812,8 @@
             "cases": 25,
             "coverage": {
               "d": 163,
-              "n": 71,
-              "rate": 0.4356
+              "n": 68,
+              "rate": 0.4172
             },
             "dateAccuracy": {
               "d": 163,
@@ -832,9 +832,9 @@
               "rate": 0.8442
             },
             "silentIncorrect": {
-              "accepted": 71,
+              "accepted": 68,
               "rate": {
-                "d": 71,
+                "d": 68,
                 "n": 0,
                 "rate": 0
               },
@@ -1384,8 +1384,8 @@
             "cases": 25,
             "coverage": {
               "d": 163,
-              "n": 71,
-              "rate": 0.4356
+              "n": 68,
+              "rate": 0.4172
             },
             "dateAccuracy": {
               "d": 163,
@@ -1404,9 +1404,9 @@
               "rate": 0.8442
             },
             "silentIncorrect": {
-              "accepted": 71,
+              "accepted": 68,
               "rate": {
-                "d": 71,
+                "d": 68,
                 "n": 0,
                 "rate": 0
               },
@@ -1922,8 +1922,8 @@
             "cases": 192,
             "coverage": {
               "d": 2221,
-              "n": 1727,
-              "rate": 0.7776
+              "n": 1724,
+              "rate": 0.7762
             },
             "dateAccuracy": {
               "d": 2221,
@@ -1942,9 +1942,9 @@
               "rate": 0.9559
             },
             "silentIncorrect": {
-              "accepted": 1727,
+              "accepted": 1724,
               "rate": {
-                "d": 1727,
+                "d": 1724,
                 "n": 0,
                 "rate": 0
               },
@@ -2114,8 +2114,8 @@
             "cases": 192,
             "coverage": {
               "d": 2221,
-              "n": 1745,
-              "rate": 0.7857
+              "n": 1742,
+              "rate": 0.7843
             },
             "dateAccuracy": {
               "d": 2221,
@@ -2134,9 +2134,9 @@
               "rate": 0.9559
             },
             "silentIncorrect": {
-              "accepted": 1745,
+              "accepted": 1742,
               "rate": {
-                "d": 1745,
+                "d": 1742,
                 "n": 0,
                 "rate": 0
               },
@@ -2386,8 +2386,8 @@
             "cases": 217,
             "coverage": {
               "d": 1364,
-              "n": 844,
-              "rate": 0.6188
+              "n": 842,
+              "rate": 0.6173
             },
             "dateAccuracy": {
               "d": 1364,
@@ -2406,9 +2406,9 @@
               "rate": 0.8984
             },
             "silentIncorrect": {
-              "accepted": 844,
+              "accepted": 842,
               "rate": {
-                "d": 844,
+                "d": 842,
                 "n": 0,
                 "rate": 0
               },
@@ -2424,8 +2424,8 @@
             "cases": 191,
             "coverage": {
               "d": 1475,
-              "n": 1148,
-              "rate": 0.7783
+              "n": 1147,
+              "rate": 0.7776
             },
             "dateAccuracy": {
               "d": 1475,
@@ -2444,9 +2444,9 @@
               "rate": 0.9646
             },
             "silentIncorrect": {
-              "accepted": 1148,
+              "accepted": 1147,
               "rate": {
-                "d": 1148,
+                "d": 1147,
                 "n": 0,
                 "rate": 0
               },
@@ -2464,8 +2464,8 @@
             "cases": 217,
             "coverage": {
               "d": 1364,
-              "n": 855,
-              "rate": 0.6268
+              "n": 853,
+              "rate": 0.6254
             },
             "dateAccuracy": {
               "d": 1364,
@@ -2484,9 +2484,9 @@
               "rate": 0.8984
             },
             "silentIncorrect": {
-              "accepted": 855,
+              "accepted": 853,
               "rate": {
-                "d": 855,
+                "d": 853,
                 "n": 0,
                 "rate": 0
               },
@@ -2502,8 +2502,8 @@
             "cases": 191,
             "coverage": {
               "d": 1475,
-              "n": 1156,
-              "rate": 0.7837
+              "n": 1155,
+              "rate": 0.7831
             },
             "dateAccuracy": {
               "d": 1475,
@@ -2522,9 +2522,9 @@
               "rate": 0.9646
             },
             "silentIncorrect": {
-              "accepted": 1156,
+              "accepted": 1155,
               "rate": {
-                "d": 1156,
+                "d": 1155,
                 "n": 0,
                 "rate": 0
               },
@@ -3686,8 +3686,8 @@
             "cases": 24,
             "coverage": {
               "d": 276,
-              "n": 223,
-              "rate": 0.808
+              "n": 221,
+              "rate": 0.8007
             },
             "dateAccuracy": {
               "d": 276,
@@ -3706,9 +3706,9 @@
               "rate": 0.9565
             },
             "silentIncorrect": {
-              "accepted": 223,
+              "accepted": 221,
               "rate": {
-                "d": 223,
+                "d": 221,
                 "n": 0,
                 "rate": 0
               },
@@ -3800,8 +3800,8 @@
             "cases": 24,
             "coverage": {
               "d": 260,
-              "n": 214,
-              "rate": 0.8231
+              "n": 213,
+              "rate": 0.8192
             },
             "dateAccuracy": {
               "d": 260,
@@ -3820,9 +3820,9 @@
               "rate": 0.9692
             },
             "silentIncorrect": {
-              "accepted": 214,
+              "accepted": 213,
               "rate": {
-                "d": 214,
+                "d": 213,
                 "n": 0,
                 "rate": 0
               },
@@ -4334,8 +4334,8 @@
             "cases": 24,
             "coverage": {
               "d": 276,
-              "n": 225,
-              "rate": 0.8152
+              "n": 223,
+              "rate": 0.808
             },
             "dateAccuracy": {
               "d": 276,
@@ -4354,9 +4354,9 @@
               "rate": 0.9565
             },
             "silentIncorrect": {
-              "accepted": 225,
+              "accepted": 223,
               "rate": {
-                "d": 225,
+                "d": 223,
                 "n": 0,
                 "rate": 0
               },
@@ -4448,8 +4448,8 @@
             "cases": 24,
             "coverage": {
               "d": 260,
-              "n": 215,
-              "rate": 0.8269
+              "n": 214,
+              "rate": 0.8231
             },
             "dateAccuracy": {
               "d": 260,
@@ -4468,9 +4468,9 @@
               "rate": 0.9692
             },
             "silentIncorrect": {
-              "accepted": 215,
+              "accepted": 214,
               "rate": {
-                "d": 215,
+                "d": 214,
                 "n": 0,
                 "rate": 0
               },
@@ -4796,8 +4796,8 @@
             "cases": 117,
             "coverage": {
               "d": 765,
-              "n": 499,
-              "rate": 0.6523
+              "n": 497,
+              "rate": 0.6497
             },
             "dateAccuracy": {
               "d": 765,
@@ -4816,9 +4816,9 @@
               "rate": 0.9344
             },
             "silentIncorrect": {
-              "accepted": 499,
+              "accepted": 497,
               "rate": {
-                "d": 499,
+                "d": 497,
                 "n": 0,
                 "rate": 0
               },
@@ -4872,8 +4872,8 @@
             "cases": 54,
             "coverage": {
               "d": 396,
-              "n": 278,
-              "rate": 0.702
+              "n": 277,
+              "rate": 0.6995
             },
             "dateAccuracy": {
               "d": 396,
@@ -4892,9 +4892,9 @@
               "rate": 0.9282
             },
             "silentIncorrect": {
-              "accepted": 278,
+              "accepted": 277,
               "rate": {
-                "d": 278,
+                "d": 277,
                 "n": 0,
                 "rate": 0
               },
@@ -5064,8 +5064,8 @@
             "cases": 117,
             "coverage": {
               "d": 765,
-              "n": 504,
-              "rate": 0.6588
+              "n": 502,
+              "rate": 0.6562
             },
             "dateAccuracy": {
               "d": 765,
@@ -5084,9 +5084,9 @@
               "rate": 0.9344
             },
             "silentIncorrect": {
-              "accepted": 504,
+              "accepted": 502,
               "rate": {
-                "d": 504,
+                "d": 502,
                 "n": 0,
                 "rate": 0
               },
@@ -5140,8 +5140,8 @@
             "cases": 54,
             "coverage": {
               "d": 396,
-              "n": 281,
-              "rate": 0.7096
+              "n": 280,
+              "rate": 0.7071
             },
             "dateAccuracy": {
               "d": 396,
@@ -5160,9 +5160,9 @@
               "rate": 0.9282
             },
             "silentIncorrect": {
-              "accepted": 281,
+              "accepted": 280,
               "rate": {
-                "d": 281,
+                "d": 280,
                 "n": 0,
                 "rate": 0
               },
@@ -5545,8 +5545,8 @@
         "ambiguity": {
           "ambiguousOrUnrecoverableProtected": {
             "d": 133,
-            "n": 102,
-            "rate": 0.7669
+            "n": 103,
+            "rate": 0.7744
           },
           "recoverableAllCorrect": {
             "d": 95,
@@ -5566,8 +5566,8 @@
         },
         "autoAcceptCoverage": {
           "d": 2839,
-          "n": 1992,
-          "rate": 0.7017
+          "n": 1989,
+          "rate": 0.7006
         },
         "cases": 408,
         "currencyAccuracy": {
@@ -5587,8 +5587,8 @@
         },
         "documentsAccepted": {
           "d": 408,
-          "n": 151,
-          "rate": 0.3701
+          "n": 150,
+          "rate": 0.3676
         },
         "errors": 0,
         "keyCorrectCases": {
@@ -5648,20 +5648,19 @@
             "rate": 0.4545
           },
           "falseReconciliations": {
-            "count": 3,
+            "count": 2,
             "ids": [
               "dev/receipt-restaurant-tip/s5/dropped_line-1",
-              "dev/receipt-ja-jpy/s5",
-              "dev/invoice-western/s4/date_separator-1"
+              "dev/receipt-ja-jpy/s5"
             ]
           }
         },
         "silentIncorrect": {
-          "acceptedValues": 1992,
+          "acceptedValues": 1989,
           "caseIds": [],
           "cases": 0,
           "rate": {
-            "d": 1992,
+            "d": 1989,
             "n": 0,
             "rate": 0
           },
@@ -5717,8 +5716,8 @@
         "ambiguity": {
           "ambiguousOrUnrecoverableProtected": {
             "d": 133,
-            "n": 101,
-            "rate": 0.7594
+            "n": 102,
+            "rate": 0.7669
           },
           "recoverableAllCorrect": {
             "d": 95,
@@ -5738,8 +5737,8 @@
         },
         "autoAcceptCoverage": {
           "d": 2839,
-          "n": 2011,
-          "rate": 0.7083
+          "n": 2008,
+          "rate": 0.7073
         },
         "cases": 408,
         "currencyAccuracy": {
@@ -5759,8 +5758,8 @@
         },
         "documentsAccepted": {
           "d": 408,
-          "n": 154,
-          "rate": 0.3775
+          "n": 153,
+          "rate": 0.375
         },
         "errors": 0,
         "keyCorrectCases": {
@@ -5820,20 +5819,19 @@
             "rate": 0.4675
           },
           "falseReconciliations": {
-            "count": 3,
+            "count": 2,
             "ids": [
               "dev/receipt-restaurant-tip/s5/dropped_line-1",
-              "dev/receipt-ja-jpy/s5",
-              "dev/invoice-western/s4/date_separator-1"
+              "dev/receipt-ja-jpy/s5"
             ]
           }
         },
         "silentIncorrect": {
-          "acceptedValues": 2011,
+          "acceptedValues": 2008,
           "caseIds": [],
           "cases": 0,
           "rate": {
-            "d": 2011,
+            "d": 2008,
             "n": 0,
             "rate": 0
           },
