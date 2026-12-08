@@ -188,8 +188,9 @@ module BillieFinanceSignal
 
   # True when this database has exactly the objects of this version, all enabled, and this session fires
   # them (session_replication_role = origin). One catalog query.
+  # A catalog lookup, named SCHEMA like Rails' own so that query logs and statement counters treat it as one.
   def installed?(connection)
-    row = connection.select_rows(<<~SQL).first
+    row = connection.select_rows(<<~SQL, "SCHEMA").first
       SELECT
         (SELECT d.description FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
            LEFT JOIN pg_description d ON d.objoid = p.oid AND d.classoid = 'pg_proc'::regclass

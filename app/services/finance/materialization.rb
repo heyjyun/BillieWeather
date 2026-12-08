@@ -124,8 +124,11 @@ module Finance
       end
 
       # Inside a caller's transaction a failed statement would abort it; a savepoint keeps the fallback usable.
+      # The transaction a test wraps around itself is not a caller's (it is not joinable), and a failed
+      # statement is raised there anyway, so tests send the statements Production sends.
       def isolated(&block)
-        connection.transaction_open? ? connection.transaction(requires_new: true) { block.call } : block.call
+        transaction = connection.current_transaction
+        (transaction.open? && transaction.joinable?) ? connection.transaction(requires_new: true) { block.call } : block.call
       end
 
       # Monotonic per owner and domain while the epoch lasts: "<epoch>.<revision>". Waiting changes are applied

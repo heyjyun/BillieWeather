@@ -45,6 +45,7 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
   end
 
   test "each page stays within its round-trip budget, whatever the size of the ledger" do
+    skip "shadow mode runs the live and the materialized computation on purpose" if Finance::Materialization.mode == "shadow"
     small = ledger(transactions: 300, accounts: 6)
     large = ledger(transactions: 1200, accounts: 18)
     counts = [small, large].map do |user|

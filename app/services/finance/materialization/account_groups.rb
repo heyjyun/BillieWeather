@@ -41,8 +41,9 @@ module Finance
           today = date.call(@today)
           confirmed = Facts::CONFIRMED
           currency = "COALESCE(t.settled_currency, t.source_currency, s.currency, c.currency)"
+          # Starts with SELECT, not WITH: BillieQueryPipeline sends raw SQL ahead only when it is a plain SELECT.
           <<~SQL.squish
-            WITH acc AS (
+            SELECT * FROM (WITH acc AS (
               SELECT a.id, a.currency, a.opening_balance_on AS opening_on, v.observed_on, v.evidence_on
               FROM finance_bank_accounts a
               LEFT JOIN (VALUES #{values.join(", ")}) AS v(account_id, observed_on, evidence_on) ON v.account_id = a.id
@@ -99,7 +100,7 @@ module Finance
               LEFT JOIN cum cb ON cb.account_id = tot.account_id AND cb.currency = tot.currency AND cb.tag = 'observed'
               LEFT JOIN cum ce ON ce.account_id = tot.account_id AND ce.currency = tot.currency AND ce.tag = 'evidence'
               LEFT JOIN cum cx ON cx.account_id = tot.account_id AND cx.currency = tot.currency AND cx.tag = 'ev_open'
-            ) g ON TRUE
+            ) g ON TRUE) facts
           SQL
         end
       end
