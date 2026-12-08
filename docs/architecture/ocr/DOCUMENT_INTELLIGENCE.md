@@ -10,7 +10,7 @@ Vision or PP-OCRv6; the engines are untouched) and returns a `FinancialDocument`
 the values on it, how each value was read, what proves it, and which values a person has to look at.
 
 It is pure TypeScript in `packages/finance-core/src/docintel/`, has no dependencies, makes no network calls and
-uses no model. Measured on the development corpus: 2.7 ms per document on average, 7.5 ms at the 95th percentile.
+uses no model. Measured on the development corpus: about 3 ms per document on average, under 9 ms at the 95th percentile.
 
 ```
 image/PDF ─► OCR engine (unchanged) ─► OcrResult ─► analyzeFinancialDocument ─► FinancialDocument
