@@ -1,0 +1,23 @@
+{
+  "$comment": "Descriptor formats that belong to one card issuer or bank. Same rule format as semantics.json; these are checked first because they are the most specific. `institution` names who prints the line.",
+  "rules": [
+    { "id": "inst.chase.card", "institution": "Chase", "semantic": "card_payment", "key": "transfers.card_payment", "dir": "out", "account": "asset", "score": 0.95,
+      "any": ["chase credit crd", "chase card serv", "chase epay", "payment to chase card"] },
+    { "id": "inst.amex.card", "institution": "American Express", "semantic": "card_payment", "key": "transfers.card_payment", "dir": "out", "account": "asset", "score": 0.95,
+      "any": ["amex epayment", "american express ach pmt", "amex ach pmt", "american express epayment"] },
+    { "id": "inst.capitalone.card", "institution": "Capital One", "semantic": "card_payment", "key": "transfers.card_payment", "dir": "out", "account": "asset", "score": 0.95,
+      "any": ["capital one crcardpmt", "capital one mobile pmt", "capital one online pmt", "capital one card pmt"] },
+    { "id": "inst.citi.card", "institution": "Citi", "semantic": "card_payment", "key": "transfers.card_payment", "dir": "out", "account": "asset", "score": 0.95,
+      "any": ["citi card online", "citi autopay", "citicard payment", "citi card payment"] },
+    { "id": "inst.discover.card", "institution": "Discover", "semantic": "card_payment", "key": "transfers.card_payment", "dir": "out", "account": "asset", "score": 0.95,
+      "any": ["discover e payment", "discover epayment", "discover card payment", "discover dc pymnts"] },
+    { "id": "inst.boa.card", "institution": "Bank of America", "semantic": "card_payment", "key": "transfers.card_payment", "dir": "out", "account": "asset", "score": 0.95,
+      "any": ["bk of amer visa online pmt", "bank of america credit card bill payment", "boa credit card payment"] },
+    { "id": "inst.apple.card", "institution": "Apple Card", "semantic": "card_payment", "key": "transfers.card_payment", "dir": "out", "account": "asset", "score": 0.95,
+      "any": ["applecard gsbank payment", "apple card gsbank", "applecard gsbank"] },
+    { "id": "inst.synchrony.card", "institution": "Synchrony", "semantic": "card_payment", "key": "transfers.card_payment", "dir": "out", "account": "asset", "score": 0.9,
+      "any": ["synchrony bank payment", "syncb payment", "barclaycard us creditcard", "wf credit card auto pay", "wells fargo card payment", "us bank credit card payment"] },
+    { "id": "inst.cn.card", "institution": "中国大陆发卡行", "semantic": "card_payment", "key": "transfers.card_payment", "dir": "out", "account": "asset", "score": 0.95,
+      "any": ["招商银行信用卡", "招行信用卡还款", "工商银行信用卡还款", "建设银行信用卡还款", "中信银行信用卡还款", "交通银行信用卡还款", "浦发银行信用卡还款", "广发银行信用卡还款", "平安银行信用卡还款"] }
+  ]
+}

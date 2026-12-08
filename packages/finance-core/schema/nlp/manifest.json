@@ -1,0 +1,28 @@
+{
+  "$comment": "Financial lexicon for transaction description understanding (docs/architecture/nlp-v2/). Read by packages/finance-core/src/nlp (TypeScript) and app/services/finance/nlp (Ruby); both replay packages/finance-core/fixtures/nlp. Every phrase is written the way people write it; the engines fold it (lexicon rule F1) before matching. Bump `version` with every change to any file listed here: results are cached and explained by lexicon version.",
+  "schema": 1,
+  "version": "2026.12.1",
+  "provenance": {
+    "author": "BillieWeather engineering (campaign BW-F12-NLP-CLASSIFICATION-V2)",
+    "sources": "Public brand and product names and common banking vocabulary, written by hand. No third-party merchant database, no statement, receipt or user record was imported.",
+    "license": "Project-internal. Brand names are used only to recognize them in a person's own transaction descriptions."
+  },
+  "layers": [
+    { "id": "semantics", "file": "semantics.json", "kind": "semantics", "rank": 60, "describe": "Accounting movements: fees, interest, taxes, payroll, card payments, transfers, cash, investments." },
+    { "id": "institutions", "file": "institutions.json", "kind": "semantics", "rank": 50, "describe": "Descriptor formats specific to one issuer or bank." },
+    { "id": "merchants.global", "file": "merchants.global.json", "kind": "merchants", "rank": 40, "describe": "Businesses that bill under the same name in many countries." },
+    { "id": "merchants.us", "file": "merchants.us.json", "kind": "merchants", "rank": 40, "region": "US", "describe": "United States and Canada." },
+    { "id": "merchants.cn", "file": "merchants.cn.json", "kind": "merchants", "rank": 40, "region": "CN", "describe": "Mainland China, Hong Kong, Macau and Taiwan." },
+    { "id": "merchants.intl", "file": "merchants.intl.json", "kind": "merchants", "rank": 40, "region": "INTL", "describe": "Europe, Japan, Korea, South-East Asia, Oceania, Latin America, India." },
+    { "id": "terms", "file": "terms.json", "kind": "terms", "rank": 20, "describe": "Descriptive words that say what a business sells when its name is unknown." }
+  ],
+  "user_layer": {
+    "rank": 100,
+    "describe": "A person's own entries, supplied at run time by the caller and never stored in this directory. They outrank every layer here and are never merged into it."
+  },
+  "thresholds": {
+    "$comment": "Scores are ordinal evidence strengths, not probabilities (docs/architecture/nlp-v2/ADR-003-confidence.md). apply: a decision at or above it may be filed automatically. suggest: at or above it the category is offered for review; below it nothing is shown.",
+    "apply": 0.7,
+    "suggest": 0.4
+  }
+}

@@ -42,7 +42,11 @@ export function merchantOutcome(item: BenchCase, prediction: Prediction): "hit" 
   const names = (prediction.merchantNames ?? []).map(fold).filter(Boolean);
   if (item.expect.merchant === null) return names.length ? "false_merchant" : "none_ok";
   if (!names.length) return "miss";
-  return names.includes(fold(item.expect.merchant)) ? "hit" : "wrong";
+  // The label is a brand as people say it ("delta", "apple"); a classifier may name the legal entity or the
+  // service ("Delta Air Lines", "Apple Store"). One containing the other (at least three characters) is a hit.
+  const wanted = fold(item.expect.merchant);
+  const same = (name: string) => name === wanted || (Math.min(name.length, wanted.length) >= 3 && (name.includes(wanted) || wanted.includes(name)));
+  return names.some(same) ? "hit" : "wrong";
 }
 
 export interface Summary {
