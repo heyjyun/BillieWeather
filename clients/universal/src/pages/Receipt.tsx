@@ -26,6 +26,8 @@ import {
 } from "../services/receipt";
 import { CheckNote, RecognitionDiagnostics, RecognitionFailure, RecognitionNotices, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
 import { advance, START, type RecognitionProgress } from "../components/ocr/progress";
+import { ShadowSafetyPanel } from "../components/ocr/ShadowSafetyPanel";
+import { shadowReceiptView } from "../services/ocr/shadowReview";
 import { countCorrections, recordOcrCorrections } from "../components/ocr/corrections";
 import { sendReceipt, type WebReceiptResult } from "../services/receiptUpload";
 /** Photos and scans of receipts are read only when the "receipt" OCR workflow is on in this build. */
@@ -198,6 +200,8 @@ export function Receipt() {
     return state === "read" && capture.notice.unverified ? "uncertain" : state;
   };
   // The shared financial rules: the receipt's arithmetic, currency precision, dates. Confidence is only a hint.
+  // Development only: null elsewhere. Suggestions for a person to read; nothing here touches the form or the save.
+  const shadow = useMemo(() => (capture && !capture.manual ? shadowReceiptView(capture.recognized, capture.extraction, { today: localToday(), accountCurrency: null, bookCurrency: book }) : null), [capture, book]);
   const validation = useMemo(() => (capture && values ? checkReceipt(values, capture.extraction, { edited, bookCurrency: book, manual: capture.manual }) : null), [capture, values, edited, book]);
   const statusOf = (key: ReceiptFieldKey) => (validation ? fieldCheck(validation, key) : null);
   // A typed-in receipt has nothing "read" to doubt; only the financial checks apply to it.
@@ -360,6 +364,7 @@ export function Receipt() {
           <h2 ref={stage} tabIndex={-1}>{x.review.title}</h2>
           <p className="bw-caption">{x.review.intro}</p>
           <RecognitionNotices progress={capture.notice} />
+          <ShadowSafetyPanel view={shadow} />
           {validation && validation.status !== "ok" && <p className="bw-message bw-message-warn" role="status">{rc.stage.review}</p>}
           {issues.length > 0 && (
             <div className="bw-message bw-message-warn" role="status">

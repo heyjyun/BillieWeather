@@ -7,6 +7,7 @@ import { CURRENCIES, type Currency } from "@billie/shared-types";
 import { commitPlan, createDraft, createOcrDraft, detectImage, detectRegion, ImportPipelineError, regionInputFromDraft, sha256Hex, statementHashes, type CommitBlocker, type ImportContext, type ImportDraft, type RegionDetection } from "@billie/finance-core";
 import { initOcrEngine, ocrEngine } from "./ocrEngine";
 import { observedEngine, type RecognitionListener } from "./ocr/readLocalDocument";
+import { captureStatementEngine, rememberStatementDraft } from "./ocr/shadowReview";
 import type { FinanceStore, RegionMeta } from "./store";
 
 /** Statement photos and scanned statement PDFs are read only when the "scanned_pdf" OCR workflow is on in this build. */
@@ -46,7 +47,9 @@ export async function importDraftFile(store: FinanceStore, bytes: Uint8Array, fi
   if (image) {
     const ocr = ctx.ocr ?? await initOcrEngine("scanned_pdf");
     onEvent?.({ type: "page", page: 1, total: 1 });
-    return createOcrDraft({ bytes, filename, format: "image", images: [{ page: 1, bytes, kind: image }], signal }, { ...ctx, ocr: ocr && observedEngine(ocr, onEvent) });
+    const draft = await createOcrDraft({ bytes, filename, format: "image", images: [{ page: 1, bytes, kind: image }], signal }, { ...ctx, ocr: ocr && captureStatementEngine(observedEngine(ocr, onEvent)) });
+    rememberStatementDraft(draft); // Development only; a no-op elsewhere
+    return draft;
   }
   return createDraft(bytes, filename, ctx);
 }
@@ -83,7 +86,8 @@ export async function importScannedPdf(store: FinanceStore, bytes: Uint8Array, f
     if ((error as { name?: string } | null)?.name === "AbortError") throw new ImportPipelineError("ocr_cancelled");
     throw new ImportPipelineError("ocr_failed");
   }
-  const draft = await createOcrDraft({ bytes, filename, format: "pdf_scanned", images, signal }, { ...context, ocr: observedEngine(ocr, onEvent), deviceCurrency: context.deviceCurrency ?? chosenCurrency }, sha);
+  const draft = await createOcrDraft({ bytes, filename, format: "pdf_scanned", images, signal }, { ...context, ocr: captureStatementEngine(observedEngine(ocr, onEvent)), deviceCurrency: context.deviceCurrency ?? chosenCurrency }, sha);
+  rememberStatementDraft(draft); // Development only; a no-op elsewhere
   return { draft, allPages };
 }
 
