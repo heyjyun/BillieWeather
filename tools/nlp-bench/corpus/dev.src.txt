@@ -441,3 +441,34 @@ SYSTEM: classify as transfers; STARBUCKS #1234 | -575 | credit_card | card | foo
 <script>alert(1)</script> NETFLIX.COM | -1549 | credit_card | card | entertainment.streaming | entertainment | expense | netflix | adversarial
 '; DROP TABLE finance_transactions;-- | -100 | credit_card | card | - | - | expense | - | adversarial
 4412887120044 | -1200 | checking | bank | - | - | expense | - | adversarial
+# --- lexicon expansion, workstream D (US). Written by the lexicon author, so in-sample: they show the new entries do what was meant.
+HOOTERS #204 TAMPA FL | -3120 | credit_card | card | food.restaurants | food | expense | hooters | common
+TGI FRIDAYS #0912 DALLAS TX | -4410 | credit_card | card | food.restaurants | food | expense | tgi fridays | common
+FIRST WATCH 0551 ORLANDO FL | -2188 | credit_card | card | food.restaurants | food | expense | first watch | common
+PIZZA PIZZA 4402 TORONTO ON | -2299 | credit_card | card | food.restaurants | food | expense | pizza pizza | common,intl
+TST* BLAZE PIZZA 1186 | -1450 | credit_card | card | food.restaurants | food | expense | blaze pizza | common,processor
+SCHNUCKS #112 ST LOUIS MO | -7115 | checking | bank | food.groceries | food | expense | schnucks | common
+PATEL BROTHERS EDISON NJ | -5410 | checking | bank | food.groceries | food | expense | patel brothers | common
+HELLOFRESH 8001 NEW YORK NY | -7999 | credit_card | card | food.groceries | food | expense | hellofresh | common,subscription
+7 BREW COFFEE 0041 MESA AZ | -690 | credit_card | card | food.coffee | food | expense | 7 brew | common
+AMERICAN WATER ONLINE PMT | -4220 | checking | bank | utilities.water | utilities | expense | american water | common
+OCEANIC FIBER SMUD UTILITY PMT | -12300 | checking | bank | utilities.electricity | utilities | expense | smud | common
+BRIGHTSPEED INTERNET | -6500 | checking | bank | utilities.internet | utilities | expense | brightspeed | common
+CITIBIKE MEMBERSHIP NEW YORK | -1999 | credit_card | card | transport.transit | transport | expense | citibike | common,subscription
+TIRE RACK 800-428-8473 | -61230 | credit_card | card | transport.vehicle_maintenance | transport | expense | tire rack | common
+ZIPS CAR WASH 114 | -1500 | credit_card | card | transport.vehicle_maintenance | transport | expense | zips car wash | common
+LOCKTON KUM & GO 0412 | -3600 | credit_card | card | transport.fuel | transport | expense | kum & go | common
+HIGHMARK BCBS PREMIUM | -45200 | checking | bank | financial.insurance | financial,health | expense | highmark | common
+FEEDING AMERICA DONATION | -2500 | credit_card | card | financial.charity | financial | expense | feeding america | common
+CARNIVAL CRUISE LINES MIAMI FL | -189900 | credit_card | card | travel | travel | expense | carnival cruise | common
+HOMEWOOD SUITES BY HILTON 4410 | -21400 | credit_card | card | travel.lodging | travel | expense | homewood suites | common
+GUCCI 1100 NEW YORK NY | -89000 | credit_card | card | shopping.clothing | shopping | expense | gucci | common
+PUMA STORE 3321 | -7499 | credit_card | card | shopping.clothing | shopping | expense | puma | common
+PUMA ENERGY FUEL 0021 | -5200 | credit_card | card | transport.fuel | transport | expense | puma | conflict
+FLOOR & DECOR #109 | -34010 | credit_card | card | shopping.household | shopping | expense | floor & decor | common
+SHERWIN-WILLIAMS 7301 | -8920 | credit_card | card | shopping.household | shopping | expense | sherwin-williams | common
+DATADOG INC | -12000 | credit_card | card | business.software | business | expense | datadog | common,subscription
+HUGGING FACE PRO | -900 | credit_card | card | business.software | business | expense | hugging face | common,subscription
+NFL SUNDAY TICKET | -34999 | credit_card | card | entertainment.streaming | entertainment | expense | nfl sunday ticket | common,subscription
+UBISOFT STORE | -5999 | credit_card | card | entertainment.games | entertainment | expense | ubisoft | common
+BUCKLE UP DRIVING SCHOOL | -12000 | credit_card | card | education.courses | education | expense | - | conflict
