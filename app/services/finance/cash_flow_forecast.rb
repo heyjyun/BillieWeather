@@ -6,6 +6,8 @@ module Finance
     ENGINES = %w[prophet chronos linear].freeze
     # Accounts whose balance is the tracked cash (same set as Fx::Portfolio's available funds).
     LIQUID_TYPES = %w[cash checking savings payment_app].freeze
+    # Bumping it orphans old entries; Finance::DataDeletion clears every namespace it lists.
+    PROPHET_CACHE_NAMESPACE = "finance/prophet/v2"
 
     # fold_expected_collections: opt-in only (default false). Turned on by the Forecast page's primary
     # view and by .canonical (the same view, read by Ask Billie, BillieCommand and Next Step).
@@ -452,7 +454,7 @@ module Finance
       end
 
       stamp = scope.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)"))
-      cache_key = ["finance/prophet/v2", @user.id, @fx_cache_key, today.iso8601, *stamp.map(&:to_s)]
+      cache_key = [PROPHET_CACHE_NAMESPACE, @user.id, @fx_cache_key, today.iso8601, *stamp.map(&:to_s)]
       cache_key += ["exclude-income", Digest::SHA256.hexdigest(@excluded_income_ids.join(","))] if @excluded_income_ids.any?
       rows = ProphetProjector.new(daily_income: daily_income, daily_expenses: daily_expenses, today: today, cache_key: cache_key).call
       {rows: rows, first_date: (daily_income.keys + daily_expenses.keys).min}

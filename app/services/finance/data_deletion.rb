@@ -54,11 +54,16 @@ module Finance
     # Takes an id so it also works after the user record itself is gone.
     # Redis and the shared PostgreSQL store match a glob; the in-process stores turn a String into a Regexp, so
     # they get an anchored one.
+    # v1 entries written before the v2 key change can still be alive (12-hour expiry).
+    FORECAST_CACHE_NAMESPACES = ["finance/prophet/v1", CashFlowForecast::PROPHET_CACHE_NAMESPACE].freeze
+
     def self.clear_cached_forecasts(user_id, cache: Rails.cache)
-      prefix = "finance/prophet/v1/#{Integer(user_id)}/"
       glob = cache.is_a?(ActiveSupport::Cache::RedisCacheStore) || cache.is_a?(BilliePostgresCacheStore)
-      matcher = glob ? "#{prefix}*" : /\A#{Regexp.escape(prefix)}/
-      cache.delete_matched(matcher)
+      FORECAST_CACHE_NAMESPACES.each do |namespace|
+        prefix = "#{namespace}/#{Integer(user_id)}/"
+        cache.delete_matched(glob ? "#{prefix}*" : /\A#{Regexp.escape(prefix)}/)
+      end
+      nil
     rescue NotImplementedError
       # A store that cannot match keys: entries still expire within 12 hours and are keyed by the
       # deleted data's timestamps, so they can no longer be read for this person.
