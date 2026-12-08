@@ -7,7 +7,7 @@
 // swallows every error, so a failure can never reach the import flow.
 import { parseOcrResult, type ImportDraft, type OcrEngine, type OcrResult, type ReceiptExtraction, type ShadowReport } from "@billie/finance-core";
 import { receiptSuggestionsEnabled, shadowSafetyEnabled, shadowSafetyReport, type ShadowContext } from "./shadowSafety";
-import { suggestReceiptFields, type ReceiptFieldSuggestion } from "./receiptSuggestions";
+import { suggestLineItems, suggestReceiptFields, type ReceiptFieldSuggestion } from "./receiptSuggestions";
 
 type Decision = ShadowReport["decision"];
 type Repair = ShadowReport["proposals"][number];
@@ -64,6 +64,8 @@ export interface ShadowView {
   exponent: number;
   /** Receipt: values H6 read that the safety layer stands behind and the legacy parser missed or read differently. Offered, never applied. */
   suggestions: ReceiptFieldSuggestion[];
+  /** Receipt: line items H6 read that add up to the printed subtotal; shown read-only when the legacy parser found none. */
+  lineItems: Array<{ description: string; amount: string }>;
 }
 
 const rowIndex = (target: string): number | null => {
@@ -113,7 +115,7 @@ export function viewFromReport(kind: ShadowView["kind"], report: ShadowReport, e
   }
   return {
     kind, ledgerWriteAuthorized: false, failed: report.status !== "ok", docType: report.docType, decision: report.decision, counts: report.counts, rows, rowCount, fields,
-    proposals: proposalsOf(report.proposals), unfamiliar: report.unfamiliar.map((flag) => flag.code), legacyComparison: report.legacyComparison, exponent, suggestions: [],
+    proposals: proposalsOf(report.proposals), unfamiliar: report.unfamiliar.map((flag) => flag.code), legacyComparison: report.legacyComparison, exponent, suggestions: [], lineItems: [],
   };
 }
 
@@ -197,7 +199,7 @@ export function shadowReceiptView(recognized: object, extraction: ReceiptExtract
     const report = shadowSafetyReport(result, context, extraction);
     if (!report) return null;
     const view = viewFromReport("receipt", report, exponentOf(context.accountCurrency ?? context.bookCurrency));
-    return extraction && receiptSuggestionsEnabled() ? { ...view, suggestions: suggestReceiptFields(extraction, report) } : view;
+    return extraction && receiptSuggestionsEnabled() ? { ...view, suggestions: suggestReceiptFields(extraction, report), lineItems: suggestLineItems(extraction, report) } : view;
   } catch {
     return null;
   }

@@ -7,10 +7,10 @@
 // without a currency H6 read from the document there is no currency suggestion.
 import type { ReceiptExtraction, ShadowReceiptField, ShadowReport } from "@billie/finance-core";
 
-export type SuggestedField = "total" | "date" | "currency" | "merchant";
+export type SuggestedField = "total" | "date" | "currency" | "merchant" | "subtotal" | "tax" | "tip" | "discount" | "receiptNumber";
 
 /** Why the value is offered, as a key into the copy. */
-export type SuggestionReason = "total_checks_out" | "date_as_printed" | "currency_named" | "merchant_header";
+export type SuggestionReason = "total_checks_out" | "date_as_printed" | "currency_named" | "merchant_header" | "parts_add_up" | "document_number_read";
 
 export interface ReceiptFieldSuggestion {
   field: SuggestedField;
@@ -60,5 +60,31 @@ export function suggestReceiptFields(legacy: ReceiptExtraction, report: ShadowRe
     const name = output.merchant.value!.trim();
     if (name.length <= MERCHANT_MAX) found.push({ field: "merchant", value: name, kind: "fills", reason: "merchant_header" });
   }
+
+  // B4: the secondary amounts and the document number. Each is offered only with `sufficient` evidence (read well, and the
+  // arithmetic subtotal + tax + tip - discount = total closes within the currency's minor-unit tolerance); a value the
+  // legacy parser already holds is only replaced as a suggestion the person may decline, never by itself.
+  const extras = output.extras;
+  if (extras && extras.arithmetic.status === "balances") {
+    for (const key of ["subtotal", "tax", "tip", "discount"] as const) {
+      const part = extras[key];
+      if (!part.sufficient || part.value === null || part.value <= 0 || !Number.isInteger(part.value)) continue;
+      const has = !blank(legacy[key].value);
+      if (has && minorOf(String(legacy[key].value), extras.exponent) === part.value) continue;
+      found.push({ field: key, value: (part.value / 10 ** extras.exponent).toFixed(extras.exponent), kind: has ? "differs" : "fills", reason: "parts_add_up" });
+    }
+  }
+  if (extras?.number.sufficient && extras.number.value !== null) {
+    const has = !blank(legacy.receiptNumber.value);
+    if (!has || legacy.receiptNumber.value!.trim() !== extras.number.value) found.push({ field: "receiptNumber", value: extras.number.value, kind: has ? "differs" : "fills", reason: "document_number_read" });
+  }
   return found;
+}
+
+/** Line items H6 read that add up to the printed subtotal (or total); empty otherwise and when the legacy parser already has lines. */
+export function suggestLineItems(legacy: ReceiptExtraction, report: ShadowReport | null): Array<{ description: string; amount: string }> {
+  const output = report?.status === "ok" ? report.receiptOutput : null;
+  const extras = output?.extras;
+  if (!output || output.capped || !extras?.lineItems.sufficient || legacy.lineItems.length > 0) return [];
+  return extras.lineItems.items.map((item) => ({ description: item.description, amount: (item.amountMinor / 10 ** extras.exponent).toFixed(extras.exponent) }));
 }

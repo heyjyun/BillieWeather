@@ -13,6 +13,7 @@
 import type { OcrResult } from "../../universal/ocr";
 import type { ReceiptExtraction } from "../../receipt/parse";
 import type { AnalyzeOptions } from "../analyze";
+import { receiptExtras, type ReceiptExtras } from "./receiptExtras";
 import { analyzeAndAssess, type SafetyOptions } from "./assess";
 import type { SpanRepair } from "./corrections";
 import type { Decision, DistributionFlag } from "./types";
@@ -46,6 +47,8 @@ export interface ShadowReceiptOutput {
   /** Only a currency the document itself evidences has a decision better than review; a currency assumed from the book never does. */
   currency: ShadowReceiptField<string>;
   merchant: ShadowReceiptField<string>;
+  /** B4: subtotal, tax, tip, discount, document number and line items, each with `sufficient` evidence or not. Absent from older reports. */
+  extras?: ReceiptExtras | null;
 }
 
 export interface ShadowReport {
@@ -107,6 +110,7 @@ export function shadowFinancialSafety(result: OcrResult, analyze: AnalyzeOptions
         date: of("date", document.receipt.date.value),
         currency: of("currency", document.currency.value),
         merchant: of("merchant", document.receipt.merchant.value),
+        extras: receiptExtras(document),
       };
     }
     const counts = Object.fromEntries(Object.entries(assessment.counts).filter(([, count]) => count > 0)) as Partial<Record<Decision, number>>;
