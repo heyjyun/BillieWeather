@@ -272,6 +272,7 @@ module Finance
     # Computes AI category suggestions (a real, audited, rate-limited request to the person's chosen
     # provider) without writing anything — the "AI Suggestions" preview-before-apply panel's data.
     def ai_preview
+      return l4_preview if Nlp::L4Adapter.enabled?
       result = AiCategorizer.new(user: current_user, consent: params[:consent] == "1").preview
       render json: {rows: result.rows, sent: result.sent, remaining: result.remaining, proposals: result.proposals,
                     model: result.model, usage_event_id: result.usage_event_id}
@@ -281,11 +282,38 @@ module Finance
 
     # Applies only the rows the person left checked (and possibly re-categorized) in that panel.
     def ai_apply
+      return l4_apply if Nlp::L4Adapter.enabled? && params[:l4].to_s == "1"
       permitted = params.permit(assignments: [:category, {ids: []}]).to_h
       assignments = Array(permitted["assignments"]).map(&:symbolize_keys)
       applied = AiCategorizer.apply!(user: current_user, assignments: assignments, model: params[:model].presence || "openai",
         usage_event_id: params[:usage_event_id].presence)
       render json: {updated: applied[:updated], batch_id: applied[:batch_id]}
+    rescue AiCategorizer::Error => error
+      render json: {error: error.message}, status: :unprocessable_entity
+    end
+
+    # Development-only L4 path (BILLIE_NLP_L4=1, ADR-008): the same preview panel, filled with proposals for the lines
+    # the deterministic layers left open (never locked rows, accounting movements or confident results). With the flag
+    # off this is never reached. A provider failure leaves every line Uncategorized and reports the error code.
+    def l4_preview
+      result = Nlp::L4Adapter.new(user: current_user, consent: params[:consent] == "1").preview
+      if result.error
+        return render json: {error: result.error.to_s, code: result.error, l4: true, rows: [], sent: result.sent},
+          status: ((result.error == :wait) ? :too_many_requests : :unprocessable_entity)
+      end
+      render json: {rows: result.rows, sent: result.sent, remaining: result.remaining, proposals: 0, l4: true,
+                    cached: result.cached, skipped: result.skipped, rejected: result.rejected, model: result.rows.first&.dig(:model),
+                    usage_event_id: result.rows.filter_map { |row| row[:usage_event_id] }.first}
+    rescue AiCategorizer::Error => error
+      render json: {error: error.message, code: error.code, l4: true}, status: ((error.code == :wait) ? :too_many_requests : :unprocessable_entity)
+    end
+
+    # Applies the kept L4 rows through the existing audited, undoable apply path (AiCategorizer.apply!).
+    def l4_apply
+      permitted = params.permit(assignments: [:category, :model, :usage_event_id, {ids: []}]).to_h
+      rows = Array(permitted["assignments"]).map(&:symbolize_keys)
+      applied = Nlp::L4Adapter.apply!(user: current_user, rows: rows)
+      render json: {updated: applied[:updated], batch_id: applied[:batch_ids].first, batch_ids: applied[:batch_ids]}
     rescue AiCategorizer::Error => error
       render json: {error: error.message}, status: :unprocessable_entity
     end
