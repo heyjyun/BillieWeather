@@ -274,7 +274,7 @@ module Finance
         ids = Array(entry[:ids] || entry["ids"]).map(&:to_i).select(&:positive?)
         category = (entry[:category] || entry["category"]).to_s
         next if ids.empty? || category.empty? || category == UNCATEGORIZED || !tree.include?(category)
-        {ids: ids, category: category}
+        {ids: ids, category: category, model: (entry[:model] || entry["model"]).presence, usage_event_id: (entry[:usage_event_id] || entry["usage_event_id"]).presence}.compact
       end
       raise Error, :nothing_to_do if valid.empty?
       Ledger.new(user).apply_ai_categories(valid, model: model, usage_event_id: usage_event_id)
