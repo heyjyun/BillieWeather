@@ -84,6 +84,10 @@ module Finance
 
     def enforce? = ENV["BILLIE_PCI_INVARIANT_GATE"] == "1"
     def explanations? = ENV["BILLIE_PCI_EXPLANATIONS"] == "1"
+    # Shadow recording from the import / recategorize sweep (counters and decision codes only; default off).
+    def shadow? = ENV["BILLIE_PCI_SHADOW"] == "1"
+    # PCI-4: the retroactive rule batch is audited and undoable (default off: the legacy unaudited sweep).
+    def rule_undo? = ENV["BILLIE_PCI_RULE_UNDO"] == "1"
 
     # In-process shadow counters (per process; the notification is the durable hook).
     module Counters

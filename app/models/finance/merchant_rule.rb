@@ -15,6 +15,12 @@ module Finance
     # from the same merchant. Returns the number of other transactions updated, or nil
     # when no rule could be made (no usable merchant name, category "Uncategorized", or a line that names no merchant).
     def self.remember!(user:, description:, amount:, category:)
+      remember_batch!(user: user, description: description, amount: amount, category: category)&.fetch(:updated)
+    end
+
+    # Same as #remember!, returning {updated:, batch_id:}. With BILLIE_PCI_RULE_UNDO the sweep is one audited batch
+    # (Ledger#undo_batch reverts it for rows unchanged since); otherwise batch_id is nil and the sweep is the legacy one.
+    def self.remember_batch!(user:, description:, amount:, category:)
       key = Categorizer.merchant_key(description)
       return nil if key.nil? || category == Transaction::UNCATEGORIZED
       # A transfer, a check or a payment to a person shares its first words with every other one ("zelle to"):
@@ -29,7 +35,18 @@ module Finance
       rescue ActiveRecord::RecordNotUnique
         retry
       end
-      Categorizer.apply_rule_to_uncategorized(user: user, key: key, income: income, category: category)
+      if PersonalPrecedence.rule_undo?
+        Categorizer.apply_rule_to_uncategorized(user: user, key: key, income: income, category: category, audited: true)
+      else
+        {updated: Categorizer.apply_rule_to_uncategorized(user: user, key: key, income: income, category: category), batch_id: nil}
+      end
+    end
+
+    # What saving this rule would file: {count:, ids: (up to 20)}; nil when no rule could be made. Writes nothing.
+    def self.preview(user:, description:, amount:)
+      key = Categorizer.merchant_key(description)
+      return nil if key.nil? || line_only?(description, amount)
+      Categorizer.preview_rule_matches(user: user, key: key, income: amount.to_d.positive?)
     end
 
     def self.line_only?(description, amount)

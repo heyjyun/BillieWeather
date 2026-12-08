@@ -157,6 +157,11 @@ export interface Explanation {
   category: Category; reason: CategoryReason; key: string | null; nlp: Classification | null;
   /** Shadow observations (ADR-009 SEM-8): what the semantic rules recognized without acting on it. Present only when a V3 flag that observes is on and something was seen. */
   observations?: Array<{ semantic: string; reason: string }>;
+  /** ADR-010 PCI-2 (additive; present only with `personalExplanations`): which layer (0-7) decided, the rule or knowledge that did, what was skipped, and the invariant that fixed the kind. */
+  layer?: number | null;
+  sourceId?: string | null;
+  skipped?: Array<{ layer: number; reason: string }>;
+  invariant?: string | null;
 }
 
 /** A server-approved knowledge rule (Finance::Knowledge.snapshot). `source` "personal" = the person's approved learning;
@@ -176,6 +181,8 @@ export interface CategorizerOptions {
   nlp?: FinancialNlp | false;
   /** Overrides of the accounting-semantics V3 flags (semanticsV3.ts; ADR-009), for tests and previews. All off by default. */
   semanticsV3?: SemanticsV3Overrides;
+  /** ADR-010 PCI-2 (default off): add layer, sourceId, skipped and invariant to `explain`. Never changes the category. */
+  personalExplanations?: boolean;
 }
 
 export class Categorizer {
@@ -187,6 +194,7 @@ export class Categorizer {
   private tree: CategoryTree | null;
   private nlp: FinancialNlp | null;
   private semanticsV3: SemanticsV3Overrides | undefined;
+  private personalExplanations: boolean;
 
   constructor(rules: readonly MerchantRule[] = [], options: CategorizerOptions = {}) {
     this.knowledge = new Map(options.knowledge?.map((rule) => [rule.merchant, rule]));
@@ -194,6 +202,7 @@ export class Categorizer {
     this.region = normalizeRegion(options.region);
     this.tree = options.tree ?? null;
     this.semanticsV3 = options.semanticsV3;
+    this.personalExplanations = options.personalExplanations === true;
     this.nlp = options.nlp === false ? null : options.nlp ?? sharedNlp();
     this.visibleKeys = new Set(this.knowledge.size ? this.tree?.flatten().map(node => node.key) : []);
   }
@@ -214,6 +223,16 @@ export class Categorizer {
    * `key` is the default's key the keyword step matched (null for learned rules and Uncategorized).
    */
   explain(description: string, amountCents: number, accountType: AccountType | null = null, accountContext: AccountContext | null = null): Explanation {
+    const result = this.explainCore(description, amountCents, accountType, accountContext);
+    if (!this.personalExplanations) return result;
+    const key = merchantKey(description);
+    const personalRule = result.reason === "learned" && result.key === null && key !== null;
+    const knowledge = result.reason === "learned" && result.key !== null ? this.knowledge.get(description.trim().toLowerCase().replace(/\s+/g, " ")) : undefined;
+    const sourceId = personalRule ? `merchant_rule:${amountCents > 0 ? "in" : "out"}:${key}` : knowledge ? `knowledge:${knowledge.merchant}` : null;
+    return { ...result, ...personalLayer(result, sourceId, knowledge?.source === "public" ? 5 : null) };
+  }
+
+  private explainCore(description: string, amountCents: number, accountType: AccountType | null, accountContext: AccountContext | null): Explanation {
     accountType ??= (accountContext?.accountType as AccountType | null | undefined) ?? null;
     // Context-aware precedence, identical to Finance::Categorizer#categorize (docs/architecture/learning-cycle.md and
     // docs/architecture/nlp-v2/): explicit person rules > accounting movements the NLP engine recognizes (fees,
@@ -280,6 +299,19 @@ export class Categorizer {
     if (!(rule && node && rule.expires > Date.now() / 1000 && node.kind === "expense" && this.visibleKeys.has(node.key))) return null;
     return { rule, result: { category: node.name, reason: "learned", key: node.key, nlp } };
   }
+}
+
+/** The layer a result came from (ADR-010 section 2). `skipped` is filled by the replay (Rails, PersonalPrecedence::Replay); here no layer is skipped silently. */
+function personalLayer(result: Explanation, ruleId: string | null, learnedLayer: number | null): Pick<Explanation, "layer" | "sourceId" | "skipped" | "invariant"> {
+  let layer: number | null;
+  if (ruleId?.startsWith("merchant_rule:")) layer = 2;
+  else if (result.reason === "learned") layer = learnedLayer ?? 3;
+  else if (result.reason === "nlp") layer = result.nlp?.method === "semantic" ? 4 : 5;
+  else if (result.reason === "transfer" || result.reason === "income") layer = 4;
+  else if (result.reason === "rule") layer = 5;
+  else if (result.reason === "region") layer = 6;
+  else layer = null;
+  return { layer, sourceId: ruleId, skipped: [], invariant: null };
 }
 
 /** Rails ActiveSupport#titleize for merchant keys (lowercase letters, spaces, &). */
