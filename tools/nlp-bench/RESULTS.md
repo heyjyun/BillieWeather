@@ -252,3 +252,41 @@ The shipped categorizer (`v2`) figures, lexicon 2026.12.1, measured once on each
 For comparison, the pre-campaign keyword baseline scores 30.5% (dev) and 25.0% (held-out) accuracy. These are
 synthetic figures on small sets (one case moves a region by 3 to 4 points); do not quote them as accuracy on real
 statements. The UK row is the weakest and is the only one with double-digit wrong-auto on both sets.
+
+### Lexicon 2026.12.11: causes fixed from the regional-dev error analysis (claude-852f5f73-lex2)
+
+Changes are classes of cause, not individual lines (tests: `packages/finance-core/test/nlp/regionalLessons.test.ts`):
+
+- Dual-line merchants: `tesco/sainsburys/asda/morrisons pfs` are fuel; `boots uk`, `boots the chemist`, `boots opticians`
+  are pharmacy (bare `boots` stays weak); drugstores (dm, Rossmann, Mueller, Budni, Kruidvat, Etos, Trekpleister,
+  Superdrug) moved out of groceries and general retail into one `drugstore.eu` entity (personal care).
+- ISPs filed as mobile: Virgin Media, Ziggo, BT/Sky Broadband, Telenet, Kabel Deutschland, Unitymedia, PCCW and HKT now
+  resolve to internet (mobile and generic utilities stay as alternatives).
+- A legal form read as a descriptive word: bare `spa` is now a weak term (`day spa`, `nail spa`, `spa day`, `spa treatment`,
+  `spa & wellness` stay strong), so `TRENITALIA SPA` is transit. Cost: a line like `BLUE LOTUS SPA` with no other
+  evidence is suggested (0.5), not filed automatically.
+- Exact-only names (`x`): `wickes` (builders merchant) is exact-only, so `WICKER PARK TAVERN` is not Wickes by edit distance.
+- Card debits and ATM in non-English statements: `カード引落`, `カード ご利用代金`, `信用卡費`, `카드대금`, Korean issuer plus
+  `결제`; `atm 出金`, `현금인출`, `atm 출금`. These rules outrank the issuer's retail brand (`楽天カード 引落` was Shopping).
+- Fee reversals: new rule `fee.reversal` (money in, `service charge refunded`, `fee refund`, `fee waiver`, `手续费退还`)
+  files bank fees (the label for this class), instead of leaving the line to the income fallback.
+- Gaps: MPF contributions (Hong Kong pension, investment transfer), Octopus and EasyCard top-up spellings, Macau casino
+  resorts (`travel`), Japanese couriers, Italian Coop chapters, Spirit Airlines abbreviation, `etsyinc`, builders merchants,
+  `donut`/`doughnut` as terms, `drogerie`/`droguerie`/`drogisterij` as personal-care terms.
+
+Labels left alone (the engine's answer is defensible, not bent to the label): Wicker Park Tavern (a tavern is filed as
+alcohol/bar, label restaurants); Spirit Halloween (shopping.hobbies, label shopping); Greggs (food.coffee, label food);
+Costa Rica Tours (travel.activities, label travel; "Costa" is still read as a brand word before "Tours"); Venmo CASHOUT
+(transfer, label none); Public Storage (not resolved, label housing); 大众点评 团购券 (merchant known, category open,
+label food). dev `d0575` "BOOTS UK 1182 LEEDS" is labelled `health` with accept `health, shopping`; the engine now
+answers `health.pharmacy`, which is correct but is not in that accept list (dev 99.7% to 99.5% accuracy, wrong 1 to 2);
+the label was not edited.
+
+Shipped categorizer (`v2`), before 2026.12.10 and after 2026.12.11 (synthetic; regional-dev is now partly in-sample for
+these fixes, so its gain is not a generalization figure):
+
+| Set | Accuracy | Precision | Recall | Wrong category |
+| --- | --- | --- | --- | --- |
+| dev (603 cases) | 99.7% to 99.5% | 99.8% to 99.7% | 99.8% to 99.7% | 0.2% to 0.3% |
+| validation (360) | 96.1% to 96.1% | 97.0% to 97.0% | 97.4% to 97.4% | 2.5% to 2.5% |
+| regional-dev (285) | 89.5% to 97.5% | 94.8% to 98.1% | 89.1% to 97.7% | 4.6% to 1.8% |

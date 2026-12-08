@@ -75,7 +75,7 @@
     {"id": "tesla.supercharger", "name": "Tesla Supercharger", "cat": "transport.fuel", "a": ["tesla supercharger", "tesla supercharging", "chargepoint", "electrify america", "evgo", "特来电", "星星充电"], "group": true},
     {"id": "coursera", "name": "Coursera", "cat": "education.courses", "a": ["coursera", "udemy", "udacity", "edx", "skillshare", "masterclass", "duolingo", "duolingo plus", "pluralsight", "codecademy", "khan academy", "linkedin learning", "babbel", "rosetta stone", "brilliant.org"], "group": true},
     {"id": "ticketmaster", "name": "Ticketmaster", "cat": "entertainment.events", "a": ["ticketmaster", "ticketmaster.com", "stubhub", "seatgeek", "eventbrite", "live nation", "livenation", "axs.com", "fandango", "viagogo", "티켓마스터"], "group": true},
-    {"id": "etsy", "name": "Etsy", "cat": "shopping", "alt": ["shopping.gifts", "shopping.hobbies"], "a": ["etsy.com", "etsy"]},
+    {"id": "etsy", "name": "Etsy", "cat": "shopping", "alt": ["shopping.gifts", "shopping.hobbies"], "a": ["etsy.com", "etsy", "etsyinc"]},
     {"id": "ebay", "name": "eBay", "cat": "shopping", "a": ["ebay", "ebay inc", "ebay o"]},
     {"id": "aliexpress", "name": "AliExpress", "cat": "shopping", "a": ["aliexpress", "temu", "temu.com", "shein", "wish.com"], "group": true},
     {"id": "red_cross", "name": "Red Cross", "cat": "financial.charity", "a": ["red cross", "american red cross", "unicef", "doctors without borders", "world wildlife fund", "wwf", "salvation army", "gofundme", "st jude", "united way", "wikimedia", "oxfam", "红十字会", "壹基金", "腾讯公益", "希望工程"], "group": true},
