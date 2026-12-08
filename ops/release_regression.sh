@@ -24,7 +24,14 @@ git cat-file -e "$COMMIT^{commit}" || { echo "unknown commit $COMMIT"; exit 1; }
 RUBY_BIN="${BILLIE_RUBY_BIN:-$HOME/.local/share/mise/installs/ruby/$(git show "$COMMIT:.ruby-version" 2>/dev/null | tr -d '[:space:]' || echo 4.0.10)/bin}"
 PGBIN="${BILLIE_PG18_BIN:-/opt/homebrew/opt/postgresql@18/bin}"
 PY="$ROOT/services/identity-api/.venv/bin/python"
+# Node is pinned like Ruby: the commit's .nvmrc (24.x). A newer Node on PATH (Homebrew 26 here) defines its own global
+# localStorage, which hides jsdom's, and ~490 Vitest tests then fail with "Cannot read properties of undefined".
+NODE_VERSION="$(git show "$COMMIT:.nvmrc" 2>/dev/null | tr -d '[:space:]v' || true)"
+NODE_BIN="${BILLIE_NODE_BIN:-$HOME/.local/share/mise/installs/node/${NODE_VERSION:-24.15.0}/bin}"
 [[ -x "$RUBY_BIN/ruby" ]] || { echo "regression: Ruby for $COMMIT not found at $RUBY_BIN"; exit 1; }
+[[ -x "$NODE_BIN/node" ]] || { echo "regression: Node ${NODE_VERSION:-?} for $COMMIT not found at $NODE_BIN (mise install node@${NODE_VERSION:-24.15.0})"; exit 1; }
+export PATH="$NODE_BIN:$PATH"
+command -v redis-server >/dev/null || { echo "regression: redis-server is required (brew install redis)"; exit 1; }
 [[ -x "$PGBIN/initdb" ]] || { echo "regression: PostgreSQL 18 tools not found at $PGBIN"; exit 1; }
 [[ -x "$PY" ]] && "$PY" -c 'import pytest' 2>/dev/null || { echo "regression: services/identity-api/.venv with pytest is required (uv sync --frozen)"; exit 1; }
 
@@ -40,6 +47,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/billie-regression-$TAG.XXXXXX")"
 SRC="$WORK/src"; PGDATA="$WORK/pg"; PGPORT=""
 export TEST_ENV_NUMBER="_regr_$TAG" RAILS_ENV=test
 cleanup() {
+  [[ -f "$WORK/redis.pid" ]] && kill "$(cat "$WORK/redis.pid")" 2>/dev/null || true
   [[ -n "$PGPORT" ]] && "$PGBIN/pg_ctl" -D "$PGDATA/data" stop -m fast >/dev/null 2>&1 || true
   if [[ -d "$SRC" ]]; then (cd "$SRC" && PATH="$RUBY_BIN:$PATH" bin/rails db:drop >/dev/null 2>&1) || true; fi
   rm -rf "$WORK"
@@ -68,6 +76,12 @@ suite() {  # $1 name, $2 summary regex (grep -E on the log), rest: command run i
 
 rails_suite() {
   cd "$SRC"; export PATH="$RUBY_BIN:$PATH"
+  # Admin and Sidekiq routes need Redis. A disposable redis-server on a free port, so the result never depends on
+  # whether another session happens to run one on 6379 (2 errors on f3031b84 when none did).
+  local redis_port; redis_port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')"
+  redis-server --port "$redis_port" --bind 127.0.0.1 --save "" --appendonly no --daemonize yes \
+    --pidfile "$WORK/redis.pid" --dir "$WORK" --logfile "$WORK/redis.log"
+  export REDIS_URL="redis://127.0.0.1:$redis_port/0"
   yarn build && yarn build:css
   bin/rails db:test:prepare
   bin/rails test
