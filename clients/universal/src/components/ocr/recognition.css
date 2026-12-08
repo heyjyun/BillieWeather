@@ -24,3 +24,8 @@
 .bw-shadow-notes { display: block; font-size: var(--bw-font-size-xs); color: var(--muted); }
 .bw-shadow-notes ul { margin: 0; padding-left: 16px; }
 .bw-shadow-date { color: var(--bw-color-warning-text); }
+/* Receipt field suggestion (components/ocr/FieldSuggestion.tsx): one quiet line under the field. */
+.bw-field-suggestion { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.bw-field-suggestion > span:first-child { color: var(--accent); font-weight: var(--bw-font-weight-semibold); overflow-wrap: anywhere; }
+.bw-field-suggestion .bw-link-button { min-height: var(--bw-tap-target, 44px); font-size: var(--bw-font-size-xs); padding: 0 4px; }
+.bw-field-suggestion-reason { color: var(--muted); }

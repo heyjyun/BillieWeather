@@ -42,3 +42,18 @@ test("a failing sum yields a proposal for a person, and the report still authori
   expect(report.decision).not.toBe("verified_candidate");
   expect(report.ledgerWriteAuthorized).toBe(false);
 });
+
+test("a receipt report carries what H6 read, with the decision on each field, and invents nothing", () => {
+  let verifiedTotals = 0;
+  for (const item of dev.filter((candidate) => candidate.truth.docType === "receipt" && candidate.corruptions.length === 0)) {
+    const report = shadowFinancialSafety(item.ocr, options(item), { party: "payer" });
+    const output = report.receiptOutput!;
+    expect(output.exponent).toBe(item.truth.exponent);
+    expect(output.currency.decision === "verified_candidate" ? output.currency.value : null).toSatisfy((value: string | null) => value === null || value === item.truth.currency);
+    if (output.total.decision === "verified_candidate") { verifiedTotals += 1; expect(output.total.value).toBe(item.truth.amounts?.total); }
+    if (output.date.decision === "verified_candidate") expect(output.date.value).toBe(item.truth.date);
+  }
+  expect(verifiedTotals).toBeGreaterThan(0);
+  const statement = dev.find((candidate) => candidate.truth.docType !== "receipt")!;
+  expect(shadowFinancialSafety(statement.ocr, options(statement)).receiptOutput).toBeNull();
+});

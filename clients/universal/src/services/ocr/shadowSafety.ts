@@ -23,6 +23,13 @@ export const shadowSafetyAllowed = (env: { DEV?: unknown; VITE_BILLIE_DEVELOPER_
 
 export const shadowSafetyEnabled = (): boolean => shadowSafetyAllowed(import.meta.env);
 
+/**
+ * Whether the receipt review form offers "Suggested: value - Use" from H6 and the safety layer. Development only for now,
+ * because it follows `shadowSafetyEnabled()`: Stable and the public Web build show nothing and run nothing. Turning it on
+ * for Stable later means changing this one function (for example to read a flag); no caller changes.
+ */
+export const receiptSuggestionsEnabled = (): boolean => shadowSafetyEnabled();
+
 export function shadowSafetyReport(result: OcrResult, context: ShadowContext, legacy: ReceiptExtraction | null = null): ShadowReport | null {
   if (!shadowSafetyEnabled()) return null;
   return shadowFinancialSafety(result, { today: context.today, deviceCurrency: context.bookCurrency, ...(context.accountCurrency ? { currency: context.accountCurrency } : {}) }, {}, legacy);

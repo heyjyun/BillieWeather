@@ -26,7 +26,9 @@ import {
 } from "../services/receipt";
 import { CheckNote, RecognitionDiagnostics, RecognitionFailure, RecognitionNotices, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
 import { advance, START, type RecognitionProgress } from "../components/ocr/progress";
+import { FieldSuggestion } from "../components/ocr/FieldSuggestion";
 import { ShadowSafetyPanel } from "../components/ocr/ShadowSafetyPanel";
+import type { ReceiptFieldSuggestion } from "../services/ocr/receiptSuggestions";
 import { shadowReceiptView } from "../services/ocr/shadowReview";
 import { countCorrections, recordOcrCorrections } from "../components/ocr/corrections";
 import { sendReceipt, type WebReceiptResult } from "../services/receiptUpload";
@@ -294,6 +296,13 @@ export function Receipt() {
     }
   }
 
+  // H6 suggestions (Development only): shown for a field the person has not touched and that does not already hold the value.
+  const suggestionFor = (key: ReceiptFieldKey): ReceiptFieldSuggestion | undefined => {
+    if (edited.has(key) || !values) return undefined;
+    return shadow?.suggestions.find((item) => item.field === key && item.value !== values[key]);
+  };
+  /** One click copies the value into the editable field. It is an edit like any other: the person still saves explicitly. */
+  const applySuggestion = (suggestion: ReceiptFieldSuggestion) => change(suggestion.field, suggestion.value);
   const fieldLabel = (key: ReceiptFieldKey) => (key === "subtotal" || key === "discount" ? rc.fields[key] : (x.fields as Record<string, string>)[key]);
   const certaintyTag = (key: ReceiptFieldKey) => {
     const state = certainty(key);
@@ -305,6 +314,7 @@ export function Receipt() {
       {input({ id: `receipt-${key}`, "aria-describedby": `receipt-${key}-certainty receipt-${key}-check`, "data-certainty": certainty(key), "data-status": statusOf(key)?.status ?? "ok", "aria-invalid": statusOf(key)?.status === "invalid" || undefined })}
       {certaintyTag(key)}
       <CheckNote id={`receipt-${key}-check`} check={statusOf(key)} />
+      <FieldSuggestion suggestion={suggestionFor(key)} fieldLabel={fieldLabel(key)} onUse={applySuggestion} />
     </div>
   );
   const text = (key: ReceiptFieldKey, extra: Record<string, string | number> = {}) => field(key, (props) => (

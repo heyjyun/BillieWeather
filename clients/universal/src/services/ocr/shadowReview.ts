@@ -6,7 +6,8 @@
 // (no console output at all: OCR text, amounts and file contents never leave the review screen). Every entry point
 // swallows every error, so a failure can never reach the import flow.
 import { parseOcrResult, type ImportDraft, type OcrEngine, type OcrResult, type ReceiptExtraction, type ShadowReport } from "@billie/finance-core";
-import { shadowSafetyEnabled, shadowSafetyReport, type ShadowContext } from "./shadowSafety";
+import { receiptSuggestionsEnabled, shadowSafetyEnabled, shadowSafetyReport, type ShadowContext } from "./shadowSafety";
+import { suggestReceiptFields, type ReceiptFieldSuggestion } from "./receiptSuggestions";
 
 type Decision = ShadowReport["decision"];
 type Repair = ShadowReport["proposals"][number];
@@ -61,6 +62,8 @@ export interface ShadowView {
   legacyComparison: ShadowReport["legacyComparison"];
   /** Decimals of the amounts in the proposals. */
   exponent: number;
+  /** Receipt: values H6 read that the safety layer stands behind and the legacy parser missed or read differently. Offered, never applied. */
+  suggestions: ReceiptFieldSuggestion[];
 }
 
 const rowIndex = (target: string): number | null => {
@@ -110,7 +113,7 @@ export function viewFromReport(kind: ShadowView["kind"], report: ShadowReport, e
   }
   return {
     kind, ledgerWriteAuthorized: false, failed: report.status !== "ok", docType: report.docType, decision: report.decision, counts: report.counts, rows, rowCount, fields,
-    proposals: proposalsOf(report.proposals), unfamiliar: report.unfamiliar.map((flag) => flag.code), legacyComparison: report.legacyComparison, exponent,
+    proposals: proposalsOf(report.proposals), unfamiliar: report.unfamiliar.map((flag) => flag.code), legacyComparison: report.legacyComparison, exponent, suggestions: [],
   };
 }
 
@@ -192,7 +195,9 @@ export function shadowReceiptView(recognized: object, extraction: ReceiptExtract
     const result = receipts.get(recognized);
     if (!result) return null;
     const report = shadowSafetyReport(result, context, extraction);
-    return report ? viewFromReport("receipt", report, exponentOf(context.accountCurrency ?? context.bookCurrency)) : null;
+    if (!report) return null;
+    const view = viewFromReport("receipt", report, exponentOf(context.accountCurrency ?? context.bookCurrency));
+    return extraction && receiptSuggestionsEnabled() ? { ...view, suggestions: suggestReceiptFields(extraction, report) } : view;
   } catch {
     return null;
   }
