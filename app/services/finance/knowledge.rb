@@ -120,6 +120,8 @@ module Finance
     # Caller supplies a human-verified ledger entry under the same owner lock as the edit.
     def review(user, entry, tree, correction_only: false)
       return unless entry.user_id == user.id
+      # Only a person's own confirmation is evidence; Uncategorized stays allowed so a rejection can revoke.
+      return unless Array(entry.user_locked_fields).include?("category") || entry.category == Transaction::UNCATEGORIZED
       key = merchant(entry.original_description)
       return unless key && entry.amount.negative?
       previous = head(user, key)

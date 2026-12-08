@@ -112,3 +112,7 @@ Entry placed here because `docs/handoff/CROSS_CAMPAIGN_COORDINATION.md` was clai
 - `Finance::CategoriesController#ai_preview` now calls `Finance::Nlp::L4Adapter#preview` instead of `AiCategorizer#preview` ONLY when `BILLIE_NLP_L4=1` (unset everywhere by default; Development only, never Production). `ai_apply` routes to `L4Adapter.apply!` only when the flag is on and the request sends `l4=1`; it still ends in `AiCategorizer.apply!` and `Ledger#apply_ai_categories` (audited, undoable `ai_apply` batch).
 - The request still goes through `Ai::Gateway.complete` with `Tasks::CATEGORIZE` (same inputs as call site 13: cleaned merchant text and direction, no amounts or dates). No edit to `ai_categorizer.rb`, `gateway.rb`, router, tasks or capabilities. Rows L4 does not escalate (decided, accounting movements, locked, confident) are not sent, so with the flag on the preview discloses a subset of today's payload.
 - Tests (all MOCKED gateway): `test/integration/finance_l4_preview_test.rb`.
+
+## 2026-12-08 (claude-852f5f73-pci): Knowledge.review guard for BAIE and FIE V2
+
+`Finance::Knowledge.review` now returns unless the entry's category is user-locked or the entry is Uncategorized. Before this, an existing head accepted any negative same-merchant row as evidence, locked or not. Uncategorized stays allowed so `reject_suggestion!` can still revoke. Owner invariant: unconfirmed predictions never become training truth. Test: `test/services/finance/personal_classification_training_truth_test.rb`.
