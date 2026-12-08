@@ -1,0 +1,86 @@
+// Benchmark runner. Bundled and run by run.sh:
+//   tools/nlp-bench/run.sh [--set dev|validation|heldout] [--system baseline|baseline-region|v2|all] [--json out.json] [--errors]
+// It classifies every case of a corpus with each system and prints the figures defined in metrics.ts.
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { Categorizer } from "../../packages/finance-core/src/categorizer";
+import { inferKind } from "../../packages/finance-core/src/ledger/domain";
+import { merchantIdentity } from "../../packages/finance-core/src/receipt/merchant";
+import { calibration, coverageCurve, outcome, summarize, type BenchCase, type Prediction } from "./metrics";
+import { systems as extraSystems } from "./systems";
+
+export type System = { name: string; describe: string; classify: (item: BenchCase) => Prediction };
+
+const legacy = (region: (item: BenchCase) => string | null): System["classify"] => {
+  const byRegion = new Map<string | null, Categorizer>();
+  return (item) => {
+    const code = region(item);
+    const categorizer = byRegion.get(code) ?? byRegion.set(code, new Categorizer([], { region: code })).get(code)!;
+    const result = categorizer.explain(item.description, item.amountMinor, item.accountType as never);
+    const identity = merchantIdentity(item.description);
+    return {
+      key: result.key,
+      merchantNames: identity.known && identity.key ? [identity.key] : [],
+      kind: inferKind({ amountMinor: item.amountMinor, accountType: item.accountType as never, description: item.description }),
+    };
+  };
+};
+
+const SYSTEMS: System[] = [
+  { name: "baseline", describe: "finance-core Categorizer as on main, no statement region", classify: legacy(() => null) },
+  { name: "baseline-region", describe: "same, with the statement region a person could choose (CN for Chinese text, US otherwise)", classify: legacy((item) => (item.lang === "en" ? "US" : "CN")) },
+  ...extraSystems,
+];
+
+const args = process.argv.slice(2);
+const option = (name: string, fallback: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const root = process.env.NLP_BENCH_ROOT ?? process.cwd();
+const set = option("--set", "dev");
+const wanted = option("--system", "all");
+const file = join(root, "tools/nlp-bench/corpus", `${set}.jsonl`);
+if (!existsSync(file)) throw new Error(`no corpus ${file}`);
+const cases: BenchCase[] = readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+
+const percent = (value: number | null) => (value === null ? "   n/a" : `${(value * 100).toFixed(1).padStart(5)}%`);
+const report: Record<string, unknown> = { set, cases: cases.length, systems: {} };
+
+for (const system of SYSTEMS.filter((entry) => wanted === "all" || entry.name === wanted)) {
+  const pairs = cases.map((item) => ({ item, prediction: system.classify(item) }));
+  const summary = summarize(pairs);
+  // Timing: whole corpus, repeated; the first pass above warmed every cache.
+  const rounds = Number(option("--rounds", "20"));
+  const started = performance.now();
+  for (let round = 0; round < rounds; round++) for (const item of cases) system.classify(item);
+  const elapsed = performance.now() - started;
+  const perCaseMicros = (elapsed * 1000) / (rounds * cases.length);
+  const tags = [...new Set(cases.flatMap((item) => item.tags))].sort();
+  const perTag = Object.fromEntries(tags.map((tag) => {
+    const part = summarize(pairs.filter(({ item }) => item.tags.includes(tag)));
+    return [tag, { cases: part.cases, accuracy: part.accuracy, errorRate: part.errorRate, recall: part.recall }];
+  }));
+  const reliability = calibration(pairs);
+  (report.systems as Record<string, unknown>)[system.name] = { describe: system.describe, summary, perTag, calibration: reliability, coverage: reliability ? coverageCurve(pairs) : null, perCaseMicros, casesPerSecond: 1e6 / perCaseMicros };
+
+  console.log(`\n== ${system.name} on ${set} (${cases.length} cases) — ${system.describe}`);
+  console.log(`accuracy ${percent(summary.accuracy)}   precision ${percent(summary.precision)}   recall ${percent(summary.recall)}   exact ${percent(summary.exact)}   top3 ${percent(summary.top3)}`);
+  console.log(`error rate ${percent(summary.errorRate)}   coverage ${percent(summary.coverage)}   unknown detected ${percent(summary.unknownDetection)}   false positive on unknown ${percent(summary.falsePositiveOnUnknown)}`);
+  console.log(`macro F1 ${percent(summary.macroF1)}   weighted F1 ${percent(summary.weightedF1)}   kind ${percent(summary.kindAccuracy)}   merchant ${percent(summary.merchant.accuracy)} (wrong ${summary.merchant.wrong}, false on none ${summary.merchant.falseOnNone})`);
+  console.log(`outcomes ${JSON.stringify(summary.outcomes)}   ${perCaseMicros.toFixed(1)} µs/case (${Math.round(1e6 / perCaseMicros)} cases/s)`);
+  console.log("root            n   prec    rec     f1");
+  for (const [name, row] of Object.entries(summary.perRoot)) console.log(`${name.padEnd(14)} ${String(row.support).padStart(3)} ${percent(row.precision)} ${percent(row.recall)} ${percent(row.f1)}`);
+  console.log("tag             n    acc    err");
+  for (const [tag, row] of Object.entries(perTag)) console.log(`${tag.padEnd(14)} ${String(row.cases).padStart(3)} ${percent(row.accuracy)} ${percent(row.errorRate)}`);
+  if (reliability) {
+    console.log(`calibration (ECE ${percent(reliability.ece)}): ` + reliability.bins.map((bin) => `[${bin.from}-${bin.to}) n=${bin.count} conf ${percent(bin.meanConfidence)} right ${percent(bin.precision)}`).join("  "));
+  }
+  if (args.includes("--errors")) {
+    for (const { item, prediction } of pairs) {
+      const result = outcome(item, prediction);
+      if (result === "wrong" || result === "false_positive" || (args.includes("--missed") && result === "missed")) {
+        console.log(`  ${result.padEnd(14)} ${item.id} ${JSON.stringify(item.description.slice(0, 70))} -> ${prediction.key} (want ${item.expect.key})`);
+      }
+    }
+  }
+}
+
+if (args.includes("--json")) writeFileSync(option("--json", "bench.json"), JSON.stringify(report, null, 2) + "\n");
