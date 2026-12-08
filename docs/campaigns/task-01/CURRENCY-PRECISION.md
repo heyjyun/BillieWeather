@@ -68,7 +68,7 @@ Items from the inventory that I did not re-read: `MarketData::Portfolio` (`round
 - F1 (live, KWD settled amount): a transaction with `settled_currency: "KWD"`, `settled_amount: 1.234` (valid per `settlement.rb:33`)
   appears in `OverviewData` recent rows as `amount: 123` (the client shows 1.230). `Finance::OverviewData.allocate.send(:cents, BigDecimal("1.234"))` returns 123.
   Minimal fix: carry `settled_amount` as an `{minor, exponent}` pair (section 4.4); until D5, send the 4-place decimal string for settled amounts.
-- F6 (live, JPY): a JPY asset valued 1,000,000 with 12-month straight-line depreciation produces 83333.33 per month (`engine.rb:250`); the page shows `JPY 83,333` twelve times against a displayed total of `JPY 1,000,000`. Minimal fix: round each period at `Registry::UNITS[currency]` with the remainder in the last period (the engine already puts the remainder in the last row, `engine.rb:250`, so only the rounding places change). Not applied.
+- F6 (live, JPY): a JPY asset valued 1,000,000 with 12-month straight-line depreciation produces 83333.33 per month (`engine.rb:250`); the page is expected to show `JPY 83,333` twelve times (ASSUMPTION: arithmetic from the code, not rendered) against a displayed total of `JPY 1,000,000`. Minimal fix: round each period at `Registry::UNITS[currency]` with the remainder in the last period (the engine already puts the remainder in the last row, `engine.rb:250`, so only the rounding places change). Not applied.
 - F6 half-even vs half-up (live, USD): see the pinned assertions (`BigDecimal("500.005").round(2) == 500.01` vs `Registry.fixed(...) == "500.00"`).
 - F5 (latent): `Transaction.insert_all!([{..., amount: BigDecimal("1.234"), entry_origin: "manual"}])` stores 1.23; 1.235 stores 1.24 (PostgreSQL half away from zero).
 
@@ -111,8 +111,8 @@ Rollback: stages 0 to 2 are code-only and revert by commit. Stage 3 keeps the ol
 ## 6. Shared module and fixture
 
 `Finance::MoneyUnits` (VERIFIED by `money_units_test.rb`, 8 tests, about 1.15 million assertions): `places`, `minor`, `major`, `round`,
-`representable?`, `storable?(amount, currency, scale: 2)`, `wire`, `exact`. Agrees with `Registry.fixed` for all 170 registry
-currencies over about 3,000 generated values (scales 0 to 6, negatives, exact halves). Unknown currency raises `MoneyUnits::UnknownCurrency`; floats raise `ArgumentError`; `wire` refuses a lossy amount unless `round: true`.
+`representable?`, `storable?(amount, currency, scale: 2)`, `wire`, `exact`. Agrees with `Registry.fixed` for all 168 registry
+currencies over about 2,400 generated values (scales 0 to 6, negatives, exact halves). Unknown currency raises `MoneyUnits::UnknownCurrency`; floats raise `ArgumentError`; `wire` refuses a lossy amount unless `round: true`.
 
 Equivalent TypeScript: `packages/finance-core/src/universal/currency.ts` (`decimalToMinor` refuses digits beyond the exponent, like `representable?`, but does not round; `minorToDecimalString` is `major` as text) and `src/money.ts` (scale-2 only). There is no TS half-even `round`. Replay: load `test/fixtures/files/finance/money_units.json` in a finance-core vitest; for each case, `decimalToMinor(amount, exponent)` equals `minor` when `representable` is true, `minorToDecimalString(minor, exponent)` equals `rounded` (trailing zeros normalized), and `toStorageCents(minor, exponent)` is non-null exactly when `storable_scale2` is true. A future TS `roundHalfEven` should be checked against the `minor` of the non-representable cases. I did not edit `packages/finance-core/src/index.ts` or add a TS test (claims); the fixture is ready.
 
