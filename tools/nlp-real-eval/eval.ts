@@ -45,7 +45,13 @@ const legacy: Classify = (() => {
     return { key: result.key, merchantNames: identity.known && identity.key ? [identity.key] : [], kind: inferKind({ amountMinor: item.amountMinor, accountType: item.accountType as never, description: item.description }) };
   };
 })();
-export const SYSTEMS: { name: string; classify: Classify }[] = [{ name: "baseline", classify: legacy }, ...engineSystems.map(({ name, classify }) => ({ name, classify }))];
+// Systems whose model is MOCKED (tools/nlp-bench l4System, describe starts with "MOCKED:") never run on a default or
+// "all" evaluation: their figures are mocked-model results and must not appear beside real or synthetic ones in the same
+// report. Name one explicitly (--system v2+l4-oracle) to run it alone.
+export const SYSTEMS: { name: string; classify: Classify; mocked: boolean }[] = [
+  { name: "baseline", classify: legacy, mocked: false },
+  ...engineSystems.map(({ name, classify, describe }) => ({ name, classify, mocked: describe.startsWith("MOCKED:") })),
+];
 
 /** Language label as the engine exposes it: the finer `language` when present, else the coarse `lang`. Read generically. */
 export function languageOf(text: string): string {
@@ -83,7 +89,7 @@ export function runEval(options: EvalOptions) {
     unlabeledCoverage: coverageReport(selected), allSplitsCoverage: coverageReport(parsed.rows), systems: {},
   };
   const rowLog: Record<string, Record<string, string | number | null>> = {};
-  for (const system of SYSTEMS.filter(({ name }) => !options.systems || options.systems === "all" || name === options.systems)) {
+  for (const system of SYSTEMS.filter(({ name, mocked }) => options.systems === name || (!mocked && (!options.systems || options.systems === "all")))) {
     const entries: Entry[] = selected.map((row) => {
       const item = benchCase({ ...row, labelKey: row.labelKey ?? "other" });
       const prediction = system.classify(item);
