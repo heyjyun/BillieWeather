@@ -21,5 +21,8 @@ Rails.application.config.filter_parameters += [
   # Manual ledger fields and automation payloads contain private financial context too.
   :entry, :transaction, :recurring_rule, :budget, :dimension, :merchant, :project, :tag, :note, :template, :proposal, :undo,
   # The OCR request envelope and the persisted receipt fields also appear in SQL bind logging.
-  :browser_document, :ocr_text, :extraction, :total, :tax, :tip, :discount, :purchased_, :receipt_number, :payment_method, :card_last4
+  :browser_document, :ocr_text, :extraction, :total, :tax, :tip, :discount, :purchased_, :receipt_number, :payment_method, :card_last4,
+  # Recognized text also arrives as a list of lines (`receipt.lines[].text`) and as a bare `text` (Shortcut uploads):
+  # neither name was covered above, so the words of a receipt reached the request log (OCR Stage H10, finding F1).
+  :lines, /\Atext\z/
 ]
