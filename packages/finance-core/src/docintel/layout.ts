@@ -27,7 +27,7 @@ function peel(line: OcrLine, context: AmountContext): Array<{ text: string; x: n
   const isAmount = (text: string) => /\d/.test(text) && /[.,]\d|[$€£¥₩₹円元]|\d{1,3}(?:[.,]\d{3})+/.test(text) && amountReadings(text, context).some((reading) => reading.cost === 0);
   const isDate = (text: string) => dateReadings(text, null).some((reading) => reading.cost === 0);
   // A line that is one number as a whole ("86 110,41" with a thousands blank) is not two cells.
-  if (isAmount(line.text) && words.every((word) => /^[-+(]?[\d.,']+\)?$|^[A-Z]{3}$|^[$€£¥₩円元]$|^(?:CR|DR)$/.test(word.text))) return whole;
+  if (isAmount(line.text) && words.every((word) => /^[-+(−‒–]?[\d.,']+\)?[-−]?$|^[A-Z]{3}$|^[$€£¥₩円元]$|^(?:CR|DR)$/.test(word.text))) return whole;
   const span = (from: number, to: number) => {
     const part = words.slice(from, to);
     const right = Math.max(...part.map((word) => word.x + word.width));

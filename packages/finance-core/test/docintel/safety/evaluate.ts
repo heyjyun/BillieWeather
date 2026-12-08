@@ -51,9 +51,11 @@ export function runCase(item: H1Case, policy: SafetyPolicy = STRICT_POLICY, cont
     const open = left.get(key) ?? [];
     const matched = open.length > 0;
     // Among identical truth rows, prefer the one in the currency the document was read in.
-    const pick = matched ? Math.max(0, open.indexOf(document.currency.value)) : -1;
+    // The currency a transaction was read in: its section's own where the section names one, the document's otherwise.
+    const readCurrency = record.currency?.value ?? document.currency.value;
+    const pick = matched ? Math.max(0, open.indexOf(readCurrency)) : -1;
     const rowCurrency = matched ? open.splice(pick, 1)[0] : item.truth.currency;
-    const rowCurrencyRight = rowCurrency !== null && document.currency.value === rowCurrency;
+    const rowCurrencyRight = rowCurrency !== null && readCurrency === rowCurrency;
     const wrongFields: string[] = [];
     if (!matched) {
       if (record.amount.value === null || !amounts.has(record.amount.value)) wrongFields.push(record.amount.value !== null && amounts.has(-record.amount.value) ? "direction" : "amount");

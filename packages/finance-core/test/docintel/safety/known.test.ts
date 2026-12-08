@@ -2,7 +2,7 @@
 import { buildCorpus } from "../corpus";
 import { buildKnown } from "./known";
 
-test.each(["dev", "heldout"] as const)("buildKnown(%s) is buildCorpus(%s)", (split) => {
+test.each(["dev", "heldout", "blind"] as const)("buildKnown(%s) is buildCorpus(%s)", (split) => {
   expect(JSON.stringify(buildKnown(split))).toBe(JSON.stringify(buildCorpus(split)));
 });
 
