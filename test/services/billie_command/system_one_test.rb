@@ -299,6 +299,18 @@ class BillieCommandSystemOneTest < ActiveSupport::TestCase
     holder&.close
   end
 
+  test "retention takes a transaction-level lock: skipped while another transaction holds it, free after commit" do
+    info = ActiveRecord::Base.connection.raw_connection.conninfo_hash.slice(:dbname, :host, :port, :user, :password, :sslmode).reject { |_k, v| v.to_s.empty? }
+    holder = PG.connect(**info)
+    holder.exec("BEGIN")
+    holder.exec("SELECT pg_advisory_xact_lock(#{BillieCommand::Observability::Retention::LOCK_KEY})")
+    assert_equal "skipped", BillieCommand::Observability::Retention.call[:status]
+    holder.exec("COMMIT")
+    assert_equal "succeeded", BillieCommand::Observability::Retention.call[:status]
+  ensure
+    holder&.close
+  end
+
   # ---------- performance (measured, recorded) ----------
 
   test "local parsing is fast enough to answer before any provider could" do
