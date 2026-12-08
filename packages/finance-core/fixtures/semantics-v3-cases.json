@@ -1,0 +1,18 @@
+{
+  "$comment": "Accounting semantics V3 flag cases (ADR-009 SEM-4, SEM-5, SEM-8), run by BOTH Finance::Categorizer (test/services/finance/semantics_v3_categorizer_test.rb) and finance-core Categorizer#explain (test/semanticsV3Categorizer.test.ts). `flags` are the V3 flags switched on for the case (the others stay off); `key` is the default-category key chosen (null = Uncategorized); `observations` are the shadow observations recorded (SEM-8). Each flagged case has a flag-off twin with the unchanged result.",
+  "cases": [
+    {"name": "p2p inflow off: money in stays Income", "description": "ZELLE PAYMENT FROM JOHN SMITH", "amount": "50.00", "account_type": "checking", "flags": [], "key": "income", "observations": []},
+    {"name": "p2p inflow on: money in goes to Uncategorized", "description": "ZELLE PAYMENT FROM JOHN SMITH", "amount": "50.00", "account_type": "checking", "flags": ["semv3_p2p_inflow_review"], "key": null, "observations": []},
+    {"name": "p2p outflow is unchanged by the p2p flag", "description": "ZELLE PAYMENT TO JANE ROE", "amount": "-50.00", "account_type": "checking", "flags": ["semv3_p2p_inflow_review"], "key": null, "observations": []},
+    {"name": "wallet cash out is not a p2p inflow", "description": "VENMO CASHOUT", "amount": "50.00", "account_type": "checking", "flags": ["semv3_p2p_inflow_review"], "key": "transfers.account_transfer", "observations": []},
+    {"name": "payroll is not a p2p inflow", "description": "ACME CORP PAYROLL", "amount": "2500.00", "account_type": "checking", "flags": ["semv3_p2p_inflow_review"], "key": "income.salary", "observations": []},
+    {"name": "loan label off: card payment received on a loan keeps transfers.card_payment", "description": "PAYMENT RECEIVED THANK YOU", "amount": "900.00", "account_type": "loan", "context": {"account_type": "loan", "account_subtype": "mortgage"}, "flags": [], "key": "transfers.card_payment", "observations": []},
+    {"name": "loan label on: card payment received on a mortgage is labelled loan payment", "description": "PAYMENT RECEIVED THANK YOU", "amount": "900.00", "account_type": "loan", "context": {"account_type": "loan", "account_subtype": "mortgage"}, "flags": ["semv3_loan_labels"], "key": "transfers.loan_payment", "observations": []},
+    {"name": "loan label on: a credit card keeps transfers.card_payment", "description": "PAYMENT RECEIVED THANK YOU", "amount": "900.00", "account_type": "credit_card", "context": {"account_type": "credit_card"}, "flags": ["semv3_loan_labels"], "key": "transfers.card_payment", "observations": []},
+    {"name": "loan label on without a context: unchanged", "description": "PAYMENT RECEIVED THANK YOU", "amount": "900.00", "account_type": "loan", "flags": ["semv3_loan_labels"], "key": "transfers.card_payment", "observations": []},
+    {"name": "loan proceeds off: income, nothing observed", "description": "PERSONAL LOAN DISBURSEMENT", "amount": "5000.00", "account_type": "checking", "flags": [], "key": "income", "observations": []},
+    {"name": "loan proceeds shadow: category unchanged, observation recorded", "description": "PERSONAL LOAN DISBURSEMENT", "amount": "5000.00", "account_type": "checking", "flags": ["semv3_loan_proceeds_link"], "key": "income", "observations": ["loan_proceeds_as_income"]},
+    {"name": "loan proceeds shadow: Chinese wording", "description": "贷款发放", "amount": "5000.00", "account_type": "checking", "flags": ["semv3_loan_proceeds_link"], "key": "income", "observations": ["loan_proceeds_as_income"]},
+    {"name": "loan proceeds shadow: money out is not proceeds", "description": "LOAN DISBURSEMENT REVERSAL", "amount": "-5000.00", "account_type": "checking", "flags": ["semv3_loan_proceeds_link"], "key": null, "observations": []}
+  ]
+}

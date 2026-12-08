@@ -9,6 +9,8 @@ import { UNCATEGORIZED } from "./taxonomy";
 import { merchantIdentity } from "./receipt/merchant";
 import merchantAliases from "../schema/merchant-aliases.json";
 import { sharedNlp, type Classification, type FinancialNlp } from "./nlp";
+import { isLoanProceedsText, LOAN_LABEL_KEY, semanticsV3Enabled, type SemanticsV3Overrides } from "./semanticsV3";
+import { isLoanAccount, type AccountContext } from "./accountContext";
 
 /** Canonical merchant -> default category key, same data and reasoning as categorizer.rb's CATEGORY_DEFAULTS. */
 const CATEGORY_DEFAULTS: Readonly<Record<string, string>> = merchantAliases.category_defaults ?? {};
@@ -151,7 +153,11 @@ const ruleKey = (merchant: string, income: boolean) => `${income ? "in" : "out"}
 export type CategoryReason = "learned" | "transfer" | "income" | "nlp" | "rule" | "region" | "none";
 
 /** What `explain` answers. `nlp` is the engine's full reading of the line (evidence, score, merchant), whichever step decided. */
-export interface Explanation { category: Category; reason: CategoryReason; key: string | null; nlp: Classification | null }
+export interface Explanation {
+  category: Category; reason: CategoryReason; key: string | null; nlp: Classification | null;
+  /** Shadow observations (ADR-009 SEM-8): what the semantic rules recognized without acting on it. Present only when a V3 flag that observes is on and something was seen. */
+  observations?: Array<{ semantic: string; reason: string }>;
+}
 
 /** A server-approved knowledge rule (Finance::Knowledge.snapshot). `source` "personal" = the person's approved learning;
  * "public" (or absent, e.g. an older cache) = reviewed public knowledge, which outranks System 0 only with `override`. */
@@ -168,6 +174,8 @@ export interface CategorizerOptions {
    * `false` for the keyword lists alone (the behaviour before the engine; the benchmark's baseline).
    */
   nlp?: FinancialNlp | false;
+  /** Overrides of the accounting-semantics V3 flags (semanticsV3.ts; ADR-009), for tests and previews. All off by default. */
+  semanticsV3?: SemanticsV3Overrides;
 }
 
 export class Categorizer {
@@ -178,12 +186,14 @@ export class Categorizer {
   readonly region: StatementRegion | null;
   private tree: CategoryTree | null;
   private nlp: FinancialNlp | null;
+  private semanticsV3: SemanticsV3Overrides | undefined;
 
   constructor(rules: readonly MerchantRule[] = [], options: CategorizerOptions = {}) {
     this.knowledge = new Map(options.knowledge?.map((rule) => [rule.merchant, rule]));
     this.learned = new Map(rules.map((rule) => [ruleKey(rule.merchantKey, rule.income), rule.category]));
     this.region = normalizeRegion(options.region);
     this.tree = options.tree ?? null;
+    this.semanticsV3 = options.semanticsV3;
     this.nlp = options.nlp === false ? null : options.nlp ?? sharedNlp();
     this.visibleKeys = new Set(this.knowledge.size ? this.tree?.flatten().map(node => node.key) : []);
   }
@@ -194,8 +204,8 @@ export class Categorizer {
     return this.tree ? this.tree.resolveKey(key) : resolveDefaultKey(key);
   }
 
-  categorize(description: string, amountCents: number, accountType: AccountType | null = null): Category {
-    return this.explain(description, amountCents, accountType).category;
+  categorize(description: string, amountCents: number, accountType: AccountType | null = null, accountContext: AccountContext | null = null): Category {
+    return this.explain(description, amountCents, accountType, accountContext).category;
   }
 
   /**
@@ -203,7 +213,8 @@ export class Categorizer {
    * supplementary step, so without a region (or with one that has no rules) results are unchanged.
    * `key` is the default's key the keyword step matched (null for learned rules and Uncategorized).
    */
-  explain(description: string, amountCents: number, accountType: AccountType | null = null): Explanation {
+  explain(description: string, amountCents: number, accountType: AccountType | null = null, accountContext: AccountContext | null = null): Explanation {
+    accountType ??= (accountContext?.accountType as AccountType | null | undefined) ?? null;
     // Context-aware precedence, identical to Finance::Categorizer#categorize (docs/architecture/learning-cycle.md and
     // docs/architecture/nlp-v2/): explicit person rules > accounting movements the NLP engine recognizes (fees,
     // interest, payroll, card payments, transfers; "decided: no category" for person-to-person payments and checks) >
@@ -214,16 +225,21 @@ export class Categorizer {
     const learned = key ? this.learned.get(ruleKey(key, amountCents > 0)) : undefined;
     const nlp = this.nlp ? this.nlp.classify({ description, amountMinor: amountCents, accountType }) : null;
     if (learned) return { category: learned, reason: "learned", key: null, nlp };
-    const decided = (systemKey: string | null, reason: CategoryReason): Explanation => ({ category: this.resolve(systemKey), reason, key: systemKey, nlp });
+    const observations = this.observe(nlp, amountCents);
+    const decided = (systemKey: string | null, reason: CategoryReason): Explanation => ({ category: this.resolve(systemKey), reason, key: systemKey, nlp, ...(observations.length ? { observations } : {}) });
     // "Deliberately none" (a payment to a person, a check) holds for money going out; money coming in is left to the
     // structural step below, which calls it income as before.
-    if (nlp && nlp.method === "semantic" && (nlp.key !== null || (nlp.decided && amountCents <= 0))) return decided(nlp.key, "nlp");
+    if (nlp && nlp.method === "semantic" && (nlp.key !== null || (nlp.decided && amountCents <= 0))) return decided(this.movementKey(nlp, amountCents, accountContext), "nlp");
     if (TRANSFERS.test(description)) return decided("transfers", "transfer");
     if (amountCents > 0) {
       // Money in is Income only when it is income: a refund keeps an expense category (it reduces
       // spending there) and a card repayment is a transfer (financial-schema.json kind_inference).
       const kind = inferKind({ amountMinor: amountCents, accountType, description });
-      if (kind === "income") return decided("income", "income");
+      if (kind === "income") {
+        // SEM-4 (semv3_p2p_inflow_review): a person-to-person payment received is not filed as income until someone says what it is.
+        if (nlp?.semantic === "p2p" && semanticsV3Enabled("semv3_p2p_inflow_review", this.semanticsV3)) return { category: UNCATEGORIZED, reason: "none", key: null, nlp, ...(observations.length ? { observations } : {}) };
+        return decided("income", "income");
+      }
       if (kind === "card_payment" || kind === "transfer") return decided("transfers", "transfer");
     }
     const knowledge = this.knowledgeFor(description, amountCents, nlp);
@@ -241,6 +257,19 @@ export class Categorizer {
     if (knowledge) return knowledge.result;
     const regional = regionalCategoryKey(this.region, description);
     return regional ? decided(regional, "region") : { category: UNCATEGORIZED, reason: "none", key: null, nlp };
+  }
+
+  /** SEM-5 (semv3_loan_labels, S-14): a card payment received on one of the person's loan accounts is labelled transfers.loan_payment (kind is still transfer). */
+  private movementKey(nlp: Classification, amountCents: number, context: AccountContext | null): string | null {
+    if (nlp.key !== "transfers.card_payment" || nlp.semantic !== "card_payment" || amountCents <= 0) return nlp.key;
+    if (!context || !isLoanAccount(context) || !semanticsV3Enabled("semv3_loan_labels", this.semanticsV3)) return nlp.key;
+    return LOAN_LABEL_KEY;
+  }
+
+  /** SEM-8 (semv3_loan_proceeds_link, stage 1, shadow): record that loan proceeds were recognized. Never changes the category. */
+  private observe(nlp: Classification | null, amountCents: number): Array<{ semantic: string; reason: string }> {
+    if (!nlp || amountCents <= 0 || !semanticsV3Enabled("semv3_loan_proceeds_link", this.semanticsV3)) return [];
+    return isLoanProceedsText(nlp.normalized.folded) ? [{ semantic: "loan_proceeds", reason: "loan_proceeds_as_income" }] : [];
   }
 
   /** An approved knowledge rule for an expense with an exact merchant name, if it is live and its category visible. */

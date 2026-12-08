@@ -125,9 +125,13 @@ module Finance
     # `nlp: false` is the keyword lists alone, as before the financial NLP engine (Finance::Nlp). The automatic
     # clean-up of older Uncategorized rows uses it, so wiring the engine in never re-files stored transactions by
     # itself (docs/architecture/nlp-v2/ADR-005-rollout.md).
-    def initialize(user:, nlp: true)
+    # `semantics_v3`: per-instance overrides of the accounting-semantics V3 flags (Finance::SemanticsV3; ADR-009), for
+    # tests and previews. Every flag is off by default, and with all of them off nothing below the line changes.
+    def initialize(user:, nlp: true, semantics_v3: nil)
       @user = user
       @nlp = nlp
+      @semantics_v3 = semantics_v3
+      @semantic_observations = []
     end
 
     # `account_type` (financial-schema account_types) makes money in on a credit card a refund or a
@@ -138,6 +142,11 @@ module Finance
     # The NLP engine's reading of the last line given to #categorize (evidence, score, merchant; string keys as in
     # packages/finance-core/src/nlp/parity.ts), or nil without the engine.
     attr_reader :nlp_reading
+
+    # Shadow observations of the last line given to #categorize (SEM-8): what the semantic rules recognized without
+    # acting on it, e.g. {"semantic" => "loan_proceeds", "reason" => "loan_proceeds_as_income"}. Empty unless a flag
+    # that observes is on. Recorded in memory only; nothing is filed, stored or changed because of it.
+    attr_reader :semantic_observations
 
     # Context-aware precedence (the same order as finance-core Categorizer#explain; docs/architecture/learning-cycle.md):
     #   1. the person's explicit rules (MerchantRule),
@@ -153,14 +162,19 @@ module Finance
     #   then Uncategorized (regional rules and model predictions run elsewhere, after this, as before: regions on
     #   import, model predictions only as proposals the person approves).
     # Learned knowledge applies to expenses (money out) with an exact merchant name (Knowledge.merchant) only.
-    def categorize(description, amount, account_type: nil)
+    # `account_context` (Finance::AccountContext, ADR-009 SEM-1) is the person's own accounts as the semantic rules see
+    # them. Without it, and with the V3 flags off, the result is the one before the context existed.
+    def categorize(description, amount, account_type: nil, account_context: nil)
       @knowledge_hit = false
+      account_type ||= account_context&.account_type
       reading = @nlp_reading = read(description, amount, account_type)
+      @semantic_observations = observe(reading, amount)
       key = self.class.merchant_key(description)
       learned = key && learned_rules[[key, amount.positive?]]
       return learned if learned
-      return name_for(reading["key"]) if movement?(reading, amount)
+      return name_for(movement_key(reading, amount, account_context)) if movement?(reading, amount)
       structural = structural_key(description, amount, account_type: account_type)
+      return Transaction::UNCATEGORIZED if p2p_inflow_review?(reading, amount, structural)
       return tree.name_for_key(structural) if structural
       exact = amount.negative? && Knowledge.merchant(description)
       rules = exact ? (@active_knowledge ||= Knowledge.active_rules(@user, tree)) : {}
@@ -176,10 +190,12 @@ module Finance
     end
 
     # The default category key the built-in rules and the NLP engine choose, or nil for Uncategorized.
-    def category_key(description, amount, account_type: nil)
+    def category_key(description, amount, account_type: nil, account_context: nil)
+      account_type ||= account_context&.account_type
       reading = read(description, amount, account_type)
-      return reading["key"] if movement?(reading, amount)
+      return movement_key(reading, amount, account_context) if movement?(reading, amount)
       structural = structural_key(description, amount, account_type: account_type)
+      return if p2p_inflow_review?(reading, amount, structural)
       return structural if structural
       return reading["key"] if reading && reading["key"]
       return if reading&.dig("normalized", "instructionText")
@@ -218,6 +234,32 @@ module Finance
       reading && reading["method"] == "semantic" && (reading["key"] || (reading["decided"] && !amount.positive?))
     end
 
+    def flag?(name) = SemanticsV3.enabled?(name, @semantics_v3)
+
+    # SEM-5 (semv3_loan_labels, S-14): money in that the engine reads as a card payment, on one of the person's loan
+    # accounts, is labelled `transfers.loan_payment`. A label only: the kind is still transfer.
+    def movement_key(reading, amount, account_context)
+      key = reading["key"]
+      return key unless key == "transfers.card_payment" && reading["semantic"] == "card_payment" && amount.positive?
+      return key unless account_context&.loan_account? && flag?("semv3_loan_labels")
+      SemanticsV3::LOAN_LABEL_KEY
+    end
+
+    # SEM-4 (semv3_p2p_inflow_review): a person-to-person payment received is not income until someone says what it
+    # is. Only the Income filing is withheld (the row stays Uncategorized for review); its kind and every total are
+    # unchanged, because an Uncategorized row in keeps the kind `infer_kind` gave it.
+    def p2p_inflow_review?(reading, amount, structural)
+      structural == DefaultCategories::INCOME_KEY && amount.positive? && reading && reading["semantic"] == "p2p" && flag?("semv3_p2p_inflow_review")
+    end
+
+    # SEM-8 (semv3_loan_proceeds_link, stage 1, shadow): recognize loan proceeds and record that they were seen.
+    # Never changes the category.
+    def observe(reading, amount)
+      return [] unless reading && amount.positive? && flag?("semv3_loan_proceeds_link")
+      return [] unless SemanticsV3.loan_proceeds?(reading.dig("normalized", "folded"))
+      [{"semantic" => "loan_proceeds", "reason" => "loan_proceeds_as_income"}]
+    end
+
     def name_for(key)
       key ? tree.name_for_key(key) : Transaction::UNCATEGORIZED
     end
@@ -232,12 +274,16 @@ module Finance
     # Only Uncategorized rows are touched; categories a person chose are never changed.
     # `nlp: false` keeps this automatic sweep on the keyword lists: the NLP engine files new rows as they arrive, and
     # older rows only when asked to (preview first: `bin/rails finance:nlp:preview`).
-    def self.recategorize_uncategorized!(user:, nlp: false)
-      categorizer = new(user: user, nlp: nlp)
+    # The sweep keeps a person-to-person payment received in Uncategorized while semv3_p2p_inflow_review is on: without
+    # an engine reading the structural step would file it as Income and undo the review (ADR-009 OD-S7).
+    def self.recategorize_uncategorized!(user:, nlp: false, semantics_v3: nil)
+      categorizer = new(user: user, nlp: nlp, semantics_v3: semantics_v3)
+      guard_p2p = SemanticsV3.enabled?("semv3_p2p_inflow_review", semantics_v3)
       changes = Hash.new { |hash, category| hash[category] = [] }
       learned = 0
       abstained = 0
       automatic(user).includes(:bank_account).find_each do |transaction|
+        next if guard_p2p && p2p_inflow_row?(transaction)
         category = Ai::Router.classification(categorizer, description: transaction.original_description, amount: transaction.amount, account_type: transaction.bank_account&.account_type).category
         abstained += 1 if category == Transaction::UNCATEGORIZED
         learned += 1 if categorizer.knowledge_hit
@@ -247,6 +293,13 @@ module Finance
       Ai::UsageMeter.record_s0!(user, decisions: updated, learned: learned, abstained: abstained)
       updated
     end
+
+    def self.p2p_inflow_row?(transaction)
+      return false unless transaction.amount.positive?
+      reading = Nlp::Classify.shared.classify(description: transaction.original_description.to_s, amount_minor: 1, account_type: transaction.bank_account&.account_type)
+      reading["semantic"] == "p2p" && reading["correctionScope"] == "transaction"
+    end
+    private_class_method :p2p_inflow_row?
 
     # Used after a person corrects one transaction: same merchant, same direction.
     def self.apply_rule_to_uncategorized(user:, key:, income:, category:)
