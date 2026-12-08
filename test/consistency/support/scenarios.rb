@@ -42,8 +42,11 @@ module BillieConsistency
       # Removes everything a scenario committed outside a rolled-back test transaction.
       def cleanup(*users)
         users.compact.each do |user|
+          team_ids = Membership.where(user_id: user.id).pluck(:team_id)
           Finance::DataDeletion.call(user: user)
           User.find_by(id: user.id)&.destroy!
+          # Destroying the user keeps its default team; remove it once no member is left.
+          Team.where(id: team_ids).find_each { |team| team.destroy! unless Membership.exists?(team_id: team.id) }
         end
       end
 

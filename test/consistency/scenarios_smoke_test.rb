@@ -180,6 +180,9 @@ module BillieConsistency
     self.use_transactional_tests = false
 
     test "concurrent mutations on one account keep every calculator in agreement" do
+      # The synthetic bed saves global FX rate sheets (not per user, so Scenarios.cleanup cannot see them). Committed,
+      # they would leak into every later test that expects an empty or its own rate store.
+      sheets_before = Finance::Fx::Store::Sheet.pluck(:id)
       result = BillieConsistency::Scenarios.concurrent_mutations(size: ScenariosSmokeTest::SIZE)
       m = result.manifest
       user = result.user
@@ -192,6 +195,7 @@ module BillieConsistency
       assert_equal oracle.account_balances(as_of: user.finance_today), Finance::BankAccount.balances_for(user, as_of: user.finance_today)
     ensure
       BillieConsistency::Scenarios.cleanup(user)
+      Finance::Fx::Store::Sheet.where.not(id: sheets_before).delete_all if sheets_before
     end
   end
 end
