@@ -13,7 +13,15 @@ export interface ShadowContext {
   bookCurrency: string | null;
 }
 
-export const shadowSafetyEnabled = (): boolean => import.meta.env.DEV === true;
+/**
+ * Pure gate. The panel is on in the Vite dev server (`DEV`) and in the Dev variant build (`VITE_BILLIE_DEVELOPER_AI=1`,
+ * which scripts/tauri.mjs sets only for BILLIE_VARIANT=dev and blanks for Stable). Dev.app is a release `vite build`,
+ * where `DEV` is false, so `DEV` alone never showed the panel there. Stable and the public Web build have neither.
+ */
+export const shadowSafetyAllowed = (env: { DEV?: unknown; VITE_BILLIE_DEVELOPER_AI?: unknown }): boolean =>
+  env.DEV === true || env.VITE_BILLIE_DEVELOPER_AI === "1";
+
+export const shadowSafetyEnabled = (): boolean => shadowSafetyAllowed(import.meta.env);
 
 export function shadowSafetyReport(result: OcrResult, context: ShadowContext, legacy: ReceiptExtraction | null = null): ShadowReport | null {
   if (!shadowSafetyEnabled()) return null;

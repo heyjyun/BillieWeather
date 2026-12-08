@@ -1,6 +1,6 @@
 // Development-only view model for the OCR safety check shown beside the statement and receipt review.
 //
-// Everything here is inert unless `shadowSafetyEnabled()` (import.meta.env.DEV) is true: Stable and the public Web
+// Everything here is inert unless `shadowSafetyEnabled()` (the Vite dev server or the Dev variant build) is true: Stable and the public Web
 // capture nothing, run nothing and show nothing. The report is a suggestion for a person to read. It changes, blocks
 // and writes no transaction or receipt, uses no network, keeps the recognition result in memory only, and logs nothing
 // (no console output at all: OCR text, amounts and file contents never leave the review screen). Every entry point
