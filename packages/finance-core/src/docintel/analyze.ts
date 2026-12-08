@@ -212,7 +212,7 @@ export function analyzeFinancialDocument(result: OcrResult, options: AnalyzeOpti
         : false);
   if (statement && (currency.field.status === "ambiguous" || currency.field.value === null)) for (const record of statement.transactions) record.accept = false;
   return {
-    version: DOCINTEL_VERSION, docType, docTypeCandidates: candidates, pages, engines: [...new Set(pages.map((page) => page.engine))],
+    version: DOCINTEL_VERSION, docType, docTypeCandidates: candidates, pages, today: options.today, dateOrderChosen: options.dateOrder != null, engines: [...new Set(pages.map((page) => page.engine))],
     languages: [...new Set([...(result.languages ?? []), ...result.pages.flatMap((page) => (page.language ? [page.language] : []))])],
     currency: currency.field, exponent, decimal, institution, statement, receipt, constraints, issues, accept,
   };

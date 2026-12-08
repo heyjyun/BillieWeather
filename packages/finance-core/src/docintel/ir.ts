@@ -158,7 +158,7 @@ export type DocIssueCode =
   | "direction_unproven" | "unverified" | "low_confidence" | "page_uncertain" | "column_uncertain" | "row_incomplete"
   | "precision" | "missing_pages" | "doc_type_uncertain" | "year_inferred" | "garbled"
   // H3: the date was printed once for a group of rows and this row takes it from the group, not from its own line.
-  | "date_inherited";
+  | "date_inherited" | "calendar_converted";
 
 export interface DocIssue {
   code: DocIssueCode;
@@ -236,6 +236,9 @@ export interface FinancialDocument {
   /** Every type considered with its score (higher is likelier) and why. */
   docTypeCandidates: Array<{ type: FinDocType; score: number; evidence: Evidence[] }>;
   pages: FinPage[];
+  /** The day the analysis took as "today" (dates after it are not accepted), and whether a person fixed the date order. */
+  today?: string;
+  dateOrderChosen?: boolean;
   engines: string[];
   languages: string[];
   currency: Field<string>;

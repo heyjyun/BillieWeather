@@ -15,6 +15,7 @@
 // arithmetic rules the transformation out. This file finds that evidence, or says that it is not there.
 
 import type { Field, FinancialDocument, FinPage, Segment, TransactionRecord, VisualRow } from "../ir";
+import { groupsToIso, settleGroupOrder, twoDigitGroups } from "../conventions";
 import { amountReadings, dateReadings, type AmountContext } from "../lexical";
 import { repairSpans, type BrokenSpan, type SpanRepair } from "./corrections";
 import { INFLOW, OUTFLOW } from "./lexicon";
@@ -145,7 +146,12 @@ function foreignMark(text: string, currency: string | null): boolean {
 /** Whether the printed text shows the currency's minor unit (the evidence against a power-of-ten error). */
 function scalePrinted(text: string, exponent: number): boolean {
   const clean = text.normalize("NFKC").replace(/\s+/g, "");
-  return exponent === 0 ? !/[.,]\d{1,2}(?!\d)\D*$/.test(clean) : new RegExp(`[.,]\\d{${exponent}}(?!\\d)`).test(clean);
+  if (exponent === 0) return !/[.,]\d{1,2}(?!\d)\D*$/.test(clean);
+  if (new RegExp(`[.,]\\d{${exponent}}(?!\\d)`).test(clean)) return true;
+  // Whole units with grouping ("107,580" in a currency of two decimals that is printed without them): every separator is
+  // followed by exactly three digits, which no reading with this currency's minor unit allows. A bare digit run is not
+  // evidence (a lost decimal mark leaves one), and neither is this shape in a three-decimal currency.
+  return exponent !== 3 && /^[^\d]*\d{1,3}(?:[.,'][0-9]{3})+[^\d]*$/.test(clean);
 }
 
 export function currencyGrade(document: FinancialDocument, record?: TransactionRecord): DimensionAssessment {
@@ -256,6 +262,16 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
     && record.amount.status !== "ambiguous" && !record.issues.some((item) => item.code === "low_confidence" || item.code === "garbled")
     && scalePrinted(record.amount.provenance.map((item) => item.text).join(" "), document.exponent));
   const dateWitness = dateWitnesses(document);
+  // A date printed as three two-digit groups: recomputed here from the printed tokens, whatever H1 chose. The date stands
+  // only if the document's dates leave one group order and the value is the one that order gives.
+  const printedDates = records.map((record) => record.date.provenance.map((item) => item.text).join(""));
+  const groupVerdict = settleGroupOrder(printedDates.filter((text) => twoDigitGroups(text) !== null), document.today ?? "9999-12-31", statement.periodStart && statement.periodEnd ? { start: statement.periodStart, end: statement.periodEnd } : null);
+  const chosenOrder = document.dateOrderChosen === true;
+  const groupOrderOpen = (record: TransactionRecord): boolean => {
+    const groups = twoDigitGroups(record.date.provenance.map((item) => item.text).join(""));
+    if (!groups || chosenOrder) return false;
+    return groupVerdict.order === null || groupsToIso(groups, groupVerdict.order) !== record.date.value;
+  };
   const semanticOf = (scope: (typeof scopes)[number]): Grade => (scope.issues.includes("column_uncertain") ? "weak" : scope.header === "found" ? "established" : "supported");
   const documentSemantic: Grade = worst(scopes.map(semanticOf));
   const transactions: TransactionAssessment[] = records.map((record, index) => {
@@ -326,6 +342,7 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
     if (record.date.value === null) { dateGrade = "absent"; dateReasons.push("date_not_read"); }
     else if (has("date_out_of_sequence") || has("date_outside_period")) { dateGrade = "contradicted"; dateReasons.push(has("date_outside_period") ? "outside_printed_period" : "out_of_sequence"); }
     else if (record.date.status === "ambiguous" || has("date_order_ambiguous") || issue("date_order_ambiguous")) { dateGrade = "weak"; dateReasons.push("day_month_order_not_proven"); }
+    else if (groupOrderOpen(record)) { dateGrade = "weak"; dateReasons.push("year_position_not_proven"); }
     else if (record.date.edits.length > 0) { dateGrade = "weak"; dateReasons.push("date_reading_differs_from_text"); }
     else if (reviewIssue("year_inferred")) { dateGrade = "weak"; dateReasons.push("year_guessed"); }
     else if (dateElsewhere) { dateGrade = "weak"; dateReasons.push("date_taken_from_another_row"); }

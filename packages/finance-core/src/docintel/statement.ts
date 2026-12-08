@@ -8,6 +8,7 @@
 // descriptions, repeated page headers and rows continuing over a page break are part of the model.
 import { detectDecimalSeparator } from "../universal/amount";
 import { currencyExponent, KNOWN_CURRENCIES } from "../universal/currency";
+import { groupsToIso, settleGroupOrder, twoDigitGroups } from "./conventions";
 import { detectDateOrder, type DateOrder } from "../universal/dates";
 import { fieldForHeader, type MappedField } from "../universal/mapping";
 import { ocrStatementPeriod, resolveYearless, yearlessOrder } from "../universal/period";
@@ -613,12 +614,22 @@ function understandTable(pages: readonly FinPage[], context: StatementContext): 
   const allRowTexts = pages.flatMap((page) => page.rows.map((row) => row.text));
   const period = ocrStatementPeriod(allRowTexts, context.today, order === "dmy" || order === "mdy" ? order : null);
   const yearless = yearlessOrder(dateTexts, period, context.dateOrder);
+  // H4: tokens of three two-digit groups carry no mark of which group is the year; the document's own dates settle it.
+  const groupVerdict = settleGroupOrder(anchors.map((anchor) => anchor.date?.text ?? "").filter(Boolean), context.today, period?.startDate && period.endDate ? { start: period.startDate, end: period.endDate } : null);
   const issues: DocIssue[] = [];
   if ((detection.ambiguous || detection.conflict) && !context.dateOrder) issues.push({ code: "date_order_ambiguous", severity: "review", field: "date" });
   const readDate = (segment: Segment | null): { field: Field<string>; reading: DateReading | null; issues: DocIssue[] } => {
     if (!segment) return { field: emptyField<string>(), reading: null, issues: [{ code: "row_incomplete", severity: "review", field: "date" }] };
     const found: Array<{ iso: string; reading: DateReading; inferred: boolean }> = [];
-    for (const reading of dateReadings(segment.text, order)) {
+    const groups = context.dateOrder ? null : twoDigitGroups(segment.text);
+    if (groups) {
+      const orders = groupVerdict.order ? [groupVerdict.order] : groupVerdict.survivors;
+      for (const candidate of orders) {
+        const value = groupsToIso(groups, candidate);
+        if (value && !found.some((item) => item.iso === value)) found.push({ iso: value, reading: { iso: value, partial: null, cost: 0, edits: [], orderAmbiguous: groupVerdict.order === null, convention: { name: "two_digit_groups", detail: `${candidate}:${groupVerdict.basis ?? "unsettled"}` } }, inferred: false });
+      }
+    }
+    for (const reading of groups ? [] : dateReadings(segment.text, order)) {
       if (reading.iso) found.push({ iso: reading.iso, reading, inferred: false });
       else if (reading.partial) {
         const resolved = resolveYearless(segment.text, yearless.order, period);
@@ -629,10 +640,11 @@ function understandTable(pages: readonly FinPage[], context: StatementContext): 
     const best = found[0];
     if (!best) return { field: { ...emptyField<string>(), provenance: provenanceOf([segment]), confidence: segment.confidence }, reading: null, issues: [{ code: "row_incomplete", severity: "review", field: "date" }] };
     const others = found.slice(1).filter((item) => item.iso !== best.iso);
-    const ambiguous = best.reading.orderAmbiguous && others.some((item) => item.reading.cost === best.reading.cost);
+    const ambiguous = (best.reading.orderAmbiguous && others.some((item) => item.reading.cost === best.reading.cost)) || (best.reading.convention?.name === "two_digit_groups" && best.reading.orderAmbiguous);
     if (ambiguous) rowIssues.push({ code: "date_order_ambiguous", severity: "review", field: "date" });
     if (best.reading.edits.length > 0) rowIssues.push({ code: "ocr_repaired", severity: "review", field: "date" });
     if (best.inferred) rowIssues.push({ code: "year_inferred", severity: "info", field: "date" });
+    if (best.reading.convention && best.reading.convention.name !== "two_digit_groups") rowIssues.push({ code: "calendar_converted", severity: "info", field: "date", vars: { convention: best.reading.convention.name, detail: best.reading.convention.detail } });
     if (period?.startDate && period.endDate && !best.inferred && (best.iso < shift(period.startDate, -7) || best.iso > shift(period.endDate, 7))) rowIssues.push({ code: "date_outside_period", severity: "review", field: "date" });
     if (best.iso > context.today) rowIssues.push({ code: "date_outside_period", severity: "review", field: "date", vars: { future: 1 } });
     if (segment.confidence === null || segment.confidence < LOW_CONFIDENCE) rowIssues.push({ code: "low_confidence", severity: "review", field: "date" });
@@ -640,7 +652,8 @@ function understandTable(pages: readonly FinPage[], context: StatementContext): 
       field: {
         value: best.iso, status: ambiguous ? "ambiguous" : "read", edits: best.reading.edits, confidence: segment.confidence, provenance: provenanceOf([segment]),
         alternatives: others.map((item) => ({ value: item.iso, cost: item.reading.cost, edits: item.reading.edits, consistent: false })),
-        evidence: [{ kind: "position", code: "date_column" }, ...(best.inferred ? [{ kind: "context" as const, code: "year_from_period" }] : []), ...best.reading.edits.map((code): Evidence => ({ kind: "ocr_edit", code }))],
+        evidence: [{ kind: "position", code: "date_column" }, ...(best.inferred ? [{ kind: "context" as const, code: "year_from_period" }] : []), ...best.reading.edits.map((code): Evidence => ({ kind: "ocr_edit", code })),
+          ...(best.reading.convention ? [{ kind: "format" as const, code: `calendar:${best.reading.convention.name}:${best.reading.convention.detail}` }] : [])],
       },
       reading: best.reading, issues: rowIssues,
     };
