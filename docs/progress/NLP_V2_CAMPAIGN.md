@@ -40,7 +40,7 @@ Commands: `tools/nlp-bench/run.sh --set dev --system all [--errors] [--merchants
 | 03:50 | 2379b62b | Lexicon 2026.12.1 and the TypeScript engine with tests. Not wired into the categorizer yet: no behaviour change |
 | 04:00 | dc45d1e9 | Validation set (360, independent author). Engine alone on first contact, before any change: accuracy 86.9%, precision 92.9%, recall 86.1%, error rate 5.6% (baseline 38.6% / 81.3% / 28.9% / 5.6%). After fixes by general rules (brand word in another sense, instruction-like text left out of lookups, one misread Chinese character, short misread names, majority of disagreeing terms, descriptive words in German/Spanish/French/Japanese): 96.1% / 97.7% / 96.7% / 1.9%. That second figure is tuned on the set and is no longer a generalization figure; the held-out run is |
 | 04:10 | 1eec4f3c | Parity fixture written by the TypeScript engine (1178 + 14 cases) |
-| 05:30 | (this commit) | Ruby engine (replays the fixture exactly), both categorizers wired, correction scope, read-only backfill preview, tests updated, three name-comparison defects fixed, architecture documents, ADRs, security review, handoff, RESULTS.md, final report. Held-out, categorizer that ships: accuracy 94.0%, precision 96.9%, recall 94.0%, error rate 2.7% (baseline 43.1% / 83.8% / 37.3% / 6.5%) |
+| 05:30 | 0118e215 | Ruby engine (replays the fixture exactly), both categorizers wired, correction scope, read-only backfill preview, tests updated, three name-comparison defects fixed, architecture documents, ADRs, security review, handoff, RESULTS.md, final report. Held-out, categorizer that ships: accuracy 94.0%, precision 96.9%, recall 94.0%, error rate 2.7% (baseline 43.1% / 83.8% / 37.3% / 6.5%) |
 
 ## Next action
 
