@@ -28,7 +28,7 @@ const ROLE_PATTERNS: Array<[AmountRole, RegExp]> = [
   ["tip", /\b(tip|tips|gratuity|propina|pourboire|trinkgeld)\b|小费|小費|チップ|팁|봉사료/i],
   ["tax", /\b(sales\s*tax|tax|vat|gst|hst|pst|qst|iva|mwst|mehrwertsteuer|umsatzsteuer|tva|ust)\b|消費税|税额|稅額|税金|增值税|營業稅|부가세|세금/i],
   ["discount", /\b(discount|savings|you\s*saved|coupon|promo|promotion|markdown|descuento|rabatt|remise|nachlass|gutschein)\b|折扣|优惠|優惠|割引|値引|할인/i],
-  ["total", /\b(grand\s*total|total\s*due|amount\s*due|balance\s*due|total\s*to\s*pay|total\s*paid|amount\s*paid|total\s*charged|total\s*amount|invoice\s*total|importe\s*total|total\s*a\s*pagar|montant\s*total|total\s*ttc|net\s*[àa]\s*payer|gesamtbetrag|rechnungsbetrag|zu\s*zahlen|endbetrag|bruttobetrag)\b|合计|合計|总计|總計|应付|應付|实付|實付|价税合计|お会計|合計金額|ご請求金額|税込合計|총액|합계|결제\s*금액/i],
+  ["total", /\b(grand\s*total|total\s*due|amount\s*due|balance\s*due|total\s*to\s*pay|total\s*paid|amount\s*paid|total\s*charged|total\s*amount|invoice\s*total|importe\s*total|total\s*a\s*pagar|montant\s*total|total\s*ttc|net\s*[àa]\s*payer|gesamtbetrag|rechnungsbetrag|zu\s*zahlen|endbetrag|bruttobetrag)\b|合计|合計|总计|總計|お買上|お買い?上げ|総額|应付|應付|实付|實付|价税合计|お会計|合計金額|ご請求金額|税込合計|총액|합계|결제\s*금액/i],
   ["tender", /\b(visa|mastercard|master\s*card|amex|american\s*express|discover|debit|credit|card|contactless|tarjeta|carte|karte|ec-karte|girocard|cash|efectivo|bar|esp[eè]ces|tendered|gegeben|paid)\b|刷卡|信用卡|银行卡|銀行卡|现金|現金|カード|お預り|카드|현금/i],
   ["total_weak", /\b(total|amount|summe|gesamt|montant|importe|betrag)\b/i],
 ];
@@ -101,6 +101,20 @@ export function understandReceipt(pages: readonly FinPage[], context: ReceiptCon
     if (!segment || !moneyShaped(segment.text, context.exponent)) return;
     roleRows.push({ role, row, segment, readings: amountReadings(segment.text, context) });
   });
+  // A line printed with a minus between the subtotal and the total takes money off, whatever the shop calls it
+  // ("Treuebonus", "Member reward"): a discount by position and sign when no line is named as one.
+  if (!roleRows.some((item) => item.role === "discount")) {
+    const from = roleRows.find((item) => item.role === "subtotal");
+    const to = [...roleRows].reverse().find((item) => item.role === "total" || item.role === "total_weak");
+    if (from && to && to.row.id > from.row.id) {
+      for (const row of rows) {
+        if (row.id <= from.row.id || row.id >= to.row.id || roleOf(row.text) !== null) continue;
+        const segment = amountSegments(row, context).pop();
+        const found = segment ? amountReadings(segment.text, context) : [];
+        if (segment && row.segments.length > 1 && found[0]?.cost === 0 && found[0].explicitSign === "negative") roleRows.push({ role: "discount", row, segment, readings: found });
+      }
+    }
+  }
   const of = (role: AmountRole) => roleRows.filter((item) => item.role === role);
   const strongTotals = of("total");
   const totals = strongTotals.length > 0 ? strongTotals : of("total_weak");
@@ -230,7 +244,15 @@ export function understandReceipt(pages: readonly FinPage[], context: ReceiptCon
 
 function textField(value: string | null, line: number | null, rows: readonly VisualRow[], code: string): Field<string> {
   if (value === null) return emptyField<string>();
-  const segments = line !== null && rows[line] ? rows[line].segments : [];
+  let segments = line !== null && rows[line] ? rows[line].segments : [];
+  // A document title printed on the same line far to the right ("... S.L.      FACTURA") is not part of the name.
+  if (code === "header_line" && segments.length > 1 && value === segments.map((segment) => segment.text).join(" ")) {
+    const first = segments[0];
+    const apart = leftOf(segments[1]) - rightOf(first) > first.height * 3;
+    const named = segments.filter((segment) => !looksLikeInvoice(segment.text) || segment.text.length > 24);
+    if (apart) { segments = [first]; value = first.text; }
+    else if (named.length > 0 && named.length < segments.length) { segments = named; value = named.map((segment) => segment.text).join(" "); }
+  }
   return { value, status: "read", alternatives: [], edits: [], confidence: lowestConfidence(segments), provenance: provenanceOf(segments), evidence: [{ kind: "position", code }] };
 }
 

@@ -165,6 +165,15 @@ export function layoutPage(page: OcrPage, engine: string, context: AmountContext
           ...before, text: `${before.text} ${segment.text}`, width: right - left, height: Math.max(before.height, segment.height), cx: (left + right) / 2, cy: (before.cy + segment.cy) / 2,
           confidence: before.confidence === null || segment.confidence === null ? null : Math.min(before.confidence, segment.confidence),
         };
+      } else if (before && /\d$/.test(before.text) && !/[.,]\d{1,2}$/.test(before.text) && /^[.,]\d{2}\)?$/.test(segment.text) && before.line !== segment.line
+        && leftOf(segment) - rightOf(before) <= glyph * 1.6 && leftOf(segment) >= rightOf(before) - glyph * 0.5) {
+        // A decimal tail the engine returned as its own cell ("$137" ".05").
+        const right = rightOf(segment);
+        const left = leftOf(before);
+        group[group.length - 1] = {
+          ...before, text: `${before.text}${segment.text}`, width: right - left, height: Math.max(before.height, segment.height), cx: (left + right) / 2, cy: (before.cy + segment.cy) / 2,
+          confidence: before.confidence === null || segment.confidence === null ? null : Math.min(before.confidence, segment.confidence),
+        };
       } else if (before && leftOf(segment) - rightOf(before) <= glyph * 2.5 && /^\d{2,4}$/.test(segment.text) && !dateReadings(before.text, null).some((reading) => reading.iso !== null)
         && dateReadings(`${before.text} ${segment.text}`, null).some((reading) => reading.iso !== null && reading.cost === 0)) {
         // A date whose year the engine returned as its own segment ("2 Jul" "2026").
@@ -190,7 +199,8 @@ export function layoutDocument(result: OcrResult, context: AmountContext): FinPa
   for (const page of [...result.pages].sort((a, b) => a.page - b.page)) {
     const engine = (page as { engine?: unknown }).engine;
     const laid = layoutPage(page, typeof engine === "string" ? engine : result.engine.id, context, segments, rows);
-    segments += laid.rows.reduce((sum, row) => sum + row.segments.length, 0);
+    // Ids stay unique across pages even where cells were merged (fewer segments than ids handed out).
+    segments = Math.max(segments + laid.rows.reduce((sum, row) => sum + row.segments.length, 0), ...laid.rows.flatMap((row) => row.segments.map((segment) => segment.id + 1)));
     rows += laid.rows.length;
     pages.push(laid);
   }

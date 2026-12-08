@@ -1,0 +1,114 @@
+{
+  "corpus": {
+    "baseline": {
+      "latency": {
+        "documents": 408,
+        "maxMs": 2.39,
+        "meanMs": 0.495,
+        "p50Ms": 0.51,
+        "p95Ms": 1.404,
+        "passes": 5,
+        "totalMsPerPass": 202.02
+      },
+      "memory": {
+        "gcForced": false,
+        "heapUsedAfterMB": 134.894,
+        "heapUsedBeforeMB": 132.679,
+        "note": "global.gc is not exposed (run node with --expose-gc): heapUsed after is not collected, treat it as an upper bound",
+        "peakRssMB": 225.656
+      }
+    },
+    "h1": {
+      "latency": {
+        "documents": 408,
+        "maxMs": 22.839,
+        "meanMs": 2.65,
+        "p50Ms": 1.698,
+        "p95Ms": 7.457,
+        "passes": 5,
+        "totalMsPerPass": 1080.997
+      },
+      "memory": {
+        "gcForced": false,
+        "heapUsedAfterMB": 68.151,
+        "heapUsedBeforeMB": 160.644,
+        "note": "global.gc is not exposed (run node with --expose-gc): heapUsed after is not collected, treat it as an upper bound",
+        "peakRssMB": 277.203
+      }
+    },
+    "h1+repairs": {
+      "latency": {
+        "documents": 408,
+        "maxMs": 23.435,
+        "meanMs": 2.788,
+        "p50Ms": 1.797,
+        "p95Ms": 7.715,
+        "passes": 5,
+        "totalMsPerPass": 1137.659
+      },
+      "memory": {
+        "gcForced": false,
+        "heapUsedAfterMB": 72.268,
+        "heapUsedBeforeMB": 95.366,
+        "note": "global.gc is not exposed (run node with --expose-gc): heapUsed after is not collected, treat it as an upper bound",
+        "peakRssMB": 277.203
+      }
+    }
+  },
+  "replay": {
+    "baseline": {
+      "latency": {
+        "documents": 10,
+        "maxMs": 3.637,
+        "meanMs": 1.961,
+        "p50Ms": 1.784,
+        "p95Ms": 3.637,
+        "passes": 5,
+        "totalMsPerPass": 19.608
+      },
+      "memory": {
+        "gcForced": false,
+        "heapUsedAfterMB": 80.611,
+        "heapUsedBeforeMB": 73.319,
+        "note": "global.gc is not exposed (run node with --expose-gc): heapUsed after is not collected, treat it as an upper bound",
+        "peakRssMB": 277.203
+      }
+    },
+    "h1": {
+      "latency": {
+        "documents": 10,
+        "maxMs": 6.305,
+        "meanMs": 5.373,
+        "p50Ms": 5.442,
+        "p95Ms": 6.305,
+        "passes": 5,
+        "totalMsPerPass": 53.732
+      },
+      "memory": {
+        "gcForced": false,
+        "heapUsedAfterMB": 83.843,
+        "heapUsedBeforeMB": 86.519,
+        "note": "global.gc is not exposed (run node with --expose-gc): heapUsed after is not collected, treat it as an upper bound",
+        "peakRssMB": 277.203
+      }
+    },
+    "h1+repairs": {
+      "latency": {
+        "documents": 10,
+        "maxMs": 8.103,
+        "meanMs": 6.201,
+        "p50Ms": 6.062,
+        "p95Ms": 8.103,
+        "passes": 5,
+        "totalMsPerPass": 62.015
+      },
+      "memory": {
+        "gcForced": false,
+        "heapUsedAfterMB": 84.056,
+        "heapUsedBeforeMB": 89.272,
+        "note": "global.gc is not exposed (run node with --expose-gc): heapUsed after is not collected, treat it as an upper bound",
+        "peakRssMB": 277.203
+      }
+    }
+  }
+}

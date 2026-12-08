@@ -153,15 +153,27 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
         const distance = overlap > 0 ? 0 : Math.min(Math.abs(right - column.right), Math.abs((left + right) / 2 - (column.left + column.right) / 2));
         if (!best || distance < best.distance) best = { column, distance };
       }
-      if (best && best.distance <= tolerance * 6 && best.column.header === null) {
+      // A header over a column no anchor row filled twice (a rare credit): a single cell right under it is that column.
+      const lone = !best || best.distance > tolerance * 2
+        ? rightClusters.filter((group) => group.length === 1).map((group) => group[0]).find((cell) => Math.abs(nx(cell.page, rightOf(cell.segment)) - right) <= tolerance * 3)
+        : undefined;
+      if (lone) columns.push({ right: nx(lone.page, rightOf(lone.segment)), left: nx(lone.page, leftOf(lone.segment)), cells: [lone], header: field, headerText: segment.text });
+      else if (best && best.distance <= tolerance * 6 && best.column.header === null) {
         best.column.header = field;
         best.column.headerText = segment.text;
-      } else if (!best || best.distance > tolerance * 6) {
-        // A header over a column no anchor row filled twice (a rare credit): look for a single cell under it.
-        const lone = rightClusters.filter((group) => group.length === 1).map((group) => group[0]).find((cell) => Math.abs(nx(cell.page, rightOf(cell.segment)) - right) <= tolerance * 3);
-        if (lone) columns.push({ right: nx(lone.page, rightOf(lone.segment)), left: nx(lone.page, leftOf(lone.segment)), cells: [lone], header: field, headerText: segment.text });
       }
     }
+  }
+  // A single amount standing between the columns, in no column's reach: a column only one row filled (the month's one
+  // credit under a header in words this reader does not know). Its role is then decided like any other, by the arithmetic.
+  const [numericLeft, numericRight] = [Math.min(...columns.map((column) => column.left)), Math.max(...columns.map((column) => column.right))];
+  for (const group of rightClusters) {
+    if (group.length !== 1 || columns.length >= 5) continue;
+    const [cell] = group;
+    const [left, right] = [nx(cell.page, leftOf(cell.segment)), nx(cell.page, rightOf(cell.segment))];
+    if (left < numericLeft || right > numericRight || !/[.,]\d{2}\)?$|^\D*\d{1,3}(?:[,. ]\d{3})+\D*$/.test(cell.segment.text.trim())) continue;
+    if (columns.some((column) => Math.abs(column.right - right) <= tolerance * 4 || column.cells.includes(cell))) continue;
+    columns.push({ right, left, cells: [cell], header: null, headerText: null });
   }
   columns.sort((a, b) => a.right - b.right);
   if (columns.length > 5) columns = [...columns].sort((a, b) => b.cells.length - a.cells.length).slice(0, 5).sort((a, b) => a.right - b.right);
@@ -222,6 +234,33 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
         current = anchor;
         previousBottom = row.bottom;
         continue;
+      }
+      if (!labelled && !dateSegment && numericHere.length > 0 && current && row.top - previousBottom <= pitch * 0.9) {
+        const place = (target: Anchor) => {
+          for (const segment of numericHere) {
+            const at = columnFor(page, segment)!;
+            target.numeric.set(at.index, [...(target.numeric.get(at.index) ?? []), segment]);
+            if (!at.certain) target.uncertainColumn = true;
+          }
+        };
+        const words = inTable.filter((segment) => !numericHere.includes(segment));
+        if (current.numeric.size === 0) {
+          // A record printed on two lines: the date and description first, the amounts under them.
+          place(current);
+          current.description.push(...words);
+          current.extra.push({ ...row, segments: [] });
+          previousBottom = row.bottom;
+          continue;
+        }
+        if (words.length > 0) {
+          // Text and amounts in the table's columns without a date: a transaction whose date was not read, never a wrapped line.
+          const anchor: Anchor = { row, page, date: null, posting: null, numeric: new Map(), description: words, extra: [], crossPage: false, uncertainColumn: false };
+          place(anchor);
+          anchors.push(anchor);
+          current = anchor;
+          previousBottom = row.bottom;
+          continue;
+        }
       }
       // A wrapped description line: text only, under the description, close to the row above.
       const textOnly = inTable.length > 0 && !labelled && inTable.every((segment) => kindOf(segment).kind === "text" || nx(page, rightOf(segment)) < firstNumericLeft)

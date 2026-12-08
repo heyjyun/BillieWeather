@@ -159,7 +159,10 @@ function fromDocument(doc: FinancialDocument): Outcome {
       totalAccepted: r.total.status === "proven",
     } : null,
     documentAccepted: doc.accept,
-    claimsReconciled: doc.constraints.length > 0 && doc.constraints.every((x) => x.holds),
+    // H1 lists each identity with how many instances were tested and held; a chain that holds on 7 of 10 rows while the
+    // other 3 wait for a person is not a claim about the document. The claim is the document-level one: accepted, with
+    // every identity holding.
+    claimsReconciled: doc.accept && doc.constraints.length > 0 && doc.constraints.every((x) => x.holds),
     error: null,
   };
 }

@@ -154,7 +154,7 @@ export function analyzeFinancialDocument(result: OcrResult, options: AnalyzeOpti
   }
   const paper = understandReceipt(pages, receiptContext);
   const paperProven = paper.constraints.some((item) => item.holds);
-  if (totalRows > 0 || paperProven) {
+  if (totalRows > 0 || paperProven || paper.receipt.total.value !== null) {
     const base = 3 + (paperProven ? 5 : 0) + (paper.receipt.total.value !== null ? 1 : 0) - (table && table.statement.transactions.length >= 3 && !paperProven ? 4 : 0);
     const proof: Evidence[] = [{ kind: "label", code: "total" }, ...paper.constraints.filter((item) => item.holds).map((item): Evidence => ({ kind: "constraint", code: item.code }))];
     score(invoice ? "invoice" : "receipt", base + (invoice ? 1 : 0), [...proof, ...(invoice ? [{ kind: "label" as const, code: "invoice_wording" }] : [])]);

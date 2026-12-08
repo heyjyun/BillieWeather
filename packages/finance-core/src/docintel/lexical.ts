@@ -62,6 +62,9 @@ function variants(raw: string): Variant[] {
     // A currency sign read as a letter ("S12.50"): the letter may also be a digit, so both readings are kept.
     const sign = /^([-+(]?\s*)([SEY])(?=\s?\d)/.exec(start.text);
     if (sign) add(start.text.replace(sign[0], `${sign[1]}${SIGN_FOR[sign[2]]}`), start.cost + 1, [...start.edits, `${sign[2]}->${SIGN_FOR[sign[2]]}`]);
+    // The same after the number ("60.706,35 E").
+    const trailing = /(?<=\d\)?)\s?([SEY])$/.exec(start.text);
+    if (trailing) add(`${start.text.slice(0, trailing.index)} ${SIGN_FOR[trailing[1]]}`, start.cost + 1, [...start.edits, `${trailing[1]}->${SIGN_FOR[trailing[1]]}`]);
   }
   for (const start of [...found.values()]) {
     const parts = core(start.text);
