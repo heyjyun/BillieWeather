@@ -91,11 +91,6 @@ class Finance::PersonalClassificationTrainingTruthTest < ActiveSupport::TestCase
     Finance::Knowledge.discover(@user, labelled(import(1), "ai"), @tree)
     unconfirmed = labelled(import(2), "file")
     Finance::Knowledge.review(@user, unconfirmed, @tree)
-    # KNOWN GAP (PCI-3 finding, Knowledge is BAIE-owned): with an existing head, Knowledge.review does not check
-    # user_locked_fields. Not reachable today (Ledger#update locks the category first; reject_suggestion! passes an
-    # Uncategorized row), so this documents the direct-call behaviour. Patch: in review, after `return unless entry.user_id == user.id`, add
-    # `return unless Array(entry.user_locked_fields).include?("category") || entry.category == Transaction::UNCATEGORIZED`.
-    skip "Knowledge.review accepts an unlocked row when a head exists (BAIE patch pending)" unless Finance::Knowledge.head(@user, MERCHANT).evidence.empty?
     assert_empty Finance::Knowledge.head(@user, MERCHANT).evidence
   end
 end
