@@ -32,6 +32,7 @@ about 15 microseconds in TypeScript and 0.2 milliseconds in Ruby.
 | Output both must agree on | `src/nlp/parity.ts` | `test/services/finance/nlp/parity_test.rb` |
 | Where it is used | `src/categorizer.ts` (`explain`), `src/rules.ts` | `app/services/finance/categorizer.rb`, `app/models/finance/merchant_rule.rb` |
 | Preview for stored rows | — | `nlp/backfill_preview.rb`, `lib/tasks/finance_nlp.rake` |
+| Model layer L4 (off by default, ADR-008) | — | `nlp/escalation.rb` (which open lines may go to a model), `nlp/l4_adapter.rb` (request, validation, proposals) |
 
 Lexicon: `packages/finance-core/schema/nlp/*.json` (ADR-001). Parity fixture:
 `packages/finance-core/fixtures/nlp/engine-cases.json`. Benchmark: `tools/nlp-bench/`.
