@@ -73,11 +73,50 @@ function residualSkew(lines: readonly OcrLine[]): number {
     }
     if (best) angles.push(best.angle);
   }
-  if (angles.length < 5) return 0;
-  const angle = median(angles);
-  // Only a consistent tilt: half of the pairs within a degree of the median.
-  const agreeing = angles.filter((value) => Math.abs(value - angle) < 0.0175).length;
-  return Math.abs(angle) > 0.003 && Math.abs(angle) <= Math.PI / 18 && agreeing * 2 >= angles.length ? angle : 0;
+  if (angles.length >= 5) {
+    const angle = median(angles);
+    // Only a consistent tilt: half of the pairs within a degree of the median.
+    const agreeing = angles.filter((value) => Math.abs(value - angle) < 0.0175).length;
+    if (Math.abs(angle) > 0.003 && Math.abs(angle) <= Math.PI / 18 && agreeing * 2 >= angles.length) return angle;
+    if (Math.abs(angle) <= 0.003 && agreeing * 4 >= angles.length * 3) return 0;
+  }
+  return profileSkew(lines);
+}
+
+/**
+ * Skew from the projection profile: the angle at which the segment centres fall into the fewest, fullest rows. Used where
+ * neighbours disagree (wrapped descriptions put a different row to the right of many segments). An angle is accepted only
+ * when it sharpens the profile clearly over the page as read.
+ */
+function profileSkew(lines: readonly OcrLine[]): number {
+  const bin = median(lines.map((line) => line.height)) * 0.5;
+  if (!(bin > 0)) return 0;
+  const points = lines.map((line) => [line.x + line.width / 2, line.y + line.height / 2] as const);
+  const sharpness = (angle: number): number => {
+    const tangent = Math.tan(angle);
+    let total = 0;
+    for (const offset of [0, 0.5]) {
+      const counts = new Map<number, number>();
+      for (const [x, y] of points) {
+        const key = Math.floor((y - x * tangent) / bin + offset);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      for (const count of counts.values()) total += count * count;
+    }
+    return total;
+  };
+  const flat = sharpness(0);
+  let best = { angle: 0, score: flat };
+  const search = (from: number, to: number, step: number) => {
+    for (let angle = from; angle <= to + 1e-9; angle += step) {
+      const score = sharpness(angle);
+      if (score > best.score) best = { angle, score };
+    }
+  };
+  const degree = Math.PI / 180;
+  search(-5 * degree, 5 * degree, 0.25 * degree);
+  if (best.angle !== 0) search(best.angle - 0.25 * degree, best.angle + 0.25 * degree, 0.05 * degree);
+  return best.score >= flat * 1.15 ? best.angle : 0;
 }
 
 export function layoutPage(page: OcrPage, engine: string, context: AmountContext, firstSegment: number, firstRow: number): FinPage {
@@ -124,6 +163,14 @@ export function layoutPage(page: OcrPage, engine: string, context: AmountContext
         const left = leftOf(before);
         group[group.length - 1] = {
           ...before, text: `${before.text} ${segment.text}`, width: right - left, height: Math.max(before.height, segment.height), cx: (left + right) / 2, cy: (before.cy + segment.cy) / 2,
+          confidence: before.confidence === null || segment.confidence === null ? null : Math.min(before.confidence, segment.confidence),
+        };
+      } else if (before && leftOf(segment) - rightOf(before) <= glyph * 2.5 && /^\d{2,4}$/.test(segment.text) && !dateReadings(before.text, null).some((reading) => reading.iso !== null)
+        && dateReadings(`${before.text} ${segment.text}`, null).some((reading) => reading.iso !== null && reading.cost === 0)) {
+        // A date whose year the engine returned as its own segment ("2 Jul" "2026").
+        const [left, right] = [leftOf(before), rightOf(segment)];
+        group[group.length - 1] = {
+          ...before, text: `${before.text} ${segment.text}`, width: right - left, cx: (left + right) / 2,
           confidence: before.confidence === null || segment.confidence === null ? null : Math.min(before.confidence, segment.confidence),
         };
       } else group.push(segment);

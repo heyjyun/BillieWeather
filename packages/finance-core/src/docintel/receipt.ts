@@ -39,6 +39,9 @@ const NUMBER = /\b(?:invoice|rechnungs?|facture|factura|receipt|order|beleg)\s*(
 
 export function roleOf(text: string): AmountRole | null {
   const clean = text.normalize("NFKC");
+  // "Total with tip", "Total incl. gratuity": the total, not the tip.
+  if (/\b(total|amount|summe|gesamt\w*|end\w*betrag|betrag|montant|importe)\b.*(\b(with|incl\w*|inkl\w*|avec|con|after|mit)\b\.?|\+)\s*(tip|gratuity|trinkgeld|pourboire|propina|service)/i.test(clean)) return "total";
+  if (/(含|込).{0,4}(小费|小費|チップ|サービス料).{0,4}(合计|合計|总计|總計)|(合计|合計|总计|總計).{0,3}(含|込).{0,3}(小费|小費|チップ|サービス料)/.test(clean)) return "total";
   for (const [role, pattern] of ROLE_PATTERNS) {
     if (!pattern.test(clean)) continue;
     if ((role === "total" || role === "total_weak") && NOT_TOTAL.test(clean)) continue;
@@ -142,6 +145,19 @@ export function understandReceipt(pages: readonly FinPage[], context: ReceiptCon
     total: totalCandidates, subtotal: subtotal.candidates, tax: tax.candidates, tip: tip.candidates, discount: discount.candidates,
     tender: of("tender").flatMap((item) => toCandidates(item.readings).slice(0, 1)), items: itemRows.map((entry) => entry.candidates), taxIncluded,
   });
+  // What was paid contradicts the total: a larger total printed further down (tip, service) was not recognised, or the
+  // payment covers something else. Cash with printed change is explained; anything else is not the total until a person says so.
+  const tendered = of("tender").flatMap((item) => toCandidates(item.readings).slice(0, 1)).filter((candidate) => candidate.cost === 0);
+  const changes = of("change").flatMap((item) => toCandidates(item.readings).slice(0, 1));
+  if (solution.values.total && tendered.length > 0) {
+    const total = solution.values.total.minor;
+    const explained = tendered.some((tender) => tender.minor === total || changes.some((change) => tender.minor - change.minor === total))
+      || tendered.reduce((sum, tender) => sum + tender.minor, 0) === total;
+    if (!explained) {
+      solution.status.total = "conflict";
+      solution.failed.push("tender=total");
+    }
+  }
   const constraints: ConstraintCheck[] = [
     ...solution.held.map((code): ConstraintCheck => ({ code, holds: true, tested: 1, held: 1, differenceMinor: 0 })),
     ...solution.failed.map((code): ConstraintCheck => ({ code, holds: false, tested: 1, held: 0, differenceMinor: code.startsWith("subtotal") ? solution.differenceMinor : null })),

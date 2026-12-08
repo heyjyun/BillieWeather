@@ -40,7 +40,7 @@ export interface AnalyzeOptions {
   acceptRepairs?: boolean;
 }
 
-const CARD = /credit\s*card|kreditkarte|carte\s*de\s*cr[ée]dit|tarjeta\s*de\s*cr[ée]dito|信用卡|クレジット|신용카드|minimum\s*payment|payment\s*due\s*date|credit\s*limit|mindestbetrag|paiement\s*minimum|pago\s*m[íi]nimo|最低还款|最低還款|card\s*ending|card\s*number/i;
+const CARD = /credit\s*card|kreditkarte|carte\s*de\s*cr[ée]dit|tarjeta\s*de\s*cr[ée]dito|信用卡|クレジット|신용카드|minimum\s*payment|payment\s*due\s*date|credit\s*limit|mindestbetrag|paiement\s*minimum|pago\s*m[íi]nimo|最低还款|最低還款|card\s*ending|card\s*number|card\s*statement|relev[ée]\s*de\s*carte|kartenabrechnung|kartenkonto|estado\s*de\s*(?:cuenta\s*de\s*)?tarjeta|カード|카드|(?:total\s*)?amount\s*due|montant\s*d[ûu]|f[äa]lliger\s*betrag|应还款|應繳|お支払い額|statement\s*balance/i;
 /** Three-letter words that are currency codes but far likelier to be ordinary words on a document. */
 const NOT_A_CODE = new Set(["ALL", "TOP", "CUP", "PEN", "TRY", "MAD", "GEL", "SOS", "BAM", "LAK", "MOP", "RON", "COP", "ARS", "BOB", "STD", "CDF", "PAB"]);
 const SYMBOLS = ["US$", "CA$", "HK$", "NT$", "A$", "C$", "S$", "R$", "CN¥", "JP¥", "RMB", "CHF", "$", "€", "£", "¥", "円", "元", "₩", "원", "₹"];

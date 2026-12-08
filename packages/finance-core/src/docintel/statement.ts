@@ -287,6 +287,8 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
   });
   const openingCandidates = openingSource ? toCandidates(openingSource.readings, (reading) => [reading.minor]) : null;
   const closingCandidates = closingSource ? toCandidates(closingSource.readings, (reading) => [reading.minor]) : null;
+  // A card statement prints what is owed: charges and the balances are positive there, and negative for the account.
+  const endsFor = (mode: SignMode, candidates: Candidate[] | null): Candidate[] | null => (mode === "card_positive_is_charge" && candidates ? candidates.map((candidate) => ({ ...candidate, minor: -candidate.minor })) : candidates);
   const hypotheses: Hypothesis[] = [];
   const assign = (column: number, roles: NumericRole[]) => {
     if (column === columns.length) {
@@ -294,7 +296,7 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
       if (!(has("amount") || has("debit") || has("credit")) || (has("amount") && (has("debit") || has("credit")))) return;
       const modes: SignMode[] = has("amount") ? (has("balance") ? ["signed", "from_balance", "card_positive_is_charge"] : ["signed", "card_positive_is_charge"]) : ["debit_credit_columns"];
       for (const mode of modes) {
-        const quick = solveChain(rowsFor(roles, mode, false), openingCandidates?.slice(0, 1) ?? null, closingCandidates?.slice(0, 1) ?? null);
+        const quick = solveChain(rowsFor(roles, mode, false), endsFor(mode, openingCandidates)?.slice(0, 1) ?? null, endsFor(mode, closingCandidates)?.slice(0, 1) ?? null);
         let score = quick.held * 3 - (quick.tested - quick.held);
         roles.forEach((role, index) => {
           const header = columns[index].header ? HEADER_ROLE[columns[index].header!] : undefined;
@@ -326,7 +328,13 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
   // Without arithmetic or a header, the roles are a convention, not a finding.
   const rolesProven = chosen.held > 0 || headerNames;
   const rolesAmbiguous = rival !== undefined && rival.score >= chosen.score - 0.3 && (rival.held >= chosen.held);
-  const signProven = chosen.sign === "debit_credit_columns" ? rolesProven : chosen.held > 0;
+  // The balance arithmetic holds equally for a bank account and for a card's amount owed (negate everything). Where one
+  // signed column prints mostly unmarked positives, which of the two frames applies is wording, not arithmetic: with card
+  // wording it is a card, without it nobody has said, and the direction goes to a person.
+  const chosenAmount = chosen.roles.indexOf("amount");
+  const frameDoubt = chosen.sign === "signed" && !context.card && chosenAmount >= 0 && explicitNegatives(chosenAmount) * 2 < anchors.length;
+  const signProven = (chosen.sign === "debit_credit_columns" ? rolesProven : chosen.held > 0) && !frameDoubt;
+  const signEvidence: Evidence[] = chosen.sign === "card_positive_is_charge" ? [{ kind: "label", code: "card_statement_charges_positive" }] : [];
 
   // 7. Dates: the document's day/month order, yearless dates from the labelled period, sequence.
   const dateTexts = anchors.flatMap((anchor) => [anchor.date?.text ?? "", anchor.posting?.text ?? ""]).filter(Boolean);
@@ -369,7 +377,7 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
   };
 
   // 8. Solve with every candidate reading and build the records.
-  const solved = solveChain(rowsFor(chosen.roles, chosen.sign, true), openingCandidates, closingCandidates);
+  const solved = solveChain(rowsFor(chosen.roles, chosen.sign, true), endsFor(chosen.sign, openingCandidates), endsFor(chosen.sign, closingCandidates));
   const chainRows = rowsFor(chosen.roles, chosen.sign, true);
   const balanceColumn = chosen.roles.indexOf("balance");
   const amountColumns = chosen.roles.map((role, index) => (role === "amount" || role === "debit" || role === "credit" ? index : -1)).filter((index) => index >= 0);
@@ -382,13 +390,14 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
     const filled = amountColumns.filter((column) => anchor.numeric.has(column));
     const evidence: Evidence[] = [
       ...filled.map((column): Evidence => (columns[column].header ? { kind: "header", code: `header:${chosen.roles[column]}` } : { kind: "column_content", code: `column:${chosen.roles[column]}` })),
-      ...(result.link === "held" ? [{ kind: "constraint" as const, code: "running_balance" }] : []),
+      ...(result.link === "held" ? [{ kind: "constraint" as const, code: "running_balance" }] : []), ...signEvidence,
     ];
     let amountStatus = result.amountStatus;
     // Debit and credit both filled, or an amount whose column is not certain: the direction is not established.
     if (filled.length > 1) { amountStatus = "conflict"; recordIssues.push({ code: "column_uncertain", severity: "review", field: "amount" }); }
     if (anchor.uncertainColumn && amountStatus !== "proven" && amountStatus !== "repaired") recordIssues.push({ code: "column_uncertain", severity: "review", field: "amount" });
     if (rolesAmbiguous && amountStatus !== "proven" && amountStatus !== "repaired") recordIssues.push({ code: "column_uncertain", severity: "review", field: "amount" });
+    if (frameDoubt && result.amount) recordIssues.push({ code: "direction_unproven", severity: "review", field: "amount" });
     if (!result.amount) recordIssues.push({ code: "row_incomplete", severity: "review", field: "amount" });
     else if (amountStatus === "conflict" && result.link === "broken") recordIssues.push({ code: "balance_chain_break", severity: "review", field: "amount", ...(result.impliedAmount !== null ? { vars: { impliedMinor: result.impliedAmount } } : {}) });
     else if (amountStatus === "repaired") recordIssues.push({ code: "ocr_repaired", severity: context.acceptRepairs ? "info" : "review", field: "amount" });
@@ -469,7 +478,7 @@ export function understandStatement(pages: readonly FinPage[], context: Statemen
     })),
   ];
   const balanceField = (source: typeof openingSource, candidate: Candidate | null, status: FieldStatus, all: Candidate[] | null, code: string): Field<number> => (source
-    ? amountField(candidate, status, all ?? [], source.segments, [{ kind: "label", code }, ...(status === "proven" || status === "repaired" ? [{ kind: "constraint" as const, code: balanceColumn >= 0 ? "running_balance" : "opening+net=closing" }] : [])])
+    ? amountField(candidate, status, endsFor(chosen.sign, all) ?? [], source.segments, [{ kind: "label", code }, ...(status === "proven" || status === "repaired" ? [{ kind: "constraint" as const, code: balanceColumn >= 0 ? "running_balance" : "opening+net=closing" }] : [])])
     : emptyField<number>());
   return {
     statement: {
