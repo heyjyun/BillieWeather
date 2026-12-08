@@ -2,6 +2,7 @@
 // Suggestions only: nothing here changes, blocks, accepts or saves anything. Outside Development every export renders nothing.
 import { interpolate, useI18n } from "../../i18n";
 import { shadowCopy, SHADOW_REASON_CODES, type ShadowCopy } from "../../i18n/shadowSafety";
+import type { StructuredReadInfo } from "@billie/finance-core";
 import type { ShadowNote, ShadowProposal, ShadowView } from "../../services/ocr/shadowReview";
 import { shadowSafetyEnabled } from "../../services/ocr/shadowSafety";
 import "./recognition.css";
@@ -69,5 +70,19 @@ export function ShadowSafetyPanel({ view, rowsShown }: { view: ShadowView | null
         </>
       )}
     </aside>
+  );
+}
+
+/** Dev only: how the rows of an OCR statement draft were read, with the balance proof the document's own arithmetic gave. Read-only. */
+export function StructuredReadNote({ info }: { info: StructuredReadInfo | null | undefined }) {
+  const copy = useShadowCopy();
+  if (!shadowSafetyEnabled() || !info) return null;
+  const chain = info.constraints.find((item) => item.code === "running_balance");
+  return (
+    <p className="bw-muted" data-structured-read={info.used ? "used" : "fallback"} data-ledger-write-authorized="false">
+      {info.used
+        ? interpolate(copy.structuredUsed, { rows: info.rows, pages: info.pages.join(", "), held: chain?.held ?? 0, tested: chain?.tested ?? 0 })
+        : interpolate(copy.structuredFallback, { reason: info.fallback ?? "" })}
+    </p>
   );
 }

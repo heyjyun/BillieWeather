@@ -1,6 +1,6 @@
 import { statementFieldChecks, type FieldStatus } from "@billie/finance-core";
 import { RecognitionDiagnostics, useRecognitionCopy } from "./ocr/Recognition";
-import { ShadowNotes, ShadowSafetyPanel } from "./ocr/ShadowSafetyPanel";
+import { ShadowNotes, ShadowSafetyPanel, StructuredReadNote } from "./ocr/ShadowSafetyPanel";
 import { shadowStatementView } from "../services/ocr/shadowReview";
 import { AsyncButton } from "./Interaction";
 // Preview -> Confirm for the universal import. Shows how the file was read, every setting that
@@ -153,6 +153,7 @@ export function ImportPreview(props: {
         <section className="bw-panel bw-ocr-original" aria-label={u.ocr.title}>
           <h2>{u.ocr.title}</h2>
           <RecognitionDiagnostics engine={`${ocr.engine.id} (${ocr.engine.version})`} source={draft.format === "pdf_scanned" ? "pdf_scanned" : "image"} pages={ocr.pageSizes.length} />
+          <StructuredReadNote info={ocr.structured} />
           {ocr.images.length > 1 && (
             <div className="bw-segmented" role="group" aria-label={u.ocr.title}>
               {ocr.images.map((image) => (

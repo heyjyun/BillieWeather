@@ -19,6 +19,7 @@ import {
   type ColumnMapping, type Conventions, type ImportTemplate, type MappingProblem, type PreambleInfo, type TemplateMatch,
 } from "./mapping";
 import { kindHintsFor, normalizeTable, type ConventionNeed, type RowEdit, type SourceCell, type SourceTable } from "./normalize";
+import { understoodStatementTable, type StructuredReadInfo } from "../docintel/bridge";
 import { layoutToTable, OCR_LANGUAGES, OcrUnavailableError, parseOcrResult, type OcrEngine, type OcrImage, type OcrResult } from "./ocr";
 import { OfxError, parseOfx, type OfxDocument, type OfxStatement } from "./ofx";
 import { markBalanceBreaks, markDuplicates, markRepeatedRows, markTransfers, reconcile, type ExistingTransaction } from "./relations";
@@ -65,6 +66,12 @@ export interface ImportContext {
   incomeCategories?: ReadonlySet<string>;
   /** The person's category tree: a category's kind decides income/transfer, the Business subtree is flagged for tax review. */
   tree?: CategoryTree | null;
+  /**
+   * Read a recognized statement with document intelligence (docintel) and use its table instead of the geometric one when
+   * the layout is understood and proven well enough; anything else keeps the existing reader. Off unless a build turns it on.
+   * Rows still go through the same review: nothing is written to the ledger by this.
+   */
+  structuredStatement?: boolean;
 }
 
 export type RowDecision = "include" | "skip";
@@ -95,6 +102,8 @@ export interface OcrDraftInfo {
   pageSizes: Array<{ page: number; width: number; height: number; rotation: number }>;
   /** Both Chinese readings when the engine could not tell the script apart. */
   scriptVariants: OcrResult["scriptVariants"] | null;
+  /** How the rows were read when `structuredStatement` was on: which reader, the balance proof, and why the existing reader took over. Null when off. */
+  structured: StructuredReadInfo | null;
 }
 
 /**
@@ -124,14 +133,18 @@ export async function createOcrDraft(input: { bytes: Uint8Array; filename: strin
   if (result.pages.length === 0 || result.pages.every((page) => page.lines.length === 0)) {
     throw new ImportPipelineError(result.errors.some((item) => item.code === "cancelled") ? "ocr_cancelled" : "ocr_failed");
   }
-  const table = layoutToTable(result.pages, input.format);
+  // Statement understanding is only tried where no script choice is pending (the person's choice re-reads the geometric table).
+  const structured = context.structuredStatement === true && !result.scriptVariants
+    ? understoodStatementTable(result, input.format, { today: context.today, deviceCurrency: context.deviceCurrency, expectedPages: input.images.map((image) => image.page) })
+    : null;
+  const table = structured?.table ?? layoutToTable(result.pages, input.format);
   const draft: ImportDraft = {
     filename: name, fileSha256, format: input.format, stage: "extracted", fallbackCurrency: context.deviceCurrency,
     source: { kind: "table", bytes: null, tables: [table], sheetNames: [], sheetIndex: 0, encoding: null, delimiter: null },
     ocr: {
       engine: result.engine, unsupported: result.unsupported, errors: result.errors, missingPages, missingAcknowledged: false, images: input.images,
       pageSizes: result.pages.map(({ page, width, height, rotation }) => ({ page, width, height, rotation })),
-      scriptVariants: result.scriptVariants ?? null,
+      scriptVariants: result.scriptVariants ?? null, structured: structured?.info ?? null,
     },
     headerRow: null, headers: [], mapping: {}, mappingProblems: [], mappingConfirmed: true, conventions: { ...EMPTY_CONVENTIONS }, preamble: readPreamble([]),
     templateMatch: { status: "none" }, needs: [], detected: { dateOrder: null, decimal: null, currency: null, encoding: null, delimiter: null },
