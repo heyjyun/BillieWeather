@@ -40,8 +40,7 @@ describe("corpus determinism and shape", () => {
     expect(dev.find((c) => c.id === "dev/stmt-debit-credit-balance/s0")).toBeDefined();
   });
 
-  it("registers no held-out cases yet and keeps seed ranges apart", () => {
-    expect(buildCorpus("heldout")).toEqual([]);
+  it("keeps the dev and held-out seed ranges apart (held-out checks live in corpus-heldout.test.ts)", () => {
     expect(SEED_BASE.dev + 100 * 1000).toBeLessThan(SEED_BASE.heldout);
   });
 
