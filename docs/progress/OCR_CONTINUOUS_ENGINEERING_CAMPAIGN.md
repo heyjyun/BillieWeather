@@ -42,7 +42,7 @@ Queued, Ready, In progress, Under review, Testing, Completed, Blocked, Deferred,
 
 | ID | Description | Source | Pri | Model | Agent | Depends | File ownership | Workspace | Status | Tests | Commits | Blockers |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| B1 | Integration map: for each capability (layout H3, semantics H4, fusion H5, receipt H6, learning H7, matching H8, safety H2) list entry points, current consumers and the missing wiring (statement import `universalImport.ts`/`createOcrDraft`, receipt path `receiptLinesFromPages`, Rails `receipt_reconciler.rb`) | Owner B; final report sec 21 | P0 | Sonnet | = A1 | A1 | read-only | main | In progress | - | - | - |
+| B1 | Integration map: for each capability (layout H3, semantics H4, fusion H5, receipt H6, learning H7, matching H8, safety H2) list entry points, current consumers and the missing wiring (statement import `universalImport.ts`/`createOcrDraft`, receipt path `receiptLinesFromPages`, Rails `receipt_reconciler.rb`) | Owner B; final report sec 21 | P0 | Sonnet | = A1 | A1 | read-only | main | In progress (gap #1 fixed: panel gate) | shadowSafetyGate.test.ts (4) | 684f508f (gap #1; not yet in a Development runtime, none on this Mac) | - |
 | B2 | Statement import: feed H3/H4 understanding into the import preview as read-only candidates, user confirms (ledger untouched until existing review flow) | Owner B | P1 | Sonnet | - | B1, F1 | `clients/universal/src/services/` import files (claim after B1 names them) | main | Queued | vitest import tests | - | B1 |
 | B3 | Receipt path: keep boxes for H6 (receipt path drops boxes in `receiptLinesFromPages`), surface totals/date through review | Owner B; master sec 6 | P1 | Sonnet | - | B1, F1 | `clients/universal/src/services/ocr/`, `packages/finance-core/src/receipt/` (shared) | main | Queued | vitest | - | B1 |
 | B4 | H8 matching suggestions into the reconcile workflow (read-only list first, D-20) | D-20 | P2 | Sonnet | - | B1, C1 | `packages/finance-core/src/docintel/matching/` read; UI file TBD | main | Queued | - | - | D-20 |
@@ -77,7 +77,7 @@ Queued, Ready, In progress, Under review, Testing, Completed, Blocked, Deferred,
 
 | ID | Description | Source | Pri | Model | Agent | Depends | File ownership | Workspace | Status | Tests | Commits | Blockers |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| F1 | Fail-closed gate review: every integration path (B2, B3, B4) must pass through `safety/` decisions; add an invariant test that no code path sets `ledgerWriteAuthorized` or `autoActionAuthorized` true | Owner F; D-3 | P0 | Sonnet | - | none | `packages/finance-core/test/docintel/safety/` (claim) | main | Ready | vitest | - | - |
+| F1 | Fail-closed gate review: every integration path (B2, B3, B4) must pass through `safety/` decisions; add an invariant test that no code path sets `ledgerWriteAuthorized` or `autoActionAuthorized` true | Owner F; D-3 | P0 | Sonnet | - | none | `packages/finance-core/test/docintel/safety/` (claim) | main | Done (source-scan invariant; behavioural check already in safety/shadow.test.ts) | safety/invariants.test.ts (3) | 684f508f | - |
 | F2 | Run the H3 probe rule: `WRONG=0` on dev, heldout, blind before any commit touching `src/docintel` | Master sec 10 | P0 | Haiku | - | none | none | main | Ready | `h3probe.test.ts` | - | - |
 | F3 | Residual-risk wording in the review UI (D-13 date-order-preserving misreads) | D-13 | P2 | Sonnet | - | C1 | with C | main | Queued | - | - | - |
 
