@@ -176,3 +176,20 @@ Also fixed while closing:
 
 When Production is released: if the Neon-pooler check has not passed by then, deploy with
 `BILLIE_QUERY_PIPELINE=0`. Every other optimization works without the pipeline; only the round-trip batching is lost.
+
+### Update, 2026-12-08 evening (after the owner signed in to gcloud, Neon and Render on the Mac mini)
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Neon pooler, pipeline | VERIFIED (Development) | Read-only script against the Neon `development` pooler (`-pooler.` host, `prepared_statements: false`): equivalence 30/30; 3 statements pipelined P50 30 ms vs sequential 80 ms; 4 threads x 15 rounds, 60 batches, 0 mismatches (more threads only hit the Rails pool size of 5); failing batch falls back, connection usable; timeout pauses; kill switch sends nothing. Pages on Development (synthetic demo user): `/app/accounts` 16 statements in one round trip (204 ms cold, 58 ms warm), others 3–9 statements in 31–39 ms; 0 `skipped`/`paused` lines |
+| Development | VERIFIED | `ops/neon-dev-env.sh` written; tmux and Redis (brew service) were missing; identity did not start because of the blank `PWNED_CHECK=` in the copied `.env.example`, fixed in `f3031b84` (`env_ignore_empty`). `ops/dev-update.sh status`: deployed `84f296ba`, Web 200, identity 200, Dev.app embeds the commit |
+| `retention.rb` advisory lock | FIXED, not yet deployed | Production `DATABASE_URL` (web and the `billie-prod-command-retention` job) is a pooler host, so the session lock was really unsafe. `f2199572`: `pg_try_advisory_xact_lock` in one transaction, per-user savepoints; `billie_command` tests 327 passed. Trade-off: a failure in the final global deletes rolls back that run's per-user deletions too (idempotent; the next run finishes) |
+| Sidebar system-test flake | FIXED | `befbf08e`, test only: waits until `getAnimations()` is empty before each layout-dependent click; 10/10 runs |
+| Release regression | PASSED on `f3031b84` | Rails 3805 tests 0 failures 0 errors; Identity 249; ops 199; Vitest 4347; tsc 0; cargo 73. The first run failed only on environment (Homebrew Node 26 hides jsdom's `localStorage`: 494 Vitest failures; no Redis: 2 Rails errors); `8733a12d` pins Node from `.nvmrc` and starts a disposable Redis |
+| Push | `0989b3fb..f3031b84` | exactly the release candidate; later commits from other campaigns stay local at their request |
+| Render sign-in | still needed | Only `preflight` uses it: it checks that the Render fallback (which has Production database access) is on main with Auto-Deploy off and not suspended (it is). Removing the check needs the owner to retire the fallback first |
+| Production deploy | BLOCKED | (1) preflight fails at `ops/check_bundle_freshness.py`: the committed web bundles were last built at `03b9c7e7`; rebuilt from `f3031b84` each grows by ~335 KB (Overview 371 → 706 KB) because the NLP V2 lexicon is now in the `finance-core` import graph. Owned by the NLP/OCR campaign (told). (2) `backup` needs the owner's GPG backup key fingerprint in `~/.billieweather-backup/config`; this Mac has no key and no release audit history (earlier releases ran from the MacBook) |
+| Production baseline | MEASURED (before) | Cloud Run request logs, revision `billie-prod-rails-00027-42l` (image `db73d001`), 2026-12-07 00:32 to 12-08 21:30, 0 5xx: first request per instance n=56 P50 20.7 s P95 45.4 s; `/app` n=14 P50 563 ms P95 2.0 s; `/app.json?section` n=76 P50 170 ms P95 699 ms; `/app/accounts` n=8 P50 1.3 s P95 2.6 s; `/app/transactions` n=6 P50 773 ms; `/app/categories` n=7 P50 858 ms P95 2.0 s. Small samples. No "after" measurement exists |
+
+Cloud Run hardware and min/max instances were not changed (rails 4 CPU / 8 GiB, identity 2 CPU / 2 GiB, min 0).
+Since the Neon pooler check passed, the release can keep the pipeline on; `BILLIE_QUERY_PIPELINE=0` stays the kill switch.
