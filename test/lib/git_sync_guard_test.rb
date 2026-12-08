@@ -13,16 +13,25 @@ class GitSyncGuardTest < ActiveSupport::TestCase
   GUARD = Rails.root.join("ops/lib/git-sync-guard.sh").to_s
   REAL_FONT_PATH = "packages/reporting/assets/fonts/NotoSansCJK-Report-Regular.ttf"
 
+  # The two HEAD tests need the repository's own git metadata. A bare `git archive` export has none, so they
+  # skip with a reason there; ops/release_regression.sh exports into a throwaway git repository, where they run.
+  def require_git_metadata!
+    _out, _err, status = Open3.capture3("git", "-C", Rails.root.to_s, "rev-parse", "--verify", "-q", "HEAD")
+    skip "no git metadata (archive export without .git); runs under ops/release_regression.sh and in a clone" unless status.success?
+  end
+
   def run_guard(path, ref)
     Open3.capture3("bash", "-c", "source #{GUARD} && git_sync_large_file_allowed \"$1\" \"$2\"", "_", path, ref)
   end
 
   test "the real allowlisted font blob at HEAD is allowed" do
+    require_git_metadata!
     _out, _err, status = run_guard(REAL_FONT_PATH, "HEAD")
     assert status.success?, "the production allowlist entry must match the real committed font blob"
   end
 
   test "the served Web Reports copy of the same font blob is allowed" do
+    require_git_metadata!
     _out, _err, status = run_guard("public/reports-studio/fonts/NotoSansCJK-Report-Regular.ttf", "HEAD")
     assert status.success?, "the public copy must be the identical blob of the authorized font"
   end
