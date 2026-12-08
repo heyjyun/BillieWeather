@@ -151,7 +151,7 @@ gem "devise", "~> 5.0"
 
 # Admin panel
 # Stay on the supported 3.33 patch line with both 2026 authorization fixes.
-gem "avo", "~> 3.33.2"
+gem "avo", "~> 3.34", ">= 3.34.1"
 
 # Background processing
 gem "sidekiq"
