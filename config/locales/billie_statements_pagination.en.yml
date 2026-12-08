@@ -1,0 +1,10 @@
+en:
+  billie:
+    statements_page:
+      nav_label: "Statement history pages"
+      previous: "Previous"
+      next: "Next"
+      current_page: "Page %{page}"
+      go_to_page: "Go to page %{page}"
+      per_page: "Per page:"
+      showing: "Showing %{from}–%{to} of %{total}"

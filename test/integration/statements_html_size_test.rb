@@ -62,7 +62,7 @@ class StatementsHtmlSizeTest < ActionDispatch::IntegrationTest
   test "assigning an existing account and creating one from a row work with the same params" do
     statement = statements(1).first
     patch finance_statement_path(statement), params: {bank_account_id: @accounts.last.id}
-    assert_redirected_to finance_statements_path(anchor: "statement-history")
+    assert_redirected_to finance_statements_path(statement: statement.id, anchor: "statement-#{statement.id}")
     assert_equal @accounts.last, statement.reload.bank_account
 
     patch finance_statement_path(statement), params: {bank_account: {bank_name: "Fresh", name: "Everyday", last4: "9876", kind: "cash"}}

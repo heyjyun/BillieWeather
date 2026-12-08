@@ -193,9 +193,9 @@
 <section class="bw-panel bw-panel-flush bw-section-gap" id="statement-history">
   <div class="bw-panel-heading">
     <div><h2><%= t("billie.finance.ui.statement_history") %></h2><p><%= t("billie.finance.ui.your_imported_files_accounts_and_transaction_counts") %></p></div>
-    <span class="bw-count"><%= @statements.size %></span>
+    <span class="bw-count"><%= number_with_delimiter(@statements_total) %></span>
   </div>
-  <% if @statements.any? %>
+  <% if @statements_total.positive? %>
     <%# One copy of the assignment forms for every row: public/billie.js clones it into a row's <details> when opened.
         Without JavaScript each row links to ?assign=<id>, which renders that row's forms on the server. %>
     <template id="bw-account-assignment-template"><%= render "finance/statements/account_assignment_forms", sid: "__ID__", selected: nil %></template>
@@ -234,7 +234,7 @@
                   <% if params[:assign].to_s == statement.id.to_s %>
                     <%= render "finance/statements/account_assignment_forms", sid: statement.id, selected: statement.bank_account_id %>
                   <% else %>
-                    <noscript><%= link_to t("billie.finance.ui.change_account"), finance_statements_path(assign: statement.id, anchor: "statement-#{statement.id}"), class: "bw-text-link" %></noscript>
+                    <noscript><%= link_to t("billie.finance.ui.change_account"), finance_statements_path({assign: statement.id, per_page: (@per_page unless @per_page == Finance::StatementsController::DEFAULT_PER_PAGE)}.compact, anchor: "statement-#{statement.id}"), class: "bw-text-link" %></noscript>
                   <% end %>
                 </details>
               </td>
@@ -255,6 +255,7 @@
         </tbody>
       </table>
     </div>
+    <%= render "finance/statements/pagination" %>
     <p class="bw-table-footnote"><%= t("billie.finance.ui.statements_from_the_same_account_contribute_only_the_latest_balance_removing_a_s") %> <%= link_to t("billie.finance.ui.view_account_balances"), finance_forecast_path(anchor: "account-balances"), class: "bw-text-link" %></p>
   <% else %>
     <div class="bw-empty-state">

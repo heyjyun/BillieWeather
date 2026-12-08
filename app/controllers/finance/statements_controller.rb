@@ -1,5 +1,9 @@
 module Finance
   class StatementsController < BaseController
+    PER_PAGE_OPTIONS = [25, 50, 100].freeze
+    DEFAULT_PER_PAGE = PER_PAGE_OPTIONS.first
+    helper_method :statements_page_path
+
     def index
       load_statement_lists
     end
@@ -84,7 +88,8 @@ module Finance
         statement.update!(bank_account: account)
         BalanceSync.call(user: current_user)
       end
-      redirect_to finance_statements_path(anchor: "statement-history"), status: :see_other,
+      # Land on the page that holds the row, wherever the current order puts it.
+      redirect_to finance_statements_path(statement: statement.id, anchor: "statement-#{statement.id}"), status: :see_other,
         notice: I18n.t("billie.backend.account_assigned")
     rescue StatementImporter::ImportError, ActiveRecord::RecordInvalid => error
       load_statement_lists
@@ -112,8 +117,37 @@ module Finance
     def load_statement_lists
       # index: the before_action has just synchronized; error re-renders after a write sync again.
       load_account_balances unless action_name == "index"
-      @statements = current_user.finance_statements.includes(:bank_account).order(created_at: :desc)
+      paginate_statements
       @pending_drafts = current_user.finance_statement_drafts.active.order(created_at: :desc)
+    end
+
+    # Newest first (id breaks ties so pages never overlap). Count, page and position are SQL over the
+    # user's own statements; only one page of rows is loaded. `statement=<id>` (or the older `assign=<id>`)
+    # opens the page that holds that statement; another user's id finds nothing and falls back to `page`.
+    def paginate_statements
+      scope = current_user.finance_statements
+      @statements_total = scope.count
+      @per_page = PER_PAGE_OPTIONS.find { |size| size.to_s == params[:per_page].to_s } || DEFAULT_PER_PAGE
+      @total_pages = [(@statements_total.to_f / @per_page).ceil, 1].max
+      target = params[:statement].presence || params[:assign].presence
+      target = scope.where(id: target).pick(:id, :created_at) if target.to_s.match?(/\A\d{1,18}\z/)
+      @page = if target.is_a?(Array)
+        id, created_at = target
+        ahead = scope.where("finance_statements.created_at > :at OR (finance_statements.created_at = :at AND finance_statements.id > :id)", at: created_at, id: id).count
+        ahead / @per_page + 1
+      else
+        params[:page].to_i.clamp(1, @total_pages)
+      end
+      @statements = scope.includes(:bank_account).order(created_at: :desc, id: :desc).offset((@page - 1) * @per_page).limit(@per_page)
+    end
+
+    # A link to another page of the list. Page links carry only what shapes the list; the row targets
+    # (statement, assign) are dropped so the page number wins.
+    def statements_page_path(page)
+      query = {page: page}
+      query[:per_page] = @per_page if @per_page != DEFAULT_PER_PAGE
+      query[:account_review] = "1" if params[:account_review] == "1"
+      finance_statements_path(query, anchor: "statement-history")
     end
 
     def reviewed_import

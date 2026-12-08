@@ -1,0 +1,10 @@
+ko:
+  billie:
+    statements_page:
+      nav_label: "명세서 내역 페이지"
+      previous: "이전"
+      next: "다음"
+      current_page: "페이지 %{page}"
+      go_to_page: "%{page}페이지로 이동"
+      per_page: "페이지당:"
+      showing: "총 %{total}개 중 %{from}–%{to}개 표시"

@@ -1,0 +1,10 @@
+ja:
+  billie:
+    statements_page:
+      nav_label: "明細履歴のページ"
+      previous: "前へ"
+      next: "次へ"
+      current_page: "ページ %{page}"
+      go_to_page: "%{page} ページへ"
+      per_page: "表示件数:"
+      showing: "%{total} 件中 %{from}–%{to} 件を表示"

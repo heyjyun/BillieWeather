@@ -135,8 +135,7 @@ These are estimates from local wall time plus 22 ms per round trip, not Producti
 - **Categories, AI Insight, Tax at 100k+ entries:** three to five whole-ledger aggregates per page plus the
   row-by-row conversion of foreign-currency entries. The next step is one aggregate per page shared by its
   readers, or the summary below.
-- **Statements at thousands of rows:** still 1.9 KB per row, all rows rendered. Pagination needs a product
-  decision (`account_review=1` and `#statement-<id>` anchors assume every row is on the page).
+- **Statements (paginated, owner decision 2026-12-08):** the list is server-side paged, 25 rows by default (`per_page` 25, 50 or 100; anything else is 25; `page` is clamped), newest import first with the id as tie-break. The count and the page are SQL (`COUNT`, `LIMIT/OFFSET`); the header count is the full total. The page has no search or filter (never had), so there is nothing to carry across pages besides `per_page` and `account_review`. Deep links: `?statement=<id>` (and the older no-JavaScript `?assign=<id>`) computes the page that holds that row with one scoped count, so `#statement-<id>` anchors still work; the Forecast links and the post-assign redirect use it. Another user's id finds nothing and falls back to `page`. `account_review=1` only switches the upload form into review mode, it is not a row filter, so it is kept on page links and the list is paged the same way. Round trips are constant (count, page, bank accounts of the page), tested in `test/integration/statements_pagination_test.rb`. The Settings > Your database list is separate and not paged.
 - **Sign-in check:** two round trips per request (user, session) that cannot be batched without changing the
   authentication path.
 - **Frontend:** `accounts-table.js` is 2.8 MB (461 KB gzip), `billie-command.js` 445 KB on every finance page,

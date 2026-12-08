@@ -81,7 +81,7 @@ class FinanceAccountBalancesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#unassigned-statements", text: /unidentified\.csv/
     assert_select "#forecast-starting-balance small", text: /Dated closing balances are saved for 1 statement, but their accounts are not identified/
-    assert_select "#unassigned-statements a[href='#{finance_statements_path(anchor: "statement-#{statement.id}")}']"
+    assert_select "#unassigned-statements a[href='#{finance_statements_path(statement: statement.id, anchor: "statement-#{statement.id}")}']"
     get finance_statements_path
     assert_select "#statement-#{statement.id} form[action='#{finance_statement_path(statement)}']"
     assert_equal 1, @user.finance_transactions.count
