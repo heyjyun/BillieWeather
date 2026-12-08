@@ -131,7 +131,7 @@ how the engine does on lines its authors have not seen.
 - The benchmark is synthetic. No real statement was used, so real-world accuracy is unmeasured (RESULTS.md).
 - Languages: English and Chinese (Simplified and Traditional) are covered in depth; German, Spanish,
   French, Italian, Japanese and Korean only through common trade words and major brands.
-- Merchants: about two thousand names. A local business is recognized only by a descriptive word in its line.
+- Merchants: about seven thousand names in seven files (global, us, cn, hktw, jp, kr, intl), written by hand by one author and checked only on synthetic cases; the regions added in lexicon 2026.12.3 to 2026.12.8 have in-sample dev cases only until an independent set exists (campaign row D7). A local business is recognized only by a descriptive word in its line.
 - The score is ordinal (ADR-003).
 - Amounts are used only for their sign. Amount ranges, dates and recurrence are not evidence yet.
 - Character offsets differ between the ports for characters outside the Basic Multilingual Plane; such
