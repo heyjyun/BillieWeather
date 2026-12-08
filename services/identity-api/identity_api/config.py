@@ -17,7 +17,9 @@ PRODUCTION_WEB_ORIGIN = "https://billieweather.com"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="", env_file=".env", extra="ignore")
+    # Empty values (".env.example" copied by ops/neon-dev-env.sh leaves e.g. PWNED_CHECK= blank) mean "unset", as the
+    # example documents; otherwise a blank bool fails validation and identity does not start.
+    model_config = SettingsConfigDict(env_prefix="", env_file=".env", extra="ignore", env_ignore_empty=True)
 
     identity_env: Literal["development", "test", "production"] = "development"
 
