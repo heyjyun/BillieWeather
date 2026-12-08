@@ -113,6 +113,7 @@ Queued, Ready, In progress, Under review, Testing, Completed, Blocked, Deferred,
 | J1 | Baseline regression on HEAD: `tsc --noEmit`, vitest full (Node 24.15.0), docintel suite, `cargo test` | Owner J | P0 | Haiku | - | none | none | main | Ready | last known: tsc clean, vitest 4274 passed / 0 failed / 16 skipped at cbb8d101 | - | - |
 | J2 | Pin Node 24.15.0 as the toolchain (D-17) in a way the repo supports (`mise.toml`/`.tool-versions`: UNVERIFIED which exists) | D-17 | P2 | Haiku | - | owner D-17 | toolchain file (claim) | main | Deferred | - | - | Owner D-17 |
 | J3 | Regression after each of B/C/D/E tasks | Owner J | P1 | Haiku | - | each task | none | main | Queued | - | - | - |
+| J4 | `Invalid workerSrc type` once in browser.real.test.ts (scanned-statement.pdf) in a full baseline run: NOT reproduced (isolated x5, 3 in parallel, full suite x1, cold/stale/partial Vite dep caches with the real OCR page: all pass, scanned [1,2]); `vite build` bundles pdf.worker.min as a hashed asset and the `?url` chunk exports its string path, so the app is unaffected; no code change. Only a non-string `?url` default can raise it (pdfRaster.ts:8). Transient dev-server dep-cache race suspected (node_modules/.vite is shared by every Vite server), UNVERIFIED. Re-open with the failing log if it recurs | Owner J | P2 | Sonnet | claude-fccdda19-pdf | none | none | main | Completed (not reproduced) | tsc: only others' test/nlpL4.test.ts errors; test/ocr 477 passed, browser.real 13/13 | - | - |
 
 ## Open owner decisions (carried from the final report)
 
