@@ -1,0 +1,23 @@
+{
+  "cases": 717,
+  "data": "synthetic",
+  "generatedBy": "packages/finance-core/test/docintel/safety/bench.test.ts",
+  "h1Ms": {
+    "max": 18.4712,
+    "median": 1.70417,
+    "p95": 6.58604,
+    "total": 1731.75
+  },
+  "h2IncrementalMs": {
+    "max": 80.073,
+    "median": 0.172583,
+    "p95": 0.461666,
+    "total": 222.869
+  },
+  "h2ShareOfH1": 0.128696,
+  "heapGrowthMbWhileHoldingAllResults": -733.201,
+  "largestDocumentRows": 33,
+  "node": "v26.13.1",
+  "note": "Error rates describe this synthetic data set only. Zero observed errors is not zero risk: see the 95 % upper bounds.",
+  "safetyVersion": 1
+}

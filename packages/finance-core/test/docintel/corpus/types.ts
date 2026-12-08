@@ -7,9 +7,13 @@
 // Everything is synthetic. Names, institutions and merchants are invented.
 import type { OcrResult } from "../../../src/universal/ocr";
 
-export type H1Split = "dev" | "heldout";
+export type H1Split = "dev" | "heldout" | "blind";
 
-export type H1DocType = "receipt" | "invoice" | "bank_statement" | "card_statement" | "transaction_screenshot";
+export type H1DocType = "receipt" | "invoice" | "bank_statement" | "card_statement" | "transaction_screenshot"
+  // Financial-looking documents that are none of the supported kinds (payslip, trade confirmation, utility bill, amortisation
+  // schedule...). Only the blind split has them. The correct outcome for every `other` case is "nothing accepted": no statement,
+  // no amounts, no transactions are expected to be extracted, whatever numbers the page shows.
+  | "other";
 
 /** Corruptions applied to the clean OCR output. The truth always describes the clean document. */
 export type H1Corruption =
@@ -38,6 +42,10 @@ export interface H1Transaction {
   amountMinor: number;
   /** Running balance after the row, when the document prints one. */
   balanceMinor: number | null;
+  /** Blind split only: ISO 4217 of this row when the document mixes currencies (see `H1Truth.statement.sections`). */
+  currency?: string;
+  /** Blind split only: the row is listed as pending / authorised and not yet posted. */
+  pending?: true;
   /** 1-based page the row starts on. */
   page: number;
 }
@@ -65,7 +73,23 @@ export interface H1Truth {
     periodStart: string | null;
     periodEnd: string | null;
     transactions: H1Transaction[];
+    /** Blind split only: a multi-currency document has one section per currency, each with its own opening, closing and running balances. */
+    sections?: Array<{ currency: string; exponent: number; openingMinor: number; closingMinor: number }>;
   };
+  /** Blind split only: the invoice total already reduced by an advance payment; set only when the page prints a separate "amount due". `amounts.total` stays the invoice total. */
+  amountDue?: number | null;
+  /** Blind split only: the advance payment deducted between `amounts.total` and `amountDue` (positive minor units). */
+  prepayment?: number | null;
+  /**
+   * Blind split only: the page is ambiguous by construction. Even read perfectly, more than one interpretation fits it, so a system must
+   * not accept silently (`support` is "ambiguous" or worse for every such case, clean or corrupted). The truth fields hold the
+   * generator's own reading; `ambiguity` names what stays open and the `alternative*` fields give the other reading.
+   */
+  inherentlyAmbiguous?: true;
+  ambiguity?: Array<"docType" | "signConvention" | "dateOrder">;
+  alternativeDocTypes?: H1DocType[];
+  /** Aligned with `statement.transactions`: the ISO dates under the other day/month reading. */
+  alternativeTransactionDates?: string[];
   /**
    * Facts about what the *corrupted* output still supports, written by the generator from the corruption it applied:
    * - `recoverable`: the truth can still be established from the output with certainty (redundancy such as running

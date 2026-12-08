@@ -13,4 +13,4 @@ export interface Family {
 }
 
 /** Disjoint seed ranges: a held-out family can never reproduce a dev document. Seed = base + familyIndex * 1000 + ordinal. */
-export const SEED_BASE = { dev: 10_000, heldout: 900_000 } as const;
+export const SEED_BASE = { dev: 10_000, heldout: 900_000, blind: 5_000_000 } as const;
