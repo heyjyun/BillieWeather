@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import { matchDocument, type LedgerTransaction } from "../../../src/docintel/matching";
 import { assessmentFor, receiptDoc, statementDoc } from "./fixtures";
 

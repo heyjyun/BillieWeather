@@ -1,6 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
 import { runEvaluation } from "./eval";
 
 describe("H8 synthetic evaluation (seeded; synthetic data only)", () => {

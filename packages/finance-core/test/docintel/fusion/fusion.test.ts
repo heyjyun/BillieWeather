@@ -5,7 +5,6 @@
 // from the candidates and whether anything wrong becomes verified.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, test } from "vitest";
 import { analyzeFinancialDocument } from "../../../src/docintel";
 import { secondReadingRequest } from "../../../src/docintel/fusion";
 import { assessFinancialDocument, STRICT_POLICY } from "../../../src/docintel/safety";

@@ -1,7 +1,6 @@
 // OCR Stage H10: malformed-input and fuzz tests for the document engine (H1) and the safety layer (H2).
 // Contract under test, for every hostile input: never throws, finishes within a time bound, and never
 // reports ledgerWriteAuthorized: true. Seeded PRNG, synthetic data only.
-import { describe, expect, test } from "vitest";
 import { appendFileSync } from "node:fs";
 import { line, mulberry32, page, result, runAll, time, TODAY } from "./harness";
 import { analyzeFinancialDocument } from "../../../src/docintel";
