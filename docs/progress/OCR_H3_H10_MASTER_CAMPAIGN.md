@@ -7,9 +7,16 @@ Last updated: 2026-12-08, after the blind-2 run and the H5 core (branch `ocr-h3-
 
 ## 1. Current stage
 
-H3, H4, H6 have a frozen first version evaluated once on blind-2; H5 core, H7, H8, H10 are implemented; H9, the
-real-engine H5 evaluation, Dev integration, unit tests for H3/H4/H6, stage reports, merge into `main` and the final
-regression are open. Everything after `c47ca4fb` is **post-blind-2**.
+**Campaign closed out on 2026-12-08.** All eight stages have committed code or measurements and a Chinese stage report;
+`ocr-h3-h10` is merged into local `main` at `cbb8d101` after a full regression under Node 24.15.0 (tsc clean, vitest
+4274 passed / 0 failed / 16 skipped). The consolidated report and owner decision table (D-1 to D-22) are in
+`docs/progress/OCR_H3_H10_FINAL_REPORT_zh.md`. Everything after `c47ca4fb` is **post-blind-2**; a blind-3 set is needed
+before any new unseen-document claim.
+
+Not done, and why: `main` is not pushed (D-1, Render Auto-Deploy cannot be verified from this Mac); nothing is deployed
+to Development and no GUI check was made (this Mac has no Development runtime, D-22); no real documents (D-2); Rails
+tests not run (no local test database, D-6). Later results not in the sections below: H5 on real engines and H9 are in
+their stage reports; the term tables landed at `e47eb001` with the validated-script gate left unchanged.
 
 ## 2. Stage status
 
