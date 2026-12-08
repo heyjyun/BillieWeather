@@ -552,3 +552,41 @@ TOHOシネマズ 日比谷 | -190000 | credit_card | card | entertainment.events
 青空動物病院 | -880000 | credit_card | card | family.vet | family | expense | - | unseen,intl
 ひまわり保育園 保育料 | -2400000 | checking | bank | family.childcare | family | expense | - | unseen,intl
 コインパーキング 銀座 | -220000 | credit_card | card | transport.parking | transport | expense | - | unseen,intl
+# --- lexicon expansion, workstream D (South Korea)
+세븐일레븐 강남역점 | -420000 | credit_card | card | food | food,food.groceries | expense | 세븐일레븐 | common,intl
+이마트24 역삼점 | -380000 | credit_card | card | food | food,food.groceries | expense | 이마트24 | common,intl
+스타벅스 강남R점 | -580000 | credit_card | card | food.coffee | food | expense | 스타벅스 | common,intl
+투썸플레이스 홍대점 | -690000 | credit_card | card | food.coffee | food | expense | 투썸플레이스 | common,intl
+빽다방 신촌점 | -150000 | credit_card | card | food.coffee | food | expense | 빽다방 | common,intl
+맥도날드 홍대입구점 | -720000 | credit_card | card | food.restaurants | food | expense | 맥도날드 | common,intl
+교촌치킨 신림점 | -2100000 | credit_card | card | food.restaurants | food | expense | 교촌치킨 | common,intl
+맘스터치 건대점 | -650000 | credit_card | card | food.restaurants | food | expense | 맘스터치 | common,intl
+파리바게뜨 판교점 | -1250000 | credit_card | card | food | food | expense | 파리바게뜨 | common,intl
+하나로마트 양재점 | -3400000 | credit_card | card | food.groceries | food | expense | 하나로마트 | common,intl
+쿠팡 주식회사 결제 | -2490000 | credit_card | card | shopping | shopping,food.groceries | expense | 쿠팡 | common,intl
+우아한형제들 배달 | -1950000 | credit_card | card | food.takeout | food | expense | 우아한형제들 | common,intl
+네이버페이 올리브영 | -3200000 | credit_card | processor | shopping | shopping,health.personal_care | expense | 올리브영 | common,intl,processor
+카카오페이 스타벅스 | -480000 | credit_card | processor | food.coffee | food | expense | 스타벅스 | common,intl,processor
+한국철도공사 코레일 | -5900000 | credit_card | card | transport.transit | transport | expense | 코레일 | common,intl
+서울교통공사 | -125000 | credit_card | card | transport.transit | transport | expense | 서울교통공사 | common,intl
+쏘카 이용요금 | -2800000 | credit_card | card | travel.car_rental | travel | expense | 쏘카 | common,intl
+대한항공 | -45000000 | credit_card | card | travel.flights | travel | expense | 대한항공 | common,intl
+제주항공 | -9800000 | credit_card | card | travel.flights | travel | expense | 제주항공 | common,intl
+한국도로공사 통행료 | -690000 | credit_card | card | transport.parking | transport | expense | 한국도로공사 | common,intl
+현대오일뱅크 주유소 | -6500000 | credit_card | card | transport.fuel | transport | expense | 현대오일뱅크 | common,intl
+SK텔레콤 통신요금 | -6600000 | checking | bank | utilities.mobile | utilities | expense | sk텔레콤 | common,intl
+엘지유플러스 인터넷요금 | -3300000 | checking | bank | utilities.mobile | utilities | expense | 엘지유플러스 | common,intl
+한국전력공사 전기요금 | -5800000 | checking | bank | utilities.electricity | utilities | expense | 한국전력공사 | common,intl
+서울도시가스 | -4200000 | checking | bank | utilities.gas | utilities | expense | 서울도시가스 | common,intl
+삼성화재 보험료 | -9600000 | checking | bank | financial.insurance | financial | expense | 삼성화재 | common,intl
+국민건강보험공단 | -14500000 | checking | bank | financial.insurance | financial,health | expense | 국민건강보험공단 | common,intl
+CGV 용산아이파크몰 | -1400000 | credit_card | card | entertainment.events | entertainment | expense | cgv | common,intl
+교보문고 광화문점 | -2300000 | credit_card | card | entertainment.books_music | entertainment | expense | 교보문고 | common,intl
+무신사 결제 | -8900000 | credit_card | card | shopping | shopping,shopping.clothing | expense | 무신사 | common,intl
+메가스터디 수강료 | -49000000 | credit_card | card | education.courses | education | expense | 메가스터디 | common,intl
+넷플릭스 월 구독 | -1700000 | credit_card | card | entertainment.streaming | entertainment | expense | netflix | common,intl,subscription
+유튜브 프리미엄 | -1450000 | credit_card | card | entertainment.streaming | entertainment | expense | youtube | common,intl,subscription
+강남 소아과 의원 | -1000000 | credit_card | card | health.medical | health | expense | - | unseen,intl
+역삼 필라테스 | -3500000 | credit_card | card | health.fitness | health | expense | - | unseen,intl
+행복 어린이집 보육료 | -1200000 | checking | bank | family.childcare | family | expense | - | unseen,intl
+홍대 헤어샵 | -4500000 | credit_card | card | health.personal_care | health | expense | - | unseen,intl
