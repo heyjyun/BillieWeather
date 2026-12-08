@@ -22,6 +22,9 @@ module Finance
       @origin = origin
       @dates = rows.map { |row| row[:booked_on] }.minmax.then { |first, last| first..last } unless rows.empty?
       account_type = bank_account&.account_type
+      # SEM-1 (ADR-009): the person's own accounts as the semantic rules see them. Read only when a V3 flag that uses it is on,
+      # so with every flag off an import makes no extra query and nothing about it changes.
+      account_context = (categorizer && SemanticsV3.enabled?("semv3_loan_labels")) ? AccountContext.for_user(user, account: bank_account) : nil
       tree = batch ? batch.tree : CategoryTree.new(user)
       verdicts = dedupe ? DuplicateDetector.call(stored_rows, rows.map { |row| detector_row(row) }) : rows.map { nil }
       @s0_abstained = 0
@@ -38,7 +41,7 @@ module Finance
         from_file = row[:file_category]
         row = row.except(:file_category)
         if categorizer && !from_file
-          category = Ai::Router.classification(categorizer, description: row[:description], amount: row[:amount], account_type: account_type).category
+          category = Ai::Router.classification(categorizer, description: row[:description], amount: row[:amount], account_type: account_type, account_context: account_context).category
           @s0_abstained += 1 if category == Transaction::UNCATEGORIZED
           @s0_decisions += 1 unless category == Transaction::UNCATEGORIZED
           @learned_decisions += 1 if categorizer.knowledge_hit

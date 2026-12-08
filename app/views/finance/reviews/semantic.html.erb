@@ -1,0 +1,54 @@
+<% content_for :title, t("billie.ledger.semantic.title") %>
+<div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.semantic.eyebrow") %></span><h1><%= t("billie.ledger.semantic.title") %></h1><p><%= t("billie.ledger.semantic.intro") %></p></div><%= link_to t("billie.finance.ui.back_to_transactions"), finance_transactions_path, class: "bw-text-link" %></div>
+<%= render "finance/manual/review_tabs" %>
+<section class="bw-panel bw-panel-flush">
+  <% if @rows.any? %>
+    <div class="bw-table-scroll"><table class="bw-table" id="semantic-review">
+      <thead><tr><th scope="col"><%= t("billie.finance.ui.transaction") %></th><th scope="col"><%= t("billie.finance.ui.date") %></th><th scope="col" class="bw-text-right"><%= t("billie.finance.ui.amount") %></th><th scope="col"><%= t("billie.ledger.semantic.reason") %></th></tr></thead>
+      <tbody>
+        <% @rows.each do |row| %>
+          <% entry = row.entry %>
+          <tr><td><strong><%= entry.description %></strong><small class="bw-muted"><%= entry.original_description %> · <%= entry.bank_account&.display_name %></small></td>
+            <td class="bw-nowrap"><%= finance_date(entry.booked_on) %></td>
+            <td class="bw-text-right bw-nowrap <%= entry.amount.positive? ? "bw-positive" : "" %>"><%= finance_money(entry.amount, @profile.currency) %></td>
+            <td>
+              <ul class="bw-plain-list"><% row.reasons.each do |reason| %><li><%= t("billie.ledger.semantic.reasons.#{reason}") %></li><% end %></ul>
+              <% if @links_enabled && row.reasons.include?("reimbursement_unlinked") %>
+                <% candidates = @suggester.candidates(entry) %>
+                <% if candidates.any? %>
+                  <small class="bw-muted"><%= t("billie.ledger.semantic.suggest") %></small>
+                  <% candidates.each do |candidate| %>
+                    <div class="bw-inline-actions"><span><%= candidate.expense.description %> · <%= finance_date(candidate.expense.booked_on) %> · <%= finance_money(candidate.expense.amount, @profile.currency) %></span>
+                      <%= button_to t("billie.ledger.semantic.link"), finance_link_reimbursement_path(entry, expense_id: candidate.expense.id), method: :post, class: "bw-button bw-button-small bw-button-dark", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+                      <%= button_to t("billie.ledger.semantic.not_this"), finance_reject_reimbursement_path(entry, expense_id: candidate.expense.id), method: :post, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %></div>
+                  <% end %>
+                <% end %>
+              <% end %>
+              <% if @split_enabled && @loan && row.reasons.include?("loan_payment_unsplit") %>
+                <% preview = Finance::Financing::LoanPayments.new(current_user).imported_split_preview(entry, loan: @loan) %>
+                <small class="bw-muted">
+                  <% if preview["status"] == "estimated" %>
+                    <%= t("billie.ledger.semantic.split", principal: finance_money(preview["principal"], @profile.currency), interest: finance_money(preview["interest"], @profile.currency), fees: finance_money(preview["fees"], @profile.currency), escrow: finance_money(preview["escrow"], @profile.currency)) %>
+                  <% elsif preview["status"] == "incomplete" %>
+                    <%= t("billie.ledger.semantic.split_incomplete", missing: preview["missing"].join(", ")) %>
+                  <% else %>
+                    <%= t("billie.ledger.semantic.split_refused") %>
+                  <% end %>
+                </small>
+              <% end %>
+            </td></tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% else %>
+    <div class="bw-empty-state"><h3><%= t("billie.ledger.semantic.empty") %></h3></div>
+  <% end %>
+</section>
+<% if @links_enabled && @linked.present? %>
+  <section class="bw-panel" id="linked-reimbursements"><h2><%= t("billie.ledger.semantic.linked_title") %></h2>
+    <% @linked.each do |link| %>
+      <div class="bw-inline-actions"><span><%= link.from_transaction.description %> · <%= finance_money(link.from_transaction.amount, @profile.currency) %> · <%= t("billie.ledger.semantic.linked_to", expense: link.to_transaction.description) %></span>
+        <%= button_to t("billie.ledger.semantic.undo"), finance_unlink_reimbursement_path(link.from_transaction), method: :delete, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %></div>
+    <% end %>
+  </section>
+<% end %>

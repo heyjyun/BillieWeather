@@ -66,6 +66,31 @@ module Finance
           period_start: period_start(loan, on, terms: terms, excluding_ids: excluding_ids), servicing: profile)
       end
 
+      # SEM-6 (ADR-009, semv3_loan_split_preview): a READ-ONLY split preview of one IMPORTED outflow against one of the
+      # person's loan accounts. Never writes: confirming a split of an imported row (`split_imported`) is a separate,
+      # owner-gated step (RepaymentRecorder still refuses imported rows). The answer is always labelled `estimated`, and
+      # a missing rate or period is reported as `incomplete` with what is missing, never as 0.
+      #   {"status" => "estimated" | "incomplete" | "refused", "reason" => , "missing" => [], "loan_id" =>, "entry_id" =>, "payment" =>,
+      #    "principal" =>, "interest" =>, "fees" =>, "escrow" =>, "owed_before" =>, "owed_after" =>, "basis" => }  (BigDecimal amounts)
+      def imported_split_preview(entry, loan:)
+        base = {"entry_id" => entry.id, "loan_id" => loan.id, "missing" => []}
+        refuse = ->(reason) { base.merge("status" => "refused", "reason" => reason.to_s) }
+        return refuse.call(:not_found) unless entry.user_id == @user.id && loan.user_id == @user.id
+        return refuse.call(:not_a_loan) unless loan.account_type == "loan"
+        return refuse.call(:entry_not_live) unless Transaction.live.exists?(id: entry.id)
+        return refuse.call(:not_an_outflow) unless entry.amount.to_d.negative? && %w[expense card_payment transfer].include?(entry.kind)
+        return refuse.call(:not_imported) if entry.manual?
+        return refuse.call(:currency_mismatch) if entry.bank_account&.currency != loan.currency
+        result = split(loan: loan, payment: entry.amount.to_d.abs, on: entry.booked_on)
+        if result.incomplete?
+          return base.merge("status" => "incomplete", "reason" => "incomplete", "missing" => result.missing.map(&:to_s), "payment" => entry.amount.to_d.abs)
+        end
+        return refuse.call(result.reason) unless result.ok?
+        parts = result.value
+        base.merge("status" => "estimated", "reason" => nil, "payment" => parts.payment, "principal" => parts.principal, "interest" => parts.interest,
+          "fees" => parts.fees, "escrow" => parts.escrow, "owed_before" => parts.owed_before, "owed_after" => parts.owed_after, "basis" => parts.basis.to_s)
+      end
+
       # Keeps the loan's repayment rule amount = scheduled payment + fees + escrow per payment (the forecast's only source
       # of the payment). Audited when it changes; nothing else about the rule is touched.
       def sync_rule_amount!(loan)

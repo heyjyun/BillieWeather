@@ -44,8 +44,14 @@ module Ai
 
     Classification = Data.define(:tier, :category)
 
-    def classification(categorizer, description:, amount:, account_type: nil)
-      category = categorizer.categorize(description, amount, account_type: account_type)
+    # `account_context` (Finance::AccountContext, ADR-009 SEM-1) is passed on only when given, so a categorizer that
+    # does not take it (a test double, an older caller) is called exactly as before.
+    def classification(categorizer, description:, amount:, account_type: nil, account_context: nil)
+      category = if account_context
+        categorizer.categorize(description, amount, account_type: account_type, account_context: account_context)
+      else
+        categorizer.categorize(description, amount, account_type: account_type)
+      end
       Classification.new(tier: (category == Finance::Category::UNCATEGORIZED) ? "S1" : "S0", category: category)
     end
 

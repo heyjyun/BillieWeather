@@ -1,0 +1,35 @@
+# Semantic review page (ADR-009 SEM-3/6/7), flag-gated by semv3_review_queue. Keys under billie.ledger.semantic.
+ja:
+  billie:
+    ledger:
+      semantic:
+        tab: "意味の確認"
+        title: "意味を確認する明細"
+        eyebrow: "ご判断が必要です"
+        intro: "BillieWeather がこれらの明細の内容を判断できませんでした。この一覧は摘要とお客様の口座から都度計算しており、お客様が決めるまで何も保存・変更されません。確認済みの明細は表示されません。"
+        empty: "確認するものはありません。"
+        reason: "理由"
+        account: "口座"
+        suggest: "返金対象かもしれない支出"
+        link: "この支出と相殺する"
+        not_this: "これではない"
+        linked_title: "紐づけた立替精算"
+        undo: "紐づけを取り消す"
+        linked_to: "%{expense} と相殺しました"
+        split: "概算の内訳（未記録）：元本 %{principal}、利息 %{interest}、手数料 %{fees}、エスクロー %{escrow}"
+        split_incomplete: "内訳を概算できません：%{missing} がありません。"
+        split_refused: "この明細には内訳の概算がありません。"
+        linked_notice: "紐づけました。この明細は該当の支出を減らします。"
+        rejected_notice: "候補を閉じました。"
+        unlinked_notice: "紐づけを解除し、明細を元に戻しました。"
+        error: "実行できませんでした（%{code}）。"
+        reasons:
+          tax_refund_as_income: "税金の還付が収入として扱われています"
+          reimbursement_unlinked: "立替精算が支出に紐づいていません"
+          atm_untracked_cash: "現金口座がない状態の現金引き出し"
+          cash_deposit_unverified: "出所が未確認の現金入金"
+          payment_received_unverified: "カード以外の口座での「入金」"
+          incoming_funds_unverified: "出所が未確認の入金"
+          loan_payment_unsplit: "ローン返済が元本と利息に分けられていません"
+          loan_proceeds_as_income: "借入金が収入として扱われています"
+          p2p_inflow_unverified: "個人間の受取（用途未確認）"
