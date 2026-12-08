@@ -20,23 +20,21 @@ module Finance
       currencies.map { |code| {currency: code, position: overview(code).position} }
     end
 
+    # Balances, dates, counts and the statement comparison all read the same AccountFacts (one pass over the
+    # ledger); only what the ledger does not hold (receipts, pockets, preferences) is queried separately.
     def rows
       amounts = currencies.flat_map { |code| overview(code).balances }.index_by { |row| row[:account].id }
-      live = @user.finance_transactions.live
-      last_entry = live.group(:bank_account_id).maximum(:booked_on)
-      last_adjustment = live.where(kind: "adjustment", booked_on: ..@today).group(:bank_account_id).maximum(:booked_on)
-      used = live.distinct.pluck(:bank_account_id).to_set | @user.finance_statements.distinct.pluck(:bank_account_id) |
+      used = @accounts.select { |a| facts.entry_count(a.id).positive? }.map(&:id).to_set | facts.statements.filter_map(&:bank_account_id) |
         @user.finance_receipts.where.not(bank_account_id: nil).distinct.pluck(:bank_account_id)
-      summary = BalanceSync.summary(user: @user)
-      differs = BalanceSync.reconciliation_evidence(@user, summary: summary)
+      summary = facts.summary
+      differs = BalanceSync.reconciliation_evidence(@user, facts: facts)
       statements = (@accounts.any? { |a| a.account_type.in?(%w[checking savings]) }) ? summary[:accounts].index_by { |row| row[:account].id } : {}
-      # Each account's ledger balance on its latest statement's date, one query for all of them.
-      ledger = BalanceSync.ledger_balances(@accounts.filter_map { |a| [a, statements[a.id][:as_of]] if statements[a.id]&.dig(:status) == "known" })
+      # Each account's ledger balance on its latest statement's date.
+      ledger = @accounts.select { |a| statements[a.id]&.dig(:status) == "known" }.to_h { |a| [a.id, facts.evidence_balance(a)] }
 
-      prefs = Fx::Preferences.new(@user).read
-      valuation = Fx::Valuation.new(snapshot: Fx::Store.new.latest(on: @today), on: @today)
+      valuation = Fx::Valuation.new(snapshot: sheet, on: @today)
       # Currency subledgers (multi-currency-ledger.md §7): one batch for every account, never per row.
-      natives = Amounts::NativeBalances.new(user: @user, as_of: @today, account_ids: @accounts.map(&:id)).by_account
+      natives = Amounts::NativeBalances.new(user: @user, as_of: @today, account_ids: @accounts.map(&:id), facts: facts, accounts: @accounts).by_account
       modes = AccountDisplayPreference.modes_for(@user, @accounts.map(&:id))
       @accounts.map do |account|
         row = amounts[account.id] || {}
@@ -45,7 +43,8 @@ module Finance
         if !account.balance_pending? && account.opening_balance_on && account.opening_balance_on <= @today
           candidates << [account.opening_balance_on, (account.balance_snapshot? || account.manual?) ? "manual" : "statement"]
         end
-        candidates << [last_adjustment[account.id], "manual"] if last_adjustment[account.id]
+        last_adjustment = facts.last_adjustment_on(account.id)
+        candidates << [last_adjustment, "manual"] if last_adjustment
         if (observation = row[:observation])
           candidates << [observation[:as_of], "statement"]
         elsif statement_matches?(account, statements[account.id], ledger)
@@ -59,7 +58,7 @@ module Finance
           equivalent: (valuation.convert(amount: amount, from: account.currency, to: prefs[:base_currency]) if account.currency.present? && account.currency != prefs[:base_currency] && !amount.nil?),
           balance: (cents(amount) unless amount.nil?), archived: account.archived?, includeInNetWorth: account.include_in_net_worth,
           origin: account.manual? ? "manual" : "imported", confirmedOn: confirmed_on&.iso8601, confirmedBy: confirmed_by,
-          lastEntryOn: last_entry[account.id]&.iso8601, statementDiffers: differs.key?(account.id),
+          lastEntryOn: facts.last_entry_on(account.id)&.iso8601, statementDiffers: differs.key?(account.id),
           creditLimit: (cents(account.credit_limit) if account.credit_limit), sortOrder: account.sort_order, canDelete: !used.include?(account.id),
           currencies: currency_rows(natives.fetch(account.id, [])), currency_display: modes.fetch(account.id, AccountDisplayPreference::DEFAULT),
           consolidated: consolidate(natives.fetch(account.id, []), prefs[:base_currency], valuation)
@@ -80,9 +79,8 @@ module Finance
     # One consolidated position in the person's base currency, from the central FX service. Known
     # balances only; unknown balances and balances without a rate are counted, never treated as 0.
     def consolidated
-      prefs = Fx::Preferences.new(@user).read
       base = prefs[:base_currency]
-      result = Fx::Portfolio.new(user: @user, on: @today).value(to: base)
+      result = Fx::Portfolio.new(user: @user, on: @today, facts: facts).value(to: base, snapshot: sheet)
       rows = Array(result[:rows])
       # Imported accounts whose currency was never identified stay out of the totals until their owner names one (Fx policy).
       undenominated = rows.count { |r| r[:converted_amount].nil? && r[:original_currency].blank? }
@@ -127,6 +125,20 @@ module Finance
 
     def currency_of(account) = account.currency.presence || @profile.currency
 
+    def facts
+      @facts ||= AccountFacts.new(user: @user, today: @today, profile_currency: @profile.currency, accounts: @accounts)
+    end
+
+    def prefs
+      @prefs ||= Fx::Preferences.new(@user).read
+    end
+
+    # Today's rate sheet, read once for the rows and the consolidated position.
+    def sheet
+      return @sheet if defined?(@sheet)
+      @sheet = Fx::Store.new.latest(on: @today)
+    end
+
     # [{currency:, native_balance:, primary:, observed_on:}], primary first. native_balance is a ledger-signed
     # decimal string in the currency's own precision, or nil when it is not known (never "0").
     def currency_rows(natives)
@@ -166,7 +178,7 @@ module Finance
     def native_text(amount, currency) = Fx::Registry.fixed(Fx::Registry.decimal(amount.to_d), Fx::Registry::UNITS.fetch(currency, 2))
 
     def overview(code)
-      (@overviews ||= {})[code] ||= OverviewData.new(user: @user, profile: @profile, accounts: @accounts, account: nil, currency: code, period: nil, today: @today)
+      (@overviews ||= {})[code] ||= OverviewData.new(user: @user, profile: @profile, accounts: @accounts, account: nil, currency: code, period: nil, today: @today, facts: facts)
     end
 
     # The latest dated cash statement equals what the ledger says on that day.

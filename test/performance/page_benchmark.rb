@@ -80,7 +80,7 @@ class PageBenchmark < ActionDispatch::IntegrationTest
     File.write(directory.join("#{label}-#{level}.json"), JSON.pretty_generate(report))
 
     puts "\n#{label} #{level}: #{transactions} entries, #{accounts} accounts (generated in #{generation.round(1)} s), #{runs} warm runs, RTT estimate #{rtt} ms"
-    puts format("%-22s %6s %7s %6s %8s %9s %9s %8s %8s %10s %9s", "page", "status", "queries", "writes", "db_ms", "wall_p50", "wall_p95", "est_p50", "est_p95", "alloc", "bytes")
+    puts "page                   status queries writes    db_ms  wall_p50  wall_p95  est_p50  est_p95      alloc     bytes"
     results.each do |name, r|
       puts format("%-22s %6s %7d %6d %8.1f %9.1f %9.1f %8d %8d %10d %9d", name, r[:status], r[:queries], r[:writes], r[:db_ms], r[:wall_p50], r[:wall_p95], r[:est_p50], r[:est_p95], r[:allocations], r[:bytes])
     end

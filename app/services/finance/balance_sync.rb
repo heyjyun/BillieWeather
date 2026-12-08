@@ -55,8 +55,11 @@ module Finance
     # `currency` is the profile's base currency when the caller already has it (saves a query).
     # `accounts` is all of the user's bank accounts when the caller has them loaded (saves a query); a
     # statement whose account is not among them is treated like one whose account is not the user's.
-    def self.summary(user:, as_of: nil, currency: nil, accounts: nil)
-      statements = if accounts
+    # `statements` is every statement of this user with its bank account already attached (AccountFacts#statements).
+    def self.summary(user:, as_of: nil, currency: nil, accounts: nil, statements: nil)
+      statements = if statements
+        statements.dup
+      elsif accounts
         owned = accounts.select { |account| account.user_id == user.id }.index_by(&:id)
         Statement.where(user_id: user.id).to_a.each do |statement|
           statement.association(:bank_account).target = owned[statement.bank_account_id] if statement.bank_account_id
@@ -114,13 +117,14 @@ module Finance
     end
 
     # `summary` is this user's summary when the caller already computed it (saves its queries).
-    def self.reconciliation_evidence(user, summary: nil)
-      rows = (summary || self.summary(user: user))[:accounts].select do |row|
+    # `facts` (optional AccountFacts of this user) supplies the summary and the ledger balances from its one pass.
+    def self.reconciliation_evidence(user, summary: nil, facts: nil)
+      rows = (facts&.summary || summary || self.summary(user: user))[:accounts].select do |row|
         account = row[:account]
         row[:status] == "known" && !account.archived? && (!account.balance_snapshot? || account.opening_balance_on <= row[:as_of]) &&
           (!account.currency || account.currency == row[:statement].currency)
       end
-      ledger = ledger_balances(rows.map { |row| [row[:account], row[:as_of]] })
+      ledger = facts ? rows.to_h { |row| [row[:account].id, facts.evidence_balance(row[:account])] } : ledger_balances(rows.map { |row| [row[:account], row[:as_of]] })
       rows.select { |row| ledger[row[:account].id] != row[:balance] }.index_by { |row| row[:account].id }
     end
 
