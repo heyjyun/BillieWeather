@@ -11,6 +11,13 @@ import { currencyExponent, KNOWN_CURRENCIES } from "../universal/currency";
 import { groupsToIso, settleGroupOrder, twoDigitGroups } from "./conventions";
 import { detectDateOrder, type DateOrder } from "../universal/dates";
 import { fieldForHeader, type MappedField } from "../universal/mapping";
+import { CLOSING_EXTRA, OPENING_EXTRA, supplementaryHeaderField, widen } from "./terms";
+
+/**
+ * A header cell's column role: the shared table's exact names first, then the H4 supplementary languages
+ * (docintel/terms.ts), then the shared table's tolerant matching (which would read the Romanian "Sold" as "Soll").
+ */
+const headerField = (text: string): MappedField | null => fieldForHeader(text) ?? supplementaryHeaderField(text) ?? fieldForHeader(text, true);
 import { ocrStatementPeriod, resolveYearless, yearlessOrder } from "../universal/period";
 import { LOW_CONFIDENCE } from "../universal/schema";
 import { solveChain, type Candidate, type ChainRow } from "./constraints";
@@ -32,8 +39,8 @@ export interface StatementContext extends AmountContext {
   acceptRepairs: boolean;
 }
 
-const OPENING = /opening balance|beginning balance|previous balance|balance brought forward|brought forward|starting balance|期初余额|期初餘額|上期余额|上期餘額|上期结余|anfangssaldo|alter saldo|solde initial|solde pr[ée]c[ée]dent|ancien solde|saldo inicial|saldo anterior|前月繰越|前回繰越|繰越残高|前月残高|전월 ?이월|이월 ?잔액/i;
-const CLOSING = /closing balance|ending balance|new balance|balance carried forward|final balance|期末余额|期末餘額|本期余额|本期餘額|本期结余|endsaldo|schlusssaldo|neuer saldo|solde final|nouveau solde|saldo final|nuevo saldo|次月繰越|翌月繰越|現在残高|차월 ?이월/i;
+const OPENING = widen(/opening balance|beginning balance|previous balance|balance brought forward|brought forward|starting balance|期初余额|期初餘額|上期余额|上期餘額|上期结余|anfangssaldo|alter saldo|solde initial|solde pr[ée]c[ée]dent|ancien solde|saldo inicial|saldo anterior|前月繰越|前回繰越|繰越残高|前月残高|전월 ?이월|이월 ?잔액/i, OPENING_EXTRA);
+const CLOSING = widen(/closing balance|ending balance|new balance|balance carried forward|final balance|期末余额|期末餘額|本期余额|本期餘額|本期结余|endsaldo|schlusssaldo|neuer saldo|solde final|nouveau solde|saldo final|nuevo saldo|次月繰越|翌月繰越|現在残高|차월 ?이월/i, CLOSING_EXTRA);
 /** Rows that are never a transaction or part of a description. */
 const FURNITURE = /^(?:page|seite|página|pagina|p\.)\s*\d+|^\d+\s*(?:\/|of|von|de|sur)\s*\d+$|第\s*\d+\s*[页頁]|\d+\s*\/\s*\d+\s*(?:ページ|页|頁)|^(?:balance )?carried forward|^übertrag\b(?! auf)|^report[ée]? [àa] nouveau|^suma y sigue|^承前|^次[页頁]|^continued|^fortsetzung|^suite page/i;
 const SUMMARY = /^(?:total|totals|subtotal|sum|summe|gesamt|合计|合計|小计|小計|总计|總計|本页合计|totale?)\b|total (?:debits?|credits?|deposits?|withdrawals?|payments?|purchases?|fees?)|payments?(?: and credits)?:|purchases?:|fees charged|interest charged|minimum payment|credit limit|available credit/i;
@@ -256,7 +263,7 @@ function understandTable(pages: readonly FinPage[], context: StatementContext): 
 
   // 3. A header row: evidence for the roles, and the mark of a repeated page header.
   const isHeaderRow = (row: VisualRow) => {
-    const fields = row.segments.map((segment) => fieldForHeader(segment.text, true)).filter((field): field is MappedField => field !== null);
+    const fields = row.segments.map((segment) => headerField(segment.text)).filter((field): field is MappedField => field !== null);
     return new Set(fields).size >= 2 && fields.some((field) => field === "transactionDate" || field === "postingDate")
       && fields.some((field) => field === "amount" || field === "debit" || field === "credit" || field === "balance" || field === "description");
   };
@@ -267,7 +274,7 @@ function understandTable(pages: readonly FinPage[], context: StatementContext): 
   let transactionHeaderAside = false;
   for (const { row, page } of headerRows) {
     for (const segment of row.segments) {
-      const field = fieldForHeader(segment.text, true);
+      const field = headerField(segment.text);
       if (!field) continue;
       const [left, right] = [nx(page, leftOf(segment)), nx(page, rightOf(segment))];
       if (field === "postingDate" || field === "transactionDate") {

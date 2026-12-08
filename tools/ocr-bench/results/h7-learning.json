@@ -2,12 +2,12 @@
   "campaign": "OCR Stage H7",
   "simulation": "date_order learned from the first two ambiguous documents of a family (truth-derived), applied to later ambiguous documents",
   "total": {
-    "families": 6,
-    "laterAmbiguous": 33,
-    "learnedApplied": 29,
-    "becameCorrect": 29,
+    "families": 7,
+    "laterAmbiguous": 34,
+    "learnedApplied": 23,
+    "becameCorrect": 23,
     "becameWrong": 0,
-    "stillAmbiguous": 4
+    "stillAmbiguous": 11
   },
   "perFamily": [
     {
@@ -28,11 +28,19 @@
     },
     {
       "family": "invoice-western",
-      "laterAmbiguous": 10,
-      "learnedApplied": 10,
-      "becameCorrect": 10,
+      "laterAmbiguous": 7,
+      "learnedApplied": 7,
+      "becameCorrect": 7,
       "becameWrong": 0,
       "stillAmbiguous": 0
+    },
+    {
+      "family": "h-receipt-multi-tax",
+      "laterAmbiguous": 7,
+      "learnedApplied": 0,
+      "becameCorrect": 0,
+      "becameWrong": 0,
+      "stillAmbiguous": 7
     },
     {
       "family": "h-receipt-hotel-folio",
@@ -52,9 +60,9 @@
     },
     {
       "family": "h-credit-note",
-      "laterAmbiguous": 4,
-      "learnedApplied": 4,
-      "becameCorrect": 4,
+      "laterAmbiguous": 1,
+      "learnedApplied": 1,
+      "becameCorrect": 1,
       "becameWrong": 0,
       "stillAmbiguous": 0
     }

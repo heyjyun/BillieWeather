@@ -18,12 +18,13 @@ import {
 } from "./ir";
 import { cluster1d, leftOf, median, rightOf } from "./layout";
 import { amountReadings, dateReadings, segmentAmountReadings, type AmountContext, type AmountReading } from "./lexical";
+import { DUE_EXTRA, INVOICE_EXTRA, NOT_TOTAL_EXTRA, RECEIPT_EXTRA, TAX_INCLUDED_EXTRA, isTotalIncludingTax, widen } from "./terms";
 import { findSaleStructure, type SaleLine } from "./receiptStructure";
 
 export type AmountRole = ReceiptAmountField | "tender" | "change" | "total_weak";
 
-const NOT_TOTAL = /sub\s*-?\s*total|total\s*(tax|vat|savings?|saved|discount|items?|qty|quantity|count|number|tips?|ht|hors)\b|tax\s*total|items?\s*total|before\s*tip|pre-?\s*tip|total\s*net|net\s*total/i;
-const ROLE_PATTERNS: Array<[AmountRole, RegExp]> = [
+const NOT_TOTAL = widen(/sub\s*-?\s*total|total\s*(tax|vat|savings?|saved|discount|items?|qty|quantity|count|number|tips?|ht|hors)\b|tax\s*total|items?\s*total|before\s*tip|pre-?\s*tip|total\s*net|net\s*total/i, NOT_TOTAL_EXTRA);
+const ROLE_BASE: Array<[AmountRole, RegExp]> = [
   ["change", /\b(change|change\s*due|rückgeld|wechselgeld|rendu|monnaie|cambio|vuelto)\b|找零|お釣り|おつり|거스름/i],
   ["subtotal", /sub\s*-?\s*total|zwischensumme|sous-?\s*total|\bnetto(betrag)?\b|\bnet\s*(amount|total)\b|total\s*net|net\s*total|total\s*ht\b|hors\s*taxes?|base\s*imponible|小计|小計|税抜|未税|不含税|소계/i],
   ["tip", /\b(tip|tips|gratuity|propina|pourboire|trinkgeld)\b|小费|小費|チップ|팁|봉사료/i],
@@ -33,9 +34,10 @@ const ROLE_PATTERNS: Array<[AmountRole, RegExp]> = [
   ["tender", /\b(visa|mastercard|master\s*card|amex|american\s*express|discover|debit|credit|card|contactless|tarjeta|carte|karte|ec-karte|girocard|cash|efectivo|bar|esp[eè]ces|tendered|gegeben|paid)\b|刷卡|信用卡|银行卡|銀行卡|现金|現金|カード|お預り|카드|현금/i],
   ["total_weak", /\b(total|amount|summe|gesamt|montant|importe|betrag)\b/i],
 ];
-const TAX_INCLUDED = /\b(incl|included|including|inkl|enthalten|incluido|incluida|inclus|dont)\b|内税|内消費税|うち消費税|税込|含税|부가세\s*포함/i;
-const INVOICE = /\b(invoice|rechnung|facture|factura|fattura|bill\s*to|rechnungsnummer|invoice\s*(no|number|#))\b|发票|發票|請求書|인보이스|세금계산서/i;
-const DUE = /\b(due\s*date|payment\s*due|due\s*by|zahlbar\s*bis|fällig(?:keit)?(?:\s*am)?|[ée]ch[ée]ance|vencimiento|fecha\s*de\s*vencimiento)\b|支払期限|お支払期限|到期日|付款期限|납부기한/i;
+const ROLE_PATTERNS: Array<[AmountRole, RegExp]> = ROLE_BASE.map(([role, pattern]) => [role, widen(pattern, RECEIPT_EXTRA[role])]);
+const TAX_INCLUDED = widen(/\b(incl|included|including|inkl|enthalten|incluido|incluida|inclus|dont)\b|内税|内消費税|うち消費税|税込|含税|부가세\s*포함/i, TAX_INCLUDED_EXTRA);
+const INVOICE = widen(/\b(invoice|rechnung|facture|factura|fattura|bill\s*to|rechnungsnummer|invoice\s*(no|number|#))\b|发票|發票|請求書|인보이스|세금계산서/i, INVOICE_EXTRA);
+const DUE = widen(/\b(due\s*date|payment\s*due|due\s*by|zahlbar\s*bis|fällig(?:keit)?(?:\s*am)?|[ée]ch[ée]ance|vencimiento|fecha\s*de\s*vencimiento)\b|支払期限|お支払期限|到期日|付款期限|납부기한/i, DUE_EXTRA);
 const NUMBER = /\b(?:invoice|rechnungs?|facture|factura|receipt|order|beleg)\s*(?:no\.?|number|nr\.?|nummer|num[ée]ro|n[°ºo]\.?|#)?\s*[:#.]?\s*([A-Z0-9][A-Z0-9/-]{3,})\b|(?:发票号码?|發票號碼?|請求書番号|伝票番号)\s*[:：]?\s*([A-Z0-9-]{4,})/i;
 
 const TODAY = /^(today|heute|aujourd'?hui|hoy|oggi|vandaag|hoje|今天|今日|오늘)$/i;
@@ -46,6 +48,8 @@ export function roleOf(text: string): AmountRole | null {
   // "Total with tip", "Total incl. gratuity": the total, not the tip.
   if (/\b(total|amount|summe|gesamt\w*|end\w*betrag|betrag|montant|importe)\b.*(\b(with|incl\w*|inkl\w*|avec|con|after|mit)\b\.?|\+)\s*(tip|gratuity|trinkgeld|pourboire|propina|service)/i.test(clean)) return "total";
   if (/(含|込).{0,4}(小费|小費|チップ|サービス料).{0,4}(合计|合計|总计|總計)|(合计|合計|总计|總計).{0,3}(含|込).{0,3}(小费|小費|チップ|サービス料)/.test(clean)) return "total";
+  // "Totalt inkl. moms": the total, although a tax word stands in the label.
+  if (isTotalIncludingTax(clean)) return "total";
   for (const [role, pattern] of ROLE_PATTERNS) {
     if (!pattern.test(clean)) continue;
     if ((role === "total" || role === "total_weak") && NOT_TOTAL.test(clean)) continue;

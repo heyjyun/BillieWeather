@@ -1,3 +1,5 @@
+import { INFLOW_PARTS, KNOWN_PARTS, OUTFLOW_PARTS } from "../terms";
+
 // Word lists used as independent witnesses, never as the only ground for a value.
 //
 // A word list is the most fragile kind of evidence this reader has (H1's held-out run: document type 76 % on unseen
@@ -17,6 +19,7 @@ export const INFLOW = any([
   "\\b(salaris|terugbetaling|bijschrijving|storting|rente ontvangen|overboeking van)\\b",
   "\\b(salário|vencimento|reembolso|depósito|juros credores|transferência de)\\b",
   "工资|薪资|退款|利息收入|结息|存入|转入|薪資|結息|轉入|給与|給料|返金|振込入金|受取利息|급여|환불|이자입금",
+  ...INFLOW_PARTS,
 ]);
 
 /**
@@ -35,6 +38,7 @@ export const OUTFLOW = any([
   "\\b(geldopname|pinbetaling|afschrijving|kosten|overboeking naar)\\b",
   "\\b(levantamento|multibanco|comissão|transferência para)\\b",
   "消费|取现|手续费|转出|扣款|年费|消費|提款|手續費|轉出|出金|手数料|引落|年会費|출금|수수료",
+  ...OUTFLOW_PARTS,
 ]);
 
 /** A document that gives money back. */
@@ -77,8 +81,14 @@ export const KNOWN_TERMS = any([
   "\\b(data|importo|saldo|dare|avere|conto|fattura|ricevuta|iva|pagamento|estratto|valuta|causale|totale)\\b", "\\b(bedrag|saldo|af|bij|rekening|factuur|bon|btw|betaling|afschrift|omschrijving|totaal)\\b",
   "\\b(valor|saldo|débito|crédito|conta|fatura|recibo|iva|pagamento|extrato|moeda|descrição)\\b",
   "日期|金额|余额|合计|借方|贷方|摘要|账单|发票|税|金額|餘額|合計|摘要|帳單|發票|日付|残高|お取引|明細|領収|消費税|ご利用|날짜|금액|잔액|합계|거래|영수증|부가세|입금|출금",
+  ...KNOWN_PARTS,
 ]);
 
-/** Scripts this reader was validated on. Text mostly in another script is outside what any test here covers. */
+/**
+ * Scripts this reader was validated on. Text mostly in another script is outside what any test here covers.
+ * H4 added vocabulary for Cyrillic, Greek, Thai, Devanagari, Arabic and Hebrew (docintel/terms.ts), so such documents
+ * are now read; they are deliberately NOT added here. That vocabulary was not checked by a native reader and was
+ * exercised only on hand-built synthetic pages, which is not grounds for verifying a value without a person.
+ */
 export const VALIDATED_SCRIPT = /[\p{Script=Latin}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 export const LETTER = /\p{L}/u;
