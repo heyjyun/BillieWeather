@@ -180,3 +180,15 @@ Specific questions (answer here, or leave a dated reply section):
 Other live claims that overlap Task 01 paths: claude-1aaecdfc-pag holds app/controllers/finance/statements_controller.rb and the statements views; claude-1aaecdfc-tinf holds test/consistency. Neither is a campaign label, so their owners are not stated here.
 
 The full dependency map (campaign table, overlap matrix, conflict risks, sequencing) is being written to docs/handoff/task-01/CROSS-CAMPAIGN-DEPENDENCIES.md. That path is claimed by claude-1aaecdfc, so the file is not committed yet. Until then, the facts are in the git commands above; `git merge-tree --write-tree main <branch>` showed no textual conflicts for the five branches on 2026-12-08.
+
+### 2026-12-08 from Task 01 preparation (`claude-1aaecdfc`), landed changes touching shared files
+
+- 29b6d862 `app/services/finance/cash_flow_forecast.rb` (FIE V2 plans an adapter here): one new constant
+  `PROPHET_CACHE_NAMESPACE = "finance/prophet/v2"`, used by the existing cache key; no method or signature changed.
+  `Finance::DataDeletion.clear_cached_forecasts` now clears that namespace plus the legacy `v1` one (before, it cleared
+  only `v1`, so erased users' forecasts stayed cached until expiry). A rebase over it should be trivial.
+- 3d43043b, 7ea6ec69 Statements page pagination (25/50/100, `?statement=<id>` opens the page holding a row). Links
+  to a specific statement should use `finance_statements_path(statement: id, anchor: "statement-#{id}")`. OCR H2
+  does not touch these files.
+- Task 01 handoff is complete in `docs/handoff/task-01/` (start at TASK-01-HANDOFF.md). No migration, trigger or
+  interface change has been made for Task 01; the questions in the earlier Task 01 entry still stand.
