@@ -1,7 +1,7 @@
 {
   "$comment": "Financial lexicon for transaction description understanding (docs/architecture/nlp-v2/). Read by packages/finance-core/src/nlp (TypeScript) and app/services/finance/nlp (Ruby); both replay packages/finance-core/fixtures/nlp. Every phrase is written the way people write it; the engines fold it (lexicon rule F1) before matching. Bump `version` with every change to any file listed here: results are cached and explained by lexicon version.",
   "schema": 1,
-  "version": "2026.12.5",
+  "version": "2026.12.6",
   "provenance": {
     "author": "BillieWeather engineering (campaign BW-F12-NLP-CLASSIFICATION-V2)",
     "sources": "Public brand and product names and common banking vocabulary, written by hand. No third-party merchant database, no statement, receipt or user record was imported.",

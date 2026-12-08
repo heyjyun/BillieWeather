@@ -519,3 +519,36 @@ CLP POWER HONG KONG | -98000 | checking | bank | utilities.electricity | utiliti
 KKTIX 演唱會票券 | -280000 | credit_card | card | entertainment.events | entertainment | expense | kktix | common,mixed
 香港迪士尼樂園 | -85000 | credit_card | card | entertainment.events | entertainment | expense | 香港迪士尼樂園 | common,zh
 KEETA 外賣 | -9800 | credit_card | card | food.takeout | food | expense | keeta | common,mixed
+# --- lexicon expansion, workstream D (Japan)
+ファミマ 渋谷道玄坂店 | -48000 | credit_card | card | food | food,food.groceries | expense | ファミマ | common,intl
+スターバックス 新宿三丁目店 | -62000 | credit_card | card | food.coffee | food | expense | スターバックス | common,intl
+マクドナルド 池袋東口店 | -85000 | credit_card | card | food.restaurants | food | expense | マクドナルド | common,intl
+かつや 川崎店 | -98000 | credit_card | card | food.restaurants | food | expense | かつや | common,intl
+鳥貴族 渋谷店 | -420000 | credit_card | card | food.restaurants | food | expense | 鳥貴族 | common,intl
+成城石井 二子玉川店 | -356000 | credit_card | card | food.groceries | food | expense | 成城石井 | common,intl
+まいばすけっと 蒲田店 | -128000 | credit_card | card | food.groceries | food | expense | まいばすけっと | common,intl
+PAYPAY ローソン 銀座 | -32000 | checking | processor | food | food,food.groceries | expense | ローソン | common,intl,processor
+メルペイ マツモトキヨシ | -184000 | checking | processor | health.pharmacy | health | expense | マツモトキヨシ | common,intl,processor
+ココカラファイン 新橋店 | -231000 | credit_card | card | health.pharmacy | health | expense | ココカラファイン | common,intl
+JR西日本 みどりの窓口 | -1450000 | credit_card | card | transport.transit | transport | expense | jr西日本 | common,intl
+東京都水道局 水道料金 | -520000 | checking | bank | utilities.water | utilities | expense | 東京都水道局 | common,intl
+東邦ガス ガス料金 | -380000 | checking | bank | utilities.gas | utilities | expense | 東邦ガス | common,intl
+中部電力ミライズ 電気料金 | -710000 | checking | bank | utilities.electricity | utilities | expense | 中部電力 | common,intl
+NURO光 月額 | -520000 | checking | bank | utilities.internet | utilities | expense | nuro光 | common,intl
+ahamo 利用料 | -290000 | checking | bank | utilities.mobile | utilities | expense | ahamo | common,intl
+首都高速 ETC利用 | -130000 | credit_card | card | transport.parking | transport | expense | 首都高速 | common,intl
+三井のリパーク 渋谷 | -110000 | credit_card | card | transport.parking | transport | expense | 三井のリパーク | common,intl
+トヨタレンタカー 新千歳空港 | -1280000 | credit_card | card | travel.car_rental | travel | expense | トヨタレンタカー | common,intl
+日本生命 保険料 | -1100000 | checking | bank | financial.insurance | financial | expense | 日本生命 | common,intl
+エニタイムフィットネス 月会費 | -790000 | checking | bank | health.fitness | health | expense | エニタイムフィットネス | common,intl
+TOHOシネマズ 日比谷 | -190000 | credit_card | card | entertainment.events | entertainment | expense | tohoシネマズ | common,intl
+ヤマダデンキ 新宿東口 | -1580000 | credit_card | card | shopping | shopping,shopping.electronics | expense | ヤマダデンキ | common,intl
+ワークマン 川越店 | -490000 | credit_card | card | shopping | shopping,shopping.clothing | expense | ワークマン | common,intl
+西松屋 北千住 | -330000 | credit_card | card | family.baby | family | expense | 西松屋 | common,intl
+下北沢 居酒屋 一杯 | -380000 | credit_card | card | food.alcohol | food,food.restaurants | expense | - | unseen,intl
+山田歯科医院 | -350000 | credit_card | card | health.dental_vision | health | expense | - | unseen,intl
+佐藤整骨院 | -500000 | cash | manual | health.medical | health | expense | - | unseen,intl
+さくら美容室 | -650000 | credit_card | card | health.personal_care | health | expense | - | unseen,intl
+青空動物病院 | -880000 | credit_card | card | family.vet | family | expense | - | unseen,intl
+ひまわり保育園 保育料 | -2400000 | checking | bank | family.childcare | family | expense | - | unseen,intl
+コインパーキング 銀座 | -220000 | credit_card | card | transport.parking | transport | expense | - | unseen,intl
