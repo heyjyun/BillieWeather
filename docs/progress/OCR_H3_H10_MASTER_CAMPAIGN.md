@@ -5,6 +5,25 @@ session resumes from this file, not from conversation history. Session label: `c
 
 Last updated: 2026-12-08, after the blind-2 run and the H5 core (branch `ocr-h3-h10`, commit `41ab218b`).
 
+## State on 2026-12-08 (claude-fccdda19)
+
+Recorded by session `claude-fccdda19-docs` on 2026-12-08. Earlier sections are kept as written; lines they make stale
+are marked "superseded 2026-12-08". Git history was not rewritten.
+
+- **Commits ahead:** `git rev-list --count origin/main..main` returns **99** on 2026-12-08. The "45 ahead" figure in
+  section 4 is stale, and so is the "79" in the continuous registry header, which is also superseded by this count.
+  The count changes with every commit; re-run the command rather than trusting this number later.
+- **H9 is done as a benchmark only.** The native ONNX Runtime benchmarks and stage report are committed as `bf7d1772`
+  (`docs/progress/OCR_STAGE_H9_REPORT_zh.md`). The commit states that product runtime is unchanged; the native path is a
+  benchmark, not a shipped runtime. The H3–H10 merge into `main` is `cbb8d101`.
+- **Branch and worktree:** the `ocr-h3-h10` branch is fully merged into `main`; `git log main..ocr-h3-h10` is empty.
+  The worktree `../BillieWeather-ocr-h1` has no uncommitted changes (`git -C ../BillieWeather-ocr-h1 status --short`
+  is empty). The worktree and branch are NOT deleted here; their removal remains owner decision D-18.
+- **Follow-on work** continues in `docs/progress/OCR_CONTINUOUS_ENGINEERING_CAMPAIGN.md`. This file is the record of
+  the H3–H10 campaign only.
+
+---
+
 ## 1. Current stage
 
 **Campaign closed out on 2026-12-08.** All eight stages have committed code or measurements and a Chinese stage report;
@@ -30,7 +49,7 @@ their stage reports; the term tables landed at `e47eb001` with the validated-scr
 | H6 | first version frozen and blind-tested | `c47ca4fb` | arithmetic sale structure; total vs amount due / tendered / change |
 | H7 | implemented | `5375cc2d` | in-memory store only; no persistent adapter, no UI |
 | H8 | implemented | `e2baf62f` | suggestions only; not exported from `index.ts`; no UI |
-| H9 | not started | | wait for the engine agent to finish with `tools/ocr-bench` (shared `node_modules`) |
+| H9 | not started (superseded 2026-12-08, see below) | `bf7d1772` | wait for the engine agent to finish with `tools/ocr-bench` (shared `node_modules`) |
 | H10 | review, plan, fuzz suite done; one fix applied | `84f9e5aa` | Rails log filter `:lines`/`text`; Rails tests could not run (no local test database) |
 | Blind-2 | run once | corpus `be142d85`, bench `3785e0e3`, result `7a96bbcf` | strict: 487 verified, 0 wrong (ub95 0.61 %), coverage 13.6 %; +context 636 / 0 |
 
@@ -49,7 +68,7 @@ H3 layout (sections, grid, inherited dates) ──► H4 semantics (per-section 
 H5 fusion  : needs OcrResult from >= 2 engines; independent of H3/H4 code, consumes their constraints for candidate ranking
 H7 feedback: needs stable IR field ids (H3/H4/H6 done first)
 H8 matching: needs FinancialDocument (H3/H4/H6) and existing receipt/match.ts
-H9 native ONNX: independent (src-tauri, tools/ocr-bench); can run any time
+H9 native ONNX: independent (src-tauri, tools/ocr-bench); can run any time (superseded 2026-12-08, H9 is done as a benchmark, see below)
 H10 security: analysis can run any time; implementation after H7/H8 define what state is stored
 Final: cross-stage integration + regression on the integrated commit
 ```
@@ -70,7 +89,7 @@ Module ownership inside this campaign (all under `packages/finance-core/src/doci
 
 ## 4. Repository state (verified 2026-12-08 by a Haiku agent)
 
-- Main checkout `/Users/helloworld/Documents/Develop/BillieWeather`, branch `main`, **45 ahead of `origin/main`** when last checked (H2 merged as `9f4ba92a`).
+- Main checkout `/Users/helloworld/Documents/Develop/BillieWeather`, branch `main`, **45 ahead of `origin/main`** when last checked (H2 merged as `9f4ba92a`) (superseded 2026-12-08, see below: 99 ahead).
   Untracked `tools/nlp-bench/` there belongs to session `claude-f4e13327`: do not touch.
 - Worktree `/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1`, branch `ocr-h3-h10` (from `main` `9f4ba92a`). The campaign continues
   here (owner-authorized isolation); completed stages are merged into `main` through `ops/main-commit.sh lock`.
@@ -129,7 +148,7 @@ blind set written by an agent that has not read the implementation, run once on 
 
 1. Collect the three running agents; run their tests; commit their files by path.
 2. H5: evaluate fusion on the real-engine outputs (`tools/ocr-bench/results/h5-engines/index.json`), write results.
-3. H9: reproduce Stage F with onnxruntime-node vs wasm, session/thread/Core ML EP options, memory, cold/warm.
+3. H9: reproduce Stage F with onnxruntime-node vs wasm, session/thread/Core ML EP options, memory, cold/warm. (superseded 2026-12-08: done as a standalone benchmark in `bf7d1772`; see below)
 4. Post-blind candidates (need a blind-3 before any unseen-data claim): card summary identity to solve section signs,
    pending/posted lists with the date under the row, receipt date disagreement between engines, families blind-2 showed
    at 0 % (date-last column, two-column landscape, date-group subtotals, carried-forward pages, newest-first, Thai).
