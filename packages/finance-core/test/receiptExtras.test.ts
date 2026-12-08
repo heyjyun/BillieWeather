@@ -1,5 +1,4 @@
 // B4: secondary receipt fields are offered only with evidence (field read well + arithmetic closes). Synthetic documents.
-import { describe, expect, it } from "vitest";
 import { emptyField, type Field, type FinancialDocument, type ReceiptUnderstanding } from "../src/docintel/ir";
 import { currencyExponent, receiptExtras } from "../src/docintel/safety/receiptExtras";
 
