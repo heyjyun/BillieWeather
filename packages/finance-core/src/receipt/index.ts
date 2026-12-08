@@ -3,3 +3,4 @@
 export * from "./merchant";
 export * from "./parse";
 export * from "./match";
+export * from "./reconcile";

@@ -6,8 +6,8 @@
 // Nothing in this module uses the network. Sending a receipt to the website is a separate,
 // explicit action (receiptUpload.ts). No receipt table is written: the saved entry is the record.
 import {
-  matchReceipt, parseMinor, parseReceiptText, validateReceipt,
-  type MatchCandidate, type MatchResult, type ReceiptCheckField, type ReceiptExtraction, type ReceiptLine, type ReceiptForMatch, type ReceiptValidation,
+  matchReceipt, parseMinor, parseReceiptText, rankReceiptCandidates, validateReceipt,
+  type MatchCandidate, type RankedResult, type ReconcileCandidate, type ReconcileState, type MatchResult, type ReceiptCheckField, type ReceiptExtraction, type ReceiptLine, type ReceiptForMatch, type ReceiptValidation,
 } from "@billie/finance-core";
 import type { Transaction } from "@billie/shared-types";
 import type { Account, EntryInput } from "./ledger";
@@ -121,6 +121,19 @@ export function matchCandidates(transactions: readonly Transaction[], accounts: 
       accountLast4: account?.last4 ?? null,
     };
   });
+}
+
+/**
+ * B6: the ranked candidates with reasons for the confirmed receipt values, through finance-core's `rankReceiptCandidates`
+ * (which wraps `matchReceipt`). Scope: this device's ledger is the one user's (storage is single-user), restricted to the
+ * accounts the app lists; a transaction with no account is kept because manual entries have none. `decisions` is the
+ * in-session confirm/reject log.
+ */
+export function rankedCandidates(receiptRef: string, values: ReceiptValues, transactions: readonly Transaction[], accounts: readonly Account[], bookCurrency: string | null, decisions: ReconcileState): RankedResult | null {
+  const receipt = receiptForMatch(values);
+  if (!receipt) return null;
+  const candidates: ReconcileCandidate[] = matchCandidates(transactions, accounts, bookCurrency).map((candidate, index) => ({ ...candidate, accountId: transactions[index].accountId ?? null }));
+  return rankReceiptCandidates(receiptRef, receipt, candidates, { accountIds: accounts.map((account) => account.id), allowUnassigned: true }, decisions);
 }
 
 /** The receipt as the person confirmed it, for matching. Null when the date or total is not usable. */
