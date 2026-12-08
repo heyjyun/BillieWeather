@@ -189,6 +189,18 @@ module Finance
       Transaction::UNCATEGORIZED
     end
 
+    # ADR-010 PCI-2 (additive; categorize is unchanged): the category plus why. `layer`, `source_id`, `skipped` and
+    # `invariant` come from the deterministic replay (PersonalPrecedence::Replay), `reason` uses the finance-core
+    # vocabulary (learned, transfer, income, nlp, rule, region, none). `category` is always what #categorize answers.
+    def explain(description, amount, account_type: nil, account_context: nil, transaction: nil)
+      category = categorize(description, amount, account_type: account_type, account_context: account_context)
+      result = PersonalPrecedence::Replay.new(user: @user, categorizer: self)
+        .call(description: description, amount: amount, account_type: account_type, transaction: transaction, actual: category, shadow: false)
+      decision = result.decision
+      {category: category, reason: explain_reason(decision, category), key: nil, layer: decision.layer, source_id: decision.source_id,
+       skipped: decision.skipped, invariant: decision.invariant, differs: result.differs}
+    end
+
     # The default category key the built-in rules and the NLP engine choose, or nil for Uncategorized.
     def category_key(description, amount, account_type: nil, account_context: nil)
       account_type ||= account_context&.account_type
@@ -279,6 +291,8 @@ module Finance
     def self.recategorize_uncategorized!(user:, nlp: false, semantics_v3: nil)
       categorizer = new(user: user, nlp: nlp, semantics_v3: semantics_v3)
       guard_p2p = SemanticsV3.enabled?("semv3_p2p_inflow_review", semantics_v3)
+      # ADR-010 shadow (BILLIE_PCI_SHADOW, default off): counters and decision codes only; never changes a result.
+      shadow = PersonalPrecedence.shadow? ? PersonalPrecedence::Replay.new(user: user, categorizer: categorizer) : nil
       changes = Hash.new { |hash, category| hash[category] = [] }
       learned = 0
       abstained = 0
@@ -288,6 +302,7 @@ module Finance
         abstained += 1 if category == Transaction::UNCATEGORIZED
         learned += 1 if categorizer.knowledge_hit
         changes[category] << transaction.id unless category == Transaction::UNCATEGORIZED
+        shadow_record(shadow, transaction, category, categorizer) if shadow
       end
       updated = changes.sum { |category, ids| update_category(ids, category, tree: categorizer.tree) }
       Ai::UsageMeter.record_s0!(user, decisions: updated, learned: learned, abstained: abstained)
@@ -302,12 +317,63 @@ module Finance
     private_class_method :p2p_inflow_row?
 
     # Used after a person corrects one transaction: same merchant, same direction.
-    def self.apply_rule_to_uncategorized(user:, key:, income:, category:)
-      direction = income ? "amount > 0" : "amount <= 0"
-      ids = automatic(user).where(direction)
-        .pluck(:id, :original_description).filter_map { |id, description| id if merchant_key(description) == key }
-      update_category(ids, category)
+    # `audited: true` (PCI-4, BILLIE_PCI_RULE_UNDO) records one undoable batch and returns {updated:, batch_id:}.
+    def self.apply_rule_to_uncategorized(user:, key:, income:, category:, audited: false)
+      ids = rule_match_ids(user, key, income)
+      return update_category(ids, category) unless audited
+      apply_audited(user, ids, category)
     end
+
+    # The unlocked rows a rule for this merchant and direction would file: {count:, ids: (first 20)}. Writes nothing.
+    def self.preview_rule_matches(user:, key:, income:)
+      ids = rule_match_ids(user, key, income)
+      {count: ids.size, ids: ids.first(20)}
+    end
+
+    def self.rule_match_ids(user, key, income)
+      direction = income ? "amount > 0" : "amount <= 0"
+      automatic(user).where(direction)
+        .pluck(:id, :original_description).filter_map { |id, description| id if merchant_key(description) == key }
+    end
+    private_class_method :rule_match_ids
+
+    RULE_AUDITED = %w[category category_source kind tax_review].freeze
+
+    # One audited batch (actor "rule", action "batch_update", one batch_id) that Ledger#undo_batch reverts for the rows
+    # still unchanged since. Only `automatic` rows (live, Uncategorized, category not locked) are ever listed.
+    def self.apply_audited(user, ids, category)
+      return {updated: 0, batch_id: nil} if ids.empty?
+      batch_id = SecureRandom.uuid
+      updated = 0
+      User.find(user.id).with_lock do
+        ids = automatic(user).where(id: ids).pluck(:id)
+        before = Transaction.where(id: ids).to_h { |row| [row.id, row.attributes.slice(*RULE_AUDITED)] }
+        updated = update_category(ids, category)
+        now = Time.current
+        rows = Transaction.where(id: ids).filter_map do |row|
+          after = row.attributes.slice(*RULE_AUDITED)
+          changed = after.keys.reject { |field| before[row.id][field] == after[field] }
+          next if changed.empty?
+          {user_id: user.id, actor: "rule", action: "batch_update", subject_type: "Transaction", subject_id: row.id.to_s, batch_id: batch_id,
+           summary: nil, created_at: now, undo_data: nil,
+           changes_data: {"before" => before[row.id].slice(*changed), "after" => after.slice(*changed)}}
+        end
+        AuditEvent.insert_all!(rows) if rows.any?
+        Profile.where(user_id: user.id).touch_all if updated.positive?
+        batch_id = nil if rows.empty?
+      end
+      {updated: updated, batch_id: batch_id}
+    end
+    private_class_method :apply_audited
+
+    # Shadow recording (counters via PersonalPrecedence.shadow; no text is stored). A failure here never affects the sweep.
+    def self.shadow_record(replay, transaction, category, categorizer)
+      replay.call(description: transaction.original_description, amount: transaction.amount, account_type: transaction.bank_account&.account_type,
+        actual: category, shadow: true)
+    rescue => error
+      Rails.logger.warn("pci shadow skipped: #{error.class}")
+    end
+    private_class_method :shadow_record
 
     # Uncategorized rows automation may still decide: live, and the category not locked by a person.
     def self.automatic(user)
@@ -326,6 +392,17 @@ module Finance
     private_class_method :update_category
 
     private
+
+    def explain_reason(decision, category)
+      return "none" if category == Transaction::UNCATEGORIZED
+      case decision.source
+      when "merchant_rule", "knowledge_personal", "knowledge_public" then "learned"
+      when "nlp_semantic", "nlp_lexicon" then "nlp"
+      when "structural" then (decision.kind_class == "income") ? "income" : "transfer"
+      when "builtin" then "rule"
+      else "none"
+      end
+    end
 
     def learned_rules
       @learned_rules ||= MerchantRule.where(user_id: @user.id).pluck(:merchant_key, :income, :category)

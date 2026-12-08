@@ -10,23 +10,29 @@ module Finance
     class Replay
       Result = Data.define(:actual, :decision, :explanation, :differs, :stored_differs)
 
-      def initialize(user:, nlp: true)
+      def initialize(user:, nlp: true, categorizer: nil)
         @user = user
-        @categorizer = Categorizer.new(user: user, nlp: nlp)
+        @categorizer = categorizer || Categorizer.new(user: user, nlp: nlp)
       end
 
       # `transaction` (optional, the person's own row): a locked category is a layer-1 fact, and the stored category is
       # compared with today's decision ("Stored decision differs from today's rules").
       # `invariants`: extra layer-0 facts from the caller (ADR-009: a confirmed link, a loan record).
-      def call(description:, amount:, account_type: nil, transaction: nil, invariants: {})
+      # `actual:` is the categorizer's own answer when the caller already has it; `shadow: false` resolves without counting.
+      def call(description:, amount:, account_type: nil, transaction: nil, invariants: {}, actual: nil, shadow: true)
         amount = BigDecimal(amount.to_s)
-        actual = @categorizer.categorize(description, amount, account_type: account_type)
+        actual ||= @categorizer.categorize(description, amount, account_type: account_type)
         invariants = invariants.to_h.dup
         if transaction && transaction.user_id == @user.id && Array(transaction.user_locked_fields).include?("category")
           invariants[:locked] ||= {category_key: transaction.category, kind_class: kind_of(transaction.category)}
         end
-        decision = PersonalPrecedence.shadow(candidates(description, amount, account_type), invariants,
-          direction: amount.positive? ? "in" : "out", actual_key: actual)
+        cands = candidates(description, amount, account_type)
+        direction = amount.positive? ? "in" : "out"
+        decision = if shadow
+          PersonalPrecedence.shadow(cands, invariants, direction: direction, actual_key: actual)
+        else
+          PersonalPrecedence.resolve(cands, invariants, direction: direction)
+        end
         stored_differs = transaction && transaction.category != decision.category_key && !decision.category_key.nil? ? true : false
         Result.new(actual: actual, decision: decision, explanation: PersonalPrecedence.explanation(decision),
           differs: decision.category_key != actual && !(decision.category_key.nil? && actual == Transaction::UNCATEGORIZED),
