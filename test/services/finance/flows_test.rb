@@ -132,6 +132,7 @@ class Finance::FlowsTest < ActiveSupport::TestCase
 
   def statements_on_the_ledger
     count = 0
+    ActiveRecord::Base.connection.clear_query_cache # a statement answered by the query cache is not a read
     subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |event|
       count += 1 if !event.payload[:cached] && event.payload[:sql].match?(/FROM "finance_transactions"/)
     end
@@ -260,5 +261,25 @@ class Finance::FlowsTest < ActiveSupport::TestCase
     assert_equal M::Facts::LIVE.gsub("t.", ""), plain.call(Finance::Transaction.live)
     kinds = Finance::Domain::COUNTED_KINDS.map { |kind| "'#{kind}'" }.join(", ")
     assert_equal "#{M::Facts::LIVE.gsub("t.", "")} AND excluded = FALSE AND kind IN (#{kinds}) AND bank_posting_status != 'cancelled'", plain.call(Finance::Transaction.included)
+  end
+
+  test "entry counts and the date range come from the facts for whole-month ranges and equal the ledger's" do
+    build(57, entries: 400)
+    Finance::Transaction.where(user_id: @user.id).where("id % 7 = 0").update_all(category: "Uncategorized")
+    Finance::Transaction.where(user_id: @user.id).where("id % 11 = 0").update_all(excluded: true)
+    Finance::Transaction.where(user_id: @user.id).where("id % 13 = 0").update_all(bank_posting_status: "cancelled")
+    account = @accounts.first.id
+    ranges = [[nil, nil], [Date.new(2026, 1, 1), Date.new(2026, 3, 31)], [nil, Date.new(2026, 4, 30)], [Date.new(2026, 3, 1), nil],
+      [Date.new(2026, 2, 10), Date.new(2026, 4, 20)], [Date.new(2027, 1, 1), Date.new(2027, 1, 31)]]
+    ranges.product([nil, account]).each do |(from, to), account_id|
+      scope = Finance::Flows::Scope.new(user_id: @user.id, from: from, to: to, account_id: account_id)
+      expected = Finance::Flows.stats(scope)
+      statements = statements_on_the_ledger { assert_equal expected, M.with_mode("on") { Finance::Flows.stats(scope) }, scope.to_h.compact.inspect }
+      whole = (from.nil? || from.day == 1) && (to.nil? || to == to.end_of_month)
+      assert_equal whole ? 0 : 7, statements, "whole months are answered without reading the ledger: #{scope.to_h.compact}"
+    end
+    assert_equal Finance::Transaction.live.where(user_id: @user.id).count, Finance::Flows.stats(Finance::Flows::Scope.new(user_id: @user.id)).fetch(:transaction_count)
+    M.with_mode("shadow") { Finance::Flows.stats(Finance::Flows::Scope.new(user_id: @user.id)) }
+    assert_empty M::Event.where(user_id: @user.id, kind: "shadow_mismatch")
   end
 end

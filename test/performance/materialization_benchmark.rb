@@ -100,7 +100,19 @@ class MaterializationBenchmark < ActiveSupport::TestCase
     # Incremental maintenance.
     ledger = Finance::Ledger.new(user)
     writes = report[:writes]
-    writes[:one_entry_ms], = timed { ledger.create({kind: "expense", amount: "12.34", booked_on: (today - 3).iso8601, account_id: first_account.id, category: "Groceries"}, actor: "user", origin: "manual") }
+    create = ->(i) { ledger.create({kind: "expense", amount: "12.34", booked_on: (today - 3 - i).iso8601, account_id: first_account.id, category: "Groceries"}, actor: "user", origin: "manual") }
+    create.call(0) # warm-up
+    writes[:ledger_create_with_signal_p50_ms] = BilliePerf::Probe.percentile((1..20).map { |i| timed { create.call(i) }.first }, 50)
+    begin
+      connection.execute("SET session_replication_role = replica")
+      writes[:ledger_create_without_signal_p50_ms] = BilliePerf::Probe.percentile((21..40).map { |i| timed { create.call(i) }.first }, 50)
+    rescue ActiveRecord::StatementInvalid
+      writes[:ledger_create_without_signal_p50_ms] = nil
+    ensure
+      connection.execute("SET session_replication_role = origin")
+    end
+    M.refresh(user.id, force: true) # the entries written without the signal are not in the facts
+    writes[:one_entry_ms], = timed { create.call(41) }
     engine[:refresh_one_entry_ms], = timed { M.refresh(user.id) }
     M.with_mode("on") do
       stats, = measure(1) { Finance::AccountFacts.new(user: user, today: today, profile_currency: profile.currency).groups }

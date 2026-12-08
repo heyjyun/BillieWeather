@@ -53,6 +53,51 @@ module Finance
 
     attr_reader :values
 
+    STATS = %i[transaction_count uncategorized_count tax_review_count excluded_count transfer_count period_start period_end].freeze
+
+    class << self
+      # Entry counts and the booking-date range of the counted entries for a scope's owner, dates and account
+      # (kinds, categories and `counted` are not used): the figures Finance::Snapshot reports. Served from the
+      # flow facts when the range is made of whole months; otherwise, and with the engine off, counted in the ledger.
+      def stats(scope)
+        scope = scope.with(kinds: nil, categories: nil, counted: false)
+        live = -> { live_stats(scope) }
+        months = scope.whole_months
+        return live.call unless months && (scope.from.nil? || scope.from == months.first) && (scope.to.nil? || scope.to + 1 == months.last)
+        Materialization.serve(scope.user_id, reader: "flow_stats", live: live, materialized: -> { stats_from_facts(scope, months) })
+      end
+
+      private
+
+      def live_stats(scope)
+        all = scope.relation
+        included = all.included
+        {transaction_count: all.count, uncategorized_count: included.where(category: "Uncategorized").count,
+         tax_review_count: all.where(tax_review: true, excluded: false).count, excluded_count: all.where(excluded: true).count,
+         transfer_count: all.where(kind: %w[transfer card_payment], excluded: false).count,
+         period_start: included.minimum(:booked_on), period_end: included.maximum(:booked_on)}
+      end
+
+      def stats_from_facts(scope, months)
+        reader = new(values: nil)
+        connection = ActiveRecord::Base.connection
+        included = "NOT f.excluded AND NOT f.cancelled AND f.kind IN (#{Domain::COUNTED_KINDS.map { |kind| connection.quote(kind) }.join(", ")})"
+        row = connection.select_all(<<~SQL.squish, "Finance::Flows stats").first
+          SELECT #{Materialization.fresh_sql(scope.user_id)} AS fresh,
+            COALESCE(SUM(f.entries), 0)::bigint AS transaction_count,
+            COALESCE(SUM(f.entries) FILTER (WHERE #{included} AND f.category = 'Uncategorized'), 0)::bigint AS uncategorized_count,
+            COALESCE(SUM(f.tax_review_entries) FILTER (WHERE NOT f.excluded), 0)::bigint AS tax_review_count,
+            COALESCE(SUM(f.entries) FILTER (WHERE f.excluded), 0)::bigint AS excluded_count,
+            COALESCE(SUM(f.entries) FILTER (WHERE f.kind IN ('transfer', 'card_payment') AND NOT f.excluded), 0)::bigint AS transfer_count,
+            MIN(f.first_on) FILTER (WHERE #{included}) AS period_start, MAX(f.last_on) FILTER (WHERE #{included}) AS period_end
+          FROM (SELECT 1) AS one
+          LEFT JOIN finance_flow_period_facts f ON #{reader.send(:facts_where, scope, *months)}
+        SQL
+        return [false, nil] unless row["fresh"] == true
+        [true, STATS.to_h { |name| [name, row[name.to_s]] }]
+      end
+    end
+
     # evidence: false declares that the caller reads only the totals and `missing_ids`, not the per-entry
     # `evidence` of the LedgerValues it passed. Whole months of converted entries are then served from the
     # engine's converted facts (Materialization::Valued) instead of being converted again.

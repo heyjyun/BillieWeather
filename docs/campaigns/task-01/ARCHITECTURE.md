@@ -175,6 +175,8 @@ the converted facts, with freshness and the list of months whose converted facts
 the ends go through the same `LedgerValues` object row by row. A caller that needs per-entry `evidence` gets the
 converted part row by row too, restricted to the accounts whose facts report such rows.
 Adopted by `Snapshot` (Overview, Tax, AI Insight context), `SpendingBreakdown` and `InsightChat#monthly_categories`.
+`Flows.stats(scope)` returns `Snapshot`'s entry counts and booking-date range from the flow facts in one statement
+when the range is made of whole months, and from the ledger otherwise.
 
 ## 7. Canonical calculation contracts
 

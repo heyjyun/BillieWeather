@@ -50,7 +50,7 @@ Unchanged signatures and default results (callers verified above and in docs/han
 
 ## 5. Migration ownership and sequence
 
-- Rails: latest on main is `20261206010000`. Task 01 claims `db/schema.rb` and `db/migrate/<new file>` before writing; timestamp announced in docs/handoff/CROSS_CAMPAIGN_COORDINATION.md by the lead. Never edit or renumber a migration already on main.
+- Rails (updated 2026-12-08 by the lead): Task 01 took `20261208160000` and `20261208170000` (both additive, on main in `0109fb66` and `c9a42b37`); announced in docs/handoff/CROSS_CAMPAIGN_COORDINATION.md. Before that: latest on main was `20261206010000`. Task 01 claims `db/schema.rb` and `db/migrate/<new file>` before writing; timestamp announced in docs/handoff/CROSS_CAMPAIGN_COORDINATION.md by the lead. Never edit or renumber a migration already on main.
 - SQLite (`clients/universal/src-tauri/migrations`, latest 0037): Task 01 plans none. Local SQLite writes (OCR/Tauri) do not fire Rails triggers; flagged to OCR (entry 6).
 - FIE has no migration. If FIE later persists scenarios/runs/alerts, its migration timestamps must be later than Task 01's and claimed first; its tables must be classified in the engine table map (mapped or explicitly excluded).
 - Order of precedence on `db/schema.rb`: whoever holds the claim; others wait or work elsewhere. Check `ops/main-commit.sh claims`.

@@ -48,6 +48,7 @@ module Finance
         .select { |category| category[:amount].positive? }
         .sort_by { |category| -category[:amount] }
 
+      stats = Flows.stats(counted)
       {
         currency: currency, missing_valuations: values.missing_ids.size,
         current_balance: (if profile && profile.currency != currency
@@ -58,14 +59,14 @@ module Finance
         income: income,
         expenses: expenses,
         net: income - expenses,
-        transaction_count: all_transactions.count,
+        transaction_count: stats.fetch(:transaction_count),
         statement_count: (@start_date || @end_date || @account_id) ? all_transactions.distinct.count(:statement_id) : Statement.where(user_id: @user.id).count,
-        uncategorized_count: included.where(category: "Uncategorized").count,
-        tax_review_count: all_transactions.where(tax_review: true, excluded: false).count,
-        excluded_count: all_transactions.where(excluded: true).count,
-        transfer_count: all_transactions.where(kind: %w[transfer card_payment], excluded: false).count,
-        period_start: included.minimum(:booked_on),
-        period_end: included.maximum(:booked_on),
+        uncategorized_count: stats.fetch(:uncategorized_count),
+        tax_review_count: stats.fetch(:tax_review_count),
+        excluded_count: stats.fetch(:excluded_count),
+        transfer_count: stats.fetch(:transfer_count),
+        period_start: stats.fetch(:period_start),
+        period_end: stats.fetch(:period_end),
         categories: categories,
         income_categories: income_by_category.filter_map { |name, amount| {name: name, amount: amount} if amount.positive? }
           .sort_by { |category| [-category[:amount], category[:name]] },
