@@ -1,0 +1,123 @@
+2159 (document,engine) runs; engines: onnx-node-v6small, onnx-node-v6tiny, rapid-v5latin, rapid-v5mobile, rapid-v6small, rapid-v6tiny, tesseract, vision-app, vision-fast
+
+== class ALL  (CER %, word acc %, numeric recall %, amount recall %, date recall %, numeric precision %, mean ms/doc)
+engine               docs    CER wordAcc numRec amtRec dateRec numPrec      ms
+onnx-node-v6small     249   10.6    71.5   99.2   99.2    99.3    99.4     683
+onnx-node-v6tiny      249   12.6    65.8   98.3   98.2    99.3    98.6     252
+rapid-v5latin         167    8.5    88.2   98.9   98.9    98.5    99.5     479
+rapid-v5mobile        249   11.2    64.0   97.4   97.8    93.4    98.3     590
+rapid-v6small         249   10.4    71.8   99.3   99.3    99.3    99.4     738
+rapid-v6tiny          249   12.5    65.8   98.2   98.2    98.4    98.5     250
+tesseract             249   17.0    62.1   88.6   88.5    89.5    97.2    2957
+vision-app            249   13.7    68.7   93.8   93.5    97.7    97.7     255
+vision-fast           249   30.8    42.4   73.1   77.1    26.6    90.2      18
+
+== class clean  (CER %, word acc %, numeric recall %, amount recall %, date recall %, numeric precision %, mean ms/doc)
+engine               docs    CER wordAcc numRec amtRec dateRec numPrec      ms
+onnx-node-v6small      18    0.2    98.7  100.0  100.0   100.0   100.0     770
+onnx-node-v6tiny       18    0.4    97.2  100.0  100.0   100.0   100.0     279
+rapid-v5latin          18    0.2    99.1  100.0  100.0   100.0   100.0     537
+rapid-v5mobile         18    0.3    98.1  100.0  100.0   100.0   100.0     730
+rapid-v6small          18    0.2    98.7  100.0  100.0   100.0   100.0     865
+rapid-v6tiny           18    0.4    97.2  100.0  100.0   100.0   100.0     288
+tesseract              18    0.5    98.1   98.9   98.8   100.0   100.0     766
+vision-app             18    0.4    98.5   94.3   93.9   100.0    99.7     221
+vision-fast            18    1.9    89.4   95.9   98.0    63.6   100.0      17
+
+== class multilingual  (CER %, word acc %, numeric recall %, amount recall %, date recall %, numeric precision %, mean ms/doc)
+engine               docs    CER wordAcc numRec amtRec dateRec numPrec      ms
+onnx-node-v6small      35    5.4    69.2   99.8  100.0    97.7    99.8     701
+onnx-node-v6tiny       35    9.2    59.0  100.0  100.0   100.0    99.8     266
+rapid-v5latin          15    0.3    98.9  100.0  100.0   100.0   100.0     503
+rapid-v5mobile         35    6.2    60.7   99.2   99.4    97.7    99.2     560
+rapid-v6small          35    5.4    69.2  100.0  100.0   100.0   100.0     753
+rapid-v6tiny           35    9.1    58.9  100.0  100.0   100.0    99.8     273
+tesseract              35   29.6    44.0   91.8   91.9    90.9    99.2    3821
+vision-app             35   11.8    64.9   97.8   97.8    97.7    99.7     252
+vision-fast            35   29.1    34.3   92.5   99.2    38.6   100.0      19
+
+== class complex  (CER %, word acc %, numeric recall %, amount recall %, date recall %, numeric precision %, mean ms/doc)
+engine               docs    CER wordAcc numRec amtRec dateRec numPrec      ms
+onnx-node-v6small      12    0.4    92.1  100.0  100.0   100.0   100.0     780
+onnx-node-v6tiny       12    2.8    83.5   97.8   97.6   100.0    97.8     292
+rapid-v5latin           8    0.2    98.6  100.0  100.0   100.0   100.0     534
+rapid-v5mobile         12    1.1    84.0   99.6  100.0    92.9   100.0     687
+rapid-v6small          12    0.4    91.8  100.0  100.0   100.0   100.0     817
+rapid-v6tiny           12    3.0    82.8   95.5   95.3   100.0    95.5     278
+tesseract              12    6.1    72.5   95.1   94.9   100.0    95.1    2302
+vision-app             12    1.2    82.8   91.8   91.3   100.0    96.5     257
+vision-fast            12   12.7    66.6   94.4   97.2    42.9    99.6      13
+
+== class orig-degraded  (CER %, word acc %, numeric recall %, amount recall %, date recall %, numeric precision %, mean ms/doc)
+engine               docs    CER wordAcc numRec amtRec dateRec numPrec      ms
+onnx-node-v6small      54   21.2    63.4   99.3   99.3   100.0   100.0     594
+onnx-node-v6tiny       54   21.4    61.5   98.3   98.3    98.4    99.5     223
+rapid-v5latin          44   20.7    73.8   98.2   98.5    94.3    99.2     441
+rapid-v5mobile         54   21.2    58.4   98.5   99.0    93.8    99.9     553
+rapid-v6small          54   20.8    64.6   99.6   99.6   100.0    99.9     636
+rapid-v6tiny           54   21.0    61.5   98.3   98.6    95.3    99.1     217
+tesseract              54   14.0    67.8   81.7   80.7    92.2    97.0    3438
+vision-app             54   20.9    63.9   93.8   93.5    96.9    98.6     247
+vision-fast            54   40.5    41.5   56.5   59.3    26.6    94.2      14
+
+== class h5-lowq  (CER %, word acc %, numeric recall %, amount recall %, date recall %, numeric precision %, mean ms/doc)
+engine               docs    CER wordAcc numRec amtRec dateRec numPrec      ms
+onnx-node-v6small      65    3.8    77.3   97.5   97.4    98.8    97.9     646
+onnx-node-v6tiny       65    6.7    69.8   95.8   95.5    98.8    96.1     222
+rapid-v5latin          41    1.0    96.4   97.7   97.6   100.0    98.7     446
+rapid-v5mobile         65    6.3    62.5   92.5   92.9    87.5    94.2     554
+rapid-v6small          65    3.8    77.5   97.7   97.6    98.8    98.0     702
+rapid-v6tiny           65    6.7    70.2   95.8   95.6    97.5    96.4     215
+tesseract              65   17.0    57.2   82.1   82.1    82.5    95.0    3020
+vision-app             65    8.2    73.6   91.6   91.1    97.5    95.4     282
+vision-fast            65   32.3    33.6   56.1   60.0     8.8    75.2      20
+
+== class h5-skewblur  (CER %, word acc %, numeric recall %, amount recall %, date recall %, numeric precision %, mean ms/doc)
+engine               docs    CER wordAcc numRec amtRec dateRec numPrec      ms
+onnx-node-v6small      65   16.2    62.2  100.0  100.0   100.0   100.0     743
+onnx-node-v6tiny       65   18.1    57.2   99.7   99.7   100.0    99.7     283
+rapid-v5latin          41   11.1    84.6   99.5   99.5   100.0   100.0     508
+rapid-v5mobile         65   15.3    58.8   99.3   99.7    95.0    99.7     618
+rapid-v6small          65   15.8    62.2   99.9  100.0    98.8    99.9     802
+rapid-v6tiny           65   18.0    57.0   99.9   99.9   100.0    99.8     285
+tesseract              65   19.3    60.0   93.3   93.7    88.8    98.0    2758
+vision-app             65   20.1    59.0   95.0   94.8    97.5    98.0     246
+vision-fast            65   33.5    38.8   81.1   85.8    25.0    90.4      19
+
+== pairwise numeric-token agreement, ALL classes: aligned, agree %, agree&wrong (count, % of agreed, per truth token %), disagree
+onnx-node-v6small|onnx-node-v6tiny         aligned  3843 agree  99.1%  agree&wrong   19 ( 0.5% of agreed, 0.49% of truth tokens)  disagree 35
+onnx-node-v6small|rapid-v5latin            aligned  3159 agree  99.6%  agree&wrong    0 ( 0.0% of agreed, 0.00% of truth tokens)  disagree 14
+onnx-node-v6small|rapid-v5mobile           aligned  3826 agree  98.7%  agree&wrong   20 ( 0.5% of agreed, 0.52% of truth tokens)  disagree 48
+onnx-node-v6small|rapid-v6small            aligned  3852 agree  99.8%  agree&wrong   18 ( 0.5% of agreed, 0.47% of truth tokens)  disagree 8
+onnx-node-v6small|rapid-v6tiny             aligned  3843 agree  98.9%  agree&wrong   18 ( 0.5% of agreed, 0.47% of truth tokens)  disagree 41
+onnx-node-v6small|tesseract                aligned  3094 agree  88.9%  agree&wrong    2 ( 0.1% of agreed, 0.05% of truth tokens)  disagree 342
+onnx-node-v6small|vision-app               aligned  3572 agree  97.3%  agree&wrong   11 ( 0.3% of agreed, 0.28% of truth tokens)  disagree 97
+onnx-node-v6small|vision-fast              aligned  3124 agree  90.3%  agree&wrong   11 ( 0.4% of agreed, 0.28% of truth tokens)  disagree 304
+onnx-node-v6tiny|rapid-v5latin             aligned  3157 agree  99.4%  agree&wrong    4 ( 0.1% of agreed, 0.13% of truth tokens)  disagree 18
+onnx-node-v6tiny|rapid-v5mobile            aligned  3823 agree  98.6%  agree&wrong   30 ( 0.8% of agreed, 0.78% of truth tokens)  disagree 55
+onnx-node-v6tiny|rapid-v6small             aligned  3845 agree  99.0%  agree&wrong   17 ( 0.4% of agreed, 0.44% of truth tokens)  disagree 37
+onnx-node-v6tiny|rapid-v6tiny              aligned  3845 agree  99.7%  agree&wrong   49 ( 1.3% of agreed, 1.27% of truth tokens)  disagree 11
+onnx-node-v6tiny|tesseract                 aligned  3091 agree  89.1%  agree&wrong    6 ( 0.2% of agreed, 0.16% of truth tokens)  disagree 337
+onnx-node-v6tiny|vision-app                aligned  3566 agree  97.2%  agree&wrong   21 ( 0.6% of agreed, 0.54% of truth tokens)  disagree 100
+onnx-node-v6tiny|vision-fast               aligned  3119 agree  90.0%  agree&wrong   17 ( 0.6% of agreed, 0.44% of truth tokens)  disagree 312
+rapid-v5latin|rapid-v5mobile               aligned  3149 agree  99.0%  agree&wrong    5 ( 0.2% of agreed, 0.16% of truth tokens)  disagree 31
+rapid-v5latin|rapid-v6small                aligned  3163 agree  99.5%  agree&wrong    1 ( 0.0% of agreed, 0.03% of truth tokens)  disagree 15
+rapid-v5latin|rapid-v6tiny                 aligned  3159 agree  99.5%  agree&wrong    5 ( 0.2% of agreed, 0.16% of truth tokens)  disagree 17
+rapid-v5latin|tesseract                    aligned  2624 agree  91.7%  agree&wrong    1 ( 0.0% of agreed, 0.03% of truth tokens)  disagree 218
+rapid-v5latin|vision-app                   aligned  2950 agree  98.4%  agree&wrong    6 ( 0.2% of agreed, 0.19% of truth tokens)  disagree 47
+rapid-v5latin|vision-fast                  aligned  2608 agree  90.8%  agree&wrong    0 ( 0.0% of agreed, 0.00% of truth tokens)  disagree 240
+rapid-v5mobile|rapid-v6small               aligned  3827 agree  98.7%  agree&wrong   19 ( 0.5% of agreed, 0.49% of truth tokens)  disagree 48
+rapid-v5mobile|rapid-v6tiny                aligned  3825 agree  98.4%  agree&wrong   29 ( 0.8% of agreed, 0.75% of truth tokens)  disagree 62
+rapid-v5mobile|tesseract                   aligned  3081 agree  88.7%  agree&wrong    3 ( 0.1% of agreed, 0.08% of truth tokens)  disagree 348
+rapid-v5mobile|vision-app                  aligned  3547 agree  96.7%  agree&wrong   20 ( 0.6% of agreed, 0.52% of truth tokens)  disagree 118
+rapid-v5mobile|vision-fast                 aligned  3117 agree  90.1%  agree&wrong   20 ( 0.7% of agreed, 0.52% of truth tokens)  disagree 310
+rapid-v6small|rapid-v6tiny                 aligned  3846 agree  98.9%  agree&wrong   17 ( 0.4% of agreed, 0.44% of truth tokens)  disagree 43
+rapid-v6small|tesseract                    aligned  3098 agree  89.1%  agree&wrong    1 ( 0.0% of agreed, 0.03% of truth tokens)  disagree 339
+rapid-v6small|vision-app                   aligned  3575 agree  97.3%  agree&wrong   12 ( 0.3% of agreed, 0.31% of truth tokens)  disagree 95
+rapid-v6small|vision-fast                  aligned  3123 agree  90.2%  agree&wrong    9 ( 0.3% of agreed, 0.23% of truth tokens)  disagree 305
+rapid-v6tiny|tesseract                     aligned  3093 agree  89.1%  agree&wrong    8 ( 0.3% of agreed, 0.21% of truth tokens)  disagree 337
+rapid-v6tiny|vision-app                    aligned  3566 agree  97.2%  agree&wrong   25 ( 0.7% of agreed, 0.65% of truth tokens)  disagree 101
+rapid-v6tiny|vision-fast                   aligned  3120 agree  89.8%  agree&wrong   16 ( 0.6% of agreed, 0.41% of truth tokens)  disagree 318
+tesseract|vision-app                       aligned  3006 agree  88.5%  agree&wrong   10 ( 0.4% of agreed, 0.26% of truth tokens)  disagree 347
+tesseract|vision-fast                      aligned  2684 agree  83.8%  agree&wrong    6 ( 0.3% of agreed, 0.16% of truth tokens)  disagree 436
+vision-app|vision-fast                     aligned  2980 agree  90.0%  agree&wrong   20 ( 0.7% of agreed, 0.52% of truth tokens)  disagree 297

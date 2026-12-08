@@ -2,6 +2,7 @@
 import { CORRUPTORS } from "./corrupt";
 import { DEV_FAMILIES } from "./families-dev";
 import { BLIND_FAMILIES } from "./families-blind";
+import { BLIND2_FAMILIES } from "./families-blind2";
 import { HELDOUT_FAMILIES } from "./families-heldout";
 import { SEED_BASE, type Family } from "./family";
 import { hashString, makePrng } from "./prng";
@@ -61,8 +62,8 @@ function buildFamily(split: H1Split, family: Family, familyIndex: number): H1Cas
 }
 
 export function buildCorpus(split: H1Split): H1Case[] {
-  const families = split === "dev" ? DEV_FAMILIES : split === "heldout" ? HELDOUT_FAMILIES : BLIND_FAMILIES;
+  const families = split === "dev" ? DEV_FAMILIES : split === "heldout" ? HELDOUT_FAMILIES : split === "blind" ? BLIND_FAMILIES : BLIND2_FAMILIES;
   return families.flatMap((family, index) => buildFamily(split, family, index));
 }
 
-export { DEV_FAMILIES, HELDOUT_FAMILIES, BLIND_FAMILIES };
+export { DEV_FAMILIES, HELDOUT_FAMILIES, BLIND_FAMILIES, BLIND2_FAMILIES };

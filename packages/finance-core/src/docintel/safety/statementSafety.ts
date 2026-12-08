@@ -15,6 +15,7 @@
 // arithmetic rules the transformation out. This file finds that evidence, or says that it is not there.
 
 import type { Field, FinancialDocument, FinPage, Segment, TransactionRecord, VisualRow } from "../ir";
+import { groupsToIso, settleGroupOrder, twoDigitGroups } from "../conventions";
 import { amountReadings, dateReadings, type AmountContext } from "../lexical";
 import { repairSpans, type BrokenSpan, type SpanRepair } from "./corrections";
 import { INFLOW, OUTFLOW } from "./lexicon";
@@ -42,13 +43,28 @@ export function chainWitnesses(document: FinancialDocument): ChainWitnesses {
   return owed.breaks < direct.breaks ? owed : direct;
 }
 
+/** The independent tables of a statement: its sections, or the whole of it. Each has its own balances and its own order. */
+export function tablesOf(statement: NonNullable<FinancialDocument["statement"]>): Array<{ first: number; count: number; opening: Field<number>; closing: Field<number> }> {
+  const sections = statement.sections ?? [];
+  if (sections.length === 0) return [{ first: 0, count: statement.transactions.length, opening: statement.opening, closing: statement.closing }];
+  return sections.map((section) => ({ first: section.first, count: section.count, opening: section.opening, closing: section.closing }));
+}
+
 function walkChain(document: FinancialDocument, orientation: 1 | -1): ChainWitnesses {
   const statement = document.statement!;
-  const records = statement.transactions;
-  const rows: Witness[] = records.map((_, index) => ({ kind: "unanchored" as WitnessKind, span: 0, doubly: false, from: index }));
+  // Sections are walked one by one: a balance never carries from one table into the next.
+  const parts = tablesOf(statement).map((table) => walkTable(statement.transactions.slice(table.first, table.first + table.count), table.opening, table.closing, orientation, table.first));
+  return {
+    rows: parts.flatMap((part) => part.rows), orientation, broken: parts.flatMap((part) => part.broken), breaks: parts.reduce((sum, part) => sum + part.breaks, 0),
+    openingAnchored: parts.length > 0 && parts.every((part) => part.openingAnchored), closingAnchored: parts.length > 0 && parts.every((part) => part.closingAnchored),
+  };
+}
+
+function walkTable(records: readonly TransactionRecord[], openingField: Field<number>, closingField: Field<number>, orientation: 1 | -1, offset: number): ChainWitnesses {
+  const rows: Witness[] = records.map((_, index) => ({ kind: "unanchored" as WitnessKind, span: 0, doubly: false, from: index + offset }));
   const spanEnd: boolean[] = records.map(() => false);
-  const opening = usable(statement.opening);
-  const closing = usable(statement.closing);
+  const opening = usable(openingField);
+  const closing = usable(closingField);
   let anchor = opening;
   let pending: number[] = [];
   let breaks = 0;
@@ -59,8 +75,8 @@ function walkChain(document: FinancialDocument, orientation: 1 | -1): ChainWitne
     const amounts = pending.map((index) => usable(records[index].amount));
     if (anchor === null || amounts.some((value) => value === null)) return false;
     const holds = anchor + orientation * amounts.reduce<number>((sum, value) => sum + (value ?? 0), 0) === target;
-    for (const index of pending) rows[index] = { kind: holds ? (pending.length === 1 ? "individual" : "joint") : "broken", span: pending.length, doubly: false, from: pending[0] };
-    if (!holds) { breaks += 1; broken.push({ from: pending[0], span: pending.length, differenceMinor: orientation * (target - anchor) - amounts.reduce<number>((sum, value) => sum + (value ?? 0), 0) }); }
+    for (const index of pending) rows[index] = { kind: holds ? (pending.length === 1 ? "individual" : "joint") : "broken", span: pending.length, doubly: false, from: pending[0] + offset };
+    if (!holds) { breaks += 1; broken.push({ from: pending[0] + offset, span: pending.length, differenceMinor: orientation * (target - anchor) - amounts.reduce<number>((sum, value) => sum + (value ?? 0), 0) }); }
     return holds;
   };
   records.forEach((record, index) => {
@@ -130,10 +146,22 @@ function foreignMark(text: string, currency: string | null): boolean {
 /** Whether the printed text shows the currency's minor unit (the evidence against a power-of-ten error). */
 function scalePrinted(text: string, exponent: number): boolean {
   const clean = text.normalize("NFKC").replace(/\s+/g, "");
-  return exponent === 0 ? !/[.,]\d{1,2}(?!\d)\D*$/.test(clean) : new RegExp(`[.,]\\d{${exponent}}(?!\\d)`).test(clean);
+  if (exponent === 0) return !/[.,]\d{1,2}(?!\d)\D*$/.test(clean);
+  if (new RegExp(`[.,]\\d{${exponent}}(?!\\d)`).test(clean)) return true;
+  // Whole units with grouping ("107,580" in a currency of two decimals that is printed without them): every separator is
+  // followed by exactly three digits, which no reading with this currency's minor unit allows. A bare digit run is not
+  // evidence (a lost decimal mark leaves one), and neither is this shape in a three-decimal currency.
+  return exponent !== 3 && /^[^\d]*\d{1,3}(?:[.,'][0-9]{3})+[^\d]*$/.test(clean);
 }
 
-export function currencyGrade(document: FinancialDocument): DimensionAssessment {
+export function currencyGrade(document: FinancialDocument, record?: TransactionRecord): DimensionAssessment {
+  // A section that names its own currency decides the unit of its rows, whatever the book or the person assumed for the
+  // document: the printed code is the evidence, and a different assumed currency is not allowed to relabel the amount.
+  if (record?.currency?.value) return { dimension: "currency", grade: "established", basis: "deterministic", reasons: ["named_on_section"] };
+  if (record && (document.statement?.sections ?? []).some((section) => section.currency.value !== null) && !document.currency.evidence.some((item) => item.code === "chosen_by_person")) {
+    // Other sections name their currency and this one does not: the document's general evidence does not reach it.
+    return { dimension: "currency", grade: "absent", basis: "deterministic", reasons: ["section_names_no_currency"] };
+  }
   const codes = document.currency.evidence.map((item) => item.code);
   const field = document.currency;
   let grade: Grade;
@@ -177,30 +205,44 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
   const issue = (code: string) => document.issues.some((item) => item.code === code);
   const currency = currencyGrade(document);
 
-  // ---- sign frame: what says that a positive amount is money arriving on the holder's account
+  // ---- sign frame: what says that a positive amount is money arriving on the holder's account.
+  // Each independent table has its own frame (a card's section beside a current account's); words in one table say
+  // nothing about the signs of another.
   const named = statement.columns.some((column) => (column.role === "debit" || column.role === "credit") && column.evidence.some((item) => item.kind === "header"));
-  let agree = 0;
-  let disagree = 0;
-  const polarity = records.map((record) => {
-    const text = record.description.value ?? "";
-    const [inflow, outflow] = [INFLOW.test(text), OUTFLOW.test(text)];
-    const amount = record.amount.value;
-    if (inflow === outflow || amount === null || amount === 0) return 0;
-    const fits = inflow ? amount > 0 : amount < 0;
-    if (fits) agree += 1; else disagree += 1;
-    return fits ? 1 : -1;
+  const polarity: number[] = records.map(() => 0);
+  const sections = statement.sections ?? [];
+  const scopes = sections.length > 0
+    ? sections.map((section) => ({ first: section.first, count: section.count, sign: section.sign, header: section.header, issues: section.issues.map((item) => item.code as string) }))
+    : [{ first: 0, count: records.length, sign: statement.sign, header: statement.header, issues: document.issues.map((item) => item.code as string) }];
+  const scopeOf: number[] = records.map(() => 0);
+  const frames = scopes.map((scope, scopeIndex): DimensionAssessment => {
+    let agree = 0;
+    let disagree = 0;
+    for (let index = scope.first; index < scope.first + scope.count; index += 1) {
+      scopeOf[index] = scopeIndex;
+      const record = records[index];
+      const text = record.description.value ?? "";
+      const [inflow, outflow] = [INFLOW.test(text), OUTFLOW.test(text)];
+      const amount = record.amount.value;
+      if (inflow === outflow || amount === null || amount === 0) continue;
+      const fits = inflow ? amount > 0 : amount < 0;
+      if (fits) agree += 1; else disagree += 1;
+      polarity[index] = fits ? 1 : -1;
+    }
+    const structural = scope.sign === "debit_credit_columns" ? (named ? "debit_credit_headers" : "debit_credit_columns_inferred")
+      : scope.sign === "card_positive_is_charge" ? "card_wording" : scope.sign === "signed" ? "explicit_signs" : scope.sign === "from_balance" ? "balance_movement" : null;
+    if (disagree >= 2 && disagree > agree) return dim("direction", "contradicted", "heuristic", "descriptions_contradict_signs", `agree:${agree}`, `disagree:${disagree}`);
+    if (scope.sign === "unproven" || structural === null) return dim("direction", "absent", "deterministic", "sign_frame_not_evidenced");
+    if (disagree > 0 && agree < disagree * 3) return dim("direction", "weak", "heuristic", structural, "descriptions_partly_disagree");
+    if (structural === "balance_movement" || structural === "debit_credit_columns_inferred") {
+      // Direction read off the balance, or off which unnamed column a figure sits in, is the arithmetic's own frame: the
+      // bank/card symmetry is open until words on the page close it.
+      return agree >= 2 ? dim("direction", "supported", "heuristic", structural, "descriptions_agree") : dim("direction", "weak", "deterministic", structural, "no_independent_direction_evidence");
+    }
+    return agree >= 1 ? dim("direction", "established", "heuristic", structural, "descriptions_agree") : dim("direction", "supported", "deterministic", structural);
   });
-  const structural = statement.sign === "debit_credit_columns" ? (named ? "debit_credit_headers" : "debit_credit_columns_inferred")
-    : statement.sign === "card_positive_is_charge" ? "card_wording" : statement.sign === "signed" ? "explicit_signs" : statement.sign === "from_balance" ? "balance_movement" : null;
-  let frame: DimensionAssessment;
-  if (disagree >= 2 && disagree > agree) frame = dim("direction", "contradicted", "heuristic", "descriptions_contradict_signs", `agree:${agree}`, `disagree:${disagree}`);
-  else if (statement.sign === "unproven" || structural === null) frame = dim("direction", "absent", "deterministic", "sign_frame_not_evidenced");
-  else if (disagree > 0 && agree < disagree * 3) frame = dim("direction", "weak", "heuristic", structural, "descriptions_partly_disagree");
-  else if (structural === "balance_movement" || structural === "debit_credit_columns_inferred") {
-    // Direction read off the balance, or off which unnamed column a figure sits in, is the arithmetic's own frame: the
-    // bank/card symmetry is open until words on the page close it.
-    frame = agree >= 2 ? dim("direction", "supported", "heuristic", structural, "descriptions_agree") : dim("direction", "weak", "deterministic", structural, "no_independent_direction_evidence");
-  } else frame = agree >= 1 ? dim("direction", "established", "heuristic", structural, "descriptions_agree") : dim("direction", "supported", "deterministic", structural);
+  // The document's frame is its weakest table's.
+  const frame = frames.reduce<DimensionAssessment>((low, item) => (worst([low.grade, item.grade]) === low.grade ? low : item), frames[0] ?? dim("direction", "absent", "deterministic", "sign_frame_not_evidenced"));
 
   // ---- residual: money and dates in the transaction area that the interpretation does not use
   const residual = residualOf(document, context);
@@ -220,8 +262,27 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
     && record.amount.status !== "ambiguous" && !record.issues.some((item) => item.code === "low_confidence" || item.code === "garbled")
     && scalePrinted(record.amount.provenance.map((item) => item.text).join(" "), document.exponent));
   const dateWitness = dateWitnesses(document);
-  const semanticBase: Grade = issue("column_uncertain") ? "weak" : statement.header === "found" ? "established" : "supported";
+  // A date printed as three two-digit groups: recomputed here from the printed tokens, whatever H1 chose. The date stands
+  // only if the document's dates leave one group order and the value is the one that order gives.
+  const printedDates = records.map((record) => record.date.provenance.map((item) => item.text).join(""));
+  const groupVerdict = settleGroupOrder(printedDates.filter((text) => twoDigitGroups(text) !== null), document.today ?? "9999-12-31", statement.periodStart && statement.periodEnd ? { start: statement.periodStart, end: statement.periodEnd } : null);
+  const chosenOrder = document.dateOrderChosen === true;
+  // H5: nothing on the page tests a date, so another engine reading a different date in the same cell is the one
+  // signal there is that it was misread. (Engines agreeing is not counted as proof: they share mistakes.)
+  const enginesDisagreeOnDate = (record: TransactionRecord): boolean => record.date.provenance.some((source) => {
+    const segment = geo.segments.get(source.segment);
+    return (segment?.alternates ?? []).some((alternate) => dateReadings(alternate.text, null).some((reading) => reading.cost === 0 && (reading.iso !== null || reading.partial !== null)) && alternate.text.replace(/\s+/g, "") !== segment!.text.replace(/\s+/g, ""));
+  });
+  const groupOrderOpen = (record: TransactionRecord): boolean => {
+    const groups = twoDigitGroups(record.date.provenance.map((item) => item.text).join(""));
+    if (!groups || chosenOrder) return false;
+    return groupVerdict.order === null || groupsToIso(groups, groupVerdict.order) !== record.date.value;
+  };
+  const semanticOf = (scope: (typeof scopes)[number]): Grade => (scope.issues.includes("column_uncertain") ? "weak" : scope.header === "found" ? "established" : "supported");
+  const documentSemantic: Grade = worst(scopes.map(semanticOf));
   const transactions: TransactionAssessment[] = records.map((record, index) => {
+    const frame = frames[scopeOf[index]];
+    const semanticBase = semanticOf(scopes[scopeOf[index]]);
     const witness = witnesses[index];
     const has = (code: string, name?: string) => record.issues.some((item) => item.code === code && (name === undefined || item.field === name));
     const reasons: string[] = [];
@@ -242,7 +303,9 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
     // amount
     const text = record.amount.provenance.map((item) => item.text).join(" ");
     const scaled = record.amount.value !== null && scalePrinted(text, document.exponent) && !issue("decimal_ambiguous");
-    const foreign = record.amount.value !== null && foreignMark(text, document.currency.value);
+    const unit = record.currency?.value ?? document.currency.value;
+    const currency = currencyGrade(document, record);
+    const foreign = record.amount.value !== null && foreignMark(text, unit);
     const literal = record.amount.edits.length === 0;
     let amountGrade: Grade;
     const amountReasons: string[] = [];
@@ -285,6 +348,8 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
     if (record.date.value === null) { dateGrade = "absent"; dateReasons.push("date_not_read"); }
     else if (has("date_out_of_sequence") || has("date_outside_period")) { dateGrade = "contradicted"; dateReasons.push(has("date_outside_period") ? "outside_printed_period" : "out_of_sequence"); }
     else if (record.date.status === "ambiguous" || has("date_order_ambiguous") || issue("date_order_ambiguous")) { dateGrade = "weak"; dateReasons.push("day_month_order_not_proven"); }
+    else if (groupOrderOpen(record)) { dateGrade = "weak"; dateReasons.push("year_position_not_proven"); }
+    else if (enginesDisagreeOnDate(record)) { dateGrade = "weak"; dateReasons.push("engines_disagree_on_date"); }
     else if (record.date.edits.length > 0) { dateGrade = "weak"; dateReasons.push("date_reading_differs_from_text"); }
     else if (reviewIssue("year_inferred")) { dateGrade = "weak"; dateReasons.push("year_guessed"); }
     else if (dateElsewhere) { dateGrade = "weak"; dateReasons.push("date_taken_from_another_row"); }
@@ -312,7 +377,7 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
       field("amount", true, [dim("amount", amountGrade, "deterministic", ...amountReasons), dim("constraint", witness.kind === "individual" ? "established" : witness.kind === "joint" ? "supported" : witness.kind === "broken" ? "contradicted" : "absent", "deterministic", `witness:${witness.kind}`)], amountDecision, amountReasons),
       field("direction", true, [dim("direction", directionGrade, frame.basis, ...directionReasons)], decide(directionGrade, record.amount.value !== null, false), directionReasons),
       field("date", true, [dim("date", dateGrade, "deterministic", ...dateReasons)], decide(dateGrade, record.date.value !== null, false), dateReasons),
-      field("currency", true, [{ ...currency, grade: curGrade }], decide(curGrade, document.currency.value !== null, false), currency.reasons),
+      field("currency", true, [{ ...currency, grade: curGrade }], decide(curGrade, unit !== null, false), currency.reasons),
       field("identity", true, [dim("completeness", identityGrade, "deterministic", ...identityReasons)], decide(identityGrade, true, false), identityReasons),
       field("description", false, [dim("semantic", record.description.value === null ? "absent" : "supported", "deterministic", record.description.value === null ? "no_description" : "read_as_printed")], record.description.value === null ? "insufficient_evidence" : "verified_candidate", []),
     ];
@@ -357,7 +422,7 @@ export function assessStatement(document: FinancialDocument, policy: SafetyPolic
     records.some((record) => record.amount.value === null || record.date.value === null) ? "weak" : "established"]);
   const dimensions: DimensionAssessment[] = [
     frame, currency,
-    dim("semantic", semanticBase, "deterministic", statement.header === "found" ? "column_headers_understood" : "column_roles_from_arithmetic", ...(issue("column_uncertain") ? ["column_roles_contested"] : [])),
+    dim("semantic", documentSemantic, "deterministic", statement.header === "found" ? "column_headers_understood" : "column_roles_from_arithmetic", ...(documentSemantic === "weak" ? ["column_roles_contested"] : [])),
     dim("completeness", completeness, "deterministic", ...symmetries.find((item) => item.symmetry === "ends")!.reasons, ...(residual.unexplained > 0 ? [`unexplained_amounts:${residual.unexplained}`] : [])),
     dim("constraint", breaks > 0 ? "contradicted" : individual > 0 && joint === 0 ? "established" : individual + joint > 0 ? "supported" : "absent", "deterministic", `individual:${individual}`, `joint:${joint}`, `breaks:${breaks}`),
     dim("layout", poorShare > 0 || issue("page_uncertain") ? "weak" : "established", "deterministic", poorShare > 0 ? `rows_poorly_separated:${poorShare}` : "rows_well_separated"),
@@ -389,12 +454,18 @@ export function dateWitnesses(document: FinancialDocument): DateWitness[] {
     const inversions = direction === 1 ? down : up;
     return { dated, direction, sorted: inversions === 0, mostlySorted: inversions * 4 <= up + down };
   };
-  const days = records.map((record) => (record.date.value ? dayNumber(record.date.value) : null));
-  const posting = records.map((record) => (record.postingDate.value ? dayNumber(record.postingDate.value) : null));
-  const main = order(days);
-  const post = order(posting);
   const [start, end] = [statement.periodStart ? dayNumber(statement.periodStart) : null, statement.periodEnd ? dayNumber(statement.periodEnd) : null];
   const out: DateWitness[] = records.map(() => ({ kind: "unordered" as const, slackDays: Number.POSITIVE_INFINITY }));
+  // Each section is in its own order: the first row of one table is not bounded by the last row of the table above.
+  for (const table of tablesOf(statement)) {
+  const inTable = (index: number) => index >= table.first && index < table.first + table.count;
+  // A date a row took from the row above it is that row's date again: it cannot stand as an independent neighbour that
+  // pins the date it was copied from.
+  const own = (record: TransactionRecord) => !record.date.evidence.some((item) => item.code === "date_inherited_from_group");
+  const days = records.map((record, index) => (inTable(index) && record.date.value && own(record) ? dayNumber(record.date.value) : null));
+  const posting = records.map((record, index) => (inTable(index) && record.postingDate.value ? dayNumber(record.postingDate.value) : null));
+  const main = order(days);
+  const post = order(posting);
   const nearPosting = (index: number): DateWitness | null => {
     const [date, posted] = [days[index], posting[index]];
     if (date === null || posted === null || !post.sorted || post.dated.length < 2) return null;
@@ -414,6 +485,7 @@ export function dateWitnesses(document: FinancialDocument): DateWitness[] {
     if (low === null || high === null) { out[item.index] = near ?? { kind: "one_sided", slackDays: Number.POSITIVE_INFINITY }; return; }
     out[item.index] = high < low ? (near ?? { kind: "inverted", slackDays: Number.POSITIVE_INFINITY }) : { kind: "bounded", slackDays: high - low };
   });
+  }
   return out;
 }
 
@@ -427,7 +499,7 @@ function residualOf(document: FinancialDocument, context: AmountContext): Residu
   note(statement.opening as Field<unknown>); note(statement.closing as Field<unknown>);
   const known = new Set<number>();
   for (const record of records) { if (record.balance.value !== null) known.add(Math.abs(record.balance.value)); }
-  for (const value of [statement.opening.value, statement.closing.value]) if (value !== null) known.add(Math.abs(value));
+  for (const value of [statement.opening.value, statement.closing.value, ...(statement.sections ?? []).flatMap((section) => [section.opening.value, section.closing.value])]) if (value !== null) known.add(Math.abs(value));
   // Sums a summary line may print: any run of up to 12 consecutive amounts, each page's net, all debits, all credits.
   const sums = new Set<number>();
   const amounts = records.map((record) => record.amount.value ?? 0);

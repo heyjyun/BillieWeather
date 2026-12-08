@@ -1,0 +1,32 @@
+{
+ "arms": [
+  {
+   "name": "small-t4-opt-disabled",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "opt": "disabled"
+  },
+  {
+   "name": "small-t4-opt-basic",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "opt": "basic"
+  },
+  {
+   "name": "small-t4-opt-extended",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "opt": "extended"
+  },
+  {
+   "name": "small-t4-opt-all",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "opt": "all"
+  }
+ ]
+}

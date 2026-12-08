@@ -44,7 +44,7 @@ class FinanceBrowserOcrTest < ActionDispatch::IntegrationTest
 
   test "Rails filters the document envelope and persisted OCR SQL bind values" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    %w[browser_document ocr_text extraction].each do |attribute|
+    %w[browser_document ocr_text extraction lines text].each do |attribute|
       assert_equal "[FILTERED]", filter.filter_param(attribute, "synthetic OCR canary")
     end
     filter = ActiveSupport::ParameterFilter.new(Finance::Receipt.filter_attributes)

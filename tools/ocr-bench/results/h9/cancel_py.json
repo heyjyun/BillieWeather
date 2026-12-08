@@ -1,0 +1,144 @@
+{
+ "onnxruntime_python": "1.32.0",
+ "run_options_has_terminate": true,
+ "cases": [
+  {
+   "model": "det-small",
+   "dims": [
+    1,
+    3,
+    2016,
+    1408
+   ],
+   "doc": "en-statement-columns",
+   "intra_threads": 1,
+   "baseline_run_ms_median": 532.8,
+   "trials": 16,
+   "stopped_by_terminate": 16,
+   "finished_before_flag_took_effect": 0,
+   "flag_to_return_ms": {
+    "median": 10.75,
+    "max": 97.39,
+    "min": 0.85
+   },
+   "error_messages": {
+    "[ONNXRuntimeError] : 1 : FAIL : Exiting due to terminate flag being set to true.": 16
+   }
+  },
+  {
+   "model": "det-small",
+   "dims": [
+    1,
+    3,
+    928,
+    736
+   ],
+   "doc": "en-receipt-retail-1",
+   "intra_threads": 1,
+   "baseline_run_ms_median": 140.9,
+   "trials": 16,
+   "stopped_by_terminate": 15,
+   "finished_before_flag_took_effect": 1,
+   "flag_to_return_ms": {
+    "median": 5.88,
+    "max": 18.58,
+    "min": 0.45
+   },
+   "error_messages": {
+    "[ONNXRuntimeError] : 1 : FAIL : Exiting due to terminate flag being set to true.": 15
+   }
+  },
+  {
+   "model": "rec-small",
+   "dims": [
+    6,
+    3,
+    48,
+    320
+   ],
+   "doc": "en-receipt-retail-1",
+   "intra_threads": 1,
+   "baseline_run_ms_median": 128.3,
+   "trials": 16,
+   "stopped_by_terminate": 15,
+   "finished_before_flag_took_effect": 1,
+   "flag_to_return_ms": {
+    "median": 2.53,
+    "max": 6.45,
+    "min": 0.41
+   },
+   "error_messages": {
+    "[ONNXRuntimeError] : 1 : FAIL : Exiting due to terminate flag being set to true.": 15
+   }
+  },
+  {
+   "model": "det-small",
+   "dims": [
+    1,
+    3,
+    2016,
+    1408
+   ],
+   "doc": "en-statement-columns",
+   "intra_threads": 4,
+   "baseline_run_ms_median": 248.4,
+   "trials": 16,
+   "stopped_by_terminate": 16,
+   "finished_before_flag_took_effect": 0,
+   "flag_to_return_ms": {
+    "median": 3.12,
+    "max": 39.96,
+    "min": 0.84
+   },
+   "error_messages": {
+    "[ONNXRuntimeError] : 1 : FAIL : Exiting due to terminate flag being set to true.": 16
+   }
+  },
+  {
+   "model": "det-small",
+   "dims": [
+    1,
+    3,
+    928,
+    736
+   ],
+   "doc": "en-receipt-retail-1",
+   "intra_threads": 4,
+   "baseline_run_ms_median": 62.8,
+   "trials": 16,
+   "stopped_by_terminate": 14,
+   "finished_before_flag_took_effect": 2,
+   "flag_to_return_ms": {
+    "median": 1.39,
+    "max": 9.57,
+    "min": 0.62
+   },
+   "error_messages": {
+    "[ONNXRuntimeError] : 1 : FAIL : Exiting due to terminate flag being set to true.": 14
+   }
+  },
+  {
+   "model": "rec-small",
+   "dims": [
+    6,
+    3,
+    48,
+    320
+   ],
+   "doc": "en-receipt-retail-1",
+   "intra_threads": 4,
+   "baseline_run_ms_median": 57.8,
+   "trials": 16,
+   "stopped_by_terminate": 16,
+   "finished_before_flag_took_effect": 0,
+   "flag_to_return_ms": {
+    "median": 1.5,
+    "max": 3.48,
+    "min": 0.52
+   },
+   "error_messages": {
+    "[ONNXRuntimeError] : 1 : FAIL : Exiting due to terminate flag being set to true.": 16
+   }
+  }
+ ]
+}

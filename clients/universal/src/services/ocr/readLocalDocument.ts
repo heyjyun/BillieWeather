@@ -1,4 +1,6 @@
-import { checkOcrImage, checkOcrPageCount, detectImage, isPdf, OCR_LANGUAGES, parseOcrResult, type OcrDocumentType, type OcrEngine, type OcrLine, type OcrPage, type ReceiptLine } from "@billie/finance-core";
+import { checkOcrImage, checkOcrPageCount, detectImage, isPdf, OCR_LANGUAGES, parseOcrResult, type OcrDocumentType, type OcrEngine, type OcrLine, type OcrPage, type OcrResult, type ReceiptLine } from "@billie/finance-core";
+import { rememberReceipt, sinkReceiptResult } from "./shadowReview";
+import { shadowSafetyEnabled } from "./shadowSafety";
 
 /** Larger files are refused before anything is read (a receipt photo is a few MB). */
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
@@ -127,7 +129,7 @@ export function receiptLinesFromPages(pages: readonly OcrPage[]): ReceiptLine[] 
   return out;
 }
 
-async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; kind: "png" | "jpeg" | "heic" | "webp" | "tiff" }>, engine: OcrEngine | null, signal?: AbortSignal, onEvent?: RecognitionListener): Promise<{ lines: ReceiptLine[]; engine: string; warnings: RecognitionWarning[] }> {
+async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; kind: "png" | "jpeg" | "heic" | "webp" | "tiff" }>, engine: OcrEngine | null, signal?: AbortSignal, onEvent?: RecognitionListener, shadowSink?: OcrResult[]): Promise<{ lines: ReceiptLine[]; engine: string; warnings: RecognitionWarning[] }> {
   if (!engine || engine.info.location !== "device") throw new ReceiptError("ocr_unavailable");
   // No engine is handed an image the shared policy refuses (a rendered PDF page included).
   if (images.some((image) => checkOcrImage(image.bytes) !== null)) throw new ReceiptError("too_large");
@@ -146,6 +148,7 @@ async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; 
   }
   if (signal?.aborted) throw new ReceiptError("cancelled");
   const result = parseOcrResult(raw);
+  sinkReceiptResult(shadowSink, raw); // Development only: a copy for the safety panel; a no-op elsewhere
   const lines = receiptLinesFromPages(result.pages);
   // A page that could not be read may hold the total: the receipt is refused rather than half read.
   if (lines.length > 0 && result.errors.length > 0) throw new ReceiptError("ocr_failed");
@@ -182,6 +185,15 @@ async function pdfPageCount(bytes: Uint8Array): Promise<number> {
 /** Reads only the pages without a usable text layer. Page order survives mixed PDFs. */
 export async function readLocalDocument(bytes: Uint8Array, filename: string, getEngine: () => Promise<OcrEngine | null>,
   pageLimit: number, signal?: AbortSignal, onPage?: (page: number, total: number) => void, onEvent?: RecognitionListener, documentType: OcrDocumentType = "generic"): Promise<RecognizedReceipt> {
+  // Development only (shadowReview.ts): the sink stays undefined elsewhere, so nothing is captured.
+  const sink: OcrResult[] | undefined = shadowSafetyEnabled() ? [] : undefined;
+  const recognized = await readDocument(bytes, filename, getEngine, pageLimit, signal, onPage, onEvent, documentType, sink);
+  if (sink) rememberReceipt(recognized, sink);
+  return recognized;
+}
+
+async function readDocument(bytes: Uint8Array, filename: string, getEngine: () => Promise<OcrEngine | null>,
+  pageLimit: number, signal: AbortSignal | undefined, onPage: ((page: number, total: number) => void) | undefined, onEvent: RecognitionListener | undefined, documentType: OcrDocumentType, shadowSink?: OcrResult[]): Promise<RecognizedReceipt> {
   if (bytes.byteLength > MAX_DOCUMENT_BYTES) throw new ReceiptError("too_large");
   const image = detectImage(bytes);
   if (image && checkOcrImage(bytes) !== null) throw new ReceiptError("too_large");
@@ -189,7 +201,7 @@ export async function readLocalDocument(bytes: Uint8Array, filename: string, get
   const page = (number: number, total: number) => { onPage?.(number, total); onEvent?.({ type: "page", page: number, total }); };
   if (image) {
     page(1, 1);
-    const read = await recognizeImages([{ page: 1, bytes, kind: image }], await getEngine(), signal, onEvent);
+    const read = await recognizeImages([{ page: 1, bytes, kind: image }], await getEngine(), signal, onEvent, shadowSink);
     return { lines: read.lines, engine: read.engine, source: "image", pages: 1, ...(read.warnings.length ? { warnings: read.warnings } : {}) };
   }
   if (!isPdf(bytes, filename)) throw new ReceiptError("unsupported");
@@ -232,7 +244,7 @@ export async function readLocalDocument(bytes: Uint8Array, filename: string, get
       if (signal?.aborted || (error as Error)?.name === "AbortError") throw new ReceiptError("cancelled");
       throw new ReceiptError("pdf_unreadable");
     }
-    const result = await recognizeImages(images, pageEngine, signal, onEvent);
+    const result = await recognizeImages(images, pageEngine, signal, onEvent, shadowSink);
     lines.push(...result.lines);
     for (const warning of result.warnings) warnings.add(warning);
     engine = result.engine;

@@ -1,5 +1,7 @@
 import { statementFieldChecks, type FieldStatus } from "@billie/finance-core";
 import { RecognitionDiagnostics, useRecognitionCopy } from "./ocr/Recognition";
+import { ShadowNotes, ShadowSafetyPanel } from "./ocr/ShadowSafetyPanel";
+import { shadowStatementView } from "../services/ocr/shadowReview";
 import { AsyncButton } from "./Interaction";
 // Preview -> Confirm for the universal import. Shows how the file was read, every setting that
 // changes financial results (highlighted when the person must choose), the rows with their
@@ -65,6 +67,10 @@ export function ImportPreview(props: {
   const verified = useMemo(() => new Set(draft.reconciliation.flatMap((item) => item.balanceVerified)), [draft.reconciliation]);
   const highlighted = draft.rows.find((row) => row.id === highlight);
   const pageSize = ocr?.pageSizes.find((size) => size.page === shownPage);
+
+  // Development only: null elsewhere. Computed once per file; edits to rows do not change it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shadow = useMemo(() => shadowStatementView(draft, context), [draft.fileSha256]);
 
   const revise = (change: DraftChange) => props.onChange(reviseDraft(draft, change, context));
   const plan = useMemo(() => commitPlan(draft, context), [draft, context]);
@@ -249,13 +255,14 @@ export function ImportPreview(props: {
             {u.applySuggestions}
           </button>
         )}
+        <ShadowSafetyPanel view={shadow} rowsShown={draft.rows.length} />
         <div className="bw-table-scroll">
           <table className="bw-review-table">
             <thead>
               <tr><th>{u.table.status}</th><th>{u.table.date}</th><th>{u.table.description}</th><th>{u.table.amount}</th><th>{u.table.category}</th><th>{u.table.notes}</th><th>{u.table.decision}</th><th><span className="bw-sr-only">{u.edit}</span></th></tr>
             </thead>
             <tbody>
-              {shown.map((row) => {
+              {shown.map((row, rowIndex) => {
                 const decision = decisionFor(draft, row);
                 // Per-field status from the row's own issues: the cell that needs a look is marked, not only the row.
                 const checks = statementFieldChecks(row);
@@ -291,7 +298,8 @@ export function ImportPreview(props: {
                           <span className={`bw-tag ${verified.has(row.id) ? "" : "bw-tag-muted"}`}>{verified.has(row.id) ? u.ocr.proven : u.ocr.unproven}</span>
                         </p>
                       )}
-                      <ul className="bw-pdf-warnings">{row.issues.map((item) => <li key={item.code}>{interpolate(u.issues[item.code], item.vars)}</li>)}</ul></td>
+                      <ul className="bw-pdf-warnings">{row.issues.map((item) => <li key={item.code}>{interpolate(u.issues[item.code], item.vars)}</li>)}</ul>
+                      {shadow && shadow.rowCount === draft.rows.length && <ShadowNotes notes={shadow.rows[rowIndex]} />}</td>
                     <td>
                       {row.status === "rejected" ? <span className="bw-muted">{u.statuses.rejected}</span> : (
                         <select aria-label={`${u.table.decision} ${row.originalDescription}`} value={decision === "undecided" ? "" : decision}

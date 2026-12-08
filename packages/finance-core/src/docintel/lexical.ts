@@ -5,6 +5,7 @@
 // the text, this module lists every plausible reading with what was changed and how far it is from
 // the recognized text (`cost`). It decides nothing: the constraint solvers pick a non-literal
 // reading only when the document's arithmetic proves it, and report every edit.
+import { conventionDate } from "./conventions";
 import { parseAmount, type DecimalSeparator } from "../universal/amount";
 import { KNOWN_CURRENCIES } from "../universal/currency";
 import { parseDate, yearlessShape, type DateOrder } from "../universal/dates";
@@ -117,7 +118,9 @@ function numberForms(text: string, decimal: DecimalSeparator, exponent: number):
  * Every plausible reading of `raw` as an amount, cheapest first; the first one with cost 0 (if any)
  * is the literal reading. Empty when the text is not an amount under any reading.
  */
-export function amountReadings(raw: string, context: AmountContext): AmountReading[] {
+export function amountReadings(printed: string, context: AmountContext): AmountReading[] {
+  // Asterisks before a figure are protective fill ("****351.76" in a passbook or on a cheque), not part of it.
+  const raw = printed.replace(/^\s*\*{2,}\s?(?=[-+(−]?\d)/, "");
   if (raw.length > 32 || !/[\dOoQDIlSBZG]/.test(raw)) return [];
   const best = new Map<number, AmountReading>();
   const decimals: Array<[DecimalSeparator, number]> = context.decimal ? [[context.decimal, 0]] : [[".", 0], [",", 0]];
@@ -139,6 +142,24 @@ export function amountReadings(raw: string, context: AmountContext): AmountReadi
   return [...best.values()].sort((a, b) => a.cost - b.cost || Math.abs(a.minor) - Math.abs(b.minor)).slice(0, MAX_READINGS);
 }
 
+/**
+ * H5: the readings of a segment as an amount, with what other engines read in its place added as candidates. An
+ * alternate enters only with its literal reading (an engine's text is not repaired on another engine's behalf), costs
+ * more than the primary text, and carries the engine's name in its edits, so that a value chosen from it is always
+ * reported as differing from the primary reading.
+ */
+export function segmentAmountReadings(segment: { text: string; alternates?: ReadonlyArray<{ engine: string; text: string }> }, context: AmountContext): AmountReading[] {
+  const own = amountReadings(segment.text, context);
+  if (!segment.alternates || segment.alternates.length === 0) return own;
+  const out = [...own];
+  for (const alternate of segment.alternates) {
+    const literal = amountReadings(alternate.text, context).find((reading) => reading.cost === 0);
+    if (!literal || out.some((known) => known.minor === literal.minor)) continue;
+    out.push({ ...literal, cost: 1, edits: [`engine_alternate:${alternate.engine}`] });
+  }
+  return out.sort((a, b) => a.cost - b.cost).slice(0, MAX_READINGS + 2);
+}
+
 export interface DateReading {
   /** Full ISO date, or null for a day and month printed without a year. */
   iso: string | null;
@@ -148,6 +169,8 @@ export interface DateReading {
   edits: string[];
   /** The day/month order is not proven by this value (both orders are valid dates). */
   orderAmbiguous: boolean;
+  /** H4: the calendar convention the token was converted from (Japanese era, Minguo, Buddhist era…), with its detail. */
+  convention?: { name: string; detail: string };
 }
 
 const MONTH_WORD = /\p{L}{3,}/u;
@@ -199,6 +222,9 @@ export function dateReadings(raw: string, order: DateOrder | null): DateReading[
     const known = best.get(key);
     if (!known || known.cost > reading.cost) best.set(key, reading);
   };
+  // A regional calendar convention is the literal reading of the token, not a repair.
+  const regional = conventionDate(raw);
+  if (regional) return [{ iso: regional.iso, partial: null, cost: 0, edits: [], orderAmbiguous: false, convention: { name: regional.convention, detail: regional.detail } }];
   for (const variant of dateVariants(raw)) {
     const parsed = parseDate(variant.text, order);
     if (parsed.ok) put(parsed.iso, { iso: parsed.iso, partial: null, cost: variant.cost, edits: variant.edits, orderAmbiguous: false });

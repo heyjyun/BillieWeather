@@ -8,15 +8,17 @@
 import { CORRUPTORS } from "../corpus/corrupt";
 import { DEV_FAMILIES } from "../corpus/families-dev";
 import { HELDOUT_FAMILIES } from "../corpus/families-heldout";
+import { BLIND_FAMILIES } from "../corpus/families-blind";
 import type { Family } from "../corpus/family";
 import { hashString, makePrng } from "../corpus/prng";
-import { finish, type Draft } from "../corpus/render";
+import { finish as finishDraft, type Draft } from "../corpus/render";
 import type { H1Case, H1Corruption } from "../corpus/types";
 
 const CLEAN_SEEDS = 6;
 const EFFECTIVE_PER_FAMILY = 8;
 const ALL = Object.keys(CORRUPTORS) as H1Corruption[];
-export const KNOWN_SEED_BASE = { dev: 10_000, heldout: 900_000, "calib-dev": 3_000_000, "calib-heldout": 3_500_000 } as const;
+// blind-1 was run blind once for H2 (h2-blind-d3c6954b.json) and is known regression data from H3 on.
+export const KNOWN_SEED_BASE = { dev: 10_000, heldout: 900_000, blind: 5_000_000, "calib-dev": 3_000_000, "calib-heldout": 3_500_000, "calib-blind": 5_500_000 } as const;
 export type KnownSet = keyof typeof KNOWN_SEED_BASE;
 
 const corrupted = (base: Draft, name: H1Corruption, severity: 1 | 2, tag: string): Draft => CORRUPTORS[name](base, makePrng(hashString(`${tag}/${name}-${severity}`)), { severity });
@@ -24,6 +26,8 @@ const corrupted = (base: Draft, name: H1Corruption, severity: 1 | 2, tag: string
 // Same construction as corpus/index.ts buildFamily (checked by known.test.ts against buildCorpus for dev and heldout).
 function buildFamily(label: string, seedBase: number, family: Family, familyIndex: number): H1Case[] {
   const split = (label.startsWith("calib") ? "dev" : label) as Draft["split"];
+  // As in corpus/index.ts: a page that is ambiguous by construction never has better support than "ambiguous".
+  const finish = (draft: Draft): H1Case => finishDraft(draft.truth.inherentlyAmbiguous && draft.truth.support !== "ambiguous" && draft.truth.support !== "unrecoverable" ? { ...draft, truth: { ...draft.truth, support: "ambiguous" } } : draft);
   const clean: Draft[] = Array.from({ length: CLEAN_SEEDS }, (_, k) => ({ ...family.build(makePrng(seedBase + familyIndex * 1000 + k), k), split, id: `${label}/${family.name}/s${k}` }));
   const out: H1Case[] = clean.map(finish);
   const withId = (base: Draft, suffix: string, result: Draft): H1Case => finish({ ...result, id: `${base.id}/${suffix}` });
@@ -52,6 +56,6 @@ function buildFamily(label: string, seedBase: number, family: Family, familyInde
 }
 
 export function buildKnown(set: KnownSet): H1Case[] {
-  const families = set === "dev" || set === "calib-dev" ? DEV_FAMILIES : HELDOUT_FAMILIES;
+  const families = set === "dev" || set === "calib-dev" ? DEV_FAMILIES : set === "blind" || set === "calib-blind" ? BLIND_FAMILIES : HELDOUT_FAMILIES;
   return families.flatMap((family, index) => buildFamily(set, KNOWN_SEED_BASE[set], family, index));
 }

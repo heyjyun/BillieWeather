@@ -1,0 +1,2830 @@
+{
+ "onnxruntime_node": "1.31.1",
+ "results": [
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_det_small.onnx",
+   "ep": "coreml-default",
+   "load_before": "2.64 4.16 4.46",
+   "load_after": "3.13 4.16 4.46",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 19 number of nodes in the graph: 242 number of nodes supported by CoreML: 221",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 19",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 21",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 19 number of nodes in the graph: 242 number of nodes supported by CoreML: 221",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 19",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 21"
+   ],
+   "log_lines_total": 150,
+   "providers": [
+    "coreml"
+   ],
+   "stage": "det",
+   "create_first_ms": 542,
+   "create_second_ms": 463,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      1,
+      3,
+      928,
+      736
+     ],
+     "out_dims": [
+      1,
+      1,
+      928,
+      736
+     ],
+     "first_run_ms": 215.1,
+     "warm_median_ms": 107.1,
+     "cpu_t4_median_ms": 49.9,
+     "max_abs_diff": 0.9513828456401825,
+     "mean_abs_diff": 0.007458705386789732
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      1,
+      3,
+      2016,
+      928
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      928
+     ],
+     "first_run_ms": 751.1,
+     "warm_median_ms": 257.2,
+     "cpu_t4_median_ms": 144.8,
+     "max_abs_diff": 0.9754668474197388,
+     "mean_abs_diff": 0.0038721065146601996
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      1,
+      3,
+      2016,
+      1408
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      1408
+     ],
+     "first_run_ms": 1260.6,
+     "warm_median_ms": 1347,
+     "cpu_t4_median_ms": 232.6,
+     "max_abs_diff": 0.9026656448841095,
+     "mean_abs_diff": 0.002766833589538682
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_det_small.onnx",
+   "ep": "coreml-mlprogram",
+   "load_before": "3.13 4.16 4.46",
+   "load_after": "3.10 4.12 4.44",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 4 number of nodes in the graph: 242 number of nodes supported by CoreML: 236",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 4",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 6",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 4 number of nodes in the graph: 242 number of nodes supported by CoreML: 236",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 4",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 6"
+   ],
+   "log_lines_total": 60,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 16
+    }
+   ],
+   "stage": "det",
+   "create_first_ms": 429,
+   "create_second_ms": 342,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      1,
+      3,
+      928,
+      736
+     ],
+     "out_dims": [
+      1,
+      1,
+      928,
+      736
+     ],
+     "first_run_ms": 2588.8,
+     "warm_median_ms": 29.4,
+     "cpu_t4_median_ms": 50.4,
+     "max_abs_diff": 0.000016629695892333984,
+     "mean_abs_diff": 7.413705767508755e-8
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      1,
+      3,
+      2016,
+      928
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      928
+     ],
+     "first_run_ms": 645.5,
+     "warm_median_ms": 79,
+     "cpu_t4_median_ms": 152.5,
+     "max_abs_diff": 0.00014579296112060547,
+     "mean_abs_diff": 1.3289284402130213e-7
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      1,
+      3,
+      2016,
+      1408
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      1408
+     ],
+     "first_run_ms": 716,
+     "warm_median_ms": 120,
+     "cpu_t4_median_ms": 238.2,
+     "max_abs_diff": 0.0008778274059295654,
+     "mean_abs_diff": 0.0000023510654867445396
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_det_small.onnx",
+   "ep": "coreml-mlprogram-static",
+   "load_before": "3.10 4.12 4.44",
+   "load_after": "3.17 4.12 4.44",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 0 number of nodes in the graph: 242 number of nodes supported by CoreML: 0",
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 0 number of nodes in the graph: 242 number of nodes supported by CoreML: 0",
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148"
+   ],
+   "log_lines_total": 1002,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 24
+    }
+   ],
+   "stage": "det",
+   "create_first_ms": 11,
+   "create_second_ms": 11,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      1,
+      3,
+      928,
+      736
+     ],
+     "out_dims": [
+      1,
+      1,
+      928,
+      736
+     ],
+     "first_run_ms": 52,
+     "warm_median_ms": 50.8,
+     "cpu_t4_median_ms": 51.4,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      1,
+      3,
+      2016,
+      928
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      928
+     ],
+     "first_run_ms": 148,
+     "warm_median_ms": 158.2,
+     "cpu_t4_median_ms": 149.3,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      1,
+      3,
+      2016,
+      1408
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      1408
+     ],
+     "first_run_ms": 270.6,
+     "warm_median_ms": 230,
+     "cpu_t4_median_ms": 231.3,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_det_small.onnx",
+   "ep": "coreml-mlprogram-cpu-gpu",
+   "load_before": "3.17 4.12 4.44",
+   "load_after": "3.15 4.08 4.42",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 4 number of nodes in the graph: 242 number of nodes supported by CoreML: 236",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 4",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 6",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 4 number of nodes in the graph: 242 number of nodes supported by CoreML: 236",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 4",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 6"
+   ],
+   "log_lines_total": 60,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 48
+    }
+   ],
+   "stage": "det",
+   "create_first_ms": 282,
+   "create_second_ms": 265,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      1,
+      3,
+      928,
+      736
+     ],
+     "out_dims": [
+      1,
+      1,
+      928,
+      736
+     ],
+     "first_run_ms": 102.9,
+     "warm_median_ms": 30.7,
+     "cpu_t4_median_ms": 51.2,
+     "max_abs_diff": 0.000016629695892333984,
+     "mean_abs_diff": 7.413705767508755e-8
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      1,
+      3,
+      2016,
+      928
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      928
+     ],
+     "first_run_ms": 168.2,
+     "warm_median_ms": 77.4,
+     "cpu_t4_median_ms": 150.6,
+     "max_abs_diff": 0.00014579296112060547,
+     "mean_abs_diff": 1.3289284402130213e-7
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      1,
+      3,
+      2016,
+      1408
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      1408
+     ],
+     "first_run_ms": 234,
+     "warm_median_ms": 123.2,
+     "cpu_t4_median_ms": 238.1,
+     "max_abs_diff": 0.0008778274059295654,
+     "mean_abs_diff": 0.0000023510654867445396
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+   "ep": "coreml-default",
+   "load_before": "3.15 4.08 4.42",
+   "load_after": "3.15 4.08 4.42",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 155",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 2 number of nodes in the graph: 179 number of nodes supported by CoreML: 177",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 2",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 2",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 2 number of nodes in the graph: 179 number of nodes supported by CoreML: 177",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 2",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 2"
+   ],
+   "log_lines_total": 46,
+   "providers": [
+    "coreml"
+   ],
+   "stage": "cls",
+   "create_first_ms": 125,
+   "create_second_ms": 55,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 27.2,
+     "warm_median_ms": 5.6,
+     "cpu_t4_median_ms": 2,
+     "max_abs_diff": 0.9995654225349426,
+     "mean_abs_diff": 0.5685474438532631
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 7.8,
+     "warm_median_ms": 5.4,
+     "cpu_t4_median_ms": 2,
+     "max_abs_diff": 0.9995348333613947,
+     "mean_abs_diff": 0.9498882779472538
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 7.3,
+     "warm_median_ms": 5.3,
+     "cpu_t4_median_ms": 2,
+     "max_abs_diff": 0.9999856201702642,
+     "mean_abs_diff": 0.956433107370279
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+   "ep": "coreml-mlprogram",
+   "load_before": "3.15 4.08 4.42",
+   "load_after": "3.15 4.08 4.42",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 155",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 2 number of nodes in the graph: 179 number of nodes supported by CoreML: 177",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 2",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 2",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 2 number of nodes in the graph: 179 number of nodes supported by CoreML: 177",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 2",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 2"
+   ],
+   "log_lines_total": 46,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 16
+    }
+   ],
+   "stage": "cls",
+   "create_first_ms": 167,
+   "create_second_ms": 138,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 195.8,
+     "warm_median_ms": 4.5,
+     "cpu_t4_median_ms": 2,
+     "max_abs_diff": 4.0745362639427185e-10,
+     "mean_abs_diff": 3.396398382858434e-11
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 6.7,
+     "warm_median_ms": 4.5,
+     "cpu_t4_median_ms": 2,
+     "max_abs_diff": 2.9558577807620168e-12,
+     "mean_abs_diff": 2.487925230415522e-13
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 6.7,
+     "warm_median_ms": 4.5,
+     "cpu_t4_median_ms": 2,
+     "max_abs_diff": 1.1920928955078125e-7,
+     "mean_abs_diff": 1.178668599758718e-8
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+   "ep": "coreml-mlprogram-static",
+   "load_before": "3.15 4.08 4.42",
+   "load_after": "3.15 4.08 4.42",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 155",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 0 number of nodes in the graph: 179 number of nodes supported by CoreML: 0",
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 155",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 0 number of nodes in the graph: 179 number of nodes supported by CoreML: 0",
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 155"
+   ],
+   "log_lines_total": 750,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 24
+    }
+   ],
+   "stage": "cls",
+   "create_first_ms": 12,
+   "create_second_ms": 13,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 2.7,
+     "warm_median_ms": 2.1,
+     "cpu_t4_median_ms": 2.2,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 3.7,
+     "warm_median_ms": 2.1,
+     "cpu_t4_median_ms": 2.1,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 3.2,
+     "warm_median_ms": 2.2,
+     "cpu_t4_median_ms": 2.5,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+   "ep": "coreml-mlprogram-cpu-gpu",
+   "load_before": "3.15 4.08 4.42",
+   "load_after": "3.15 4.08 4.42",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 155",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 2 number of nodes in the graph: 179 number of nodes supported by CoreML: 177",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 2",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 2",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 2 number of nodes in the graph: 179 number of nodes supported by CoreML: 177",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 2",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 2"
+   ],
+   "log_lines_total": 46,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 48
+    }
+   ],
+   "stage": "cls",
+   "create_first_ms": 140,
+   "create_second_ms": 128,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 22.1,
+     "warm_median_ms": 4.5,
+     "cpu_t4_median_ms": 2,
+     "max_abs_diff": 4.0745362639427185e-10,
+     "mean_abs_diff": 3.396398382858434e-11
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 6.8,
+     "warm_median_ms": 4.5,
+     "cpu_t4_median_ms": 2.1,
+     "max_abs_diff": 2.9558577807620168e-12,
+     "mean_abs_diff": 2.487925230415522e-13
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      192
+     ],
+     "out_dims": [
+      6,
+      2
+     ],
+     "first_run_ms": 7.9,
+     "warm_median_ms": 4.5,
+     "cpu_t4_median_ms": 2,
+     "max_abs_diff": 1.1920928955078125e-7,
+     "mean_abs_diff": 1.178668599758718e-8
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_rec_small.onnx",
+   "ep": "coreml-default",
+   "load_before": "3.15 4.08 4.42",
+   "load_after": "3.28 4.08 4.42",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 158",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 27 number of nodes in the graph: 283 number of nodes supported by CoreML: 239",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 27",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 44",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 27 number of nodes in the graph: 283 number of nodes supported by CoreML: 239",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 27",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 44"
+   ],
+   "log_lines_total": 248,
+   "providers": [
+    "coreml"
+   ],
+   "stage": "rec",
+   "create_first_ms": 478,
+   "create_second_ms": 435,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 154.4,
+     "warm_median_ms": 75,
+     "cpu_t4_median_ms": 56.2,
+     "max_abs_diff": 1.1920928955078125e-7,
+     "mean_abs_diff": 8.926189993574146e-14,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 73.7,
+     "warm_median_ms": 73.3,
+     "cpu_t4_median_ms": 56.5,
+     "max_abs_diff": 0.0003014206886291504,
+     "mean_abs_diff": 1.5677405098434187e-10,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      405
+     ],
+     "out_dims": [
+      6,
+      51,
+      18710
+     ],
+     "first_run_ms": 130.4,
+     "warm_median_ms": 94.3,
+     "cpu_t4_median_ms": 72.5,
+     "max_abs_diff": 0.0000037997961044311523,
+     "mean_abs_diff": 7.694236093755222e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 306
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 94.8,
+     "warm_median_ms": 74.2,
+     "cpu_t4_median_ms": 54.4,
+     "max_abs_diff": 0.000005088746547698975,
+     "mean_abs_diff": 5.51509294607257e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 72,
+     "warm_median_ms": 72.9,
+     "cpu_t4_median_ms": 56.4,
+     "max_abs_diff": 0.000004470348358154297,
+     "mean_abs_diff": 5.7963671533957624e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 71.3,
+     "warm_median_ms": 72.7,
+     "cpu_t4_median_ms": 56.4,
+     "max_abs_diff": 4.76837158203125e-7,
+     "mean_abs_diff": 4.224036859386227e-13,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 71.9,
+     "warm_median_ms": 73.7,
+     "cpu_t4_median_ms": 58.4,
+     "max_abs_diff": 4.691537469625473e-8,
+     "mean_abs_diff": 1.9671691705400515e-14,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 73,
+     "warm_median_ms": 74.7,
+     "cpu_t4_median_ms": 57,
+     "max_abs_diff": 4.5693013817071915e-9,
+     "mean_abs_diff": 9.34073326975402e-15,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 74.3,
+     "warm_median_ms": 74.5,
+     "cpu_t4_median_ms": 54.3,
+     "max_abs_diff": 1.862645149230957e-7,
+     "mean_abs_diff": 8.136794294661158e-14,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_rec_small.onnx",
+   "ep": "coreml-mlprogram",
+   "load_before": "3.28 4.08 4.42",
+   "load_after": "3.91 4.18 4.44",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 158",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 9 number of nodes in the graph: 283 number of nodes supported by CoreML: 268",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 9",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 15",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 9 number of nodes in the graph: 283 number of nodes supported by CoreML: 268",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 9",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 15"
+   ],
+   "log_lines_total": 122,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 16
+    }
+   ],
+   "stage": "rec",
+   "create_first_ms": 578,
+   "create_second_ms": 547,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 244.3,
+     "warm_median_ms": 76.3,
+     "cpu_t4_median_ms": 54.9,
+     "max_abs_diff": 1.1920928955078125e-7,
+     "mean_abs_diff": 5.2364765996908376e-14,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 78.5,
+     "warm_median_ms": 77,
+     "cpu_t4_median_ms": 57.4,
+     "max_abs_diff": 0.00047326087951660156,
+     "mean_abs_diff": 2.3847317482717584e-10,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      405
+     ],
+     "out_dims": [
+      6,
+      51,
+      18710
+     ],
+     "first_run_ms": 175.7,
+     "warm_median_ms": 103.7,
+     "cpu_t4_median_ms": 73.2,
+     "max_abs_diff": 0.000005052890628576279,
+     "mean_abs_diff": 7.47892139077047e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 306
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 129.7,
+     "warm_median_ms": 76.1,
+     "cpu_t4_median_ms": 56.2,
+     "max_abs_diff": 0.0000034570693969726562,
+     "mean_abs_diff": 3.45367438409961e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 77.2,
+     "warm_median_ms": 77.3,
+     "cpu_t4_median_ms": 56,
+     "max_abs_diff": 0.000009715557098388672,
+     "mean_abs_diff": 1.051839544183557e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 77.4,
+     "warm_median_ms": 78.2,
+     "cpu_t4_median_ms": 57,
+     "max_abs_diff": 4.76837158203125e-7,
+     "mean_abs_diff": 3.6649857807135634e-13,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 75,
+     "warm_median_ms": 75.1,
+     "cpu_t4_median_ms": 55.9,
+     "max_abs_diff": 1.1920928955078125e-7,
+     "mean_abs_diff": 4.3573199108009884e-14,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 82.1,
+     "warm_median_ms": 75.7,
+     "cpu_t4_median_ms": 56.4,
+     "max_abs_diff": 5.2532413974404335e-9,
+     "mean_abs_diff": 9.052149729073795e-15,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 76.3,
+     "warm_median_ms": 75.2,
+     "cpu_t4_median_ms": 55.9,
+     "max_abs_diff": 3.25031578540802e-7,
+     "mean_abs_diff": 1.3745649639037813e-13,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_rec_small.onnx",
+   "ep": "coreml-mlprogram-static",
+   "load_before": "3.91 4.18 4.44",
+   "load_after": "3.91 4.17 4.44",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 158",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 1 number of nodes in the graph: 283 number of nodes supported by CoreML: 2",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 1",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 156",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 1 number of nodes in the graph: 283 number of nodes supported by CoreML: 2",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 1",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 156"
+   ],
+   "log_lines_total": 1166,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 24
+    }
+   ],
+   "stage": "rec",
+   "create_first_ms": 51,
+   "create_second_ms": 37,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 57.7,
+     "warm_median_ms": 57.1,
+     "cpu_t4_median_ms": 55.8,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 57.2,
+     "warm_median_ms": 54.5,
+     "cpu_t4_median_ms": 56.9,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      405
+     ],
+     "out_dims": [
+      6,
+      51,
+      18710
+     ],
+     "first_run_ms": 76.7,
+     "warm_median_ms": 72.9,
+     "cpu_t4_median_ms": 73.1,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 306
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 58.2,
+     "warm_median_ms": 54.8,
+     "cpu_t4_median_ms": 56,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 53.6,
+     "warm_median_ms": 57,
+     "cpu_t4_median_ms": 56.5,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 61.2,
+     "warm_median_ms": 57.3,
+     "cpu_t4_median_ms": 56.5,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 58.1,
+     "warm_median_ms": 55,
+     "cpu_t4_median_ms": 52.9,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 56.4,
+     "warm_median_ms": 54.1,
+     "cpu_t4_median_ms": 54.5,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 59.9,
+     "warm_median_ms": 56.9,
+     "cpu_t4_median_ms": 55.6,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_rec_small.onnx",
+   "ep": "coreml-mlprogram-cpu-gpu",
+   "load_before": "3.91 4.17 4.44",
+   "load_after": "4.48 4.28 4.47",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 158",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 9 number of nodes in the graph: 283 number of nodes supported by CoreML: 268",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 9",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 15",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 9 number of nodes in the graph: 283 number of nodes supported by CoreML: 268",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 9",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 15"
+   ],
+   "log_lines_total": 122,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 48
+    }
+   ],
+   "stage": "rec",
+   "create_first_ms": 450,
+   "create_second_ms": 439,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 140.7,
+     "warm_median_ms": 76.3,
+     "cpu_t4_median_ms": 54.4,
+     "max_abs_diff": 1.1920928955078125e-7,
+     "mean_abs_diff": 5.2364765996908376e-14,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 75.7,
+     "warm_median_ms": 76,
+     "cpu_t4_median_ms": 56,
+     "max_abs_diff": 0.00047326087951660156,
+     "mean_abs_diff": 2.3847317482717584e-10,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      405
+     ],
+     "out_dims": [
+      6,
+      51,
+      18710
+     ],
+     "first_run_ms": 170.1,
+     "warm_median_ms": 101.7,
+     "cpu_t4_median_ms": 72.8,
+     "max_abs_diff": 0.000005052890628576279,
+     "mean_abs_diff": 7.47892139077047e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 306
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 127.7,
+     "warm_median_ms": 75.1,
+     "cpu_t4_median_ms": 55.9,
+     "max_abs_diff": 0.0000034570693969726562,
+     "mean_abs_diff": 3.45367438409961e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 76.3,
+     "warm_median_ms": 75.2,
+     "cpu_t4_median_ms": 54.1,
+     "max_abs_diff": 0.000009715557098388672,
+     "mean_abs_diff": 1.051839544183557e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 76.9,
+     "warm_median_ms": 77.6,
+     "cpu_t4_median_ms": 54,
+     "max_abs_diff": 4.76837158203125e-7,
+     "mean_abs_diff": 3.6649857807135634e-13,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 77.6,
+     "warm_median_ms": 74.3,
+     "cpu_t4_median_ms": 55.2,
+     "max_abs_diff": 1.1920928955078125e-7,
+     "mean_abs_diff": 4.3573199108009884e-14,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 73.9,
+     "warm_median_ms": 73.8,
+     "cpu_t4_median_ms": 51.5,
+     "max_abs_diff": 5.2532413974404335e-9,
+     "mean_abs_diff": 9.052149729073795e-15,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      18710
+     ],
+     "first_run_ms": 75,
+     "warm_median_ms": 74.7,
+     "cpu_t4_median_ms": 53.9,
+     "max_abs_diff": 3.25031578540802e-7,
+     "mean_abs_diff": 1.3745649639037813e-13,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_det_tiny.onnx",
+   "ep": "coreml-default",
+   "load_before": "4.48 4.28 4.47",
+   "load_after": "4.36 4.26 4.46",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 19 number of nodes in the graph: 242 number of nodes supported by CoreML: 221",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 19",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 21",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 19 number of nodes in the graph: 242 number of nodes supported by CoreML: 221",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 19",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 21"
+   ],
+   "log_lines_total": 150,
+   "providers": [
+    "coreml"
+   ],
+   "stage": "det",
+   "create_first_ms": 469,
+   "create_second_ms": 410,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      1,
+      3,
+      928,
+      736
+     ],
+     "out_dims": [
+      1,
+      1,
+      928,
+      736
+     ],
+     "first_run_ms": 126.2,
+     "warm_median_ms": 56.4,
+     "cpu_t4_median_ms": 24.6,
+     "max_abs_diff": 0.9977460503578186,
+     "mean_abs_diff": 0.00771884876236732
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      1,
+      3,
+      2016,
+      928
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      928
+     ],
+     "first_run_ms": 236.4,
+     "warm_median_ms": 133.1,
+     "cpu_t4_median_ms": 74,
+     "max_abs_diff": 0.9973114386466477,
+     "mean_abs_diff": 0.007355430190221362
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      1,
+      3,
+      2016,
+      1408
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      1408
+     ],
+     "first_run_ms": 586,
+     "warm_median_ms": 202.3,
+     "cpu_t4_median_ms": 114.6,
+     "max_abs_diff": 0.9989639188279398,
+     "mean_abs_diff": 0.004715003731746084
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_det_tiny.onnx",
+   "ep": "coreml-mlprogram",
+   "load_before": "4.36 4.26 4.46",
+   "load_after": "4.41 4.27 4.47",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 4 number of nodes in the graph: 242 number of nodes supported by CoreML: 236",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 4",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 6",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 4 number of nodes in the graph: 242 number of nodes supported by CoreML: 236",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 4",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 6"
+   ],
+   "log_lines_total": 60,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 16
+    }
+   ],
+   "stage": "det",
+   "create_first_ms": 374,
+   "create_second_ms": 310,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      1,
+      3,
+      928,
+      736
+     ],
+     "out_dims": [
+      1,
+      1,
+      928,
+      736
+     ],
+     "first_run_ms": 154.9,
+     "warm_median_ms": 53.6,
+     "cpu_t4_median_ms": 24.6,
+     "max_abs_diff": 0.00011855363845825195,
+     "mean_abs_diff": 2.045687908926144e-7
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      1,
+      3,
+      2016,
+      928
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      928
+     ],
+     "first_run_ms": 237.7,
+     "warm_median_ms": 139.3,
+     "cpu_t4_median_ms": 76.7,
+     "max_abs_diff": 0.00026428699493408203,
+     "mean_abs_diff": 2.694072905594931e-7
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      1,
+      3,
+      2016,
+      1408
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      1408
+     ],
+     "first_run_ms": 387.7,
+     "warm_median_ms": 204.6,
+     "cpu_t4_median_ms": 115.4,
+     "max_abs_diff": 0.0007684826850891113,
+     "mean_abs_diff": 5.101127950526006e-7
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_det_tiny.onnx",
+   "ep": "coreml-mlprogram-static",
+   "load_before": "4.41 4.27 4.47",
+   "load_after": "4.54 4.30 4.47",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 0 number of nodes in the graph: 242 number of nodes supported by CoreML: 0",
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 0 number of nodes in the graph: 242 number of nodes supported by CoreML: 0",
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148"
+   ],
+   "log_lines_total": 1002,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 24
+    }
+   ],
+   "stage": "det",
+   "create_first_ms": 11,
+   "create_second_ms": 11,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      1,
+      3,
+      928,
+      736
+     ],
+     "out_dims": [
+      1,
+      1,
+      928,
+      736
+     ],
+     "first_run_ms": 28.2,
+     "warm_median_ms": 24.8,
+     "cpu_t4_median_ms": 24.7,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      1,
+      3,
+      2016,
+      928
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      928
+     ],
+     "first_run_ms": 79.1,
+     "warm_median_ms": 75,
+     "cpu_t4_median_ms": 76,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      1,
+      3,
+      2016,
+      1408
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      1408
+     ],
+     "first_run_ms": 118,
+     "warm_median_ms": 118,
+     "cpu_t4_median_ms": 119.4,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_det_tiny.onnx",
+   "ep": "coreml-mlprogram-cpu-gpu",
+   "load_before": "4.54 4.30 4.47",
+   "load_after": "4.58 4.31 4.48",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 148",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 4 number of nodes in the graph: 242 number of nodes supported by CoreML: 236",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 4",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 6",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 4 number of nodes in the graph: 242 number of nodes supported by CoreML: 236",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 4",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 6"
+   ],
+   "log_lines_total": 60,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 48
+    }
+   ],
+   "stage": "det",
+   "create_first_ms": 250,
+   "create_second_ms": 244,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      1,
+      3,
+      928,
+      736
+     ],
+     "out_dims": [
+      1,
+      1,
+      928,
+      736
+     ],
+     "first_run_ms": 95.7,
+     "warm_median_ms": 53.9,
+     "cpu_t4_median_ms": 24.7,
+     "max_abs_diff": 0.00011855363845825195,
+     "mean_abs_diff": 2.045687908926144e-7
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      1,
+      3,
+      2016,
+      928
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      928
+     ],
+     "first_run_ms": 270.7,
+     "warm_median_ms": 134.6,
+     "cpu_t4_median_ms": 74.7,
+     "max_abs_diff": 0.00026428699493408203,
+     "mean_abs_diff": 2.694072905594931e-7
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      1,
+      3,
+      2016,
+      1408
+     ],
+     "out_dims": [
+      1,
+      1,
+      2016,
+      1408
+     ],
+     "first_run_ms": 384.9,
+     "warm_median_ms": 212.1,
+     "cpu_t4_median_ms": 113.1,
+     "max_abs_diff": 0.0007684826850891113,
+     "mean_abs_diff": 5.101127950526006e-7
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_rec_tiny.onnx",
+   "ep": "coreml-default",
+   "load_before": "4.58 4.31 4.48",
+   "load_after": "4.61 4.32 4.48",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 70",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 17 number of nodes in the graph: 124 number of nodes supported by CoreML: 107",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 17",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 17",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 17 number of nodes in the graph: 124 number of nodes supported by CoreML: 107",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 17",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 17"
+   ],
+   "log_lines_total": 136,
+   "providers": [
+    "coreml"
+   ],
+   "stage": "rec",
+   "create_first_ms": 338,
+   "create_second_ms": 284,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 57,
+     "warm_median_ms": 20.8,
+     "cpu_t4_median_ms": 10.5,
+     "max_abs_diff": 0.000010102987289428711,
+     "mean_abs_diff": 2.632677564152645e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 22.6,
+     "warm_median_ms": 21.3,
+     "cpu_t4_median_ms": 10.7,
+     "max_abs_diff": 0.000009953975677490234,
+     "mean_abs_diff": 2.494869284815978e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      405
+     ],
+     "out_dims": [
+      6,
+      51,
+      6906
+     ],
+     "first_run_ms": 45.2,
+     "warm_median_ms": 26.4,
+     "cpu_t4_median_ms": 13.3,
+     "max_abs_diff": 0.000006735324859619141,
+     "mean_abs_diff": 4.734522376699641e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 306
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 30.3,
+     "warm_median_ms": 21.2,
+     "cpu_t4_median_ms": 10.2,
+     "max_abs_diff": 0.0000171661376953125,
+     "mean_abs_diff": 7.032326227889748e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 19.5,
+     "warm_median_ms": 21.1,
+     "cpu_t4_median_ms": 10.4,
+     "max_abs_diff": 0.00001728534698486328,
+     "mean_abs_diff": 5.574854369147924e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 20.5,
+     "warm_median_ms": 20.9,
+     "cpu_t4_median_ms": 10.2,
+     "max_abs_diff": 0.00001430511474609375,
+     "mean_abs_diff": 5.2372058646060216e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 20.6,
+     "warm_median_ms": 21.1,
+     "cpu_t4_median_ms": 10.1,
+     "max_abs_diff": 0.0000016801059246063232,
+     "mean_abs_diff": 5.924132076219664e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 20.7,
+     "warm_median_ms": 20.8,
+     "cpu_t4_median_ms": 10.1,
+     "max_abs_diff": 0.00000216066837310791,
+     "mean_abs_diff": 7.122413932834233e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 21.8,
+     "warm_median_ms": 20.8,
+     "cpu_t4_median_ms": 10.1,
+     "max_abs_diff": 0.00000768899917602539,
+     "mean_abs_diff": 1.6041838395041348e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_rec_tiny.onnx",
+   "ep": "coreml-mlprogram",
+   "load_before": "4.61 4.32 4.48",
+   "load_after": "4.61 4.32 4.48",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 70",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 3 number of nodes in the graph: 124 number of nodes supported by CoreML: 121",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 3",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 3",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 3 number of nodes in the graph: 124 number of nodes supported by CoreML: 121",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 3",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 3"
+   ],
+   "log_lines_total": 52,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 16
+    }
+   ],
+   "stage": "rec",
+   "create_first_ms": 217,
+   "create_second_ms": 183,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 81.2,
+     "warm_median_ms": 21.5,
+     "cpu_t4_median_ms": 10,
+     "max_abs_diff": 0.000008940696716308594,
+     "mean_abs_diff": 2.1463396178688973e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 22.3,
+     "warm_median_ms": 22.4,
+     "cpu_t4_median_ms": 10.2,
+     "max_abs_diff": 0.000010848045349121094,
+     "mean_abs_diff": 1.9152856138467767e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      405
+     ],
+     "out_dims": [
+      6,
+      51,
+      6906
+     ],
+     "first_run_ms": 51.1,
+     "warm_median_ms": 29.5,
+     "cpu_t4_median_ms": 13.3,
+     "max_abs_diff": 0.000005900859832763672,
+     "mean_abs_diff": 3.9940959827329335e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 306
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 36,
+     "warm_median_ms": 21.3,
+     "cpu_t4_median_ms": 10.2,
+     "max_abs_diff": 0.000027418136596679688,
+     "mean_abs_diff": 6.813096309582366e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 22.4,
+     "warm_median_ms": 21.9,
+     "cpu_t4_median_ms": 10,
+     "max_abs_diff": 0.000009924173355102539,
+     "mean_abs_diff": 4.5665525404843244e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 22.9,
+     "warm_median_ms": 22.5,
+     "cpu_t4_median_ms": 10.1,
+     "max_abs_diff": 0.000012159347534179688,
+     "mean_abs_diff": 5.350196939710424e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 21.2,
+     "warm_median_ms": 21.3,
+     "cpu_t4_median_ms": 10.1,
+     "max_abs_diff": 0.0000011920928955078125,
+     "mean_abs_diff": 5.288233139897065e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 21.4,
+     "warm_median_ms": 21.1,
+     "cpu_t4_median_ms": 10,
+     "max_abs_diff": 0.0000016689300537109375,
+     "mean_abs_diff": 6.743207060325759e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 21.6,
+     "warm_median_ms": 21.3,
+     "cpu_t4_median_ms": 10,
+     "max_abs_diff": 0.000017464160919189453,
+     "mean_abs_diff": 2.8024097343248732e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_rec_tiny.onnx",
+   "ep": "coreml-mlprogram-static",
+   "load_before": "4.61 4.32 4.48",
+   "load_after": "4.64 4.33 4.48",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 70",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 0 number of nodes in the graph: 124 number of nodes supported by CoreML: 0",
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 70",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 0 number of nodes in the graph: 124 number of nodes supported by CoreML: 0",
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 70"
+   ],
+   "log_lines_total": 532,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 24
+    }
+   ],
+   "stage": "rec",
+   "create_first_ms": 9,
+   "create_second_ms": 8,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 11.6,
+     "warm_median_ms": 10.5,
+     "cpu_t4_median_ms": 10.5,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 11.8,
+     "warm_median_ms": 10.7,
+     "cpu_t4_median_ms": 10.7,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      405
+     ],
+     "out_dims": [
+      6,
+      51,
+      6906
+     ],
+     "first_run_ms": 15,
+     "warm_median_ms": 13.1,
+     "cpu_t4_median_ms": 13.5,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 306
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 11.3,
+     "warm_median_ms": 10.3,
+     "cpu_t4_median_ms": 10.3,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 10.9,
+     "warm_median_ms": 10.2,
+     "cpu_t4_median_ms": 10.3,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 11.3,
+     "warm_median_ms": 10.3,
+     "cpu_t4_median_ms": 10.5,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 11.8,
+     "warm_median_ms": 10.4,
+     "cpu_t4_median_ms": 10,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 11.2,
+     "warm_median_ms": 10.4,
+     "cpu_t4_median_ms": 10.4,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 11.5,
+     "warm_median_ms": 10.2,
+     "cpu_t4_median_ms": 10.6,
+     "max_abs_diff": 0,
+     "mean_abs_diff": 0,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    }
+   ]
+  },
+  {
+   "model": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1/tools/ocr-bench/models/PP-OCRv6_rec_tiny.onnx",
+   "ep": "coreml-mlprogram-cpu-gpu",
+   "load_before": "4.64 4.33 4.48",
+   "load_after": "4.64 4.33 4.48",
+   "status": 0,
+   "signal": null,
+   "log_summary": [
+    "Node placements",
+    " All nodes placed on [CPUExecutionProvider]. Number of nodes: 70",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 3 number of nodes in the graph: 124 number of nodes supported by CoreML: 121",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 3",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 3",
+    "CoreMLExecutionProvider::GetCapability, number of partitions supported by CoreML: 3 number of nodes in the graph: 124 number of nodes supported by CoreML: 121",
+    "Node placements",
+    " Node(s) placed on [CoreMLExecutionProvider]. Number of nodes: 3",
+    " Node(s) placed on [CPUExecutionProvider]. Number of nodes: 3"
+   ],
+   "log_lines_total": 52,
+   "providers": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 48
+    }
+   ],
+   "stage": "rec",
+   "create_first_ms": 169,
+   "create_second_ms": 158,
+   "inputs": [
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 42.6,
+     "warm_median_ms": 21.9,
+     "cpu_t4_median_ms": 10.2,
+     "max_abs_diff": 0.000008940696716308594,
+     "mean_abs_diff": 2.1463396178688973e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 22,
+     "warm_median_ms": 22,
+     "cpu_t4_median_ms": 10,
+     "max_abs_diff": 0.000010848045349121094,
+     "mean_abs_diff": 1.9152856138467767e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-receipt-retail-1",
+     "dims": [
+      6,
+      3,
+      48,
+      405
+     ],
+     "out_dims": [
+      6,
+      51,
+      6906
+     ],
+     "first_run_ms": 51.6,
+     "warm_median_ms": 29.4,
+     "cpu_t4_median_ms": 13.4,
+     "max_abs_diff": 0.000005900859832763672,
+     "mean_abs_diff": 3.9940959827329335e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 306
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 35.6,
+     "warm_median_ms": 23.1,
+     "cpu_t4_median_ms": 10.2,
+     "max_abs_diff": 0.000027418136596679688,
+     "mean_abs_diff": 6.813096309582366e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 22.7,
+     "warm_median_ms": 22.2,
+     "cpu_t4_median_ms": 10.1,
+     "max_abs_diff": 0.000009924173355102539,
+     "mean_abs_diff": 4.5665525404843244e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-screen-bank-light",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 22.6,
+     "warm_median_ms": 22.6,
+     "cpu_t4_median_ms": 10.2,
+     "max_abs_diff": 0.000012159347534179688,
+     "mean_abs_diff": 5.350196939710424e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 21.7,
+     "warm_median_ms": 21.7,
+     "cpu_t4_median_ms": 10.1,
+     "max_abs_diff": 0.0000011920928955078125,
+     "mean_abs_diff": 5.288233139897065e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 21.4,
+     "warm_median_ms": 21.5,
+     "cpu_t4_median_ms": 10.4,
+     "max_abs_diff": 0.0000016689300537109375,
+     "mean_abs_diff": 6.743207060325759e-12,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    },
+    {
+     "doc": "en-statement-columns",
+     "dims": [
+      6,
+      3,
+      48,
+      320
+     ],
+     "out_dims": [
+      6,
+      40,
+      6906
+     ],
+     "first_run_ms": 21.7,
+     "warm_median_ms": 21.8,
+     "cpu_t4_median_ms": 10.3,
+     "max_abs_diff": 0.000017464160919189453,
+     "mean_abs_diff": 2.8024097343248732e-11,
+     "argmax_steps_differing": 0,
+     "argmax_steps_total": 240
+    }
+   ]
+  }
+ ]
+}

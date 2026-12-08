@@ -17,12 +17,14 @@ import {
   type StatementUnderstanding, type TransactionRecord, type VisualRow,
 } from "./ir";
 import { cluster1d, leftOf, median, rightOf } from "./layout";
-import { amountReadings, dateReadings, type AmountContext, type AmountReading } from "./lexical";
+import { amountReadings, dateReadings, segmentAmountReadings, type AmountContext, type AmountReading } from "./lexical";
+import { DUE_EXTRA, INVOICE_EXTRA, NOT_TOTAL_EXTRA, RECEIPT_EXTRA, TAX_INCLUDED_EXTRA, isTotalIncludingTax, widen } from "./terms";
+import { findSaleStructure, type SaleLine } from "./receiptStructure";
 
 export type AmountRole = ReceiptAmountField | "tender" | "change" | "total_weak";
 
-const NOT_TOTAL = /sub\s*-?\s*total|total\s*(tax|vat|savings?|saved|discount|items?|qty|quantity|count|number|tips?|ht|hors)\b|tax\s*total|items?\s*total|before\s*tip|pre-?\s*tip|total\s*net|net\s*total/i;
-const ROLE_PATTERNS: Array<[AmountRole, RegExp]> = [
+const NOT_TOTAL = widen(/sub\s*-?\s*total|total\s*(tax|vat|savings?|saved|discount|items?|qty|quantity|count|number|tips?|ht|hors)\b|tax\s*total|items?\s*total|before\s*tip|pre-?\s*tip|total\s*net|net\s*total/i, NOT_TOTAL_EXTRA);
+const ROLE_BASE: Array<[AmountRole, RegExp]> = [
   ["change", /\b(change|change\s*due|rückgeld|wechselgeld|rendu|monnaie|cambio|vuelto)\b|找零|お釣り|おつり|거스름/i],
   ["subtotal", /sub\s*-?\s*total|zwischensumme|sous-?\s*total|\bnetto(betrag)?\b|\bnet\s*(amount|total)\b|total\s*net|net\s*total|total\s*ht\b|hors\s*taxes?|base\s*imponible|小计|小計|税抜|未税|不含税|소계/i],
   ["tip", /\b(tip|tips|gratuity|propina|pourboire|trinkgeld)\b|小费|小費|チップ|팁|봉사료/i],
@@ -32,9 +34,10 @@ const ROLE_PATTERNS: Array<[AmountRole, RegExp]> = [
   ["tender", /\b(visa|mastercard|master\s*card|amex|american\s*express|discover|debit|credit|card|contactless|tarjeta|carte|karte|ec-karte|girocard|cash|efectivo|bar|esp[eè]ces|tendered|gegeben|paid)\b|刷卡|信用卡|银行卡|銀行卡|现金|現金|カード|お預り|카드|현금/i],
   ["total_weak", /\b(total|amount|summe|gesamt|montant|importe|betrag)\b/i],
 ];
-const TAX_INCLUDED = /\b(incl|included|including|inkl|enthalten|incluido|incluida|inclus|dont)\b|内税|内消費税|うち消費税|税込|含税|부가세\s*포함/i;
-const INVOICE = /\b(invoice|rechnung|facture|factura|fattura|bill\s*to|rechnungsnummer|invoice\s*(no|number|#))\b|发票|發票|請求書|인보이스|세금계산서/i;
-const DUE = /\b(due\s*date|payment\s*due|due\s*by|zahlbar\s*bis|fällig(?:keit)?(?:\s*am)?|[ée]ch[ée]ance|vencimiento|fecha\s*de\s*vencimiento)\b|支払期限|お支払期限|到期日|付款期限|납부기한/i;
+const ROLE_PATTERNS: Array<[AmountRole, RegExp]> = ROLE_BASE.map(([role, pattern]) => [role, widen(pattern, RECEIPT_EXTRA[role])]);
+const TAX_INCLUDED = widen(/\b(incl|included|including|inkl|enthalten|incluido|incluida|inclus|dont)\b|内税|内消費税|うち消費税|税込|含税|부가세\s*포함/i, TAX_INCLUDED_EXTRA);
+const INVOICE = widen(/\b(invoice|rechnung|facture|factura|fattura|bill\s*to|rechnungsnummer|invoice\s*(no|number|#))\b|发票|發票|請求書|인보이스|세금계산서/i, INVOICE_EXTRA);
+const DUE = widen(/\b(due\s*date|payment\s*due|due\s*by|zahlbar\s*bis|fällig(?:keit)?(?:\s*am)?|[ée]ch[ée]ance|vencimiento|fecha\s*de\s*vencimiento)\b|支払期限|お支払期限|到期日|付款期限|납부기한/i, DUE_EXTRA);
 const NUMBER = /\b(?:invoice|rechnungs?|facture|factura|receipt|order|beleg)\s*(?:no\.?|number|nr\.?|nummer|num[ée]ro|n[°ºo]\.?|#)?\s*[:#.]?\s*([A-Z0-9][A-Z0-9/-]{3,})\b|(?:发票号码?|發票號碼?|請求書番号|伝票番号)\s*[:：]?\s*([A-Z0-9-]{4,})/i;
 
 const TODAY = /^(today|heute|aujourd'?hui|hoy|oggi|vandaag|hoje|今天|今日|오늘)$/i;
@@ -45,6 +48,8 @@ export function roleOf(text: string): AmountRole | null {
   // "Total with tip", "Total incl. gratuity": the total, not the tip.
   if (/\b(total|amount|summe|gesamt\w*|end\w*betrag|betrag|montant|importe)\b.*(\b(with|incl\w*|inkl\w*|avec|con|after|mit)\b\.?|\+)\s*(tip|gratuity|trinkgeld|pourboire|propina|service)/i.test(clean)) return "total";
   if (/(含|込).{0,4}(小费|小費|チップ|サービス料).{0,4}(合计|合計|总计|總計)|(合计|合計|总计|總計).{0,3}(含|込).{0,3}(小费|小費|チップ|サービス料)/.test(clean)) return "total";
+  // "Totalt inkl. moms": the total, although a tax word stands in the label.
+  if (isTotalIncludingTax(clean)) return "total";
   for (const [role, pattern] of ROLE_PATTERNS) {
     if (!pattern.test(clean)) continue;
     if ((role === "total" || role === "total_weak") && NOT_TOTAL.test(clean)) continue;
@@ -88,9 +93,28 @@ export interface ReceiptContext extends AmountContext {
   dateOrder: "mdy" | "dmy" | null;
 }
 
-export function understandReceipt(pages: readonly FinPage[], context: ReceiptContext): { receipt: ReceiptUnderstanding; constraints: ConstraintCheck[]; issues: DocIssue[]; extraction: ReceiptExtraction } {
+/**
+ * The day/month order another date on the same document proves. An invoice dated 04.09.2026 and due 27.09.2026 is
+ * written day first: the two dates share a format, and the second has only one reading. Only dates with a four-digit
+ * year count (a two-digit group could be the year).
+ */
+function siblingDateOrder(rows: readonly VisualRow[]): "dmy" | "mdy" | null {
+  let [dayFirst, monthFirst] = [false, false];
+  for (const row of rows) for (const segment of row.segments) {
+    for (const match of segment.text.normalize("NFKC").matchAll(/(?<!\d)(\d{1,2})([./-])(\d{1,2})\2(\d{4})(?!\d)/g)) {
+      const [a, b] = [Number(match[1]), Number(match[3])];
+      if (a > 12 && a <= 31 && b >= 1 && b <= 12) dayFirst = true;
+      if (b > 12 && b <= 31 && a >= 1 && a <= 12) monthFirst = true;
+    }
+  }
+  return dayFirst === monthFirst ? null : dayFirst ? "dmy" : "mdy";
+}
+
+export function understandReceipt(pages: readonly FinPage[], given: ReceiptContext): { receipt: ReceiptUnderstanding; constraints: ConstraintCheck[]; issues: DocIssue[]; extraction: ReceiptExtraction } {
   const rows = pages.flatMap((page) => page.rows);
   const issues: DocIssue[] = [];
+  const provenOrder = given.dateOrder === null ? siblingDateOrder(rows) : null;
+  const context: ReceiptContext = provenOrder ? { ...given, dateOrder: provenOrder } : given;
 
   // Roles: the label on the row names the amount at its right end.
   const roleRows: RoleRow[] = [];
@@ -102,7 +126,7 @@ export function understandReceipt(pages: readonly FinPage[], context: ReceiptCon
     if (amounts.length === 0 && next && next.page === row.page && roleOf(next.text) === null && amountSegments(next, context).length === next.segments.length) amounts = amountSegments(next, context);
     const segment = amounts[amounts.length - 1];
     if (!segment || !moneyShaped(segment.text, context.exponent)) return;
-    roleRows.push({ role, row, segment, readings: amountReadings(segment.text, context) });
+    roleRows.push({ role, row, segment, readings: segmentAmountReadings(segment, context) });
   });
   // A line printed with a minus between the subtotal and the total takes money off, whatever the shop calls it
   // ("Treuebonus", "Member reward"): a discount by position and sign when no line is named as one.
@@ -162,11 +186,36 @@ export function understandReceipt(pages: readonly FinPage[], context: ReceiptCon
     total: totalCandidates, subtotal: subtotal.candidates, tax: tax.candidates, tip: tip.candidates, discount: discount.candidates,
     tender: of("tender").flatMap((item) => toCandidates(item.readings).slice(0, 1)), items: itemRows.map((entry) => entry.candidates), taxIncluded,
   });
+  // H6: what the arithmetic of the lines says, whatever they are called. It supplies the total where the labels prove
+  // none, and corrects a labelled "total" that is in fact the amount still due, a payment or the change.
+  const found = findSaleStructure(rows, context);
+  const structure = found?.complete ? found : null;
+  const structural = structure ? Math.abs(structure.total.minor) : null;
+  let structureUsed = false;
+  if (structure && structural !== null && structural > 0) {
+    const labelled = solution.values.total?.minor ?? null;
+    const labelledProven = solution.status.total === "proven" || solution.status.total === "repaired";
+    const others = [structure.amountDue, structure.change, ...structure.tenders, ...structure.prepaid].filter((line): line is SaleLine => line !== null).map((line) => Math.abs(line.minor));
+    const mistaken = labelled !== null && labelled !== structural && others.includes(labelled);
+    if (labelled === null || mistaken || (!labelledProven && labelled !== structural)) {
+      solution.values.total = { minor: structural, cost: 0, edits: [] };
+      structureUsed = true;
+    }
+    if (solution.values.total?.minor === structural) {
+      solution.status.total = "proven";
+      solution.failed = solution.failed.filter((code) => structureUsed ? false : code !== "tender=total");
+      const add = (code: string) => { if (!solution.held.includes(code)) solution.held.push(code); };
+      if (structure.total === structure.itemsSum || structure.identities.includes("sum=total")) add("items=total");
+      else { add("items=subtotal"); add("subtotal+surcharges=total"); }
+      if (structure.tenders.length > 0 && structure.amountDue === null) add("tender=total");
+      if (structure.amountDue) add("total-prepaid=due");
+    }
+  }
   // What was paid contradicts the total: a larger total printed further down (tip, service) was not recognised, or the
   // payment covers something else. Cash with printed change is explained; anything else is not the total until a person says so.
   const tendered = of("tender").flatMap((item) => toCandidates(item.readings).slice(0, 1)).filter((candidate) => candidate.cost === 0);
   const changes = of("change").flatMap((item) => toCandidates(item.readings).slice(0, 1));
-  if (solution.values.total && tendered.length > 0) {
+  if (solution.values.total && tendered.length > 0 && !(structure && solution.values.total.minor === structural && (structure.tenders.length > 0 || structure.amountDue !== null))) {
     const total = solution.values.total.minor;
     const explained = tendered.some((tender) => tender.minor === total || changes.some((change) => tender.minor - change.minor === total))
       || tendered.reduce((sum, tender) => sum + tender.minor, 0) === total;
@@ -183,22 +232,43 @@ export function understandReceipt(pages: readonly FinPage[], context: ReceiptCon
     { kind: "label", code: name },
     ...(solution.status[name] === "proven" || solution.status[name] === "repaired" ? solution.held.filter((code) => code.includes(name) || name === "tax").map((code): Evidence => ({ kind: "constraint", code })) : []),
   ];
-  const totalSegments = totals.filter((item) => toCandidates(item.readings).some((candidate) => candidate.minor === solution.values.total?.minor)).map((item) => item.segment).slice(-1);
+  const labelledSegments = totals.filter((item) => toCandidates(item.readings).some((candidate) => candidate.minor === solution.values.total?.minor)).map((item) => item.segment).slice(-1);
+  const totalSegments = structure && solution.values.total?.minor === structural && (structureUsed || labelledSegments.length === 0) ? [structure.total.segment] : labelledSegments;
+  const lineField = (list: readonly SaleLine[], code: string): Field<number> => (list.length === 0 ? emptyField<number>() : {
+    ...emptyField<number>(), value: Math.abs(list.reduce((sum, line) => sum + line.minor, 0)), status: "proven", provenance: provenanceOf(list.map((line) => line.segment)), confidence: lowestConfidence(list.map((line) => line.segment)),
+    evidence: [{ kind: "constraint", code }],
+  });
+  const structureHolds = structure !== null && solution.values.total?.minor === structural;
   const receipt: ReceiptUnderstanding = {
     merchant: textField(extraction.merchant.value, extraction.merchant.line, rows, "header_line"),
-    date: textField(extraction.date.value, extraction.date.line, rows, "date"),
+    date: provenOrder && extraction.date.value !== null
+      ? { ...textField(extraction.date.value, extraction.date.line, rows, "date"), evidence: [{ kind: "position", code: "date" }, { kind: "format", code: `day_month_order_from_sibling_date:${provenOrder}` }] }
+      : textField(extraction.date.value, extraction.date.line, rows, "date"),
     dueDate: emptyField<string>(), number: emptyField<string>(),
     total: field(solution.values.total, solution.status.total, totalCandidates, totalSegments, proof("total")),
     subtotal: field(solution.values.subtotal, solution.status.subtotal, subtotal.candidates, subtotal.segments, proof("subtotal")),
     tax: field(solution.values.tax, solution.status.tax, tax.candidates, tax.segments, proof("tax")),
     tip: field(solution.values.tip, solution.status.tip, tip.candidates, tip.segments, proof("tip")),
     discount: field(solution.values.discount, solution.status.discount, discount.candidates, discount.segments, proof("discount")),
-    taxIncluded,
-    lineItems: itemRows.map((entry, index) => ({
-      description: entry.item.description, row: entry.row.id,
-      amount: field(solution.items[index]?.value ?? null, solution.items[index]?.status ?? "missing", entry.candidates, entry.segment ? [entry.segment] : [], [{ kind: "position", code: "item_line" }]),
-    })),
+    taxIncluded: taxIncluded || (structureHolds && structure!.includedTaxes.length > 0),
+    lineItems: structureUsed
+      ? structure!.items.map((line) => ({ description: line.label, row: line.row.id, amount: { ...lineField([line], "items=sum"), value: line.minor } }))
+      : itemRows.map((entry, index) => ({
+        description: entry.item.description, row: entry.row.id,
+        amount: field(solution.items[index]?.value ?? null, solution.items[index]?.status ?? "missing", entry.candidates, entry.segment ? [entry.segment] : [], [{ kind: "position", code: "item_line" }]),
+      })),
+    ...(structureHolds && structure!.prepaid.length > 0 ? { prepaid: lineField(structure!.prepaid, "total-prepaid=due") } : {}),
+    ...(structureHolds && structure!.amountDue ? { amountDue: lineField([structure!.amountDue], "total-prepaid=due") } : {}),
+    ...(structureHolds && structure!.tenders.length > 0 ? { tendered: lineField(structure!.tenders, structure!.change ? "tenders-change=payable" : "tenders=payable") } : {}),
+    ...(structureHolds && structure!.change ? { change: lineField([structure!.change], "tenders-change=payable") } : {}),
   };
+  if (structureUsed) {
+    // Fields the labels assigned under a different total no longer belong to this reading.
+    if (structure!.total !== structure!.itemsSum) receipt.subtotal = { ...lineField([structure!.itemsSum], "items=subtotal") };
+    const taxes = [...structure!.includedTaxes, ...structure!.surcharges.filter((line) => line.rate !== null || roleOf(line.row.text) === "tax")];
+    if (receipt.tax.value === null && taxes.length > 0) receipt.tax = lineField(taxes, structure!.includedTaxes.length > 0 ? "included_tax=rate" : "subtotal+surcharges=total");
+    receipt.total.evidence = [{ kind: "constraint", code: "items=total" }, ...receipt.total.evidence.filter((item) => item.kind !== "label")];
+  }
   // A credit note prints its total with a minus: the document gives money back, and every amount on it has that sign.
   const printedTotal = totalSegments[0] ? amountReadings(totalSegments[0].text, context).find((reading) => Math.abs(reading.minor) === solution.values.total?.minor) : undefined;
   if (printedTotal && printedTotal.minor < 0 && printedTotal.explicitSign === "negative") {

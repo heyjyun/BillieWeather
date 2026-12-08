@@ -50,7 +50,13 @@ export function assessReceipt(document: FinancialDocument, policy: SafetyPolicy,
     legacy = Number.isFinite(value) ? Math.round(value * 10 ** document.exponent) : null;
   } catch { legacy = null; }
   const legacyAgrees = legacy !== null && total !== null && Math.abs(legacy) === Math.abs(total);
-  const legacyDisagrees = legacy !== null && total !== null && !legacyAgrees;
+  // Figures the document's arithmetic identifies as something other than the total: an amount still due after an advance,
+  // what was handed over, the change. A reader that took one of them for the total is explained, not a rival reading.
+  const explainedFields = [receipt.amountDue, receipt.prepaid, receipt.tendered, receipt.change].filter((item): item is NonNullable<typeof item> => item !== undefined && item.value !== null);
+  const explainedValues = new Set(explainedFields.map((item) => Math.abs(item.value!)));
+  const explainedSegments = new Set(explainedFields.flatMap((item) => item.provenance.map((source) => source.segment)));
+  const legacyExplained = legacy !== null && explainedValues.has(Math.abs(legacy));
+  const legacyDisagrees = legacy !== null && total !== null && !legacyAgrees && !legacyExplained;
   if (legacyAgrees) totalReasons.push("second_reader_agrees");
 
   // Another payable figure on the page with a different value: a balance after a deposit, an amount already paid.
@@ -63,6 +69,7 @@ export function assessReceipt(document: FinancialDocument, policy: SafetyPolicy,
     if (total === null) return;
     const values = row.segments.map(literal).filter((value): value is number => value !== null && value !== 0);
     if (values.length === 0) return;
+    if (row.segments.some((segment) => explainedSegments.has(segment.id))) return;
     const last = Math.abs(values[values.length - 1]);
     if (OTHER_PAYABLE.test(row.text) && last !== Math.abs(total) && !row.segments.some((segment) => totalSegments.has(segment.id))) otherPayable = true;
     const role = roleOf(row.text);
@@ -76,7 +83,9 @@ export function assessReceipt(document: FinancialDocument, policy: SafetyPolicy,
   else if (receipt.total.status === "ambiguous") { totalGrade = "weak"; totalReasons.push("several_readings_fit"); }
   else if (otherPayable) { totalGrade = "weak"; totalReasons.push("another_payable_amount_printed"); }
   else if (largerBelow) { totalGrade = "weak"; totalReasons.push("larger_amount_below_total"); }
-  else if (arithmetic && (paid || itemised || legacyAgrees)) totalGrade = "established";
+  // Two identities that do not share their figures: the parts add up and the payment equals the result, or the items add
+  // up and the payment (less the change) equals the result. One alone is a single witness.
+  else if ((arithmetic && (paid || itemised || legacyAgrees)) || (itemised && paid)) totalGrade = "established";
   else if (arithmetic || paid || itemised) totalGrade = "supported";
   else { totalGrade = "weak"; totalReasons.push("no_identity_tests_it"); }
   let totalDecision = decide(totalGrade, total !== null);
@@ -95,11 +104,17 @@ export function assessReceipt(document: FinancialDocument, policy: SafetyPolicy,
   if (!policy.requireDirectionEvidence && directionGrade === "absent" && total !== null) directionGrade = "supported";
 
   // ---- date
+  // A line that prints two different dates is a period (a billing period, a stay): neither end is the day of a purchase.
+  const dateSegments = new Set(receipt.date.provenance.map((item) => item.segment));
+  const dateRow = rows.find((row) => row.segments.some((segment) => dateSegments.has(segment.id)));
+  const datesOn = (value: string) => new Set([...value.normalize("NFKC").matchAll(/\d{1,4}[./-]\d{1,2}[./-]\d{1,4}/g)].map((match) => match[0]));
+  const dateInRange = dateRow !== undefined && datesOn(dateRow.text).size >= 2;
   const dateReasons: string[] = [];
   let dateGrade: Grade;
   const date = receipt.date.value;
   if (date === null) { dateGrade = "absent"; dateReasons.push("date_not_read"); }
   else if (receipt.date.status !== "read" || document.issues.some((item) => item.code === "date_order_ambiguous")) { dateGrade = "weak"; dateReasons.push("day_month_order_not_proven"); }
+  else if (dateInRange) { dateGrade = "weak"; dateReasons.push("date_is_one_end_of_a_printed_period"); }
   else if (receipt.date.edits.length > 0) { dateGrade = "weak"; dateReasons.push("date_reading_differs_from_text"); }
   else if (date > context.today) { dateGrade = "weak"; dateReasons.push("date_in_the_future"); }
   else if (receipt.dueDate.value !== null && receipt.dueDate.value === date) { dateGrade = "weak"; dateReasons.push("same_as_due_date"); }

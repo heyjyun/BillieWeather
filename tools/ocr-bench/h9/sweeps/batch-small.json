@@ -1,0 +1,39 @@
+{
+ "arms": [
+  {
+   "name": "small-t4-batch1",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "batch": 1
+  },
+  {
+   "name": "small-t4-batch4",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "batch": 4
+  },
+  {
+   "name": "small-t4-batch6",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "batch": 6
+  },
+  {
+   "name": "small-t4-batch8",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "batch": 8
+  },
+  {
+   "name": "small-t4-batch16",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "batch": 16
+  }
+ ]
+}

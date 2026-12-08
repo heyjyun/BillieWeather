@@ -1,0 +1,15 @@
+product round 0 product-wasm-t1: wall 94474 ms rss 782 load 5.37
+product round 0 product-node-t1: wall 45838 ms rss 1142 load 6.29
+product round 0 product-node-t3: wall 23615 ms rss 1217 load 6.18
+product round 1 product-node-t1: wall 45487 ms rss 1305 load 8.43
+product round 1 product-node-t3: wall 20465 ms rss 1565 load 6.98
+product round 1 product-wasm-t1: wall 82293 ms rss 1049 load 8.05
+product round 2 product-node-t3: wall 21312 ms rss 1461 load 5.57
+product round 2 product-wasm-t1: wall 96359 ms rss 760 load 5.38
+product round 2 product-node-t1: wall 40662 ms rss 1402 load 6.34
+product round 3 product-wasm-t1: wall 81463 ms rss 1012 load 5.47
+product round 3 product-node-t1: wall 40835 ms rss 1375 load 4.62
+product round 3 product-node-t3: wall 22014 ms rss 1298 load 4.79
+product round 4 product-node-t1: wall 44461 ms rss 1359 load 5.05
+product round 4 product-node-t3: wall 20269 ms rss 1413 load 5.06
+product round 4 product-wasm-t1: wall 84272 ms rss 937 load 5.44

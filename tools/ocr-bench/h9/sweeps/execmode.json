@@ -1,0 +1,42 @@
+{
+ "arms": [
+  {
+   "name": "small-t4-seq-inter1",
+   "backend": "node",
+   "config": "small",
+   "threads": 4
+  },
+  {
+   "name": "small-t4-par-inter2",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "inter": 2,
+   "mode": "parallel"
+  },
+  {
+   "name": "small-t4-par-inter4",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "inter": 4,
+   "mode": "parallel"
+  },
+  {
+   "name": "small-t4-seq-inter2",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "inter": 2,
+   "mode": "sequential"
+  },
+  {
+   "name": "small-t4-arena-off",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "arena": false,
+   "memPattern": false
+  }
+ ]
+}

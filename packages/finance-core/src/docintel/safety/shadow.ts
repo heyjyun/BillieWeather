@@ -57,6 +57,8 @@ const FAILED = (ms: number, error: string): ShadowReport => ({
  */
 export function shadowFinancialSafety(result: OcrResult, analyze: AnalyzeOptions, safety: Partial<SafetyOptions> = {}, legacy: ReceiptExtraction | null = null): ShadowReport {
   const started = Date.now();
+  // Not a recognition result at all (a failed bridge call handed over null): there is nothing to report on.
+  if (typeof result !== "object" || result === null || !Array.isArray(result.pages)) return FAILED(0, "not_a_recognition_result");
   try {
     const { document, assessment } = analyzeAndAssess(result, analyze, safety);
     const attention: ShadowSuggestion[] = assessment.transactions.filter((item) => item.decision !== "verified_candidate").map((item) => ({ target: item.id, decision: item.decision, reasons: item.reasons }));

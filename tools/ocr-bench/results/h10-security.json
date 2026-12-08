@@ -1,0 +1,486 @@
+{
+  "stage": "H10",
+  "date": "2026-12-08",
+  "node": "24.15.0",
+  "vitest": "4.1.12",
+  "seed": "0x48313",
+  "fuzz": {
+    "file": "packages/finance-core/test/docintel/security/fuzz.test.ts",
+    "vitest": {
+      "passed": 61,
+      "failed": 0,
+      "skipped": 0,
+      "expectedFail": 0
+    },
+    "recordedRuns": 522,
+    "throws": 0,
+    "ledgerWriteAuthorizedTrue": 0,
+    "shadowNotOk": 0,
+    "slowestRunMs": 973,
+    "growth": [
+      {
+        "name": "statement lines 1250 -> 2500",
+        "points": [
+          {
+            "n": 1250,
+            "ms": 370.2
+          },
+          {
+            "n": 2500,
+            "ms": 698.3
+          }
+        ],
+        "lastDoublingRatio": 1.89
+      },
+      {
+        "name": "whitespace run between tokens",
+        "points": [
+          {
+            "n": 8000,
+            "ms": 0.0
+          },
+          {
+            "n": 16000,
+            "ms": 0.1
+          }
+        ],
+        "lastDoublingRatio": 0.05
+      },
+      {
+        "name": "digit run",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.4
+          },
+          {
+            "n": 4000,
+            "ms": 0.5
+          },
+          {
+            "n": 8000,
+            "ms": 0.7
+          },
+          {
+            "n": 16000,
+            "ms": 1.3
+          }
+        ],
+        "lastDoublingRatio": 1.26
+      },
+      {
+        "name": "digit run then letter",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.4
+          },
+          {
+            "n": 4000,
+            "ms": 0.5
+          },
+          {
+            "n": 8000,
+            "ms": 0.9
+          },
+          {
+            "n": 16000,
+            "ms": 1.3
+          }
+        ],
+        "lastDoublingRatio": 1.33
+      },
+      {
+        "name": "digits with thousands separators",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.3
+          },
+          {
+            "n": 4000,
+            "ms": 0.5
+          },
+          {
+            "n": 8000,
+            "ms": 0.7
+          },
+          {
+            "n": 16000,
+            "ms": 1.3
+          }
+        ],
+        "lastDoublingRatio": 1.26
+      },
+      {
+        "name": "digits with decimal separators",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.4
+          },
+          {
+            "n": 4000,
+            "ms": 0.5
+          },
+          {
+            "n": 8000,
+            "ms": 0.9
+          },
+          {
+            "n": 16000,
+            "ms": 1.3
+          }
+        ],
+        "lastDoublingRatio": 1.33
+      },
+      {
+        "name": "repeated separators",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.3
+          },
+          {
+            "n": 4000,
+            "ms": 0.4
+          },
+          {
+            "n": 8000,
+            "ms": 0.5
+          },
+          {
+            "n": 16000,
+            "ms": 0.8
+          }
+        ],
+        "lastDoublingRatio": 0.76
+      },
+      {
+        "name": "repeated spaces then amount",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.2
+          },
+          {
+            "n": 4000,
+            "ms": 0.2
+          },
+          {
+            "n": 8000,
+            "ms": 0.2
+          },
+          {
+            "n": 16000,
+            "ms": 0.2
+          }
+        ],
+        "lastDoublingRatio": 0.24
+      },
+      {
+        "name": "repeated dashes",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.3
+          },
+          {
+            "n": 4000,
+            "ms": 0.4
+          },
+          {
+            "n": 8000,
+            "ms": 0.7
+          },
+          {
+            "n": 16000,
+            "ms": 1.2
+          }
+        ],
+        "lastDoublingRatio": 1.17
+      },
+      {
+        "name": "nested parentheses",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.4
+          },
+          {
+            "n": 4000,
+            "ms": 0.7
+          },
+          {
+            "n": 8000,
+            "ms": 1.1
+          },
+          {
+            "n": 16000,
+            "ms": 2.0
+          }
+        ],
+        "lastDoublingRatio": 1.79
+      },
+      {
+        "name": "unclosed parentheses",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.3
+          },
+          {
+            "n": 4000,
+            "ms": 0.5
+          },
+          {
+            "n": 8000,
+            "ms": 0.8
+          },
+          {
+            "n": 16000,
+            "ms": 1.2
+          }
+        ],
+        "lastDoublingRatio": 1.17
+      },
+      {
+        "name": "date-like slashes",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.5
+          },
+          {
+            "n": 4000,
+            "ms": 0.4
+          },
+          {
+            "n": 8000,
+            "ms": 0.6
+          },
+          {
+            "n": 16000,
+            "ms": 1.1
+          }
+        ],
+        "lastDoublingRatio": 1.08
+      },
+      {
+        "name": "date-like dashes",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.3
+          },
+          {
+            "n": 4000,
+            "ms": 0.4
+          },
+          {
+            "n": 8000,
+            "ms": 0.6
+          },
+          {
+            "n": 16000,
+            "ms": 1.1
+          }
+        ],
+        "lastDoublingRatio": 1.05
+      },
+      {
+        "name": "colons (time-like)",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.4
+          },
+          {
+            "n": 4000,
+            "ms": 0.4
+          },
+          {
+            "n": 8000,
+            "ms": 0.6
+          },
+          {
+            "n": 16000,
+            "ms": 1.1
+          }
+        ],
+        "lastDoublingRatio": 1.06
+      },
+      {
+        "name": "currency symbols",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.5
+          },
+          {
+            "n": 4000,
+            "ms": 0.6
+          },
+          {
+            "n": 8000,
+            "ms": 0.8
+          },
+          {
+            "n": 16000,
+            "ms": 1.2
+          }
+        ],
+        "lastDoublingRatio": 1.25
+      },
+      {
+        "name": "letters then amount",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.6
+          },
+          {
+            "n": 4000,
+            "ms": 0.7
+          },
+          {
+            "n": 8000,
+            "ms": 1.4
+          },
+          {
+            "n": 16000,
+            "ms": 2.3
+          }
+        ],
+        "lastDoublingRatio": 1.65
+      },
+      {
+        "name": "CJK run",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.4
+          },
+          {
+            "n": 4000,
+            "ms": 0.5
+          },
+          {
+            "n": 8000,
+            "ms": 0.9
+          },
+          {
+            "n": 16000,
+            "ms": 1.6
+          }
+        ],
+        "lastDoublingRatio": 1.57
+      },
+      {
+        "name": "dots between digit groups",
+        "points": [
+          {
+            "n": 2000,
+            "ms": 0.5
+          },
+          {
+            "n": 4000,
+            "ms": 1.0
+          },
+          {
+            "n": 8000,
+            "ms": 0.8
+          },
+          {
+            "n": 16000,
+            "ms": 1.3
+          }
+        ],
+        "lastDoublingRatio": 1.32
+      }
+    ],
+    "findingsObservedDuringReview": [
+      {
+        "id": "H10-F1",
+        "what": "TypeError on wrong-shaped OcrResult (line without words, null line, non-string text)",
+        "observed": "03:47-03:52",
+        "status": "gone by 03:58 in uncommitted working tree",
+        "test": "H10-F1 regression"
+      },
+      {
+        "id": "H10-F2",
+        "what": "analyzeFinancialDocument super-linear in line count, no cap",
+        "observed": "03:55: 625/1250/2500/5000 lines = 0.34/0.82/4.4/29.7 s",
+        "status": "linear again at 04:05 (1250/2500 = 0.36/0.63 s); cap still missing",
+        "test": "H10-F2 regression"
+      },
+      {
+        "id": "H10-F3",
+        "what": "whitespace run between two tokens O(N^2): 8000 spaces 120 ms, 16000 spaces 470 ms",
+        "observed": "03:50",
+        "status": "gone by 03:58",
+        "test": "H10-F3 regression"
+      }
+    ]
+  },
+  "parameterFilter": {
+    "ran": true,
+    "finding": "receipt.lines[].text and top-level text are not filtered by config/initializers/filter_parameter_logging.rb; browser_document, fields.merchant, fields.total, file_base64 are",
+    "proposedFix": "add :lines and /\\Atext\\z/ (verified to filter both, leave context untouched)"
+  },
+  "modelIntegrity": {
+    "ran": true,
+    "lockFile": "clients/universal/src/services/ocr/onnx/models/models.lock.json",
+    "files": {
+      "PP-OCRv6_det_small.onnx": "match",
+      "PP-OCRv6_rec_small.onnx": "match",
+      "ch_ppocr_mobile_v2.0_cls_mobile.onnx": "match",
+      "PP-OCRv6_rec_small.dict.txt": "match"
+    },
+    "runtimeVerification": "web service worker only (public/ocr-sw.js); ONNX worker does not re-hash"
+  },
+  "rails": {
+    "ran": false,
+    "reason": "bin/rails test: local PostgreSQL test database does not exist (NoDatabaseError); no infrastructure created; no test files added"
+  },
+  "dependencyAudit": {
+    "npmAudit": {
+      "ran": true,
+      "dir": "clients/universal",
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    },
+    "versions": {
+      "onnxruntime-web": "1.31.1",
+      "tesseract.js": "7.0.0",
+      "pdfjs-dist": "4.10.38",
+      "pdf-lib": "1.17.1",
+      "pdf-reader": "2.16.0",
+      "rails": "8.1.4.1",
+      "rack": "3.2.9",
+      "ruby-vips": "2.3.0",
+      "tauri": "2.12.5",
+      "tokio": "1.54.1",
+      "png": "0.18.1"
+    },
+    "cargoAudit": {
+      "ran": false,
+      "reason": "not installed"
+    },
+    "bundlerAudit": {
+      "ran": false,
+      "reason": "not installed"
+    }
+  },
+  "tauriCommands": {
+    "ran": false,
+    "method": "static read",
+    "note": "ocr_recognize_image takes raw bytes (1 B..40 MB), no path; languages header validated; plugin recognize takes base64 string without Rust-side length check"
+  }
+}

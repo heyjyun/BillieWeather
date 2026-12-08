@@ -18,3 +18,9 @@
 .bw-review-table td[data-status="invalid"] { box-shadow: inset 3px 0 0 var(--bw-color-negative-text, var(--bw-color-warning-border)); }
 .bw-recognition-notices p { margin: 0; }
 .bw-recognition-notices p + p { margin-top: 4px; }
+/* Development-only safety check (components/ocr/ShadowSafetyPanel.tsx): small and quiet. */
+.bw-shadow-panel { border: 1px dashed var(--bw-color-warning-border); border-radius: var(--bw-radius-sm, 4px); padding: 8px 12px; font-size: var(--bw-font-size-xs); display: grid; gap: 4px; }
+.bw-shadow-panel p, .bw-shadow-panel ul { margin: 0; }
+.bw-shadow-notes { display: block; font-size: var(--bw-font-size-xs); color: var(--muted); }
+.bw-shadow-notes ul { margin: 0; padding-left: 16px; }
+.bw-shadow-date { color: var(--bw-color-warning-text); }

@@ -34,6 +34,10 @@ export interface Segment extends OcrBox {
   /** Centre after the page's residual skew is removed; layout works on these. */
   cx: number;
   cy: number;
+  /** H5: what other engines read in the same place when they read something else. Candidates, never replacements. */
+  alternates?: Array<{ engine: string; text: string; confidence: number | null }>;
+  /** H5: other engines that read the same text here. Agreement is not proof: engines share mistakes. */
+  agreedBy?: string[];
 }
 
 /** Segments that share a text line, left to right. Rows are in reading order within a page. */
@@ -143,6 +147,10 @@ export interface TransactionRecord {
   balance: Field<number>;
   /** The record continues a row from the previous page. */
   continuesAcrossPage: boolean;
+  /** H3: index into `StatementUnderstanding.sections` when the document holds several independent tables. */
+  section?: number;
+  /** H3/H4: the currency of this transaction where its section names one. Absent: the document's currency applies. */
+  currency?: Field<string>;
   issues: DocIssue[];
   /** May be recorded without a person: every key field proven, no issue asking for review. */
   accept: boolean;
@@ -152,7 +160,9 @@ export type DocIssueCode =
   | "balance_chain_break" | "totals_mismatch" | "sum_mismatch" | "date_out_of_sequence" | "date_outside_period" | "duplicate_row"
   | "ocr_repaired" | "ocr_ambiguous" | "currency_ambiguous" | "currency_unknown" | "decimal_ambiguous" | "date_order_ambiguous"
   | "direction_unproven" | "unverified" | "low_confidence" | "page_uncertain" | "column_uncertain" | "row_incomplete"
-  | "precision" | "missing_pages" | "doc_type_uncertain" | "year_inferred" | "garbled";
+  | "precision" | "missing_pages" | "doc_type_uncertain" | "year_inferred" | "garbled"
+  // H3: the date was printed once for a group of rows and this row takes it from the group, not from its own line.
+  | "date_inherited" | "calendar_converted" | "input_too_large";
 
 export interface DocIssue {
   code: DocIssueCode;
@@ -185,6 +195,29 @@ export interface StatementUnderstanding {
   /** How the printed amounts map to signed amounts. */
   sign: "debit_credit_columns" | "signed" | "from_balance" | "card_positive_is_charge" | "unproven";
   repeatedHeaders: number;
+  /**
+   * H3: independent tables in one document (sub-accounts, currencies, a card's payments and purchases), each with its
+   * own opening and closing balance and its own arithmetic. Absent or empty: one table. With sections, `opening` and
+   * `closing` above are empty: no single balance describes the document.
+   */
+  sections?: StatementSection[];
+}
+
+export interface StatementSection {
+  index: number;
+  /** The line that introduces the section, as printed. */
+  title: string | null;
+  /** The currency the section's own labels name; null when they name none. */
+  currency: Field<string>;
+  opening: Field<number>;
+  closing: Field<number>;
+  sign: StatementUnderstanding["sign"];
+  header: StatementUnderstanding["header"];
+  /** Findings that concern this table only (its column roles are contested, say); they do not taint the other sections. */
+  issues: DocIssue[];
+  /** Index of the section's first transaction in `transactions`, and how many it holds. */
+  first: number;
+  count: number;
 }
 
 export interface ReceiptUnderstanding {
@@ -199,6 +232,15 @@ export interface ReceiptUnderstanding {
   discount: Field<number>;
   taxIncluded: boolean;
   lineItems: Array<{ description: string; amount: Field<number>; row: number }>;
+  /**
+   * H6: figures that are not the total and must not be taken for it. `prepaid` is an advance already paid and deducted;
+   * `amountDue` what is then still owed; `tendered` what was handed over (several means of payment added up) and
+   * `change` what came back. Present only when the document's arithmetic identifies them.
+   */
+  prepaid?: Field<number>;
+  amountDue?: Field<number>;
+  tendered?: Field<number>;
+  change?: Field<number>;
 }
 
 export interface FinancialDocument {
@@ -207,6 +249,11 @@ export interface FinancialDocument {
   /** Every type considered with its score (higher is likelier) and why. */
   docTypeCandidates: Array<{ type: FinDocType; score: number; evidence: Evidence[] }>;
   pages: FinPage[];
+  /** The day the analysis took as "today" (dates after it are not accepted), and whether a person fixed the date order. */
+  today?: string;
+  dateOrderChosen?: boolean;
+  /** H5: present when more than one engine's reading of the pages was given. */
+  fusion?: { engines: string[]; compared: number; agreed: number; disagreed: number; unmatched: number };
   engines: string[];
   languages: string[];
   currency: Field<string>;
