@@ -1,0 +1,299 @@
+# Regional SEALED held-out set. Provenance of every case: synthetic, written by claude-852f5f73-regional from public naming conventions.
+# Engine and lexicon editors must never read this file or its .jsonl; see tools/nlp-bench/RESULTS.md. No native-speaker review is claimed.
+# region | description | amountMinor | accountType | source | key | accept | kind | merchant | tags | language(optional)
+US | WICKES LUMBER SUPPLY MN | -8800 | credit_card | card | housing.maintenance | housing,shopping.household | expense | - | conflict
+US | WICKER HAVEN BOUTIQUE ATLANTA GA | -6400 | credit_card | card | shopping | shopping.clothing | expense | - | conflict
+US | PUBLIC LIBRARY FINE CHICAGO IL | -250 | credit_card | card | entertainment.books_music | - | expense | - | conflict
+US | PUBLIX #1288 ORLANDO | -7120 | credit_card | card | food.groceries | food | expense | publix | common
+US | KROGER #0334 CINCINNATI OH | -9420 | credit_card | card | food.groceries | food | expense | kroger | common
+US | ALBERTSONS 0912 BOISE ID | -5311 | credit_card | card | food.groceries | food | expense | albertsons | common
+US | SAFEWAY #1771 | -4402 | credit_card | card | food.groceries | food | expense | safeway | common
+US | PANERA BREAD #601234 | -1342 | credit_card | card | food.restaurants | food | expense | panera | common
+US | PANERA BRAED 6012 | -1342 | credit_card | card | food.restaurants | food | expense | panera | ocr
+US | TACO BELL 031855 | -922 | credit_card | card | food.restaurants | food | expense | taco bell | common
+US | CHEVRON 0092211 SAN JOSE | -5833 | credit_card | card | transport.fuel | transport | expense | chevron | common
+US | EXXONMOBIL 47281 | -4910 | credit_card | card | transport.fuel | transport | expense | exxon | common
+US | SPEEDWAY 04431 | -3900 | credit_card | card | transport.fuel | transport,food | expense | speedway | ambiguous
+US | SPEEDWAY MOTORSPORTS TICKETS | -12000 | credit_card | card | entertainment.events | entertainment.sports | expense | - | conflict
+US | LOWES #1902 | -9832 | credit_card | card | housing.maintenance | housing,shopping.household | expense | lowes | common
+US | BEST BUY 00001108 | -29999 | credit_card | card | shopping.electronics | shopping | expense | best buy | common
+US | BESTBUY.COM 8841 | -9999 | credit_card | card | shopping.electronics | shopping | expense | best buy | common
+US | AT&T *BILL PAYMENT | -8500 | checking | bank | utilities.mobile | utilities,utilities.internet | expense | at&t | ambiguous
+US | T-MOBILE AUTO PAY | -6500 | checking | bank | utilities.mobile | utilities | expense | t-mobile | common
+US | PG&E WEB ONLINE | -14450 | checking | bank | utilities | utilities.electricity,utilities.gas | expense | pg&e | ambiguous
+US | DELTA AIR 0062358194 | -31800 | credit_card | card | travel.flights | travel | expense | delta | common
+US | DELTA FAUCET SUPPLY CO | -4200 | credit_card | card | housing.maintenance | housing,shopping.household | expense | - | conflict
+US | UNITED 0162345 | -41500 | credit_card | card | travel.flights | travel | expense | united airlines | abbrev,ambiguous
+US | UNITED WAY DONATION | -5000 | checking | bank | financial.charity | - | expense | united way | conflict
+US | HILTON GARDEN INN 0421 | -18900 | credit_card | card | travel.lodging | travel | expense | hilton | common
+US | AIRBNB * HMXQ2JK9 | -42000 | credit_card | card | travel.lodging | travel | expense | airbnb | common
+US | HERTZ RENT-A-CAR 1204 | -22000 | credit_card | card | travel.car_rental | travel | expense | hertz | common
+US | VENMO CASHOUT TRANSFER | 15000 | checking | bank | - | transfers | transfer | venmo | processor,transfer
+US | ZELLE FROM JOHN DOE | 12000 | checking | bank | - | income,transfers | income | - | p2p
+US | CVS PHARM 4012 REFUND | 1500 | credit_card | card | health.pharmacy | health | refund | cvs | refund
+US | KAISER PERMANENTE COPAY | -3000 | credit_card | card | health.medical | health | expense | kaiser | common
+US | ALLSTATE INS PMT | -14500 | checking | bank | financial.insurance | - | expense | allstate | abbrev
+US | STATE FARM RO 22 INSURANCE | -9100 | checking | bank | financial.insurance | - | expense | state farm | abbrev
+CN | 美团-海底捞火锅外卖 | -9800 | checking | processor | food.takeout | food,food.restaurants | expense | 美团 | zh,processor
+CN | 北京东路加油站 | -20000 | credit_card | card | transport.fuel | transport | expense | - | zh,conflict
+CN | 北京路步行街 小吃 | -3200 | checking | bank | food.restaurants | food | expense | - | zh,conflict
+CN | 上海路 停车费 | -1200 | checking | bank | transport.parking | transport | expense | - | zh,conflict
+CN | 苹果专卖水果店 | -3500 | checking | processor | food.groceries | food | expense | - | zh,conflict
+CN | 苹果 APPLE STORE 官网 | -599900 | credit_card | card | shopping.electronics | shopping | expense | apple | mixed
+CN | 美团外卖 | -4200 | checking | processor | food.takeout | food | expense | 美团 | zh,processor
+CN | 拼多多-百亿补贴 | -8900 | checking | processor | shopping | - | expense | 拼多多 | zh,processor
+CN | 抖音电商-订单 | -5900 | checking | processor | shopping | - | expense | 抖音 | zh,processor
+CN | 高德打车 | -3100 | checking | processor | transport.rideshare | transport | expense | 高德 | zh,processor
+CN | 哈啰单车 月卡 | -1500 | checking | processor | transport.transit | transport | expense | 哈啰 | zh,processor
+CN | 中国联通 宽带 | -9900 | checking | bank | utilities.internet | utilities | expense | 中国联通 | zh
+CN | 中国电信 缴费 | -8800 | checking | bank | utilities.mobile | utilities,utilities.internet | expense | 中国电信 | zh,ambiguous
+CN | 燃气费 北京燃气 | -12000 | checking | bank | utilities.gas | utilities | expense | - | zh
+CN | 水费 自来水集团 | -6500 | checking | bank | utilities.water | utilities | expense | - | zh
+CN | 全家便利店 | -1800 | checking | processor | food | food.groceries | expense | familymart | zh
+CN | 永辉超市 | -9300 | checking | processor | food.groceries | food | expense | 永辉 | zh
+CN | 沃尔玛 山姆会员店 | -52000 | credit_card | card | food.groceries | food,shopping | expense | sam's club | mixed
+CN | 滴滴出行 DIDI | -1800 | checking | processor | transport.rideshare | transport | expense | 滴滴 | mixed,processor
+CN | 爱奇艺 会员 | -1500 | checking | processor | entertainment.streaming | entertainment | expense | 爱奇艺 | zh,subscription
+CN | 腾讯视频VIP | -2500 | checking | processor | entertainment.streaming | entertainment | expense | 腾讯视频 | mixed,subscription
+CN | 网易云音乐 会员 | -800 | checking | processor | entertainment.books_music | entertainment.streaming | expense | 网易云音乐 | zh,subscription
+CN | 工资 财务部 | 1000000 | checking | bank | income.salary | income | income | - | zh,income
+CN | 支付宝转账-刘洋 | 5000 | checking | processor | - | income,transfers | income | - | zh,p2p,processor
+CN | 房租 12月 | -350000 | checking | manual | housing.rent | housing | expense | - | zh,manual
+CN | 个人所得税 | -50000 | checking | bank | financial.taxes | - | expense | - | zh,tax
+CN | 手续费 跨行转账 | -500 | checking | bank | financial.bank_fees | - | expense | - | zh,fee
+CN | 交通银行信用卡还款 | -300000 | checking | bank | transfers.card_payment | - | card_payment | 交通银行 | zh,card_payment
+CN | 美团外卖退款 | 3850 | checking | processor | food.takeout | food | refund | 美团 | zh,refund,processor
+CN | 星巴克 STARBUGKS 万象城 | -3800 | credit_card | card | food.coffee | food | expense | starbucks | mixed,ocr
+CN | 麦当劳 McDonalds | -3200 | credit_card | card | food.restaurants | food | expense | mcdonalds | mixed
+HKMO | ZURICH INSURANCE HK PREMIUM | -120000 | checking | bank | financial.insurance | - | expense | zurich | intl
+HKMO | 太古地產 SWIRE PROPERTIES | -250000 | checking | bank | housing.rent | housing | expense | - | mixed,intl,ambiguous
+HKMO | 香港電燈 HK ELECTRIC | -95000 | checking | bank | utilities.electricity | utilities | expense | hk electric | mixed,intl
+HKMO | CITIC KA WAH BANK FPS | -30000 | checking | bank | - | transfers | expense | - | intl,p2p,ambiguous
+HKMO | MANNINGS PHARMACY TKO | -8800 | credit_card | card | health.pharmacy | health | expense | mannings | intl
+HKMO | 萬寧 MANNINGS | -4500 | credit_card | card | health.pharmacy | health,health.personal_care | expense | mannings | mixed,intl
+HKMO | FORTRESS 豐澤 TST | -420000 | credit_card | card | shopping.electronics | shopping | expense | fortress | mixed,intl
+HKMO | FAIRWOOD FAST FOOD | -4800 | credit_card | card | food.restaurants | food | expense | fairwood | intl
+HKMO | 大快活 TSUEN WAN | -5200 | credit_card | card | food.restaurants | food | expense | fairwood | mixed,intl
+HKMO | PACIFIC COFFEE HK | -5400 | credit_card | card | food.coffee | food | expense | pacific coffee | intl
+HKMO | 太平山 PEAK TRAM | -9900 | credit_card | card | travel.activities | transport,entertainment | expense | - | mixed,intl
+HKMO | KOWLOON MOTOR BUS KMB | -1200 | credit_card | card | transport.transit | transport | expense | kmb | intl
+HKMO | 九巴 巴士 | -800 | credit_card | card | transport.transit | transport | expense | kmb | zh,intl
+HKMO | 澳門通 增值 | -10000 | checking | bank | transport.transit | transport | expense | macau pass | zh,intl
+HKMO | GALAXY MACAU CASINO | -500000 | credit_card | card | entertainment | travel | expense | galaxy macau | intl,ambiguous
+HKMO | 澳門電力 CEM | -42000 | checking | bank | utilities.electricity | utilities | expense | cem | mixed,intl
+HKMO | NETFLIX.COM HK | -9800 | credit_card | card | entertainment.streaming | entertainment | expense | netflix | intl
+HKMO | HSBC CREDIT CARD PAYMENT | -800000 | checking | bank | transfers.card_payment | - | card_payment | hsbc | intl,card_payment
+HKMO | HANG SENG BANK CASH WITHDRAWAL | -200000 | checking | bank | transfers.cash | - | transfer | hang seng | intl,cash
+HKMO | 薪金 SALARY DEC | 3500000 | checking | bank | income.salary | income | income | - | mixed,income,intl
+HKMO | 銅鑼灣 SOGO | -88000 | credit_card | card | shopping | - | expense | sogo | mixed,intl,ambiguous
+HKMO | 太子 MONG KOK CHA CHAAN TENG | -4200 | cash | manual | food.restaurants | food | expense | - | intl,manual
+HKMO | APPLE.COM/BILL HK | -3800 | credit_card | card | - | entertainment.streaming,business.software | expense | apple | intl,ambiguous
+HKMO | WELLCOME ROAD CAR PARK | -2500 | credit_card | card | transport.parking | transport | expense | - | intl,conflict
+TW | 星巴克 統一星巴克 | -15000 | credit_card | card | food.coffee | food | expense | starbucks | zh,intl
+TW | 麥當勞 | -9900 | credit_card | card | food.restaurants | food | expense | mcdonalds | zh,intl
+TW | 摩斯漢堡 | -18000 | credit_card | card | food.restaurants | food | expense | mos burger | zh,intl
+TW | 家樂福 內湖店 | -230000 | credit_card | card | food.groceries | food,shopping | expense | carrefour | zh,intl
+TW | PChome 24h購物 | -150000 | credit_card | card | shopping | - | expense | pchome | mixed,intl
+TW | MOMO購物網 | -89000 | credit_card | card | shopping | - | expense | momo | mixed,intl
+TW | 台灣大哥大 | -59900 | checking | bank | utilities.mobile | utilities | expense | taiwan mobile | zh,intl
+TW | 遠傳電信 | -49900 | checking | bank | utilities.mobile | utilities | expense | fet | zh,intl
+TW | 瓦斯費 欣欣天然氣 | -45000 | checking | bank | utilities.gas | utilities | expense | - | zh,intl
+TW | 台灣中油 加油 | -120000 | credit_card | card | transport.fuel | transport | expense | cpc | zh,intl
+TW | 台鐵 自強號 | -43000 | credit_card | card | transport.transit | transport,travel | expense | tra | zh,intl
+TW | 中正路 路邊停車 | -3000 | credit_card | card | transport.parking | transport | expense | - | zh,intl,conflict
+TW | 信義路 全家 | -4500 | credit_card | card | food | food.groceries | expense | familymart | zh,intl
+TW | 華航 CHINA AIRLINES | -980000 | credit_card | card | travel.flights | travel | expense | china airlines | mixed,intl
+TW | 長榮航空 EVA AIR | -1250000 | credit_card | card | travel.flights | travel | expense | eva air | mixed,intl
+TW | 玉山銀行 信用卡 繳款 | -800000 | checking | bank | transfers.card_payment | - | card_payment | e.sun | zh,card_payment,intl
+TW | ATM 提款 | -300000 | checking | bank | transfers.cash | - | transfer | - | zh,cash,intl
+TW | 手續費 跨行轉帳 | -1500 | checking | bank | financial.bank_fees | - | expense | - | zh,fee,intl
+TW | 健保費 | -82600 | checking | bank | financial.insurance | health | expense | - | zh,intl
+TW | 勞保 保費 | -35000 | checking | bank | financial.insurance | - | expense | - | zh,intl
+TW | 大潤發 | -156000 | credit_card | card | food.groceries | food | expense | rt-mart | zh,intl
+TW | 屈臣氏 | -39000 | credit_card | card | health.personal_care | health,shopping | expense | watsons | zh,intl,ambiguous
+TW | 威秀影城 | -38000 | credit_card | card | entertainment.events | entertainment | expense | vie show | zh,intl
+TW | 美廉社 | -21000 | credit_card | card | food.groceries | food | expense | simple mart | zh,intl
+TW | 轉帳 王小明 | -500000 | checking | bank | - | transfers,transfers.account_transfer | expense | - | zh,p2p,intl
+TW | 台灣Pay 掃碼付款 | -12000 | checking | processor | - | - | expense | - | mixed,processor,intl,ambiguous
+TW | 酷澎 Coupang 台灣 | -89000 | credit_card | card | shopping | - | expense | coupang | mixed,intl
+JP | イオン 東雲店 | -380000 | credit_card | card | food.groceries | food,shopping | expense | aeon | zh,intl
+JP | ライフ スーパー | -260000 | credit_card | card | food.groceries | food | expense | life | zh,intl,ambiguous
+JP | 業務スーパー | -198000 | credit_card | card | food.groceries | food | expense | gyomu super | zh,intl
+JP | ダイソー | -55000 | credit_card | card | shopping.household | shopping | expense | daiso | zh,intl
+JP | ニトリ | -1290000 | credit_card | card | housing.furnishings | shopping.household | expense | nitori | zh,intl
+JP | ＺＡＲＡ 渋谷 | -790000 | credit_card | card | shopping.clothing | shopping | expense | zara | mixed,intl
+JP | ＥＮＥＯＳ ガソリンスタンド | -520000 | credit_card | card | transport.fuel | transport | expense | eneos | mixed,intl
+JP | 出光 SS | -480000 | credit_card | card | transport.fuel | transport | expense | idemitsu | mixed,intl
+JP | ＪＡＬ 日本航空 | -2800000 | credit_card | card | travel.flights | travel | expense | jal | mixed,intl
+JP | ＡＮＡ 全日空 | -3100000 | credit_card | card | travel.flights | travel | expense | ana | mixed,intl
+JP | 新幹線 えきねっと | -1450000 | credit_card | card | transport.transit | transport,travel | expense | - | zh,intl
+JP | 大阪メトロ | -24000 | credit_card | card | transport.transit | transport | expense | - | zh,intl
+JP | 東京都水道局 | -460000 | checking | bank | utilities.water | utilities | expense | - | zh,intl
+JP | 関西電力 | -940000 | checking | bank | utilities.electricity | utilities | expense | kepco | zh,intl
+JP | 家賃 12月分 | -950000 | checking | bank | housing.rent | housing | expense | - | zh,intl
+JP | 住民税 | -1200000 | checking | bank | financial.taxes | - | expense | - | zh,tax,intl
+JP | 振込手数料 | -22000 | checking | bank | financial.bank_fees | - | expense | - | zh,fee,intl
+JP | 三井住友カード 引落 | -1800000 | checking | bank | transfers.card_payment | - | card_payment | smbc | zh,card_payment,intl
+JP | メルカリ | -280000 | credit_card | card | shopping | - | expense | mercari | zh,intl
+JP | 築地 すし屋 | -980000 | credit_card | card | food.restaurants | food | expense | - | zh,intl
+JP | 築地銀だこ | -75000 | credit_card | card | food.restaurants | food | expense | gindaco | zh,intl
+JP | ＣｏＣｏ壱番屋 | -92000 | credit_card | card | food.restaurants | food | expense | coco ichibanya | mixed,intl
+JP | 診療所 初診料 | -300000 | credit_card | card | health.medical | health | expense | - | zh,intl
+JP | ツルハドラッグ | -320000 | credit_card | card | health.pharmacy | health | expense | tsuruha | zh,intl
+JP | マツモトキヨシ | -280000 | credit_card | card | health.pharmacy | health,health.personal_care | expense | matsumoto kiyoshi | zh,intl
+JP | ＳＥＶＥＮ－ＥＬＥＶＥＮ | -42000 | credit_card | card | food | food.groceries | expense | 7-eleven | mixed,intl
+KR | 맥도날드 | -690000 | credit_card | card | food.restaurants | food | expense | mcdonalds | zh,intl
+KR | 롯데리아 | -520000 | credit_card | card | food.restaurants | food | expense | lotteria | zh,intl
+KR | 맘스터치 | -750000 | credit_card | card | food.restaurants | food | expense | moms touch | zh,intl
+KR | 파리바게뜨 | -820000 | credit_card | card | food | food.restaurants | expense | paris baguette | zh,intl
+KR | 뚜레쥬르 | -640000 | credit_card | card | food | food.restaurants | expense | tous les jours | zh,intl
+KR | 홈플러스 | -3800000 | credit_card | card | food.groceries | food,shopping | expense | homeplus | zh,intl
+KR | 다이소 | -330000 | credit_card | card | shopping.household | shopping | expense | daiso | zh,intl
+KR | 무신사 | -4900000 | credit_card | card | shopping.clothing | shopping | expense | musinsa | zh,intl
+KR | 현대오일뱅크 | -5500000 | credit_card | card | transport.fuel | transport | expense | hyundai oilbank | zh,intl
+KR | GS칼텍스 주유소 | -6000000 | credit_card | card | transport.fuel | transport | expense | gs caltex | mixed,intl
+KR | 대한항공 | -28000000 | credit_card | card | travel.flights | travel | expense | korean air | zh,intl
+KR | 아시아나항공 | -24000000 | credit_card | card | travel.flights | travel | expense | asiana | zh,intl
+KR | 지하철 교통카드 | -125000 | credit_card | card | transport.transit | transport | expense | - | zh,intl
+KR | 서울시 수도요금 | -2200000 | checking | bank | utilities.water | utilities | expense | - | zh,intl
+KR | 월세 12월 | -6000000 | checking | bank | housing.rent | housing | expense | - | zh,intl,manual
+KR | 국민건강보험 | -9800000 | checking | bank | financial.insurance | health | expense | - | zh,intl
+KR | 이체수수료 | -50000 | checking | bank | financial.bank_fees | - | expense | - | zh,fee,intl
+KR | 현대카드 결제 | -42000000 | checking | bank | transfers.card_payment | - | card_payment | hyundai card | zh,card_payment,intl
+KR | 넷플릭스 | -1700000 | credit_card | card | entertainment.streaming | entertainment | expense | netflix | zh,intl,subscription
+KR | 멜론 | -1090000 | credit_card | card | entertainment.books_music | entertainment.streaming | expense | melon | zh,intl,subscription
+KR | 네이버페이 주문 | -2900000 | credit_card | processor | shopping | - | expense | naver | zh,intl,processor
+KR | 강남역 주차장 | -600000 | credit_card | card | transport.parking | transport | expense | - | zh,intl,conflict
+KR | 동물병원 | -4500000 | credit_card | card | family.vet | family | expense | - | zh,intl
+KR | 약국 | -450000 | credit_card | card | health.pharmacy | health | expense | - | zh,intl
+KR | 쿠팡이츠 | -1550000 | credit_card | card | food.takeout | food | expense | coupang eats | zh,intl
+KR | 요기요 | -1890000 | credit_card | card | food.takeout | food | expense | yogiyo | zh,intl
+KR | 박민준 입금 | 10000000 | checking | bank | - | income,transfers | income | - | zh,p2p,intl
+UK | ASDA STORES LTD 4112 | -5130 | credit_card | card | food.groceries | food | expense | asda | intl
+UK | WAITROSE 1182 | -6310 | credit_card | card | food.groceries | food | expense | waitrose | intl
+UK | ALDI STORES LTD | -3220 | credit_card | card | food.groceries | food | expense | aldi | intl
+UK | CO-OP FOOD 0442 | -1540 | credit_card | card | food.groceries | food | expense | co-op | intl
+UK | M&S SIMPLY FOOD 441 | -812 | credit_card | card | food | food.groceries | expense | marks and spencer | intl,abbrev
+UK | MARKS&SPENCER PLC | -4999 | credit_card | card | shopping | food.groceries,shopping.clothing | expense | marks and spencer | intl,ambiguous
+UK | NANDOS RESTAURANT 0221 | -3480 | credit_card | card | food.restaurants | food | expense | nandos | intl
+UK | WETHERSPOONS 3012 | -2140 | credit_card | card | food.restaurants | food,food.alcohol | expense | wetherspoon | intl
+UK | THE WICKER MAN PUB | -3700 | credit_card | card | food.restaurants | food,food.alcohol | expense | - | intl,conflict
+UK | WICKES.CO.UK | -26400 | credit_card | card | housing.maintenance | housing,shopping.household | expense | wickes | intl
+UK | B&Q 1442 | -8830 | credit_card | card | housing.maintenance | housing,shopping.household | expense | b&q | intl,abbrev
+UK | SCREWFIX DIRECT | -3490 | credit_card | card | housing.maintenance | housing,shopping.household | expense | screwfix | intl
+UK | SHELL UK 4412 | -5200 | credit_card | card | transport.fuel | transport | expense | shell | intl
+UK | BP CONNECT 88211 | -6100 | credit_card | card | transport.fuel | transport | expense | bp | intl
+UK | ESSO EXPRESS 2231 | -4800 | credit_card | card | transport.fuel | transport | expense | esso | intl
+UK | EASYJET 0000 LUTON | -8700 | credit_card | card | travel.flights | travel | expense | easyjet | intl
+UK | NATIONAL RAIL LNER | -9200 | credit_card | card | transport.transit | transport,travel | expense | lner | intl
+UK | OCTOPUS ENERGY LTD | -8900 | checking | bank | utilities | utilities.electricity,utilities.gas | expense | octopus energy | intl
+UK | EE LIMITED DD | -3200 | checking | bank | utilities.mobile | utilities | expense | ee | intl
+UK | SKY DIGITAL PYMT | -6700 | checking | bank | utilities | entertainment.streaming,utilities.internet | expense | sky | intl,ambiguous
+UK | TV LICENCE MBP | -1590 | checking | bank | entertainment | utilities | expense | tv licence | intl,abbrev
+UK | SO RENT LANDLORD J WILSON | -120000 | checking | bank | housing.rent | housing | expense | - | intl
+UK | STUDENT LOANS CO | -15000 | checking | bank | financial.loan_payments | - | expense | - | intl,loan
+UK | HALIFAX CREDIT CARD DD | -25000 | checking | bank | transfers.card_payment | - | card_payment | halifax | intl,card_payment
+UK | TFL.GOV.UK ULEZ | -1250 | credit_card | card | transport | transport.parking | expense | tfl | intl
+UK | MONZO TOPUP | 20000 | checking | bank | transfers.account_transfer | - | transfer | monzo | intl,transfer
+UK | REVOLUT*1234 | -3500 | credit_card | card | - | - | expense | revolut | intl,processor,ambiguous
+EU | KAUFLAND FILIALE 1182 | -4210 | credit_card | card | food.groceries | food | expense | kaufland | intl | de
+EU | PENNY MARKT DRESDEN | -1880 | credit_card | card | food.groceries | food | expense | penny | intl | de
+EU | MEDIA MARKT SATURN | -34900 | credit_card | card | shopping.electronics | shopping | expense | mediamarkt | intl | de
+EU | KARSTADT WARENHAUS | -8900 | credit_card | card | shopping | - | expense | karstadt | intl | de
+EU | APOTHEKE AM MARKT | -1850 | credit_card | card | health.pharmacy | health | expense | - | intl | de
+EU | DB VERTRIEB GMBH | -3950 | credit_card | card | transport.transit | transport,travel | expense | deutsche bahn | intl,abbrev | de
+EU | TELEKOM DEUTSCHLAND LASTSCHRIFT | -4995 | checking | bank | utilities | utilities.mobile,utilities.internet | expense | telekom | intl | de
+EU | FINANZAMT KOELN STEUER | -45000 | checking | bank | financial.taxes | - | expense | - | intl,tax | de
+EU | AUCHAN SUPERMARCHE 0442 | -5510 | credit_card | card | food.groceries | food | expense | auchan | intl | fr
+EU | MONOPRIX PARIS 11 | -2940 | credit_card | card | food.groceries | food | expense | monoprix | intl | fr
+EU | LECLERC DRIVE | -9810 | credit_card | card | food.groceries | food | expense | leclerc | intl | fr
+EU | DECATHLON 0312 LILLE | -4990 | credit_card | card | shopping | health.fitness,entertainment.sports | expense | decathlon | intl | fr
+EU | PHARMACIE DU CENTRE | -1250 | credit_card | card | health.pharmacy | health | expense | - | intl | fr
+EU | TOTALENERGIES STATION | -6700 | credit_card | card | transport.fuel | transport | expense | totalenergies | intl | fr
+EU | AUTOROUTE VINCI PEAGE | -1850 | credit_card | card | transport | - | expense | vinci | intl | fr
+EU | VIREMENT SALAIRE SOCIETE DUPONT | 280000 | checking | bank | income.salary | income | income | - | income,intl | fr
+EU | LOYER DECEMBRE | -85000 | checking | bank | housing.rent | housing | expense | - | intl | fr
+EU | JUMBO SUPERMARKTEN 112 | -4510 | credit_card | card | food.groceries | food | expense | jumbo | intl | nl
+EU | HEMA UTRECHT | -1830 | credit_card | card | shopping | - | expense | hema | intl,ambiguous | nl
+EU | BOL.COM BV | -3499 | credit_card | card | shopping | - | expense | bol.com | intl | nl
+EU | GEMEENTE AMSTERDAM BELASTING | -22000 | checking | bank | financial.taxes | housing.property_tax | expense | - | intl,tax | nl
+EU | CARREFOUR EXPRESS MADRID | -1250 | credit_card | card | food.groceries | food | expense | carrefour | intl | es
+EU | DIA SUPERMERCADOS 1182 | -2210 | credit_card | card | food.groceries | food | expense | dia | intl | es
+EU | EL CORTE INGLES | -12900 | credit_card | card | shopping | - | expense | el corte ingles | intl,ambiguous | es
+EU | FARMACIA GARCIA | -1450 | credit_card | card | health.pharmacy | health | expense | - | intl | es
+EU | ALQUILER DICIEMBRE | -75000 | checking | bank | housing.rent | housing | expense | - | intl | es
+EU | CONAD CITY MILANO | -2410 | credit_card | card | food.groceries | food | expense | conad | intl | it
+EU | EUROSPIN | -3320 | credit_card | card | food.groceries | food | expense | eurospin | intl | it
+EU | ITALO TRENO NTV | -4900 | credit_card | card | transport.transit | transport,travel | expense | italo | intl | it
+EU | FARMACIA COMUNALE | -1730 | credit_card | card | health.pharmacy | health | expense | - | intl | it
+EU | STIPENDIO DICEMBRE ROSSI SRL | 190000 | checking | bank | income.salary | income | income | - | income,intl | it
+EU | LIDL VIA ROMA | -1980 | credit_card | card | food.groceries | food | expense | lidl | intl | it
+EU | PARKING LIDL STRASSE | -250 | credit_card | card | transport.parking | transport | expense | - | intl,conflict | de
+PROC | STRIPE PAYMENTS EUROPE LTD PAYOUT | 220000 | checking | bank | income | income.side_income | income | stripe | income,processor
+PROC | STRIPE* GITHUB INC | -400 | credit_card | card | business.software | - | expense | github | processor
+PROC | STRIPE*DIGITALOCEAN | -2400 | credit_card | card | business.software | - | expense | digitalocean | processor
+PROC | STRIPE REFUND | 1500 | credit_card | card | - | - | refund | stripe | processor,refund,ambiguous
+PROC | PAYPAL *NETFLIX | -1549 | credit_card | card | entertainment.streaming | entertainment | expense | netflix | processor
+PROC | PAYPAL *EBAY | -4500 | credit_card | card | shopping | - | expense | ebay | processor
+PROC | PAYPAL *LYFT | -1650 | credit_card | card | transport.rideshare | transport | expense | lyft | processor
+PROC | PAYPAL *JOHNSMITH | -2000 | credit_card | card | - | transfers | expense | - | processor,p2p
+PROC | PAYPAL TRANSFER FROM BANK | 10000 | checking | bank | - | transfers | transfer | - | processor,transfer
+PROC | PAYPAL DES:INST XFER ID:JANEDOE | -4000 | checking | bank | - | transfers | expense | - | processor,abbrev
+PROC | SQ *SUNRISE DENTAL GROUP | -22000 | credit_card | card | health.dental_vision | health | expense | - | processor
+PROC | SQ *THE DAILY GRIND | -480 | credit_card | card | food.coffee | food | expense | - | processor,unseen
+PROC | SQ *GOSQ.COM RIVERSIDE BARBERS | -3500 | credit_card | card | health.personal_care | health | expense | - | processor
+PROC | SQ *KIM'S NAIL SPA | -4500 | credit_card | card | health.personal_care | health | expense | - | processor
+PROC | SQUARE PAYOUT 8812 | 33000 | checking | bank | income | income.side_income | income | square | income,processor
+PROC | SP * ALLBIRDS | -9500 | credit_card | card | shopping.clothing | shopping | expense | allbirds | processor
+PROC | SHOPIFY* 11244 | -2900 | credit_card | card | shopping | business.software | expense | shopify | processor,ambiguous
+PROC | ADYEN*UBER TRIP | -1900 | credit_card | card | transport.rideshare | transport | expense | uber | processor
+PROC | ADYEN*SPOTIFY AB | -1199 | credit_card | card | entertainment.streaming | entertainment.books_music | expense | spotify | processor
+PROC | ADYEN*H&M WEBSHOP | -5990 | credit_card | card | shopping.clothing | shopping | expense | h&m | processor
+PROC | CHECKOUT.COM*ASOS | -4500 | credit_card | card | shopping.clothing | shopping | expense | asos | processor
+PROC | ALIPAY*MCDONALDS SG | -1250 | credit_card | card | food.restaurants | food | expense | mcdonalds | processor,intl
+PROC | ALIPAY CHINA TRAVEL CNY | -6000 | credit_card | card | - | - | expense | alipay | processor,ambiguous
+PROC | 支付宝-淘宝订单 | -12900 | checking | processor | shopping | - | expense | 淘宝 | zh,processor
+PROC | 支付宝-饿了么外卖 | -3200 | checking | processor | food.takeout | food | expense | 饿了么 | zh,processor
+PROC | 支付宝-蚂蚁森林捐赠 | -100 | checking | processor | financial.charity | - | expense | - | zh,processor
+PROC | 支付宝-交通罚款 | -20000 | checking | processor | transport | financial.taxes | expense | - | zh,processor,ambiguous
+PROC | 支付宝-余额宝转入 | -500000 | checking | processor | transfers.investment_transfer | - | transfer | - | zh,processor,investment
+PROC | 微信支付-美团 | -4400 | checking | processor | food | food.takeout,food.restaurants | expense | 美团 | zh,processor,ambiguous
+PROC | 微信支付-京东到家 | -5500 | checking | processor | food.groceries | food,shopping | expense | 京东到家 | zh,processor
+PROC | 微信支付-中国移动 | -5000 | checking | processor | utilities.mobile | utilities | expense | 中国移动 | zh,processor
+PROC | 微信红包 | -520 | checking | processor | - | transfers | expense | - | zh,processor,p2p
+PROC | 微信支付 WECHAT PAY 理发店 | -6800 | checking | processor | health.personal_care | health | expense | - | mixed,processor
+PROC | WECHAT PAY *DIDI | -3000 | credit_card | card | transport.rideshare | transport | expense | 滴滴 | processor
+PROC | APPLE PAY *CHIPOTLE | -1230 | credit_card | card | food.restaurants | food | expense | chipotle | processor
+PROC | GOOGLE *GSUITE_ACME | -1200 | credit_card | card | business.software | - | expense | google workspace | processor
+BANK | DEBIT CARD PURCHASE - COSTCO WHSE #0473 | -18020 | checking | bank | food.groceries | food,shopping | expense | costco | abbrev
+BANK | POS PURCHASE TERMINAL 001 SAFEWAY | -2210 | checking | bank | food.groceries | food | expense | safeway | abbrev
+BANK | VISA DDA PUR AUT 0412 SHELL OIL | -3900 | checking | bank | transport.fuel | transport | expense | shell | abbrev
+BANK | PAYPAL DES:TRANSFER ID:1234 INDN:JANE | -2000 | checking | bank | - | transfers | expense | - | abbrev,processor
+BANK | DES:PAYROLL ID:88123 INDN:JANE CO ID:1234 PPD | 310000 | checking | bank | income.salary | income | income | - | income,abbrev
+BANK | ACH WITHDRAWAL CON ED OF NY | -9400 | checking | bank | utilities.electricity | utilities | expense | con edison | abbrev
+BANK | PREAUTHORIZED DEBIT COMCAST | -8000 | checking | bank | utilities.internet | utilities | expense | comcast | abbrev
+BANK | EXT ATM FEE | -300 | checking | bank | financial.bank_fees | - | expense | - | fee,abbrev
+BANK | NSF RETURNED ITEM FEE | -3500 | checking | bank | financial.bank_fees | - | expense | - | fee
+BANK | LATE FEE | -3900 | credit_card | card | financial.bank_fees | - | expense | - | fee
+BANK | PURCHASE INTEREST CHARGE | -3120 | credit_card | card | financial.interest | - | expense | - | interest
+BANK | INTEREST EARNED | 135 | savings | bank | income.investment_income | income | income | - | interest
+BANK | DIVIDEND RECEIVED | 4200 | investment | bank | income.investment_income | income | income | - | income
+BANK | TRANSFER TO CHECKING 5678 | -100000 | savings | bank | transfers.account_transfer | - | transfer | - | transfer
+BANK | TRANSFER FROM SAVINGS | 100000 | checking | bank | transfers.account_transfer | - | transfer | - | transfer
+BANK | PAYMENT RECEIVED THANK YOU | 80000 | credit_card | card | transfers.card_payment | - | card_payment | - | card_payment
+BANK | AMEX EPAYMENT ACH PMT | -150000 | checking | bank | transfers.card_payment | - | card_payment | american express | card_payment,abbrev
+BANK | CITI CARD ONLINE PMT | -60000 | checking | bank | transfers.card_payment | - | card_payment | citi | card_payment,abbrev
+BANK | HOME MORTGAGE PAYMENT | -250000 | checking | bank | housing.mortgage | - | expense | - | loan
+BANK | AUTO LOAN PMT TOYOTA FINANCIAL | -45000 | checking | bank | transport.vehicle_payment | financial.loan_payments,transport | expense | toyota | loan,abbrev
+BANK | PERSONAL LOAN PAYMENT | -30000 | checking | bank | financial.loan_payments | - | expense | - | loan
+BANK | STATE TAX PAYMENT | -80000 | checking | bank | financial.taxes | - | expense | - | tax
+BANK | PROPERTY TAX COUNTY TREASURER | -320000 | checking | bank | housing.property_tax | financial.taxes | expense | - | tax
+BANK | DONATION RED CROSS | -2500 | credit_card | card | financial.charity | - | expense | red cross | common
+BANK | CASH DEPOSIT BRANCH | 100000 | checking | bank | transfers.cash | - | transfer | - | cash
+BANK | ATM CASH WITHDRAWAL | -6000 | checking | bank | transfers.cash | - | transfer | - | cash
+BANK | CHECK 2201 | -45000 | checking | bank | - | - | expense | - | manual
+BANK | CHECK DEPOSIT | 75000 | checking | bank | income | - | income | - | income
+BANK | RETURNED PURCHASE AMAZON | 2500 | credit_card | card | shopping | - | refund | amazon | refund
+BANK | EMPLOYER REIMBURSEMENT EXPENSE RPT | 18000 | checking | bank | income.reimbursements | income | income | - | income
+BANK | WEALTHFRONT TRANSFER | -50000 | checking | bank | transfers.investment_transfer | - | transfer | wealthfront | investment
+BANK | SCHWAB BROKERAGE MONEYLINK | -200000 | checking | bank | transfers.investment_transfer | - | transfer | schwab | investment

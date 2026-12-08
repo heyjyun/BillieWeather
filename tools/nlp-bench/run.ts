@@ -1,5 +1,5 @@
 // Benchmark runner. Bundled and run by run.sh:
-//   tools/nlp-bench/run.sh [--set dev|validation|heldout] [--system baseline|baseline-region|v2|l4|all] [--l4-answer-rate 0.6] [--l4-error-rate 0.1] [--json out.json] [--errors]
+//   tools/nlp-bench/run.sh [--set dev|validation|heldout|regional-dev|regional-heldout] [--system baseline|baseline-region|v2|l4|all] [--l4-answer-rate 0.6] [--l4-error-rate 0.1] [--json out.json] [--errors]
 // It classifies every case of a corpus with each system and prints the figures defined in metrics.ts.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -39,9 +39,13 @@ const option = (name: string, fallback: string) => (args.includes(name) ? args[a
 const root = process.env.NLP_BENCH_ROOT ?? process.cwd();
 const set = option("--set", "dev");
 const wanted = option("--system", "all");
-const file = join(root, "tools/nlp-bench/corpus", `${set}.jsonl`);
+// Regional sets (regional-dev, regional-heldout) live in corpus/regional/. regional-heldout is sealed: engine and lexicon
+// editors never read it, and error-level output is refused for it (aggregate figures only).
+const regionalSet = set.startsWith("regional-");
+if (set === "regional-heldout" && (args.includes("--errors") || args.includes("--merchants") || args.includes("--missed"))) throw new Error("regional-heldout is sealed: aggregate figures only (no --errors, --merchants, --missed)");
+const file = join(root, "tools/nlp-bench/corpus", regionalSet ? "regional" : "", `${set}.jsonl`);
 if (!existsSync(file)) throw new Error(`no corpus ${file}`);
-const cases: BenchCase[] = readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+const cases: (BenchCase & { region?: string })[] = readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 
 const KNOWN_LANGUAGES = new Set(["en", "latin", "zh", "zh-Hans", "zh-Hant", "ja", "ko", "cyrillic", "arabic", "und"]);
 const languageOf = (item: BenchCase) => { const label = item.language ?? detectLanguage(item.description).language; return KNOWN_LANGUAGES.has(label) ? label : "other"; };
@@ -69,8 +73,14 @@ for (const system of SYSTEMS.filter((entry) => wanted === "all" || entry.name ==
     const part = summarize(pairs.filter(({ item }) => languageOf(item) === language));
     return [language, { cases: part.cases, accuracy: part.accuracy, errorRate: part.errorRate, recall: part.recall, coverage: part.coverage }];
   })) : null;
+  // Regional sets carry a `region` per case; report accuracy, wrong-auto (error rate) and abstention per region.
+  const regions = [...new Set(cases.map((item) => item.region).filter((region): region is string => !!region))];
+  const perRegion = Object.fromEntries(regions.map((region) => {
+    const part = summarize(pairs.filter(({ item }) => (item as { region?: string }).region === region));
+    return [region, { cases: part.cases, accuracy: part.accuracy, wrongAuto: part.errorRate, abstention: 1 - part.coverage, recall: part.recall, precision: part.precision }];
+  }));
   const reliability = calibration(pairs);
-  (report.systems as Record<string, unknown>)[system.name] = { describe: system.describe, summary, perTag, ...(perLanguage ? { perLanguage } : {}), calibration: reliability, coverage: reliability ? coverageCurve(pairs) : null, perCaseMicros, casesPerSecond: 1e6 / perCaseMicros };
+  (report.systems as Record<string, unknown>)[system.name] = { describe: system.describe, summary, perTag, ...(perLanguage ? { perLanguage } : {}), ...(regions.length ? { perRegion } : {}), calibration: reliability, coverage: reliability ? coverageCurve(pairs) : null, perCaseMicros, casesPerSecond: 1e6 / perCaseMicros };
 
   console.log(`\n== ${system.name} on ${set} (${cases.length} cases) — ${system.describe}`);
   console.log(`accuracy ${percent(summary.accuracy)}   precision ${percent(summary.precision)}   recall ${percent(summary.recall)}   exact ${percent(summary.exact)}   top3 ${percent(summary.top3)}`);
@@ -84,6 +94,10 @@ for (const system of SYSTEMS.filter((entry) => wanted === "all" || entry.name ==
   if (perLanguage) {
     console.log("language        n    acc    err    rec    cov");
     for (const [language, row] of Object.entries(perLanguage)) console.log(`${language.padEnd(14)} ${String(row.cases).padStart(3)} ${percent(row.accuracy)} ${percent(row.errorRate)} ${percent(row.recall)} ${percent(row.coverage)}`);
+  }
+  if (regions.length) {
+    console.log("region          n    acc  wrong-auto  abstain");
+    for (const [region, row] of Object.entries(perRegion)) console.log(`${region.padEnd(14)} ${String(row.cases).padStart(3)} ${percent(row.accuracy)} ${percent(row.wrongAuto)}  ${percent(row.abstention)}`);
   }
   if (system.l4) {
     const rows = pairs.map(({ item, prediction }) => ({ item, trace: system.l4!(item), final: prediction }));

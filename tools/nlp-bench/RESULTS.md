@@ -196,3 +196,59 @@ What this says, and does not:
   gold-labelled lines; proposals are previews a person accepts, not automatic writes.
 - The mocks answer from the gold label, the sets are synthetic and small (a single line moves a figure by 0.2 to 0.3
   points), and the policy was tuned with the same engine. Do not quote these as a live-model result. Held-out was not run.
+
+## Regional evaluation sets (workstream F, D7), synthetic
+
+Campaign claude-852f5f73, written and measured 2026-12-08 by `claude-852f5f73-regional`, an evaluator that did not
+edit the lexicon or engine and did not read `heldout.jsonl` or the lexicon contents. Every case has provenance
+"synthetic, written by claude-852f5f73-regional from public naming conventions", a `region`, and a gold key from the
+default taxonomy. No real bank data; no native-speaker review is claimed (Chinese, Japanese, Korean and European
+lines are written from public naming conventions and may contain unnatural phrasing). Labels were not adjusted to
+the engine's answers.
+
+| Set | Cases | Files | Role |
+| --- | --- | --- | --- |
+| `regional-dev` | 285 | `corpus/regional/regional-dev.src.txt`, `.jsonl` | Inspectable. Use it for error analysis. |
+| `regional-heldout` | 296 | `corpus/regional/regional-heldout.src.txt`, `.jsonl` | SEALED. Aggregate figures only. |
+
+Regions (dev / held-out): US 34/33, CN 26/31, HK+Macau 27/24, Taiwan 24/27, Japan 28/26, Korea 27/27, UK 27/27,
+Europe (DE/FR/NL/ES/IT) 31/33, payment processors (Stripe, PayPal, Square, Adyen, Alipay, WeChat Pay) 32/36,
+bank description styles 29/32. Each set includes aliases, abbreviations, OCR misspellings, transliteration, mixed
+script lines, ambiguous brands and collision traps (WICKER/WICKES, PUBLIC STORAGE, 北京东路, SHELL SEAFOOD).
+
+### Sealing rule (same as `heldout.jsonl`)
+
+Anyone who edits the lexicon, the engine or any `packages/finance-core/{schema,src}/nlp` file must never open
+`regional-heldout.src.txt` or `regional-heldout.jsonl`, and must not look at per-case output for it. Only aggregate
+figures (`run.sh --set regional-heldout`) may be used. The runner refuses `--errors`, `--merchants` and `--missed`
+on it. Edits to the sealed files are made only by the independent evaluator, and any edit changes the hashes below
+(record the new ones here with the reason). Held-out lines are not copies of dev lines (checked: no shared
+description).
+
+| File | sha256 |
+| --- | --- |
+| `corpus/regional/regional-heldout.jsonl` | `d6eac25d6bc2ded952a265e5349180ee9892806ae647cc68baaf1077fcdcd051` |
+| `corpus/regional/regional-heldout.src.txt` | `8c7b9fc9395de2664b0cd98b3f08f8a62551dfce7c9c8570f88e20181915be34` |
+| `corpus/regional/regional-dev.jsonl` (for reference) | `d6cfe307ca77c09a41d87b841e4a237aa710ffa35d425545562f5caebb1b2230` |
+
+Reproduce: `tools/nlp-bench/run.sh --set regional-dev` or `--set regional-heldout` (adds a per-region table: accuracy,
+wrong-auto = error rate, abstention = 1 - coverage). Raw output: `results/regional-dev.json`, `results/regional-heldout.json`.
+The shipped categorizer (`v2`) figures, lexicon 2026.12.1, measured once on each set:
+
+| Region | dev n | dev acc | dev wrong-auto | dev abstain | held-out n | held-out acc | held-out wrong-auto | held-out abstain |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| US | 34 | 88.2% | 5.9% | 11.8% | 33 | 90.9% | 3.0% | 6.1% |
+| CN | 26 | 96.2% | 0.0% | 11.5% | 31 | 100% | 0.0% | 0.0% |
+| HK/Macau | 27 | 85.2% | 3.7% | 14.8% | 24 | 70.8% | 4.2% | 29.2% |
+| Taiwan | 24 | 91.7% | 0.0% | 16.7% | 27 | 88.9% | 0.0% | 18.5% |
+| Japan | 28 | 89.3% | 3.6% | 10.7% | 26 | 76.9% | 3.8% | 19.2% |
+| Korea | 27 | 92.6% | 0.0% | 18.5% | 27 | 85.2% | 0.0% | 14.8% |
+| UK | 27 | 77.8% | 18.5% | 7.4% | 27 | 63.0% | 22.2% | 18.5% |
+| Europe | 31 | 87.1% | 9.7% | 6.5% | 33 | 87.9% | 0.0% | 12.1% |
+| Processors | 32 | 90.6% | 3.1% | 21.9% | 36 | 83.3% | 2.8% | 25.0% |
+| Bank styles | 29 | 96.6% | 0.0% | 6.9% | 32 | 100% | 0.0% | 3.1% |
+| **All** | 285 | **89.5%** | 4.6% | 12.6% | 296 | **85.5%** | 3.4% | 14.2% |
+
+For comparison, the pre-campaign keyword baseline scores 30.5% (dev) and 25.0% (held-out) accuracy. These are
+synthetic figures on small sets (one case moves a region by 3 to 4 points); do not quote them as accuracy on real
+statements. The UK row is the weakest and is the only one with double-digit wrong-auto on both sets.
