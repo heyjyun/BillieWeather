@@ -234,7 +234,7 @@
                   <% if params[:assign].to_s == statement.id.to_s %>
                     <%= render "finance/statements/account_assignment_forms", sid: statement.id, selected: statement.bank_account_id %>
                   <% else %>
-                    <noscript><%= link_to t("billie.finance.ui.change_account"), finance_statements_path({assign: statement.id, per_page: (@per_page unless @per_page == Finance::StatementsController::DEFAULT_PER_PAGE)}.compact, anchor: "statement-#{statement.id}"), class: "bw-text-link" %></noscript>
+                    <noscript><%= link_to t("billie.finance.ui.change_account"), finance_statements_path(**{assign: statement.id, per_page: (@per_page unless @per_page == Finance::StatementsController::DEFAULT_PER_PAGE)}.compact, anchor: "statement-#{statement.id}"), class: "bw-text-link" %></noscript>
                   <% end %>
                 </details>
               </td>

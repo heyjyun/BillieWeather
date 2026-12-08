@@ -4,6 +4,7 @@
 <% selected = local_assigns[:selected] %>
 <% if @bank_accounts.any? %>
   <%= form_with url: finance_statement_path(sid), method: :patch, data: {turbo: false}, class: "bw-form" do %>
+  <%= hidden_field_tag :per_page, @per_page, id: nil if @per_page && @per_page != Finance::StatementsController::DEFAULT_PER_PAGE %>
     <div class="bw-field">
       <%= label_tag "statement_#{sid}_bank_account_id", t("billie.finance.ui.use_an_existing_account") %>
       <%= select_tag :bank_account_id, options_for_select(@bank_accounts.map { |account| [account.display_name, account.id] }, selected), include_blank: t("billie.finance.ui.choose_account"), required: true, id: "statement_#{sid}_bank_account_id" %>
@@ -13,6 +14,7 @@
   <p class="bw-caption"><%= t("billie.finance.ui.or_add_an_account") %></p>
 <% end %>
 <%= form_with url: finance_statement_path(sid), method: :patch, data: {turbo: false}, class: "bw-form" do %>
+  <%= hidden_field_tag :per_page, @per_page, id: nil if @per_page && @per_page != Finance::StatementsController::DEFAULT_PER_PAGE %>
   <div class="bw-field">
     <%= label_tag "statement_#{sid}_bank_name", t("billie.finance.ui.bank_name") %>
     <%= text_field_tag "bank_account[bank_name]", nil, required: true, maxlength: 100, placeholder: t("billie.finance.ui.e_g_chase"), id: "statement_#{sid}_bank_name" %>

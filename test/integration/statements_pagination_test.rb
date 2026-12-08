@@ -76,7 +76,8 @@ class StatementsPaginationTest < ActionDispatch::IntegrationTest
     assert_select "nav a[rel=prev][href*='per_page=50'][href*='account_review=1']"
     assert_select "nav a[rel=next][href*='per_page=50'][href*='account_review=1'][href*='page=3']"
     assert_select "input[name=account_review][value='1']"
-    assert_select "p.bw-pagination-sizes a[href*='account_review=1']"
+    assert_select "p.bw-pagination-sizes a[href*='/app/statements?'][href*='account_review=1']"
+    assert_select "a[href*='/app/statements.']", 0
     @user.finance_statements.where.not(id: @user.finance_statements.order(:created_at).limit(5).select(:id)).destroy_all
     get finance_statements_path
     assert_equal 5, rows.size
@@ -132,6 +133,21 @@ class StatementsPaginationTest < ActionDispatch::IntegrationTest
     assert_redirected_to finance_statements_path(statement: target.id, anchor: "statement-#{target.id}")
     follow_redirect!
     assert_select "tr#statement-#{target.id}"
+  end
+
+  test "per_page survives the assign flow in forms, the no-JavaScript form and the redirect" do
+    list = make(120)
+    account = Finance::BankAccount.create!(user: @user, identity_key: "b" * 64, bank_name: "B", name: "N", last4: "1234", kind: "cash")
+    get finance_statements_path(per_page: 50)
+    assert_equal 2, Nokogiri::HTML5.fragment(response.body[%r{<template id="bw-account-assignment-template">(.*?)</template>}m, 1]).css("input[name=per_page][value='50']").size
+    get finance_statements_path(assign: list[-60].id, per_page: 100)
+    assert_select "tr#statement-#{list[-60].id} form input[name=per_page][value='100']", 2
+    get finance_statements_path
+    assert_select "input[name=per_page]", 0
+    patch finance_statement_path(list[-60]), params: {bank_account_id: account.id, per_page: "50"}
+    assert_redirected_to finance_statements_path(statement: list[-60].id, per_page: 50, anchor: "statement-#{list[-60].id}")
+    patch finance_statement_path(list[-60]), params: {bank_account_id: account.id, per_page: "7"}
+    assert_redirected_to finance_statements_path(statement: list[-60].id, anchor: "statement-#{list[-60].id}")
   end
 
   test "a statement imported right now is on the first page" do

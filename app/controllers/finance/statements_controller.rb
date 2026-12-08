@@ -89,7 +89,7 @@ module Finance
         BalanceSync.call(user: current_user)
       end
       # Land on the page that holds the row, wherever the current order puts it.
-      redirect_to finance_statements_path(statement: statement.id, anchor: "statement-#{statement.id}"), status: :see_other,
+      redirect_to finance_statements_path(**{statement: statement.id, per_page: PER_PAGE_OPTIONS.find { |size| size != DEFAULT_PER_PAGE && size.to_s == params[:per_page].to_s }}.compact, anchor: "statement-#{statement.id}"), status: :see_other,
         notice: I18n.t("billie.backend.account_assigned")
     rescue StatementImporter::ImportError, ActiveRecord::RecordInvalid => error
       load_statement_lists
@@ -147,7 +147,7 @@ module Finance
       query = {page: page}
       query[:per_page] = @per_page if @per_page != DEFAULT_PER_PAGE
       query[:account_review] = "1" if params[:account_review] == "1"
-      finance_statements_path(query, anchor: "statement-history")
+      finance_statements_path(**query, anchor: "statement-history")
     end
 
     def reviewed_import

@@ -28,7 +28,7 @@
         <% if size == @per_page %>
           <strong aria-current="true"><%= size %></strong>
         <% else %>
-          <%= link_to size, finance_statements_path({per_page: (size unless size == Finance::StatementsController::DEFAULT_PER_PAGE), account_review: (1 if params[:account_review] == "1")}.compact, anchor: "statement-history"), class: "bw-text-link" %>
+          <%= link_to size, finance_statements_path(**{per_page: (size unless size == Finance::StatementsController::DEFAULT_PER_PAGE), account_review: (1 if params[:account_review] == "1")}.compact, anchor: "statement-history"), class: "bw-text-link" %>
         <% end %>
       <% end %>
     </p>
