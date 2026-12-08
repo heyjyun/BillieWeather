@@ -26,7 +26,8 @@ module Finance
       amount = entry.amount.to_d
       rejected = TransactionLink.where(user_id: @user.id, link_type: "refund_of", status: "rejected", from_transaction_id: entry.id).pluck(:to_transaction_id)
       expenses = Transaction.live.where(user_id: @user.id, kind: "expense").where("amount < 0")
-        .where(booked_on: (entry.booked_on - WINDOW_DAYS)..entry.booked_on).where.not(id: rejected).limit(500).to_a
+        .where(booked_on: (entry.booked_on - WINDOW_DAYS)..entry.booked_on).where.not(id: rejected).includes(:bank_account, :statement).limit(500).to_a
+        .select { |expense| same_currency?(entry, expense) }
       refunded = refunded_by_expense(expenses.map(&:id))
       words = tokens(entry.original_description.presence || entry.description)
       expenses.filter_map do |expense|
@@ -47,6 +48,7 @@ module Finance
         expense = Transaction.live.where(user_id: @user.id).find_by(id: expense_id) or raise Invalid, "not_found"
         raise Invalid, "not_eligible" unless eligible?(entry)
         raise Invalid, "not_an_expense" unless expense.kind == "expense" && expense.amount.negative?
+        raise Invalid, "currency_mismatch" unless same_currency?(entry, expense)
         amount = entry.amount.to_d
         raise Invalid, "refund_too_large" if Domain.refundable(expense.amount, [refunded_by_expense([expense.id])[expense.id] || 0]) < amount
         before = snapshot(entry)
@@ -57,20 +59,38 @@ module Finance
         entry.project ||= expense.project
         entry.lock_fields!("category", "kind")
         entry.save!
-        link = TransactionLink.create!(user: @user, link_type: "refund_of", from_transaction: entry, to_transaction: expense, amount: amount, status: "confirmed", decided_by: "user")
+        # A pair the person rejected earlier is reused (and upgraded), never inserted twice.
+        link = TransactionLink.find_or_initialize_by(user_id: @user.id, link_type: "refund_of", from_transaction_id: entry.id, to_transaction_id: expense.id)
+        link.assign_attributes(amount: amount, status: "confirmed", decided_by: "user")
+        link.save!
         after = snapshot(entry)
         AuditEvent.record!(user: @user, action: "link", subject: entry, actor: "user", summary: entry.description,
           changes: {"before" => changed(before, after, :first), "after" => changed(before, after, :last)}, undo: {"link_id" => link.id, "expense_id" => expense.id, "before" => before, "after" => after})
         Profile.where(user_id: @user.id).touch_all
         link
       end
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+      raise Invalid, "invalid_link"
     end
 
+    # Dismisses a suggestion. Only creates or touches a suggested/rejected link: a confirmed link is never changed here
+    # (undo it with #unlink!). Audited, under the same per-person lock as confirm!.
     def reject!(entry_id:, expense_id:)
-      entry = Transaction.live.where(user_id: @user.id).find_by(id: entry_id) or raise Invalid, "not_found"
-      expense = Transaction.live.where(user_id: @user.id).find_by(id: expense_id) or raise Invalid, "not_found"
-      TransactionLink.find_or_initialize_by(user_id: @user.id, link_type: "refund_of", from_transaction_id: entry.id, to_transaction_id: expense.id)
-        .tap { |link| link.assign_attributes(status: "rejected", decided_by: "user", amount: entry.amount.to_d.abs) }.save!
+      User.find(@user.id).with_lock do
+        entry = Transaction.live.where(user_id: @user.id).find_by(id: entry_id) or raise Invalid, "not_found"
+        expense = Transaction.live.where(user_id: @user.id).find_by(id: expense_id) or raise Invalid, "not_found"
+        link = TransactionLink.find_or_initialize_by(user_id: @user.id, link_type: "refund_of", from_transaction_id: entry.id, to_transaction_id: expense.id)
+        raise Invalid, "already_linked" if link.persisted? && link.status == "confirmed"
+        raise Invalid, "already_linked" if TransactionLink.confirmed.where(user_id: @user.id, link_type: "refund_of", from_transaction_id: entry.id).exists?
+        before = link.persisted? ? {"status" => link.status} : {}
+        link.assign_attributes(status: "rejected", decided_by: "user", amount: entry.amount.to_d.abs)
+        link.save!
+        AuditEvent.record!(user: @user, action: "update", subject: link, actor: "user", summary: entry.description,
+          changes: {"before" => before, "after" => {"status" => "rejected", "link_type" => "refund_of"}})
+        link
+      end
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+      raise Invalid, "invalid_link"
     end
 
     def unlink!(entry_id:)
@@ -99,6 +119,11 @@ module Finance
       entry.user_id == @user.id && entry.deleted_at.nil? && entry.superseded_by_id.nil? && entry.kind == "income" && entry.amount.to_d.positive? &&
         (Array(entry.user_locked_fields) & %w[category kind]).empty? &&
         !TransactionLink.where(user_id: @user.id, link_type: "refund_of", from_transaction_id: entry.id, status: "confirmed").exists?
+    end
+
+    # Amounts are only comparable in one denomination (as Ledger#create_single requires of a refund target).
+    def same_currency?(entry, expense)
+      entry.denominated_currency.present? && entry.denominated_currency == expense.denominated_currency
     end
 
     def refunded_by_expense(ids)

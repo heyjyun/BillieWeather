@@ -13,7 +13,7 @@ class RefundLinkSuggesterTest < ActiveSupport::TestCase
     @suggester = Suggester.new(@user)
   end
 
-  def statement_for(user, account) = ((@statements ||= {})[[user.id, account.id]] ||= Finance::Statement.create!(user: user, bank_account: account, filename: "s.csv", currency: "USD", sha256: SecureRandom.hex(32), transaction_count: 1))
+  def statement_for(user, account) = ((@statements ||= {})[[user.id, account.id]] ||= Finance::Statement.create!(user: user, bank_account: account, filename: "s.csv", currency: account.currency, sha256: SecureRandom.hex(32), transaction_count: 1))
 
   def entry(user: @user, account: @checking, amount:, kind: nil, days_ago: 0, description: "ENTRY", category: "Uncategorized", origin: "import")
     Finance::Transaction.create!(user: user, bank_account: (acc = user == @user ? account : user.finance_bank_accounts.first), statement: statement_for(user, acc), entry_origin: origin,
@@ -86,5 +86,51 @@ class RefundLinkSuggesterTest < ActiveSupport::TestCase
     @suggester.confirm!(entry_id: reimbursement.id, expense_id: hotel.id)
     reimbursement.update_columns(category: "Shopping")
     assert_raises(Suggester::Invalid) { @suggester.unlink!(entry_id: reimbursement.id) }
+  end
+
+  test "a stale reject after a confirm changes nothing and is refused" do
+    hotel = entry(amount: -200, days_ago: 10, description: "HILTON HOTEL", category: "Travel")
+    reimbursement = entry(amount: 100, description: "REIMB")
+    link = @suggester.confirm!(entry_id: reimbursement.id, expense_id: hotel.id)
+    events = Finance::AuditEvent.count
+    error = assert_raises(Suggester::Invalid) { @suggester.reject!(entry_id: reimbursement.id, expense_id: hotel.id) }
+    assert_equal "already_linked", error.message
+    assert_equal "confirmed", link.reload.status
+    assert_equal events, Finance::AuditEvent.count
+    other = entry(amount: -300, days_ago: 5, description: "OTHER", category: "Travel")
+    assert_raises(Suggester::Invalid) { @suggester.reject!(entry_id: reimbursement.id, expense_id: other.id) }
+    assert_equal 1, Finance::TransactionLink.where(user_id: @user.id, link_type: "refund_of").count
+  end
+
+  test "reject is audited and a rejected pair can still be confirmed later" do
+    hotel = entry(amount: -200, days_ago: 10, description: "HILTON HOTEL", category: "Travel")
+    reimbursement = entry(amount: 100, description: "REIMB")
+    @suggester.reject!(entry_id: reimbursement.id, expense_id: hotel.id)
+    assert_equal 1, Finance::AuditEvent.where(user_id: @user.id, subject_type: "TransactionLink").count
+    assert_empty @suggester.candidates(reimbursement)
+    link = @suggester.confirm!(entry_id: reimbursement.id, expense_id: hotel.id)
+    assert_equal "confirmed", link.status
+    assert_equal 1, Finance::TransactionLink.where(user_id: @user.id, link_type: "refund_of").count
+    assert_equal "refund", reimbursement.reload.kind
+  end
+
+  test "amounts in another currency are never candidates and cannot be linked" do
+    eur = @user.finance_bank_accounts.create!(manual: true, name: "Euro card", account_type: "credit_card", currency: "EUR", opening_balance: 0, opening_balance_on: @today - 200)
+    euro_expense = entry(amount: -100, days_ago: 3, description: "HOTEL PARIS", category: "Travel", account: eur)
+    reimbursement = entry(amount: 100, description: "REIMB")
+    assert_empty @suggester.candidates(reimbursement)
+    error = assert_raises(Suggester::Invalid) { @suggester.confirm!(entry_id: reimbursement.id, expense_id: euro_expense.id) }
+    assert_equal "currency_mismatch", error.message
+    assert_equal "income", reimbursement.reload.kind
+  end
+
+  test "the cap still holds after a reject attempt" do
+    hotel = entry(amount: -100, days_ago: 10, description: "HILTON HOTEL", category: "Travel")
+    first = entry(amount: 100, description: "REIMB ONE")
+    second = entry(amount: 10, description: "REIMB TWO")
+    @suggester.confirm!(entry_id: first.id, expense_id: hotel.id)
+    assert_raises(Suggester::Invalid) { @suggester.reject!(entry_id: first.id, expense_id: hotel.id) }
+    assert_raises(Suggester::Invalid) { @suggester.confirm!(entry_id: second.id, expense_id: hotel.id) }
+    assert_equal "income", second.reload.kind
   end
 end
