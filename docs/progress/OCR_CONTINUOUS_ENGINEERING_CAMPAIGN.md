@@ -142,3 +142,15 @@ Append future incremental requirements here, one row each, and map them to task 
    file's Status and Commits in the same commit as the work; release claims at the end.
 5. Never: push, deploy, write to the ledger, use real documents, relax the safety policy, touch the other sessions' worktrees.
 6. Automatic resume after a usage limit has not been set up; restart from this file.
+
+### Where to resume (updated 2026-12-08, end of the first session)
+
+- State: 33 commits since f2ddf009, `main` 112 ahead of `origin/main`, nothing pushed, nothing deployed, no Development
+  runtime on this Mac (`.env.local` and `services/identity-api/.env` missing). Chinese report:
+  `docs/progress/OCR_CONTINUOUS_ENGINEERING_REPORT_zh.md`; its final-gate line is a placeholder until the Haiku gate result.
+- Agents finished: A1 audit (Sonnet), B1 gaps 1 and 6 (Sonnet), F1 invariant (Sonnet), I2/I3/I4 privacy, isolation, audits
+  (Sonnet and Haiku), J4 pdf investigation (Sonnet), A2 record fix (Haiku). No agent is running for this campaign.
+- Next, in order: J1 baseline and F2 H3 probe (Haiku); B1 remaining gaps then B2 and B3 (Sonnet); C1 review design (Opus);
+  D1 native ONNX memo (Opus; recommendation is to keep WASM plus Apple Vision for now); E1 small vs tiny; H1 public corpus.
+- Blocked on the owner: D-1 push (and Render Auto-Deploy check), D-2 real documents, D-4 `ocr_text`, D-5, D-8, D-18, D-22,
+  removing `ocr_text` from the admin transfer catalog.

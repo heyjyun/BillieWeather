@@ -120,3 +120,16 @@ using engine evidence / paid comparison; OD-9 push to GitHub.
 2. Check `git log --oneline -15` and `ops/dev-update.sh status` (Development is not running on this Mac).
 3. Pick Ready tasks whose file ownership is unclaimed; claim with label `<lead>-<suffix>`; update the Status/Commits columns in the same commit as the work.
 4. Never read `heldout.jsonl`; never push; never write a real-data result that was not measured.
+
+### Where to resume (updated 2026-12-08, end of the first session)
+
+- State: 33 commits since f2ddf009, `main` 112 ahead of `origin/main`, nothing pushed, nothing deployed, no Development
+  runtime on this Mac. Chinese report: `docs/progress/NLP_V2_PHASE2_REPORT_zh.md`; its final-gate line is a placeholder
+  until the Haiku gate result.
+- Finished: A1, A6, B1, B2, C1-C3, D1-D6 (lexicon 2026.12.9, wickes removed), E1, E2, E4. No agent is running.
+- Next, in order: E0 (full owner text for workstream E); E3 injection corpus (Sonnet); D7 independent dev, validation and a new
+  held-out for the new regions (independent Sonnet; nobody who edits the lexicon reads it); A2 to A5 formal reruns;
+  B3 and B4 (audit follow-ups); B5 fixes only after OD-S1..S8.
+- Blocked on the owner: OD-S1..S8, OD-L4-1..5, real consented data (C4, C6, F5), native-speaker review of JP and KR,
+  push (A7), Development credentials (F1), E0 text.
+- L4 stays off (`BILLIE_NLP_L4` unset) until a real-data evaluation shows enough unknown-merchant volume.
