@@ -90,3 +90,24 @@ it("pageDataFromJson tolerates an empty/partial payload (demo account with no da
   expect(data.categoryRows.every((r) => r.count === 0)).toBe(true);
   expect(data.tree).toEqual([]);
 });
+
+// MOCKED responses. An L4 preview (Development, BILLIE_NLP_L4) makes the apply request carry l4=1 and each row's own
+// model and usage event; a legacy preview keeps the old body.
+for (const l4 of [true, false]) {
+  it(`aiApply after a ${l4 ? "L4" : "legacy"} preview sends ${l4 ? "l4=1 with each row's model and usage event" : "the shared model and usage event"}`, async () => {
+    const calls: Array<[string, RequestInit]> = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      calls.push([url, init]);
+      const body = url.endsWith("ai_preview")
+        ? { rows: [{ ids: [1, 2], text: "QWERTY", direction: "out", category: "Shopping", model: "gemini_decisions+nlp-l4.v1", usage_event_id: "7" }], sent: 1, ...(l4 ? { l4: true } : { model: "openai", usage_event_id: "3" }) }
+        : { updated: 2, batch_id: "b1" };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }));
+    const backend = webCategoriesBackend(endpoints);
+    const preview = await backend.aiPreview(true);
+    await backend.aiApply(preview.rows, preview.model, preview.usageEventId);
+    const sent = JSON.parse(String(calls[1][1].body));
+    if (l4) expect(sent).toEqual({ l4: "1", assignments: [{ ids: ["1", "2"], category: "Shopping", model: "gemini_decisions+nlp-l4.v1", usage_event_id: "7" }] });
+    else expect(sent).toEqual({ model: "openai", usage_event_id: "3", assignments: [{ ids: ["1", "2"], category: "Shopping" }] });
+  });
+}

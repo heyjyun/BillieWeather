@@ -129,6 +129,8 @@ function query(filters: Filters): string {
 }
 
 export function webCategoriesBackend(endpoints: CategoriesEndpoints): CategoriesBackend {
+  let l4Preview = false;
+  const l4Rows = new Map<string, { model: string | null; usage_event_id: string | null }>();
   return {
     standingRules: {
       read: () => jsonCall("/app/tag_rules"),
@@ -201,14 +203,20 @@ export function webCategoriesBackend(endpoints: CategoriesEndpoints): Categories
       await jsonCallOrThrowMessage<void>(withToken(endpoints.review_feedback, id, "__ID__"), { method: "POST", body: JSON.stringify({ outcome: "reject" }) });
     },
 
+    // L4 (Development, BILLIE_NLP_L4): rows come with their own model and usage event. Kept here, keyed by row ids, so
+    // the apply request can send them back with l4=1. Empty for the legacy preview.
     async aiPreview(consent): Promise<AiPreviewResult> {
       const j = await jsonCallOrThrowMessage<any>(endpoints.ai_preview, { method: "POST", body: JSON.stringify({ consent: consent ? "1" : "0" }) });
+      l4Rows.clear();
+      l4Preview = j.l4 === true;
+      if (l4Preview) for (const r of j.rows ?? []) l4Rows.set((r.ids ?? []).map(String).join(","), { model: r.model ?? null, usage_event_id: r.usage_event_id ?? null });
       const rows: SuggestionRow[] = (j.rows ?? []).map((r: any) => ({ ids: (r.ids ?? []).map(String), text: r.text, direction: r.direction, category: r.category }));
       return { rows, sent: j.sent ?? 0, remaining: j.remaining ?? 0, proposals: j.proposals ?? 0, model: j.model ?? "openai", usageEventId: j.usage_event_id ?? null };
     },
     async aiApply(rows, model, usageEventId): Promise<AiApplyResult> {
-      const assignments = rows.map((row) => ({ ids: row.ids, category: row.category }));
-      const j = await jsonCallOrThrowMessage<any>(endpoints.ai_apply, { method: "POST", body: JSON.stringify({ assignments, model, usage_event_id: usageEventId }) });
+      const assignments = rows.map((row) => ({ ids: row.ids, category: row.category, ...(l4Preview ? l4Rows.get(row.ids.join(",")) : {}) }));
+      const body = l4Preview ? { assignments, l4: "1" } : { assignments, model, usage_event_id: usageEventId };
+      const j = await jsonCallOrThrowMessage<any>(endpoints.ai_apply, { method: "POST", body: JSON.stringify(body) });
       return { updated: j.updated ?? 0, batchId: j.batch_id ?? null };
     },
 
