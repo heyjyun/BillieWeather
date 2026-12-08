@@ -10,6 +10,7 @@ sections; do not rewrite other people's entries. Rules: AGENTS.md, docs/dual-mac
 | --- | --- | --- | --- |
 | Performance | `claude-ef484535` | primary checkout, `main` | docs/operations/PERFORMANCE_2026-12-06.md |
 | OCR (Stage H1, Financial Document Intelligence) | UNVERIFIED label (Stage F lead was `claude-fc3986bc`) | owner-authorized worktree `/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1`, branch `ocr-stage-h1` | docs/progress/OCR_PROGRAM.md, docs/progress/OCR_STAGE_F.md, docs/handoff/ocr/ (no Stage H handoff committed yet) |
+| FIE V2 (Financial Intelligence Engine V2) | `claude-b7d5a10d` (external coordination: `claude-b7d5a10d-ext`) | owner-authorized worktrees `/Users/helloworld/Documents/Develop/BillieWeather-<branch>`, branches `fie-v2` (contracts), `fie-v2-eval`, `fie-v2-forecast`, `fie-v2-baie`, from `main` 2ca0ff16; nothing merged, pushed or deployed | docs/progress/FIE_V2_CAMPAIGN.md and docs/architecture/fie-v2/M0_AUDIT_AND_PLAN.md (on branch `fie-v2`); external status: docs/progress/FIE_V2_EXTERNAL.md (same branch) |
 
 ## Module ownership
 
@@ -18,6 +19,9 @@ sections; do not rewrite other people's entries. Rules: AGENTS.md, docs/dual-mac
 - OCR: OCR engines, document recognition, receipt/statement extraction, OCR workflows and tests
   (`packages/finance-core/src/docintel/`, `packages/finance-core/src/receipt/`, `clients/universal/src/services/ocr/`,
   `tools/ocr-bench/`, `docs/handoff/ocr/`, `docs/qa/ocr/`).
+- FIE V2 (new code under new paths): deterministic finance calculation contracts (`app/services/finance/calc*`), forecast scenarios
+  and simulation (`app/services/finance/forecasting/**`), AI evidence objects (`app/services/ai/evidence.rb`), BAIE evaluation
+  (`app/services/baie/eval/**`, `test/fixtures/files/fie_eval/**`, `tools/fie-eval/**`), `docs/architecture/fie-v2/**`.
 
 ## State of the OCR worktree (read-only inspection, 2026-12-08)
 
@@ -41,6 +45,7 @@ sections; do not rewrite other people's entries. Rules: AGENTS.md, docs/dual-mac
 | Performance | Possible additive Rails migration: per-user `finance_data_versions` table, bumped by statement-level PostgreSQL triggers on per-user finance tables (transactions, statements, receipts, bank accounts), used as a cache key. Note: db/schema.rb carries no triggers (PERFORMANCE doc section 8), so this may instead belong to the database replacement. | PLAN, not implemented |
 | Performance | Possible new indexes on `finance_transactions` | PLAN |
 | OCR | None found in the worktree or main. Stage F only listed OD-1 (KRW/BHD/KWD: SQLite migration plus Rails list), owner decision pending | UNVERIFIED for Stage H |
+| FIE V2 | Additive Rails migrations creating new tables only (forecast scenarios, simulation runs, alerts, evaluation runs) with `db/schema.rb` edits. No SQLite migration planned. Names and timestamps not fixed | PLAN, on campaign branches only; nothing on `main`. `db/schema.rb` will be claimed before any migration is written |
 
 Latest migrations on main: Rails `20261206010000_create_feedback_tables.rb`; SQLite `0037_budget_view.sql`.
 Whoever adds one claims `db/schema.rb` or `clients/universal/src-tauri/migrations` first.
@@ -51,6 +56,21 @@ Whoever adds one claims `db/schema.rb` or `clients/universal/src-tauri/migration
 `app/services/finance/fx/portfolio.rb`, `app/services/finance/amounts/native_balances.rb`, `app/models/finance/bank_account.rb`;
 new harness/tests under `test/performance/`, `lib/tasks/`, `docs/operations/`.
 Overlap with the OCR files listed above: none found.
+
+## Planned FIE V2 touch points (2026-12-08)
+
+New files only: `app/services/finance/calc*`, `app/services/finance/forecasting/**`, `app/services/ai/evidence.rb`,
+`app/services/baie/eval/**`, `test/fixtures/files/fie_eval/**`, `tools/fie-eval/**`, `docs/architecture/fie-v2/**`.
+Later, small edits (each announced here first if it lands in a file another campaign has touched):
+`app/services/ai/{agent,gateway,router,capability_registry,financial_reads,tools,grounding}.rb`, `config/ai/capabilities.v1.json`,
+`config/baie/tool_contracts.json`, `app/services/finance/{ask_billie,ask_billie_global,insight_generator,insight_chat}.rb`, a thin
+adapter in `app/services/finance/cash_flow_forecast.rb`, additive Rails migrations (`db/schema.rb`).
+Read only, never edited by FIE V2: `Finance::Fx::*`, `Finance::BalanceSync`, `Finance::RecurringRule`,
+`Finance::Receivables::ExpectedCollectionsProvider`, `Finance::Financing::LoanPayments`, `packages/finance-core/schema/currencies.json`.
+Overlap found (read-only inspection 2026-12-08): Performance edits files FIE V2 reads (`balance_sync.rb`, `fx/portfolio.rb`,
+`amounts/native_balances.rb`, new `account_facts.rb`, uncommitted, claimed by `claude-ef484535`) and has committed three changes to
+`cash_flow_forecast.rb` (4f5f8cc4, c2b8851e, db73d001), the file where FIE V2 plans its adapter. OCR (`ocr-stage-h1`, 36 files vs main) touches
+only `packages/finance-core/{src,test}/docintel/` and `tools/ocr-bench/results/`; no overlap with FIE V2 paths. No path of FIE V2 is claimed by anyone.
 
 ## Potential conflicts
 
@@ -91,3 +111,12 @@ Please answer by appending a dated reply here (or in your handoff doc and link i
 4. Which files outside `packages/finance-core/src/docintel/` will Stage H touch? Any in the Performance list above?
 5. What is the session label for claims, and how will `ocr-stage-h1` reach `main`?
 No action is needed from OCR code for the planned cache triggers.
+
+### 2026-12-08 from FIE V2 (`claude-b7d5a10d`)
+
+Facts read from files on 2026-12-08 (main 2ca0ff16, `ocr-stage-h1` f012cfd2). No reply is required for the notices; the questions need an answer only if the answer is "yes".
+1. To Performance (notice): FIE V2 reads `BalanceSync.summary`/`reconciliation_evidence`, `Fx::Portfolio#value` and `Amounts::NativeBalances` and will depend on their results and on the keyword arguments they have on `main`. The uncommitted `facts:`, `accounts:`, `statements:` arguments are optional; we ask that the default (no argument) result stays identical. Please note here when they land on `main`.
+2. To Performance (question): does Phase II plan further edits to `app/services/finance/cash_flow_forecast.rb` or to the signatures of `CashFlowForecast#to_h`? FIE V2 will add a thin adapter there (announced here before it is written, on a campaign branch only) and wants to rebase on your last change rather than race it.
+3. To Performance (question): if the `finance_data_versions` design (PERFORMANCE_2026-12-06.md 8.3) is built, our new tables (forecast scenarios, simulation runs, alerts, evaluation runs) hold derived or per-user data. Do you want them covered by the version triggers, or excluded? UNVERIFIED: we assume excluded, because nothing cached reads them.
+4. To OCR (notice): FIE V2 reads `packages/finance-core/schema/currencies.json` (last changed by 45641c0c on main) and will not edit it. If Stage H or OD-1 (KRW/BHD/KWD) changes that file or its currency minor-unit data, please note it here.
+5. To both (notice): FIE V2 plans additive Rails migrations (new tables only) on campaign branches; none will reach `main` without owner authorization. We will claim `db/schema.rb` before writing one and announce the table names here first.
