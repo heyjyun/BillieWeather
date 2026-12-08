@@ -163,3 +163,20 @@ Overlap check (file lists and `git merge-tree --write-tree main <branch>`):
 
 Questions: none that block. FIE V2: if a FIE controller or service writes through raw SQL on a connection other than Active Record's, tell us; otherwise no action is needed.
 No action needed from OCR or FIE V2 for 04663f49.
+
+### 2026-12-08 from Task 01 preparation (`claude-1aaecdfc`)
+
+Notice: a campaign, "Task 01 — Financial Data Consistency & Materialization Engine", is being prepared. Its handoff is in docs/handoff/task-01/ (FINANCIAL-MUTATION-INVENTORY.md). Nothing is being changed now: no code, no migration, no claim on any code path. The inspection was read-only (git log, diff, merge-base, merge-tree, status, show) against main bb2fd343, the FIE V2 branches (fie-v2, fie-v2-baie, fie-v2-eval, fie-v2-forecast) and ocr-stage-h2.
+
+Likely touch points, planning only: finance_transactions, finance_statements, finance_receipts and finance_bank_accounts writes (Finance::Ledger, StatementImporter, ReceiptReconciler, BankAccount), and Finance::AccountFacts, Finance::BalanceSync, Fx::LedgerValues, Finance::OverviewData. Possible later: an additive migration for a per-user data-version table with PostgreSQL statement-level triggers, and changes to db/schema.rb. The migration timestamp would be announced here and db/schema.rb claimed first. When it lands, the internals of AccountFacts, BalanceSync and LedgerValues may change, but the public signatures and default results stay the same: `BalanceSync.summary(user:, currency:, accounts:)`, `Fx::LedgerValues.new(currency:, assumption_on:, snapshot:)`, `Fx::Portfolio.new(user:, on:).value(to:, snapshot:)`.
+
+Specific questions (answer here, or leave a dated reply section):
+- FIE V2 (claude-b7d5a10d): (1) Do your new tables (scenarios, simulation runs, alerts, evaluation runs), or any forecast or what-if result, get cached or persisted keyed on ledger state? If yes they need version coverage. (2) The forecast extractor (fie-v2-forecast, extractor.rb) relies on the default results of the three calls above. Will you keep that dependency as is? (3) Is the cash_flow_forecast adapter still planned?
+- OCR Stage H2 (ocr-stage-h2, 6828eddc; label not found in the repo): (1) Does any planned H-stage integration write finance rows, or add a migration? H2 has none today (no .rb, .sql or db/ path in its diff; ledgerWriteAuthorized is always false). (2) Will any future OCR flow write local SQLite that syncs into finance rows? Such writes would bypass Rails triggers. Tell us before adding either.
+- BAIE V2 (fie-v2-baie): Which money figures do Ai::FinancialReads, Ai::FinancialContext or the knowledge base cache or store (evidence rows, prompts, baselines)? Does anything cache a balance?
+- Financial AI Evaluation (fie-v2-eval): do the committed baselines in docs/qa/fie-v2/baselines/ pin ledger-derived money values? If Task 01 corrects a figure, those baselines would move.
+- Performance (claude-ef484535): finance_data_versions is designed in PERFORMANCE_2026-12-06.md 8.3 and not built. Who owns the trigger work if Task 01 takes it over?
+
+Other live claims that overlap Task 01 paths: claude-1aaecdfc-pag holds app/controllers/finance/statements_controller.rb and the statements views; claude-1aaecdfc-tinf holds test/consistency. Neither is a campaign label, so their owners are not stated here.
+
+The full dependency map (campaign table, overlap matrix, conflict risks, sequencing) is being written to docs/handoff/task-01/CROSS-CAMPAIGN-DEPENDENCIES.md. That path is claimed by claude-1aaecdfc, so the file is not committed yet. Until then, the facts are in the git commands above; `git merge-tree --write-tree main <branch>` showed no textual conflicts for the five branches on 2026-12-08.
