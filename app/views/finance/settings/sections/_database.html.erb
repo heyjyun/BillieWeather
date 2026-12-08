@@ -41,6 +41,12 @@
     <details class="bw-db-details">
       <summary><%= t("billie.database.show_statements", count: items.size) %></summary>
       <p class="bw-caption"><%= t("billie.database.statements_help") %></p>
+      <%# One delete form for the whole list (each button sets its own formaction and confirmation text); the
+          global CSRF token is valid for any path. Before, every statement carried its own form. %>
+      <%= form_tag "", method: :delete, id: "bw-db-delete-form", data: {confirm_from_submitter: true}, authenticity_token: false do %>
+        <%= hidden_field_tag :return_to, "settings", id: nil %>
+        <%= hidden_field_tag :authenticity_token, form_authenticity_token, id: nil %>
+      <% end %>
       <ul class="bw-db-list">
         <% items.each do |item| %>
           <% statement = item.statement %>
@@ -49,10 +55,9 @@
               <strong><%= statement.filename %></strong>
               <small><%= database_range(item.period_start, item.period_end) %> · <%= t("billie.database.transaction_count", count: statement.transaction_count) %></small>
             </div>
-            <%= button_to t("billie.database.delete"), finance_statement_path(statement), method: :delete, params: {return_to: "settings"},
-                  class: "bw-button bw-button-danger-outline bw-button-small",
-                  form: {data: {turbo: false, confirm: t("billie.database.delete_confirm", name: statement.filename, count: statement.transaction_count)}},
-                  "aria-label": t("billie.database.delete_named", name: statement.filename) %>
+            <button type="submit" form="bw-db-delete-form" formaction="<%= finance_statement_path(statement) %>" class="bw-button bw-button-danger-outline bw-button-small"
+                    data-confirm="<%= t("billie.database.delete_confirm", name: statement.filename, count: statement.transaction_count) %>"
+                    aria-label="<%= t("billie.database.delete_named", name: statement.filename) %>"><%= t("billie.database.delete") %></button>
           </li>
         <% end %>
       </ul>
@@ -233,7 +238,7 @@
       <details class="bw-db-details" id="settings-local-review" data-local-review>
         <summary><%= t("billie.database.local.review_heading", count: @local_review.size, archived: @local_archived.size) %></summary>
         <p class="bw-caption"><%= t("billie.database.local.review_intro") %></p>
-        <ul class="bw-db-list">
+      <ul class="bw-db-list">
           <% (@local_review + @local_archived).each do |report| %>
             <li data-review-record="<%= report.id %>" data-status="<%= report.status %>">
               <div class="bw-db-name">

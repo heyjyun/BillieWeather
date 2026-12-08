@@ -196,6 +196,9 @@
     <span class="bw-count"><%= @statements.size %></span>
   </div>
   <% if @statements.any? %>
+    <%# One copy of the assignment forms for every row: public/billie.js clones it into a row's <details> when opened.
+        Without JavaScript each row links to ?assign=<id>, which renders that row's forms on the server. %>
+    <template id="bw-account-assignment-template"><%= render "finance/statements/account_assignment_forms", sid: "__ID__", selected: nil %></template>
     <div class="bw-table-scroll">
       <table class="bw-table">
         <thead>
@@ -226,45 +229,12 @@
                   <span class="bw-badge bw-badge-review"><%= t("billie.finance.ui.choose_account") %></span>
                   <small class="bw-account-source"><%= statement.closing_balance.nil? ? t("billie.finance.ui.account_unidentified_no_closing_balance_saved") : t("billie.finance.ui.not_included_in_automatic_cash_total") %></small>
                 <% end %>
-                <details class="bw-account-assignment">
+                <details class="bw-account-assignment" data-statement-id="<%= statement.id %>" data-bank-account-id="<%= statement.bank_account_id %>"<%= " open" if params[:assign].to_s == statement.id.to_s %>>
                   <summary><%= statement.bank_account.present? ? t("billie.finance.ui.change_account") : t("billie.finance.ui.identify_this_account") %></summary>
-                  <% if @bank_accounts.any? %>
-                    <%= form_with url: finance_statement_path(statement), method: :patch, data: {turbo: false}, class: "bw-form" do %>
-                      <div class="bw-field">
-                        <%= label_tag "statement_#{statement.id}_bank_account_id", t("billie.finance.ui.use_an_existing_account") %>
-                        <%= select_tag :bank_account_id, options_for_select(@bank_accounts.map { |account| [account.display_name, account.id] }, statement.bank_account_id), include_blank: t("billie.finance.ui.choose_account"), required: true, id: "statement_#{statement.id}_bank_account_id" %>
-                      </div>
-                      <%= submit_tag t("billie.finance.ui.use_this_account"), class: "bw-button bw-button-outline" %>
-                    <% end %>
-                    <p class="bw-caption"><%= t("billie.finance.ui.or_add_an_account") %></p>
-                  <% end %>
-                  <%= form_with url: finance_statement_path(statement), method: :patch, data: {turbo: false}, class: "bw-form" do %>
-                    <div class="bw-field">
-                      <%= label_tag "statement_#{statement.id}_bank_name", t("billie.finance.ui.bank_name") %>
-                      <%= text_field_tag "bank_account[bank_name]", nil, required: true, maxlength: 100, placeholder: t("billie.finance.ui.e_g_chase"), id: "statement_#{statement.id}_bank_name" %>
-                    </div>
-                    <div class="bw-field">
-                      <%= label_tag "statement_#{statement.id}_account_name", t("billie.finance.ui.account_label") %>
-                      <%= text_field_tag "bank_account[name]", nil, required: true, maxlength: 100, placeholder: t("billie.finance.ui.e_g_everyday_checking"), id: "statement_#{statement.id}_account_name" %>
-                    </div>
-                    <div class="bw-field">
-                      <%= label_tag "statement_#{statement.id}_last4", t("billie.finance.ui.last_four_account_digits") %>
-                      <%= text_field_tag "bank_account[last4]", nil, required: true, inputmode: "numeric", pattern: "[0-9]{4}", minlength: 4, maxlength: 4, autocomplete: "off", id: "statement_#{statement.id}_last4" %>
-                      <small><%= t("billie.finance.ui.use_the_same_bank_and_last_four_digits_for_every_statement_from_this_account_do") %></small>
-                    </div>
-                    <div class="bw-field">
-                      <%= label_tag "statement_#{statement.id}_kind", t("billie.finance.ui.account_type") %>
-                      <%= select_tag "bank_account[kind]", options_for_select([[t("billie.finance.ui.checking_savings_cash"), "cash"], [t("billie.finance.ui.credit_card"), "credit"]]), include_blank: t("billie.finance.ui.choose_account_type"), required: true, id: "statement_#{statement.id}_kind" %>
-                    </div>
-                    <% if @bank_accounts.any? %>
-                      <div class="bw-field">
-                        <%= label_tag "statement_#{statement.id}_separate_account", class: "bw-account-separate-label" do %>
-                          <%= check_box_tag "bank_account[separate_account]", "1", false, id: "statement_#{statement.id}_separate_account" %>
-                          <%= t("billie.finance.ui.this_is_a_different_account_with_the_same_bank_and_last_four_digits") %>
-                        <% end %>
-                      </div>
-                    <% end %>
-                    <%= submit_tag t("billie.finance.ui.save_account"), class: "bw-button bw-button-outline" %>
+                  <% if params[:assign].to_s == statement.id.to_s %>
+                    <%= render "finance/statements/account_assignment_forms", sid: statement.id, selected: statement.bank_account_id %>
+                  <% else %>
+                    <noscript><%= link_to t("billie.finance.ui.change_account"), finance_statements_path(assign: statement.id, anchor: "statement-#{statement.id}"), class: "bw-text-link" %></noscript>
                   <% end %>
                 </details>
               </td>
