@@ -5,3 +5,4 @@ export { LEXICON_VERSION, APPLY_THRESHOLD, SUGGEST_THRESHOLD, validateLexicon, l
 export { normalizeDescription, cleanDescription, MAX_DESCRIPTION, type Normalized } from "./normalize";
 export { resolveMerchant, unknownMerchantName, type MerchantMatch, type MerchantMethod } from "./merchant";
 export { FinancialNlp, sharedNlp, type Classification, type ClassifyInput, type Override, type Evidence, type Method, type Band, type Reason } from "./classify";
+export { parityOutput, type ParityOutput } from "./parity";
