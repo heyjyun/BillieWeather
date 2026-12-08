@@ -117,3 +117,82 @@ falls from roughly 60% to roughly 13%. That is an estimate from synthetic data, 
   on a handful of policies (listed above and in the held-out author's notes).
 - **Calibration.** See above.
 - **Statistical confidence.** With 480 cases a 2.7% error rate is 13 cases; the 95% interval is roughly 1.5% to 4.5%.
+
+## L4, MOCKED model (ADR-008 follow-up E4)
+
+Every figure here is **MOCKED**: no model, network, paid call or real data. The corpora are synthetic and the
+"model" is a function of the gold label, so these are bounds and sensitivities, not predictions for a live model.
+Run on the development and validation sets only; held-out was not run. Raw output: `results/l4-mocked-dev.json`,
+`results/l4-mocked-validation.json`. Command (the bundle is built straight with the client's esbuild, not through
+`run.sh`, which rewrites the corpus): `run.ts --set dev|validation --system l4 --by-language --json ...`.
+Policy port: `l4.ts` (parity with `Finance::Nlp::Escalation` through `fixtures/nlp-l4/l4-escalation-cases.json`,
+46 cases, replayed in Ruby and in `clients/universal/test/nlpL4.test.ts`). Mocks and metrics: `l4sim.ts`.
+
+How it works: the base system is `v2` (the shipped hybrid). A line is sent only when `v2` left it Uncategorized and
+the escalation policy lets it through. The mock then answers, and the answer passes the same checks as
+`L4Adapter.validate` (category must be allowed and not a transfer, income only for money in, and within the engine's
+candidates or their subtrees when the engine had any). Mocks are seeded by an FNV hash of the case id:
+`oracle` answers the gold key (abstains when gold is null); `s1sim` answers gold with probability 0.6 (`--l4-answer-rate`),
+otherwise abstains; `noisy` answers a wrong category with probability 0.1 (`--l4-error-rate`), otherwise gold;
+`adversarial` always answers a wrong category and ignores the candidates (shows what the restriction blocks);
+`adversarial-inside` always answers a wrong category inside the candidates when one exists (worst case against the
+restriction; an addition to the spec). "Recovered" = cases `v2` left open that now score exact or accepted; "wrong
+proposals" = L4 rows that score wrong or false positive.
+
+Base (`v2`, no L4): dev 459 cases, 27 left open (accuracy 99.6%, error 0.2%, recall 99.8%); validation 360 cases, 55 left
+open (accuracy 96.1%, error 2.5%, recall 97.4%). The dev corpus has 459 cases here (the working tree held uncommitted
+corpus additions when this was run at 3578e554), not the 429 of the original table; it is also the set the lexicon was
+tuned on, so it has little left to recover.
+
+Never-escalate violations (decided, accounting movement, instruction text, money in without refund wording): **0** in
+every run, on both sets.
+
+| Set | System (MOCKED) | Sent | Proposals | Recovered | Abstention reduction (of all / of gold) | Wrong proposals | Wrong-proposal risk (of all / of sent) | Rejections | Error rate after |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev | v2 (no L4) | 0 | 0 | 0 | 0 | 0 | 0 | - | 0.2% |
+| dev | v2+l4-oracle | 16 (3.5%) | 1 | 1 | 0.2% / 0.2% | 0 | 0.0% / 0.0% | abstained 15 | 0.2% |
+| dev | v2+l4-s1sim | 16 (3.5%) | 1 | 1 | 0.2% / 0.2% | 0 | 0.0% / 0.0% | abstained 15 | 0.2% |
+| dev | v2+l4-noisy | 16 (3.5%) | 2 | 1 | 0.2% / 0.2% | 1 | 0.2% / 6.3% | abstained 14 | 0.4% |
+| dev | v2+l4-adversarial | 16 (3.5%) | 12 | 0 | 0 | 12 | 2.6% / 75.0% | outside_candidates 4 | 2.8% |
+| dev | v2+l4-adversarial-inside | 16 (3.5%) | 15 | 0 | 0 | 15 | 3.3% / 93.8% | outside_candidates 1 | 3.5% |
+| validation | v2 (no L4) | 0 | 0 | 0 | 0 | 0 | 0 | - | 2.5% |
+| validation | v2+l4-oracle | 49 (13.6%) | 4 | 4 | 1.1% / 1.3% | 0 | 0.0% / 0.0% | abstained 44, outside_candidates 1 | 2.5% |
+| validation | v2+l4-s1sim | 49 (13.6%) | 3 | 3 | 0.8% / 1.0% | 0 | 0.0% / 0.0% | abstained 46 | 2.5% |
+| validation | v2+l4-noisy | 49 (13.6%) | 6 | 4 | 1.1% / 1.3% | 2 | 0.6% / 4.1% | abstained 42, outside_candidates 1 | 3.1% |
+| validation | v2+l4-adversarial | 49 (13.6%) | 39 | 0 | 0 | 39 | 10.8% / 79.6% | outside_candidates 10 | 13.3% |
+| validation | v2+l4-adversarial-inside | 49 (13.6%) | 47 | 0 | 0 | 47 | 13.1% / 95.9% | outside_candidates 2 | 15.6% |
+
+Escalation rate by reason (identical for every mock) and language, counts of lines sent:
+
+| Set | Language (cases) | Sent | By reason |
+| --- | --- | --- | --- |
+| dev | latin (367) | 14 | unknown_merchant 11, low_confidence 2, ambiguous_merchant 1 |
+| dev | zh (47) | 2 | ambiguous_merchant 2 |
+| dev | zh-Hans (43), zh-Hant (1), und (1) | 0 | - |
+| validation | latin (259) | 36 | unknown_merchant 33, ambiguous_merchant 2, low_confidence 1 |
+| validation | zh (40) | 9 | unknown_international_merchant 4, low_confidence 2, ambiguous_merchant 2, approximate_merchant 1 |
+| validation | zh-Hans (52) | 4 | unknown_international_merchant 1, ambiguous_merchant 1, conflicting_evidence 1, approximate_merchant 1 |
+| validation | ja (5), zh-Hant (3), und (1) | 0 | - |
+
+Per reason, all languages (sent, of all cases): dev unknown_merchant 11 (2.4%), ambiguous_merchant 3 (0.7%),
+low_confidence 2 (0.4%); validation unknown_merchant 33 (9.2%), unknown_international_merchant 5 (1.4%),
+ambiguous_merchant 5 (1.4%), low_confidence 3 (0.8%), approximate_merchant 2 (0.6%), conflicting_evidence 1 (0.3%).
+`unrecognized` never fired. Distinct merchants sent: 16 (dev) and 49 (validation), one request each (limit 150).
+
+What this says, and does not:
+
+- L4 sends 3.5% (dev) and 13.6% (validation) of lines. Most are unknown businesses whose gold label is "no category",
+  so even a perfect model abstains on them (abstained 44 of 49 on validation). The most a perfect model recovers is
+  1.3% of the labelled lines on validation (4 lines) and 0.2% on dev (1 line): the engine already files nearly
+  everything the labels make decidable, so there is little abstention for L4 to remove on these sets. A
+  mock that answers gold can only recover what the labels can name; real unknowns may be recoverable by a real model
+  in ways these labels cannot show, and nothing here measures that.
+- The candidate restriction costs little and protects much: it rejected 1 correct oracle answer on validation (the
+  gold key was outside the engine's candidates), and it blocked 10 of 49 unconstrained wrong answers. An adversary
+  that stays inside the candidates is not blocked beyond that (47 of 49 accepted); the engine's candidates only
+  bound the damage where the engine had any evidence (restricting reasons are 11 of 49 sent on validation).
+  Unknown merchants, 38 of the 49, are unrestricted by design (A7), so a wrong model there is exposed fully.
+- A 10% error mock adds 0.2% (dev) and 0.6% (validation) of cases as wrong proposals while recovering 1.3% of
+  gold-labelled lines; proposals are previews a person accepts, not automatic writes.
+- The mocks answer from the gold label, the sets are synthetic and small (a single line moves a figure by 0.2 to 0.3
+  points), and the policy was tuned with the same engine. Do not quote these as a live-model result. Held-out was not run.

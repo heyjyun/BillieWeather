@@ -1,5 +1,5 @@
 // Benchmark runner. Bundled and run by run.sh:
-//   tools/nlp-bench/run.sh [--set dev|validation|heldout] [--system baseline|baseline-region|v2|all] [--json out.json] [--errors]
+//   tools/nlp-bench/run.sh [--set dev|validation|heldout] [--system baseline|baseline-region|v2|l4|all] [--l4-answer-rate 0.6] [--l4-error-rate 0.1] [--json out.json] [--errors]
 // It classifies every case of a corpus with each system and prints the figures defined in metrics.ts.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -9,8 +9,9 @@ import { merchantIdentity } from "../../packages/finance-core/src/receipt/mercha
 import { calibration, coverageCurve, merchantOutcome, outcome, summarize, type BenchCase, type Prediction } from "./metrics";
 import { detectLanguage } from "../../packages/finance-core/src/nlp";
 import { systems as extraSystems } from "./systems";
+import { l4Metrics, type L4Trace } from "./l4sim";
 
-export type System = { name: string; describe: string; classify: (item: BenchCase) => Prediction };
+export type System = { name: string; describe: string; classify: (item: BenchCase) => Prediction; /** MOCKED L4 systems only: what the escalation policy and the mock did for a case (l4sim.ts). */ l4?: (item: BenchCase) => L4Trace };
 
 const legacy = (region: (item: BenchCase) => string | null): System["classify"] => {
   const byRegion = new Map<string | null, Categorizer>();
@@ -48,7 +49,7 @@ const languageOf = (item: BenchCase) => { const label = item.language ?? detectL
 const percent = (value: number | null) => (value === null ? "   n/a" : `${(value * 100).toFixed(1).padStart(5)}%`);
 const report: Record<string, unknown> = { set, cases: cases.length, systems: {} };
 
-for (const system of SYSTEMS.filter((entry) => wanted === "all" || entry.name === wanted)) {
+for (const system of SYSTEMS.filter((entry) => wanted === "all" || entry.name === wanted || (wanted === "l4" && !!entry.l4))) {
   const pairs = cases.map((item) => ({ item, prediction: system.classify(item) }));
   const summary = summarize(pairs);
   // Timing: whole corpus, repeated; the first pass above warmed every cache.
@@ -83,6 +84,18 @@ for (const system of SYSTEMS.filter((entry) => wanted === "all" || entry.name ==
   if (perLanguage) {
     console.log("language        n    acc    err    rec    cov");
     for (const [language, row] of Object.entries(perLanguage)) console.log(`${language.padEnd(14)} ${String(row.cases).padStart(3)} ${percent(row.accuracy)} ${percent(row.errorRate)} ${percent(row.recall)} ${percent(row.coverage)}`);
+  }
+  if (system.l4) {
+    const rows = pairs.map(({ item, prediction }) => ({ item, trace: system.l4!(item), final: prediction }));
+    const l4 = l4Metrics(rows);
+    const l4ByLanguage = args.includes("--by-language") ? Object.fromEntries([...new Set(cases.map(languageOf))].sort().map((language) => [language, l4Metrics(rows.filter(({ item }) => languageOf(item) === language))])) : null;
+    (report.systems as Record<string, { l4?: unknown }>)[system.name].l4 = { metrics: l4, ...(l4ByLanguage ? { byLanguage: l4ByLanguage } : {}) };
+    const line = (name: string, m: typeof l4) => `${name.padEnd(14)} ${String(m.cases).padStart(3)} sent ${String(m.escalated).padStart(3)} (${percent(m.escalationRate)})  proposals ${String(m.proposals).padStart(3)}  recovered ${String(m.recovered).padStart(3)} (${percent(m.abstentionReduction.ofAll)} of all, ${percent(m.abstentionReduction.ofGold)} of gold)  wrong ${String(m.wrongProposals).padStart(3)} (${percent(m.wrongProposalRisk.ofAll)} of all, ${percent(m.wrongProposalRisk.ofEscalated)} of sent)  violations ${m.neverEscalateViolations}`;
+    console.log(`L4 (MOCKED model): ${line("all", l4)}`);
+    console.log(`  rejections ${JSON.stringify(l4.rejections)}   distinct sent ${l4.distinctSent} in ${l4.requests} request(s) of at most 150`);
+    console.log("  reason                            sent   rate  accepted rejected right wrong");
+    for (const [reason, row] of Object.entries(l4.byReason)) console.log(`  ${reason.padEnd(30)} ${String(row.cases).padStart(6)} ${percent(row.rate)} ${String(row.accepted).padStart(8)} ${String(row.rejected).padStart(8)} ${String(row.right).padStart(5)} ${String(row.wrong).padStart(5)}`);
+    if (l4ByLanguage) for (const [language, m] of Object.entries(l4ByLanguage)) console.log(`  ${line(language, m)}`);
   }
   if (reliability) {
     console.log(`calibration (ECE ${percent(reliability.ece)}): ` + reliability.bins.map((bin) => `[${bin.from}-${bin.to}) n=${bin.count} conf ${percent(bin.meanConfidence)} right ${percent(bin.precision)}`).join("  "));

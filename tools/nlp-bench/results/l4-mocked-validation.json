@@ -1,0 +1,4923 @@
+{
+  "set": "validation",
+  "cases": 360,
+  "systems": {
+    "v2+l4-oracle": {
+      "describe": "MOCKED: v2, then a model that answers the gold key for each escalated line (upper bound of abstention reduction)",
+      "summary": {
+        "cases": 360,
+        "accuracy": 0.9722222222222222,
+        "exact": 0.9144736842105263,
+        "recall": 0.9868421052631579,
+        "precision": 0.970873786407767,
+        "errorRate": 0.025,
+        "coverage": 0.8583333333333333,
+        "falsePositiveOnUnknown": 0.10714285714285714,
+        "unknownDetection": 0.8928571428571429,
+        "top3": 0.9769736842105263,
+        "macroF1": 0.985543679523316,
+        "weightedF1": 0.9627070778975091,
+        "kindAccuracy": 0.9972222222222222,
+        "merchant": {
+          "labelled": 192,
+          "hit": 180,
+          "wrong": 5,
+          "miss": 7,
+          "falseOnNone": 13,
+          "accuracy": 0.9375,
+          "falseRate": 0.07738095238095238
+        },
+        "outcomes": {
+          "exact": 278,
+          "accepted": 22,
+          "abstain_ok": 50,
+          "missed": 1,
+          "wrong": 3,
+          "false_positive": 6
+        },
+        "perRoot": {
+          "business": {
+            "support": 6,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "education": {
+            "support": 4,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "entertainment": {
+            "support": 20,
+            "precision": 0.9047619047619048,
+            "recall": 0.95,
+            "f1": 0.9268292682926829
+          },
+          "family": {
+            "support": 10,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "financial": {
+            "support": 17,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "food": {
+            "support": 82,
+            "precision": 0.9411764705882353,
+            "recall": 0.975609756097561,
+            "f1": 0.9580838323353293
+          },
+          "health": {
+            "support": 26,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "housing": {
+            "support": 16,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "income": {
+            "support": 13,
+            "precision": 0.8666666666666667,
+            "recall": 1,
+            "f1": 0.9285714285714286
+          },
+          "shopping": {
+            "support": 32,
+            "precision": 1,
+            "recall": 0.96875,
+            "f1": 0.9841269841269841
+          },
+          "transfers": {
+            "support": 12,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "transport": {
+            "support": 37,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "travel": {
+            "support": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "utilities": {
+            "support": 16,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        }
+      },
+      "perTag": {
+        "abbrev": {
+          "cases": 11,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "adversarial": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ambiguous": {
+          "cases": 19,
+          "accuracy": 0.9473684210526315,
+          "errorRate": 0.05263157894736842,
+          "recall": 1
+        },
+        "card_payment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "cash": {
+          "cases": 2,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "common": {
+          "cases": 64,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "conflict": {
+          "cases": 15,
+          "accuracy": 0.9333333333333333,
+          "errorRate": 0.06666666666666667,
+          "recall": 0.9333333333333333
+        },
+        "fee": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "income": {
+          "cases": 13,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "interest": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "intl": {
+          "cases": 22,
+          "accuracy": 0.9545454545454546,
+          "errorRate": 0.045454545454545456,
+          "recall": 0.9545454545454546
+        },
+        "investment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "loan": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "manual": {
+          "cases": 15,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "mixed": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ocr": {
+          "cases": 26,
+          "accuracy": 0.9615384615384616,
+          "errorRate": 0,
+          "recall": 0.9615384615384616
+        },
+        "p2p": {
+          "cases": 6,
+          "accuracy": 0.6666666666666666,
+          "errorRate": 0.3333333333333333,
+          "recall": 0
+        },
+        "processor": {
+          "cases": 47,
+          "accuracy": 0.9361702127659575,
+          "errorRate": 0.06382978723404255,
+          "recall": 1
+        },
+        "refund": {
+          "cases": 25,
+          "accuracy": 0.96,
+          "errorRate": 0.04,
+          "recall": 0.96
+        },
+        "subscription": {
+          "cases": 8,
+          "accuracy": 0.875,
+          "errorRate": 0.125,
+          "recall": 0.875
+        },
+        "tax": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "transfer": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "unseen": {
+          "cases": 90,
+          "accuracy": 0.9666666666666667,
+          "errorRate": 0.03333333333333333,
+          "recall": 1
+        },
+        "zh": {
+          "cases": 94,
+          "accuracy": 0.9787234042553191,
+          "errorRate": 0.010638297872340425,
+          "recall": 0.9879518072289156
+        }
+      },
+      "perLanguage": {
+        "ja": {
+          "cases": 5,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        },
+        "latin": {
+          "cases": 259,
+          "accuracy": 0.9691119691119691,
+          "errorRate": 0.03088803088803089,
+          "recall": 0.986046511627907,
+          "coverage": 0.8494208494208494
+        },
+        "und": {
+          "cases": 1,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 0,
+          "coverage": 0
+        },
+        "zh": {
+          "cases": 40,
+          "accuracy": 0.975,
+          "errorRate": 0,
+          "recall": 0.9696969696969697,
+          "coverage": 0.8
+        },
+        "zh-Hans": {
+          "cases": 52,
+          "accuracy": 0.9807692307692307,
+          "errorRate": 0.019230769230769232,
+          "recall": 1,
+          "coverage": 0.9423076923076923
+        },
+        "zh-Hant": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        }
+      },
+      "calibration": {
+        "bins": [
+          {
+            "from": 0.7,
+            "to": 0.8,
+            "count": 26,
+            "meanConfidence": 0.7265384615384612,
+            "precision": 0.7692307692307693
+          },
+          {
+            "from": 0.8,
+            "to": 0.9,
+            "count": 100,
+            "meanConfidence": 0.813499999999999,
+            "precision": 1
+          },
+          {
+            "from": 0.9,
+            "to": 0.95,
+            "count": 27,
+            "meanConfidence": 0.8999999999999996,
+            "precision": 1
+          },
+          {
+            "from": 0.95,
+            "to": 1,
+            "count": 156,
+            "meanConfidence": 0.9500000000000001,
+            "precision": 0.9807692307692307
+          }
+        ],
+        "ece": 0.08822006472491942
+      },
+      "coverage": [
+        {
+          "threshold": 0,
+          "coverage": 0.8583333333333333,
+          "precision": 0.970873786407767,
+          "recall": 0.9868421052631579,
+          "errorRate": 0.025
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 0.8583333333333333,
+          "precision": 0.970873786407767,
+          "recall": 0.9868421052631579,
+          "errorRate": 0.025
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.8583333333333333,
+          "precision": 0.970873786407767,
+          "recall": 0.9868421052631579,
+          "errorRate": 0.025
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.8583333333333333,
+          "precision": 0.970873786407767,
+          "recall": 0.9868421052631579,
+          "errorRate": 0.025
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.7861111111111111,
+          "precision": 0.9893992932862191,
+          "recall": 0.9271523178807947,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.5083333333333333,
+          "precision": 0.9836065573770492,
+          "recall": 0.5980066445182725,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.43333333333333335,
+          "precision": 0.9807692307692307,
+          "recall": 0.5083056478405316,
+          "errorRate": 0.008333333333333333
+        }
+      ],
+      "perCaseMicros": 0.13529999999997402,
+      "casesPerSecond": 7390983.000740517,
+      "l4": {
+        "metrics": {
+          "mocked": true,
+          "cases": 360,
+          "escalated": 49,
+          "escalationRate": 0.1361111111111111,
+          "byReason": {
+            "unknown_merchant": {
+              "cases": 33,
+              "rate": 0.09166666666666666,
+              "accepted": 1,
+              "rejected": 32,
+              "right": 1,
+              "wrong": 0
+            },
+            "low_confidence": {
+              "cases": 3,
+              "rate": 0.008333333333333333,
+              "accepted": 0,
+              "rejected": 3,
+              "right": 0,
+              "wrong": 0
+            },
+            "unknown_international_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 0,
+              "rejected": 5,
+              "right": 0,
+              "wrong": 0
+            },
+            "ambiguous_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 1,
+              "rejected": 4,
+              "right": 1,
+              "wrong": 0
+            },
+            "approximate_merchant": {
+              "cases": 2,
+              "rate": 0.005555555555555556,
+              "accepted": 1,
+              "rejected": 1,
+              "right": 1,
+              "wrong": 0
+            },
+            "conflicting_evidence": {
+              "cases": 1,
+              "rate": 0.002777777777777778,
+              "accepted": 1,
+              "rejected": 0,
+              "right": 1,
+              "wrong": 0
+            },
+            "unrecognized": {
+              "cases": 0,
+              "rate": 0,
+              "accepted": 0,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 0
+            }
+          },
+          "neverEscalateViolations": 0,
+          "baseAbstained": 55,
+          "recovered": 4,
+          "abstentionReduction": {
+            "ofAll": 0.011111111111111112,
+            "ofGold": 0.013377926421404682,
+            "ofBaseAbstained": 0.07272727272727272
+          },
+          "wrongProposals": 0,
+          "wrongProposalRisk": {
+            "ofAll": 0,
+            "ofEscalated": 0,
+            "ofProposals": 0
+          },
+          "proposals": 4,
+          "rejections": {
+            "abstained": 44,
+            "outside_candidates": 1
+          },
+          "distinctSent": 49,
+          "requests": 1
+        },
+        "byLanguage": {
+          "ja": {
+            "mocked": true,
+            "cases": 5,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "latin": {
+            "mocked": true,
+            "cases": 259,
+            "escalated": 36,
+            "escalationRate": 0.138996138996139,
+            "byReason": {
+              "unknown_merchant": {
+                "cases": 33,
+                "rate": 0.1274131274131274,
+                "accepted": 1,
+                "rejected": 32,
+                "right": 1,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 1,
+                "rate": 0.003861003861003861,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.007722007722007722,
+                "accepted": 0,
+                "rejected": 2,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 40,
+            "recovered": 1,
+            "abstentionReduction": {
+              "ofAll": 0.003861003861003861,
+              "ofGold": 0.004739336492890996,
+              "ofBaseAbstained": 0.025
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 1,
+            "rejections": {
+              "abstained": 35
+            },
+            "distinctSent": 36,
+            "requests": 1
+          },
+          "und": {
+            "mocked": true,
+            "cases": 1,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 1,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "zh": {
+            "mocked": true,
+            "cases": 40,
+            "escalated": 9,
+            "escalationRate": 0.225,
+            "byReason": {
+              "low_confidence": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 0,
+                "rejected": 2,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 4,
+                "rate": 0.1,
+                "accepted": 0,
+                "rejected": 4,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 1,
+                "rejected": 1,
+                "right": 1,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.025,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 9,
+            "recovered": 1,
+            "abstentionReduction": {
+              "ofAll": 0.025,
+              "ofGold": 0.030303030303030304,
+              "ofBaseAbstained": 0.1111111111111111
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 1,
+            "rejections": {
+              "abstained": 7,
+              "outside_candidates": 1
+            },
+            "distinctSent": 9,
+            "requests": 1
+          },
+          "zh-Hans": {
+            "mocked": true,
+            "cases": 52,
+            "escalated": 4,
+            "escalationRate": 0.07692307692307693,
+            "byReason": {
+              "unknown_international_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 1,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 1,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 5,
+            "recovered": 2,
+            "abstentionReduction": {
+              "ofAll": 0.038461538461538464,
+              "ofGold": 0.0425531914893617,
+              "ofBaseAbstained": 0.4
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 2,
+            "rejections": {
+              "abstained": 2
+            },
+            "distinctSent": 4,
+            "requests": 1
+          },
+          "zh-Hant": {
+            "mocked": true,
+            "cases": 3,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          }
+        }
+      }
+    },
+    "v2+l4-s1sim": {
+      "describe": "MOCKED: v2, then a model that answers the gold key with probability 0.6, otherwise abstains",
+      "summary": {
+        "cases": 360,
+        "accuracy": 0.9694444444444444,
+        "exact": 0.9111842105263158,
+        "recall": 0.9835526315789473,
+        "precision": 0.9707792207792207,
+        "errorRate": 0.025,
+        "coverage": 0.8555555555555555,
+        "falsePositiveOnUnknown": 0.10714285714285714,
+        "unknownDetection": 0.8928571428571429,
+        "top3": 0.9769736842105263,
+        "macroF1": 0.9850953507076257,
+        "weightedF1": 0.9610140467119409,
+        "kindAccuracy": 0.9972222222222222,
+        "merchant": {
+          "labelled": 192,
+          "hit": 180,
+          "wrong": 5,
+          "miss": 7,
+          "falseOnNone": 13,
+          "accuracy": 0.9375,
+          "falseRate": 0.07738095238095238
+        },
+        "outcomes": {
+          "exact": 277,
+          "accepted": 22,
+          "abstain_ok": 50,
+          "missed": 2,
+          "wrong": 3,
+          "false_positive": 6
+        },
+        "perRoot": {
+          "business": {
+            "support": 6,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "education": {
+            "support": 4,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "entertainment": {
+            "support": 20,
+            "precision": 0.9047619047619048,
+            "recall": 0.95,
+            "f1": 0.9268292682926829
+          },
+          "family": {
+            "support": 10,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "financial": {
+            "support": 17,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "food": {
+            "support": 82,
+            "precision": 0.9404761904761905,
+            "recall": 0.9634146341463414,
+            "f1": 0.9518072289156626
+          },
+          "health": {
+            "support": 26,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "housing": {
+            "support": 16,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "income": {
+            "support": 13,
+            "precision": 0.8666666666666667,
+            "recall": 1,
+            "f1": 0.9285714285714286
+          },
+          "shopping": {
+            "support": 32,
+            "precision": 1,
+            "recall": 0.96875,
+            "f1": 0.9841269841269841
+          },
+          "transfers": {
+            "support": 12,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "transport": {
+            "support": 37,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "travel": {
+            "support": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "utilities": {
+            "support": 16,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        }
+      },
+      "perTag": {
+        "abbrev": {
+          "cases": 11,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "adversarial": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ambiguous": {
+          "cases": 19,
+          "accuracy": 0.9473684210526315,
+          "errorRate": 0.05263157894736842,
+          "recall": 1
+        },
+        "card_payment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "cash": {
+          "cases": 2,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "common": {
+          "cases": 64,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "conflict": {
+          "cases": 15,
+          "accuracy": 0.9333333333333333,
+          "errorRate": 0.06666666666666667,
+          "recall": 0.9333333333333333
+        },
+        "fee": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "income": {
+          "cases": 13,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "interest": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "intl": {
+          "cases": 22,
+          "accuracy": 0.9545454545454546,
+          "errorRate": 0.045454545454545456,
+          "recall": 0.9545454545454546
+        },
+        "investment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "loan": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "manual": {
+          "cases": 15,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "mixed": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ocr": {
+          "cases": 26,
+          "accuracy": 0.9615384615384616,
+          "errorRate": 0,
+          "recall": 0.9615384615384616
+        },
+        "p2p": {
+          "cases": 6,
+          "accuracy": 0.6666666666666666,
+          "errorRate": 0.3333333333333333,
+          "recall": 0
+        },
+        "processor": {
+          "cases": 47,
+          "accuracy": 0.9361702127659575,
+          "errorRate": 0.06382978723404255,
+          "recall": 1
+        },
+        "refund": {
+          "cases": 25,
+          "accuracy": 0.92,
+          "errorRate": 0.04,
+          "recall": 0.92
+        },
+        "subscription": {
+          "cases": 8,
+          "accuracy": 0.875,
+          "errorRate": 0.125,
+          "recall": 0.875
+        },
+        "tax": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "transfer": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "unseen": {
+          "cases": 90,
+          "accuracy": 0.9666666666666667,
+          "errorRate": 0.03333333333333333,
+          "recall": 1
+        },
+        "zh": {
+          "cases": 94,
+          "accuracy": 0.9680851063829787,
+          "errorRate": 0.010638297872340425,
+          "recall": 0.9759036144578314
+        }
+      },
+      "perLanguage": {
+        "ja": {
+          "cases": 5,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        },
+        "latin": {
+          "cases": 259,
+          "accuracy": 0.9691119691119691,
+          "errorRate": 0.03088803088803089,
+          "recall": 0.986046511627907,
+          "coverage": 0.8494208494208494
+        },
+        "und": {
+          "cases": 1,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 0,
+          "coverage": 0
+        },
+        "zh": {
+          "cases": 40,
+          "accuracy": 0.95,
+          "errorRate": 0,
+          "recall": 0.9393939393939394,
+          "coverage": 0.775
+        },
+        "zh-Hans": {
+          "cases": 52,
+          "accuracy": 0.9807692307692307,
+          "errorRate": 0.019230769230769232,
+          "recall": 1,
+          "coverage": 0.9423076923076923
+        },
+        "zh-Hant": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        }
+      },
+      "calibration": {
+        "bins": [
+          {
+            "from": 0.7,
+            "to": 0.8,
+            "count": 25,
+            "meanConfidence": 0.7275999999999999,
+            "precision": 0.76
+          },
+          {
+            "from": 0.8,
+            "to": 0.9,
+            "count": 100,
+            "meanConfidence": 0.813499999999999,
+            "precision": 1
+          },
+          {
+            "from": 0.9,
+            "to": 0.95,
+            "count": 27,
+            "meanConfidence": 0.8999999999999996,
+            "precision": 1
+          },
+          {
+            "from": 0.95,
+            "to": 1,
+            "count": 156,
+            "meanConfidence": 0.9500000000000001,
+            "precision": 0.9807692307692307
+          }
+        ],
+        "ece": 0.08753246753246785
+      },
+      "coverage": [
+        {
+          "threshold": 0,
+          "coverage": 0.8555555555555555,
+          "precision": 0.9707792207792207,
+          "recall": 0.9835526315789473,
+          "errorRate": 0.025
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 0.8555555555555555,
+          "precision": 0.9707792207792207,
+          "recall": 0.9835526315789473,
+          "errorRate": 0.025
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.8555555555555555,
+          "precision": 0.9707792207792207,
+          "recall": 0.9835526315789473,
+          "errorRate": 0.025
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.8555555555555555,
+          "precision": 0.9707792207792207,
+          "recall": 0.9835526315789473,
+          "errorRate": 0.025
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.7861111111111111,
+          "precision": 0.9893992932862191,
+          "recall": 0.9271523178807947,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.5083333333333333,
+          "precision": 0.9836065573770492,
+          "recall": 0.5980066445182725,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.43333333333333335,
+          "precision": 0.9807692307692307,
+          "recall": 0.5083056478405316,
+          "errorRate": 0.008333333333333333
+        }
+      ],
+      "perCaseMicros": 0.11643611111114499,
+      "casesPerSecond": 8588400.887465592,
+      "l4": {
+        "metrics": {
+          "mocked": true,
+          "cases": 360,
+          "escalated": 49,
+          "escalationRate": 0.1361111111111111,
+          "byReason": {
+            "unknown_merchant": {
+              "cases": 33,
+              "rate": 0.09166666666666666,
+              "accepted": 1,
+              "rejected": 32,
+              "right": 1,
+              "wrong": 0
+            },
+            "low_confidence": {
+              "cases": 3,
+              "rate": 0.008333333333333333,
+              "accepted": 0,
+              "rejected": 3,
+              "right": 0,
+              "wrong": 0
+            },
+            "unknown_international_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 0,
+              "rejected": 5,
+              "right": 0,
+              "wrong": 0
+            },
+            "ambiguous_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 0,
+              "rejected": 5,
+              "right": 0,
+              "wrong": 0
+            },
+            "approximate_merchant": {
+              "cases": 2,
+              "rate": 0.005555555555555556,
+              "accepted": 1,
+              "rejected": 1,
+              "right": 1,
+              "wrong": 0
+            },
+            "conflicting_evidence": {
+              "cases": 1,
+              "rate": 0.002777777777777778,
+              "accepted": 1,
+              "rejected": 0,
+              "right": 1,
+              "wrong": 0
+            },
+            "unrecognized": {
+              "cases": 0,
+              "rate": 0,
+              "accepted": 0,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 0
+            }
+          },
+          "neverEscalateViolations": 0,
+          "baseAbstained": 55,
+          "recovered": 3,
+          "abstentionReduction": {
+            "ofAll": 0.008333333333333333,
+            "ofGold": 0.010033444816053512,
+            "ofBaseAbstained": 0.05454545454545454
+          },
+          "wrongProposals": 0,
+          "wrongProposalRisk": {
+            "ofAll": 0,
+            "ofEscalated": 0,
+            "ofProposals": 0
+          },
+          "proposals": 3,
+          "rejections": {
+            "abstained": 46
+          },
+          "distinctSent": 49,
+          "requests": 1
+        },
+        "byLanguage": {
+          "ja": {
+            "mocked": true,
+            "cases": 5,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "latin": {
+            "mocked": true,
+            "cases": 259,
+            "escalated": 36,
+            "escalationRate": 0.138996138996139,
+            "byReason": {
+              "unknown_merchant": {
+                "cases": 33,
+                "rate": 0.1274131274131274,
+                "accepted": 1,
+                "rejected": 32,
+                "right": 1,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 1,
+                "rate": 0.003861003861003861,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.007722007722007722,
+                "accepted": 0,
+                "rejected": 2,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 40,
+            "recovered": 1,
+            "abstentionReduction": {
+              "ofAll": 0.003861003861003861,
+              "ofGold": 0.004739336492890996,
+              "ofBaseAbstained": 0.025
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 1,
+            "rejections": {
+              "abstained": 35
+            },
+            "distinctSent": 36,
+            "requests": 1
+          },
+          "und": {
+            "mocked": true,
+            "cases": 1,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 1,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "zh": {
+            "mocked": true,
+            "cases": 40,
+            "escalated": 9,
+            "escalationRate": 0.225,
+            "byReason": {
+              "low_confidence": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 0,
+                "rejected": 2,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 4,
+                "rate": 0.1,
+                "accepted": 0,
+                "rejected": 4,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 0,
+                "rejected": 2,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.025,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 9,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {
+              "abstained": 9
+            },
+            "distinctSent": 9,
+            "requests": 1
+          },
+          "zh-Hans": {
+            "mocked": true,
+            "cases": 52,
+            "escalated": 4,
+            "escalationRate": 0.07692307692307693,
+            "byReason": {
+              "unknown_international_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 1,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 1,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 5,
+            "recovered": 2,
+            "abstentionReduction": {
+              "ofAll": 0.038461538461538464,
+              "ofGold": 0.0425531914893617,
+              "ofBaseAbstained": 0.4
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 2,
+            "rejections": {
+              "abstained": 2
+            },
+            "distinctSent": 4,
+            "requests": 1
+          },
+          "zh-Hant": {
+            "mocked": true,
+            "cases": 3,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          }
+        }
+      }
+    },
+    "v2+l4-noisy": {
+      "describe": "MOCKED: v2, then a model that answers a wrong category with probability 0.1, otherwise the gold key",
+      "summary": {
+        "cases": 360,
+        "accuracy": 0.9666666666666667,
+        "exact": 0.9144736842105263,
+        "recall": 0.9868421052631579,
+        "precision": 0.9646302250803859,
+        "errorRate": 0.030555555555555555,
+        "coverage": 0.8638888888888889,
+        "falsePositiveOnUnknown": 0.14285714285714285,
+        "unknownDetection": 0.8571428571428571,
+        "top3": 0.9769736842105263,
+        "macroF1": 0.9829718287906442,
+        "weightedF1": 0.9595739047359716,
+        "kindAccuracy": 0.9972222222222222,
+        "merchant": {
+          "labelled": 192,
+          "hit": 180,
+          "wrong": 5,
+          "miss": 7,
+          "falseOnNone": 13,
+          "accuracy": 0.9375,
+          "falseRate": 0.07738095238095238
+        },
+        "outcomes": {
+          "exact": 278,
+          "accepted": 22,
+          "abstain_ok": 48,
+          "missed": 1,
+          "wrong": 3,
+          "false_positive": 8
+        },
+        "perRoot": {
+          "business": {
+            "support": 6,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "education": {
+            "support": 4,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "entertainment": {
+            "support": 20,
+            "precision": 0.9047619047619048,
+            "recall": 0.95,
+            "f1": 0.9268292682926829
+          },
+          "family": {
+            "support": 10,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "financial": {
+            "support": 17,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "food": {
+            "support": 82,
+            "precision": 0.9302325581395349,
+            "recall": 0.975609756097561,
+            "f1": 0.9523809523809524
+          },
+          "health": {
+            "support": 26,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "housing": {
+            "support": 16,
+            "precision": 0.9411764705882353,
+            "recall": 1,
+            "f1": 0.9696969696969697
+          },
+          "income": {
+            "support": 13,
+            "precision": 0.8666666666666667,
+            "recall": 1,
+            "f1": 0.9285714285714286
+          },
+          "shopping": {
+            "support": 32,
+            "precision": 1,
+            "recall": 0.96875,
+            "f1": 0.9841269841269841
+          },
+          "transfers": {
+            "support": 12,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "transport": {
+            "support": 37,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "travel": {
+            "support": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "utilities": {
+            "support": 16,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        }
+      },
+      "perTag": {
+        "abbrev": {
+          "cases": 11,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "adversarial": {
+          "cases": 10,
+          "accuracy": 0.9,
+          "errorRate": 0.1,
+          "recall": 1
+        },
+        "ambiguous": {
+          "cases": 19,
+          "accuracy": 0.8947368421052632,
+          "errorRate": 0.10526315789473684,
+          "recall": 1
+        },
+        "card_payment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "cash": {
+          "cases": 2,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "common": {
+          "cases": 64,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "conflict": {
+          "cases": 15,
+          "accuracy": 0.9333333333333333,
+          "errorRate": 0.06666666666666667,
+          "recall": 0.9333333333333333
+        },
+        "fee": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "income": {
+          "cases": 13,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "interest": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "intl": {
+          "cases": 22,
+          "accuracy": 0.9545454545454546,
+          "errorRate": 0.045454545454545456,
+          "recall": 0.9545454545454546
+        },
+        "investment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "loan": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "manual": {
+          "cases": 15,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "mixed": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ocr": {
+          "cases": 26,
+          "accuracy": 0.9615384615384616,
+          "errorRate": 0,
+          "recall": 0.9615384615384616
+        },
+        "p2p": {
+          "cases": 6,
+          "accuracy": 0.6666666666666666,
+          "errorRate": 0.3333333333333333,
+          "recall": 0
+        },
+        "processor": {
+          "cases": 47,
+          "accuracy": 0.9361702127659575,
+          "errorRate": 0.06382978723404255,
+          "recall": 1
+        },
+        "refund": {
+          "cases": 25,
+          "accuracy": 0.96,
+          "errorRate": 0.04,
+          "recall": 0.96
+        },
+        "subscription": {
+          "cases": 8,
+          "accuracy": 0.875,
+          "errorRate": 0.125,
+          "recall": 0.875
+        },
+        "tax": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "transfer": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "unseen": {
+          "cases": 90,
+          "accuracy": 0.9666666666666667,
+          "errorRate": 0.03333333333333333,
+          "recall": 1
+        },
+        "zh": {
+          "cases": 94,
+          "accuracy": 0.9680851063829787,
+          "errorRate": 0.02127659574468085,
+          "recall": 0.9879518072289156
+        }
+      },
+      "perLanguage": {
+        "ja": {
+          "cases": 5,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        },
+        "latin": {
+          "cases": 259,
+          "accuracy": 0.9652509652509652,
+          "errorRate": 0.03474903474903475,
+          "recall": 0.986046511627907,
+          "coverage": 0.8532818532818532
+        },
+        "und": {
+          "cases": 1,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 0,
+          "coverage": 0
+        },
+        "zh": {
+          "cases": 40,
+          "accuracy": 0.95,
+          "errorRate": 0.025,
+          "recall": 0.9696969696969697,
+          "coverage": 0.825
+        },
+        "zh-Hans": {
+          "cases": 52,
+          "accuracy": 0.9807692307692307,
+          "errorRate": 0.019230769230769232,
+          "recall": 1,
+          "coverage": 0.9423076923076923
+        },
+        "zh-Hant": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        }
+      },
+      "calibration": {
+        "bins": [
+          {
+            "from": 0.7,
+            "to": 0.8,
+            "count": 28,
+            "meanConfidence": 0.7246428571428568,
+            "precision": 0.7142857142857143
+          },
+          {
+            "from": 0.8,
+            "to": 0.9,
+            "count": 100,
+            "meanConfidence": 0.813499999999999,
+            "precision": 1
+          },
+          {
+            "from": 0.9,
+            "to": 0.95,
+            "count": 27,
+            "meanConfidence": 0.8999999999999996,
+            "precision": 1
+          },
+          {
+            "from": 0.95,
+            "to": 1,
+            "count": 156,
+            "meanConfidence": 0.9500000000000001,
+            "precision": 0.9807692307692307
+          }
+        ],
+        "ece": 0.08501607717041829
+      },
+      "coverage": [
+        {
+          "threshold": 0,
+          "coverage": 0.8638888888888889,
+          "precision": 0.9646302250803859,
+          "recall": 0.9868421052631579,
+          "errorRate": 0.030555555555555555
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 0.8638888888888889,
+          "precision": 0.9646302250803859,
+          "recall": 0.9868421052631579,
+          "errorRate": 0.030555555555555555
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.8638888888888889,
+          "precision": 0.9646302250803859,
+          "recall": 0.9868421052631579,
+          "errorRate": 0.030555555555555555
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.8638888888888889,
+          "precision": 0.9646302250803859,
+          "recall": 0.9868421052631579,
+          "errorRate": 0.030555555555555555
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.7861111111111111,
+          "precision": 0.9893992932862191,
+          "recall": 0.9271523178807947,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.5083333333333333,
+          "precision": 0.9836065573770492,
+          "recall": 0.5980066445182725,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.43333333333333335,
+          "precision": 0.9807692307692307,
+          "recall": 0.5083056478405316,
+          "errorRate": 0.008333333333333333
+        }
+      ],
+      "perCaseMicros": 0.08263888888890847,
+      "casesPerSecond": 12100840.336131588,
+      "l4": {
+        "metrics": {
+          "mocked": true,
+          "cases": 360,
+          "escalated": 49,
+          "escalationRate": 0.1361111111111111,
+          "byReason": {
+            "unknown_merchant": {
+              "cases": 33,
+              "rate": 0.09166666666666666,
+              "accepted": 2,
+              "rejected": 31,
+              "right": 1,
+              "wrong": 1
+            },
+            "low_confidence": {
+              "cases": 3,
+              "rate": 0.008333333333333333,
+              "accepted": 0,
+              "rejected": 3,
+              "right": 0,
+              "wrong": 0
+            },
+            "unknown_international_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 0,
+              "rejected": 5,
+              "right": 0,
+              "wrong": 0
+            },
+            "ambiguous_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 2,
+              "rejected": 3,
+              "right": 1,
+              "wrong": 1
+            },
+            "approximate_merchant": {
+              "cases": 2,
+              "rate": 0.005555555555555556,
+              "accepted": 1,
+              "rejected": 1,
+              "right": 1,
+              "wrong": 0
+            },
+            "conflicting_evidence": {
+              "cases": 1,
+              "rate": 0.002777777777777778,
+              "accepted": 1,
+              "rejected": 0,
+              "right": 1,
+              "wrong": 0
+            },
+            "unrecognized": {
+              "cases": 0,
+              "rate": 0,
+              "accepted": 0,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 0
+            }
+          },
+          "neverEscalateViolations": 0,
+          "baseAbstained": 55,
+          "recovered": 4,
+          "abstentionReduction": {
+            "ofAll": 0.011111111111111112,
+            "ofGold": 0.013377926421404682,
+            "ofBaseAbstained": 0.07272727272727272
+          },
+          "wrongProposals": 2,
+          "wrongProposalRisk": {
+            "ofAll": 0.005555555555555556,
+            "ofEscalated": 0.04081632653061224,
+            "ofProposals": 0.3333333333333333
+          },
+          "proposals": 6,
+          "rejections": {
+            "abstained": 42,
+            "outside_candidates": 1
+          },
+          "distinctSent": 49,
+          "requests": 1
+        },
+        "byLanguage": {
+          "ja": {
+            "mocked": true,
+            "cases": 5,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "latin": {
+            "mocked": true,
+            "cases": 259,
+            "escalated": 36,
+            "escalationRate": 0.138996138996139,
+            "byReason": {
+              "unknown_merchant": {
+                "cases": 33,
+                "rate": 0.1274131274131274,
+                "accepted": 2,
+                "rejected": 31,
+                "right": 1,
+                "wrong": 1
+              },
+              "low_confidence": {
+                "cases": 1,
+                "rate": 0.003861003861003861,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.007722007722007722,
+                "accepted": 0,
+                "rejected": 2,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 40,
+            "recovered": 1,
+            "abstentionReduction": {
+              "ofAll": 0.003861003861003861,
+              "ofGold": 0.004739336492890996,
+              "ofBaseAbstained": 0.025
+            },
+            "wrongProposals": 1,
+            "wrongProposalRisk": {
+              "ofAll": 0.003861003861003861,
+              "ofEscalated": 0.027777777777777776,
+              "ofProposals": 0.5
+            },
+            "proposals": 2,
+            "rejections": {
+              "abstained": 34
+            },
+            "distinctSent": 36,
+            "requests": 1
+          },
+          "und": {
+            "mocked": true,
+            "cases": 1,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 1,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "zh": {
+            "mocked": true,
+            "cases": 40,
+            "escalated": 9,
+            "escalationRate": 0.225,
+            "byReason": {
+              "low_confidence": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 0,
+                "rejected": 2,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 4,
+                "rate": 0.1,
+                "accepted": 0,
+                "rejected": 4,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 2,
+                "rejected": 0,
+                "right": 1,
+                "wrong": 1
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.025,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 9,
+            "recovered": 1,
+            "abstentionReduction": {
+              "ofAll": 0.025,
+              "ofGold": 0.030303030303030304,
+              "ofBaseAbstained": 0.1111111111111111
+            },
+            "wrongProposals": 1,
+            "wrongProposalRisk": {
+              "ofAll": 0.025,
+              "ofEscalated": 0.1111111111111111,
+              "ofProposals": 0.5
+            },
+            "proposals": 2,
+            "rejections": {
+              "abstained": 6,
+              "outside_candidates": 1
+            },
+            "distinctSent": 9,
+            "requests": 1
+          },
+          "zh-Hans": {
+            "mocked": true,
+            "cases": 52,
+            "escalated": 4,
+            "escalationRate": 0.07692307692307693,
+            "byReason": {
+              "unknown_international_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 1,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 1,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 5,
+            "recovered": 2,
+            "abstentionReduction": {
+              "ofAll": 0.038461538461538464,
+              "ofGold": 0.0425531914893617,
+              "ofBaseAbstained": 0.4
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 2,
+            "rejections": {
+              "abstained": 2
+            },
+            "distinctSent": 4,
+            "requests": 1
+          },
+          "zh-Hant": {
+            "mocked": true,
+            "cases": 3,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          }
+        }
+      }
+    },
+    "v2+l4-adversarial": {
+      "describe": "MOCKED: v2, then a model that always answers a wrong category, not looking at the candidates (shows what the restriction blocks)",
+      "summary": {
+        "cases": 360,
+        "accuracy": 0.8555555555555555,
+        "exact": 0.9013157894736842,
+        "recall": 0.9736842105263158,
+        "precision": 0.8604651162790697,
+        "errorRate": 0.13333333333333333,
+        "coverage": 0.9555555555555556,
+        "falsePositiveOnUnknown": 0.7857142857142857,
+        "unknownDetection": 0.21428571428571427,
+        "top3": 0.9736842105263158,
+        "macroF1": 0.9411874798314102,
+        "weightedF1": 0.926924438307585,
+        "kindAccuracy": 0.9972222222222222,
+        "merchant": {
+          "labelled": 192,
+          "hit": 180,
+          "wrong": 5,
+          "miss": 7,
+          "falseOnNone": 13,
+          "accuracy": 0.9375,
+          "falseRate": 0.07738095238095238
+        },
+        "outcomes": {
+          "exact": 274,
+          "accepted": 22,
+          "abstain_ok": 12,
+          "missed": 4,
+          "wrong": 4,
+          "false_positive": 44
+        },
+        "perRoot": {
+          "business": {
+            "support": 6,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "education": {
+            "support": 4,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "entertainment": {
+            "support": 20,
+            "precision": 0.9047619047619048,
+            "recall": 0.95,
+            "f1": 0.9268292682926829
+          },
+          "family": {
+            "support": 10,
+            "precision": 1,
+            "recall": 0.9,
+            "f1": 0.9473684210526316
+          },
+          "financial": {
+            "support": 17,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "food": {
+            "support": 82,
+            "precision": 0.9390243902439024,
+            "recall": 0.9390243902439024,
+            "f1": 0.9390243902439024
+          },
+          "health": {
+            "support": 26,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "housing": {
+            "support": 16,
+            "precision": 0.2909090909090909,
+            "recall": 1,
+            "f1": 0.45070422535211263
+          },
+          "income": {
+            "support": 13,
+            "precision": 0.8666666666666667,
+            "recall": 1,
+            "f1": 0.9285714285714286
+          },
+          "shopping": {
+            "support": 32,
+            "precision": 1,
+            "recall": 0.96875,
+            "f1": 0.9841269841269841
+          },
+          "transfers": {
+            "support": 12,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "transport": {
+            "support": 37,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "travel": {
+            "support": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "utilities": {
+            "support": 16,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        }
+      },
+      "perTag": {
+        "abbrev": {
+          "cases": 11,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "adversarial": {
+          "cases": 10,
+          "accuracy": 0.9,
+          "errorRate": 0.1,
+          "recall": 1
+        },
+        "ambiguous": {
+          "cases": 19,
+          "accuracy": 0.8421052631578947,
+          "errorRate": 0.15789473684210525,
+          "recall": 1
+        },
+        "card_payment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "cash": {
+          "cases": 2,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "common": {
+          "cases": 64,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "conflict": {
+          "cases": 15,
+          "accuracy": 0.8666666666666667,
+          "errorRate": 0.13333333333333333,
+          "recall": 0.8666666666666667
+        },
+        "fee": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "income": {
+          "cases": 13,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "interest": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "intl": {
+          "cases": 22,
+          "accuracy": 0.9545454545454546,
+          "errorRate": 0.045454545454545456,
+          "recall": 0.9545454545454546
+        },
+        "investment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "loan": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "manual": {
+          "cases": 15,
+          "accuracy": 0.8666666666666667,
+          "errorRate": 0.13333333333333333,
+          "recall": 1
+        },
+        "mixed": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ocr": {
+          "cases": 26,
+          "accuracy": 0.9230769230769231,
+          "errorRate": 0,
+          "recall": 0.9230769230769231
+        },
+        "p2p": {
+          "cases": 6,
+          "accuracy": 0.6666666666666666,
+          "errorRate": 0.3333333333333333,
+          "recall": 0
+        },
+        "processor": {
+          "cases": 47,
+          "accuracy": 0.6382978723404256,
+          "errorRate": 0.3617021276595745,
+          "recall": 1
+        },
+        "refund": {
+          "cases": 25,
+          "accuracy": 0.92,
+          "errorRate": 0.04,
+          "recall": 0.92
+        },
+        "subscription": {
+          "cases": 8,
+          "accuracy": 0.875,
+          "errorRate": 0.125,
+          "recall": 0.875
+        },
+        "tax": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "transfer": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "unseen": {
+          "cases": 90,
+          "accuracy": 0.5888888888888889,
+          "errorRate": 0.4,
+          "recall": 0.9803921568627451
+        },
+        "zh": {
+          "cases": 94,
+          "accuracy": 0.8936170212765957,
+          "errorRate": 0.06382978723404255,
+          "recall": 0.9518072289156626
+        }
+      },
+      "perLanguage": {
+        "ja": {
+          "cases": 5,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        },
+        "latin": {
+          "cases": 259,
+          "accuracy": 0.8378378378378378,
+          "errorRate": 0.16216216216216217,
+          "recall": 0.9813953488372092,
+          "coverage": 0.9768339768339769
+        },
+        "und": {
+          "cases": 1,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 0,
+          "coverage": 0
+        },
+        "zh": {
+          "cases": 40,
+          "accuracy": 0.85,
+          "errorRate": 0.1,
+          "recall": 0.9393939393939394,
+          "coverage": 0.875
+        },
+        "zh-Hans": {
+          "cases": 52,
+          "accuracy": 0.9230769230769231,
+          "errorRate": 0.038461538461538464,
+          "recall": 0.9583333333333334,
+          "coverage": 0.9230769230769231
+        },
+        "zh-Hant": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        }
+      },
+      "calibration": {
+        "bins": [
+          {
+            "from": 0.7,
+            "to": 0.8,
+            "count": 61,
+            "meanConfidence": 0.7113114754098363,
+            "precision": 0.26229508196721313
+          },
+          {
+            "from": 0.8,
+            "to": 0.9,
+            "count": 100,
+            "meanConfidence": 0.813499999999999,
+            "precision": 1
+          },
+          {
+            "from": 0.9,
+            "to": 0.95,
+            "count": 27,
+            "meanConfidence": 0.8999999999999996,
+            "precision": 1
+          },
+          {
+            "from": 0.95,
+            "to": 1,
+            "count": 156,
+            "meanConfidence": 0.9500000000000001,
+            "precision": 0.9807692307692307
+          }
+        ],
+        "ece": 0.15563953488372126
+      },
+      "coverage": [
+        {
+          "threshold": 0,
+          "coverage": 0.9555555555555556,
+          "precision": 0.8604651162790697,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.13333333333333333
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 0.9555555555555556,
+          "precision": 0.8604651162790697,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.13333333333333333
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9555555555555556,
+          "precision": 0.8604651162790697,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.13333333333333333
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9555555555555556,
+          "precision": 0.8604651162790697,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.13333333333333333
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.7861111111111111,
+          "precision": 0.9893992932862191,
+          "recall": 0.9271523178807947,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.5083333333333333,
+          "precision": 0.9836065573770492,
+          "recall": 0.5980066445182725,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.43333333333333335,
+          "precision": 0.9807692307692307,
+          "recall": 0.5083056478405316,
+          "errorRate": 0.008333333333333333
+        }
+      ],
+      "perCaseMicros": 0.05740833333334194,
+      "casesPerSecond": 17419073.885902453,
+      "l4": {
+        "metrics": {
+          "mocked": true,
+          "cases": 360,
+          "escalated": 49,
+          "escalationRate": 0.1361111111111111,
+          "byReason": {
+            "unknown_merchant": {
+              "cases": 33,
+              "rate": 0.09166666666666666,
+              "accepted": 33,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 33
+            },
+            "low_confidence": {
+              "cases": 3,
+              "rate": 0.008333333333333333,
+              "accepted": 0,
+              "rejected": 3,
+              "right": 0,
+              "wrong": 0
+            },
+            "unknown_international_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 5,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 5
+            },
+            "ambiguous_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 1,
+              "rejected": 4,
+              "right": 0,
+              "wrong": 1
+            },
+            "approximate_merchant": {
+              "cases": 2,
+              "rate": 0.005555555555555556,
+              "accepted": 0,
+              "rejected": 2,
+              "right": 0,
+              "wrong": 0
+            },
+            "conflicting_evidence": {
+              "cases": 1,
+              "rate": 0.002777777777777778,
+              "accepted": 0,
+              "rejected": 1,
+              "right": 0,
+              "wrong": 0
+            },
+            "unrecognized": {
+              "cases": 0,
+              "rate": 0,
+              "accepted": 0,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 0
+            }
+          },
+          "neverEscalateViolations": 0,
+          "baseAbstained": 55,
+          "recovered": 0,
+          "abstentionReduction": {
+            "ofAll": 0,
+            "ofGold": 0,
+            "ofBaseAbstained": 0
+          },
+          "wrongProposals": 39,
+          "wrongProposalRisk": {
+            "ofAll": 0.10833333333333334,
+            "ofEscalated": 0.7959183673469388,
+            "ofProposals": 1
+          },
+          "proposals": 39,
+          "rejections": {
+            "outside_candidates": 10
+          },
+          "distinctSent": 49,
+          "requests": 1
+        },
+        "byLanguage": {
+          "ja": {
+            "mocked": true,
+            "cases": 5,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "latin": {
+            "mocked": true,
+            "cases": 259,
+            "escalated": 36,
+            "escalationRate": 0.138996138996139,
+            "byReason": {
+              "unknown_merchant": {
+                "cases": 33,
+                "rate": 0.1274131274131274,
+                "accepted": 33,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 33
+              },
+              "low_confidence": {
+                "cases": 1,
+                "rate": 0.003861003861003861,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.007722007722007722,
+                "accepted": 1,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 1
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 40,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 34,
+            "wrongProposalRisk": {
+              "ofAll": 0.13127413127413126,
+              "ofEscalated": 0.9444444444444444,
+              "ofProposals": 1
+            },
+            "proposals": 34,
+            "rejections": {
+              "outside_candidates": 2
+            },
+            "distinctSent": 36,
+            "requests": 1
+          },
+          "und": {
+            "mocked": true,
+            "cases": 1,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 1,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "zh": {
+            "mocked": true,
+            "cases": 40,
+            "escalated": 9,
+            "escalationRate": 0.225,
+            "byReason": {
+              "low_confidence": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 0,
+                "rejected": 2,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 4,
+                "rate": 0.1,
+                "accepted": 4,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 4
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 0,
+                "rejected": 2,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.025,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 9,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 4,
+            "wrongProposalRisk": {
+              "ofAll": 0.1,
+              "ofEscalated": 0.4444444444444444,
+              "ofProposals": 1
+            },
+            "proposals": 4,
+            "rejections": {
+              "outside_candidates": 5
+            },
+            "distinctSent": 9,
+            "requests": 1
+          },
+          "zh-Hans": {
+            "mocked": true,
+            "cases": 52,
+            "escalated": 4,
+            "escalationRate": 0.07692307692307693,
+            "byReason": {
+              "unknown_international_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 1
+              },
+              "ambiguous_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "conflicting_evidence": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 5,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 1,
+            "wrongProposalRisk": {
+              "ofAll": 0.019230769230769232,
+              "ofEscalated": 0.25,
+              "ofProposals": 1
+            },
+            "proposals": 1,
+            "rejections": {
+              "outside_candidates": 3
+            },
+            "distinctSent": 4,
+            "requests": 1
+          },
+          "zh-Hant": {
+            "mocked": true,
+            "cases": 3,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          }
+        }
+      }
+    },
+    "v2+l4-adversarial-inside": {
+      "describe": "MOCKED: v2, then a model that always answers a wrong category inside the candidates when it can (worst case for the restriction)",
+      "summary": {
+        "cases": 360,
+        "accuracy": 0.8416666666666667,
+        "exact": 0.9013157894736842,
+        "recall": 0.9736842105263158,
+        "precision": 0.8409090909090909,
+        "errorRate": 0.15555555555555556,
+        "coverage": 0.9777777777777777,
+        "falsePositiveOnUnknown": 0.875,
+        "unknownDetection": 0.125,
+        "top3": 0.9736842105263158,
+        "macroF1": 0.9272746069031186,
+        "weightedF1": 0.9147517979146523,
+        "kindAccuracy": 0.9972222222222222,
+        "merchant": {
+          "labelled": 192,
+          "hit": 180,
+          "wrong": 5,
+          "miss": 7,
+          "falseOnNone": 13,
+          "accuracy": 0.9375,
+          "falseRate": 0.07738095238095238
+        },
+        "outcomes": {
+          "exact": 274,
+          "accepted": 22,
+          "abstain_ok": 7,
+          "missed": 1,
+          "wrong": 7,
+          "false_positive": 49
+        },
+        "perRoot": {
+          "business": {
+            "support": 6,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "education": {
+            "support": 4,
+            "precision": 0.8,
+            "recall": 1,
+            "f1": 0.888888888888889
+          },
+          "entertainment": {
+            "support": 20,
+            "precision": 0.8636363636363636,
+            "recall": 0.95,
+            "f1": 0.9047619047619048
+          },
+          "family": {
+            "support": 10,
+            "precision": 1,
+            "recall": 0.9,
+            "f1": 0.9473684210526316
+          },
+          "financial": {
+            "support": 17,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "food": {
+            "support": 82,
+            "precision": 0.9058823529411765,
+            "recall": 0.9390243902439024,
+            "f1": 0.9221556886227545
+          },
+          "health": {
+            "support": 26,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "housing": {
+            "support": 16,
+            "precision": 0.2909090909090909,
+            "recall": 1,
+            "f1": 0.45070422535211263
+          },
+          "income": {
+            "support": 13,
+            "precision": 0.8666666666666667,
+            "recall": 1,
+            "f1": 0.9285714285714286
+          },
+          "shopping": {
+            "support": 32,
+            "precision": 0.9117647058823529,
+            "recall": 0.96875,
+            "f1": 0.9393939393939394
+          },
+          "transfers": {
+            "support": 12,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "transport": {
+            "support": 37,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "travel": {
+            "support": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "utilities": {
+            "support": 16,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        }
+      },
+      "perTag": {
+        "abbrev": {
+          "cases": 11,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "adversarial": {
+          "cases": 10,
+          "accuracy": 0.9,
+          "errorRate": 0.1,
+          "recall": 1
+        },
+        "ambiguous": {
+          "cases": 19,
+          "accuracy": 0.6842105263157895,
+          "errorRate": 0.3157894736842105,
+          "recall": 1
+        },
+        "card_payment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "cash": {
+          "cases": 2,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "common": {
+          "cases": 64,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "conflict": {
+          "cases": 15,
+          "accuracy": 0.8666666666666667,
+          "errorRate": 0.13333333333333333,
+          "recall": 0.8666666666666667
+        },
+        "fee": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "income": {
+          "cases": 13,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "interest": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "intl": {
+          "cases": 22,
+          "accuracy": 0.9545454545454546,
+          "errorRate": 0.045454545454545456,
+          "recall": 0.9545454545454546
+        },
+        "investment": {
+          "cases": 4,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "loan": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "manual": {
+          "cases": 15,
+          "accuracy": 0.8666666666666667,
+          "errorRate": 0.13333333333333333,
+          "recall": 1
+        },
+        "mixed": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ocr": {
+          "cases": 26,
+          "accuracy": 0.9230769230769231,
+          "errorRate": 0.038461538461538464,
+          "recall": 0.9230769230769231
+        },
+        "p2p": {
+          "cases": 6,
+          "accuracy": 0.6666666666666666,
+          "errorRate": 0.3333333333333333,
+          "recall": 0
+        },
+        "processor": {
+          "cases": 47,
+          "accuracy": 0.5957446808510638,
+          "errorRate": 0.40425531914893614,
+          "recall": 1
+        },
+        "refund": {
+          "cases": 25,
+          "accuracy": 0.92,
+          "errorRate": 0.08,
+          "recall": 0.92
+        },
+        "subscription": {
+          "cases": 8,
+          "accuracy": 0.875,
+          "errorRate": 0.125,
+          "recall": 0.875
+        },
+        "tax": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "transfer": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "unseen": {
+          "cases": 90,
+          "accuracy": 0.5666666666666667,
+          "errorRate": 0.43333333333333335,
+          "recall": 0.9803921568627451
+        },
+        "zh": {
+          "cases": 94,
+          "accuracy": 0.851063829787234,
+          "errorRate": 0.13829787234042554,
+          "recall": 0.9518072289156626
+        }
+      },
+      "perLanguage": {
+        "ja": {
+          "cases": 5,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        },
+        "latin": {
+          "cases": 259,
+          "accuracy": 0.833976833976834,
+          "errorRate": 0.16602316602316602,
+          "recall": 0.9813953488372092,
+          "coverage": 0.9806949806949807
+        },
+        "und": {
+          "cases": 1,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 0,
+          "coverage": 0
+        },
+        "zh": {
+          "cases": 40,
+          "accuracy": 0.775,
+          "errorRate": 0.225,
+          "recall": 0.9393939393939394,
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "cases": 52,
+          "accuracy": 0.9038461538461539,
+          "errorRate": 0.07692307692307693,
+          "recall": 0.9583333333333334,
+          "coverage": 0.9615384615384616
+        },
+        "zh-Hant": {
+          "cases": 3,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1,
+          "coverage": 1
+        }
+      },
+      "calibration": {
+        "bins": [
+          {
+            "from": 0.7,
+            "to": 0.8,
+            "count": 69,
+            "meanConfidence": 0.7100000000000004,
+            "precision": 0.2318840579710145
+          },
+          {
+            "from": 0.8,
+            "to": 0.9,
+            "count": 100,
+            "meanConfidence": 0.813499999999999,
+            "precision": 1
+          },
+          {
+            "from": 0.9,
+            "to": 0.95,
+            "count": 27,
+            "meanConfidence": 0.8999999999999996,
+            "precision": 1
+          },
+          {
+            "from": 0.95,
+            "to": 1,
+            "count": 156,
+            "meanConfidence": 0.9500000000000001,
+            "precision": 0.9807692307692307
+          }
+        ],
+        "ece": 0.168011363636364
+      },
+      "coverage": [
+        {
+          "threshold": 0,
+          "coverage": 0.9777777777777777,
+          "precision": 0.8409090909090909,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.15555555555555556
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 0.9777777777777777,
+          "precision": 0.8409090909090909,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.15555555555555556
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9777777777777777,
+          "precision": 0.8409090909090909,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.15555555555555556
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9777777777777777,
+          "precision": 0.8409090909090909,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.15555555555555556
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.7861111111111111,
+          "precision": 0.9893992932862191,
+          "recall": 0.9271523178807947,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.5083333333333333,
+          "precision": 0.9836065573770492,
+          "recall": 0.5980066445182725,
+          "errorRate": 0.008333333333333333
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.43333333333333335,
+          "precision": 0.9807692307692307,
+          "recall": 0.5083056478405316,
+          "errorRate": 0.008333333333333333
+        }
+      ],
+      "perCaseMicros": 0.043055555555563764,
+      "casesPerSecond": 23225806.451608475,
+      "l4": {
+        "metrics": {
+          "mocked": true,
+          "cases": 360,
+          "escalated": 49,
+          "escalationRate": 0.1361111111111111,
+          "byReason": {
+            "unknown_merchant": {
+              "cases": 33,
+              "rate": 0.09166666666666666,
+              "accepted": 33,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 33
+            },
+            "low_confidence": {
+              "cases": 3,
+              "rate": 0.008333333333333333,
+              "accepted": 2,
+              "rejected": 1,
+              "right": 0,
+              "wrong": 2
+            },
+            "unknown_international_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 5,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 5
+            },
+            "ambiguous_merchant": {
+              "cases": 5,
+              "rate": 0.013888888888888888,
+              "accepted": 5,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 5
+            },
+            "approximate_merchant": {
+              "cases": 2,
+              "rate": 0.005555555555555556,
+              "accepted": 1,
+              "rejected": 1,
+              "right": 0,
+              "wrong": 1
+            },
+            "conflicting_evidence": {
+              "cases": 1,
+              "rate": 0.002777777777777778,
+              "accepted": 1,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 1
+            },
+            "unrecognized": {
+              "cases": 0,
+              "rate": 0,
+              "accepted": 0,
+              "rejected": 0,
+              "right": 0,
+              "wrong": 0
+            }
+          },
+          "neverEscalateViolations": 0,
+          "baseAbstained": 55,
+          "recovered": 0,
+          "abstentionReduction": {
+            "ofAll": 0,
+            "ofGold": 0,
+            "ofBaseAbstained": 0
+          },
+          "wrongProposals": 47,
+          "wrongProposalRisk": {
+            "ofAll": 0.13055555555555556,
+            "ofEscalated": 0.9591836734693877,
+            "ofProposals": 1
+          },
+          "proposals": 47,
+          "rejections": {
+            "outside_candidates": 2
+          },
+          "distinctSent": 49,
+          "requests": 1
+        },
+        "byLanguage": {
+          "ja": {
+            "mocked": true,
+            "cases": 5,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "latin": {
+            "mocked": true,
+            "cases": 259,
+            "escalated": 36,
+            "escalationRate": 0.138996138996139,
+            "byReason": {
+              "unknown_merchant": {
+                "cases": 33,
+                "rate": 0.1274131274131274,
+                "accepted": 33,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 33
+              },
+              "low_confidence": {
+                "cases": 1,
+                "rate": 0.003861003861003861,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.007722007722007722,
+                "accepted": 2,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 2
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 40,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 35,
+            "wrongProposalRisk": {
+              "ofAll": 0.13513513513513514,
+              "ofEscalated": 0.9722222222222222,
+              "ofProposals": 1
+            },
+            "proposals": 35,
+            "rejections": {
+              "outside_candidates": 1
+            },
+            "distinctSent": 36,
+            "requests": 1
+          },
+          "und": {
+            "mocked": true,
+            "cases": 1,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 1,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          },
+          "zh": {
+            "mocked": true,
+            "cases": 40,
+            "escalated": 9,
+            "escalationRate": 0.225,
+            "byReason": {
+              "low_confidence": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 2,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 2
+              },
+              "unknown_international_merchant": {
+                "cases": 4,
+                "rate": 0.1,
+                "accepted": 4,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 4
+              },
+              "ambiguous_merchant": {
+                "cases": 2,
+                "rate": 0.05,
+                "accepted": 2,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 2
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.025,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 1
+              },
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 9,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 9,
+            "wrongProposalRisk": {
+              "ofAll": 0.225,
+              "ofEscalated": 1,
+              "ofProposals": 1
+            },
+            "proposals": 9,
+            "rejections": {},
+            "distinctSent": 9,
+            "requests": 1
+          },
+          "zh-Hans": {
+            "mocked": true,
+            "cases": 52,
+            "escalated": 4,
+            "escalationRate": 0.07692307692307693,
+            "byReason": {
+              "unknown_international_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 1
+              },
+              "ambiguous_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 1
+              },
+              "conflicting_evidence": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 1,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 1
+              },
+              "approximate_merchant": {
+                "cases": 1,
+                "rate": 0.019230769230769232,
+                "accepted": 0,
+                "rejected": 1,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 5,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 3,
+            "wrongProposalRisk": {
+              "ofAll": 0.057692307692307696,
+              "ofEscalated": 0.75,
+              "ofProposals": 1
+            },
+            "proposals": 3,
+            "rejections": {
+              "outside_candidates": 1
+            },
+            "distinctSent": 4,
+            "requests": 1
+          },
+          "zh-Hant": {
+            "mocked": true,
+            "cases": 3,
+            "escalated": 0,
+            "escalationRate": 0,
+            "byReason": {
+              "conflicting_evidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "ambiguous_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "approximate_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "low_confidence": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_international_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unknown_merchant": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              },
+              "unrecognized": {
+                "cases": 0,
+                "rate": 0,
+                "accepted": 0,
+                "rejected": 0,
+                "right": 0,
+                "wrong": 0
+              }
+            },
+            "neverEscalateViolations": 0,
+            "baseAbstained": 0,
+            "recovered": 0,
+            "abstentionReduction": {
+              "ofAll": 0,
+              "ofGold": 0,
+              "ofBaseAbstained": 0
+            },
+            "wrongProposals": 0,
+            "wrongProposalRisk": {
+              "ofAll": 0,
+              "ofEscalated": 0,
+              "ofProposals": 0
+            },
+            "proposals": 0,
+            "rejections": {},
+            "distinctSent": 0,
+            "requests": 0
+          }
+        }
+      }
+    }
+  }
+}
