@@ -3,26 +3,33 @@
 Durable state of the campaign the owner authorized on 2026-12-08 (stages H3–H10, one coordinated campaign). A new
 session resumes from this file, not from conversation history. Session label: `claude-451006f0`.
 
-Last updated: 2026-12-08 (campaign start).
+Last updated: 2026-12-08, after the blind-2 run and the H5 core (branch `ocr-h3-h10`, commit `41ab218b`).
 
 ## 1. Current stage
 
-**H3 (Universal Document Layout Intelligence): research started.** Nothing of H3–H10 is implemented yet.
+H3, H4, H6 have a frozen first version evaluated once on blind-2; H5 core, H7, H8, H10 are implemented; H9, the
+real-engine H5 evaluation, Dev integration, unit tests for H3/H4/H6, stage reports, merge into `main` and the final
+regression are open. Everything after `c47ca4fb` is **post-blind-2**.
 
 ## 2. Stage status
 
-| Stage | Status | Notes |
-| --- | --- | --- |
-| H1 | done, merged into local `main` (`06927d90`) | report `OCR_STAGE_H1_REPORT_zh.md` |
-| H2 | done on `ocr-stage-h2` (`6828eddc`); `main` merged into it (`bf15a51a`); regression of the merge in progress | merge into `main` authorized by the H3–H10 brief, pending that regression |
-| H3 | in progress | see section 6 |
-| H4 | not started | depends on H3 sections (per-section currency) and on `lexical.ts` |
-| H5 | not started | no OCR model files on this Mac yet; fetch first |
-| H6 | not started | |
-| H7 | not started | |
-| H8 | not started | reuse `receipt/match.ts`; Rails reconciler is shared territory |
-| H9 | not started | Stage F lab numbers exist; no `ort` crate in src-tauri |
-| H10 | not started | `finance_receipts.ocr_text` is plaintext and synced |
+| Stage | Status | Commits | Notes |
+| --- | --- | --- | --- |
+| H1 | done, in local `main` (`06927d90`) | | |
+| H2 | done, merged into local `main` (`9f4ba92a`) | | |
+| H3 | first version frozen and blind-tested | `a456cd58` | order-free columns, stray numeric columns, totals rows, inherited dates, positional opening/closing, sections with per-section currency |
+| H4 | first version frozen and blind-tested | `10c9ce84` | era/Minguo/Buddhist/compact dates, two-digit-group year position, asterisk fill, grouped whole units |
+| H5 | core implemented (post-blind) | `41ab218b` | alternates as candidates, date-disagreement signal, selective second reading; real-engine evaluation pending (agent collecting engine output under `tools/ocr-bench/results/h5-engines/`) |
+| H6 | first version frozen and blind-tested | `c47ca4fb` | arithmetic sale structure; total vs amount due / tendered / change |
+| H7 | implemented | `5375cc2d` | in-memory store only; no persistent adapter, no UI |
+| H8 | implemented | `e2baf62f` | suggestions only; not exported from `index.ts`; no UI |
+| H9 | not started | | wait for the engine agent to finish with `tools/ocr-bench` (shared `node_modules`) |
+| H10 | review, plan, fuzz suite done; one fix applied | `84f9e5aa` | Rails log filter `:lines`/`text`; Rails tests could not run (no local test database) |
+| Blind-2 | run once | corpus `be142d85`, bench `3785e0e3`, result `7a96bbcf` | strict: 487 verified, 0 wrong (ub95 0.61 %), coverage 13.6 %; +context 636 / 0 |
+
+Agents still running when this was written (their output lands in the worktree uncommitted): engine harness
+(`tools/ocr-bench/h5/`, `results/h5-engines/`), unit tests (`packages/finance-core/test/docintel/h3h6/`), Dev shadow
+integration (`clients/universal/src/...`). Verify their tests before committing their files.
 
 ## 3. Dependency graph
 
@@ -56,9 +63,9 @@ Module ownership inside this campaign (all under `packages/finance-core/src/doci
 
 ## 4. Repository state (verified 2026-12-08 by a Haiku agent)
 
-- Main checkout `/Users/helloworld/Documents/Develop/BillieWeather`, branch `main`, **37 ahead of `origin/main`, 0 behind**.
+- Main checkout `/Users/helloworld/Documents/Develop/BillieWeather`, branch `main`, **45 ahead of `origin/main`** when last checked (H2 merged as `9f4ba92a`).
   Untracked `tools/nlp-bench/` there belongs to session `claude-f4e13327`: do not touch.
-- Worktree `/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1`, branch `ocr-stage-h2`. The campaign continues
+- Worktree `/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1`, branch `ocr-h3-h10` (from `main` `9f4ba92a`). The campaign continues
   here (owner-authorized isolation); completed stages are merged into `main` through `ops/main-commit.sh lock`.
 - `core.hooksPath` is not set on this Mac. Default Node is 26.13.1; the pinned one is 24.15.0
   (`mise exec node@24.15.0 -- ...`).
@@ -74,7 +81,8 @@ Module ownership inside this campaign (all under `packages/finance-core/src/doci
 | Blocker | State |
 | --- | --- |
 | Push of `main` | Policy (docs/dual-mac/GIT_SYNC.md, RELEASE_WORKFLOW.md) requires confirming in the **Render dashboard** that Auto-Deploy is Off before every push. No CLI/API check is documented; `render` and `gh` are not installed; no Render credential is on this Mac. `render.yaml` sets `autoDeployTrigger: "off"` but the docs say the dashboard setting is the one that counts. Not bypassed. Work stays local. |
-| OCR model files | None on this Mac. `clients/universal/src/services/ocr/onnx/models/fetch-models.mjs` and `tools/ocr-bench/bench/fetch_models.py` fetch them (hash-locked) from modelscope. Needed for H5 and H9. |
+| OCR model files | Resolved: fetched and hash-verified (git-ignored) in `clients/universal/ocr-models/` and `tools/ocr-bench/models/`. |
+| Rails tests | No local test database on this Mac (`NoDatabaseError`); Rails-side tests of this campaign are written but not run. |
 | Real documents | None authorized. All evaluation is synthetic unless the owner provides data. |
 
 ## 6. Existing capabilities to reuse (discovery, Sonnet agent, 2026-12-08)
@@ -90,14 +98,20 @@ Module ownership inside this campaign (all under `packages/finance-core/src/doci
   (release-matrix task). `tools/ocr-bench/runners/onnx.ts` uses onnxruntime-node.
 - Hardware: Apple M6, 12 cores, 16 GB, macOS 27.2.1; cargo 1.100.0.
 
-## 7. Model assignments so far
+## 7. Model assignments (measured subagent tokens; Fable's own use is not measurable in-session)
 
-| Work | Model | Tokens (measured) |
+| Work | Model | Tokens |
 | --- | --- | --- |
 | Repository verification, push-policy reading | Haiku | 56,134 |
+| Model fetch and environment | Haiku | 50,092 |
 | Capability discovery for H5/H7/H8/H9/H10 | Sonnet | 64,457 |
-| Merge of `main` into `ocr-stage-h2` and full regression | Sonnet | running |
-| H3 architecture and research | Fable | not measurable in-session |
+| Merge of `main` into `ocr-stage-h2`, regression | Sonnet | 38,389 |
+| Blind-2 corpus (independent author) | Sonnet | 346,202 |
+| H7 learning module | Sonnet | 95,522 |
+| H8 matching module | Sonnet | 111,084 |
+| H10 review, plan, fuzz | Sonnet | 203,465 |
+| H3/H4/H6 algorithms, H2 extensions, H5 fusion core, failure analysis | Fable | not measurable |
+| Engine harness, unit tests, Dev integration | Sonnet | running |
 
 ## 8. Evaluation data discipline
 
@@ -106,15 +120,21 @@ blind set written by an agent that has not read the implementation, run once on 
 
 ## 9. Next executable tasks
 
-1. Read the result of the merge regression; if 0 failed, merge `ocr-stage-h2` into `main`
-   (`ops/main-commit.sh lock claude-451006f0 -- git merge --no-ff ocr-stage-h2`).
-2. H3: per-family failure analysis on `blind-1` (probe in progress), then the table/section front-end.
-3. In parallel (independent): fetch models and reproduce the Stage F native-ONNX numbers (H9, Haiku/Sonnet).
+1. Collect the three running agents; run their tests; commit their files by path.
+2. H5: evaluate fusion on the real-engine outputs (`tools/ocr-bench/results/h5-engines/index.json`), write results.
+3. H9: reproduce Stage F with onnxruntime-node vs wasm, session/thread/Core ML EP options, memory, cold/warm.
+4. Post-blind candidates (need a blind-3 before any unseen-data claim): card summary identity to solve section signs,
+   pending/posted lists with the date under the row, receipt date disagreement between engines, families blind-2 showed
+   at 0 % (date-last column, two-column landscape, date-group subtotals, carried-forward pages, newest-first, Thai).
+5. Full regression on the integrated commit (pinned Node), merge `ocr-h3-h10` into `main` with
+   `ops/main-commit.sh lock claude-451006f0 -- git merge --no-ff ocr-h3-h10`, then `ops/dev-update.sh status`.
+6. Stage reports H3–H10 (Chinese) and `OCR_H3_H10_FINAL_REPORT_zh.md` with the owner decision table.
 
 ## 10. Recovery instructions
 
 - Tests: `cd clients/universal && mise exec node@24.15.0 -- npx vitest run ../../packages/finance-core/test/docintel`.
-- H2 evaluation: `H2_BENCH=known|blind H2_BENCH_WRITE=1` on `.../test/docintel/safety/bench.test.ts`.
+- H2 evaluation: `H2_BENCH=known|blind|blind2 H2_BENCH_WRITE=1` on `.../test/docintel/safety/bench.test.ts`.
+- Per-family probe on known data (scratch, uncommitted): `test/docintel/h3probe.test.ts` (`H3_SHOW`, `H3_REASONS`, `H3_WRONG`, `H3_RCPT`). It must print `WRONG=0` for dev, heldout and blind before any commit that touches `src/docintel`.
 - Automatic resume after a usage limit has **not** been set up or tested on this Mac. Restart from this file.
 - Rules that always hold: no ledger writes, no Production action, no force-push, no co-author trailers, synthetic data only.
 
@@ -125,3 +145,6 @@ blind set written by an agent that has not read the implementation, run once on 
 | D-1 | all | Push `main` | Confirm Render Auto-Deploy Off in the dashboard, then `ops/git-sync.sh push main` |
 | D-2 | all | Authorize real (redacted) documents for evaluation | Yes; the largest missing evidence |
 | D-3 | H2 | Automatic ledger acceptance | Keep off |
+| D-4 | H10 | Stop storing or encrypt `finance_receipts.ocr_text` in Production (plan steps 2–9) | Approve steps in order; no code in `app/` reads the column |
+| D-5 | H7 | Persistent store for corrections (local SQLite migration) | Approve after coordination with the other campaigns |
+| D-6 | H10 | Local Rails test database on this Mac, so tenant-isolation tests can run | Approve |
