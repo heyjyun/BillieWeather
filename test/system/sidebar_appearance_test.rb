@@ -16,14 +16,17 @@ class SidebarAppearanceTest < ApplicationSystemTestCase
 
     find("[data-sidebar-toggle]").click
     assert_selector "html[data-sidebar='collapsed']"
+    wait_for_sidebar_layout_to_settle # the header buttons move while the sidebar width transitions
     find("[data-sidebar-toggle]").click
     assert_no_selector "html[data-sidebar]"
+    wait_for_sidebar_layout_to_settle
 
     find("[data-sidebar-hide]").click
     assert_selector "html[data-sidebar='hidden']"
     assert_no_selector "#bw-sidebar", visible: true
     assert_selector "[data-sidebar-restore]", visible: true
 
+    wait_for_sidebar_layout_to_settle # Hide animates the main shell, which carries the topbar Show button
     find("[data-sidebar-restore]").click
     assert_no_selector "html[data-sidebar]"
     assert_selector "#bw-sidebar"
@@ -33,9 +36,25 @@ class SidebarAppearanceTest < ApplicationSystemTestCase
       find("label", text: "Icons Only").click # a custom-styled radio (input visually hidden, label is the control)
     end
     assert_selector "html[data-sidebar='collapsed']"
+    wait_for_sidebar_layout_to_settle
     within("#settings-sidebar-appearance") do
       click_button "Reset Sidebar Layout"
     end
     assert_no_selector "html[data-sidebar]"
+  end
+
+  private
+
+  # billie.css animates `.bw-sidebar` width and `.bw-main-shell` margin-left. A click made mid-transition can
+  # land on a neighbouring element (a resize handle over a header button, or the topbar Show button while it
+  # slides), so wait until the browser reports no running animation on either element.
+  def wait_for_sidebar_layout_to_settle
+    page.document.synchronize do
+      running = page.evaluate_script(<<~JS)
+        Array.from(document.querySelectorAll("#bw-sidebar, .bw-main-shell"))
+          .reduce(function (count, element) { return count + element.getAnimations().length; }, 0)
+      JS
+      raise Capybara::ExpectationNotMet, "sidebar layout is still transitioning" unless running.zero?
+    end
   end
 end
