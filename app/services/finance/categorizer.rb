@@ -368,8 +368,11 @@ module Finance
 
     # Shadow recording (counters via PersonalPrecedence.shadow; no text is stored). A failure here never affects the sweep.
     def self.shadow_record(replay, transaction, category, categorizer)
-      replay.call(description: transaction.original_description, amount: transaction.amount, account_type: transaction.bank_account&.account_type,
-        actual: category, shadow: true)
+      # A savepoint, so a database error inside the replay cannot leave an enclosing transaction aborted.
+      ActiveRecord::Base.transaction(requires_new: true) do
+        replay.call(description: transaction.original_description, amount: transaction.amount, account_type: transaction.bank_account&.account_type,
+          actual: category, shadow: true)
+      end
     rescue => error
       Rails.logger.warn("pci shadow skipped: #{error.class}")
     end
