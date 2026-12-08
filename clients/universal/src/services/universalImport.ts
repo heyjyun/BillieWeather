@@ -7,6 +7,7 @@ import { CURRENCIES, type Currency } from "@billie/shared-types";
 import { commitPlan, createDraft, createOcrDraft, detectImage, detectRegion, ImportPipelineError, regionInputFromDraft, sha256Hex, statementHashes, type CommitBlocker, type ImportContext, type ImportDraft, type RegionDetection } from "@billie/finance-core";
 import { initOcrEngine, ocrEngine } from "./ocrEngine";
 import { observedEngine, type RecognitionListener } from "./ocr/readLocalDocument";
+import { structuredStatementEnabled } from "./ocr/shadowSafety";
 import { captureStatementEngine, rememberStatementDraft } from "./ocr/shadowReview";
 import type { FinanceStore, RegionMeta } from "./store";
 
@@ -31,7 +32,7 @@ export async function importContext(store: FinanceStore, region: string | null =
   const [categorizer, customCategories, tree, templates, existing, existingFileHashes, deviceCurrency] = await Promise.all([
     store.categorizer(region), store.customCategories(), store.categoryTree(), store.templates(), store.dedupeIndex(), store.importedFileHashes(), store.currency(),
   ]);
-  return { categorizer, customCategories, tree, templates, existing, existingFileHashes, deviceCurrency, storableCurrencies: CURRENCIES, today: localToday(), ocr: STATEMENT_OCR ? ocrEngine("scanned_pdf") : null };
+  return { categorizer, customCategories, tree, templates, existing, existingFileHashes, deviceCurrency, storableCurrencies: CURRENCIES, today: localToday(), ocr: STATEMENT_OCR ? ocrEngine("scanned_pdf") : null, structuredStatement: STATEMENT_OCR && structuredStatementEnabled() };
 }
 
 /**

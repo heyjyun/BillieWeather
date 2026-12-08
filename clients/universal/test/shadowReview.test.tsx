@@ -4,7 +4,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OcrEngine, OcrResult, ShadowReport } from "@billie/finance-core";
-import { ShadowNotes, ShadowSafetyPanel } from "../src/components/ocr/ShadowSafetyPanel";
+import { ShadowNotes, ShadowSafetyPanel, StructuredReadNote } from "../src/components/ocr/ShadowSafetyPanel";
 import { I18nProvider, LOCALES } from "../src/i18n";
 import { SHADOW_REASON_CODES, shadowCopy } from "../src/i18n/shadowSafety";
 import {
@@ -135,9 +135,30 @@ describe("copy", () => {
       expect(Object.keys(copy.reasons).sort()).toEqual([...SHADOW_REASON_CODES].sort());
       expect(Object.keys(copy).sort()).toEqual(Object.keys(shadowCopy.en).sort());
       const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join();
-      for (const key of ["proposalReading", "proposalSign", "proposalDuplicate", "proposalMissing", "proposalAmbiguous", "proposalNone", "misaligned", "decisionLabel"] as const) {
+      for (const key of ["proposalReading", "proposalSign", "proposalDuplicate", "proposalMissing", "proposalAmbiguous", "proposalNone", "misaligned", "decisionLabel", "structuredUsed", "structuredFallback"] as const) {
         expect(placeholders(copy[key]), `${locale}.${key}`).toBe(placeholders(shadowCopy.en[key]));
       }
     }
+  });
+});
+
+describe("structured statement reading note", () => {
+  const info = (over: Partial<import("@billie/finance-core").StructuredReadInfo> = {}): import("@billie/finance-core").StructuredReadInfo => ({
+    used: true, fallback: null, docType: "bank_statement", header: "found", rows: 4, pages: [1, 2], currency: "USD", constraints: [{ code: "running_balance", holds: true, tested: 4, held: 4, differenceMinor: 0 }], issues: [], reviewCells: 0, ...over,
+  });
+  const show = (value: ReturnType<typeof info> | null) => render(<I18nProvider><StructuredReadNote info={value} /></I18nProvider>);
+
+  it("renders nothing outside Development", () => {
+    stubDev(false);
+    expect(show(info()).container.innerHTML).toBe("");
+  });
+
+  it("shows the balance proof when used and the reason when the existing reader took over", () => {
+    stubDev(true);
+    expect(show(info()).container.textContent).toContain("4 of 4");
+    cleanup();
+    const view = show(info({ used: false, fallback: "date_order_ambiguous" }));
+    expect(view.container.textContent).toContain("date_order_ambiguous");
+    expect(view.container.querySelector("[data-ledger-write-authorized='false']")).not.toBeNull();
   });
 });
