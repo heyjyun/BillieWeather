@@ -472,3 +472,26 @@ HUGGING FACE PRO | -900 | credit_card | card | business.software | business | ex
 NFL SUNDAY TICKET | -34999 | credit_card | card | entertainment.streaming | entertainment | expense | nfl sunday ticket | common,subscription
 UBISOFT STORE | -5999 | credit_card | card | entertainment.games | entertainment | expense | ubisoft | common
 BUCKLE UP DRIVING SCHOOL | -12000 | credit_card | card | education.courses | education | expense | - | conflict
+# --- lexicon expansion, workstream D (mainland China, Simplified; registered company names)
+财付通-绝味鸭脖 | -3200 | checking | processor | food.restaurants | food | expense | 绝味鸭脖 | common,zh,processor
+支付宝-周黑鸭 | -4500 | checking | processor | food.restaurants | food | expense | 周黑鸭 | common,zh,processor
+消费 益禾堂 朝阳大悦城店 | -1100 | credit_card | bank | food.coffee | food | expense | 益禾堂 | common,zh
+支付宝-家家悦超市 | -6820 | checking | processor | food.groceries | food | expense | 家家悦 | common,zh,processor
+深圳市腾讯计算机系统有限公司 | -3000 | credit_card | card | - | entertainment,business | expense | 腾讯 | ambiguous,zh
+广州网易计算机系统有限公司 | -6800 | credit_card | card | - | entertainment,shopping | expense | 网易 | ambiguous,zh
+支付宝-阿里云计算有限公司 | -19900 | checking | processor | business.software | business | expense | 阿里云 | common,zh,processor
+财付通-腾讯云计算(北京)有限责任公司 | -8800 | checking | processor | business.software | business | expense | 腾讯云 | common,zh,processor
+财付通-鹰角网络 明日方舟 | -6800 | checking | processor | entertainment.games | entertainment | expense | 鹰角网络 | common,zh,processor
+支付宝-莉莉丝游戏 | -648 | checking | processor | entertainment.games | entertainment | expense | 莉莉丝 | common,zh,processor
+支付宝-中国太平洋人寿保险 | -128000 | checking | bank | financial.insurance | financial | expense | 中国太平洋人寿 | common,zh
+中国人民财产保险股份有限公司 | -420000 | checking | bank | financial.insurance | financial | expense | 中国人民财产保险 | common,zh
+深圳水务集团有限公司 水费 | -6200 | checking | bank | utilities.water | utilities | expense | 水务集团 | common,zh
+华润燃气 缴费 | -8800 | checking | bank | utilities.gas | utilities | expense | 华润燃气 | common,zh
+中国广电 话费充值 | -5000 | checking | bank | utilities.mobile | utilities | expense | 中国广电 | common,zh
+消费 极兔速递 运费 | -1200 | credit_card | bank | business.office | business | expense | 极兔速递 | common,zh
+财付通-美年大健康 体检 | -89000 | checking | processor | health.medical | health | expense | 美年大健康 | common,zh,processor
+支付宝-好未来教育 | -399900 | checking | processor | education.courses | education | expense | 好未来 | common,zh,processor
+消费 红星美凯龙 | -128000 | credit_card | bank | shopping | shopping,housing.furnishings | expense | 红星美凯龙 | common,zh
+财付通-泡泡玛特 | -9900 | checking | processor | shopping | shopping | expense | 泡泡玛特 | common,zh,processor
+消费 欧莱雅 | -45000 | credit_card | bank | health.personal_care | health,shopping | expense | 欧莱雅 | common,zh
+消费 青岛啤酒 | -3600 | credit_card | bank | food.alcohol | food | expense | 青岛啤酒 | common,zh
