@@ -24,6 +24,7 @@ module Finance
       return [] unless action_name == "index"
       queries = AccountTableData.independent_queries(current_user, today: finance_today)
       queries << FixedAsset.where(user_id: current_user.id).ordered if module_enabled?("fixed_assets")
+      queries << AccountTableData.loans(current_user) if FixedAssets::Entitlements.granted?(current_user, "financing.engine")
       queries
     end
     private :page_queries

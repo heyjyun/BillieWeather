@@ -118,8 +118,13 @@ module Finance
       [user.finance_bank_accounts.ordered, Book.where(user: user, default_book: true).limit(1), Fx::Store.new.latest_scope(on: today).limit(1),
         CryptoHolding.where(user_id: user.id), receipt_accounts(user).select(:bank_account_id), recent_scope(user, RECENT),
         user.finance_user_institutions.order(:name).select(:name), user.finance_account_categories.visible.ordered, user.finance_tags.order(:name),
-        Ai::Preference.where(user_id: user.id).limit(1)]
+        Ai::Preference.where(user_id: user.id).limit(1),
+        # `finance_account_categories.exists?` in AccountsController#index, as the statement exists? builds.
+        user.finance_account_categories.select("1 AS one").limit(1)]
     end
+
+    # The loan accounts the page links to the financing engine.
+    def self.loans(user) = user.finance_bank_accounts.active.where(account_type: "loan").order(:name)
 
     def self.receipt_accounts(user) = user.finance_receipts.where.not(bank_account_id: nil).distinct
 

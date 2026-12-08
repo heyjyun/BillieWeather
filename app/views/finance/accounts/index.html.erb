@@ -75,7 +75,7 @@
 <%# Loan accounts → the Financing Engine for that loan (terms, repayment split, schedule). Outside #accounts-table, so
     it shows with and without the script; the shared page's account drawer offers the same entry (data.financing). %>
 <% if financing_entitled %>
-  <% loans = current_user.finance_bank_accounts.active.where(account_type: "loan").order(:name).to_a %>
+  <% loans = Finance::AccountTableData.loans(current_user).to_a %>
   <% if loans.any? %>
     <section class="bw-panel bw-section-gap" id="accounts-financing" aria-labelledby="accounts-financing-title">
       <div class="bw-panel-heading"><div><h2 id="accounts-financing-title"><%= t("billie.financing_links.accounts.title") %></h2><p class="bw-caption"><%= t("billie.financing_links.accounts.intro") %></p></div></div>

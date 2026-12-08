@@ -14,7 +14,7 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
 
   # Round trips of a warm GET, sign-in checks included (2) and the account menu (1).
   BUDGETS = {
-    "/app/accounts" => 7,
+    "/app/accounts" => 5,
     "/app" => 4,
     "/app.json?section=position" => 6,
     "/app/transactions" => 10
