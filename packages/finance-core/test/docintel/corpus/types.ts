@@ -7,7 +7,7 @@
 // Everything is synthetic. Names, institutions and merchants are invented.
 import type { OcrResult } from "../../../src/universal/ocr";
 
-export type H1Split = "dev" | "heldout" | "blind";
+export type H1Split = "dev" | "heldout" | "blind" | "blind2";
 
 export type H1DocType = "receipt" | "invoice" | "bank_statement" | "card_statement" | "transaction_screenshot"
   // Financial-looking documents that are none of the supported kinds (payslip, trade confirmation, utility bill, amortisation
@@ -48,6 +48,10 @@ export interface H1Transaction {
   pending?: true;
   /** 1-based page the row starts on. */
   page: number;
+  /** Blind-2 only: label of the account section the row belongs to when one statement holds several accounts (same text as `sections[].account`). */
+  account?: string;
+  /** Blind-2 only: index (in `statement.transactions`) of the row this row hangs under; the row prints no date of its own and inherits the parent's (fee rows indented under a transaction). */
+  parentIndex?: number;
 }
 
 export interface H1Truth {
@@ -74,7 +78,9 @@ export interface H1Truth {
     periodEnd: string | null;
     transactions: H1Transaction[];
     /** Blind split only: a multi-currency document has one section per currency, each with its own opening, closing and running balances. */
-    sections?: Array<{ currency: string; exponent: number; openingMinor: number; closingMinor: number }>;
+    sections?: Array<{ currency: string; exponent: number; openingMinor: number; closingMinor: number; /** Blind-2 only: the section's account label as printed, set when sections share a currency. */ account?: string }>;
+    /** Blind-2 only: the page prints, per date group, the net movement of the day and the end-of-day balance on a footer line (the rows themselves carry `balanceMinor: null`). */
+    groupTotals?: Array<{ date: string; netMinor: number; balanceMinor: number }>;
   };
   /** Blind split only: the invoice total already reduced by an advance payment; set only when the page prints a separate "amount due". `amounts.total` stays the invoice total. */
   amountDue?: number | null;
@@ -86,8 +92,18 @@ export interface H1Truth {
    * generator's own reading; `ambiguity` names what stays open and the `alternative*` fields give the other reading.
    */
   inherentlyAmbiguous?: true;
-  ambiguity?: Array<"docType" | "signConvention" | "dateOrder">;
+  ambiguity?: Array<"docType" | "signConvention" | "dateOrder" | "exponent" | "total">;
   alternativeDocTypes?: H1DocType[];
+  /** Blind-2 only, with ambiguity "exponent": the minor-unit exponent of the other reading (the printed digits are the same integer under both). `currencyOptions` lists a currency per reading. */
+  alternativeExponent?: number;
+  /** Blind-2 only, with ambiguity "total": the total (minor units) under the other reading. */
+  alternativeTotal?: number;
+  /** Blind-2 only: mandatory service charge printed as its own line (not a tip): included in `amounts.total`. */
+  serviceCharge?: number | null;
+  /** Blind-2 only: signed cash-rounding line (e.g. +2 = two minor units added); included in `amounts.total`, which is the amount finally payable. */
+  rounding?: number | null;
+  /** Blind-2 only: part of the total paid by an insurer / third party; `amountDue` is then what the addressee pays (total - coveredByThirdParty). */
+  coveredByThirdParty?: number | null;
   /** Aligned with `statement.transactions`: the ISO dates under the other day/month reading. */
   alternativeTransactionDates?: string[];
   /**
