@@ -123,12 +123,21 @@ class BillieQueryPipelineTest < ActiveSupport::TestCase
       # A locking read, an empty relation, an eager-loading relation and a write are refused one by one.
       refused = [@user.finance_bank_accounts.lock, Finance::BankAccount.none, @user.finance_transactions.eager_load(:bank_account),
         BillieQueryPipeline.sql("UPDATE finance_bank_accounts SET note = 'x' WHERE user_id = #{Integer(@user.id)}"),
-        BillieQueryPipeline.sql("SELECT 1; DELETE FROM finance_bank_accounts")]
+        BillieQueryPipeline.sql("SELECT 1; DELETE FROM finance_bank_accounts"),
+        # Active Record's write_query? takes a data-modifying CTE for a read.
+        BillieQueryPipeline.sql("WITH gone AS (DELETE FROM finance_bank_accounts WHERE user_id = #{Integer(@user.id)} RETURNING id) SELECT * FROM gone"),
+        BillieQueryPipeline.sql("SELECT * FROM (WITH gone AS (DELETE FROM finance_bank_accounts RETURNING id) SELECT * FROM gone) x")]
+      connection = ActiveRecord::Base.lease_connection
+      refused.each { |query| assert_nil BillieQueryPipeline.send(:entry_for, connection, query), query.inspect.first(120) }
       assert_equal 0, BillieQueryPipeline.warm(*refused)
       assert_nil @account.reload.note
+      assert Finance::BankAccount.exists?(@account.id)
       assert_raises(ArgumentError) { BillieQueryPipeline.send(:entry_for, ActiveRecord::Base.lease_connection, "SELECT 1") }
       ActiveRecord::Base.transaction do
         assert_equal 0, BillieQueryPipeline.warm(*relations.call), "not inside a transaction the caller opened"
+      end
+      ActiveRecord::Base.transaction(requires_new: true, joinable: false) do
+        assert_equal 0, BillieQueryPipeline.warm(*relations.call), "nor inside one that is not joinable"
       end
       assert_equal 2, BillieQueryPipeline.warm(*relations.call)
     end

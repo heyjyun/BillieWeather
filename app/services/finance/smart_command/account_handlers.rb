@@ -105,8 +105,10 @@ module Finance
         @balances ||= begin
           profile = Profile.find_by(user_id: @user.id) || Profile.new(currency: profile_currency)
           list = accounts.ordered.to_a
+          # One pass over the ledger for every currency group (AccountFacts), not one per group.
+          facts = AccountFacts.new(user: @user, today: today, profile_currency: profile.currency)
           list.group_by { |a| currency_of(a) }.flat_map do |code, group|
-            OverviewData.new(user: @user, profile: profile, accounts: group, account: nil, currency: code, today: today, period: nil).balances
+            OverviewData.new(user: @user, profile: profile, accounts: group, account: nil, currency: code, today: today, period: nil, facts: facts).balances
           end.to_h { |row| [row[:account].id, row[:amount]] }
         end
       end

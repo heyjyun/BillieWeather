@@ -74,7 +74,7 @@ module BillieQueryPipeline
       lock.synchronize do
         entries.zip(results) { |entry, result| connection.query_cache.compute_if_absent(entry.key) { result } }
       end
-      STATE[:failures] = 0 unless STATE[:failures].zero?
+      STATE[:lock].synchronize { STATE[:failures] = 0 } unless STATE[:failures].zero?
       entries.size
     rescue => error
       Rails.logger.warn("[BillieQueryPipeline] skipped: #{error.class}: #{error.message.to_s.first(200)}")
@@ -85,11 +85,13 @@ module BillieQueryPipeline
 
     private
 
-    # Inside a transaction the caller opened, a failing statement would abort that transaction, so batching
-    # stays out of it. (The transaction that wraps a test is not joinable and is allowed.)
+    # Inside a transaction, a failing statement would abort that transaction and a timeout would replace its
+    # connection, so batching stays out of every open transaction. The one exception is the transaction that
+    # wraps a test (the only open one, not joinable), without which nothing here could be tested.
     def usable?(connection)
-      connection.adapter_name == "PostgreSQL" && connection.query_cache_enabled && connection.query_cache &&
-        !(connection.current_transaction.open? && connection.current_transaction.joinable?)
+      return false unless connection.adapter_name == "PostgreSQL" && connection.query_cache_enabled && connection.query_cache
+      open = connection.open_transactions
+      open.zero? || (Rails.env.test? && open == 1 && !connection.current_transaction.joinable?)
     end
 
     def entry_for(connection, query)
@@ -103,7 +105,10 @@ module BillieQueryPipeline
         raise ArgumentError, "BillieQueryPipeline takes relations or BillieQueryPipeline.sql(...)"
       end
       sql, binds, = connection.send(:to_sql_and_binds, source, [], nil, false)
-      return if connection.write_query?(sql) || !sql.match?(/\A\s*(SELECT|WITH)\b/i)
+      # A relation may start with WITH (its CTEs are relations too). Raw SQL must be a plain SELECT: Active
+      # Record's write_query? takes `WITH x AS (DELETE ...) SELECT ...` for a read.
+      return if connection.write_query?(sql) || !sql.match?(query.is_a?(Sql) ? /\A\s*SELECT\b/i : /\A\s*(SELECT|WITH)\b/i)
+      return if query.is_a?(Sql) && sql.match?(/\b(INSERT|UPDATE|DELETE|MERGE|TRUNCATE)\b|;/i)
       Entry.new(binds.empty? ? sql : [sql, binds], connection.send(:preprocess_query, sql), connection.send(:type_casted_binds, binds), name)
     end
 
