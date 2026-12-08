@@ -112,7 +112,7 @@ D6 语言检测（ADR-007，48973f91）：`detectLanguage` 与 `Finance::Nlp::La
 - 基准：held-out（上一阶段已发布，480 例）categorizer 准确率 94.0%、错误率 2.7%、精确子类别 86.3%；validation 360 例调优后 categorizer 准确率 96.1%、错误率 2.5%；这些数字本次已复现。dev 集 v2-engine 错误 0、误报 0。
 - held-out 纪律：登记表规定改引擎或词库的人不读取 `heldout.jsonl`；L4 模拟基准没有跑 held-out。本报告没有核查其他代理是否读过它。
 - L4 模拟：见第 7 节，结果文件 `tools/nlp-bench/results/l4-mocked-*.json`。
-- 最终全量回归（HEAD 干净导出）：待 Haiku 门禁结果
+- 最终全量回归（HEAD 干净导出，2640ab1c，Node 24.15.0）：tsc 无错误；客户端与 finance-core vitest 4345 通过 / 2 失败 / 16 跳过；Rails 3805 个测试 2 失败 0 错误 3 跳过（覆盖率 92.3%）；finance:nlp:validate 词库 2026.12.9 一致。4 个失败均为导出目录环境所致，不是代码缺陷：2 个 GitSyncGuard 测试需要 .git；webBuild.test.ts 在导出目录中 esbuild 多出一行 "use strict"（在工作副本中一致）；browser.real.test.ts 扫描版 PDF 在导出目录中失败、在工作副本中 13/13 通过（J4，原因未完全确定）。封存的留出集在词库 2026.12.9 上只运行一次：随产品发布的分类器准确率 94.0%、精确率 96.9%、召回率 94.2%、错误率 2.7%、商户识别 84.6%（此前 94.0/96.9/94.0/2.7/84.6）；合成数据，不代表真实账单准确率。之后提交的 6745027f（文档）和 87400ceb（其他会话的测试基础设施修复）未重新跑全量门禁。
 
 ## 9. 模型与代理分配
 
