@@ -1,0 +1,182 @@
+[
+ {
+  "id": "en-receipt-grocery-1",
+  "kind": "receipt",
+  "path": "../fixtures/en-receipt-grocery-1.png",
+  "bytes": 58947
+ },
+ {
+  "id": "en-receipt-grocery-2",
+  "kind": "receipt",
+  "path": "../fixtures/en-receipt-grocery-2.png",
+  "bytes": 60457
+ },
+ {
+  "id": "en-receipt-restaurant-1",
+  "kind": "receipt",
+  "path": "../fixtures/en-receipt-restaurant-1.png",
+  "bytes": 55836
+ },
+ {
+  "id": "en-receipt-retail-1",
+  "kind": "receipt",
+  "path": "../fixtures/en-receipt-retail-1.png",
+  "bytes": 60147
+ },
+ {
+  "id": "en-receipt-retail-2",
+  "kind": "receipt",
+  "path": "../fixtures/en-receipt-retail-2.png",
+  "bytes": 58162
+ },
+ {
+  "id": "en-receipt-serif",
+  "kind": "receipt",
+  "path": "../fixtures/en-receipt-serif.png",
+  "bytes": 71558
+ },
+ {
+  "id": "de-receipt-grocery",
+  "kind": "receipt",
+  "path": "../fixtures/de-receipt-grocery.png",
+  "bytes": 58486
+ },
+ {
+  "id": "es-receipt-restaurant",
+  "kind": "receipt",
+  "path": "../fixtures/es-receipt-restaurant.png",
+  "bytes": 56548
+ },
+ {
+  "id": "fr-receipt-grocery",
+  "kind": "receipt",
+  "path": "../fixtures/fr-receipt-grocery.png",
+  "bytes": 65793
+ },
+ {
+  "id": "ja-receipt-grocery",
+  "kind": "receipt",
+  "path": "../fixtures/ja-receipt-grocery.png",
+  "bytes": 72454
+ },
+ {
+  "id": "ko-receipt-restaurant",
+  "kind": "receipt",
+  "path": "../fixtures/ko-receipt-restaurant.png",
+  "bytes": 60039
+ },
+ {
+  "id": "zh-Hans-receipt-grocery",
+  "kind": "receipt",
+  "path": "../fixtures/zh-Hans-receipt-grocery.png",
+  "bytes": 61564
+ },
+ {
+  "id": "en-screen-bank-light",
+  "kind": "screenshot",
+  "path": "../fixtures/en-screen-bank-light.png",
+  "bytes": 153259
+ },
+ {
+  "id": "en-screen-card-dark",
+  "kind": "screenshot",
+  "path": "../fixtures/en-screen-card-dark.png",
+  "bytes": 162807
+ },
+ {
+  "id": "en-screen-invest-light",
+  "kind": "screenshot",
+  "path": "../fixtures/en-screen-invest-light.png",
+  "bytes": 126894
+ },
+ {
+  "id": "de-screen-bank-light",
+  "kind": "screenshot",
+  "path": "../fixtures/de-screen-bank-light.png",
+  "bytes": 155246
+ },
+ {
+  "id": "ja-screen-card-dark",
+  "kind": "screenshot",
+  "path": "../fixtures/ja-screen-card-dark.png",
+  "bytes": 203968
+ },
+ {
+  "id": "zh-Hans-screen-bank-light",
+  "kind": "screenshot",
+  "path": "../fixtures/zh-Hans-screen-bank-light.png",
+  "bytes": 183278
+ },
+ {
+  "id": "fr-screen-card-dark",
+  "kind": "screenshot",
+  "path": "../fixtures/fr-screen-card-dark.png",
+  "bytes": 158848
+ },
+ {
+  "id": "ko-screen-bank-light",
+  "kind": "screenshot",
+  "path": "../fixtures/ko-screen-bank-light.png",
+  "bytes": 143325
+ },
+ {
+  "id": "en-statement-columns",
+  "kind": "statement",
+  "path": "../fixtures/en-statement-columns.png",
+  "bytes": 158867
+ },
+ {
+  "id": "en-statement-crdr",
+  "kind": "statement",
+  "path": "../fixtures/en-statement-crdr.png",
+  "bytes": 166709
+ },
+ {
+  "id": "en-statement-paren",
+  "kind": "statement",
+  "path": "../fixtures/en-statement-paren.png",
+  "bytes": 180045
+ },
+ {
+  "id": "de-statement",
+  "kind": "statement",
+  "path": "../fixtures/de-statement.png",
+  "bytes": 156986
+ },
+ {
+  "id": "es-statement",
+  "kind": "statement",
+  "path": "../fixtures/es-statement.png",
+  "bytes": 159505
+ },
+ {
+  "id": "ja-statement",
+  "kind": "statement",
+  "path": "../fixtures/ja-statement.png",
+  "bytes": 201992
+ },
+ {
+  "id": "zh-Hans-statement",
+  "kind": "statement",
+  "path": "../fixtures/zh-Hans-statement.png",
+  "bytes": 190089
+ },
+ {
+  "id": "en-statement-pdf-2p.p1",
+  "kind": "statement",
+  "path": "../fixtures/en-statement-pdf-2p.p1.jpg",
+  "bytes": 715739
+ },
+ {
+  "id": "en-table",
+  "kind": "table",
+  "path": "../fixtures/en-table.png",
+  "bytes": 83224
+ },
+ {
+  "id": "ja-table",
+  "kind": "table",
+  "path": "../fixtures/ja-table.png",
+  "bytes": 94200
+ }
+]

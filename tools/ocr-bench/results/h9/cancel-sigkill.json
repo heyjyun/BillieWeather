@@ -1,0 +1,1 @@
+{"spec":{"name":"cancel","backend":"node","config":"small","threads":4},"trials":15,"parts":["sigkill"],"child_sigkill_to_exit_ms":{"n":5,"median":5.1,"p90":7,"max":7,"min":4.8},"longest_single_run_ms_note":"see cooperative_* last runs and cold.json run_max for the per-stage maximum of a single session.run"}

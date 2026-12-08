@@ -1,0 +1,39 @@
+{
+ "arms": [
+  {
+   "name": "tiny-t4-batch1",
+   "backend": "node",
+   "config": "tiny",
+   "threads": 4,
+   "batch": 1
+  },
+  {
+   "name": "tiny-t4-batch4",
+   "backend": "node",
+   "config": "tiny",
+   "threads": 4,
+   "batch": 4
+  },
+  {
+   "name": "tiny-t4-batch6",
+   "backend": "node",
+   "config": "tiny",
+   "threads": 4,
+   "batch": 6
+  },
+  {
+   "name": "tiny-t4-batch8",
+   "backend": "node",
+   "config": "tiny",
+   "threads": 4,
+   "batch": 8
+  },
+  {
+   "name": "tiny-t4-batch16",
+   "backend": "node",
+   "config": "tiny",
+   "threads": 4,
+   "batch": 16
+  }
+ ]
+}

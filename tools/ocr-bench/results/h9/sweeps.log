@@ -1,0 +1,4 @@
+sweep optlevel: wall 534724 ms status 0 load 1.14,1.67,2.85 -> 4.77,4.31,3.79
+sweep execmode: wall 691640 ms status 0 load 4.77,4.31,3.79 -> 5.11,5.09,4.56
+sweep batch-small: wall 627513 ms status 0 load 5.11,5.09,4.56 -> 4.72,4.89,4.71
+sweep batch-tiny: wall 227632 ms status 0 load 4.72,4.89,4.71 -> 3.96,4.55,4.61

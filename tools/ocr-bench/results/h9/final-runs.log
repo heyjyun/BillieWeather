@@ -1,0 +1,29 @@
+memory node-small-t4: peak 2466 MB wall 165557
+memory node-small-t4-noarena: peak 2024 MB wall 154712
+memory node-small-t1: peak 2345 MB wall 330629
+memory wasm-small-t1: peak 1383 MB wall 740948
+product round 0 product-wasm-t1: wall 34 ms rss 54 load 5.44
+product round 0 product-node-t1: wall 85 ms rss 68 load 5.44
+product round 0 product-node-t3: wall 32 ms rss 68 load 5.44
+product round 1 product-node-t1: wall 35 ms rss 68 load 5.44
+product round 1 product-node-t3: wall 31 ms rss 68 load 5.44
+product round 1 product-wasm-t1: wall 25 ms rss 54 load 5.44
+product round 2 product-node-t3: wall 31 ms rss 68 load 5.44
+product round 2 product-wasm-t1: wall 25 ms rss 54 load 5.44
+product round 2 product-node-t1: wall 31 ms rss 68 load 5.44
+product round 3 product-wasm-t1: wall 25 ms rss 54 load 5.44
+product round 3 product-node-t1: wall 33 ms rss 68 load 5.44
+product round 3 product-node-t3: wall 31 ms rss 68 load 5.44
+product round 4 product-node-t1: wall 32 ms rss 68 load 5.44
+product round 4 product-node-t3: wall 31 ms rss 68 load 5.44
+product round 4 product-wasm-t1: wall 28 ms rss 54 load 5.44
+round 0 node-small-t4-noarena: wall 48670 ms, rss 2028 MB, load 5.44
+round 0 node-small-t1-noarena: wall 106594 ms, rss 1879 MB, load 7.26
+round 1 node-small-t1-noarena: wall 94219 ms, rss 1829 MB, load 5.98
+round 1 node-small-t4-noarena: wall 47623 ms, rss 1926 MB, load 4.65
+round 2 node-small-t4-noarena: wall 50690 ms, rss 1853 MB, load 5.6
+round 2 node-small-t1-noarena: wall 104071 ms, rss 1948 MB, load 9.4
+round 3 node-small-t1-noarena: wall 118919 ms, rss 1177 MB, load 7.11
+round 3 node-small-t4-noarena: wall 53011 ms, rss 1613 MB, load 8.88
+round 4 node-small-t4-noarena: wall 48948 ms, rss 1415 MB, load 8.35
+round 4 node-small-t1-noarena: wall 100597 ms, rss 1596 MB, load 8.34

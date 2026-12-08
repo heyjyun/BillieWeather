@@ -1,0 +1,36 @@
+{
+ "arms": [
+  {
+   "name": "small-t4-cpu",
+   "backend": "node",
+   "config": "small",
+   "threads": 4
+  },
+  {
+   "name": "small-t4-coreml-mlprogram-det-only",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "epByModel": {
+    "det": [
+     {
+      "name": "coreml",
+      "coreMlFlags": 16
+     }
+    ]
+   }
+  },
+  {
+   "name": "small-t4-coreml-mlprogram-all-models",
+   "backend": "node",
+   "config": "small",
+   "threads": 4,
+   "ep": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 16
+    }
+   ]
+  }
+ ]
+}

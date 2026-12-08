@@ -1,0 +1,22 @@
+{
+ "arms": [
+  {
+   "name": "tiny-t4-cpu",
+   "backend": "node",
+   "config": "tiny",
+   "threads": 4
+  },
+  {
+   "name": "tiny-t4-coreml-mlprogram-all-models",
+   "backend": "node",
+   "config": "tiny",
+   "threads": 4,
+   "ep": [
+    {
+     "name": "coreml",
+     "coreMlFlags": 16
+    }
+   ]
+  }
+ ]
+}

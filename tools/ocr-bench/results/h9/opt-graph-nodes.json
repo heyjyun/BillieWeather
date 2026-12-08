@@ -1,0 +1,42 @@
+{
+ "onnxruntime_node": "1.31.1",
+ "model": "PP-OCRv6_rec_small.onnx",
+ "levels": {
+  "PP-OCRv6_rec_small": {
+   "disabled": {
+    "nodes": 480,
+    "bytes": 21234570
+   },
+   "basic": {
+    "nodes": 283,
+    "bytes": 21217487
+   },
+   "extended": {
+    "nodes": 169,
+    "bytes": 21214356
+   },
+   "all": {
+    "nodes": 158,
+    "bytes": 21214223
+   }
+  },
+  "PP-OCRv6_det_small": {
+   "disabled": {
+    "nodes": 464,
+    "bytes": 9929781
+   },
+   "basic": {
+    "nodes": 242,
+    "bytes": 9918537
+   },
+   "extended": {
+    "nodes": 158,
+    "bytes": 9916795
+   },
+   "all": {
+    "nodes": 148,
+    "bytes": 9916673
+   }
+  }
+ }
+}
