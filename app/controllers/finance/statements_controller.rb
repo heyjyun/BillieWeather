@@ -3,6 +3,18 @@ module Finance
     PER_PAGE_OPTIONS = [25, 50, 100].freeze
     DEFAULT_PER_PAGE = PER_PAGE_OPTIONS.first
     helper_method :statements_page_path
+    # Upload and parse endpoints run OCR text parsing and PDF extraction: limit per account and per address.
+    # Runs after the authentication filter of Finance::BaseController, so current_user is set.
+    rate_limit to: 30, within: 1.minute, by: -> { current_user.id }, name: "user", only: [:create, :preview],
+      with: -> {
+        response.headers["Retry-After"] = "60"
+        head :too_many_requests
+      }
+    rate_limit to: 60, within: 1.minute, by: -> { request.remote_ip }, name: "ip", only: [:create, :preview],
+      with: -> {
+        response.headers["Retry-After"] = "60"
+        head :too_many_requests
+      }
 
     def index
       load_statement_lists

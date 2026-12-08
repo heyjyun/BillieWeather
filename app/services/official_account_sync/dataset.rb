@@ -29,7 +29,7 @@ module OfficialAccountSync
         remaining -= rows.size
         spec = Catalog::TABLES.fetch(name)
         rows.each do |row|
-          raise Refused, "Unknown business fields." unless row.is_a?(Hash) && row.keys.sort == spec.fields.sort
+          raise Refused, "Unknown business fields." unless row.is_a?(Hash) && Catalog.accepts_fields?(name, row.keys)
           spec.keys.each { |key| raise Refused, "Missing business key." if row[key].nil? }
           assert_portable!(row)
         end
@@ -47,7 +47,7 @@ module OfficialAccountSync
           raise Refused, "This selection contains private receipt files. Select other datasets to preserve the files."
         end
         rows = records.map do |record|
-          row = record.as_json(only: definition.fields)
+          row = record.as_json(only: Catalog.export_fields(name))
           definition.references.each { |field, group| row[field] = export_ref(group, row[field]) if row[field] }
           if name == "recurring_rules"
             row["template"] = template(row.fetch("template")) { |group, id| export_ref(group, id) }
@@ -68,8 +68,9 @@ module OfficialAccountSync
 
     def write!(name, row)
       definition = Catalog::TABLES.fetch(name)
-      raise Refused, "Unrecognized fields in transfer." unless row.keys.sort == definition.fields.sort
+      raise Refused, "Unrecognized fields in transfer." unless Catalog.accepts_fields?(name, row.keys)
       attributes = row.dup
+      attributes = attributes.except(*Catalog::OPTIONAL_FIELDS.fetch(name, [])) unless Catalog.optional_fields_exported?
       definition.references.each { |field, group| attributes[field] = resolve(group, row[field]).id if row[field] }
       if name == "recurring_rules"
         attributes["template"] = template(row.fetch("template")) { |group, key| resolve(group, key).id }
