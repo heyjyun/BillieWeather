@@ -12,7 +12,7 @@
 // left undecided, and corrections come back in through L0.
 // Ruby port: app/services/finance/nlp/classify.rb (fixtures/nlp/engine-cases.json).
 import { isLiability, type AccountType } from "../ledger/domain";
-import { fold, PhraseSet, type Hit } from "./fold";
+import { fold, hasCjk, PhraseSet, type Hit } from "./fold";
 import { APPLY_THRESHOLD, CATEGORY_KEYS, LEXICON_VERSION, REFUND_MARKERS, RULES, RULE_PHRASES, SUGGEST_THRESHOLD, TERMS, rootOf, type SemanticRule, type Term } from "./lexicon";
 import { resolveMerchant, unknownMerchantName, type MerchantMatch } from "./merchant";
 import { normalizeDescription, type Normalized } from "./normalize";
@@ -21,7 +21,7 @@ export type Method = "user_rule" | "semantic" | "merchant" | "merchant_term" | "
 export type Band = "high" | "medium" | "low" | "none";
 export type Reason =
   | "unknown_merchant" | "ambiguous_merchant" | "approximate_merchant_name" | "conflicting_terms" | "weak_term_only"
-  | "money_in_without_refund_wording" | "person_to_person" | "not_categorized_by_design" | "empty_description";
+  | "brand_word_in_other_sense" | "instruction_text_ignored" | "money_in_without_refund_wording" | "person_to_person" | "not_categorized_by_design" | "empty_description";
 
 export interface Evidence {
   /** Which layer produced it. */
@@ -152,8 +152,9 @@ export class FinancialNlp {
       };
     };
 
+    if (normalized.instructionText) reasons.push("instruction_text_ignored");
     if (normalized.folded === "") {
-      reasons.push("empty_description");
+      if (!normalized.instructionText) reasons.push("empty_description");
       return finish({ key: null, score: 0, method: "none", candidates: [] }, null, null);
     }
 
@@ -196,14 +197,36 @@ export class FinancialNlp {
 
     // L2 terms, resolved once: one category, or the last of several at reduced strength.
     const termKeys = unique(strongTerms.map((hit) => hit.payload.key), null);
-    const lastTerm = strongTerms[strongTerms.length - 1];
     const termRoots = new Set(termKeys.map(rootOf));
-    const termScore = termKeys.length <= 1 ? 0.8 : termRoots.size === 1 ? 0.75 : 0.6;
+    // Terms that disagree: the last one, at reduced strength; unless one kind of spending is named more often
+    // than every other ("GYM IRON TEMPLE FITNESS"), which then decides at the apply threshold.
+    const perRoot = new Map<string, number>();
+    for (const hit of strongTerms) perRoot.set(rootOf(hit.payload.key), (perRoot.get(rootOf(hit.payload.key)) ?? 0) + 1);
+    const ranked = [...perRoot].sort((a, b) => b[1] - a[1]);
+    const majority = ranked.length > 1 && ranked[0][1] > ranked[1][1] ? ranked[0][0] : null;
+    const lastTerm = majority ? strongTerms.filter((hit) => rootOf(hit.payload.key) === majority).pop() : strongTerms[strongTerms.length - 1];
+    const termScore = termKeys.length <= 1 ? 0.8 : termRoots.size === 1 ? 0.75 : majority ? APPLY_THRESHOLD : 0.6;
+
+    // A one-word brand followed by a description of some other trade is the word in its ordinary sense, or
+    // a place named after the brand ("CHEVRON STREET TAVERN", "VERIZON ARENA TICKETS", "HILTON HEAD GOLF CLUB"):
+    // the description decides and the brand is not reported as the merchant.
+    if (merchant && merchant.method === "name" && merchant.atStart && merchant.span && !merchant.entity.yields && merchant.entity.cat !== null
+      && !hasCjk(merchant.matched) && !fold(merchant.matched).includes(" ")) {
+      const span = merchant.span, entity = merchant.entity;
+      const after = strongTerms.filter((hit) => hit.start >= span[1]);
+      const last = after[after.length - 1];
+      const related = new Set([entity.cat, ...entity.alt].map((key) => rootOf(key!)));
+      if (last && after.every((hit) => !related.has(rootOf(hit.payload.key)))) {
+        evidence.push({ layer: "terms", id: last.payload.key, text: last.phrase });
+        reasons.push("brand_word_in_other_sense");
+        return finish({ key: last.payload.key, score: Math.min(termScore, 0.75), method: "term", candidates: unique([...termKeys, entity.cat], null) }, null, null);
+      }
+    }
 
     if (merchant) {
       const entity = merchant.entity;
       evidence.push({ layer: "merchant", id: entity.id, text: merchant.matched });
-      if (merchant.method === "ocr" || merchant.method === "fuzzy") reasons.push("approximate_merchant_name");
+      if (merchant.method === "ocr" || merchant.method === "fuzzy" || merchant.method === "cjk_fuzzy") reasons.push("approximate_merchant_name");
       // The business gives way to a descriptive term when it sells across categories, when its name is an ordinary
       // word that is also a brand, when it does not decide a category at all, or when it is named after the
       // purpose ("停车费-万达广场": parking, at a mall).

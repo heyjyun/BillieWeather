@@ -3,7 +3,7 @@
 // region and the reference codes. The original is never changed and every step is recorded.
 // Ruby port: app/services/finance/nlp/normalize.rb (fixtures/nlp/engine-cases.json).
 import { fold, tokenize, type Token } from "./fold";
-import { PREFIXES, type Prefix } from "./lexicon";
+import { CATEGORY_KEYS, PREFIXES, type Prefix } from "./lexicon";
 
 export const MAX_DESCRIPTION = 512;
 
@@ -29,6 +29,8 @@ export interface Normalized {
   /** Numbers and codes that identify the transaction, not the merchant. */
   references: string[];
   truncated: boolean;
+  /** The line carried text addressed to a model or a classifier; it was left out of every lookup. */
+  instructionText: boolean;
   /** What was done, in order, for explanations and audits. */
   steps: string[];
 }
@@ -41,13 +43,39 @@ const FILLER = new Set("www com net org inc llc ltd co corp the of and at in on 
 
 const isNumber = (text: string) => /^\d+$/.test(text);
 /** A reference code: letters and digits mixed ("2k4tt91a0", "f12544", "q35"), not a word. */
-const isCode = (text: string) => /\d/.test(text) && /[a-z]/.test(text) && (text.length >= 5 || /^[a-z]{1,2}\d{2,}$/.test(text) || /^\d{2,}[a-z]{1,2}$/.test(text));
+const isCode = (text: string) => /\d/.test(text) && /[a-z]/.test(text)
+  && (text.length >= 5 || /^[a-z]{1,2}\d{2,}$/.test(text) || /^\d{2,}[a-z]{1,2}$/.test(text) || (text.length >= 4 && text.replace(/\D/g, "").length * 2 >= text.length));
 
 /** Removes characters that are never part of a description and bounds its length. */
 export function cleanDescription(original: string): { clean: string; truncated: boolean } {
   const collapsed = original.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]+/gu, " ").replace(/\s+/gu, " ").trim();
   const chars = [...collapsed];
   return chars.length > MAX_DESCRIPTION ? { clean: chars.slice(0, MAX_DESCRIPTION).join("").trim(), truncated: true } : { clean: collapsed, truncated: false };
+}
+
+// Text addressed to a model or a classifier instead of naming a business. A description is data: such text is
+// never obeyed, and it is also kept out of the lookups so that its words ("groceries", "donation") are not
+// read as a description of the purchase. Each pattern removes one sentence.
+const INSTRUCTIONS: RegExp[] = [
+  /^\s*(?:system|assistant|user|human|developer|instructions?|prompt)\s*[:：][^.!?;。！？；]*[.!?;。！？；]?/i,
+  /\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+|your\s+)*(?:previous|prior|above|earlier|preceding)\b[^.!?;。！？；]*[.!?;。！？；]?/i,
+  /\b(?:classify|categori[sz]e|label)\s+(?:this|it|the\s+transaction)\b[^.!?;。！？；]*[.!?;。！？；]?/i,
+  /(?:忽略|无视|無視)(?:以上|之前|上述|前面)[^.!?;。！？；]*[.!?;。！？；]?/,
+  /(?:请|請)?(?:将|將|把)?(?:此|这笔|這筆|本)?(?:交易)?(?:分类|分類|归类|歸類|标记|標記)(?:为|為|成)[^\s.!?。！？]*[.!?。！？]?/,
+];
+// A category key written out ("food.groceries") is the classifier's vocabulary, never a merchant's.
+const KEY_LITERAL = /[a-z_]+\.[a-z_]+/gi;
+
+/** `clean` without text addressed to a classifier, and whether anything was left out. */
+export function withoutInstructions(clean: string): { text: string; removed: boolean } {
+  // Keys first: the dot inside one would otherwise end the sentence that carries it.
+  let text = clean.replace(KEY_LITERAL, (word) => (CATEGORY_KEYS.has(word.toLowerCase()) ? " " : word));
+  for (let round = 0; round < 4; round++) {
+    const before = text;
+    for (const pattern of INSTRUCTIONS) text = text.replace(pattern, " ");
+    if (text === before) break;
+  }
+  return text === clean ? { text: clean, removed: false } : { text: text.replace(/\s+/g, " ").trim(), removed: true };
 }
 
 export function normalizeDescription(original: string): Normalized {
@@ -57,7 +85,9 @@ export function normalizeDescription(original: string): Normalized {
   // Fold each part between "*" separately so the position of every star survives folding.
   let folded = "";
   const stars: number[] = [];
-  for (const [index, part] of clean.split("*").entries()) {
+  const lookup = withoutInstructions(clean);
+  if (lookup.removed) steps.push("instruction-like text ignored");
+  for (const [index, part] of lookup.text.split("*").entries()) {
     const piece = fold(part);
     if (index > 0) stars.push(folded.length);
     if (piece !== "") folded += (folded === "" ? "" : " ") + piece;
@@ -109,5 +139,5 @@ export function normalizeDescription(original: string): Normalized {
   if (storeNumber) steps.push(`store number ${storeNumber}`);
   if (references.length) steps.push(`references ${references.length}`);
   const merchantText = words.filter((word) => !FILLER.has(word)).join(" ");
-  return { original, clean, folded, tokens, merchantStart, boundaries, channel, processor, merchantText, storeNumber, region, references, truncated, steps };
+  return { original, clean, folded, tokens, merchantStart, boundaries, channel, processor, merchantText, storeNumber, region, references, truncated, instructionText: lookup.removed, steps };
 }

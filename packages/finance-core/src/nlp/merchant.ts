@@ -3,10 +3,10 @@
 // OCR character confusions undone, and a bounded edit distance. Each reports how it matched.
 // Ruby port: app/services/finance/nlp/merchant.rb.
 import { compact, editDistance, ocrSkeleton, type Hit } from "./fold";
-import { COMPACT_NAMES, ENTITY_NAMES, FUZZY_NAMES, MIN_COMPACT, MIN_FUZZY, SKELETON_NAMES, type Entity, type EntityName } from "./lexicon";
+import { CJK_WILD, CJK_WILD_LENGTHS, COMPACT_NAMES, ENTITY_NAMES, FUZZY_NAMES, MIN_COMPACT, MIN_FUZZY, MIN_SHORT_SKELETON, SHORT_SKELETON_NAMES, SKELETON_NAMES, type Entity, type EntityName } from "./lexicon";
 import type { Normalized } from "./normalize";
 
-export type MerchantMethod = "name" | "weak_name" | "compact" | "ocr" | "fuzzy";
+export type MerchantMethod = "name" | "weak_name" | "compact" | "ocr" | "fuzzy" | "cjk_fuzzy";
 
 export interface MerchantMatch {
   entity: Entity;
@@ -27,7 +27,7 @@ export interface MerchantMatch {
   weak: boolean;
 }
 
-export const SCORE = { name: 0.95, nameElsewhere: 0.85, weakName: 0.75, compact: 0.9, ocr: 0.85, fuzzy1: 0.72, fuzzy2: 0.6 } as const;
+export const SCORE = { name: 0.95, nameElsewhere: 0.85, weakName: 0.75, compact: 0.9, ocr: 0.85, fuzzy1: 0.72, fuzzy2: 0.6, cjkFuzzy: 0.72, cjkFuzzyShort: 0.6 } as const;
 
 const titleize = (text: string) => text.replace(/(^|[ \-/.])([a-z])/g, (_, lead: string, letter: string) => lead + letter.toUpperCase());
 
@@ -72,6 +72,27 @@ export function resolveMerchant(normalized: Normalized): MerchantMatch | null {
     if (window.text.length < MIN_COMPACT) continue;
     const name = SKELETON_NAMES.get(ocrSkeleton(window.text));
     if (name) return build(name, "ocr", SCORE.ocr, window.first, window.span);
+  }
+  // A short first word with a digit between its letters ("L0WES") is a misread name, not a word.
+  const first = windows[0];
+  if (first && first.words === 1 && first.text.length >= MIN_SHORT_SKELETON && first.text.length < MIN_COMPACT && /[a-z]\d+[a-z]/.test(first.text)) {
+    const name = SHORT_SKELETON_NAMES.get(ocrSkeleton(first.text));
+    if (name) return build(name, "ocr", SCORE.ocr, true, first.span);
+  }
+  // One misread character in a Chinese name at the start of the merchant text ("肯德墓" for "肯德基"). A
+  // three-character name is only suggested: two matching characters are thin evidence.
+  const lead = /^\p{Script=Han}+/u.exec(normalized.folded.slice(normalized.merchantStart))?.[0] ?? "";
+  for (const length of CJK_WILD_LENGTHS) {
+    if (lead.length < length || (length === 3 && lead.length !== 3)) continue;
+    const chars = [...lead.slice(0, length)];
+    let found: EntityName | null = null, several = false;
+    for (let index = 0; index < length; index++) {
+      const name = CJK_WILD.get([...chars.slice(0, index), "?", ...chars.slice(index + 1)].join(""));
+      if (!name) continue;
+      if (found && found.entity.id !== name.entity.id) several = true;
+      found ??= name;
+    }
+    if (found && !several) return build(found, "cjk_fuzzy", length === 3 ? SCORE.cjkFuzzyShort : SCORE.cjkFuzzy, true, [normalized.merchantStart, normalized.merchantStart + length], 1);
   }
   let best: { name: EntityName; distance: number; span: [number, number] } | null = null;
   let tied = false;

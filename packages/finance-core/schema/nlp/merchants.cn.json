@@ -24,7 +24,7 @@
     {"id": "tmall", "name": "天猫", "cat": "shopping", "yields": true, "a": ["天猫超市", "天猫", "tmall", "天貓"]},
     {"id": "jd", "name": "京东", "cat": "shopping", "yields": true, "alt": ["shopping.electronics"], "a": ["京东商城", "京东", "jd.com", "京東", "京东自营"]},
     {"id": "pinduoduo", "name": "拼多多", "cat": "shopping", "yields": true, "a": ["拼多多平台商户", "拼多多", "pinduoduo", "寻梦信息", "上海寻梦"]},
-    {"id": "shopping.cn", "name": "购物", "group": true, "cat": "shopping", "a": ["唯品会", "抖音电商", "抖音商城", "快手小店", "小红书", "苏宁易购", "网易严选", "考拉海购", "名创优品", "无印良品", "muji", "屈臣氏", "萬寧", "momo購物", "蝦皮購物", "蝦皮", "shopee", "pchome", "hktvmall", "崇光百貨", "新光三越", "遠東百貨", "万达广场", "大悦城", "万象城", "银泰百货", "王府井百货"], "w": ["得物", "国美", "当当", "万宁", "莎莎"]},
+    {"id": "shopping.cn", "name": "购物", "group": true, "cat": "shopping", "a": ["唯品会", "抖音电商", "抖音商城", "快手小店", "小红书", "苏宁易购", "网易严选", "考拉海购", "名创优品", "无印良品", "muji", "momo購物", "蝦皮購物", "蝦皮", "shopee", "pchome", "hktvmall", "崇光百貨", "新光三越", "遠東百貨", "万达广场", "大悦城", "万象城", "银泰百货", "王府井百货"], "w": ["得物", "国美", "当当", "万宁", "莎莎"]},
     {"id": "electronics.cn", "name": "数码电子", "group": true, "cat": "shopping.electronics", "a": ["小米之家", "小米商城", "华为商城", "华为授权", "荣耀商城", "oppo", "vivo", "顺电", "百脑汇", "大疆", "燦坤", "豐澤", "百老滙"]},
     {"id": "clothing.cn", "name": "服饰", "group": true, "cat": "shopping.clothing", "a": ["海澜之家", "李宁", "安踏", "特步", "森马", "太平鸟", "波司登", "鸿星尔克", "美特斯邦威", "以纯", "迪卡侬"], "w": ["ur", "热风", "回力"]},
     {"id": "state_grid", "name": "国家电网", "cat": "utilities.electricity", "a": ["国家电网", "国网", "南方电网", "供电公司", "供电局", "电力公司", "網上國網", "台灣電力", "台電", "中華電力", "中电", "港燈"]},
@@ -39,8 +39,9 @@
     {"id": "airlines.cn", "name": "航空公司", "group": true, "cat": "travel.flights", "a": ["中国国际航空", "中国国航", "国航", "东方航空", "东航", "南方航空", "南航", "海南航空", "海航", "春秋航空", "吉祥航空", "厦门航空", "四川航空", "深圳航空", "山东航空", "air china", "china eastern", "china southern", "hainan airlines", "香港航空", "星宇航空", "台灣虎航"]},
     {"id": "lodging.cn", "name": "酒店", "group": true, "cat": "travel.lodging", "a": ["如家酒店", "汉庭酒店", "全季酒店", "7天酒店", "七天连锁", "锦江之星", "亚朵酒店", "桔子酒店", "维也纳酒店", "华住", "格林豪泰", "速8酒店", "香格里拉", "飯店住宿", "住宿费"], "w": ["如家", "汉庭", "全季", "亚朵"]},
     {"id": "medical.cn", "name": "医疗", "group": true, "cat": "health.medical", "a": ["协和医院", "人民医院", "中医院", "妇幼保健院", "儿童医院", "挂号费", "好大夫", "微医", "平安好医生", "丁香医生"]},
+    {"id": "drugstore.cn", "name": "个护美妆", "group": true, "cat": "health.personal_care", "alt": ["shopping", "health.pharmacy"], "a": ["屈臣氏", "萬寧", "mannings"]},
     {"id": "pharmacy.cn", "name": "药店", "group": true, "cat": "health.pharmacy", "a": ["同仁堂", "大参林", "益丰大药房", "老百姓大药房", "海王星辰", "一心堂", "国大药房", "叮当快药", "医药", "屈臣氏藥房"]},
-    {"id": "dental.cn", "name": "牙科眼科", "group": true, "cat": "health.dental_vision", "a": ["口腔诊所", "口腔医院", "瑞尔齿科", "马泷齿科", "通策医疗", "眼科医院", "爱尔眼科", "眼镜店", "宝岛眼镜", "配眼镜"]},
+    {"id": "dental.cn", "name": "牙科眼科", "group": true, "cat": "health.dental_vision", "a": ["瑞尔齿科", "马泷齿科", "通策医疗", "爱尔眼科", "眼镜店", "宝岛眼镜", "配眼镜"]},
     {"id": "fitness.cn", "name": "健身", "group": true, "cat": "health.fitness", "a": ["健身卡", "乐刻运动", "乐刻", "超级猩猩", "威尔仕", "一兆韦德", "瑜伽馆", "舞蹈室", "健身中心", "world gym"], "w": ["keep"]},
     {"id": "personal_care.cn", "name": "个人护理", "group": true, "cat": "health.personal_care", "a": ["理发店"], "w": ["发型", "造型"]},
     {"id": "education.cn", "name": "培训", "group": true, "cat": "education.courses", "a": ["新东方", "学而思", "猿辅导", "作业帮", "中公教育", "华图教育", "得到app", "网易云课堂", "腾讯课堂", "慕课", "培训费", "辅导班", "补习班", "考试报名费"], "w": ["粉笔"]},
@@ -51,7 +52,7 @@
     {"id": "pets.cn", "name": "宠物", "group": true, "cat": "family.pet_supplies", "a": ["波奇网"]},
     {"id": "vet.cn", "name": "宠物医院", "group": true, "cat": "family.vet", "a": ["瑞鹏宠物", "芭比堂"]},
     {"id": "baby.cn", "name": "母婴", "group": true, "cat": "family.baby", "a": ["孩子王", "爱婴室", "母婴店", "母婴用品", "婴儿用品", "乐友孕婴童", "貝親"]},
-    {"id": "childcare.cn", "name": "托育", "group": true, "cat": "family.childcare", "a": ["保姆费", "早教中心"]},
+    {"id": "childcare.cn", "name": "托育", "group": true, "cat": "family.childcare", "a": ["保姆费"]},
     {"id": "alcohol.cn", "name": "酒水", "group": true, "cat": "food.alcohol", "a": ["茅台", "1919酒类直供"]}
   ]
 }

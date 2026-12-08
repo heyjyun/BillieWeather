@@ -43,7 +43,7 @@
     {"id": "pizza_hut", "name": "Pizza Hut", "cat": "food.restaurants", "a": ["pizza hut", "必胜客"]},
     {"id": "dominos", "name": "Domino's", "cat": "food.restaurants", "alt": ["food.takeout"], "a": ["domino's", "dominos pizza", "达美乐"]},
     {"id": "seven_eleven", "name": "7-Eleven", "cat": "food", "alt": ["food.groceries", "transport.fuel"], "yields": true, "a": ["7-eleven", "seven-eleven", "7-11", "7eleven", "セブン-イレブン", "セブンイレブン", "七十一"]},
-    {"id": "ikea", "name": "IKEA", "cat": "housing.furnishings", "alt": ["shopping.household"], "a": ["ikea", "宜家"]},
+    {"id": "ikea", "name": "IKEA", "cat": "housing.furnishings", "alt": ["shopping.household", "food.restaurants"], "yields": true, "a": ["ikea", "宜家"]},
     {"id": "nike", "name": "Nike", "cat": "shopping.clothing", "a": ["nike.com", "nike", "耐克"]},
     {"id": "adidas", "name": "Adidas", "cat": "shopping.clothing", "a": ["adidas", "阿迪达斯"]},
     {"id": "uniqlo", "name": "Uniqlo", "cat": "shopping.clothing", "a": ["uniqlo", "优衣库", "ユニクロ"]},

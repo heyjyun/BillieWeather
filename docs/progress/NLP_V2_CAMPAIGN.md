@@ -37,12 +37,14 @@ Commands: `tools/nlp-bench/run.sh --set dev --system all [--errors] [--merchants
 | 03:17 | e9df5715 | Coordination record; campaign registered in `tasks.tsv` |
 | 03:25 | bb61c033 | Benchmark framework, dev corpus (429), baseline: accuracy 45.7%, precision 91.8%, recall 42.1% |
 | 03:30 | 920dce5f | Blind held-out set (480); baseline on it: accuracy 43.1%, precision 83.8%, recall 37.3% |
-| 03:50 | (this commit) | Lexicon 2026.12.1 and the TypeScript engine with tests. Not wired into the categorizer yet: no behaviour change |
+| 03:50 | 2379b62b | Lexicon 2026.12.1 and the TypeScript engine with tests. Not wired into the categorizer yet: no behaviour change |
+| 04:00 | (this commit) | Validation set (360, independent author). Engine alone on first contact, before any change: accuracy 86.9%, precision 92.9%, recall 86.1%, error rate 5.6% (baseline 38.6% / 81.3% / 28.9% / 5.6%). After fixes by general rules (brand word in another sense, instruction-like text left out of lookups, one misread Chinese character, short misread names, majority of disagreeing terms, descriptive words in German/Spanish/French/Japanese): 96.1% / 97.7% / 96.7% / 1.9%. That second figure is tuned on the set and is no longer a generalization figure; the held-out run is |
 
 ## Next action
 
-1. Validation set (`tools/nlp-bench/corpus/validation.jsonl`, independent author): run, read the errors, fix
-   the engine and lexicon by general rules, not case by case.
+1. Done: validation set run and fixes. Known label-policy disagreements left alone: Toast (`TST*`) lines
+   are filed as restaurants (the validation author labels them unknown), 7-Eleven is `food`, a bare
+   "deposit" is not income, Amazon Prime is undecided, Spotify is streaming.
 2. Ruby port against generated parity fixtures.
 3. Wire both ports into `Finance::Categorizer` / `categorizer.ts` in one commit, regenerate
    `packages/finance-core/fixtures/expected`, run the Rails and client suites.

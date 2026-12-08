@@ -82,6 +82,12 @@ export const SKELETON_NAMES = new Map<string, EntityName>();
 /** Strong single-string Latin names for fuzzy matching, bucketed by first skeleton character. */
 export const FUZZY_NAMES = new Map<string, Array<{ text: string; words: number; name: EntityName }>>();
 const FUZZY_SOURCE: Array<{ text: string; words: number; name: EntityName }> = [];
+/**
+ * Strong CJK names of three to six characters with one character left open ("肯德?", "肯?基", "?德基") -> the
+ * name: one misread character in a scanned line. Forms shared by two businesses are left out.
+ */
+export const CJK_WILD = new Map<string, EntityName>();
+export const CJK_WILD_LENGTHS = [6, 5, 4, 3] as const;
 export const RULES: SemanticRule[] = [];
 export const RULE_PHRASES = new PhraseSet<{ rule: number; veto: boolean }>();
 export const REFUND_MARKERS = new PhraseSet<true>();
@@ -89,6 +95,9 @@ export const TERMS = new PhraseSet<Term>();
 /** Leading forms, longest first. `star`: only directly before a "*". */
 export const PREFIXES: Array<{ form: string; cjk: boolean; star: boolean; prefix: Prefix }> = [];
 
+/** OCR skeleton of a strong Latin name of four or five letters: used only for a first word with a digit inside it ("L0WES"). */
+export const SHORT_SKELETON_NAMES = new Map<string, EntityName>();
+export const MIN_SHORT_SKELETON = 4;
 export const MIN_COMPACT = 6;
 export const MIN_FUZZY = 6;
 
@@ -100,7 +109,7 @@ function ambiguous<K, V>(map: Map<K, V>, dropped: Set<K>, key: K, value: V, same
 }
 
 function load() {
-  const droppedCompact = new Set<string>(), droppedSkeleton = new Set<string>();
+  const droppedCompact = new Set<string>(), droppedSkeleton = new Set<string>(), droppedWild = new Set<string>(), droppedShort = new Set<string>();
   const sameEntity = (a: EntityName, b: EntityName) => a.entity.id === b.entity.id;
   for (const file of MERCHANT_FILES) {
     for (const raw of file.entities) {
@@ -118,8 +127,13 @@ function load() {
         for (const name of list) {
           const entry: EntityName = { entity, weak, raw: name, brand: entity.group ? brandOf(name) : name };
           const phrase = ENTITY_NAMES.add(name, entry);
+          if (phrase !== "" && !weak && /^\p{Script=Han}{3,6}$/u.test(phrase)) {
+            const chars = [...phrase];
+            for (let index = 0; index < chars.length; index++) ambiguous(CJK_WILD, droppedWild, [...chars.slice(0, index), "?", ...chars.slice(index + 1)].join(""), entry, sameEntity);
+          }
           if (phrase === "" || hasCjk(phrase)) continue;
           const squeezed = compact(phrase);
+          if (!weak && squeezed.length >= MIN_SHORT_SKELETON && squeezed.length < MIN_COMPACT && !/\d/.test(squeezed)) ambiguous(SHORT_SKELETON_NAMES, droppedShort, ocrSkeleton(squeezed), entry, sameEntity);
           if (squeezed.length < MIN_COMPACT) continue;
           // A weak name may also be written without spaces ("TARG ET"), still only at the start (merchant.ts).
           ambiguous(COMPACT_NAMES, droppedCompact, squeezed, entry, sameEntity);
