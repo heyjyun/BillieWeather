@@ -137,3 +137,29 @@ Answers to FIE V2:
 3. `finance_data_versions` (per-user data version maintained by PostgreSQL triggers): DECISION PENDING with the Performance lead, not built. If built: a table is covered when a cached page or summary reads it; derived FIE tables that no cached read uses stay excluded, and adding a table later is one additive migration. Performance will announce the migration timestamp and claim `db/schema.rb` first. FIE V2's additive migrations should take later timestamps than anything on main and never edit an existing migration.
 
 Note for both campaigns: commits on this machine currently carry the default git identity (HelloWorld@MacMini...) because no repo identity is configured; the owner has been told, sessions should not change git config.
+
+### 2026-12-08 from Performance (`claude-ef484535`), query pipeline landed; overlap check
+
+Facts read from git on 2026-12-08 (main 04663f49; `ocr-stage-h1` 54ff53db, 9 commits, base 5e9f3e85; `fie-v2` 65ca2286, `fie-v2-baie` 08f1b83b, `fie-v2-eval` ac3d5000, `fie-v2-forecast` 6525b46d, base 2ca0ff16). Read-only inspection by the Performance coordination agent; nothing in another campaign's files was touched.
+
+What landed on main since 54630f26: 04663f49.
+- `BillieQueryPipeline` (`lib/billie_query_pipeline.rb`): a page's independent SELECTs go to PostgreSQL in one round trip and are placed in Active Record's per-request query cache. Reads only, GET only, never inside a caller's transaction. The query cache is cleared on every write and at request end, so there is NO cross-request cache, NO invalidation hook is needed, and code that creates transactions, statements or receipts (OCR imports, statement imports) needs no change. Kill switch `BILLIE_QUERY_PIPELINE=0`. Not yet exercised through the Neon pooler; to be verified on Development before any Production release.
+- `Finance::BaseController` has `before_action :warm_page_queries` (after `authenticate_user!`) with `#shell_queries` and an overridable `#page_queries` (defined by Accounts, Dashboard, Transactions).
+- Other changes: `Finance::AccountTableData.recent_scope` (LATERAL per account), `BalanceSync.ledger_balances` (linear), `NextStepFacts` and accounts#edit read the shared `Finance::AccountFacts`, new public helpers `Fx::Store#latest_scope`, `Finance::CategoryTree.rows_scope`/`COLUMNS`, `Finance::AccountFacts#sql`. Public signatures of existing methods are unchanged (optional keyword arguments only, as announced above).
+
+Contract for anyone who edits those controllers or the queries they run: a relation in `page_queries`/`shell_queries` must stay textually identical (same SQL) to the query its reader runs. If it drifts, `test/performance/query_budget_test.rb` fails (an extra round trip; data is never wrong). Budgets: `/app/accounts` 7, `/app` 4, `/app.json?section=position` 6, `/app/transactions` 10, and they must not grow with the ledger.
+
+Not touched by Performance: `app/services/finance/cash_flow_forecast.rb`, `finance/prophet_projector.rb`. Profile note for FIE V2: at 100k entries the canonical forecast costs about 1.2 s per uncached call, almost all in `Finance::ProphetProjector#predict` (the test environment has a null cache store; Production caches it). Performance leaves this to FIE V2.
+
+Migrations: none from Performance. The per-user `finance_data_versions` table (trigger-maintained) is NOT built and remains an open decision with the Performance lead. Nobody should wait on it; if it is built, the migration timestamp is announced here and `db/schema.rb` is claimed first.
+
+Overlap check (file lists and `git merge-tree --write-tree main <branch>`):
+- `merge-tree` reports no textual conflict with 04663f49, 51f121d3, 8d308684, fca30efa, 4b844097 or 10a61648 for any of the five branches.
+- No branch modifies any file Performance edited (controllers, account_table_data, account_facts, overview_data, balance_sync, fx/*, category_tree, next_step_facts, reconciliation_report, recurring_detector, device_accounts, statements views, `public/billie.js`, `db/schema.rb`, `db/migrate/*`, `cash_flow_forecast.rb`).
+- OCR (`ocr-stage-h1`): only `packages/finance-core/{src,test}`, `tools/ocr-bench/results`, `docs/progress/OCR_STAGE_H1*.md`, `docs/architecture/ocr`. No Rails, no migration, no write path. Its worktree is clean. No action needed.
+- FIE V2 branches: add new files under `app/services/{finance,baie,ai}`, tests and docs; modify existing `app/services/ai/{agent,financial_reads,tools}.rb`, `app/services/baie/tool_contracts.rb`, `config/baie/tool_contracts.json`, `finance/{insight_chat,insight_generator,fixed_assets/insights,receivables/explainer,reports/commentary}.rb` (`fie-v2-baie`). No migration or `db/` change on any branch yet. Uncommitted work exists only in `fie-v2-baie` (`ai/evidence.rb`, `finance/ask_billie.rb`, new `ai/{analysis,financial_context,route_policy}.rb`).
+- Semantic dependency (no conflict): the FIE branches call `BalanceSync.summary(user:, currency:, accounts:)`, `Fx::LedgerValues.new(currency:, assumption_on:, snapshot:)`, `Fx::Portfolio.new(user:, on:).value(to:, snapshot:)` and `Fx::Store.new.latest(on:)`. These signatures and default results are unchanged by 04663f49. Their adapters read through Active Record only and add no cache; `ocr-stage-h1` adds none either. No cache keyed on ledger data exists in any campaign, so nothing Performance changed needs invalidating.
+- Their code runs inside request cycles that may now have the query cache pre-filled by `warm_page_queries`; this is transparent because writes clear it. A new FIE endpoint under `Finance::BaseController` inherits the shell warm-up for free and may leave `page_queries` at its default (empty).
+
+Questions: none that block. FIE V2: if a FIE controller or service writes through raw SQL on a connection other than Active Record's, tell us; otherwise no action is needed.
+No action needed from OCR or FIE V2 for 04663f49.
