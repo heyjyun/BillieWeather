@@ -48,7 +48,9 @@ class Finance::FlowsTest < ActiveSupport::TestCase
     end
   end
 
-  def assert_flows_equal_live(label, currencies: %w[USD EUR JPY])
+  # evidence: false reads through the converted facts (Materialization::Valued); totals, key order and
+  # missing ids must still be LedgerValues', only the per-entry evidence is not produced.
+  def assert_flows_equal_live(label, currencies: %w[USD EUR JPY], evidence: true)
     random = Random.new(label.hash)
     key_sets = [[], [:category], [:kind], [:month, :kind], [:category, :bank_account_id], [:month]]
     checked = 0
@@ -58,11 +60,11 @@ class Finance::FlowsTest < ActiveSupport::TestCase
         live_values = Finance::Fx::LedgerValues.new(currency: currency)
         expected = live_values.grouped(scope.relation, *keys.map { |key| Finance::Flows::KEYS.fetch(key).last })
         served_values = Finance::Fx::LedgerValues.new(currency: currency)
-        actual = M.with_mode("on") { Finance::Flows.new(values: served_values).grouped(scope, *keys) }
-        context = "#{label} #{currency} #{scope.to_h.compact} keys=#{keys}"
+        actual = M.with_mode("on") { Finance::Flows.new(values: served_values, evidence: evidence).grouped(scope, *keys) }
+        context = "#{label} #{currency} #{scope.to_h.compact} keys=#{keys} evidence=#{evidence}"
         assert_equal expected.to_a, actual.to_a, context
         assert_equal live_values.missing_ids, served_values.missing_ids, "missing: #{context}"
-        assert_equal live_values.evidence, served_values.evidence, "evidence: #{context}"
+        assert_equal live_values.evidence, served_values.evidence, "evidence: #{context}" if evidence
         checked += 1
       end
     end
@@ -124,5 +126,139 @@ class Finance::FlowsTest < ActiveSupport::TestCase
     actual = M.with_mode("shadow") { Finance::Flows.new(values: Finance::Fx::LedgerValues.new(currency: "USD")).grouped(scope) }
     assert_equal expected.to_a, actual.to_a
     assert_equal 1, M::Event.where(user_id: @user.id, kind: "shadow_mismatch", reader: "flows").count
+  end
+
+  # --- converted facts (Materialization::Valued) ---
+
+  def statements_on_the_ledger
+    count = 0
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |event|
+      count += 1 if !event.payload[:cached] && event.payload[:sql].match?(/FROM "finance_transactions"/)
+    end
+    yield
+    count
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber)
+  end
+
+  def sheet(day, eur, synchronized_at: nil)
+    snapshot = Finance::Fx::Snapshot.new(base: "USD", effective_on: day.iso8601, provider: "Synthetic", fetched_at: Time.utc(day.year, day.month, day.day, 22).iso8601,
+      rates: {"EUR" => eur, "JPY" => "151.25", "GBP" => "0.8011"})
+    Finance::Fx::Store.new.save(snapshot, synchronized_at: synchronized_at || Time.utc(day.year, day.month, day.day, 22))
+    snapshot
+  end
+
+  test "converted facts give LedgerValues' totals, order and missing ids, and whole months are no longer converted row by row" do
+    [51, 52].each do |seed|
+      [@user, @other].each do |user|
+        Finance::DataDeletion.call(user: user)
+        Finance::Profile.find_or_create_by!(user: user)
+      end
+      build(seed)
+      assert_equal 120, assert_flows_equal_live("seed #{seed}", evidence: false)
+      assert_equal %w[EUR JPY USD], M::Valued::Period.where(user_id: @user.id).distinct.pluck(:target).sort
+      assert_empty M::Valued::Period.where(user_id: @other.id), "another owner's months are theirs to compute"
+      assert_equal "ok", M.verify(@user.id).status
+    end
+    scope = Finance::Flows::Scope.new(user_id: @user.id, kinds: Finance::Domain::EXPENSE_KINDS)
+    values = Finance::Fx::LedgerValues.new(currency: "EUR")
+    statements = statements_on_the_ledger { M.with_mode("on") { Finance::Flows.new(values: values, evidence: false).grouped(scope, :month, :category) } }
+    assert_equal 0, statements, "every month is whole and stored: the ledger is not read"
+    assert_empty values.evidence
+  end
+
+  test "converted facts follow ledger writes, including ones that skip callbacks" do
+    build(53, entries: 300)
+    assert_flows_equal_live("built", currencies: %w[USD JPY], evidence: false)
+    scope = Finance::Transaction.where(user_id: @user.id)
+    foreign = scope.joins(:bank_account).where(finance_bank_accounts: {currency: "EUR"}).pluck(:id)
+    random = Random.new(3)
+    {
+      "amount" => -> { scope.where(id: foreign.sample(10, random: random)).update_all("amount = amount * 2") },
+      "month" => -> { scope.where(id: foreign.sample(10, random: random)).update_all("booked_on = booked_on - 45") },
+      "quote" => lambda {
+        row = scope.find(foreign.sample(random: random))
+        scope.where(id: row.id).update_all(settlement_fx: {from: "EUR", to: "USD", rate: "1.2345", source: "Bank", on: row.booked_on.iso8601})
+      },
+      "settled in another currency" => -> { scope.where(id: foreign.sample(4, random: random)).update_all(settled_amount: BigDecimal("900"), settled_currency: "JPY", settlement_status: "settled") },
+      "trash" => -> { scope.where(id: foreign.sample(8, random: random)).update_all(deleted_at: Time.current) },
+      "insert" => lambda {
+        Finance::Transaction.insert_all!(3.times.map do |i|
+          {user_id: @user.id, bank_account_id: scope.find(foreign.first).bank_account_id, booked_on: @today - 70 - i, description: "bulk #{i}", original_description: "bulk #{i}",
+           amount: BigDecimal("-10.10"), kind: "expense", category: "Travel", entry_origin: "manual", created_at: Time.current, updated_at: Time.current}
+        end)
+      },
+      "account currency" => -> { Finance::BankAccount.where(user_id: @user.id, currency: "EUR").limit(1).update_all(currency: "GBP") }
+    }.each do |name, step|
+      step.call
+      assert_not M.fresh?(@user.id), "#{name} is recorded"
+      assert_flows_equal_live(name, currencies: %w[USD JPY], evidence: false)
+    end
+    assert_equal "ok", M.verify(@user.id).status
+  end
+
+  test "a rate sheet that is added, replaced or removed ends the months it can value, and only those" do
+    build(54, entries: 300)
+    assert_flows_equal_live("built", currencies: %w[USD], evidence: false)
+    current = -> { M::Valued::Period.where(user_id: @user.id, target: "USD").where("stamp = #{M::Valued.stamp_sql("finance_flow_valued_periods.period")}").pluck(:period).sort }
+    all = current.call
+    assert_operator all.size, :>, 6
+
+    added = sheet(Date.new(2026, 3, 28), "0.5000") # reaches entries up to 4 April
+    assert_equal all - [Date.new(2026, 3, 1), Date.new(2026, 4, 1)], current.call
+    assert_flows_equal_live("sheet added", currencies: %w[USD], evidence: false)
+    assert_equal all, current.call, "the two months were computed again"
+
+    sheet(Date.new(2026, 3, 28), "0.7000", synchronized_at: Time.utc(2026, 3, 29)) # same day, synchronized later: it wins
+    assert_equal all - [Date.new(2026, 3, 1), Date.new(2026, 4, 1)], current.call
+    assert_flows_equal_live("sheet replaced", currencies: %w[USD], evidence: false)
+
+    Finance::Fx::Store::Sheet.where(id: added.id).delete_all
+    assert_flows_equal_live("sheet removed", currencies: %w[USD], evidence: false)
+
+    Finance::Fx::Store::Sheet.where(effective_on: Date.new(2025, 9, 1)..Date.new(2025, 12, 31)).delete_all
+    values = Finance::Fx::LedgerValues.new(currency: "USD")
+    M.with_mode("on") { Finance::Flows.new(values: values, evidence: false).grouped(Finance::Flows::Scope.new(user_id: @user.id, counted: false), :month) }
+    assert_operator values.missing_ids.size, :>, 0, "entries without a usable sheet are reported, not valued"
+    assert_flows_equal_live("sheets missing", currencies: %w[USD], evidence: false)
+    assert_equal "ok", M.verify(@user.id).status
+  end
+
+  test "an assumed valuation day or a substituted store is never served from converted facts" do
+    build(55, entries: 150)
+    assert_flows_equal_live("built", currencies: %w[USD], evidence: false)
+    scope = Finance::Flows::Scope.new(user_id: @user.id, counted: false)
+    day = Date.new(2026, 6, 1)
+    snapshot = Finance::Fx::Store.new.latest(on: day)
+    expected = Finance::Fx::LedgerValues.new(currency: "USD", assumption_on: day, snapshot: snapshot).grouped(scope.relation, :category)
+    actual = M.with_mode("on") { Finance::Flows.new(values: Finance::Fx::LedgerValues.new(currency: "USD", assumption_on: day, snapshot: snapshot), evidence: false).grouped(scope, :category) }
+    assert_equal expected.to_a, actual.to_a
+    assert_not_equal Finance::Fx::LedgerValues.new(currency: "USD").grouped(scope.relation, :category).to_a, expected.to_a, "the assumption changes values in this ledger"
+  end
+
+  test "verification finds a damaged converted fact, deletes its month, and the next read computes it again" do
+    build(56, entries: 200)
+    assert_flows_equal_live("built", currencies: %w[USD], evidence: false)
+    fact = M::Valued::Fact.where(user_id: @user.id, target: "USD").where.not(value_sum: nil).first
+    M::Valued::Fact.where(id: fact.id).update_all("value_sum = value_sum + 1")
+    result = M.verify(@user.id)
+    assert_equal "repaired", result.status
+    assert_equal ["valued:USD:#{fact.period}"], result.buckets
+    assert_not M::Valued::Period.exists?(user_id: @user.id, target: "USD", period: fact.period)
+    assert_equal 1, M::Event.where(user_id: @user.id, kind: "repair", reader: "valued").count
+    assert_flows_equal_live("after repair", currencies: %w[USD], evidence: false)
+    assert_equal "ok", M.verify(@user.id).status
+    Finance::DataDeletion.call(user: @user)
+    assert_empty M::Valued::Fact.where(user_id: @user.id)
+    assert_empty M::Valued::Period.where(user_id: @user.id)
+  end
+
+  # The facts restate two model scopes in SQL of their own. A change to either scope must be made in
+  # Materialization::Facts and Flows#facts_where too; this pins the scopes so that it cannot go unnoticed.
+  test "the facts' row filters are Transaction.live and Transaction.included" do
+    plain = ->(relation) { relation.to_sql.split(" WHERE ", 2).last.delete('"').gsub("finance_transactions.", "") }
+    assert_equal M::Facts::LIVE.gsub("t.", ""), plain.call(Finance::Transaction.live)
+    kinds = Finance::Domain::COUNTED_KINDS.map { |kind| "'#{kind}'" }.join(", ")
+    assert_equal "#{M::Facts::LIVE.gsub("t.", "")} AND excluded = FALSE AND kind IN (#{kinds}) AND bank_posting_status != 'cancelled'", plain.call(Finance::Transaction.included)
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1129,7 +1129,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_160000) do
     t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.index ["user_id", "id"], name: "index_finance_change_log_on_owner"
     t.check_constraint "effect::text <> 'keys'::text OR account_key IS NOT NULL AND period IS NOT NULL", name: "finance_change_log_keys"
-    t.check_constraint "effect::text = ANY (ARRAY['touch'::character varying, 'keys'::character varying, 'all'::character varying]::text[])", name: "finance_change_log_effect"
+    t.check_constraint "effect::text = ANY (ARRAY['touch'::character varying::text, 'keys'::character varying::text, 'all'::character varying::text])", name: "finance_change_log_effect"
   end
 
   create_table "finance_classification_outcomes", force: :cascade do |t|
@@ -1466,6 +1466,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_160000) do
     t.index ["user_id", "account_key", "period", "currency", "kind", "category", "excluded", "cancelled"], name: "index_finance_flow_period_facts_key", unique: true
     t.index ["user_id", "period"], name: "index_finance_flow_period_facts_on_owner_period"
     t.check_constraint "entries > 0", name: "finance_flow_period_facts_entries"
+  end
+
+  create_table "finance_flow_valued_facts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "target", null: false
+    t.bigint "account_key", null: false
+    t.date "period", null: false
+    t.string "kind"
+    t.string "category"
+    t.boolean "excluded"
+    t.boolean "cancelled"
+    t.decimal "value_sum"
+    t.bigint "first_id"
+    t.bigint "missing_ids", default: [], null: false, array: true
+    t.index ["user_id", "target", "period"], name: "index_finance_flow_valued_facts_owner_period"
+  end
+
+  create_table "finance_flow_valued_periods", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "target", null: false
+    t.date "period", null: false
+    t.string "stamp", null: false
+    t.datetime "created_at", null: false
+    t.index ["user_id", "target", "period"], name: "index_finance_flow_valued_periods_key", unique: true
   end
 
   create_table "finance_forecast_assumptions", force: :cascade do |t|
@@ -3239,6 +3263,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_160000) do
   add_foreign_key "finance_fixed_assets", "finance_fixed_asset_categories", column: ["custom_category_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_assets_custom_category_owner"
   add_foreign_key "finance_fixed_assets", "users", on_delete: :cascade
   add_foreign_key "finance_flow_period_facts", "users", on_delete: :cascade
+  add_foreign_key "finance_flow_valued_facts", "users", on_delete: :cascade
+  add_foreign_key "finance_flow_valued_periods", "users", on_delete: :cascade
   add_foreign_key "finance_forecast_assumptions", "finance_forecast_snapshots", column: ["forecast_snapshot_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_forecast_assumptions_snapshot_owner", on_delete: :cascade
   add_foreign_key "finance_forecast_assumptions", "finance_transactions", column: ["matched_transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_forecast_assumptions_matched_transaction_owner", on_delete: :nullify
   add_foreign_key "finance_forecast_assumptions", "users", on_delete: :cascade

@@ -28,6 +28,26 @@ module Finance
       # status: "ok", "repaired", "quarantined", "unbuilt" (nothing stored yet), "busy" (could not get a quiet
       # snapshot) or "unavailable" (no signal).
       def call(repair: true)
+        result = facts(repair: repair)
+        %w[ok repaired].include?(result.status) ? valued(result, repair: repair) : result
+      end
+
+      # The converted facts (Valued) of every reporting currency stored for the owner, against a fresh
+      # computation. Differing months are deleted, which is always safe: they are computed again when read.
+      def valued(result, repair:)
+        months = Materialization.uncached { Valued::Period.where(user_id: @user_id).distinct.pluck(:target) }.flat_map do |target|
+          status, differing = Valued.new(@user_id, target).verify(repair: repair)
+          %w[repaired mismatch].include?(status) ? differing.map { |month| "valued:#{target}:#{month}" } : []
+        end
+        return result if months.empty?
+        Materialization.record("mismatch", user_id: @user_id, reader: "valued", details: {differences: months.size, buckets: months.first(SAMPLE)})
+        return mark(Result.new(status: "mismatch", differences: months.size, buckets: months.first(SAMPLE))) unless repair
+        State.where(user_id: @user_id).update_all(["repair_count = repair_count + 1, repaired_at = ?", Time.current])
+        Materialization.record("repair", user_id: @user_id, reader: "valued", details: {differences: months.size})
+        Result.new(status: "repaired", differences: result.differences + months.size, buckets: (result.buckets + months).first(SAMPLE))
+      end
+
+      def facts(repair: true)
         return Result.new(status: "unavailable", differences: 0, buckets: []) unless Materialization.signal?
         return Result.new(status: "unbuilt", differences: 0, buckets: []) unless Materialization.uncached { State.exists?(user_id: @user_id) }
         first = settled_check

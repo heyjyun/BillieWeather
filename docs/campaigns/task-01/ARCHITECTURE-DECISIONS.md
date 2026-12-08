@@ -42,7 +42,7 @@ Decided by the campaign lead (`claude-eeacfe1b`, Fable) on 2026-12-08.
   cannot reproduce today's figures to the minor unit.
 - Rejected: daily grain (30 times the rows for the same boundary-month cost) and a running-balance column (one
   back-dated entry rewrites every later row).
-- Open: converted facts keyed by a rate-sheet fingerprint (KNOWN-RISKS R-3). PLANNED, not implemented.
+- Converted sums are a separate layer, AD-12.
 
 ## AD-6. Per-owner try-lock; readers never wait
 
@@ -88,3 +88,16 @@ Decided by the campaign lead (`claude-eeacfe1b`, Fable) on 2026-12-08.
 - Decision: `Materialization.engine_version` hashes the aggregate definitions. Changing a definition makes every
   stored state stale and triggers a rebuild on next read.
 - Rejected: a hand-maintained version constant (forgetting to bump it serves facts computed by the old definition).
+
+## AD-12. Converted facts are stored as computed by `LedgerValues` and validated by a rate-sheet stamp at read time
+
+- Decision: ARCHITECTURE.md §4a. Values come from the existing Ruby conversion, bucket by bucket; validity against
+  rate sheets is recomputed inside the reading statement.
+- Rejected: reimplementing conversion in SQL (a second definition of rounding, quotes and sheet selection, with
+  different division precision); a trigger on `finance_fx_snapshots` feeding a global log read by cursor (a sheet
+  committed late with a lower id than the cursor would be missed for ever); fanning a sheet change out to one log
+  row per owner (unbounded growth for owners who never read, and a race with an owner's first build); storing
+  per-entry conversions (as many rows as the ledger).
+- Cost: the first read after a month becomes invalid pays the row-by-row conversion of that month once; a daily
+  sheet invalidates the current month (and the next, in the last 7 days of a month) only.
+- Limit: per-entry FX evidence is not stored, so callers must declare `evidence: false` to be served.

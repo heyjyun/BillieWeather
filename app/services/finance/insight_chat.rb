@@ -136,8 +136,8 @@ module Finance
     # Spending per category per month for the last MONTHS months with data (same rules as Snapshot:
     # live, included, expense kinds; refunds reduce spending).
     def monthly_categories(currency)
-      scope = Transaction.live.included.expense_kind.where(user_id: @user.id)
-      rows = Fx::LedgerValues.new(currency: currency).grouped(scope, Snapshot::BOOKING_MONTH, :category)
+      scope = Flows::Scope.new(user_id: @user.id, kinds: Domain::EXPENSE_KINDS)
+      rows = Flows.new(values: Fx::LedgerValues.new(currency: currency), evidence: false).grouped(scope, :month, :category)
       by_month = rows.each_with_object(Hash.new { |hash, key| hash[key] = {} }) do |((month, category), amount), result|
         spent = -amount
         result[month.to_date][category] = spent if spent.positive?

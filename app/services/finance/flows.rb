@@ -53,8 +53,11 @@ module Finance
 
     attr_reader :values
 
-    def initialize(values:)
-      @values = values
+    # evidence: false declares that the caller reads only the totals and `missing_ids`, not the per-entry
+    # `evidence` of the LedgerValues it passed. Whole months of converted entries are then served from the
+    # engine's converted facts (Materialization::Valued) instead of being converted again.
+    def initialize(values:, evidence: true)
+      @values, @evidence = values, evidence
     end
 
     def connection = ActiveRecord::Base.connection
@@ -76,46 +79,76 @@ module Finance
     # [fresh, Hash]. One statement over the facts, then one LedgerValues pass over what the facts do not hold.
     def from_facts(scope, keys, months)
       first, last = months
-      rows = connection.select_all(facts_sql(scope, keys, first, last), "Finance::Flows").to_a
-      return [false, nil] unless rows.first&.fetch("fresh") == true
+      valued = !@evidence && @values.standard?
+      rows = read(scope, keys, first, last, valued)
+      return [false, nil] unless rows
+      if valued && (uncovered = parse_list(rows.first["uncovered"])).any?
+        # Months whose converted facts are missing or were computed under other rate sheets: compute them
+        # once, then read again. When that is not possible now, convert row by row as before.
+        if Materialization::Valued.new(scope.user_id, @values.currency).build(uncovered.map { |day| Date.iso8601(day) })
+          rows = read(scope, keys, first, last, valued)
+          return [false, nil] unless rows
+        end
+        valued = false if parse_list(rows.first["uncovered"]).any?
+      end
       sums, seen = {}, {}
-      residual_accounts = nil
       rows.each do |row|
-        residual_accounts ||= parse_ids(row["residual_accounts"])
-        next if row["direct_first"].nil?
+        next if row["first_id"].nil? || (row["src"] == "v" && !valued)
         labels = keys.each_index.map { |index| row["k#{index}"] }
         key = keys.one? ? labels.first : labels
-        sums[key] = row["direct_sum"].to_d
-        seen[key] = row["direct_first"]
+        sums[key] = sums.fetch(key, 0.to_d) + row["total"].to_d
+        seen[key] = row["first_id"] if seen[key].nil? || row["first_id"] < seen[key]
       end
-      rest, edges = remainder(scope, first, last, residual_accounts || [])
+      missing = valued ? parse_list(rows.first["missing"]).map(&:to_i) : []
+      rest, edges = remainder(scope, first, last, valued ? [] : parse_list(rows.first["residual_accounts"]).map(&:to_i))
       if rest
         @values.grouped(rest, *keys.map { |key| KEYS.fetch(key).last }, direct: edges).each { |key, amount| sums[key] = sums.fetch(key, 0.to_d) + amount }
         @values.first_seen.each { |key, id| seen[key] = id if seen[key].nil? || id < seen[key] }
       end
+      @values.missing_ids.merge(missing)
       ordered = Hash.new(0.to_d)
       sums.keys.sort_by { |key| seen.fetch(key) }.each { |key| ordered[key] = sums[key] }
       [true, ordered]
     end
 
-    def facts_sql(scope, keys, first, last)
+    # The rows of one facts statement, or nil when its snapshot was not fresh.
+    def read(scope, keys, first, last, valued)
+      rows = connection.select_all(facts_sql(scope, keys, first, last, valued), "Finance::Flows").to_a
+      rows if rows.first&.fetch("fresh") == true
+    end
+
+    # One statement, so one snapshot: freshness, the directly summed entries per key (src d), the converted
+    # entries per key (src v), the accounts that hold entries needing conversion, and - when converted facts
+    # may be used - the months whose converted facts are not valid under the rate sheets as they are now.
+    def facts_sql(scope, keys, first, last, valued)
       currency = connection.quote(@values.currency)
       where = facts_where(scope, first, last)
+      owner = facts_where(Scope.new(user_id: scope.user_id, counted: false), first, last)
+      residual = "(f.currency <> #{currency} OR f.entries > f.exact_entries)"
       select = keys.each_with_index.map { |key, index| "#{KEYS.fetch(key).first} AS k#{index}" }
       group = keys.any? ? "GROUP BY #{(1..keys.size).to_a.join(", ")}" : ""
+      direct = <<~SQL.squish
+        SELECT #{(select + ["'d' AS src", "SUM(f.exact_basis_sum) FILTER (WHERE f.currency = #{currency} AND f.exact_entries > 0) AS total",
+          "MIN(f.exact_first_id) FILTER (WHERE f.currency = #{currency}) AS first_id"]).join(", ")}
+        FROM finance_flow_period_facts f WHERE #{where} #{group}
+      SQL
+      converted = <<~SQL.squish
+        SELECT #{(select + ["'v' AS src", "SUM(f.value_sum) AS total", "MIN(f.first_id) AS first_id"]).join(", ")}
+        FROM finance_flow_valued_facts f WHERE #{where} AND f.target = #{currency} #{group}
+      SQL
+      uncovered = <<~SQL.squish
+        (SELECT array_agg(m.period::text) FROM (SELECT DISTINCT f.period FROM finance_flow_period_facts f WHERE #{owner} AND #{residual}) m
+          WHERE NOT EXISTS (SELECT 1 FROM finance_flow_valued_periods p
+            WHERE p.user_id = #{scope.user_id} AND p.target = #{currency} AND p.period = m.period AND p.stamp = #{Materialization::Valued.stamp_sql("m.period")}))
+      SQL
+      missing = "(SELECT array_agg(u.missing_id) FROM finance_flow_valued_facts f, unnest(f.missing_ids) AS u(missing_id) WHERE #{where} AND f.target = #{currency})"
       <<~SQL.squish
         SELECT #{Materialization.fresh_sql(scope.user_id)} AS fresh,
-          (SELECT array_agg(DISTINCT f.account_key) FROM finance_flow_period_facts f
-            WHERE #{where} AND (f.currency <> #{currency} OR f.entries > f.exact_entries)) AS residual_accounts,
+          (SELECT array_agg(DISTINCT f.account_key) FROM finance_flow_period_facts f WHERE #{where} AND #{residual}) AS residual_accounts,
+          #{valued ? uncovered : "NULL"} AS uncovered, #{valued ? missing : "NULL"} AS missing,
           g.*
         FROM (SELECT 1) AS one
-        LEFT JOIN (
-          SELECT #{(select + ["SUM(f.exact_basis_sum) FILTER (WHERE f.currency = #{currency} AND f.exact_entries > 0) AS direct_sum",
-            "MIN(f.exact_first_id) FILTER (WHERE f.currency = #{currency}) AS direct_first"]).join(", ")}
-          FROM finance_flow_period_facts f
-          WHERE #{where}
-          #{group}
-        ) g ON TRUE
+        LEFT JOIN (#{valued ? "(#{direct}) UNION ALL (#{converted})" : direct}) g ON TRUE
       SQL
     end
 
@@ -155,9 +188,10 @@ module Finance
       [scope.relation.left_outer_joins(:statement, :bank_account).where(conditions.join(" OR ")), edges]
     end
 
-    def parse_ids(value)
+    # A PostgreSQL array of plain values as strings, whether the driver decoded it or not.
+    def parse_list(value)
       return [] if value.nil?
-      (value.is_a?(String) ? value.delete("{}").split(",") : value).map(&:to_i)
+      (value.is_a?(String) ? value.delete("{}").split(",") : value).map(&:to_s)
     end
   end
 end

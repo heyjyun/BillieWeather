@@ -9,13 +9,16 @@ What code that reads or writes financial data may rely on, and what it must do. 
 2. **Results are identical in every mode.** For the same database snapshot, `off`, `shadow` and `on` return equal
    values from `AccountFacts`, `Snapshot`, `SpendingBreakdown` and `Flows`. A difference is a defect; shadow mode
    records it as a `shadow_mismatch` event.
-3. **Use the existing readers.** Do not query `finance_account_period_facts` or `finance_flow_period_facts`
-   directly. Their rows are meaningful only together with the freshness check, and their columns may change with the
+3. **Use the existing readers.** Do not query the fact tables (`finance_account_period_facts`,
+   `finance_flow_period_facts`, `finance_flow_valued_facts`) directly. Their rows are meaningful only together with the freshness check, and their columns may change with the
    engine version.
-4. **New aggregate reads** go through `Finance::AccountFacts` (balances) or `Finance::Flows` (income, expense,
+4. **Per-entry FX evidence.** `Flows.new(values:, evidence: false)` is served from converted facts and leaves
+   `values.evidence` empty; `values.missing_ids` is still complete. Omit `evidence: false` when the caller reads
+   `values.evidence`.
+5. **New aggregate reads** go through `Finance::AccountFacts` (balances) or `Finance::Flows` (income, expense,
    category, monthly totals). A reader that needs another shape adds it to `Flows`, with a test that compares it to
    `Fx::LedgerValues` on the same entries.
-5. **Cache keys.** `Finance::Materialization.revision(user_id, domain:)` returns `"<epoch>.<revision>"`, or nil when
+6. **Cache keys.** `Finance::Materialization.revision(user_id, domain:)` returns `"<epoch>.<revision>"`, or nil when
    the signal is not installed. Read it before the data it guards. A nil revision means "do not cache". Domains:
    `ledger`, `receipts`, `planning`, `assets`, `receivables`, `classification`, `accounting`; omit `domain` for any
    change.

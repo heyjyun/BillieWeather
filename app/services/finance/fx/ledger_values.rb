@@ -8,7 +8,8 @@ module Finance
       SOURCE = Amounts::Sql.currency
       AMOUNT = Amounts::Sql::BASIS_AMOUNT
       # `first_seen`: {key => smallest transaction id} of the latest #grouped call (the order of its keys).
-      attr_reader :missing_ids, :evidence, :currency, :first_seen
+      # `missing_by_key`: {key => [ids without a valuation]} of the latest #grouped call.
+      attr_reader :missing_ids, :evidence, :currency, :first_seen, :missing_by_key
 
       def initialize(currency:, store: Store.new, assumption_on: nil, snapshot: nil)
         @currency, @store, @assumption_on = currency, store, assumption_on
@@ -27,6 +28,7 @@ module Finance
         relation = scope.left_outer_joins(:statement, :bank_account)
         direct, first_seen = direct ? direct_sums(relation, keys) : nil
         @first_seen = first_seen ||= {}
+        @missing_by_key = {}
         grouped = Hash.new(0.to_d)
         relation = relation.where("NOT COALESCE(#{direct_condition}, FALSE)") if direct
         columns = keys + [:id, :booked_on, Arel.sql(AMOUNT), Arel.sql(SOURCE), :settlement_fx, :confirmed_fx, Arel.sql("finance_transactions.settled_currency IS NOT NULL")]
@@ -46,6 +48,7 @@ module Finance
             @evidence[id] = converted unless from == @currency
           else
             @missing_ids.add(id)
+            (@missing_by_key[key] ||= []) << id
           end
         end
         return grouped unless direct
@@ -68,6 +71,11 @@ module Finance
       end
 
       def sum(scope) = grouped(scope).values.sum(0.to_d)
+
+      # Values each entry on its own date from the stored rate sheets: no assumed valuation day and no
+      # substituted store. Only then is a conversion a function of the entry and the sheets alone, which is
+      # what the materialized converted facts rely on (Finance::Materialization::Valued).
+      def standard? = @assumption_on.nil? && @store.instance_of?(Store)
 
       # SQL predicate of the rows #grouped sums in the database (see there). NULL when the row has no currency.
       # Public for Finance::Flows, which takes those sums from the materialized facts instead.

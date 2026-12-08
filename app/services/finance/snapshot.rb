@@ -28,7 +28,7 @@ module Finance
       currency = Fx::Preferences.new(@user).read[:base_currency]
       values = Fx::LedgerValues.new(currency: currency)
       # The same entries as `included`, in the form Finance::Flows can also answer from the materialized facts.
-      flows = Flows.new(values: values)
+      flows = Flows.new(values: values, evidence: false)
       counted = Flows::Scope.new(user_id: @user.id, from: @start_date, to: @end_date, account_id: @account_id)
       income_by_category = flows.grouped(counted.with(kinds: Domain::INCOME_KINDS), :category)
       income = income_by_category.values.sum(BigDecimal(0))

@@ -22,12 +22,14 @@ statement itself that they are current. The ledger tables remain the only author
 | Reader gate | `Finance::Materialization.serve` / `.fresh_sql` | mode, freshness, fallback, shadow comparison |
 | Balance reader | `Finance::Materialization::AccountGroups`, used by `Finance::AccountFacts` | balances and every reader built on AccountFacts |
 | Flow reader | `Finance::Flows`, used by `Finance::Snapshot` and `Finance::SpendingBreakdown` | income, expense and category totals |
+| Converted facts | `Finance::Materialization::Valued` | monthly sums of the entries that need currency conversion, per reporting currency (§4a) |
 | Verifier | `Finance::Materialization::Verifier` | stored facts against the ledger; repair; quarantine |
 | Operations | `lib/tasks/finance_materialization.rake` | install, uninstall, status, refresh, verify, rebuild |
 
-Tables (migration `20261208160000`, additive): `finance_change_log`, `finance_materialization_states`,
-`finance_materialization_epochs`, `finance_account_period_facts`, `finance_flow_period_facts`,
-`finance_materialization_events`.
+Tables (migrations `20261208160000` and `20261208170000`, both additive): `finance_change_log`,
+`finance_materialization_states`, `finance_materialization_epochs`, `finance_account_period_facts`,
+`finance_flow_period_facts`, `finance_materialization_events`, `finance_flow_valued_facts`,
+`finance_flow_valued_periods`.
 
 ## 3. The change signal
 
@@ -66,8 +68,9 @@ process; without the signal every reader computes live.
 
 ## 4. What is materialized
 
-Two tables, both keyed by owner, account and booking month, both exact sums in each row's own denomination. Nothing is
-converted and nothing is rounded, so the facts do not depend on rate sheets, the reporting currency or the day.
+Two base tables, both keyed by owner, account and booking month, both exact sums in each row's own denomination.
+Nothing in them is converted or rounded, so they do not depend on rate sheets, the reporting currency or the day.
+Converted sums are a separate layer with its own validity rule (§4a).
 
 | Table | Extra key | Measures | Serves |
 | --- | --- | --- | --- |
@@ -80,10 +83,40 @@ needs kind and category. One combined table would make every balance read sum th
 Not materialized, on purpose:
 
 - Opening balances, statement closing balances, observation dates, account flags: read from their tables at read time.
-- Converted amounts. `Fx::LedgerValues` converts each foreign row on its own date, with its own quote, and rounds
-  it before summing. A monthly sum of such rows would change results. They stay row by row (PLANNED: converted
-  facts pinned to the rate sheets used, see KNOWN-RISKS.md).
 - Anything with a day-of-read dependency. Sums "up to today" are composed at read time (§6).
+- Per-entry FX evidence (`LedgerValues#evidence`). A caller that needs it is served row by row.
+
+## 4a. Converted facts
+
+`Fx::LedgerValues` converts each entry in another denomination on its own date, with its own quote, and rounds it
+before summing. A monthly sum cannot be derived from the base facts without changing results, and this row-by-row
+work in Ruby was most of the cost of the heavy pages. `Materialization::Valued` therefore stores, per owner,
+reporting currency, account, month, kind, category and flags, the sum **as `LedgerValues` itself computed it**,
+with the smallest entry id and the ids of the entries that could not be valued.
+
+A stored conversion is valid while three things are unchanged:
+
+| Input | How a change is caught |
+| --- | --- |
+| The entries of the month | the change signal: the refresher deletes a month's converted facts when one of its buckets is dirty, and all of them on a rebuild |
+| The code that defines a conversion | `Valued.version`, a digest of the source files (`LedgerValues`, `Valuation`, `Registry`, `Snapshot`, `Store`, `Amounts::Sql`, `Valued`) and the engine version |
+| The rate sheets | the month's **stamp** |
+
+The stamp: `LedgerValues` ignores a sheet more than 7 days older than the entry, so the only sheets that can value an
+entry of month M are those effective from 7 days before M's first day to M's last day. The stamp is the digest of
+their ids (content digests, enforced by a check constraint) and synchronization times (which decide between two
+sheets of one day), with the version. The reading statement recomputes each month's stamp from
+`finance_fx_snapshots` and uses the month only when the stored stamp is equal. A sheet that is added, replaced or
+removed therefore ends exactly the months it can value, at the next read, with no trigger on the sheet table and no
+cursor that a late commit could slip past.
+
+Months without valid converted facts are computed on first use (`Valued#build`): under the owner lock, only when the
+owner's facts are fresh, stamps read before any sheet is loaded (so a sheet changing meanwhile leaves a stamp that
+is older than the values, never newer), by a new `LedgerValues` so that no sheet cached earlier in the request is
+used. If the lock is busy the reader converts row by row as before.
+
+Not served from converted facts: a `LedgerValues` with an assumed valuation day or a substituted store
+(`LedgerValues#standard?`), partial months, and callers that did not pass `evidence: false`.
 
 ## 5. Keeping facts current, and why it is correct
 
@@ -136,10 +169,12 @@ difference of two such sums. `AccountFacts#sql` returns this statement when the 
 `AccountTableData`) is served without a change of its own.
 
 **Flows.** `Finance::Flows#grouped(scope, *keys)` returns what `Fx::LedgerValues#grouped` returns for the same
-entries: same amounts, key order, `missing_ids` and `evidence`. The part `LedgerValues` already summed in SQL (rows in
-the reporting currency that need no rounding) comes from the flow facts for the whole months of the range. Partial
-months at the ends, and rows that need conversion, go through the same `LedgerValues` object row by row, restricted
-to the accounts whose facts report such rows.
+entries: same amounts, key order and `missing_ids`. One statement reads, for the whole months of the range, the
+directly summable part from the flow facts and (for callers that passed `evidence: false`) the converted part from
+the converted facts, with freshness and the list of months whose converted facts are not valid. Partial months at
+the ends go through the same `LedgerValues` object row by row. A caller that needs per-entry `evidence` gets the
+converted part row by row too, restricted to the accounts whose facts report such rows.
+Adopted by `Snapshot` (Overview, Tax, AI Insight context), `SpendingBreakdown` and `InsightChat#monthly_categories`.
 
 ## 7. Canonical calculation contracts
 
@@ -158,8 +193,9 @@ FINANCIAL-INVARIANTS.md; they are not merged here.
 
 ## 8. Verification and recovery
 
-`Verifier#call` refreshes, then runs one statement: stored facts EXCEPT recomputed facts, both ways, with `fresh` of
-the same snapshot. A difference in a fresh snapshot is a real fault (a write the signal missed, a damaged derived
+`Verifier#call` refreshes, then runs one statement: stored base facts EXCEPT recomputed facts, both ways, with `fresh`
+of the same snapshot. Converted facts with a current stamp are then recomputed by `LedgerValues` and compared;
+differing months are deleted (always safe: they are computed again when read) and reported. A difference in a fresh snapshot is a real fault (a write the signal missed, a damaged derived
 row). It records the differing bucket keys (never amounts), rebuilds the owner from the ledger and checks again.
 Still different: the owner is quarantined, `fresh` is false for them, readers compute live, and nothing retries until
 `rake finance:materialization:rebuild`. Repair writes derived tables only.

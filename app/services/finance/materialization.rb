@@ -25,6 +25,7 @@ module Finance
     TABLES = %w[
       finance_change_log finance_materialization_epochs finance_materialization_states
       finance_account_period_facts finance_flow_period_facts finance_materialization_events
+      finance_flow_valued_facts finance_flow_valued_periods
     ].freeze
     Busy = Class.new(StandardError)
     ShadowMismatch = Class.new(StandardError)
@@ -171,6 +172,7 @@ module Finance
       def forget(user_id)
         id = Integer(user_id)
         [AccountFact, FlowFact, State, Event].each { |model| model.where(user_id: id).delete_all }
+        Valued.forget(id)
         connection.execute("DELETE FROM finance_change_log WHERE user_id = #{id}")
         nil
       end

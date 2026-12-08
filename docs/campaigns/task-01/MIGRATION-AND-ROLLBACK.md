@@ -1,12 +1,14 @@
 # Migration, rollout and rollback
 
-Nothing in this document has been done in Development or Production by this campaign. The engine is on `main`,
-default `off`, and inert until the two steps in §2 are taken.
+State on 2026-12-08: the automatic Development update deployed the engine's commits (`ops/dev-update.sh status`),
+which applied the additive migrations to the Development database. Nothing else in this document has been done
+anywhere: no trigger is installed, the mode is `off`, and Production was not touched. The engine is inert until the
+steps in §2 are taken.
 
 ## 1. What a deploy of `main` does by itself
 
-- Migration `20261208160000_create_finance_materialization` creates six empty tables. It is additive
-  (`ops/migration_safety.rb`: additive), so `ops/dev-update.sh` applies it to Neon `development` automatically.
+- Migrations `20261208160000_create_finance_materialization` and `20261208170000_create_finance_flow_valued_facts`
+  create eight empty tables. Both are additive (`ops/migration_safety.rb`: additive), so `ops/dev-update.sh` applies them to Neon `development` automatically.
 - No trigger is installed. `Finance::Materialization.signal?` is false, so every reader computes live as before.
 - Cost while off: one catalog query per process every 30 seconds only when the mode is not `off`; none when `off`.
 
@@ -38,8 +40,8 @@ false` with the expected fingerprint when it is out of date; readers are live un
 | --- | --- | --- |
 | `BILLIE_FINANCE_MATERIALIZATION=off` | readers compute live at once | facts keep being marked dirty; nothing lost |
 | `bin/rails finance:materialization:uninstall` | triggers and functions removed; writers back to pre-engine cost | log stops growing; a later install starts a new epoch, so old facts are never served |
-| `TRUNCATE` the six engine tables | frees storage | derived data only |
-| Roll back the migration | drops the six tables | derived data only; uninstall first |
+| `TRUNCATE` the eight engine tables (`Finance::Materialization::TABLES`) | frees storage | derived data only |
+| Roll back the two migrations | drops the eight tables | derived data only; uninstall first |
 
 No step touches an authoritative table, so no rollback needs a data restore.
 

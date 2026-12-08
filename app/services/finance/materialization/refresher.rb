@@ -52,6 +52,7 @@ module Finance
       def build(state, epoch, entries)
         connection.execute("DELETE FROM finance_account_period_facts WHERE user_id = #{@user_id}")
         connection.execute("DELETE FROM finance_flow_period_facts WHERE user_id = #{@user_id}")
+        Valued.forget(@user_id)
         owner = "t.user_id = #{@user_id}"
         insert("finance_account_period_facts", Facts::ACCOUNT_COLUMNS, Facts.account_select("finance_transactions", where: owner))
         insert("finance_flow_period_facts", Facts::FLOW_COLUMNS, Facts.flow_select("finance_transactions", where: owner))
@@ -80,6 +81,8 @@ module Finance
       # Replaces the facts of the given buckets with what the ledger says now.
       def recompute(keys)
         with = Facts.keyed_source(@user_id, keys)
+        # Converted facts are kept per month: a dirty bucket ends its month's, and the next reader computes it again.
+        Valued.forget(@user_id, periods: keys.map(&:last).uniq)
         connection.execute("#{with} DELETE FROM finance_account_period_facts f USING k WHERE f.user_id = #{@user_id} AND f.bank_account_id = k.account_key AND f.period = k.period")
         connection.execute("#{with} DELETE FROM finance_flow_period_facts f USING k WHERE f.user_id = #{@user_id} AND f.account_key = k.account_key AND f.period = k.period")
         insert("finance_account_period_facts", Facts::ACCOUNT_COLUMNS, Facts.account_select("src"), with: with)

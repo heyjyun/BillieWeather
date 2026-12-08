@@ -67,6 +67,7 @@ module BillieFinanceSignal
   EXCLUDED = {
     "finance_change_log" => "engine", "finance_materialization_states" => "engine", "finance_materialization_epochs" => "engine",
     "finance_account_period_facts" => "engine", "finance_flow_period_facts" => "engine", "finance_materialization_events" => "engine",
+    "finance_flow_valued_facts" => "engine", "finance_flow_valued_periods" => "engine",
     "finance_fx_snapshots" => "global rate sheets: readers pin the sheet id", "finance_fx_sync_states" => "sync health",
     "finance_market_prices" => "global prices: readers pin the fetch time",
     "finance_audit_events" => "history of changes, not an input", "finance_budget_revisions" => "history of budget plans",

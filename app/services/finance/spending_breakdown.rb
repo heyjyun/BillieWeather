@@ -22,7 +22,7 @@ module Finance
     def initialize(user:)
       @user = user
       @values = Fx::LedgerValues.new(currency: Fx::Preferences.new(user).read[:base_currency])
-      @flows = Flows.new(values: @values)
+      @flows = Flows.new(values: @values, evidence: false)
     end
 
     # Category names that own a color, in slot order.
