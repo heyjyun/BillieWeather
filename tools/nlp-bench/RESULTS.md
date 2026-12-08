@@ -290,3 +290,10 @@ these fixes, so its gain is not a generalization figure):
 | dev (603 cases) | 99.7% to 99.5% | 99.8% to 99.7% | 99.8% to 99.7% | 0.2% to 0.3% |
 | validation (360) | 96.1% to 96.1% | 97.0% to 97.0% | 97.4% to 97.4% | 2.5% to 2.5% |
 | regional-dev (285) | 89.5% to 97.5% | 94.8% to 98.1% | 89.1% to 97.7% | 4.6% to 1.8% |
+
+Sealed `regional-heldout` (296 cases), run once after commit 0b5a5c40 (lexicon 2026.12.11), aggregate only, post-change
+measurement (synthetic; the lexicon author did not read this set): accuracy 85.5% to **86.8%**, precision 96.1%,
+recall 87.0%, wrong category 3.4% (unchanged). By region (acc, wrong-auto): US 90.9/3.0, CN 100/0.0, HK/Macau 75.0/4.2
+(was 70.8), Taiwan 88.9/0.0, Japan 80.8/3.8 (was 76.9), Korea 88.9/0.0 (was 85.2), UK 66.7/22.2 (was 63.0/22.2),
+Europe 87.9/0.0, Processors 83.3/2.8, Bank 100/0.0. The held-out gain (1.3 points) is much smaller than the dev gain
+(8 points): most of the dev gain is in-sample. UK wrong-auto is unchanged and remains the open weakness.
