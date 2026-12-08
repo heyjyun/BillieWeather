@@ -1,0 +1,35 @@
+# Semantic review page (ADR-009 SEM-3/6/7), flag-gated by semv3_review_queue. Keys under billie.ledger.semantic.
+zh-TW:
+  billie:
+    ledger:
+      semantic:
+        tab: "待確認意義"
+        title: "待確認意義的紀錄"
+        eyebrow: "需要你來決定"
+        intro: "BillieWeather 無法判斷這些紀錄是什麼。此清單依據描述文字與你的帳戶即時計算；在你決定之前不會儲存或更動任何內容。你已確認的紀錄不會出現。"
+        empty: "沒有需要確認的內容。"
+        reason: "原因"
+        account: "帳戶"
+        suggest: "這筆款項可能對應的支出"
+        link: "沖減這筆支出"
+        not_this: "不是這筆"
+        linked_title: "已連結的報銷"
+        undo: "撤銷連結"
+        linked_to: "已沖減 %{expense}"
+        split: "估算拆分（未記錄）：本金 %{principal}，利息 %{interest}，費用 %{fees}，託管 %{escrow}"
+        split_incomplete: "暫時無法估算拆分：缺少 %{missing}。"
+        split_refused: "此紀錄沒有拆分估算。"
+        linked_notice: "已連結，該紀錄現在會沖減那筆支出。"
+        rejected_notice: "已忽略此建議。"
+        unlinked_notice: "已移除連結並還原該紀錄。"
+        error: "無法完成此操作（%{code}）。"
+        reasons:
+          tax_refund_as_income: "退稅被計為收入"
+          reimbursement_unlinked: "報銷款未連結到支出"
+          atm_untracked_cash: "提款但未記錄現金帳戶"
+          cash_deposit_unverified: "來源未核實的現金存入"
+          payment_received_unverified: "非信用卡帳戶上的「收到還款」"
+          incoming_funds_unverified: "來源未核實的入帳"
+          loan_payment_unsplit: "貸款還款未拆分本金與利息"
+          loan_proceeds_as_income: "借入的資金被計為收入"
+          p2p_inflow_unverified: "收到個人轉帳，尚未確認用途"

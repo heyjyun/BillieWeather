@@ -5,6 +5,7 @@
 // what the storage adapter must write (one statement per account, atomically).
 import type { Category, IsoDate } from "@billie/shared-types";
 import type { Categorizer } from "../categorizer";
+import type { AccountContext } from "../accountContext";
 import type { CategoryTree } from "../categoryTree";
 import { sha256Hex } from "../importer";
 import { detectDecimalSeparator, parseAmount, type DecimalSeparator } from "./amount";
@@ -50,6 +51,8 @@ export type ImportStage = "uploaded" | "detected" | "extracted" | "normalized" |
 
 export interface ImportContext {
   categorizer: Categorizer;
+  /** SEM-1 (ADR-009): the person's own accounts as the semantic rules see them. Optional; without it nothing changes. Used by the OFX path. */
+  accountContext?: AccountContext | null;
   customCategories: readonly string[];
   templates: readonly ImportTemplate[];
   existing: readonly ExistingTransaction[];
@@ -556,7 +559,7 @@ function buildOfx(draft: ImportDraft, context: ImportContext) {
       category = edit.category;
       categorySource = "user";
     } else if (amountMinor !== null && description) {
-      const decided = context.categorizer.explain(description, amountMinor, accountTypeFromLegacy(account.kind, "local"));
+      const decided = context.categorizer.explain(description, amountMinor, accountTypeFromLegacy(account.kind, "local"), context.accountContext ?? null);
       category = decided.category;
       categorySource = decided.reason === "region" ? "region" : "auto";
     }

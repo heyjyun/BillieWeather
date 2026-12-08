@@ -11,7 +11,7 @@ import type { Category, Currency, MerchantRule, ParsedStatement, Statement, Tran
 import { CURRENCIES } from "@billie/shared-types";
 import { accountKey, accountTypeFromLegacy, isAccountType, kindForCategorized, legacyKind, isTransactionKind, type AccountKind, type AccountRef, type AccountType } from "@billie/finance-core";
 import { detectDuplicates, type FxEvidence } from "@billie/finance-core";
-import { aiGroups, Categorizer, CATEGORY_MAX, categoryNameProblem, CategoryTree, defaultCategory, flatDefaultCategories, isUncategorized, matchAiCategory, SYSTEM_KEYS, UNCATEGORIZED, type AiProposal, type CategoryKindName, type CategoryRow, merchantKey, normalizeCategoryName, normalizeRegion, normalizeRegionSource, parseDetection, recategorizeUncategorized, serializeDetection, type RegionDetection, type RegionSource, ruleFor, titleizeMerchant, transactionsMatchingRule, type AiGroup, type CategoryNameProblem, type ExistingTransaction, type ImportReport, type ImportTemplate, type PlannedRow, type PlannedStatement } from "@billie/finance-core";
+import { aiGroups, buildAccountContext, Categorizer, type AccountContext, type AccountInfo, CATEGORY_MAX, categoryNameProblem, CategoryTree, defaultCategory, flatDefaultCategories, isUncategorized, matchAiCategory, SYSTEM_KEYS, UNCATEGORIZED, type AiProposal, type CategoryKindName, type CategoryRow, merchantKey, normalizeCategoryName, normalizeRegion, normalizeRegionSource, parseDetection, recategorizeUncategorized, serializeDetection, type RegionDetection, type RegionSource, ruleFor, titleizeMerchant, transactionsMatchingRule, type AiGroup, type CategoryNameProblem, type ExistingTransaction, type ImportReport, type ImportTemplate, type PlannedRow, type PlannedStatement } from "@billie/finance-core";
 import { randomId } from "./ids";
 import { CLEAR_HISTORY, History, recordingDriver, type HistoryAction } from "./history/history";
 import { LedgerError, MANUAL_CONTAINER_SHA } from "./ledger";
@@ -760,6 +760,23 @@ export class FinanceStore {
       catch (error) { if (!(error instanceof SyntaxError)) throw error; }
     }
     return snapshot;
+  }
+
+  /**
+   * SEM-1 (ADR-009): this database's own accounts as the semantic rules see them (cash tracked, payment apps, loans with
+   * terms), plus the account a line is on (by `accountKey`). Read-only; nothing consults it unless a V3 flag is on.
+   */
+  async accountContext(accountKey?: string | null): Promise<AccountContext> {
+    const rows = await this.db.select<Row>(
+      `SELECT a.account_key, a.name, a.institution, a.account_type, a.account_subtype, a.archived_at,
+              EXISTS (SELECT 1 FROM local_loan_terms t WHERE t.account_id = a.id) AS has_terms FROM accounts a`,
+    );
+    const infos = rows.map((row): AccountInfo & { key: string | null } => ({
+      key: row.account_key == null ? null : String(row.account_key), name: String(row.name), institution: row.institution == null ? null : String(row.institution),
+      accountType: String(row.account_type), accountSubtype: row.account_subtype == null ? null : String(row.account_subtype),
+      hasLoanTerms: Number(row.has_terms) === 1, archived: row.archived_at != null,
+    }));
+    return buildAccountContext(infos, accountKey ? infos.find((info) => info.key === accountKey) ?? null : null);
   }
 
   async categorizer(region?: string | null): Promise<Categorizer> {

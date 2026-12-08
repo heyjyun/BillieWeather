@@ -1,0 +1,35 @@
+# Semantic review page (ADR-009 SEM-3/6/7), flag-gated by semv3_review_queue. Keys under billie.ledger.semantic.
+en:
+  billie:
+    ledger:
+      semantic:
+        tab: "Meaning to confirm"
+        title: "Rows whose meaning to confirm"
+        eyebrow: "NEEDS YOUR DECISION"
+        intro: "BillieWeather could not tell what these rows are. The list is computed from the wording and your accounts; nothing is stored or changed until you decide. Rows you already confirmed never appear."
+        empty: "Nothing to confirm."
+        reason: "Why"
+        account: "Account"
+        suggest: "Expenses this may repay"
+        link: "Net against this expense"
+        not_this: "Not this one"
+        linked_title: "Reimbursements you linked"
+        undo: "Undo link"
+        linked_to: "Netted against %{expense}"
+        split: "Estimated split (not recorded): principal %{principal}, interest %{interest}, fees %{fees}, escrow %{escrow}"
+        split_incomplete: "Split cannot be estimated yet: %{missing} is missing."
+        split_refused: "No split estimate for this row."
+        linked_notice: "Linked. The row now reduces that expense."
+        rejected_notice: "Suggestion dismissed."
+        unlinked_notice: "Link removed and the row restored."
+        error: "This could not be done (%{code})."
+        reasons:
+          tax_refund_as_income: "Tax refund counted as income"
+          reimbursement_unlinked: "Reimbursement not linked to an expense"
+          atm_untracked_cash: "Cash withdrawal with no cash account tracked"
+          cash_deposit_unverified: "Cash deposit from an unverified source"
+          payment_received_unverified: "Payment received on an account that is not a card"
+          incoming_funds_unverified: "Incoming funds from an unverified source"
+          loan_payment_unsplit: "Loan payment not split into principal and interest"
+          loan_proceeds_as_income: "Borrowed money counted as income"
+          p2p_inflow_unverified: "Person-to-person payment received, not yet identified"

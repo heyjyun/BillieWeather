@@ -1,0 +1,35 @@
+# Semantic review page (ADR-009 SEM-3/6/7), flag-gated by semv3_review_queue. Keys under billie.ledger.semantic.
+es:
+  billie:
+    ledger:
+      semantic:
+        tab: "Significado por confirmar"
+        title: "Movimientos cuyo significado confirmar"
+        eyebrow: "NECESITA TU DECISIÓN"
+        intro: "BillieWeather no pudo saber qué son estos movimientos. La lista se calcula con el texto y tus cuentas; no se guarda ni se cambia nada hasta que decidas. Los movimientos que ya confirmaste no aparecen."
+        empty: "Nada que confirmar."
+        reason: "Motivo"
+        account: "Cuenta"
+        suggest: "Gastos que esto podría reembolsar"
+        link: "Compensar con este gasto"
+        not_this: "No es este"
+        linked_title: "Reembolsos vinculados"
+        undo: "Deshacer vínculo"
+        linked_to: "Compensado con %{expense}"
+        split: "División estimada (no registrada): capital %{principal}, intereses %{interest}, comisiones %{fees}, depósito en garantía %{escrow}"
+        split_incomplete: "Aún no se puede estimar la división: falta %{missing}."
+        split_refused: "No hay división estimada para este movimiento."
+        linked_notice: "Vinculado. El movimiento ahora reduce ese gasto."
+        rejected_notice: "Sugerencia descartada."
+        unlinked_notice: "Vínculo eliminado y movimiento restaurado."
+        error: "No se pudo hacer (%{code})."
+        reasons:
+          tax_refund_as_income: "Reembolso de impuestos contado como ingreso"
+          reimbursement_unlinked: "Reembolso de gastos sin vincular a un gasto"
+          atm_untracked_cash: "Retiro de efectivo sin cuenta de efectivo"
+          cash_deposit_unverified: "Depósito en efectivo de origen no verificado"
+          payment_received_unverified: "Pago recibido en una cuenta que no es tarjeta"
+          incoming_funds_unverified: "Fondos recibidos de origen no verificado"
+          loan_payment_unsplit: "Pago de préstamo sin dividir en capital e intereses"
+          loan_proceeds_as_income: "Dinero prestado contado como ingreso"
+          p2p_inflow_unverified: "Pago recibido de una persona, aún sin identificar"

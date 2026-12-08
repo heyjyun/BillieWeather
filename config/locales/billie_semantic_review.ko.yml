@@ -1,0 +1,35 @@
+# Semantic review page (ADR-009 SEM-3/6/7), flag-gated by semv3_review_queue. Keys under billie.ledger.semantic.
+ko:
+  billie:
+    ledger:
+      semantic:
+        tab: "의미 확인"
+        title: "의미를 확인할 내역"
+        eyebrow: "결정이 필요합니다"
+        intro: "BillieWeather가 이 내역이 무엇인지 판단하지 못했습니다. 이 목록은 설명과 계정을 바탕으로 그때그때 계산되며, 결정하기 전에는 아무것도 저장되거나 바뀌지 않습니다. 이미 확인한 내역은 표시되지 않습니다."
+        empty: "확인할 항목이 없습니다."
+        reason: "이유"
+        account: "계정"
+        suggest: "상환 대상일 수 있는 지출"
+        link: "이 지출과 상계"
+        not_this: "이것이 아님"
+        linked_title: "연결한 비용 정산"
+        undo: "연결 취소"
+        linked_to: "%{expense}과(와) 상계됨"
+        split: "예상 분할(기록되지 않음): 원금 %{principal}, 이자 %{interest}, 수수료 %{fees}, 에스크로 %{escrow}"
+        split_incomplete: "아직 분할을 예상할 수 없습니다: %{missing}이(가) 없습니다."
+        split_refused: "이 내역에는 분할 예상이 없습니다."
+        linked_notice: "연결했습니다. 이 내역은 해당 지출을 줄입니다."
+        rejected_notice: "제안을 닫았습니다."
+        unlinked_notice: "연결을 제거하고 내역을 복원했습니다."
+        error: "처리할 수 없습니다(%{code})."
+        reasons:
+          tax_refund_as_income: "세금 환급이 수입으로 처리됨"
+          reimbursement_unlinked: "비용 정산이 지출과 연결되지 않음"
+          atm_untracked_cash: "현금 계정 없이 출금한 현금"
+          cash_deposit_unverified: "출처가 확인되지 않은 현금 입금"
+          payment_received_unverified: "카드가 아닌 계정에서 받은 '입금'"
+          incoming_funds_unverified: "출처가 확인되지 않은 입금"
+          loan_payment_unsplit: "대출 상환이 원금과 이자로 나뉘지 않음"
+          loan_proceeds_as_income: "빌린 돈이 수입으로 처리됨"
+          p2p_inflow_unverified: "개인 간 입금 수령, 용도 미확인"

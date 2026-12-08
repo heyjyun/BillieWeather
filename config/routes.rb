@@ -118,6 +118,10 @@ Rails.application.routes.draw do
     post "activity/:batch_id/undo", to: "audit_events#undo", as: :undo_activity
     get "review/income", to: "reviews#income", as: :review_income
     patch "review/income/:id", to: "reviews#reclassify", as: :reclassify_income
+    get "review/semantic", to: "reviews#semantic", as: :review_semantic
+    post "review/semantic/:id/link", to: "reviews#link_reimbursement", as: :link_reimbursement
+    post "review/semantic/:id/reject", to: "reviews#reject_reimbursement", as: :reject_reimbursement
+    delete "review/semantic/:id/link", to: "reviews#unlink_reimbursement", as: :unlink_reimbursement
     get "review/duplicates", to: "reviews#duplicates", as: :review_duplicates
     patch "review/duplicates/:id", to: "reviews#resolve_duplicate", as: :resolve_duplicate
     scope "lists/:list", constraints: {list: /merchants|projects|tags/}, as: :dimension do

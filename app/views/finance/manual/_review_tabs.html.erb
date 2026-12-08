@@ -3,6 +3,7 @@
   <% [[t("billie.ledger.activity.title"), finance_activity_path, controller_name == "audit_events"],
       [t("billie.ledger.review.income_title"), finance_review_income_path, controller_name == "reviews" && action_name == "income"],
       [t("billie.ledger.review.duplicates_title"), finance_review_duplicates_path, controller_name == "reviews" && action_name == "duplicates"],
+      *(Finance::SemanticsV3.enabled?("semv3_review_queue") ? [[t("billie.ledger.semantic.tab"), finance_review_semantic_path, controller_name == "reviews" && action_name == "semantic"]] : []),
       [t("billie.ledger.trash.title"), finance_trash_path, controller_name == "entries" && action_name == "trash"]].each do |label, path, active| %>
     <%= link_to label, path, class: "bw-period-preset #{'is-active' if active}", "aria-current": (active ? "page" : nil) %>
   <% end %>
