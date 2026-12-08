@@ -26,7 +26,7 @@ import {
 } from "../services/receipt";
 import { CheckNote, RecognitionDiagnostics, RecognitionFailure, RecognitionNotices, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
 import { advance, START, type RecognitionProgress } from "../components/ocr/progress";
-import { FieldSuggestion } from "../components/ocr/FieldSuggestion";
+import { FieldSuggestion, LineItemSuggestion } from "../components/ocr/FieldSuggestion";
 import { ShadowSafetyPanel } from "../components/ocr/ShadowSafetyPanel";
 import type { ReceiptFieldSuggestion } from "../services/ocr/receiptSuggestions";
 import { shadowReceiptView } from "../services/ocr/shadowReview";
@@ -436,6 +436,7 @@ export function Receipt() {
           )}
           <section aria-label={x.lineItems}>
             <h3>{x.lineItems}</h3>
+            {capture.extraction.lineItems.length === 0 && <LineItemSuggestion items={shadow?.lineItems ?? []} />}
             {capture.extraction.lineItems.length === 0 ? <p className="bw-muted">{x.noLineItems}</p> : (
               <ul className="bw-simple-list bw-receipt-items">
                 {capture.extraction.lineItems.map((item) => (

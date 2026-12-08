@@ -38,7 +38,7 @@ const en = {
   structuredUsed: "Structured reading used: {rows} rows, pages {pages}; balance chain {held} of {tested} links hold. Review every row before importing.",
   structuredFallback: "Structured reading not used ({reason}); the existing reader produced these rows.",
   generic: "Needs review",
-  suggest: { suggested: "Suggested: {value}", use: "Use", useLabel: "Use {value} for {field}", reasons: { total_checks_out: "Matches the printed total and line items.", date_as_printed: "Read as printed on the receipt.", currency_named: "Named on the receipt.", merchant_header: "Read from the top of the receipt." } },
+  suggest: { suggested: "Suggested: {value}", use: "Use", useLabel: "Use {value} for {field}", reasons: { total_checks_out: "Matches the printed total and line items.", date_as_printed: "Read as printed on the receipt.", currency_named: "Named on the receipt.", merchant_header: "Read from the top of the receipt.", parts_add_up: "Subtotal, tax, tip and discount add up to the printed total.", document_number_read: "Read as the document number." }, lineItems: "Lines read from the document (they add up to the subtotal): {items}" },
   reasons: {
     day_month_order_not_proven: "Day and month order is not proven on this document.",
     year_position_not_proven: "Where the year sits in the date is not proven.",
@@ -94,7 +94,7 @@ const zhCN: ShadowCopy = {
   structuredUsed: "已使用结构化读取：{rows} 行，页 {pages}；余额链 {tested} 处中 {held} 处成立。导入前请逐行复核。",
   structuredFallback: "未使用结构化读取（{reason}）；这些行由现有读取器生成。",
   generic: "需要复核",
-  suggest: { suggested: "建议：{value}", use: "采用", useLabel: "将 {value} 用作{field}", reasons: { total_checks_out: "与印刷的合计和明细一致。", date_as_printed: "按收据上的印刷内容读取。", currency_named: "收据上写明的币种。", merchant_header: "取自收据顶部。" } },
+  suggest: { suggested: "建议：{value}", use: "采用", useLabel: "将 {value} 用作{field}", reasons: { total_checks_out: "与印刷的合计和明细一致。", date_as_printed: "按收据上的印刷内容读取。", currency_named: "收据上写明的币种。", merchant_header: "取自收据顶部。", parts_add_up: "小计、税、小费和折扣加起来等于印刷的合计。", document_number_read: "读作单据编号。" }, lineItems: "从文档读到的明细（合计等于小计）：{items}" },
   reasons: {
     day_month_order_not_proven: "此文档未能证明日与月的顺序。",
     year_position_not_proven: "未能证明年份在日期中的位置。",
@@ -148,7 +148,7 @@ const zhTW: ShadowCopy = {
   structuredUsed: "已使用結構化讀取：{rows} 行，頁 {pages}；餘額鏈 {tested} 處中 {held} 處成立。匯入前請逐行檢查。",
   structuredFallback: "未使用結構化讀取（{reason}）；這些行由現有讀取器產生。",
   generic: "需要複核",
-  suggest: { suggested: "建議：{value}", use: "採用", useLabel: "將 {value} 用作{field}", reasons: { total_checks_out: "與印刷的合計和明細一致。", date_as_printed: "依收據上的印刷內容讀取。", currency_named: "收據上寫明的幣別。", merchant_header: "取自收據頂部。" } },
+  suggest: { suggested: "建議：{value}", use: "採用", useLabel: "將 {value} 用作{field}", reasons: { total_checks_out: "與印刷的合計和明細一致。", date_as_printed: "依收據上的印刷內容讀取。", currency_named: "收據上寫明的幣別。", merchant_header: "取自收據頂部。", parts_add_up: "小計、稅、小費和折扣加起來等於印刷的合計。", document_number_read: "讀作單據編號。" }, lineItems: "從文件讀到的明細（合計等於小計）：{items}" },
   reasons: {
     day_month_order_not_proven: "此文件未能證明日與月的順序。",
     year_position_not_proven: "未能證明年份在日期中的位置。",
@@ -202,7 +202,7 @@ const ja: ShadowCopy = {
   structuredUsed: "構造化読み取りを使用：{rows} 行、ページ {pages}；残高の連鎖は {tested} 件中 {held} 件が成立。取り込み前に各行を確認してください。",
   structuredFallback: "構造化読み取りは使用していません（{reason}）。これらの行は既存の読み取りによるものです。",
   generic: "要確認",
-  suggest: { suggested: "候補：{value}", use: "使う", useLabel: "{field}に {value} を使う", reasons: { total_checks_out: "印字された合計と明細に一致しています。", date_as_printed: "レシートの印字どおりに読み取りました。", currency_named: "レシートに記載された通貨です。", merchant_header: "レシートの上部から読み取りました。" } },
+  suggest: { suggested: "候補：{value}", use: "使う", useLabel: "{field}に {value} を使う", reasons: { total_checks_out: "印字された合計と明細に一致しています。", date_as_printed: "レシートの印字どおりに読み取りました。", currency_named: "レシートに記載された通貨です。", merchant_header: "レシートの上部から読み取りました。", parts_add_up: "小計・税・チップ・割引の合計が印字された合計と一致します。", document_number_read: "伝票番号として読み取りました。" }, lineItems: "書類から読み取った明細（小計と一致）：{items}" },
   reasons: {
     day_month_order_not_proven: "この書類では日と月の順序が確認できません。",
     year_position_not_proven: "日付の中の年の位置が確認できません。",
@@ -256,7 +256,7 @@ const ko: ShadowCopy = {
   structuredUsed: "구조화 읽기 사용: {rows}행, 페이지 {pages}; 잔액 연쇄 {tested}건 중 {held}건 성립. 가져오기 전에 각 행을 검토하세요.",
   structuredFallback: "구조화 읽기를 사용하지 않았습니다({reason}). 기존 판독기가 이 행을 만들었습니다.",
   generic: "검토 필요",
-  suggest: { suggested: "제안: {value}", use: "사용", useLabel: "{field}에 {value} 사용", reasons: { total_checks_out: "인쇄된 합계 및 품목과 일치합니다.", date_as_printed: "영수증에 인쇄된 대로 읽었습니다.", currency_named: "영수증에 명시된 통화입니다.", merchant_header: "영수증 상단에서 읽었습니다." } },
+  suggest: { suggested: "제안: {value}", use: "사용", useLabel: "{field}에 {value} 사용", reasons: { total_checks_out: "인쇄된 합계 및 품목과 일치합니다.", date_as_printed: "영수증에 인쇄된 대로 읽었습니다.", currency_named: "영수증에 명시된 통화입니다.", merchant_header: "영수증 상단에서 읽었습니다.", parts_add_up: "소계, 세금, 팁, 할인을 더하면 인쇄된 합계와 일치합니다.", document_number_read: "문서 번호로 읽었습니다." }, lineItems: "문서에서 읽은 품목(소계와 일치): {items}" },
   reasons: {
     day_month_order_not_proven: "이 문서에서는 일과 월의 순서를 확인할 수 없습니다.",
     year_position_not_proven: "날짜에서 연도의 위치를 확인할 수 없습니다.",
@@ -310,7 +310,7 @@ const es: ShadowCopy = {
   structuredUsed: "Lectura estructurada usada: {rows} filas, páginas {pages}; {held} de {tested} enlaces del saldo se cumplen. Revise cada fila antes de importar.",
   structuredFallback: "Lectura estructurada no usada ({reason}); el lector existente produjo estas filas.",
   generic: "Requiere revisión",
-  suggest: { suggested: "Sugerido: {value}", use: "Usar", useLabel: "Usar {value} como {field}", reasons: { total_checks_out: "Coincide con el total impreso y las líneas.", date_as_printed: "Leída tal como está impresa en el recibo.", currency_named: "Moneda indicada en el recibo.", merchant_header: "Leído de la parte superior del recibo." } },
+  suggest: { suggested: "Sugerido: {value}", use: "Usar", useLabel: "Usar {value} como {field}", reasons: { total_checks_out: "Coincide con el total impreso y las líneas.", date_as_printed: "Leída tal como está impresa en el recibo.", currency_named: "Moneda indicada en el recibo.", merchant_header: "Leído de la parte superior del recibo.", parts_add_up: "Subtotal, impuesto, propina y descuento suman el total impreso.", document_number_read: "Leído como número del documento." }, lineItems: "Líneas leídas del documento (suman el subtotal): {items}" },
   reasons: {
     day_month_order_not_proven: "El orden de día y mes no está demostrado en este documento.",
     year_position_not_proven: "No está demostrado dónde va el año en la fecha.",

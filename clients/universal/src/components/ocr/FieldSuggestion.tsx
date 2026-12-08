@@ -18,3 +18,10 @@ export function FieldSuggestion({ suggestion, fieldLabel, onUse }: { suggestion:
     </small>
   );
 }
+
+/** Line items H6 read that add up to the printed subtotal: read-only, for the person to compare. Nothing is copied anywhere. */
+export function LineItemSuggestion({ items }: { items: ReadonlyArray<{ description: string; amount: string }> }) {
+  const copy = shadowCopy[useI18n().locale].suggest;
+  if (!receiptSuggestionsEnabled() || items.length === 0) return null;
+  return <small className="bw-field-suggestion" data-line-item-suggestion>{interpolate(copy.lineItems, { items: items.map((item) => `${item.description} ${item.amount}`).join("; ") })}</small>;
+}

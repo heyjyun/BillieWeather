@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { shadowFinancialSafety, type OcrResult, type ReceiptExtraction, type ShadowReceiptOutput, type ShadowReport } from "@billie/finance-core";
 import { extractReceipt } from "../src/services/receipt";
-import { suggestReceiptFields } from "../src/services/ocr/receiptSuggestions";
+import { suggestLineItems, suggestReceiptFields } from "../src/services/ocr/receiptSuggestions";
 
 const legacy = (over: { total?: string; date?: string; currency?: string; merchant?: string } = {}): ReceiptExtraction => {
   const base = extractReceipt([], { currency: null, today: "2026-03-05" });
@@ -96,5 +96,62 @@ describe("through the real H6 and safety layer", () => {
   it("offers nothing when the arithmetic does not stand behind the total", () => {
     const real = shadowFinancialSafety(receipt(printed("9.99")), { today: "2026-03-05", deviceCurrency: null });
     expect(suggestReceiptFields(legacy({ total: "8.37" }), real).some((item) => item.field === "total")).toBe(false);
+  });
+});
+
+describe("B4 secondary fields (subtotal, tax, tip, discount, document number, line items)", () => {
+  type Extras = NonNullable<ShadowReceiptOutput["extras"]>;
+  const part = <T,>(value: T | null, sufficient = true) => ({ value, sufficient, reasons: [] });
+  const extras = (over: Partial<Extras> = {}): Extras => ({
+    exponent: 2, arithmetic: { status: "balances", expectedMinor: 4217, differenceMinor: 0, toleranceMinor: 1, reasons: [] },
+    subtotal: part(3900), tax: part(317), tip: part<number>(null, false), discount: part<number>(null, false), number: part("INV-2026-0042"),
+    lineItems: { sufficient: true, reasons: [], items: [{ description: "Latte", amountMinor: 3900, row: 3 }] }, ...over,
+  });
+  const withExtras = (over: Partial<Extras> = {}) => report(output({ extras: extras(over) }));
+  const base = (): ReceiptExtraction => legacy();
+
+  it("fills subtotal, tax and the document number when the evidence is sufficient", () => {
+    const found = suggestReceiptFields(base(), withExtras());
+    expect(found.filter((item) => ["subtotal", "tax", "receiptNumber"].includes(item.field))).toEqual([
+      { field: "subtotal", value: "39.00", kind: "fills", reason: "parts_add_up" },
+      { field: "tax", value: "3.17", kind: "fills", reason: "parts_add_up" },
+      { field: "receiptNumber", value: "INV-2026-0042", kind: "fills", reason: "document_number_read" },
+    ]);
+  });
+  it("offers no amount unless the arithmetic balances, and none that is flagged insufficient", () => {
+    expect(suggestReceiptFields(base(), withExtras({ arithmetic: { status: "mismatch", expectedMinor: 1, differenceMinor: 5, toleranceMinor: 1, reasons: [] } })).some((item) => item.field === "subtotal" || item.field === "tax")).toBe(false);
+    expect(suggestReceiptFields(base(), withExtras({ tax: part(317, false) })).some((item) => item.field === "tax")).toBe(false);
+    expect(suggestReceiptFields(base(), withExtras({ number: part("INV-1", false) })).some((item) => item.field === "receiptNumber")).toBe(false);
+  });
+  it("is silent when the legacy value already agrees, offers a differing one as a choice, never as an edit", () => {
+    const l = base();
+    (l.tax as { value: string | null }).value = "3.17";
+    (l.subtotal as { value: string | null }).value = "38.00";
+    const found = suggestReceiptFields(l, withExtras());
+    expect(found.some((item) => item.field === "tax")).toBe(false);
+    expect(found.find((item) => item.field === "subtotal")).toMatchObject({ kind: "differs", value: "39.00" });
+  });
+  it("uses the minor units of a zero-decimal currency", () => {
+    const found = suggestReceiptFields(base(), withExtras({ exponent: 0, subtotal: part(1000), tax: part(100) }));
+    expect(found.find((item) => item.field === "tax")?.value).toBe("100");
+  });
+  it("shows line items only when sufficient and the legacy parser found none", () => {
+    expect(suggestLineItems(base(), withExtras())).toEqual([{ description: "Latte", amount: "39.00" }]);
+    expect(suggestLineItems(base(), withExtras({ lineItems: { sufficient: false, reasons: [], items: [{ description: "x", amountMinor: 1, row: 1 }] } }))).toEqual([]);
+    const l = base();
+    l.lineItems.push({ line: 1, description: "Latte", amount: "39.00" } as never);
+    expect(suggestLineItems(l, withExtras())).toEqual([]);
+  });
+  it("through the real H6 layer: parts that add up are offered, a broken identity offers none", () => {
+    const cell = (text: string, x: number, y: number) => ({ text, x, y, width: text.length * 9, height: 23, confidence: 0.95, words: [] });
+    const doc = (total: string): OcrResult => ({
+      engine: { id: "synthetic", version: "1" }, languages: ["en"], errors: [], unsupported: [],
+      pages: [{ page: 1, width: 600, height: 800, rotation: 0, lines: [["CAFE EXAMPLE"], ["2026-03-04"], ["Latte", "4.50"], ["Muffin", "3.25"], ["Sub-total", "7.75"], ["SALES TAX", "0.62"], ["TOTAL", total]]
+        .flatMap(([label, amount], index) => [cell(label, 36, 40 + index * 30), ...(amount ? [cell(amount, 500, 42 + index * 30)] : [])]) }],
+    });
+    const good = suggestReceiptFields(base(), shadowFinancialSafety(doc("8.37"), { today: "2026-03-05", deviceCurrency: null }));
+    expect(good.find((item) => item.field === "tax")).toMatchObject({ value: "0.62", reason: "parts_add_up" });
+    const bad = suggestReceiptFields(base(), shadowFinancialSafety(doc("9.99"), { today: "2026-03-05", deviceCurrency: null }));
+    expect(bad.some((item) => item.field === "tax" || item.field === "subtotal")).toBe(false);
   });
 });
