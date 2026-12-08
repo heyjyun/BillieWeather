@@ -51,6 +51,30 @@ class FinanceBrowserOcrTest < ActionDispatch::IntegrationTest
     %w[ocr_text extraction].each { |attribute| assert_equal "[FILTERED]", filter.filter_param(attribute, "synthetic OCR canary") }
   end
 
+  test "receipt text and lines never reach the request log, for the website and the client API" do
+    # Not the first line: the first line becomes the merchant name, which is ledger data (audit summary), not OCR text.
+    canary = "LOG-CANARY-OCR-TEXT-7731"
+    io = StringIO.new
+    previous = Rails.logger
+    Rails.logger = ActiveSupport::TaggedLogging.new(Logger.new(io))
+    ActionController::Base.logger = ActiveRecord::Base.logger = Rails.logger
+    begin
+      post finance_receipts_path, params: {browser_document: {text: "SYNTHETIC LOG CAFE\n#{canary}\nTOTAL $10.25", checksum: "c" * 64, filename: "x.png"}}
+      post "/api/client/v1/session", params: {email: @user.email, password: @user.password}, as: :json if @user.password.present?
+      _record, token = Finance::CaptureToken.issue!(user: @user, name: "log test")
+      post "/api/client/v1/finance/receipts", headers: {"Authorization" => "Bearer #{token}"}, as: :json,
+        params: {receipt: {text: "SYNTHETIC LOG CAFE\n#{canary}\nTOTAL 4.00", lines: [{text: "SYNTHETIC LOG CAFE", confidence: 0.9}, {text: canary, confidence: 0.9}]}}
+    ensure
+      Rails.logger = previous
+      ActionController::Base.logger = ActiveRecord::Base.logger = previous
+    end
+    log = io.string
+    assert_includes log, "Parameters:", "the request was logged"
+    assert_match(/INSERT INTO "finance_receipts"/, log, "the insert was logged too")
+    refute_includes log, canary
+    assert_includes log, "[FILTERED]"
+  end
+
   test "recognized statement text can only create an owner-scoped draft for review" do
     doc = {text: "2026-11-24 Synthetic Coffee -10.25", filename: "synthetic.pdf", checksum: "b" * 64}
     post finance_statements_path, params: {browser_document: doc}
