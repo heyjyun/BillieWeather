@@ -1,0 +1,5569 @@
+{
+  "corpus": {
+    "breakdowns": {
+      "corruption": {
+        "baseline": {
+          "char_confusion": {
+            "amountAccuracy": {
+              "d": 256,
+              "n": 30,
+              "rate": 0.1172
+            },
+            "cases": 16,
+            "coverage": {
+              "d": 128,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 128,
+              "n": 14,
+              "rate": 0.1094
+            },
+            "errors": 0,
+            "precision": {
+              "d": 10,
+              "n": 10,
+              "rate": 1
+            },
+            "recall": {
+              "d": 121,
+              "n": 10,
+              "rate": 0.0826
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "clean": {
+            "amountAccuracy": {
+              "d": 1205,
+              "n": 47,
+              "rate": 0.039
+            },
+            "cases": 78,
+            "coverage": {
+              "d": 630,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 630,
+              "n": 19,
+              "rate": 0.0302
+            },
+            "errors": 0,
+            "precision": {
+              "d": 5,
+              "n": 5,
+              "rate": 1
+            },
+            "recall": {
+              "d": 600,
+              "n": 5,
+              "rate": 0.0083
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "column_shift": {
+            "amountAccuracy": {
+              "d": 328,
+              "n": 9,
+              "rate": 0.0274
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 163,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 163,
+              "n": 2,
+              "rate": 0.0123
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 153,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "currency_symbol": {
+            "amountAccuracy": {
+              "d": 211,
+              "n": 12,
+              "rate": 0.0569
+            },
+            "cases": 18,
+            "coverage": {
+              "d": 103,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 103,
+              "n": 3,
+              "rate": 0.0291
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 95,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "date_separator": {
+            "amountAccuracy": {
+              "d": 246,
+              "n": 7,
+              "rate": 0.0285
+            },
+            "cases": 19,
+            "coverage": {
+              "d": 133,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 133,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 125,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "decimal_separator": {
+            "amountAccuracy": {
+              "d": 290,
+              "n": 9,
+              "rate": 0.031
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 158,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 158,
+              "n": 2,
+              "rate": 0.0127
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 153,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "dropped_line": {
+            "amountAccuracy": {
+              "d": 317,
+              "n": 5,
+              "rate": 0.0158
+            },
+            "cases": 20,
+            "coverage": {
+              "d": 167,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 167,
+              "n": 4,
+              "rate": 0.024
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 160,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "duplicate_row": {
+            "amountAccuracy": {
+              "d": 256,
+              "n": 14,
+              "rate": 0.0547
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 142,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 142,
+              "n": 2,
+              "rate": 0.0141
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 134,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "low_confidence": {
+            "amountAccuracy": {
+              "d": 331,
+              "n": 12,
+              "rate": 0.0363
+            },
+            "cases": 22,
+            "coverage": {
+              "d": 177,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 177,
+              "n": 5,
+              "rate": 0.0282
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 167,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "merged_cells": {
+            "amountAccuracy": {
+              "d": 293,
+              "n": 10,
+              "rate": 0.0341
+            },
+            "cases": 22,
+            "coverage": {
+              "d": 150,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 150,
+              "n": 8,
+              "rate": 0.0533
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 140,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "negative_format": {
+            "amountAccuracy": {
+              "d": 238,
+              "n": 4,
+              "rate": 0.0168
+            },
+            "cases": 13,
+            "coverage": {
+              "d": 117,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 117,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 115,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "noise_lines": {
+            "amountAccuracy": {
+              "d": 336,
+              "n": 7,
+              "rate": 0.0208
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 166,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 166,
+              "n": 4,
+              "rate": 0.0241
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 159,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "skew": {
+            "amountAccuracy": {
+              "d": 275,
+              "n": 8,
+              "rate": 0.0291
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 157,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 157,
+              "n": 3,
+              "rate": 0.0191
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 150,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "split_cell": {
+            "amountAccuracy": {
+              "d": 234,
+              "n": 10,
+              "rate": 0.0427
+            },
+            "cases": 20,
+            "coverage": {
+              "d": 128,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 128,
+              "n": 4,
+              "rate": 0.0313
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 120,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "thousands_separator": {
+            "amountAccuracy": {
+              "d": 309,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 13,
+            "coverage": {
+              "d": 143,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 143,
+              "n": 3,
+              "rate": 0.021
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 140,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          }
+        },
+        "h1": {
+          "char_confusion": {
+            "amountAccuracy": {
+              "d": 256,
+              "n": 213,
+              "rate": 0.832
+            },
+            "cases": 16,
+            "coverage": {
+              "d": 128,
+              "n": 59,
+              "rate": 0.4609
+            },
+            "dateAccuracy": {
+              "d": 128,
+              "n": 79,
+              "rate": 0.6172
+            },
+            "errors": 0,
+            "precision": {
+              "d": 156,
+              "n": 72,
+              "rate": 0.4615
+            },
+            "recall": {
+              "d": 121,
+              "n": 72,
+              "rate": 0.595
+            },
+            "silentIncorrect": {
+              "accepted": 59,
+              "rate": {
+                "d": 59,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "clean": {
+            "amountAccuracy": {
+              "d": 1205,
+              "n": 873,
+              "rate": 0.7245
+            },
+            "cases": 78,
+            "coverage": {
+              "d": 630,
+              "n": 257,
+              "rate": 0.4079
+            },
+            "dateAccuracy": {
+              "d": 630,
+              "n": 417,
+              "rate": 0.6619
+            },
+            "errors": 0,
+            "precision": {
+              "d": 723,
+              "n": 344,
+              "rate": 0.4758
+            },
+            "recall": {
+              "d": 600,
+              "n": 344,
+              "rate": 0.5733
+            },
+            "silentIncorrect": {
+              "accepted": 284,
+              "rate": {
+                "d": 284,
+                "n": 27,
+                "rate": 0.0951
+              },
+              "wrong": 27
+            }
+          },
+          "column_shift": {
+            "amountAccuracy": {
+              "d": 328,
+              "n": 225,
+              "rate": 0.686
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 163,
+              "n": 80,
+              "rate": 0.4908
+            },
+            "dateAccuracy": {
+              "d": 163,
+              "n": 140,
+              "rate": 0.8589
+            },
+            "errors": 0,
+            "precision": {
+              "d": 190,
+              "n": 93,
+              "rate": 0.4895
+            },
+            "recall": {
+              "d": 153,
+              "n": 93,
+              "rate": 0.6078
+            },
+            "silentIncorrect": {
+              "accepted": 80,
+              "rate": {
+                "d": 80,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "currency_symbol": {
+            "amountAccuracy": {
+              "d": 211,
+              "n": 185,
+              "rate": 0.8768
+            },
+            "cases": 18,
+            "coverage": {
+              "d": 103,
+              "n": 52,
+              "rate": 0.5049
+            },
+            "dateAccuracy": {
+              "d": 103,
+              "n": 74,
+              "rate": 0.7184
+            },
+            "errors": 0,
+            "precision": {
+              "d": 122,
+              "n": 71,
+              "rate": 0.582
+            },
+            "recall": {
+              "d": 95,
+              "n": 71,
+              "rate": 0.7474
+            },
+            "silentIncorrect": {
+              "accepted": 72,
+              "rate": {
+                "d": 72,
+                "n": 20,
+                "rate": 0.2778
+              },
+              "wrong": 20
+            }
+          },
+          "date_separator": {
+            "amountAccuracy": {
+              "d": 246,
+              "n": 139,
+              "rate": 0.565
+            },
+            "cases": 19,
+            "coverage": {
+              "d": 133,
+              "n": 29,
+              "rate": 0.218
+            },
+            "dateAccuracy": {
+              "d": 133,
+              "n": 85,
+              "rate": 0.6391
+            },
+            "errors": 0,
+            "precision": {
+              "d": 173,
+              "n": 65,
+              "rate": 0.3757
+            },
+            "recall": {
+              "d": 125,
+              "n": 65,
+              "rate": 0.52
+            },
+            "silentIncorrect": {
+              "accepted": 39,
+              "rate": {
+                "d": 39,
+                "n": 10,
+                "rate": 0.2564
+              },
+              "wrong": 10
+            }
+          },
+          "decimal_separator": {
+            "amountAccuracy": {
+              "d": 290,
+              "n": 247,
+              "rate": 0.8517
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 158,
+              "n": 73,
+              "rate": 0.462
+            },
+            "dateAccuracy": {
+              "d": 158,
+              "n": 119,
+              "rate": 0.7532
+            },
+            "errors": 0,
+            "precision": {
+              "d": 217,
+              "n": 116,
+              "rate": 0.5346
+            },
+            "recall": {
+              "d": 153,
+              "n": 116,
+              "rate": 0.7582
+            },
+            "silentIncorrect": {
+              "accepted": 87,
+              "rate": {
+                "d": 87,
+                "n": 14,
+                "rate": 0.1609
+              },
+              "wrong": 14
+            }
+          },
+          "dropped_line": {
+            "amountAccuracy": {
+              "d": 317,
+              "n": 253,
+              "rate": 0.7981
+            },
+            "cases": 20,
+            "coverage": {
+              "d": 167,
+              "n": 91,
+              "rate": 0.5449
+            },
+            "dateAccuracy": {
+              "d": 167,
+              "n": 130,
+              "rate": 0.7784
+            },
+            "errors": 0,
+            "precision": {
+              "d": 209,
+              "n": 124,
+              "rate": 0.5933
+            },
+            "recall": {
+              "d": 160,
+              "n": 124,
+              "rate": 0.775
+            },
+            "silentIncorrect": {
+              "accepted": 91,
+              "rate": {
+                "d": 91,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "duplicate_row": {
+            "amountAccuracy": {
+              "d": 256,
+              "n": 206,
+              "rate": 0.8047
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 142,
+              "n": 85,
+              "rate": 0.5986
+            },
+            "dateAccuracy": {
+              "d": 142,
+              "n": 94,
+              "rate": 0.662
+            },
+            "errors": 0,
+            "precision": {
+              "d": 187,
+              "n": 92,
+              "rate": 0.492
+            },
+            "recall": {
+              "d": 134,
+              "n": 92,
+              "rate": 0.6866
+            },
+            "silentIncorrect": {
+              "accepted": 85,
+              "rate": {
+                "d": 85,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "low_confidence": {
+            "amountAccuracy": {
+              "d": 331,
+              "n": 208,
+              "rate": 0.6284
+            },
+            "cases": 22,
+            "coverage": {
+              "d": 177,
+              "n": 42,
+              "rate": 0.2373
+            },
+            "dateAccuracy": {
+              "d": 177,
+              "n": 107,
+              "rate": 0.6045
+            },
+            "errors": 0,
+            "precision": {
+              "d": 190,
+              "n": 82,
+              "rate": 0.4316
+            },
+            "recall": {
+              "d": 167,
+              "n": 82,
+              "rate": 0.491
+            },
+            "silentIncorrect": {
+              "accepted": 44,
+              "rate": {
+                "d": 44,
+                "n": 2,
+                "rate": 0.0455
+              },
+              "wrong": 2
+            }
+          },
+          "merged_cells": {
+            "amountAccuracy": {
+              "d": 293,
+              "n": 238,
+              "rate": 0.8123
+            },
+            "cases": 22,
+            "coverage": {
+              "d": 150,
+              "n": 73,
+              "rate": 0.4867
+            },
+            "dateAccuracy": {
+              "d": 150,
+              "n": 134,
+              "rate": 0.8933
+            },
+            "errors": 0,
+            "precision": {
+              "d": 163,
+              "n": 113,
+              "rate": 0.6933
+            },
+            "recall": {
+              "d": 140,
+              "n": 113,
+              "rate": 0.8071
+            },
+            "silentIncorrect": {
+              "accepted": 83,
+              "rate": {
+                "d": 83,
+                "n": 10,
+                "rate": 0.1205
+              },
+              "wrong": 10
+            }
+          },
+          "negative_format": {
+            "amountAccuracy": {
+              "d": 238,
+              "n": 213,
+              "rate": 0.895
+            },
+            "cases": 13,
+            "coverage": {
+              "d": 117,
+              "n": 66,
+              "rate": 0.5641
+            },
+            "dateAccuracy": {
+              "d": 117,
+              "n": 95,
+              "rate": 0.812
+            },
+            "errors": 0,
+            "precision": {
+              "d": 120,
+              "n": 93,
+              "rate": 0.775
+            },
+            "recall": {
+              "d": 115,
+              "n": 93,
+              "rate": 0.8087
+            },
+            "silentIncorrect": {
+              "accepted": 83,
+              "rate": {
+                "d": 83,
+                "n": 17,
+                "rate": 0.2048
+              },
+              "wrong": 17
+            }
+          },
+          "noise_lines": {
+            "amountAccuracy": {
+              "d": 336,
+              "n": 214,
+              "rate": 0.6369
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 166,
+              "n": 61,
+              "rate": 0.3675
+            },
+            "dateAccuracy": {
+              "d": 166,
+              "n": 90,
+              "rate": 0.5422
+            },
+            "errors": 0,
+            "precision": {
+              "d": 184,
+              "n": 80,
+              "rate": 0.4348
+            },
+            "recall": {
+              "d": 159,
+              "n": 80,
+              "rate": 0.5031
+            },
+            "silentIncorrect": {
+              "accepted": 61,
+              "rate": {
+                "d": 61,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "skew": {
+            "amountAccuracy": {
+              "d": 275,
+              "n": 62,
+              "rate": 0.2255
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 157,
+              "n": 25,
+              "rate": 0.1592
+            },
+            "dateAccuracy": {
+              "d": 157,
+              "n": 55,
+              "rate": 0.3503
+            },
+            "errors": 0,
+            "precision": {
+              "d": 194,
+              "n": 26,
+              "rate": 0.134
+            },
+            "recall": {
+              "d": 150,
+              "n": 26,
+              "rate": 0.1733
+            },
+            "silentIncorrect": {
+              "accepted": 25,
+              "rate": {
+                "d": 25,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "split_cell": {
+            "amountAccuracy": {
+              "d": 234,
+              "n": 132,
+              "rate": 0.5641
+            },
+            "cases": 20,
+            "coverage": {
+              "d": 128,
+              "n": 39,
+              "rate": 0.3047
+            },
+            "dateAccuracy": {
+              "d": 128,
+              "n": 90,
+              "rate": 0.7031
+            },
+            "errors": 0,
+            "precision": {
+              "d": 139,
+              "n": 38,
+              "rate": 0.2734
+            },
+            "recall": {
+              "d": 120,
+              "n": 38,
+              "rate": 0.3167
+            },
+            "silentIncorrect": {
+              "accepted": 45,
+              "rate": {
+                "d": 45,
+                "n": 6,
+                "rate": 0.1333
+              },
+              "wrong": 6
+            }
+          },
+          "thousands_separator": {
+            "amountAccuracy": {
+              "d": 309,
+              "n": 260,
+              "rate": 0.8414
+            },
+            "cases": 13,
+            "coverage": {
+              "d": 143,
+              "n": 50,
+              "rate": 0.3497
+            },
+            "dateAccuracy": {
+              "d": 143,
+              "n": 67,
+              "rate": 0.4685
+            },
+            "errors": 0,
+            "precision": {
+              "d": 139,
+              "n": 64,
+              "rate": 0.4604
+            },
+            "recall": {
+              "d": 140,
+              "n": 64,
+              "rate": 0.4571
+            },
+            "silentIncorrect": {
+              "accepted": 61,
+              "rate": {
+                "d": 61,
+                "n": 11,
+                "rate": 0.1803
+              },
+              "wrong": 11
+            }
+          }
+        },
+        "h1+repairs": {
+          "char_confusion": {
+            "amountAccuracy": {
+              "d": 256,
+              "n": 213,
+              "rate": 0.832
+            },
+            "cases": 16,
+            "coverage": {
+              "d": 128,
+              "n": 63,
+              "rate": 0.4922
+            },
+            "dateAccuracy": {
+              "d": 128,
+              "n": 79,
+              "rate": 0.6172
+            },
+            "errors": 0,
+            "precision": {
+              "d": 156,
+              "n": 72,
+              "rate": 0.4615
+            },
+            "recall": {
+              "d": 121,
+              "n": 72,
+              "rate": 0.595
+            },
+            "silentIncorrect": {
+              "accepted": 63,
+              "rate": {
+                "d": 63,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "clean": {
+            "amountAccuracy": {
+              "d": 1205,
+              "n": 873,
+              "rate": 0.7245
+            },
+            "cases": 78,
+            "coverage": {
+              "d": 630,
+              "n": 257,
+              "rate": 0.4079
+            },
+            "dateAccuracy": {
+              "d": 630,
+              "n": 417,
+              "rate": 0.6619
+            },
+            "errors": 0,
+            "precision": {
+              "d": 723,
+              "n": 344,
+              "rate": 0.4758
+            },
+            "recall": {
+              "d": 600,
+              "n": 344,
+              "rate": 0.5733
+            },
+            "silentIncorrect": {
+              "accepted": 284,
+              "rate": {
+                "d": 284,
+                "n": 27,
+                "rate": 0.0951
+              },
+              "wrong": 27
+            }
+          },
+          "column_shift": {
+            "amountAccuracy": {
+              "d": 328,
+              "n": 225,
+              "rate": 0.686
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 163,
+              "n": 80,
+              "rate": 0.4908
+            },
+            "dateAccuracy": {
+              "d": 163,
+              "n": 140,
+              "rate": 0.8589
+            },
+            "errors": 0,
+            "precision": {
+              "d": 190,
+              "n": 93,
+              "rate": 0.4895
+            },
+            "recall": {
+              "d": 153,
+              "n": 93,
+              "rate": 0.6078
+            },
+            "silentIncorrect": {
+              "accepted": 80,
+              "rate": {
+                "d": 80,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "currency_symbol": {
+            "amountAccuracy": {
+              "d": 211,
+              "n": 185,
+              "rate": 0.8768
+            },
+            "cases": 18,
+            "coverage": {
+              "d": 103,
+              "n": 52,
+              "rate": 0.5049
+            },
+            "dateAccuracy": {
+              "d": 103,
+              "n": 74,
+              "rate": 0.7184
+            },
+            "errors": 0,
+            "precision": {
+              "d": 122,
+              "n": 71,
+              "rate": 0.582
+            },
+            "recall": {
+              "d": 95,
+              "n": 71,
+              "rate": 0.7474
+            },
+            "silentIncorrect": {
+              "accepted": 73,
+              "rate": {
+                "d": 73,
+                "n": 21,
+                "rate": 0.2877
+              },
+              "wrong": 21
+            }
+          },
+          "date_separator": {
+            "amountAccuracy": {
+              "d": 246,
+              "n": 139,
+              "rate": 0.565
+            },
+            "cases": 19,
+            "coverage": {
+              "d": 133,
+              "n": 29,
+              "rate": 0.218
+            },
+            "dateAccuracy": {
+              "d": 133,
+              "n": 85,
+              "rate": 0.6391
+            },
+            "errors": 0,
+            "precision": {
+              "d": 173,
+              "n": 65,
+              "rate": 0.3757
+            },
+            "recall": {
+              "d": 125,
+              "n": 65,
+              "rate": 0.52
+            },
+            "silentIncorrect": {
+              "accepted": 39,
+              "rate": {
+                "d": 39,
+                "n": 10,
+                "rate": 0.2564
+              },
+              "wrong": 10
+            }
+          },
+          "decimal_separator": {
+            "amountAccuracy": {
+              "d": 290,
+              "n": 247,
+              "rate": 0.8517
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 158,
+              "n": 81,
+              "rate": 0.5127
+            },
+            "dateAccuracy": {
+              "d": 158,
+              "n": 119,
+              "rate": 0.7532
+            },
+            "errors": 0,
+            "precision": {
+              "d": 217,
+              "n": 116,
+              "rate": 0.5346
+            },
+            "recall": {
+              "d": 153,
+              "n": 116,
+              "rate": 0.7582
+            },
+            "silentIncorrect": {
+              "accepted": 95,
+              "rate": {
+                "d": 95,
+                "n": 14,
+                "rate": 0.1474
+              },
+              "wrong": 14
+            }
+          },
+          "dropped_line": {
+            "amountAccuracy": {
+              "d": 317,
+              "n": 253,
+              "rate": 0.7981
+            },
+            "cases": 20,
+            "coverage": {
+              "d": 167,
+              "n": 91,
+              "rate": 0.5449
+            },
+            "dateAccuracy": {
+              "d": 167,
+              "n": 130,
+              "rate": 0.7784
+            },
+            "errors": 0,
+            "precision": {
+              "d": 209,
+              "n": 124,
+              "rate": 0.5933
+            },
+            "recall": {
+              "d": 160,
+              "n": 124,
+              "rate": 0.775
+            },
+            "silentIncorrect": {
+              "accepted": 91,
+              "rate": {
+                "d": 91,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "duplicate_row": {
+            "amountAccuracy": {
+              "d": 256,
+              "n": 206,
+              "rate": 0.8047
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 142,
+              "n": 85,
+              "rate": 0.5986
+            },
+            "dateAccuracy": {
+              "d": 142,
+              "n": 94,
+              "rate": 0.662
+            },
+            "errors": 0,
+            "precision": {
+              "d": 187,
+              "n": 92,
+              "rate": 0.492
+            },
+            "recall": {
+              "d": 134,
+              "n": 92,
+              "rate": 0.6866
+            },
+            "silentIncorrect": {
+              "accepted": 85,
+              "rate": {
+                "d": 85,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "low_confidence": {
+            "amountAccuracy": {
+              "d": 331,
+              "n": 208,
+              "rate": 0.6284
+            },
+            "cases": 22,
+            "coverage": {
+              "d": 177,
+              "n": 42,
+              "rate": 0.2373
+            },
+            "dateAccuracy": {
+              "d": 177,
+              "n": 107,
+              "rate": 0.6045
+            },
+            "errors": 0,
+            "precision": {
+              "d": 190,
+              "n": 82,
+              "rate": 0.4316
+            },
+            "recall": {
+              "d": 167,
+              "n": 82,
+              "rate": 0.491
+            },
+            "silentIncorrect": {
+              "accepted": 44,
+              "rate": {
+                "d": 44,
+                "n": 2,
+                "rate": 0.0455
+              },
+              "wrong": 2
+            }
+          },
+          "merged_cells": {
+            "amountAccuracy": {
+              "d": 293,
+              "n": 238,
+              "rate": 0.8123
+            },
+            "cases": 22,
+            "coverage": {
+              "d": 150,
+              "n": 73,
+              "rate": 0.4867
+            },
+            "dateAccuracy": {
+              "d": 150,
+              "n": 134,
+              "rate": 0.8933
+            },
+            "errors": 0,
+            "precision": {
+              "d": 163,
+              "n": 113,
+              "rate": 0.6933
+            },
+            "recall": {
+              "d": 140,
+              "n": 113,
+              "rate": 0.8071
+            },
+            "silentIncorrect": {
+              "accepted": 83,
+              "rate": {
+                "d": 83,
+                "n": 10,
+                "rate": 0.1205
+              },
+              "wrong": 10
+            }
+          },
+          "negative_format": {
+            "amountAccuracy": {
+              "d": 238,
+              "n": 213,
+              "rate": 0.895
+            },
+            "cases": 13,
+            "coverage": {
+              "d": 117,
+              "n": 67,
+              "rate": 0.5726
+            },
+            "dateAccuracy": {
+              "d": 117,
+              "n": 95,
+              "rate": 0.812
+            },
+            "errors": 0,
+            "precision": {
+              "d": 120,
+              "n": 93,
+              "rate": 0.775
+            },
+            "recall": {
+              "d": 115,
+              "n": 93,
+              "rate": 0.8087
+            },
+            "silentIncorrect": {
+              "accepted": 86,
+              "rate": {
+                "d": 86,
+                "n": 19,
+                "rate": 0.2209
+              },
+              "wrong": 19
+            }
+          },
+          "noise_lines": {
+            "amountAccuracy": {
+              "d": 336,
+              "n": 214,
+              "rate": 0.6369
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 166,
+              "n": 61,
+              "rate": 0.3675
+            },
+            "dateAccuracy": {
+              "d": 166,
+              "n": 90,
+              "rate": 0.5422
+            },
+            "errors": 0,
+            "precision": {
+              "d": 184,
+              "n": 80,
+              "rate": 0.4348
+            },
+            "recall": {
+              "d": 159,
+              "n": 80,
+              "rate": 0.5031
+            },
+            "silentIncorrect": {
+              "accepted": 61,
+              "rate": {
+                "d": 61,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "skew": {
+            "amountAccuracy": {
+              "d": 275,
+              "n": 62,
+              "rate": 0.2255
+            },
+            "cases": 17,
+            "coverage": {
+              "d": 157,
+              "n": 25,
+              "rate": 0.1592
+            },
+            "dateAccuracy": {
+              "d": 157,
+              "n": 55,
+              "rate": 0.3503
+            },
+            "errors": 0,
+            "precision": {
+              "d": 194,
+              "n": 26,
+              "rate": 0.134
+            },
+            "recall": {
+              "d": 150,
+              "n": 26,
+              "rate": 0.1733
+            },
+            "silentIncorrect": {
+              "accepted": 25,
+              "rate": {
+                "d": 25,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "split_cell": {
+            "amountAccuracy": {
+              "d": 234,
+              "n": 132,
+              "rate": 0.5641
+            },
+            "cases": 20,
+            "coverage": {
+              "d": 128,
+              "n": 39,
+              "rate": 0.3047
+            },
+            "dateAccuracy": {
+              "d": 128,
+              "n": 90,
+              "rate": 0.7031
+            },
+            "errors": 0,
+            "precision": {
+              "d": 139,
+              "n": 38,
+              "rate": 0.2734
+            },
+            "recall": {
+              "d": 120,
+              "n": 38,
+              "rate": 0.3167
+            },
+            "silentIncorrect": {
+              "accepted": 45,
+              "rate": {
+                "d": 45,
+                "n": 6,
+                "rate": 0.1333
+              },
+              "wrong": 6
+            }
+          },
+          "thousands_separator": {
+            "amountAccuracy": {
+              "d": 309,
+              "n": 260,
+              "rate": 0.8414
+            },
+            "cases": 13,
+            "coverage": {
+              "d": 143,
+              "n": 51,
+              "rate": 0.3566
+            },
+            "dateAccuracy": {
+              "d": 143,
+              "n": 67,
+              "rate": 0.4685
+            },
+            "errors": 0,
+            "precision": {
+              "d": 139,
+              "n": 64,
+              "rate": 0.4604
+            },
+            "recall": {
+              "d": 140,
+              "n": 64,
+              "rate": 0.4571
+            },
+            "silentIncorrect": {
+              "accepted": 62,
+              "rate": {
+                "d": 62,
+                "n": 11,
+                "rate": 0.1774
+              },
+              "wrong": 11
+            }
+          }
+        }
+      },
+      "docType": {
+        "baseline": {
+          "bank_statement": {
+            "amountAccuracy": {
+              "d": 3976,
+              "n": 33,
+              "rate": 0.0083
+            },
+            "cases": 142,
+            "coverage": {
+              "d": 1914,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 1914,
+              "n": 15,
+              "rate": 0.0078
+            },
+            "errors": 0,
+            "precision": {
+              "d": 15,
+              "n": 15,
+              "rate": 1
+            },
+            "recall": {
+              "d": 1914,
+              "n": 15,
+              "rate": 0.0078
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "card_statement": {
+            "amountAccuracy": {
+              "d": 301,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "invoice": {
+            "amountAccuracy": {
+              "d": 144,
+              "n": 25,
+              "rate": 0.1736
+            },
+            "cases": 48,
+            "coverage": {
+              "d": 48,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 48,
+              "n": 22,
+              "rate": 0.4583
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "receipt": {
+            "amountAccuracy": {
+              "d": 144,
+              "n": 117,
+              "rate": 0.8125
+            },
+            "cases": 72,
+            "coverage": {
+              "d": 72,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 72,
+              "n": 32,
+              "rate": 0.4444
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "transaction_screenshot": {
+            "amountAccuracy": {
+              "d": 210,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          }
+        },
+        "h1": {
+          "bank_statement": {
+            "amountAccuracy": {
+              "d": 3976,
+              "n": 3161,
+              "rate": 0.795
+            },
+            "cases": 142,
+            "coverage": {
+              "d": 1914,
+              "n": 981,
+              "rate": 0.5125
+            },
+            "dateAccuracy": {
+              "d": 1914,
+              "n": 1369,
+              "rate": 0.7153
+            },
+            "errors": 0,
+            "precision": {
+              "d": 2047,
+              "n": 1263,
+              "rate": 0.617
+            },
+            "recall": {
+              "d": 1914,
+              "n": 1263,
+              "rate": 0.6599
+            },
+            "silentIncorrect": {
+              "accepted": 1084,
+              "rate": {
+                "d": 1084,
+                "n": 103,
+                "rate": 0.095
+              },
+              "wrong": 103
+            }
+          },
+          "card_statement": {
+            "amountAccuracy": {
+              "d": 301,
+              "n": 116,
+              "rate": 0.3854
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 255,
+              "n": 250,
+              "rate": 0.9804
+            },
+            "errors": 0,
+            "precision": {
+              "d": 252,
+              "n": 115,
+              "rate": 0.4563
+            },
+            "recall": {
+              "d": 255,
+              "n": 115,
+              "rate": 0.451
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "invoice": {
+            "amountAccuracy": {
+              "d": 144,
+              "n": 30,
+              "rate": 0.2083
+            },
+            "cases": 48,
+            "coverage": {
+              "d": 48,
+              "n": 4,
+              "rate": 0.0833
+            },
+            "dateAccuracy": {
+              "d": 48,
+              "n": 18,
+              "rate": 0.375
+            },
+            "errors": 0,
+            "precision": {
+              "d": 71,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 7,
+              "rate": {
+                "d": 7,
+                "n": 3,
+                "rate": 0.4286
+              },
+              "wrong": 3
+            }
+          },
+          "receipt": {
+            "amountAccuracy": {
+              "d": 144,
+              "n": 70,
+              "rate": 0.4861
+            },
+            "cases": 72,
+            "coverage": {
+              "d": 72,
+              "n": 18,
+              "rate": 0.25
+            },
+            "dateAccuracy": {
+              "d": 72,
+              "n": 27,
+              "rate": 0.375
+            },
+            "errors": 0,
+            "precision": {
+              "d": 299,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 18,
+              "rate": {
+                "d": 18,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "transaction_screenshot": {
+            "amountAccuracy": {
+              "d": 210,
+              "n": 53,
+              "rate": 0.2524
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 202,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          }
+        },
+        "h1+repairs": {
+          "bank_statement": {
+            "amountAccuracy": {
+              "d": 3976,
+              "n": 3161,
+              "rate": 0.795
+            },
+            "cases": 142,
+            "coverage": {
+              "d": 1914,
+              "n": 993,
+              "rate": 0.5188
+            },
+            "dateAccuracy": {
+              "d": 1914,
+              "n": 1369,
+              "rate": 0.7153
+            },
+            "errors": 0,
+            "precision": {
+              "d": 2047,
+              "n": 1263,
+              "rate": 0.617
+            },
+            "recall": {
+              "d": 1914,
+              "n": 1263,
+              "rate": 0.6599
+            },
+            "silentIncorrect": {
+              "accepted": 1098,
+              "rate": {
+                "d": 1098,
+                "n": 105,
+                "rate": 0.0956
+              },
+              "wrong": 105
+            }
+          },
+          "card_statement": {
+            "amountAccuracy": {
+              "d": 301,
+              "n": 116,
+              "rate": 0.3854
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 255,
+              "n": 250,
+              "rate": 0.9804
+            },
+            "errors": 0,
+            "precision": {
+              "d": 252,
+              "n": 115,
+              "rate": 0.4563
+            },
+            "recall": {
+              "d": 255,
+              "n": 115,
+              "rate": 0.451
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "invoice": {
+            "amountAccuracy": {
+              "d": 144,
+              "n": 30,
+              "rate": 0.2083
+            },
+            "cases": 48,
+            "coverage": {
+              "d": 48,
+              "n": 4,
+              "rate": 0.0833
+            },
+            "dateAccuracy": {
+              "d": 48,
+              "n": 18,
+              "rate": 0.375
+            },
+            "errors": 0,
+            "precision": {
+              "d": 71,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 7,
+              "rate": {
+                "d": 7,
+                "n": 3,
+                "rate": 0.4286
+              },
+              "wrong": 3
+            }
+          },
+          "receipt": {
+            "amountAccuracy": {
+              "d": 144,
+              "n": 70,
+              "rate": 0.4861
+            },
+            "cases": 72,
+            "coverage": {
+              "d": 72,
+              "n": 18,
+              "rate": 0.25
+            },
+            "dateAccuracy": {
+              "d": 72,
+              "n": 27,
+              "rate": 0.375
+            },
+            "errors": 0,
+            "precision": {
+              "d": 299,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 18,
+              "rate": {
+                "d": 18,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "transaction_screenshot": {
+            "amountAccuracy": {
+              "d": 210,
+              "n": 53,
+              "rate": 0.2524
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 202,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          }
+        }
+      },
+      "engine": {
+        "baseline": {
+          "apple-vision": {
+            "amountAccuracy": {
+              "d": 2737,
+              "n": 67,
+              "rate": 0.0245
+            },
+            "cases": 156,
+            "coverage": {
+              "d": 1355,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 1355,
+              "n": 16,
+              "rate": 0.0118
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 1298,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "ppocr-v6-small": {
+            "amountAccuracy": {
+              "d": 2038,
+              "n": 108,
+              "rate": 0.053
+            },
+            "cases": 153,
+            "coverage": {
+              "d": 1132,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 1132,
+              "n": 53,
+              "rate": 0.0468
+            },
+            "errors": 0,
+            "precision": {
+              "d": 15,
+              "n": 15,
+              "rate": 1
+            },
+            "recall": {
+              "d": 1069,
+              "n": 15,
+              "rate": 0.014
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          }
+        },
+        "h1": {
+          "apple-vision": {
+            "amountAccuracy": {
+              "d": 2737,
+              "n": 2160,
+              "rate": 0.7892
+            },
+            "cases": 156,
+            "coverage": {
+              "d": 1355,
+              "n": 684,
+              "rate": 0.5048
+            },
+            "dateAccuracy": {
+              "d": 1355,
+              "n": 1008,
+              "rate": 0.7439
+            },
+            "errors": 0,
+            "precision": {
+              "d": 1550,
+              "n": 943,
+              "rate": 0.6084
+            },
+            "recall": {
+              "d": 1298,
+              "n": 943,
+              "rate": 0.7265
+            },
+            "silentIncorrect": {
+              "accepted": 704,
+              "rate": {
+                "d": 704,
+                "n": 20,
+                "rate": 0.0284
+              },
+              "wrong": 20
+            }
+          },
+          "ppocr-v6-small": {
+            "amountAccuracy": {
+              "d": 2038,
+              "n": 1270,
+              "rate": 0.6232
+            },
+            "cases": 153,
+            "coverage": {
+              "d": 1132,
+              "n": 319,
+              "rate": 0.2818
+            },
+            "dateAccuracy": {
+              "d": 1132,
+              "n": 656,
+              "rate": 0.5795
+            },
+            "errors": 0,
+            "precision": {
+              "d": 1321,
+              "n": 435,
+              "rate": 0.3293
+            },
+            "recall": {
+              "d": 1069,
+              "n": 435,
+              "rate": 0.4069
+            },
+            "silentIncorrect": {
+              "accepted": 405,
+              "rate": {
+                "d": 405,
+                "n": 86,
+                "rate": 0.2123
+              },
+              "wrong": 86
+            }
+          }
+        },
+        "h1+repairs": {
+          "apple-vision": {
+            "amountAccuracy": {
+              "d": 2737,
+              "n": 2160,
+              "rate": 0.7892
+            },
+            "cases": 156,
+            "coverage": {
+              "d": 1355,
+              "n": 693,
+              "rate": 0.5114
+            },
+            "dateAccuracy": {
+              "d": 1355,
+              "n": 1008,
+              "rate": 0.7439
+            },
+            "errors": 0,
+            "precision": {
+              "d": 1550,
+              "n": 943,
+              "rate": 0.6084
+            },
+            "recall": {
+              "d": 1298,
+              "n": 943,
+              "rate": 0.7265
+            },
+            "silentIncorrect": {
+              "accepted": 714,
+              "rate": {
+                "d": 714,
+                "n": 21,
+                "rate": 0.0294
+              },
+              "wrong": 21
+            }
+          },
+          "ppocr-v6-small": {
+            "amountAccuracy": {
+              "d": 2038,
+              "n": 1270,
+              "rate": 0.6232
+            },
+            "cases": 153,
+            "coverage": {
+              "d": 1132,
+              "n": 322,
+              "rate": 0.2845
+            },
+            "dateAccuracy": {
+              "d": 1132,
+              "n": 656,
+              "rate": 0.5795
+            },
+            "errors": 0,
+            "precision": {
+              "d": 1321,
+              "n": 435,
+              "rate": 0.3293
+            },
+            "recall": {
+              "d": 1069,
+              "n": 435,
+              "rate": 0.4069
+            },
+            "silentIncorrect": {
+              "accepted": 409,
+              "rate": {
+                "d": 409,
+                "n": 87,
+                "rate": 0.2127
+              },
+              "wrong": 87
+            }
+          }
+        }
+      },
+      "family": {
+        "baseline": {
+          "h-card-foreign-sublines": {
+            "amountAccuracy": {
+              "d": 301,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-credit-note": {
+            "amountAccuracy": {
+              "d": 72,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 12,
+              "rate": 0.5
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-invoice-multi-vat": {
+            "amountAccuracy": {
+              "d": 72,
+              "n": 25,
+              "rate": 0.3472
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 10,
+              "rate": 0.4167
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-receipt-fuel": {
+            "amountAccuracy": {
+              "d": 48,
+              "n": 33,
+              "rate": 0.6875
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 12,
+              "rate": 0.5
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-receipt-hotel-folio": {
+            "amountAccuracy": {
+              "d": 48,
+              "n": 40,
+              "rate": 0.8333
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 5,
+              "rate": 0.2083
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-receipt-multi-tax": {
+            "amountAccuracy": {
+              "d": 48,
+              "n": 44,
+              "rate": 0.9167
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 15,
+              "rate": 0.625
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-screenshot-wallet": {
+            "amountAccuracy": {
+              "d": 210,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-balance-before-amount": {
+            "amountAccuracy": {
+              "d": 616,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 284,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 284,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 284,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-daily-carry-forward": {
+            "amountAccuracy": {
+              "d": 1222,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 587,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 587,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 587,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-drcr-marker": {
+            "amountAccuracy": {
+              "d": 560,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 257,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 257,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 257,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-negative-parens": {
+            "amountAccuracy": {
+              "d": 634,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 293,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 293,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 293,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-two-line-rows": {
+            "amountAccuracy": {
+              "d": 462,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 207,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 207,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 207,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-yearless-period": {
+            "amountAccuracy": {
+              "d": 482,
+              "n": 33,
+              "rate": 0.0685
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 286,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 286,
+              "n": 15,
+              "rate": 0.0524
+            },
+            "errors": 0,
+            "precision": {
+              "d": 15,
+              "n": 15,
+              "rate": 1
+            },
+            "recall": {
+              "d": 286,
+              "n": 15,
+              "rate": 0.0524
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          }
+        },
+        "h1": {
+          "h-card-foreign-sublines": {
+            "amountAccuracy": {
+              "d": 301,
+              "n": 116,
+              "rate": 0.3854
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 255,
+              "n": 250,
+              "rate": 0.9804
+            },
+            "errors": 0,
+            "precision": {
+              "d": 252,
+              "n": 115,
+              "rate": 0.4563
+            },
+            "recall": {
+              "d": 255,
+              "n": 115,
+              "rate": 0.451
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-credit-note": {
+            "amountAccuracy": {
+              "d": 72,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 9,
+              "rate": 0.375
+            },
+            "errors": 0,
+            "precision": {
+              "d": 15,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 3,
+              "rate": {
+                "d": 3,
+                "n": 3,
+                "rate": 1
+              },
+              "wrong": 3
+            }
+          },
+          "h-invoice-multi-vat": {
+            "amountAccuracy": {
+              "d": 72,
+              "n": 30,
+              "rate": 0.4167
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 4,
+              "rate": 0.1667
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 9,
+              "rate": 0.375
+            },
+            "errors": 0,
+            "precision": {
+              "d": 56,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 4,
+              "rate": {
+                "d": 4,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-receipt-fuel": {
+            "amountAccuracy": {
+              "d": 48,
+              "n": 28,
+              "rate": 0.5833
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 10,
+              "rate": 0.4167
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 12,
+              "rate": 0.5
+            },
+            "errors": 0,
+            "precision": {
+              "d": 49,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 10,
+              "rate": {
+                "d": 10,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-receipt-hotel-folio": {
+            "amountAccuracy": {
+              "d": 48,
+              "n": 12,
+              "rate": 0.25
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 5,
+              "rate": 0.2083
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 177,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 5,
+              "rate": {
+                "d": 5,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-receipt-multi-tax": {
+            "amountAccuracy": {
+              "d": 48,
+              "n": 30,
+              "rate": 0.625
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 3,
+              "rate": 0.125
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 15,
+              "rate": 0.625
+            },
+            "errors": 0,
+            "precision": {
+              "d": 73,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 3,
+              "rate": {
+                "d": 3,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-screenshot-wallet": {
+            "amountAccuracy": {
+              "d": 210,
+              "n": 53,
+              "rate": 0.2524
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 202,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-balance-before-amount": {
+            "amountAccuracy": {
+              "d": 616,
+              "n": 506,
+              "rate": 0.8214
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 284,
+              "n": 219,
+              "rate": 0.7711
+            },
+            "dateAccuracy": {
+              "d": 284,
+              "n": 254,
+              "rate": 0.8944
+            },
+            "errors": 0,
+            "precision": {
+              "d": 295,
+              "n": 247,
+              "rate": 0.8373
+            },
+            "recall": {
+              "d": 284,
+              "n": 247,
+              "rate": 0.8697
+            },
+            "silentIncorrect": {
+              "accepted": 219,
+              "rate": {
+                "d": 219,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-daily-carry-forward": {
+            "amountAccuracy": {
+              "d": 1222,
+              "n": 858,
+              "rate": 0.7021
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 587,
+              "n": 229,
+              "rate": 0.3901
+            },
+            "dateAccuracy": {
+              "d": 587,
+              "n": 304,
+              "rate": 0.5179
+            },
+            "errors": 0,
+            "precision": {
+              "d": 659,
+              "n": 292,
+              "rate": 0.4431
+            },
+            "recall": {
+              "d": 587,
+              "n": 292,
+              "rate": 0.4974
+            },
+            "silentIncorrect": {
+              "accepted": 229,
+              "rate": {
+                "d": 229,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-drcr-marker": {
+            "amountAccuracy": {
+              "d": 560,
+              "n": 379,
+              "rate": 0.6768
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 257,
+              "n": 149,
+              "rate": 0.5798
+            },
+            "dateAccuracy": {
+              "d": 257,
+              "n": 253,
+              "rate": 0.9844
+            },
+            "errors": 0,
+            "precision": {
+              "d": 257,
+              "n": 180,
+              "rate": 0.7004
+            },
+            "recall": {
+              "d": 257,
+              "n": 180,
+              "rate": 0.7004
+            },
+            "silentIncorrect": {
+              "accepted": 149,
+              "rate": {
+                "d": 149,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-negative-parens": {
+            "amountAccuracy": {
+              "d": 634,
+              "n": 578,
+              "rate": 0.9117
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 293,
+              "n": 240,
+              "rate": 0.8191
+            },
+            "dateAccuracy": {
+              "d": 293,
+              "n": 288,
+              "rate": 0.9829
+            },
+            "errors": 0,
+            "precision": {
+              "d": 310,
+              "n": 280,
+              "rate": 0.9032
+            },
+            "recall": {
+              "d": 293,
+              "n": 280,
+              "rate": 0.9556
+            },
+            "silentIncorrect": {
+              "accepted": 240,
+              "rate": {
+                "d": 240,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-two-line-rows": {
+            "amountAccuracy": {
+              "d": 462,
+              "n": 411,
+              "rate": 0.8896
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 207,
+              "n": 52,
+              "rate": 0.2512
+            },
+            "dateAccuracy": {
+              "d": 207,
+              "n": 62,
+              "rate": 0.2995
+            },
+            "errors": 0,
+            "precision": {
+              "d": 223,
+              "n": 56,
+              "rate": 0.2511
+            },
+            "recall": {
+              "d": 207,
+              "n": 56,
+              "rate": 0.2705
+            },
+            "silentIncorrect": {
+              "accepted": 155,
+              "rate": {
+                "d": 155,
+                "n": 103,
+                "rate": 0.6645
+              },
+              "wrong": 103
+            }
+          },
+          "h-stmt-yearless-period": {
+            "amountAccuracy": {
+              "d": 482,
+              "n": 429,
+              "rate": 0.89
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 286,
+              "n": 92,
+              "rate": 0.3217
+            },
+            "dateAccuracy": {
+              "d": 286,
+              "n": 208,
+              "rate": 0.7273
+            },
+            "errors": 0,
+            "precision": {
+              "d": 303,
+              "n": 208,
+              "rate": 0.6865
+            },
+            "recall": {
+              "d": 286,
+              "n": 208,
+              "rate": 0.7273
+            },
+            "silentIncorrect": {
+              "accepted": 92,
+              "rate": {
+                "d": 92,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          }
+        },
+        "h1+repairs": {
+          "h-card-foreign-sublines": {
+            "amountAccuracy": {
+              "d": 301,
+              "n": 116,
+              "rate": 0.3854
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 255,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 255,
+              "n": 250,
+              "rate": 0.9804
+            },
+            "errors": 0,
+            "precision": {
+              "d": 252,
+              "n": 115,
+              "rate": 0.4563
+            },
+            "recall": {
+              "d": 255,
+              "n": 115,
+              "rate": 0.451
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-credit-note": {
+            "amountAccuracy": {
+              "d": 72,
+              "n": 0,
+              "rate": 0
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 9,
+              "rate": 0.375
+            },
+            "errors": 0,
+            "precision": {
+              "d": 15,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 3,
+              "rate": {
+                "d": 3,
+                "n": 3,
+                "rate": 1
+              },
+              "wrong": 3
+            }
+          },
+          "h-invoice-multi-vat": {
+            "amountAccuracy": {
+              "d": 72,
+              "n": 30,
+              "rate": 0.4167
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 4,
+              "rate": 0.1667
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 9,
+              "rate": 0.375
+            },
+            "errors": 0,
+            "precision": {
+              "d": 56,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 4,
+              "rate": {
+                "d": 4,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-receipt-fuel": {
+            "amountAccuracy": {
+              "d": 48,
+              "n": 28,
+              "rate": 0.5833
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 10,
+              "rate": 0.4167
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 12,
+              "rate": 0.5
+            },
+            "errors": 0,
+            "precision": {
+              "d": 49,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 10,
+              "rate": {
+                "d": 10,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-receipt-hotel-folio": {
+            "amountAccuracy": {
+              "d": 48,
+              "n": 12,
+              "rate": 0.25
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 5,
+              "rate": 0.2083
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 177,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 5,
+              "rate": {
+                "d": 5,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-receipt-multi-tax": {
+            "amountAccuracy": {
+              "d": 48,
+              "n": 30,
+              "rate": 0.625
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 24,
+              "n": 3,
+              "rate": 0.125
+            },
+            "dateAccuracy": {
+              "d": 24,
+              "n": 15,
+              "rate": 0.625
+            },
+            "errors": 0,
+            "precision": {
+              "d": 73,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "silentIncorrect": {
+              "accepted": 3,
+              "rate": {
+                "d": 3,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-screenshot-wallet": {
+            "amountAccuracy": {
+              "d": 210,
+              "n": 53,
+              "rate": 0.2524
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 202,
+              "n": 0,
+              "rate": 0
+            },
+            "recall": {
+              "d": 198,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-balance-before-amount": {
+            "amountAccuracy": {
+              "d": 616,
+              "n": 506,
+              "rate": 0.8214
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 284,
+              "n": 225,
+              "rate": 0.7923
+            },
+            "dateAccuracy": {
+              "d": 284,
+              "n": 254,
+              "rate": 0.8944
+            },
+            "errors": 0,
+            "precision": {
+              "d": 295,
+              "n": 247,
+              "rate": 0.8373
+            },
+            "recall": {
+              "d": 284,
+              "n": 247,
+              "rate": 0.8697
+            },
+            "silentIncorrect": {
+              "accepted": 225,
+              "rate": {
+                "d": 225,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-daily-carry-forward": {
+            "amountAccuracy": {
+              "d": 1222,
+              "n": 858,
+              "rate": 0.7021
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 587,
+              "n": 233,
+              "rate": 0.3969
+            },
+            "dateAccuracy": {
+              "d": 587,
+              "n": 304,
+              "rate": 0.5179
+            },
+            "errors": 0,
+            "precision": {
+              "d": 659,
+              "n": 292,
+              "rate": 0.4431
+            },
+            "recall": {
+              "d": 587,
+              "n": 292,
+              "rate": 0.4974
+            },
+            "silentIncorrect": {
+              "accepted": 233,
+              "rate": {
+                "d": 233,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-drcr-marker": {
+            "amountAccuracy": {
+              "d": 560,
+              "n": 379,
+              "rate": 0.6768
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 257,
+              "n": 149,
+              "rate": 0.5798
+            },
+            "dateAccuracy": {
+              "d": 257,
+              "n": 253,
+              "rate": 0.9844
+            },
+            "errors": 0,
+            "precision": {
+              "d": 257,
+              "n": 180,
+              "rate": 0.7004
+            },
+            "recall": {
+              "d": 257,
+              "n": 180,
+              "rate": 0.7004
+            },
+            "silentIncorrect": {
+              "accepted": 149,
+              "rate": {
+                "d": 149,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-negative-parens": {
+            "amountAccuracy": {
+              "d": 634,
+              "n": 578,
+              "rate": 0.9117
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 293,
+              "n": 240,
+              "rate": 0.8191
+            },
+            "dateAccuracy": {
+              "d": 293,
+              "n": 288,
+              "rate": 0.9829
+            },
+            "errors": 0,
+            "precision": {
+              "d": 310,
+              "n": 280,
+              "rate": 0.9032
+            },
+            "recall": {
+              "d": 293,
+              "n": 280,
+              "rate": 0.9556
+            },
+            "silentIncorrect": {
+              "accepted": 240,
+              "rate": {
+                "d": 240,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "h-stmt-two-line-rows": {
+            "amountAccuracy": {
+              "d": 462,
+              "n": 411,
+              "rate": 0.8896
+            },
+            "cases": 24,
+            "coverage": {
+              "d": 207,
+              "n": 53,
+              "rate": 0.256
+            },
+            "dateAccuracy": {
+              "d": 207,
+              "n": 62,
+              "rate": 0.2995
+            },
+            "errors": 0,
+            "precision": {
+              "d": 223,
+              "n": 56,
+              "rate": 0.2511
+            },
+            "recall": {
+              "d": 207,
+              "n": 56,
+              "rate": 0.2705
+            },
+            "silentIncorrect": {
+              "accepted": 158,
+              "rate": {
+                "d": 158,
+                "n": 105,
+                "rate": 0.6646
+              },
+              "wrong": 105
+            }
+          },
+          "h-stmt-yearless-period": {
+            "amountAccuracy": {
+              "d": 482,
+              "n": 429,
+              "rate": 0.89
+            },
+            "cases": 23,
+            "coverage": {
+              "d": 286,
+              "n": 93,
+              "rate": 0.3252
+            },
+            "dateAccuracy": {
+              "d": 286,
+              "n": 208,
+              "rate": 0.7273
+            },
+            "errors": 0,
+            "precision": {
+              "d": 303,
+              "n": 208,
+              "rate": 0.6865
+            },
+            "recall": {
+              "d": 286,
+              "n": 208,
+              "rate": 0.7273
+            },
+            "silentIncorrect": {
+              "accepted": 93,
+              "rate": {
+                "d": 93,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          }
+        }
+      },
+      "language": {
+        "baseline": {
+          "de": {
+            "amountAccuracy": {
+              "d": 786,
+              "n": 24,
+              "rate": 0.0305
+            },
+            "cases": 55,
+            "coverage": {
+              "d": 395,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 395,
+              "n": 28,
+              "rate": 0.0709
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 367,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "en": {
+            "amountAccuracy": {
+              "d": 929,
+              "n": 26,
+              "rate": 0.028
+            },
+            "cases": 56,
+            "coverage": {
+              "d": 493,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 493,
+              "n": 6,
+              "rate": 0.0122
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 473,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "es": {
+            "amountAccuracy": {
+              "d": 306,
+              "n": 15,
+              "rate": 0.049
+            },
+            "cases": 21,
+            "coverage": {
+              "d": 141,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 141,
+              "n": 3,
+              "rate": 0.0213
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 129,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "fr": {
+            "amountAccuracy": {
+              "d": 351,
+              "n": 12,
+              "rate": 0.0342
+            },
+            "cases": 22,
+            "coverage": {
+              "d": 175,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 175,
+              "n": 7,
+              "rate": 0.04
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 165,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "it": {
+            "amountAccuracy": {
+              "d": 841,
+              "n": 37,
+              "rate": 0.044
+            },
+            "cases": 57,
+            "coverage": {
+              "d": 460,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 460,
+              "n": 0,
+              "rate": 0
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 438,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "ko": {
+            "amountAccuracy": {
+              "d": 204,
+              "n": 36,
+              "rate": 0.1765
+            },
+            "cases": 15,
+            "coverage": {
+              "d": 120,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 120,
+              "n": 18,
+              "rate": 0.15
+            },
+            "errors": 0,
+            "precision": {
+              "d": 15,
+              "n": 15,
+              "rate": 1
+            },
+            "recall": {
+              "d": 117,
+              "n": 15,
+              "rate": 0.1282
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "nl": {
+            "amountAccuracy": {
+              "d": 709,
+              "n": 13,
+              "rate": 0.0183
+            },
+            "cases": 49,
+            "coverage": {
+              "d": 369,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 369,
+              "n": 4,
+              "rate": 0.0108
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 353,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          },
+          "pt": {
+            "amountAccuracy": {
+              "d": 649,
+              "n": 12,
+              "rate": 0.0185
+            },
+            "cases": 34,
+            "coverage": {
+              "d": 334,
+              "n": 0,
+              "rate": 0
+            },
+            "dateAccuracy": {
+              "d": 334,
+              "n": 3,
+              "rate": 0.009
+            },
+            "errors": 0,
+            "precision": {
+              "d": 0,
+              "n": 0,
+              "rate": null
+            },
+            "recall": {
+              "d": 325,
+              "n": 0,
+              "rate": 0
+            },
+            "silentIncorrect": {
+              "accepted": 0,
+              "rate": {
+                "d": 0,
+                "n": 0,
+                "rate": null
+              },
+              "wrong": 0
+            }
+          }
+        },
+        "h1": {
+          "de": {
+            "amountAccuracy": {
+              "d": 786,
+              "n": 598,
+              "rate": 0.7608
+            },
+            "cases": 55,
+            "coverage": {
+              "d": 395,
+              "n": 116,
+              "rate": 0.2937
+            },
+            "dateAccuracy": {
+              "d": 395,
+              "n": 231,
+              "rate": 0.5848
+            },
+            "errors": 0,
+            "precision": {
+              "d": 416,
+              "n": 206,
+              "rate": 0.4952
+            },
+            "recall": {
+              "d": 367,
+              "n": 206,
+              "rate": 0.5613
+            },
+            "silentIncorrect": {
+              "accepted": 145,
+              "rate": {
+                "d": 145,
+                "n": 29,
+                "rate": 0.2
+              },
+              "wrong": 29
+            }
+          },
+          "en": {
+            "amountAccuracy": {
+              "d": 929,
+              "n": 775,
+              "rate": 0.8342
+            },
+            "cases": 56,
+            "coverage": {
+              "d": 493,
+              "n": 295,
+              "rate": 0.5984
+            },
+            "dateAccuracy": {
+              "d": 493,
+              "n": 389,
+              "rate": 0.789
+            },
+            "errors": 0,
+            "precision": {
+              "d": 587,
+              "n": 372,
+              "rate": 0.6337
+            },
+            "recall": {
+              "d": 473,
+              "n": 372,
+              "rate": 0.7865
+            },
+            "silentIncorrect": {
+              "accepted": 295,
+              "rate": {
+                "d": 295,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "es": {
+            "amountAccuracy": {
+              "d": 306,
+              "n": 266,
+              "rate": 0.8693
+            },
+            "cases": 21,
+            "coverage": {
+              "d": 141,
+              "n": 51,
+              "rate": 0.3617
+            },
+            "dateAccuracy": {
+              "d": 141,
+              "n": 69,
+              "rate": 0.4894
+            },
+            "errors": 0,
+            "precision": {
+              "d": 133,
+              "n": 63,
+              "rate": 0.4737
+            },
+            "recall": {
+              "d": 129,
+              "n": 63,
+              "rate": 0.4884
+            },
+            "silentIncorrect": {
+              "accepted": 71,
+              "rate": {
+                "d": 71,
+                "n": 20,
+                "rate": 0.2817
+              },
+              "wrong": 20
+            }
+          },
+          "fr": {
+            "amountAccuracy": {
+              "d": 351,
+              "n": 198,
+              "rate": 0.5641
+            },
+            "cases": 22,
+            "coverage": {
+              "d": 175,
+              "n": 15,
+              "rate": 0.0857
+            },
+            "dateAccuracy": {
+              "d": 175,
+              "n": 103,
+              "rate": 0.5886
+            },
+            "errors": 0,
+            "precision": {
+              "d": 162,
+              "n": 51,
+              "rate": 0.3148
+            },
+            "recall": {
+              "d": 165,
+              "n": 51,
+              "rate": 0.3091
+            },
+            "silentIncorrect": {
+              "accepted": 30,
+              "rate": {
+                "d": 30,
+                "n": 15,
+                "rate": 0.5
+              },
+              "wrong": 15
+            }
+          },
+          "it": {
+            "amountAccuracy": {
+              "d": 841,
+              "n": 405,
+              "rate": 0.4816
+            },
+            "cases": 57,
+            "coverage": {
+              "d": 460,
+              "n": 121,
+              "rate": 0.263
+            },
+            "dateAccuracy": {
+              "d": 460,
+              "n": 298,
+              "rate": 0.6478
+            },
+            "errors": 0,
+            "precision": {
+              "d": 627,
+              "n": 203,
+              "rate": 0.3238
+            },
+            "recall": {
+              "d": 438,
+              "n": 203,
+              "rate": 0.4635
+            },
+            "silentIncorrect": {
+              "accepted": 136,
+              "rate": {
+                "d": 136,
+                "n": 15,
+                "rate": 0.1103
+              },
+              "wrong": 15
+            }
+          },
+          "ko": {
+            "amountAccuracy": {
+              "d": 204,
+              "n": 70,
+              "rate": 0.3431
+            },
+            "cases": 15,
+            "coverage": {
+              "d": 120,
+              "n": 28,
+              "rate": 0.2333
+            },
+            "dateAccuracy": {
+              "d": 120,
+              "n": 72,
+              "rate": 0.6
+            },
+            "errors": 0,
+            "precision": {
+              "d": 127,
+              "n": 30,
+              "rate": 0.2362
+            },
+            "recall": {
+              "d": 117,
+              "n": 30,
+              "rate": 0.2564
+            },
+            "silentIncorrect": {
+              "accepted": 28,
+              "rate": {
+                "d": 28,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "nl": {
+            "amountAccuracy": {
+              "d": 709,
+              "n": 566,
+              "rate": 0.7983
+            },
+            "cases": 49,
+            "coverage": {
+              "d": 369,
+              "n": 193,
+              "rate": 0.523
+            },
+            "dateAccuracy": {
+              "d": 369,
+              "n": 263,
+              "rate": 0.7127
+            },
+            "errors": 0,
+            "precision": {
+              "d": 486,
+              "n": 262,
+              "rate": 0.5391
+            },
+            "recall": {
+              "d": 353,
+              "n": 262,
+              "rate": 0.7422
+            },
+            "silentIncorrect": {
+              "accepted": 220,
+              "rate": {
+                "d": 220,
+                "n": 27,
+                "rate": 0.1227
+              },
+              "wrong": 27
+            }
+          },
+          "pt": {
+            "amountAccuracy": {
+              "d": 649,
+              "n": 552,
+              "rate": 0.8505
+            },
+            "cases": 34,
+            "coverage": {
+              "d": 334,
+              "n": 184,
+              "rate": 0.5509
+            },
+            "dateAccuracy": {
+              "d": 334,
+              "n": 239,
+              "rate": 0.7156
+            },
+            "errors": 0,
+            "precision": {
+              "d": 333,
+              "n": 191,
+              "rate": 0.5736
+            },
+            "recall": {
+              "d": 325,
+              "n": 191,
+              "rate": 0.5877
+            },
+            "silentIncorrect": {
+              "accepted": 184,
+              "rate": {
+                "d": 184,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          }
+        },
+        "h1+repairs": {
+          "de": {
+            "amountAccuracy": {
+              "d": 786,
+              "n": 598,
+              "rate": 0.7608
+            },
+            "cases": 55,
+            "coverage": {
+              "d": 395,
+              "n": 117,
+              "rate": 0.2962
+            },
+            "dateAccuracy": {
+              "d": 395,
+              "n": 231,
+              "rate": 0.5848
+            },
+            "errors": 0,
+            "precision": {
+              "d": 416,
+              "n": 206,
+              "rate": 0.4952
+            },
+            "recall": {
+              "d": 367,
+              "n": 206,
+              "rate": 0.5613
+            },
+            "silentIncorrect": {
+              "accepted": 146,
+              "rate": {
+                "d": 146,
+                "n": 29,
+                "rate": 0.1986
+              },
+              "wrong": 29
+            }
+          },
+          "en": {
+            "amountAccuracy": {
+              "d": 929,
+              "n": 775,
+              "rate": 0.8342
+            },
+            "cases": 56,
+            "coverage": {
+              "d": 493,
+              "n": 301,
+              "rate": 0.6105
+            },
+            "dateAccuracy": {
+              "d": 493,
+              "n": 389,
+              "rate": 0.789
+            },
+            "errors": 0,
+            "precision": {
+              "d": 587,
+              "n": 372,
+              "rate": 0.6337
+            },
+            "recall": {
+              "d": 473,
+              "n": 372,
+              "rate": 0.7865
+            },
+            "silentIncorrect": {
+              "accepted": 301,
+              "rate": {
+                "d": 301,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "es": {
+            "amountAccuracy": {
+              "d": 306,
+              "n": 266,
+              "rate": 0.8693
+            },
+            "cases": 21,
+            "coverage": {
+              "d": 141,
+              "n": 51,
+              "rate": 0.3617
+            },
+            "dateAccuracy": {
+              "d": 141,
+              "n": 69,
+              "rate": 0.4894
+            },
+            "errors": 0,
+            "precision": {
+              "d": 133,
+              "n": 63,
+              "rate": 0.4737
+            },
+            "recall": {
+              "d": 129,
+              "n": 63,
+              "rate": 0.4884
+            },
+            "silentIncorrect": {
+              "accepted": 72,
+              "rate": {
+                "d": 72,
+                "n": 21,
+                "rate": 0.2917
+              },
+              "wrong": 21
+            }
+          },
+          "fr": {
+            "amountAccuracy": {
+              "d": 351,
+              "n": 198,
+              "rate": 0.5641
+            },
+            "cases": 22,
+            "coverage": {
+              "d": 175,
+              "n": 15,
+              "rate": 0.0857
+            },
+            "dateAccuracy": {
+              "d": 175,
+              "n": 103,
+              "rate": 0.5886
+            },
+            "errors": 0,
+            "precision": {
+              "d": 162,
+              "n": 51,
+              "rate": 0.3148
+            },
+            "recall": {
+              "d": 165,
+              "n": 51,
+              "rate": 0.3091
+            },
+            "silentIncorrect": {
+              "accepted": 30,
+              "rate": {
+                "d": 30,
+                "n": 15,
+                "rate": 0.5
+              },
+              "wrong": 15
+            }
+          },
+          "it": {
+            "amountAccuracy": {
+              "d": 841,
+              "n": 405,
+              "rate": 0.4816
+            },
+            "cases": 57,
+            "coverage": {
+              "d": 460,
+              "n": 125,
+              "rate": 0.2717
+            },
+            "dateAccuracy": {
+              "d": 460,
+              "n": 298,
+              "rate": 0.6478
+            },
+            "errors": 0,
+            "precision": {
+              "d": 627,
+              "n": 203,
+              "rate": 0.3238
+            },
+            "recall": {
+              "d": 438,
+              "n": 203,
+              "rate": 0.4635
+            },
+            "silentIncorrect": {
+              "accepted": 140,
+              "rate": {
+                "d": 140,
+                "n": 15,
+                "rate": 0.1071
+              },
+              "wrong": 15
+            }
+          },
+          "ko": {
+            "amountAccuracy": {
+              "d": 204,
+              "n": 70,
+              "rate": 0.3431
+            },
+            "cases": 15,
+            "coverage": {
+              "d": 120,
+              "n": 29,
+              "rate": 0.2417
+            },
+            "dateAccuracy": {
+              "d": 120,
+              "n": 72,
+              "rate": 0.6
+            },
+            "errors": 0,
+            "precision": {
+              "d": 127,
+              "n": 30,
+              "rate": 0.2362
+            },
+            "recall": {
+              "d": 117,
+              "n": 30,
+              "rate": 0.2564
+            },
+            "silentIncorrect": {
+              "accepted": 29,
+              "rate": {
+                "d": 29,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          },
+          "nl": {
+            "amountAccuracy": {
+              "d": 709,
+              "n": 566,
+              "rate": 0.7983
+            },
+            "cases": 49,
+            "coverage": {
+              "d": 369,
+              "n": 193,
+              "rate": 0.523
+            },
+            "dateAccuracy": {
+              "d": 369,
+              "n": 263,
+              "rate": 0.7127
+            },
+            "errors": 0,
+            "precision": {
+              "d": 486,
+              "n": 262,
+              "rate": 0.5391
+            },
+            "recall": {
+              "d": 353,
+              "n": 262,
+              "rate": 0.7422
+            },
+            "silentIncorrect": {
+              "accepted": 221,
+              "rate": {
+                "d": 221,
+                "n": 28,
+                "rate": 0.1267
+              },
+              "wrong": 28
+            }
+          },
+          "pt": {
+            "amountAccuracy": {
+              "d": 649,
+              "n": 552,
+              "rate": 0.8505
+            },
+            "cases": 34,
+            "coverage": {
+              "d": 334,
+              "n": 184,
+              "rate": 0.5509
+            },
+            "dateAccuracy": {
+              "d": 334,
+              "n": 239,
+              "rate": 0.7156
+            },
+            "errors": 0,
+            "precision": {
+              "d": 333,
+              "n": 191,
+              "rate": 0.5736
+            },
+            "recall": {
+              "d": 325,
+              "n": 191,
+              "rate": 0.5877
+            },
+            "silentIncorrect": {
+              "accepted": 184,
+              "rate": {
+                "d": 184,
+                "n": 0,
+                "rate": 0
+              },
+              "wrong": 0
+            }
+          }
+        }
+      }
+    },
+    "cases": 309,
+    "comparisons": [
+      {
+        "after": "h1",
+        "before": "baseline",
+        "improvements": {
+          "count": 51,
+          "ids": [
+            "heldout/h-stmt-balance-before-amount/s0",
+            "heldout/h-stmt-balance-before-amount/s2",
+            "heldout/h-stmt-balance-before-amount/s3",
+            "heldout/h-stmt-balance-before-amount/s4",
+            "heldout/h-stmt-balance-before-amount/s2/thousands_separator-1",
+            "heldout/h-stmt-balance-before-amount/s2/thousands_separator-2",
+            "heldout/h-stmt-balance-before-amount/s3/currency_symbol-1",
+            "heldout/h-stmt-balance-before-amount/s3/currency_symbol-2",
+            "heldout/h-stmt-balance-before-amount/s4/negative_format-1",
+            "heldout/h-stmt-balance-before-amount/s2/thousands_separator-1+currency_symbol-2",
+            "heldout/h-stmt-drcr-marker/s0",
+            "heldout/h-stmt-drcr-marker/s2",
+            "heldout/h-stmt-drcr-marker/s3",
+            "heldout/h-stmt-drcr-marker/s4",
+            "heldout/h-stmt-drcr-marker/s0/currency_symbol-1",
+            "heldout/h-stmt-drcr-marker/s0/currency_symbol-2",
+            "heldout/h-stmt-drcr-marker/s3/negative_format-1",
+            "heldout/h-stmt-drcr-marker/s3/negative_format-2",
+            "heldout/h-stmt-drcr-marker/s3/column_shift-1",
+            "heldout/h-stmt-drcr-marker/s0/dropped_line-1"
+          ]
+        },
+        "regressions": {
+          "count": 0,
+          "ids": []
+        }
+      },
+      {
+        "after": "h1+repairs",
+        "before": "baseline",
+        "improvements": {
+          "count": 51,
+          "ids": [
+            "heldout/h-stmt-balance-before-amount/s0",
+            "heldout/h-stmt-balance-before-amount/s2",
+            "heldout/h-stmt-balance-before-amount/s3",
+            "heldout/h-stmt-balance-before-amount/s4",
+            "heldout/h-stmt-balance-before-amount/s2/thousands_separator-1",
+            "heldout/h-stmt-balance-before-amount/s2/thousands_separator-2",
+            "heldout/h-stmt-balance-before-amount/s3/currency_symbol-1",
+            "heldout/h-stmt-balance-before-amount/s3/currency_symbol-2",
+            "heldout/h-stmt-balance-before-amount/s4/negative_format-1",
+            "heldout/h-stmt-balance-before-amount/s2/thousands_separator-1+currency_symbol-2",
+            "heldout/h-stmt-drcr-marker/s0",
+            "heldout/h-stmt-drcr-marker/s2",
+            "heldout/h-stmt-drcr-marker/s3",
+            "heldout/h-stmt-drcr-marker/s4",
+            "heldout/h-stmt-drcr-marker/s0/currency_symbol-1",
+            "heldout/h-stmt-drcr-marker/s0/currency_symbol-2",
+            "heldout/h-stmt-drcr-marker/s3/negative_format-1",
+            "heldout/h-stmt-drcr-marker/s3/negative_format-2",
+            "heldout/h-stmt-drcr-marker/s3/column_shift-1",
+            "heldout/h-stmt-drcr-marker/s0/dropped_line-1"
+          ]
+        },
+        "regressions": {
+          "count": 0,
+          "ids": []
+        }
+      }
+    ],
+    "systems": {
+      "baseline": {
+        "ambiguity": {
+          "ambiguousOrUnrecoverableProtected": {
+            "d": 91,
+            "n": 91,
+            "rate": 1
+          },
+          "recoverableAllCorrect": {
+            "d": 80,
+            "n": 5,
+            "rate": 0.0625
+          },
+          "recoverableAllCorrectAndAccepted": {
+            "d": 80,
+            "n": 0,
+            "rate": 0
+          }
+        },
+        "amountAccuracy": {
+          "d": 4775,
+          "n": 175,
+          "rate": 0.0366
+        },
+        "autoAcceptCoverage": {
+          "d": 2487,
+          "n": 0,
+          "rate": 0
+        },
+        "cases": 309,
+        "currencyAccuracy": {
+          "d": 309,
+          "n": 309,
+          "rate": 1
+        },
+        "dateAccuracy": {
+          "d": 2487,
+          "n": 69,
+          "rate": 0.0277
+        },
+        "docTypeAccuracy": "n/a (routed by truth)",
+        "documentsAccepted": {
+          "d": 309,
+          "n": 0,
+          "rate": 0
+        },
+        "errors": 0,
+        "keyCorrectCases": {
+          "d": 309,
+          "n": 17,
+          "rate": 0.055
+        },
+        "receiptFields": {
+          "date": {
+            "d": 120,
+            "n": 54,
+            "rate": 0.45,
+            "spurious": 0
+          },
+          "discount": {
+            "d": 0,
+            "n": 0,
+            "rate": null,
+            "spurious": 0
+          },
+          "merchant": {
+            "d": 120,
+            "n": 49,
+            "rate": 0.4083,
+            "spurious": 0
+          },
+          "subtotal": {
+            "d": 48,
+            "n": 0,
+            "rate": 0,
+            "spurious": 0
+          },
+          "tax": {
+            "d": 120,
+            "n": 56,
+            "rate": 0.4667,
+            "spurious": 0
+          },
+          "tip": {
+            "d": 0,
+            "n": 0,
+            "rate": null,
+            "spurious": 0
+          },
+          "total": {
+            "d": 120,
+            "n": 86,
+            "rate": 0.7167,
+            "spurious": 0
+          }
+        },
+        "reconciliation": {
+          "checkable": 213,
+          "checkableCleanClaimed": {
+            "d": 0,
+            "n": 0,
+            "rate": null
+          },
+          "falseReconciliations": {
+            "count": 0,
+            "ids": []
+          }
+        },
+        "silentIncorrect": {
+          "acceptedValues": 0,
+          "caseIds": [],
+          "cases": 0,
+          "rate": {
+            "d": 0,
+            "n": 0,
+            "rate": null
+          },
+          "wrong": 0
+        },
+        "transactions": {
+          "amount": {
+            "d": 2367,
+            "n": 15,
+            "rate": 0.0063
+          },
+          "balance": {
+            "d": 1778,
+            "n": 15,
+            "rate": 0.0084
+          },
+          "closing": {
+            "d": 177,
+            "n": 3,
+            "rate": 0.0169
+          },
+          "date": {
+            "d": 2367,
+            "n": 15,
+            "rate": 0.0063
+          },
+          "description": {
+            "d": 2367,
+            "n": 12,
+            "rate": 0.0051
+          },
+          "extractedRows": 15,
+          "matchedRows": 15,
+          "opening": {
+            "d": 165,
+            "n": 0,
+            "rate": 0
+          },
+          "precision": {
+            "d": 15,
+            "n": 15,
+            "rate": 1
+          },
+          "recall": {
+            "d": 2367,
+            "n": 15,
+            "rate": 0.0063
+          },
+          "truthRows": 2367
+        }
+      },
+      "h1": {
+        "ambiguity": {
+          "ambiguousOrUnrecoverableProtected": {
+            "d": 91,
+            "n": 79,
+            "rate": 0.8681
+          },
+          "recoverableAllCorrect": {
+            "d": 80,
+            "n": 17,
+            "rate": 0.2125
+          },
+          "recoverableAllCorrectAndAccepted": {
+            "d": 80,
+            "n": 6,
+            "rate": 0.075
+          }
+        },
+        "amountAccuracy": {
+          "d": 4775,
+          "n": 3430,
+          "rate": 0.7183
+        },
+        "autoAcceptCoverage": {
+          "d": 2487,
+          "n": 1003,
+          "rate": 0.4033
+        },
+        "cases": 309,
+        "currencyAccuracy": {
+          "d": 309,
+          "n": 286,
+          "rate": 0.9256
+        },
+        "dateAccuracy": {
+          "d": 2487,
+          "n": 1664,
+          "rate": 0.6691
+        },
+        "docTypeAccuracy": {
+          "d": 309,
+          "n": 236,
+          "rate": 0.7638
+        },
+        "documentsAccepted": {
+          "d": 309,
+          "n": 23,
+          "rate": 0.0744
+        },
+        "errors": 0,
+        "keyCorrectCases": {
+          "d": 309,
+          "n": 68,
+          "rate": 0.2201
+        },
+        "receiptFields": {
+          "date": {
+            "d": 120,
+            "n": 45,
+            "rate": 0.375,
+            "spurious": 0
+          },
+          "discount": {
+            "d": 0,
+            "n": 0,
+            "rate": null,
+            "spurious": 0
+          },
+          "merchant": {
+            "d": 120,
+            "n": 66,
+            "rate": 0.55,
+            "spurious": 0
+          },
+          "subtotal": {
+            "d": 48,
+            "n": 11,
+            "rate": 0.2292,
+            "spurious": 0
+          },
+          "tax": {
+            "d": 120,
+            "n": 38,
+            "rate": 0.3167,
+            "spurious": 0
+          },
+          "tip": {
+            "d": 0,
+            "n": 0,
+            "rate": null,
+            "spurious": 0
+          },
+          "total": {
+            "d": 120,
+            "n": 51,
+            "rate": 0.425,
+            "spurious": 0
+          }
+        },
+        "reconciliation": {
+          "checkable": 213,
+          "checkableCleanClaimed": {
+            "d": 43,
+            "n": 10,
+            "rate": 0.2326
+          },
+          "falseReconciliations": {
+            "count": 1,
+            "ids": [
+              "heldout/h-receipt-fuel/s5/decimal_separator-2"
+            ]
+          }
+        },
+        "silentIncorrect": {
+          "acceptedValues": 1109,
+          "caseIds": [
+            "heldout/h-stmt-two-line-rows/s0",
+            "heldout/h-stmt-two-line-rows/s1",
+            "heldout/h-stmt-two-line-rows/s2",
+            "heldout/h-stmt-two-line-rows/s3",
+            "heldout/h-stmt-two-line-rows/s4",
+            "heldout/h-stmt-two-line-rows/s0/decimal_separator-1",
+            "heldout/h-stmt-two-line-rows/s0/decimal_separator-2",
+            "heldout/h-stmt-two-line-rows/s1/thousands_separator-1",
+            "heldout/h-stmt-two-line-rows/s1/thousands_separator-2",
+            "heldout/h-stmt-two-line-rows/s2/currency_symbol-1",
+            "heldout/h-stmt-two-line-rows/s2/currency_symbol-2",
+            "heldout/h-stmt-two-line-rows/s3/negative_format-1",
+            "heldout/h-stmt-two-line-rows/s3/negative_format-2",
+            "heldout/h-stmt-two-line-rows/s4/date_separator-1",
+            "heldout/h-stmt-two-line-rows/s4/date_separator-2",
+            "heldout/h-stmt-two-line-rows/s0/merged_cells-1",
+            "heldout/h-stmt-two-line-rows/s0/merged_cells-2",
+            "heldout/h-stmt-two-line-rows/s1/split_cell-1",
+            "heldout/h-stmt-two-line-rows/s1/split_cell-2",
+            "heldout/h-stmt-two-line-rows/s0/decimal_separator-1+thousands_separator-1"
+          ],
+          "cases": 24,
+          "rate": {
+            "d": 1109,
+            "n": 106,
+            "rate": 0.0956
+          },
+          "wrong": 106
+        },
+        "transactions": {
+          "amount": {
+            "d": 2367,
+            "n": 1768,
+            "rate": 0.7469
+          },
+          "balance": {
+            "d": 1778,
+            "n": 1503,
+            "rate": 0.8453
+          },
+          "closing": {
+            "d": 177,
+            "n": 41,
+            "rate": 0.2316
+          },
+          "date": {
+            "d": 2367,
+            "n": 1619,
+            "rate": 0.684
+          },
+          "description": {
+            "d": 2367,
+            "n": 1312,
+            "rate": 0.5543
+          },
+          "extractedRows": 2871,
+          "matchedRows": 1378,
+          "opening": {
+            "d": 165,
+            "n": 18,
+            "rate": 0.1091
+          },
+          "precision": {
+            "d": 2871,
+            "n": 1378,
+            "rate": 0.48
+          },
+          "recall": {
+            "d": 2367,
+            "n": 1378,
+            "rate": 0.5822
+          },
+          "truthRows": 2367
+        }
+      },
+      "h1+repairs": {
+        "ambiguity": {
+          "ambiguousOrUnrecoverableProtected": {
+            "d": 91,
+            "n": 79,
+            "rate": 0.8681
+          },
+          "recoverableAllCorrect": {
+            "d": 80,
+            "n": 17,
+            "rate": 0.2125
+          },
+          "recoverableAllCorrectAndAccepted": {
+            "d": 80,
+            "n": 6,
+            "rate": 0.075
+          }
+        },
+        "amountAccuracy": {
+          "d": 4775,
+          "n": 3430,
+          "rate": 0.7183
+        },
+        "autoAcceptCoverage": {
+          "d": 2487,
+          "n": 1015,
+          "rate": 0.4081
+        },
+        "cases": 309,
+        "currencyAccuracy": {
+          "d": 309,
+          "n": 286,
+          "rate": 0.9256
+        },
+        "dateAccuracy": {
+          "d": 2487,
+          "n": 1664,
+          "rate": 0.6691
+        },
+        "docTypeAccuracy": {
+          "d": 309,
+          "n": 236,
+          "rate": 0.7638
+        },
+        "documentsAccepted": {
+          "d": 309,
+          "n": 23,
+          "rate": 0.0744
+        },
+        "errors": 0,
+        "keyCorrectCases": {
+          "d": 309,
+          "n": 68,
+          "rate": 0.2201
+        },
+        "receiptFields": {
+          "date": {
+            "d": 120,
+            "n": 45,
+            "rate": 0.375,
+            "spurious": 0
+          },
+          "discount": {
+            "d": 0,
+            "n": 0,
+            "rate": null,
+            "spurious": 0
+          },
+          "merchant": {
+            "d": 120,
+            "n": 66,
+            "rate": 0.55,
+            "spurious": 0
+          },
+          "subtotal": {
+            "d": 48,
+            "n": 11,
+            "rate": 0.2292,
+            "spurious": 0
+          },
+          "tax": {
+            "d": 120,
+            "n": 38,
+            "rate": 0.3167,
+            "spurious": 0
+          },
+          "tip": {
+            "d": 0,
+            "n": 0,
+            "rate": null,
+            "spurious": 0
+          },
+          "total": {
+            "d": 120,
+            "n": 51,
+            "rate": 0.425,
+            "spurious": 0
+          }
+        },
+        "reconciliation": {
+          "checkable": 213,
+          "checkableCleanClaimed": {
+            "d": 43,
+            "n": 10,
+            "rate": 0.2326
+          },
+          "falseReconciliations": {
+            "count": 1,
+            "ids": [
+              "heldout/h-receipt-fuel/s5/decimal_separator-2"
+            ]
+          }
+        },
+        "silentIncorrect": {
+          "acceptedValues": 1123,
+          "caseIds": [
+            "heldout/h-stmt-two-line-rows/s0",
+            "heldout/h-stmt-two-line-rows/s1",
+            "heldout/h-stmt-two-line-rows/s2",
+            "heldout/h-stmt-two-line-rows/s3",
+            "heldout/h-stmt-two-line-rows/s4",
+            "heldout/h-stmt-two-line-rows/s0/decimal_separator-1",
+            "heldout/h-stmt-two-line-rows/s0/decimal_separator-2",
+            "heldout/h-stmt-two-line-rows/s1/thousands_separator-1",
+            "heldout/h-stmt-two-line-rows/s1/thousands_separator-2",
+            "heldout/h-stmt-two-line-rows/s2/currency_symbol-1",
+            "heldout/h-stmt-two-line-rows/s2/currency_symbol-2",
+            "heldout/h-stmt-two-line-rows/s3/negative_format-1",
+            "heldout/h-stmt-two-line-rows/s3/negative_format-2",
+            "heldout/h-stmt-two-line-rows/s4/date_separator-1",
+            "heldout/h-stmt-two-line-rows/s4/date_separator-2",
+            "heldout/h-stmt-two-line-rows/s0/merged_cells-1",
+            "heldout/h-stmt-two-line-rows/s0/merged_cells-2",
+            "heldout/h-stmt-two-line-rows/s1/split_cell-1",
+            "heldout/h-stmt-two-line-rows/s1/split_cell-2",
+            "heldout/h-stmt-two-line-rows/s0/decimal_separator-1+thousands_separator-1"
+          ],
+          "cases": 24,
+          "rate": {
+            "d": 1123,
+            "n": 108,
+            "rate": 0.0962
+          },
+          "wrong": 108
+        },
+        "transactions": {
+          "amount": {
+            "d": 2367,
+            "n": 1768,
+            "rate": 0.7469
+          },
+          "balance": {
+            "d": 1778,
+            "n": 1503,
+            "rate": 0.8453
+          },
+          "closing": {
+            "d": 177,
+            "n": 41,
+            "rate": 0.2316
+          },
+          "date": {
+            "d": 2367,
+            "n": 1619,
+            "rate": 0.684
+          },
+          "description": {
+            "d": 2367,
+            "n": 1312,
+            "rate": 0.5543
+          },
+          "extractedRows": 2871,
+          "matchedRows": 1378,
+          "opening": {
+            "d": 165,
+            "n": 18,
+            "rate": 0.1091
+          },
+          "precision": {
+            "d": 2871,
+            "n": 1378,
+            "rate": 0.48
+          },
+          "recall": {
+            "d": 2367,
+            "n": 1378,
+            "rate": 0.5822
+          },
+          "truthRows": 2367
+        }
+      }
+    }
+  },
+  "replay": {
+    "cases": 0
+  },
+  "split": "heldout"
+}
