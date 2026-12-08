@@ -76,8 +76,9 @@ module Finance
             entity = Entity.new(raw["id"], raw["name"], file["layer"], raw["cat"], raw["alt"] || [], raw["parent"], raw["group"] == true, raw["yields"] == true)
             ENTITIES[entity.id] = entity
             weak_names = raw["w"] || []
-            NAMES_OF[entity.id] = raw["a"] + weak_names
-            all = (raw["a"] + weak_names).map { |name| {name: name, phrase: Fold.fold(name)} }.reject { |item| item[:phrase].empty? }
+            exact_names = raw["x"] || []
+            NAMES_OF[entity.id] = raw["a"] + weak_names + exact_names
+            all = (raw["a"] + weak_names + exact_names).map { |name| {name: name, phrase: Fold.fold(name)} }.reject { |item| item[:phrase].empty? }
             brand_of = lambda do |name|
               phrase = Fold.fold(name)
               inside = all.each_with_index.select do |item, _|
@@ -87,10 +88,13 @@ module Finance
               best = inside.min_by { |item, index| [item[:phrase].length, item[:phrase], index] }
               best ? best[0][:name] : name
             end
-            [[raw["a"], false], [weak_names, true]].each do |list, weak|
+            [[raw["a"], false, false], [weak_names, true, false], [exact_names, false, true]].each do |list, weak, exact|
               list.each do |name|
                 entry = EntityName.new(entity, weak, name, entity.group ? brand_of.call(name) : name)
                 phrase = ENTITY_NAMES.add(name, entry)
+                # An exact-only name ("x"): whole words and nothing else (see lexicon.ts).
+                next if exact
+
                 if !phrase.empty? && !weak && phrase.match?(/\A\p{Han}{3,6}\z/)
                   chars = phrase.chars
                   chars.each_index do |index|
@@ -178,8 +182,8 @@ module Finance
             problems << "#{where}: an undecided entity must list its alternatives (alt)" if raw["cat"].nil? && !raw.key?("alt")
             problems << "#{where}: merchants may not file into the transfer subtree (it removes spending from totals); use semantics.json" if root_of(raw["cat"] || "") == "transfers"
             problems << "#{where}: merchants may not file into income" if root_of(raw["cat"] || "") == "income"
-            problems << "#{where}: no names" if raw["a"].empty? && (raw["w"] || []).empty?
-            [[raw["a"], false], [raw["w"] || [], true]].each do |list, weak|
+            problems << "#{where}: no names" if raw["a"].empty? && (raw["w"] || []).empty? && (raw["x"] || []).empty?
+            [[raw["a"], false], [raw["w"] || [], true], [raw["x"] || [], false]].each do |list, weak|
               list.each do |name|
                 phrase = Fold.fold(name)
                 if phrase.empty?
