@@ -4,7 +4,7 @@
     server-rendered fallback once it has rendered. The fallback below stays functionally complete without
     JavaScript: create (inside a closed "New budget" disclosure, never a permanent form), edit, delete with
     confirmation, the plan panel (?plan=<id>) and personal templates. %>
-<%= stylesheet_link_tag "/budgets.css" %>
+<%= stylesheet_link_tag billie_public_asset_path("/budgets.css") %>
 <div id="budgets-home" class="bh-host" data-page="<%= @payload.to_json %>">
   <div data-budgets-root></div>
   <div data-budgets-fallback>
@@ -91,4 +91,4 @@
       server-rendered panel under the selected budget (web/budgets.tsx). %>
   <% if @plan %><div data-budgets-plan="<%= @plan.id %>"><%= render "plan", budget: @plan %></div><% end %>
 </div>
-<script src="/budgets.js?v=<%= BillieRelease.revision %>" defer></script>
+<script src="<%= billie_public_asset_path("/budgets.js") %>" defer></script>

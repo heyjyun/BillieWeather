@@ -165,7 +165,8 @@ class FinanceAccountsAssistantTest < ActionDispatch::IntegrationTest
     assert_equal finance_account_capture_path, data.dig("endpoints", "capture")
     assert_equal Finance::SmartCommand::Executor.tenant_for(@user), data.dig("command", "tenant")
     assert_nil data.dig("endpoints", "agent") unless data.dig("ai", "available")
-    assert_select "script[src='/accounts-table.js']"
+    assert_select "script[src=?]", BilliePublicAssets.path("/accounts-table.js")
+    assert_match(/\?v=[0-9a-f]{16}\z/, BilliePublicAssets.path("/accounts-table.js"))
     assert_select "h1", "Accounts & Assets"
   end
 

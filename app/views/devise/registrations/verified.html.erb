@@ -14,7 +14,7 @@
      resent: t("#{w}.check.resent"), resend_limit: t("#{w}.check.resend_limit"), signing_in: t("#{w}.done.signing_in")
    } %>
 <% content_for :title, t("#{w}.signup.title") %>
-<link rel="stylesheet" href="/billie-auth.css">
+<link rel="stylesheet" href="<%= billie_public_asset_path("/billie-auth.css") %>">
 <section class="bw-auth-wrap bw-signup">
   <div class="bw-panel bw-auth-card bw-signup-card" id="verified-registration"
        data-identity="<%= IdentitySignUp.public_url %>"
@@ -89,4 +89,4 @@
     <input type="hidden" name="user[password]" value="">
   <% end %>
 </section>
-<script type="module" src="/billie-verified-registration.js"></script>
+<script type="module" src="<%= billie_public_asset_path("/billie-verified-registration.js") %>"></script>

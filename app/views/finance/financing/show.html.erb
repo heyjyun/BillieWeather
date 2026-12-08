@@ -1,6 +1,6 @@
 <% content_for :title, t("billie.financing_engine.title") %>
-<%= stylesheet_link_tag "/financing-engine.css" %>
-<script src="/financing-engine.js" defer></script>
+<%= stylesheet_link_tag billie_public_asset_path("/financing-engine.css") %>
+<script src="<%= billie_public_asset_path("/financing-engine.js") %>" defer></script>
 <div class="bw-page-heading bw-page-heading-compact">
   <div>
     <span class="bw-eyebrow"><%= link_to t("billie.financing_engine.back_to_assets"), finance_fixed_assets_path, class: "bw-text-link" %></span>

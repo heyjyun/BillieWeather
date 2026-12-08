@@ -25,4 +25,4 @@
   <%# Plan & Credits sits in Account Settings; rendered here because the shared section registry is owned elsewhere. %>
   <%= render "finance/billie_credits/settings_panel", user: @user if category == "account" %>
 </div>
-<script src="/billie-settings.js" defer></script>
+<script src="<%= billie_public_asset_path("/billie-settings.js") %>" defer></script>

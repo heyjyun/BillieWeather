@@ -2,7 +2,7 @@
     tokens and layout as verified.html.erb; no form, no script, and nothing here can create an account. %>
 <% w = "billie.web_registration" %>
 <% content_for :title, t("#{w}.signup.title") %>
-<link rel="stylesheet" href="/billie-auth.css">
+<link rel="stylesheet" href="<%= billie_public_asset_path("/billie-auth.css") %>">
 <section class="bw-auth-wrap bw-signup">
   <div class="bw-panel bw-auth-card bw-signup-card" id="registration-closed" data-registration="closed">
     <p class="bw-auth-brand"><%= render "shared/billie_brand_mark" %><span>BillieWeather</span></p>

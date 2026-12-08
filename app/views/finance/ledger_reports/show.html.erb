@@ -5,12 +5,12 @@
     hides the server-rendered report below once it has rendered. The entry is an ES module: the export engine,
     ECharts and the CJK font are code-split under /reports-studio/ and fetched on first use. Without JavaScript,
     or if the studio fails, the existing report stays fully usable. %>
-<%= stylesheet_link_tag "/reports-studio.css?v=#{BillieRelease.revision}" %>
+<%= stylesheet_link_tag billie_public_asset_path("/reports-studio.css") %>
 <div id="reports-studio" class="rs-host" data-page="<%= @studio_payload.to_json %>">
   <div data-reports-root></div>
   <div data-reports-fallback><%= render "classic" %></div>
 </div>
-<script type="module" src="/reports-studio.js?v=<%= BillieRelease.revision %>"></script>
+<script type="module" src="<%= billie_public_asset_path("/reports-studio.js") %>"></script>
 <% else %>
 <%= render "classic" %>
 <% end %>

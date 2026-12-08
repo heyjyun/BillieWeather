@@ -14,7 +14,7 @@ class EmailVerificationPageTest < ActionDispatch::IntegrationTest
     assert_match "no-store", response.headers["Cache-Control"]
     assert_equal "noindex", response.headers["X-Robots-Tag"]
     assert_select "#email-verification[data-identity=?]", "http://localhost:8100"
-    assert_select "script[type=module][src='/billie-email-verification.js']"
+    assert_select "script[type=module][src^='/billie-email-verification.js']"
     messages = JSON.parse(css_select("#email-verification").first["data-messages"])
     assert_equal "We sent a new link. Only the newest link works.", messages["resent"]
     assert_equal "Switch back to the tab where you started signing up to finish creating your account.", messages["return_to_tab"]

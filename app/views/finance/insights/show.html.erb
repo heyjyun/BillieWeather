@@ -31,7 +31,7 @@
   positiveReasons: Finance::AssistantFeedback::POSITIVE_REASONS.index_with { |r| t("billie.finance.ui.feedback_reason.#{r}", default: r.humanize) },
   negativeReasons: Finance::AssistantFeedback::NEGATIVE_REASONS.index_with { |r| t("billie.finance.ui.feedback_reason.#{r}", default: r.humanize) },
 }.to_json %>"></div>
-<script src="/insights.js" defer></script>
+<script src="<%= billie_public_asset_path("/insights.js") %>" defer></script>
 <% if (review = @scheduled_review) %>
   <section class="bw-summary-preview bw-section-gap" id="scheduled-review">
     <div><strong><%= t("billie.ai.settings.scheduled_review") %></strong><span><%= review["from"] %> – <%= review["to"] %></span></div>

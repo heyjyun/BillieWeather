@@ -26,5 +26,5 @@
   <% end %>
   <%= render "finance/fixed_assets/net_worth_summary", id: "overview-fixed-assets" if module_enabled?("fixed_assets") || Finance::MarketData::Portfolio.for(current_user).held? %>
   <%= render "finance/dashboard/nickname_prompt" if show_nickname_prompt? %>
-  <script src="/financial-overview.js" defer></script>
+  <script src="<%= billie_public_asset_path("/financial-overview.js") %>" defer></script>
 <% end %>

@@ -1,6 +1,6 @@
 <% content_for :title, t("billie.ledger.recurring.title") %>
 
-<%= stylesheet_link_tag "/recurring-bills.css" %>
+<%= stylesheet_link_tag billie_public_asset_path("/recurring-bills.css") %>
 <div id="recurring-bills" class="rb-host" data-page="<%=
   {
     rules: @rules.map { |rule| rule_json(rule, asset_source: @asset_sources[rule.id]) },
@@ -65,4 +65,4 @@
   </section>
   </div>
 </div>
-<script src="/recurring-bills.js?v=<%= BillieRelease.revision %>" defer></script>
+<script src="<%= billie_public_asset_path("/recurring-bills.js") %>" defer></script>

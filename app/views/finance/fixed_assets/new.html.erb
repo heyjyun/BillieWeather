@@ -1,7 +1,7 @@
 <% content_for :title, t("billie.fixed_assets.quick_add.title") %>
-<%= stylesheet_link_tag "/fixed-assets.css" %>
+<%= stylesheet_link_tag billie_public_asset_path("/fixed-assets.css") %>
 <div class="bw-page-heading bw-page-heading-compact">
   <div><span class="bw-eyebrow"><%= link_to t("billie.fixed_assets.title"), finance_fixed_assets_path, class: "bw-text-link" %></span></div>
 </div>
 <section class="bw-panel fa-quick-add-page"><%= render "finance/fixed_assets/quick_add", asset: @asset, initial: @initial, financing_choice: nil, dialog: false %></section>
-<script src="/fixed-assets.js" defer></script>
+<script src="<%= billie_public_asset_path("/fixed-assets.js") %>" defer></script>

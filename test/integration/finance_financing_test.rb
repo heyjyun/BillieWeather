@@ -38,8 +38,8 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
     assert_select "[data-financing-engine]"
     assert_select "#financing-mode[data-mode=simulation]", /Simulation/
     assert_select "nav.bw-financing-tabs a", 8
-    assert_select "link[href='/financing-engine.css']"
-    assert_select "script[src='/financing-engine.js']"
+    assert_select "link[href^='/financing-engine.css']"
+    assert_select "script[src^='/financing-engine.js']"
 
     get finance_financing_path(frame: 1, tool: "refinance")
     assert_response :success

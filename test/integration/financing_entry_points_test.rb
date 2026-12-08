@@ -44,7 +44,7 @@ class FinancingEntryPointsTest < ActionDispatch::IntegrationTest
       assert_select "#accounts-financing-#{card.id}", 0
       assert_select "#accounts-financing-#{car.id} svg path[d='#{FinanceHelperProbe.path("car")}']", 1
     end
-    assert_select "script[src='/financing-engine.js']", 1
+    assert_select "script[src^='/financing-engine.js']", 1
     table = JSON.parse(css_select("#accounts-table").first["data-table"])
     assert_equal "/app/financing?account_id=__ID__&tool=loans", table.dig("financing", "url")
   end

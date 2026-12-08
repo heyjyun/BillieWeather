@@ -17,7 +17,7 @@
         data-nonce="<%= google_one_tap_nonce %>"
         data-locale="<%= I18n.locale %>"
         data-disable-auto-select="<%= google_one_tap_after_sign_out? %>"></div>
-      <script src="/billie-google-one-tap.js" defer></script>
+      <script src="<%= billie_public_asset_path("/billie-google-one-tap.js") %>" defer></script>
     <% end %>
   <div class="bw-auth-divider"><span><%= t("billie.auth.email_continue") %></span></div>
 </div>
