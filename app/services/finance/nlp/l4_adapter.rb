@@ -159,21 +159,18 @@ module Finance
 
       def self.model_label(provider) = "#{provider.presence || "openai"}+#{PROMPT_VERSION}"
 
-      # Applies the rows a person kept, grouped by the model run that proposed them. Same guarantees as
-      # AiCategorizer.apply!: real categories only, automatic rows only, audited and undoable.
+      # Applies the rows a person kept as ONE audited, undoable batch (one Ledger lock and transaction), whatever mix of
+      # fresh and cached answers they are. Each row keeps its own model label and usage event (cached rows have none),
+      # so outcome feedback stays attributed correctly. Same guarantees as AiCategorizer.apply!: real categories only,
+      # automatic rows only.
       def self.apply!(user:, rows:)
-        groups = Array(rows).group_by { |row| [row[:model] || row["model"], row[:usage_event_id] || row["usage_event_id"]] }
-        updated = 0
-        batches = []
-        groups.each do |(model, usage_event_id), group|
-          result = AiCategorizer.apply!(user: user, assignments: group, model: model.presence || model_label(nil), usage_event_id: usage_event_id)
-          updated += result[:updated]
-          batches << result[:batch_id] if result[:batch_id]
-        rescue Error => error
-          raise unless error.code == :nothing_to_do
+        assignments = Array(rows).map do |row|
+          {ids: row[:ids] || row["ids"], category: row[:category] || row["category"],
+           model: (row[:model] || row["model"]).presence || model_label(nil), usage_event_id: row[:usage_event_id] || row["usage_event_id"]}
         end
-        raise Error, :nothing_to_do if updated.zero? && batches.empty?
-        {updated: updated, batch_ids: batches}
+        result = AiCategorizer.apply!(user: user, assignments: assignments, model: model_label(nil))
+        raise Error, :nothing_to_do if result[:updated].zero?
+        {updated: result[:updated], batch_ids: [result[:batch_id]]}
       end
 
       def initialize(user:, consent: false, cache: Rails.cache)

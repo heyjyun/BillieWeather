@@ -153,4 +153,24 @@ class FinanceL4PreviewTest < ActionDispatch::IntegrationTest
   ensure
     ENV.delete("BILLIE_NLP_L4_PRODUCTION_APPROVED")
   end
+
+  test "MOCKED: a mix of fresh and cached rows applies as ONE batch and a single undo restores every row" do
+    qwerty = @user.finance_transactions.where("description ILIKE 'qwerty%'").pluck(:id)
+    zorblax = @user.finance_transactions.find_by!("description ILIKE 'zorblax%'").id
+    rows = [
+      {ids: qwerty.map(&:to_s), category: @shopping, model: "gemini_decisions+nlp-l4.v1", usage_event_id: nil}, # cached: no usage event
+      {ids: [zorblax.to_s], category: @shopping, model: "openai+nlp-l4.v1", usage_event_id: nil}
+    ]
+    with_flag { post finance_categories_ai_apply_path, params: {l4: "1", assignments: rows}, as: :json }
+    assert_response :success
+    body = response.parsed_body
+    assert_equal 3, body["updated"]
+    assert_equal 1, body["batch_ids"].length
+    assert_equal body["batch_id"], body["batch_ids"].first
+    assert_equal 3, Finance::AuditEvent.where(user_id: @user.id, batch_id: body["batch_id"], action: "ai_apply").count
+    assert_equal ["gemini_decisions+nlp-l4.v1", "openai+nlp-l4.v1"], @user.finance_transactions.where(category_source: "ai").distinct.pluck(:category_model).sort
+
+    Finance::Ledger.new(@user).undo_batch(body["batch_id"])
+    assert_equal ["Uncategorized"], @user.finance_transactions.where("description ILIKE 'qwerty%' OR description ILIKE 'zorblax%'").distinct.pluck(:category)
+  end
 end

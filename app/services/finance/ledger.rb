@@ -239,16 +239,23 @@ module Finance
       batch_id = SecureRandom.uuid
       updated = 0
       locked do
-        origin = @user.ai_usage_events.where(intelligence_layer: "S1", task: Ai::Tasks::CATEGORIZE, status: "ok").find_by(id: usage_event_id) if usage_event_id
+        origins = {}
+        origin_for = lambda do |id|
+          next nil if id.blank?
+          origins.fetch(id.to_s) { origins[id.to_s] = @user.ai_usage_events.where(intelligence_layer: "S1", task: Ai::Tasks::CATEGORIZE, status: "ok").find_by(id: id) }
+        end
         rows = []
         now = Time.current
         assignments.each do |assignment|
           category = assignment[:category]
+          # An assignment may carry its own model and usage event (L4 mixes cached and fresh answers in one batch).
+          row_model = assignment[:model].presence || model
+          origin = origin_for.call(assignment[:usage_event_id].presence || usage_event_id)
           scope = Categorizer.automatic(@user).where(id: Array(assignment[:ids]))
           entries = scope.lock.order(:id).to_a
           next if entries.empty?
           before = entries.to_h { |entry| [entry.id, ai_snapshot(entry)] }
-          attributes = {category: category, category_source: "ai", category_model: model, updated_at: now}
+          attributes = {category: category, category_source: "ai", category_model: row_model, updated_at: now}
           attributes[:tax_review] = true if tree.business?(category)
           ids = entries.map(&:id)
           locked_scope = Transaction.where(user_id: @user.id, id: ids)
