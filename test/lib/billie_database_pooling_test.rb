@@ -61,14 +61,14 @@ class BillieDatabasePoolingTest < ActiveSupport::TestCase
   # release_url! (host pinning) is covered by BillieDatabaseTargetTest; stubbed so any host can be rendered.
   def render_production(url, flag)
     previous = ENV.to_h
-    previous_env = Rails.env
     ENV.update("DATABASE_URL" => url, "BILLIE_DB_POOLED" => flag)
-    Rails.env = "production"
-    BillieDatabaseTarget.stub(:release_url!, nil) do
-      YAML.safe_load(ERB.new(Rails.root.join("config/database.yml").read).result, aliases: true).fetch("production")
+    # Stubbed rather than assigned, so the result does not depend on how earlier tests left Rails.env.
+    Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new("production")) do
+      BillieDatabaseTarget.stub(:release_url!, nil) do
+        YAML.safe_load(ERB.new(Rails.root.join("config/database.yml").read).result, aliases: true).fetch("production")
+      end
     end
   ensure
-    Rails.env = previous_env
     ENV.replace(previous)
   end
 end

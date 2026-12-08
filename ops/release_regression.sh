@@ -87,8 +87,18 @@ vitest_suite() { cd "$SRC/clients/universal"; npx vitest run; }
 tsc_suite() { cd "$SRC/clients/universal"; npx tsc --noEmit && echo "tsc --noEmit: 0 errors"; }
 cargo_suite() {
   cd "$SRC/clients/universal/src-tauri"
-  CARGO_TARGET_DIR="${BILLIE_REGRESSION_CARGO_TARGET:-$ROOT/clients/universal/src-tauri/target}" cargo test
-  echo "cargo totals: $(grep -hE '^test result' "$AUDIT/regression-cargo.log" | awk '{p+=$4; f+=$6} END {print p" passed, "f" failed"}')"
+  local target="${BILLIE_REGRESSION_CARGO_TARGET:-$ROOT/clients/universal/src-tauri/target}" rc=0 totals
+  export CARGO_TARGET_DIR="$target"
+  # The target directory is reused between runs for speed, but the build scripts of the local crates record
+  # absolute paths inside the previous (already deleted) export, so the next run failed with "failed to read
+  # plugin permissions". Rebuild only those crates; registry dependencies stay cached.
+  cargo clean -p billieweather -p tauri-plugin-billie-ocr -p tauri-plugin-billie-speech -p tauri-plugin-sql || rc=$?
+  (( rc == 0 )) && { cargo test || rc=$?; }
+  # Fail closed: the exit code is cargo's (the summary echo below used to mask it), and no test results is a failure.
+  totals="$(grep -hE '^test result' "$AUDIT/regression-cargo.log" | awk '{p+=$4; f+=$6} END {if (NR) print p" passed, "f" failed"}')"
+  [[ -n "$totals" ]] || { (( rc != 0 )) || rc=97; totals="no test results"; }
+  echo "cargo totals: $totals"
+  return "$rc"
 }
 
 suite rails    '[0-9]+ tests, [0-9]+ assertions'          rails_suite

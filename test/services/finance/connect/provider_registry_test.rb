@@ -5,12 +5,10 @@ class Finance::Connect::ProviderRegistryTest < ActiveSupport::TestCase
     assert_equal({"mock" => Finance::Connect::MockProvider}, Finance::Connect::ProviderRegistry.registered_providers)
   end
 
-  def with_env(name)
-    original = Rails.env
-    Rails.define_singleton_method(:env) { ActiveSupport::StringInquirer.new(name) }
-    yield
-  ensure
-    Rails.define_singleton_method(:env) { original }
+  # Rails.stub restores the original Rails.env method afterwards. Redefining it with a block that returns the saved
+  # value would freeze Rails.env for every later test (a later `Rails.env = ...` would be ignored).
+  def with_env(name, &block)
+    Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new(name), &block)
   end
 
   test "no provider is registered outside test env, even with no explicit opt-in" do
