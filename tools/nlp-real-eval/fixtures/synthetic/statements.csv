@@ -1,0 +1,401 @@
+description,amount_cents,currency,category,category_source,kind,normalized_merchant,institution,account_type,format
+GEICO *AUTO 80336455,-9047,USD,financial.insurance,file,expense,geico,Synthetic Card B,checking,pdf
+PAYPAL *STEAMGAMES 0924663665,-4861,USD,entertainment.games,legacy,expense,steam,Synthetic Card B,credit_card,pdf
+转账给赵磊 尾号4469,-36873,USD,transfers,file,transfer,,Synthetic Bank A,checking,csv
+스타벅스 강남점,-5510,USD,food.coffee,user,expense,스타벅스,Synthetic Pay C,credit_card,ofx
+PAYPAL *STEAMGAMES 0024583677,-3646,USD,entertainment.games,auto,expense,steam,Synthetic Bank A,credit_card,csv
+工资 代发 8116539362,860372,USD,income.salary,rule,income,,Synthetic Bank A,checking,csv
+ZELLE FROM CASEY NOVAK REF 552095250,39617,USD,income.gifts_received,ai,income,,Synthetic Card B,checking,pdf
+NETFLIX.COM LOS GATOS CA,-1638,USD,entertainment.streaming,legacy,expense,netflix,Synthetic Pay C,credit_card,ofx
+淘宝-天猫超市 订单号541689815589,-9058,USD,shopping.household,user,expense,天猫,Synthetic Bank A,checking,csv
+PLANET FITNESS 039660,-1191,USD,health.fitness,auto,expense,planet fitness,Synthetic Bank A,checking,csv
+COMCAST CABLE COMM 1246389680,-8304,USD,utilities.internet,user,expense,comcast,Synthetic Pay C,checking,ofx
+转账给张伟 尾号1409,-16230,USD,transfers,user,transfer,,Synthetic Card B,checking,pdf
+INTEREST PAID,2047,USD,income.investment_income,user,income,,Synthetic Pay C,savings,ofx
+NETFLIX.COM LOS GATOS CA,-1104,USD,entertainment.streaming,user,expense,netflix,Synthetic Bank A,credit_card,csv
+信用卡还款 卡号2586883409003607,138261,USD,transfers,ai,card_payment,,Synthetic Pay C,checking,ofx
+支付宝-肯德基,-3033,USD,food.restaurants,user,expense,肯德基,Synthetic Card B,checking,pdf
+STARBUCKS STORE #0273 SEATTLE WA,-545,USD,food.coffee,rule,expense,starbucks,Synthetic Bank A,credit_card,csv
+支付宝-肯德基,-4594,USD,food.restaurants,file,expense,肯德基,Synthetic Card B,checking,pdf
+ZELLE PAYMENT TO TAYLOR BROOKS CONF# 5BB7347C,-46066,USD,transfers,file,transfer,,Synthetic Pay C,checking,ofx
+MARRIOTT 033533415 BOSTON MA,-41682,USD,travel.lodging,file,expense,marriott,Synthetic Bank A,credit_card,csv
+AMZN MKTP US*882D199FC,-3129,USD,shopping.household,user,expense,amazon,Synthetic Pay C,credit_card,ofx
+BEST BUY 84349368 MINNEAPOLIS MN,-26040,USD,shopping.electronics,manual,expense,best buy,Synthetic Card B,credit_card,pdf
+淘宝-天猫超市 订单号451450960350,-10763,USD,shopping.household,user,expense,天猫,Synthetic Bank A,checking,csv
+PG&E WEB ONLINE 9300160504,-9361,USD,utilities.electricity,manual,expense,pg&e,Synthetic Bank A,checking,csv
+京东商城 订单590611097747,-85546,USD,shopping.electronics,auto,expense,京东,Synthetic Bank A,checking,csv
+UBER *EATS HELP.UBER.COM 4FD864D7,-2882,USD,food.takeout,user,expense,uber eats,Synthetic Bank A,credit_card,csv
+微信支付-美团外卖,-2709,USD,food.takeout,user,expense,美团,Synthetic Card B,checking,pdf
+工资 代发 2551926767,1461636,USD,income.salary,user,income,,Synthetic Card B,checking,pdf
+UBER *TRIP 505AFDD4 HELP.UBER.COM,-2807,USD,transport.rideshare,file,expense,uber,Synthetic Card B,credit_card,pdf
+NIKE.COM 408766504,-15049,USD,shopping.clothing,rule,expense,nike,Synthetic Pay C,credit_card,ofx
+SHELL OIL 17226127 HOUSTON TX,-7431,USD,transport.fuel,auto,expense,shell,Synthetic Card B,credit_card,pdf
+SQ *BLUE BOTTLE COFFEE 9529,-715,USD,food.coffee,rule,expense,blue bottle,Synthetic Card B,credit_card,pdf
+微信转账-刘洋,-19627,USD,transfers,file,transfer,,Synthetic Card B,checking,pdf
+CHIPOTLE 03992 DENVER CO,-2034,USD,food.restaurants,manual,expense,chipotle,Synthetic Card B,credit_card,pdf
+PAYMENT THANK YOU 9696181352,159525,USD,transfers,auto,card_payment,,Synthetic Bank A,credit_card,csv
+VERIZON WIRELESS PAYMENTS 68633971,-7845,USD,utilities.mobile,user,expense,verizon,Synthetic Pay C,checking,ofx
+SHELL OIL 43392310 HOUSTON TX,-3396,USD,transport.fuel,auto,expense,shell,Synthetic Card B,credit_card,pdf
+SQ *BLUE BOTTLE COFFEE 0254,-728,USD,food.coffee,auto,expense,blue bottle,Synthetic Pay C,credit_card,ofx
+微信支付-美团外卖,-5304,USD,food.takeout,user,expense,美团,Synthetic Pay C,checking,ofx
+LYFT *RIDE 384-0802,-1526,USD,transport.rideshare,user,expense,lyft,Synthetic Pay C,credit_card,ofx
+PAYPAL *STEAMGAMES 0317480916,-5913,USD,entertainment.games,file,expense,steam,Synthetic Card B,credit_card,pdf
+SPOTIFY USA 31386223,-1114,USD,entertainment.streaming,rule,expense,spotify,Synthetic Card B,credit_card,pdf
+信用卡还款 卡号5198998522422737,276703,USD,transfers,manual,card_payment,,Synthetic Card B,checking,pdf
+SQ *BLUE BOTTLE COFFEE 9119,-494,USD,food.coffee,manual,expense,blue bottle,Synthetic Bank A,credit_card,csv
+ZELLE FROM ALEX RIVERA REF 752085113,7326,USD,income.gifts_received,legacy,income,,Synthetic Pay C,checking,ofx
+BEST BUY 51286915 MINNEAPOLIS MN,-117860,USD,shopping.electronics,ai,expense,best buy,Synthetic Card B,credit_card,pdf
+CVS/PHARMACY #40187,-3274,USD,health.pharmacy,manual,expense,cvs,Synthetic Bank A,credit_card,csv
+UBER *TRIP 2B36F364 HELP.UBER.COM,-2623,USD,transport.rideshare,file,expense,uber,Synthetic Bank A,credit_card,csv
+SHELL OIL 34014618 HOUSTON TX,-3693,USD,transport.fuel,ai,expense,shell,Synthetic Card B,credit_card,pdf
+MARRIOTT 822381134 BOSTON MA,-46081,USD,travel.lodging,auto,expense,marriott,Synthetic Card B,credit_card,pdf
+微信支付-美团外卖,-3658,USD,food.takeout,manual,expense,美团,Synthetic Pay C,checking,ofx
+PG&E WEB ONLINE 9238682348,-16802,USD,utilities.electricity,auto,expense,pg&e,Synthetic Pay C,checking,ofx
+微信转账-赵磊,-10765,USD,transfers,user,transfer,,Synthetic Pay C,checking,ofx
+NIKE.COM 022268272,-15091,USD,shopping.clothing,user,expense,nike,Synthetic Bank A,credit_card,csv
+DELTA AIR LINES 1883051176506,-78605,USD,travel.flights,user,expense,delta,Synthetic Pay C,credit_card,ofx
+PG&E WEB ONLINE 0402448975,-10232,USD,utilities.electricity,user,expense,pg&e,Synthetic Card B,checking,pdf
+VENMO PAYMENT ALEX RIVERA 9168605339,-15714,USD,transfers,auto,transfer,,Synthetic Card B,checking,pdf
+支付宝-肯德基,-2519,USD,food.restaurants,file,expense,肯德基,Synthetic Pay C,checking,ofx
+NIKE.COM 801480207,-6221,USD,shopping.clothing,ai,expense,nike,Synthetic Bank A,credit_card,csv
+PLANET FITNESS 921529,-1214,USD,health.fitness,ai,expense,planet fitness,Synthetic Pay C,checking,ofx
+LYFT *RIDE 618-0503,-2585,USD,transport.rideshare,manual,expense,lyft,Synthetic Pay C,credit_card,ofx
+ATM WITHDRAWAL 650194 SAN JOSE CA,-2701,USD,transfers,manual,transfer,,Synthetic Bank A,checking,csv
+微信转账-李娜,-37015,USD,transfers,user,transfer,,Synthetic Card B,checking,pdf
+支付宝-肯德基,-3021,USD,food.restaurants,user,expense,肯德基,Synthetic Card B,checking,pdf
+WHOLEFDS MKT #86818 AUSTIN TX,-9157,USD,food.groceries,user,expense,whole foods,Synthetic Card B,credit_card,pdf
+CHIPOTLE 07468 DENVER CO,-1549,USD,food.restaurants,user,expense,chipotle,Synthetic Pay C,credit_card,ofx
+ZELLE FROM TAYLOR BROOKS REF 488228597,27978,USD,income.gifts_received,user,income,,Synthetic Bank A,checking,csv
+BEST BUY 63479527 MINNEAPOLIS MN,-54452,USD,shopping.electronics,manual,expense,best buy,Synthetic Bank A,credit_card,csv
+微信转账-刘洋,-55516,USD,transfers,ai,transfer,,Synthetic Bank A,checking,csv
+信用卡还款 卡号5304099339851327,452465,USD,transfers,ai,card_payment,,Synthetic Bank A,checking,csv
+支付宝-肯德基,-5246,USD,food.restaurants,rule,expense,肯德基,Synthetic Card B,checking,pdf
+MONTHLY SERVICE FEE,-1200,USD,financial.bank_fees,auto,expense,,Synthetic Card B,checking,pdf
+ACME CORP PAYROLL DIRECT DEP 281093821,411416,USD,income.salary,user,income,,Synthetic Pay C,checking,ofx
+转账给张伟 尾号4325,-63554,USD,transfers,file,transfer,,Synthetic Pay C,checking,ofx
+VERIZON WIRELESS PAYMENTS 54191361,-7059,USD,utilities.mobile,auto,expense,verizon,Synthetic Bank A,checking,csv
+스타벅스 강남점,-5946,USD,food.coffee,file,expense,스타벅스,Synthetic Bank A,credit_card,csv
+WHOLEFDS MKT #76425 AUSTIN TX,-9241,USD,food.groceries,user,expense,whole foods,Synthetic Pay C,credit_card,ofx
+WHOLEFDS MKT #62928 AUSTIN TX,-13996,USD,food.groceries,ai,expense,whole foods,Synthetic Pay C,credit_card,ofx
+PAYMENT THANK YOU 8083390726,32094,USD,transfers,user,card_payment,,Synthetic Bank A,credit_card,csv
+SHELL OIL 97532191 HOUSTON TX,-5554,USD,transport.fuel,file,expense,shell,Synthetic Bank A,credit_card,csv
+ACME CORP PAYROLL DIRECT DEP 268313911,322880,USD,income.salary,rule,income,,Synthetic Card B,checking,pdf
+STARBUCKS STORE #7702 SEATTLE WA,-671,USD,food.coffee,file,expense,starbucks,Synthetic Pay C,credit_card,ofx
+VENMO PAYMENT ALEX RIVERA 4805140636,-10378,USD,transfers,auto,transfer,,Synthetic Card B,checking,pdf
+RECEIPT SENT TO jordan.example257@example.com TARGET,-6457,USD,shopping.household,user,expense,target,Synthetic Pay C,credit_card,ofx
+MONTHLY SERVICE FEE,-1200,USD,financial.bank_fees,user,expense,,Synthetic Pay C,checking,ofx
+SPOTIFY USA 45066739,-1192,USD,entertainment.streaming,user,expense,spotify,Synthetic Card B,credit_card,pdf
+PAYPAL *STEAMGAMES 9461163154,-2451,USD,entertainment.games,user,expense,steam,Synthetic Bank A,credit_card,csv
+ZELLE FROM RILEY CHEN REF 731806693,19747,USD,income.gifts_received,manual,income,,Synthetic Pay C,checking,ofx
+AMZN MKTP US*EEA8B4A4C,-3054,USD,shopping.household,manual,expense,amazon,Synthetic Pay C,credit_card,ofx
+DELTA AIR LINES 8230565858571,-20675,USD,travel.flights,legacy,expense,delta,Synthetic Bank A,credit_card,csv
+工资 代发 0557441210,1299261,USD,income.salary,auto,income,,Synthetic Bank A,checking,csv
+CHEVRON 5164577,-6983,USD,transport.fuel,user,expense,chevron,Synthetic Bank A,credit_card,csv
+PAYPAL *STEAMGAMES 9494163078,-4922,USD,entertainment.games,file,expense,steam,Synthetic Card B,credit_card,pdf
+微信支付-瑞幸咖啡,-2089,USD,food.coffee,manual,expense,瑞幸咖啡,Synthetic Card B,checking,pdf
+GEICO *AUTO 03870991,-15610,USD,financial.insurance,user,expense,geico,Synthetic Pay C,checking,ofx
+支付宝-滴滴出行,-3037,USD,transport.rideshare,auto,expense,滴滴出行,Synthetic Card B,checking,pdf
+SQ *BLUE BOTTLE COFFEE 0128,-723,USD,food.coffee,rule,expense,blue bottle,Synthetic Bank A,credit_card,csv
+支付宝-滴滴出行,-2774,USD,transport.rideshare,user,expense,滴滴出行,Synthetic Card B,checking,pdf
+CHIPOTLE 06380 DENVER CO,-1946,USD,food.restaurants,rule,expense,chipotle,Synthetic Bank A,credit_card,csv
+RECEIPT SENT TO jordan.example888@example.com TARGET,-7362,USD,shopping.household,rule,expense,target,Synthetic Pay C,credit_card,ofx
+ローソン 渋谷店,-826,USD,food.groceries,user,expense,ローソン,Synthetic Card B,cash,pdf
+工资 代发 3881797707,1087963,USD,income.salary,user,income,,Synthetic Pay C,checking,ofx
+微信支付-瑞幸咖啡,-1865,USD,food.coffee,rule,expense,瑞幸咖啡,Synthetic Pay C,checking,ofx
+微信支付-瑞幸咖啡,-2392,USD,food.coffee,legacy,expense,瑞幸咖啡,Synthetic Bank A,checking,csv
+ZELLE PAYMENT TO ALEX RIVERA CONF# 039CD6DD,-3925,USD,transfers,user,transfer,,Synthetic Bank A,checking,csv
+WHOLEFDS MKT #43920 AUSTIN TX,-9313,USD,food.groceries,ai,expense,whole foods,Synthetic Pay C,credit_card,ofx
+ZELLE FROM CASEY NOVAK REF 720235872,6712,USD,income.gifts_received,auto,income,,Synthetic Bank A,checking,csv
+信用卡还款 卡号3619675759937304,110749,USD,transfers,legacy,card_payment,,Synthetic Pay C,checking,ofx
+ZELLE PAYMENT TO CASEY NOVAK CONF# 2D204516,-34413,USD,transfers,rule,transfer,,Synthetic Bank A,checking,csv
+DOORDASH*PIZZA PLACE 83CB874D,-2810,USD,food.takeout,manual,expense,doordash,Synthetic Card B,credit_card,pdf
+CALL 415-555-0429 PIZZA DELI,-3068,USD,food.restaurants,user,expense,,Synthetic Pay C,credit_card,ofx
+信用卡还款 卡号4952353946548141,149294,USD,transfers,user,card_payment,,Synthetic Bank A,checking,csv
+信用卡还款 卡号7491058131492236,315642,USD,transfers,user,card_payment,,Synthetic Pay C,checking,ofx
+ONLINE TRANSFER TO SAV XXXXXX7861,-49323,USD,transfers,auto,transfer,,Synthetic Pay C,checking,ofx
+ATM WITHDRAWAL 170157 SAN JOSE CA,-10526,USD,transfers,legacy,transfer,,Synthetic Pay C,checking,ofx
+京东商城 订单956970809796,-67825,USD,shopping.electronics,rule,expense,京东,Synthetic Card B,checking,pdf
+CALL 415-555-4826 PIZZA DELI,-1778,USD,food.restaurants,rule,expense,,Synthetic Pay C,credit_card,ofx
+COMCAST CABLE COMM 0462612515,-9148,USD,utilities.internet,file,expense,comcast,Synthetic Pay C,checking,ofx
+WHOLEFDS MKT #26648 AUSTIN TX,-11345,USD,food.groceries,auto,expense,whole foods,Synthetic Bank A,credit_card,csv
+VERIZON WIRELESS PAYMENTS 53386986,-8237,USD,utilities.mobile,rule,expense,verizon,Synthetic Card B,checking,pdf
+UBER *EATS HELP.UBER.COM 0227C24B,-2583,USD,food.takeout,file,expense,uber eats,Synthetic Card B,credit_card,pdf
+支付宝-滴滴出行,-2953,USD,transport.rideshare,file,expense,滴滴出行,Synthetic Bank A,checking,csv
+ローソン 渋谷店,-489,USD,food.groceries,manual,expense,ローソン,Synthetic Bank A,cash,csv
+ローソン 渋谷店,-753,USD,food.groceries,user,expense,ローソン,Synthetic Bank A,cash,csv
+UBER *TRIP 0C47DD04 HELP.UBER.COM,-2896,USD,transport.rideshare,user,expense,uber,Synthetic Pay C,credit_card,ofx
+UBER *EATS HELP.UBER.COM 5C3199C0,-2273,USD,food.takeout,file,expense,uber eats,Synthetic Card B,credit_card,pdf
+工资 代发 6209144109,1465837,USD,income.salary,manual,income,,Synthetic Pay C,checking,ofx
+NETFLIX.COM LOS GATOS CA,-1126,USD,entertainment.streaming,legacy,expense,netflix,Synthetic Pay C,credit_card,ofx
+CALL 415-555-1579 PIZZA DELI,-1533,USD,food.restaurants,rule,expense,,Synthetic Pay C,credit_card,ofx
+ATM WITHDRAWAL 873974 SAN JOSE CA,-19271,USD,transfers,user,transfer,,Synthetic Card B,checking,pdf
+WHOLEFDS MKT #68476 AUSTIN TX,-5378,USD,food.groceries,user,expense,whole foods,Synthetic Bank A,credit_card,csv
+ONLINE TRANSFER TO SAV XXXXXX3333,-19544,USD,transfers,user,transfer,,Synthetic Pay C,checking,ofx
+LYFT *RIDE 401-6420,-2157,USD,transport.rideshare,user,expense,lyft,Synthetic Bank A,credit_card,csv
+京东商城 订单889199413428,-65769,USD,shopping.electronics,legacy,expense,京东,Synthetic Pay C,checking,ofx
+微信转账-王芳,-96102,USD,transfers,user,transfer,,Synthetic Bank A,checking,csv
+ATM WITHDRAWAL 557384 SAN JOSE CA,-13728,USD,transfers,user,transfer,,Synthetic Card B,checking,pdf
+CHEVRON 4850593,-3337,USD,transport.fuel,auto,expense,chevron,Synthetic Card B,credit_card,pdf
+DOORDASH*PIZZA PLACE 61CDAC4F,-4123,USD,food.takeout,user,expense,doordash,Synthetic Bank A,credit_card,csv
+工资 代发 7002104509,822776,USD,income.salary,user,income,,Synthetic Bank A,checking,csv
+TRADER JOES #911 PORTLAND OR,-5148,USD,food.groceries,file,expense,trader joe's,Synthetic Card B,checking,pdf
+GEICO *AUTO 41777188,-9439,USD,financial.insurance,ai,expense,geico,Synthetic Bank A,checking,csv
+微信支付-瑞幸咖啡,-1776,USD,food.coffee,user,expense,瑞幸咖啡,Synthetic Pay C,checking,ofx
+ONLINE TRANSFER TO SAV XXXXXX7356,-63697,USD,transfers,user,transfer,,Synthetic Pay C,checking,ofx
+ZELLE FROM ALEX RIVERA REF 651296240,22781,USD,income.gifts_received,rule,income,,Synthetic Pay C,checking,ofx
+工资 代发 1638170497,1281372,USD,income.salary,legacy,income,,Synthetic Pay C,checking,ofx
+工资 代发 7506085926,1438069,USD,income.salary,user,income,,Synthetic Bank A,checking,csv
+微信转账-李娜,-28008,USD,transfers,manual,transfer,,Synthetic Card B,checking,pdf
+微信转账-王芳,-89209,USD,transfers,rule,transfer,,Synthetic Bank A,checking,csv
+LYFT *RIDE 384-3830,-1145,USD,transport.rideshare,manual,expense,lyft,Synthetic Bank A,credit_card,csv
+PG&E WEB ONLINE 0324050481,-20154,USD,utilities.electricity,manual,expense,pg&e,Synthetic Card B,checking,pdf
+스타벅스 강남점,-5515,USD,food.coffee,user,expense,스타벅스,Synthetic Card B,credit_card,pdf
+RECEIPT SENT TO jordan.example783@example.com TARGET,-7929,USD,shopping.household,file,expense,target,Synthetic Card B,credit_card,pdf
+COMCAST CABLE COMM 1793580594,-7971,USD,utilities.internet,ai,expense,comcast,Synthetic Card B,checking,pdf
+SQ *BLUE BOTTLE COFFEE 6436,-539,USD,food.coffee,user,expense,blue bottle,Synthetic Card B,credit_card,pdf
+CHEVRON 0593918,-5817,USD,transport.fuel,auto,expense,chevron,Synthetic Pay C,credit_card,ofx
+SQ *BLUE BOTTLE COFFEE 9630,-717,USD,food.coffee,auto,expense,blue bottle,Synthetic Pay C,credit_card,ofx
+PAYPAL *STEAMGAMES 7525912183,-4084,USD,entertainment.games,legacy,expense,steam,Synthetic Card B,credit_card,pdf
+转账给李娜 尾号9718,-33518,USD,transfers,auto,transfer,,Synthetic Card B,checking,pdf
+스타벅스 강남점,-5324,USD,food.coffee,legacy,expense,스타벅스,Synthetic Pay C,credit_card,ofx
+工资 代发 0797475971,1377142,USD,income.salary,auto,income,,Synthetic Bank A,checking,csv
+UBER *TRIP F87A79BB HELP.UBER.COM,-1159,USD,transport.rideshare,user,expense,uber,Synthetic Bank A,credit_card,csv
+VERIZON WIRELESS PAYMENTS 64992620,-5976,USD,utilities.mobile,user,expense,verizon,Synthetic Card B,checking,pdf
+CVS/PHARMACY #28004,-1332,USD,health.pharmacy,manual,expense,cvs,Synthetic Pay C,credit_card,ofx
+淘宝-天猫超市 订单号631421926509,-14096,USD,shopping.household,file,expense,天猫,Synthetic Pay C,checking,ofx
+NIKE.COM 492658929,-7342,USD,shopping.clothing,user,expense,nike,Synthetic Bank A,credit_card,csv
+支付宝-肯德基,-4125,USD,food.restaurants,auto,expense,肯德基,Synthetic Card B,checking,pdf
+UBER *TRIP EEF9734D HELP.UBER.COM,-2464,USD,transport.rideshare,file,expense,uber,Synthetic Card B,credit_card,pdf
+ローソン 渋谷店,-1225,USD,food.groceries,rule,expense,ローソン,Synthetic Card B,cash,pdf
+CVS/PHARMACY #06377,-3314,USD,health.pharmacy,legacy,expense,cvs,Synthetic Bank A,credit_card,csv
+DELTA AIR LINES 1076183583880,-34942,USD,travel.flights,manual,expense,delta,Synthetic Pay C,credit_card,ofx
+BEST BUY 23862726 MINNEAPOLIS MN,-58277,USD,shopping.electronics,user,expense,best buy,Synthetic Bank A,credit_card,csv
+TRADER JOES #855 PORTLAND OR,-3505,USD,food.groceries,legacy,expense,trader joe's,Synthetic Card B,checking,pdf
+BEST BUY 72671804 MINNEAPOLIS MN,-17833,USD,shopping.electronics,auto,expense,best buy,Synthetic Bank A,credit_card,csv
+支付宝-肯德基,-2988,USD,food.restaurants,legacy,expense,肯德基,Synthetic Bank A,checking,csv
+PAYPAL *STEAMGAMES 8789611868,-4960,USD,entertainment.games,user,expense,steam,Synthetic Card B,credit_card,pdf
+ZELLE FROM RILEY CHEN REF 683884230,4565,USD,income.gifts_received,ai,income,,Synthetic Card B,checking,pdf
+RECEIPT SENT TO jordan.example366@example.com TARGET,-3203,USD,shopping.household,rule,expense,target,Synthetic Bank A,credit_card,csv
+TRADER JOES #346 PORTLAND OR,-3892,USD,food.groceries,manual,expense,trader joe's,Synthetic Bank A,checking,csv
+MARRIOTT 216154737 BOSTON MA,-52511,USD,travel.lodging,file,expense,marriott,Synthetic Pay C,credit_card,ofx
+NETFLIX.COM LOS GATOS CA,-1589,USD,entertainment.streaming,auto,expense,netflix,Synthetic Pay C,credit_card,ofx
+STARBUCKS STORE #1729 SEATTLE WA,-827,USD,food.coffee,auto,expense,starbucks,Synthetic Card B,credit_card,pdf
+RECEIPT SENT TO jordan.example166@example.com TARGET,-7009,USD,shopping.household,legacy,expense,target,Synthetic Pay C,credit_card,ofx
+微信转账-赵磊,-33508,USD,transfers,user,transfer,,Synthetic Pay C,checking,ofx
+STARBUCKS STORE #0793 SEATTLE WA,-742,USD,food.coffee,user,expense,starbucks,Synthetic Pay C,credit_card,ofx
+ATM WITHDRAWAL 139797 SAN JOSE CA,-15441,USD,transfers,legacy,transfer,,Synthetic Pay C,checking,ofx
+RECEIPT SENT TO jordan.example557@example.com TARGET,-7637,USD,shopping.household,auto,expense,target,Synthetic Card B,credit_card,pdf
+DELTA AIR LINES 3781345885574,-77760,USD,travel.flights,user,expense,delta,Synthetic Bank A,credit_card,csv
+ONLINE TRANSFER TO SAV XXXXXX1222,-21771,USD,transfers,user,transfer,,Synthetic Pay C,checking,ofx
+ローソン 渋谷店,-450,USD,food.groceries,user,expense,ローソン,Synthetic Pay C,cash,ofx
+GEICO *AUTO 11633631,-9373,USD,financial.insurance,auto,expense,geico,Synthetic Card B,checking,pdf
+CVS/PHARMACY #53378,-3541,USD,health.pharmacy,ai,expense,cvs,Synthetic Bank A,credit_card,csv
+BEST BUY 85504657 MINNEAPOLIS MN,-39328,USD,shopping.electronics,manual,expense,best buy,Synthetic Pay C,credit_card,ofx
+京东商城 订单104333094368,-38000,USD,shopping.electronics,ai,expense,京东,Synthetic Card B,checking,pdf
+INTEREST PAID,3600,USD,income.investment_income,rule,income,,Synthetic Card B,savings,pdf
+信用卡还款 卡号1592061838600759,169438,USD,transfers,user,card_payment,,Synthetic Bank A,checking,csv
+微信转账-赵磊,-31248,USD,transfers,user,transfer,,Synthetic Pay C,checking,ofx
+INTEREST PAID,116,USD,income.investment_income,manual,income,,Synthetic Bank A,savings,csv
+ZELLE PAYMENT TO MORGAN PATEL CONF# 6EBC5477,-53402,USD,transfers,auto,transfer,,Synthetic Card B,checking,pdf
+GEICO *AUTO 21237405,-15091,USD,financial.insurance,user,expense,geico,Synthetic Pay C,checking,ofx
+信用卡还款 卡号9364373839407620,489779,USD,transfers,legacy,card_payment,,Synthetic Card B,checking,pdf
+SQ *BLUE BOTTLE COFFEE 0014,-618,USD,food.coffee,rule,expense,blue bottle,Synthetic Card B,credit_card,pdf
+ローソン 渋谷店,-467,USD,food.groceries,rule,expense,ローソン,Synthetic Pay C,cash,ofx
+SHELL OIL 54502833 HOUSTON TX,-7324,USD,transport.fuel,rule,expense,shell,Synthetic Pay C,credit_card,ofx
+스타벅스 강남점,-5428,USD,food.coffee,legacy,expense,스타벅스,Synthetic Pay C,credit_card,ofx
+INTEREST PAID,977,USD,income.investment_income,ai,income,,Synthetic Card B,savings,pdf
+ローソン 渋谷店,-1405,USD,food.groceries,rule,expense,ローソン,Synthetic Pay C,cash,ofx
+转账给王芳 尾号0649,-47621,USD,transfers,auto,transfer,,Synthetic Pay C,checking,ofx
+转账给张伟 尾号5861,-66939,USD,transfers,legacy,transfer,,Synthetic Bank A,checking,csv
+LYFT *RIDE 953-9494,-2082,USD,transport.rideshare,legacy,expense,lyft,Synthetic Pay C,credit_card,ofx
+SQ *BLUE BOTTLE COFFEE 0116,-547,USD,food.coffee,auto,expense,blue bottle,Synthetic Card B,credit_card,pdf
+PAYPAL *STEAMGAMES 9955683994,-4451,USD,entertainment.games,user,expense,steam,Synthetic Pay C,credit_card,ofx
+CHEVRON 7575362,-4924,USD,transport.fuel,user,expense,chevron,Synthetic Bank A,credit_card,csv
+淘宝-天猫超市 订单号853932445050,-13737,USD,shopping.household,user,expense,天猫,Synthetic Card B,checking,pdf
+PLANET FITNESS 384144,-2243,USD,health.fitness,manual,expense,planet fitness,Synthetic Card B,checking,pdf
+工资 代发 3542221262,845703,USD,income.salary,user,income,,Synthetic Card B,checking,pdf
+ATM WITHDRAWAL 585975 SAN JOSE CA,-9344,USD,transfers,manual,transfer,,Synthetic Bank A,checking,csv
+COMCAST CABLE COMM 1838366255,-7289,USD,utilities.internet,user,expense,comcast,Synthetic Pay C,checking,ofx
+SPOTIFY USA 34086946,-1033,USD,entertainment.streaming,user,expense,spotify,Synthetic Card B,credit_card,pdf
+PLANET FITNESS 854697,-1941,USD,health.fitness,legacy,expense,planet fitness,Synthetic Pay C,checking,ofx
+工资 代发 8493824991,1054360,USD,income.salary,user,income,,Synthetic Pay C,checking,ofx
+CVS/PHARMACY #34397,-3821,USD,health.pharmacy,auto,expense,cvs,Synthetic Card B,credit_card,pdf
+VERIZON WIRELESS PAYMENTS 85900886,-4625,USD,utilities.mobile,user,expense,verizon,Synthetic Pay C,checking,ofx
+NETFLIX.COM LOS GATOS CA,-1464,USD,entertainment.streaming,user,expense,netflix,Synthetic Pay C,credit_card,ofx
+SPOTIFY USA 39687467,-1196,USD,entertainment.streaming,user,expense,spotify,Synthetic Card B,credit_card,pdf
+WHOLEFDS MKT #83008 AUSTIN TX,-5469,USD,food.groceries,auto,expense,whole foods,Synthetic Pay C,credit_card,ofx
+NIKE.COM 346765993,-10844,USD,shopping.clothing,rule,expense,nike,Synthetic Card B,credit_card,pdf
+ZELLE PAYMENT TO SAM OKAFOR CONF# 532CCFB4,-8681,USD,transfers,user,transfer,,Synthetic Bank A,checking,csv
+CHEVRON 4715340,-6097,USD,transport.fuel,rule,expense,chevron,Synthetic Bank A,credit_card,csv
+COMCAST CABLE COMM 4584408868,-8151,USD,utilities.internet,ai,expense,comcast,Synthetic Card B,checking,pdf
+信用卡还款 卡号8219721069254033,340287,USD,transfers,user,card_payment,,Synthetic Bank A,checking,csv
+信用卡还款 卡号9446278514919485,246185,USD,transfers,manual,card_payment,,Synthetic Bank A,checking,csv
+GEICO *AUTO 04576958,-15374,USD,financial.insurance,manual,expense,geico,Synthetic Card B,checking,pdf
+BEST BUY 46641192 MINNEAPOLIS MN,-13244,USD,shopping.electronics,legacy,expense,best buy,Synthetic Bank A,credit_card,csv
+ローソン 渋谷店,-769,USD,food.groceries,manual,expense,ローソン,Synthetic Card B,cash,pdf
+CALL 415-555-5881 PIZZA DELI,-3317,USD,food.restaurants,user,expense,,Synthetic Card B,credit_card,pdf
+PLANET FITNESS 375819,-2203,USD,health.fitness,user,expense,planet fitness,Synthetic Bank A,checking,csv
+BEST BUY 63039326 MINNEAPOLIS MN,-8507,USD,shopping.electronics,user,expense,best buy,Synthetic Bank A,credit_card,csv
+工资 代发 7959507032,1452219,USD,income.salary,manual,income,,Synthetic Bank A,checking,csv
+RECEIPT SENT TO jordan.example371@example.com TARGET,-4814,USD,shopping.household,manual,expense,target,Synthetic Pay C,credit_card,ofx
+WHOLEFDS MKT #80831 AUSTIN TX,-10245,USD,food.groceries,ai,expense,whole foods,Synthetic Card B,credit_card,pdf
+ローソン 渋谷店,-481,USD,food.groceries,legacy,expense,ローソン,Synthetic Pay C,cash,ofx
+MARRIOTT 879874960 BOSTON MA,-18646,USD,travel.lodging,rule,expense,marriott,Synthetic Bank A,credit_card,csv
+UBER *EATS HELP.UBER.COM D44638E1,-2780,USD,food.takeout,legacy,expense,uber eats,Synthetic Bank A,credit_card,csv
+LYFT *RIDE 853-8065,-2701,USD,transport.rideshare,user,expense,lyft,Synthetic Pay C,credit_card,ofx
+DOORDASH*PIZZA PLACE F6D279E4,-4043,USD,food.takeout,user,expense,doordash,Synthetic Pay C,credit_card,ofx
+淘宝-天猫超市 订单号564962803475,-6556,USD,shopping.household,rule,expense,天猫,Synthetic Card B,checking,pdf
+工资 代发 5669562293,1366738,USD,income.salary,user,income,,Synthetic Pay C,checking,ofx
+TRADER JOES #658 PORTLAND OR,-6651,USD,food.groceries,ai,expense,trader joe's,Synthetic Pay C,checking,ofx
+VERIZON WIRELESS PAYMENTS 74466974,-6845,USD,utilities.mobile,user,expense,verizon,Synthetic Bank A,checking,csv
+ZELLE PAYMENT TO RILEY CHEN CONF# 96C5AE19,-20414,USD,transfers,auto,transfer,,Synthetic Bank A,checking,csv
+微信转账-陈静,-23929,USD,transfers,manual,transfer,,Synthetic Bank A,checking,csv
+微信支付-美团外卖,-4204,USD,food.takeout,user,expense,美团,Synthetic Bank A,checking,csv
+支付宝-肯德基,-3035,USD,food.restaurants,ai,expense,肯德基,Synthetic Pay C,checking,ofx
+VERIZON WIRELESS PAYMENTS 04323475,-7748,USD,utilities.mobile,file,expense,verizon,Synthetic Pay C,checking,ofx
+ACME CORP PAYROLL DIRECT DEP 738381316,412833,USD,income.salary,auto,income,,Synthetic Card B,checking,pdf
+ONLINE TRANSFER TO SAV XXXXXX9550,-38023,USD,transfers,user,transfer,,Synthetic Card B,checking,pdf
+NIKE.COM 969163196,-5420,USD,shopping.clothing,legacy,expense,nike,Synthetic Card B,credit_card,pdf
+STARBUCKS STORE #4572 SEATTLE WA,-840,USD,food.coffee,user,expense,starbucks,Synthetic Pay C,credit_card,ofx
+WHOLEFDS MKT #09443 AUSTIN TX,-13839,USD,food.groceries,auto,expense,whole foods,Synthetic Pay C,credit_card,ofx
+ZELLE PAYMENT TO ALEX RIVERA CONF# 83762714,-17954,USD,transfers,file,transfer,,Synthetic Pay C,checking,ofx
+转账给陈静 尾号9027,-33474,USD,transfers,user,transfer,,Synthetic Card B,checking,pdf
+SQ *BLUE BOTTLE COFFEE 6711,-746,USD,food.coffee,manual,expense,blue bottle,Synthetic Pay C,credit_card,ofx
+微信支付-美团外卖,-5295,USD,food.takeout,auto,expense,美团,Synthetic Card B,checking,pdf
+COMCAST CABLE COMM 4687255178,-6282,USD,utilities.internet,rule,expense,comcast,Synthetic Pay C,checking,ofx
+UBER *TRIP FCB8D9D4 HELP.UBER.COM,-1909,USD,transport.rideshare,rule,expense,uber,Synthetic Pay C,credit_card,ofx
+ZELLE FROM TAYLOR BROOKS REF 362479664,25546,USD,income.gifts_received,file,income,,Synthetic Pay C,checking,ofx
+微信转账-王芳,-90225,USD,transfers,auto,transfer,,Synthetic Card B,checking,pdf
+转账给刘洋 尾号2710,-50427,USD,transfers,file,transfer,,Synthetic Bank A,checking,csv
+UBER *EATS HELP.UBER.COM FF2096F3,-1701,USD,food.takeout,ai,expense,uber eats,Synthetic Card B,credit_card,pdf
+CHIPOTLE 06349 DENVER CO,-1995,USD,food.restaurants,auto,expense,chipotle,Synthetic Bank A,credit_card,csv
+스타벅스 강남점,-6917,USD,food.coffee,user,expense,스타벅스,Synthetic Pay C,credit_card,ofx
+VENMO PAYMENT TAYLOR BROOKS 2683252008,-5202,USD,transfers,rule,transfer,,Synthetic Card B,checking,pdf
+支付宝-滴滴出行,-1252,USD,transport.rideshare,file,expense,滴滴出行,Synthetic Pay C,checking,ofx
+SHELL OIL 13763435 HOUSTON TX,-3494,USD,transport.fuel,file,expense,shell,Synthetic Card B,credit_card,pdf
+京东商城 订单015033158447,-41218,USD,shopping.electronics,user,expense,京东,Synthetic Pay C,checking,ofx
+SHELL OIL 10367137 HOUSTON TX,-5518,USD,transport.fuel,legacy,expense,shell,Synthetic Pay C,credit_card,ofx
+GEICO *AUTO 32656989,-10920,USD,financial.insurance,ai,expense,geico,Synthetic Card B,checking,pdf
+DOORDASH*PIZZA PLACE E3476DCC,-3154,USD,food.takeout,file,expense,doordash,Synthetic Bank A,credit_card,csv
+微信支付-瑞幸咖啡,-1638,USD,food.coffee,ai,expense,瑞幸咖啡,Synthetic Card B,checking,pdf
+AMZN MKTP US*CD5757A4E,-4758,USD,shopping.household,rule,expense,amazon,Synthetic Bank A,credit_card,csv
+SHELL OIL 34762537 HOUSTON TX,-5427,USD,transport.fuel,legacy,expense,shell,Synthetic Pay C,credit_card,ofx
+PLANET FITNESS 359446,-2241,USD,health.fitness,legacy,expense,planet fitness,Synthetic Bank A,checking,csv
+淘宝-天猫超市 订单号802785686085,-7203,USD,shopping.household,ai,expense,天猫,Synthetic Pay C,checking,ofx
+GEICO *AUTO 45404456,-12551,USD,financial.insurance,user,expense,geico,Synthetic Card B,checking,pdf
+BEST BUY 54273755 MINNEAPOLIS MN,-58895,USD,shopping.electronics,rule,expense,best buy,Synthetic Card B,credit_card,pdf
+信用卡还款 卡号9127293735227353,335819,USD,transfers,file,card_payment,,Synthetic Bank A,checking,csv
+工资 代发 5931361487,1058082,USD,income.salary,user,income,,Synthetic Pay C,checking,ofx
+SPOTIFY USA 04517643,-1164,USD,entertainment.streaming,user,expense,spotify,Synthetic Pay C,credit_card,ofx
+ZELLE FROM JORDAN LEE REF 903603484,34557,USD,income.gifts_received,rule,income,,Synthetic Bank A,checking,csv
+支付宝-肯德基,-4031,USD,food.restaurants,auto,expense,肯德基,Synthetic Pay C,checking,ofx
+TRADER JOES #872 PORTLAND OR,-7870,USD,food.groceries,ai,expense,trader joe's,Synthetic Card B,checking,pdf
+CVS/PHARMACY #69852,-2979,USD,health.pharmacy,file,expense,cvs,Synthetic Bank A,credit_card,csv
+DOORDASH*PIZZA PLACE 282230B7,-2222,USD,food.takeout,user,expense,doordash,Synthetic Card B,credit_card,pdf
+DELTA AIR LINES 9228000417576,-72832,USD,travel.flights,user,expense,delta,Synthetic Card B,credit_card,pdf
+WHOLEFDS MKT #20708 AUSTIN TX,-8752,USD,food.groceries,rule,expense,whole foods,Synthetic Card B,credit_card,pdf
+淘宝-天猫超市 订单号736633970311,-14408,USD,shopping.household,user,expense,天猫,Synthetic Bank A,checking,csv
+信用卡还款 卡号6100054847000204,420608,USD,transfers,user,card_payment,,Synthetic Pay C,checking,ofx
+支付宝-肯德基,-4261,USD,food.restaurants,auto,expense,肯德基,Synthetic Card B,checking,pdf
+淘宝-天猫超市 订单号841589501531,-4752,USD,shopping.household,manual,expense,天猫,Synthetic Bank A,checking,csv
+PLANET FITNESS 653319,-2323,USD,health.fitness,auto,expense,planet fitness,Synthetic Pay C,checking,ofx
+DELTA AIR LINES 0015870403072,-72933,USD,travel.flights,manual,expense,delta,Synthetic Card B,credit_card,pdf
+스타벅스 강남점,-4938,USD,food.coffee,rule,expense,스타벅스,Synthetic Bank A,credit_card,csv
+ATM WITHDRAWAL 473436 SAN JOSE CA,-13699,USD,transfers,legacy,transfer,,Synthetic Pay C,checking,ofx
+LYFT *RIDE 651-9536,-2716,USD,transport.rideshare,rule,expense,lyft,Synthetic Card B,credit_card,pdf
+微信转账-张伟,-40019,USD,transfers,rule,transfer,,Synthetic Bank A,checking,csv
+SQ *BLUE BOTTLE COFFEE 0037,-492,USD,food.coffee,legacy,expense,blue bottle,Synthetic Card B,credit_card,pdf
+PAYMENT THANK YOU 9966367563,66459,USD,transfers,ai,card_payment,,Synthetic Pay C,credit_card,ofx
+NIKE.COM 376846184,-16988,USD,shopping.clothing,ai,expense,nike,Synthetic Pay C,credit_card,ofx
+VERIZON WIRELESS PAYMENTS 50819752,-6027,USD,utilities.mobile,ai,expense,verizon,Synthetic Card B,checking,pdf
+SPOTIFY USA 11494306,-1011,USD,entertainment.streaming,ai,expense,spotify,Synthetic Card B,credit_card,pdf
+AMZN MKTP US*29AA3E9C8,-4746,USD,shopping.household,user,expense,amazon,Synthetic Pay C,credit_card,ofx
+京东商城 订单146324255278,-63917,USD,shopping.electronics,auto,expense,京东,Synthetic Pay C,checking,ofx
+工资 代发 1960206703,1054622,USD,income.salary,legacy,income,,Synthetic Card B,checking,pdf
+CVS/PHARMACY #11874,-1692,USD,health.pharmacy,manual,expense,cvs,Synthetic Card B,credit_card,pdf
+VENMO PAYMENT SAM OKAFOR 3636186419,-2524,USD,transfers,rule,transfer,,Synthetic Bank A,checking,csv
+CHEVRON 3270670,-3671,USD,transport.fuel,user,expense,chevron,Synthetic Bank A,credit_card,csv
+ATM WITHDRAWAL 844062 SAN JOSE CA,-6784,USD,transfers,manual,transfer,,Synthetic Pay C,checking,ofx
+微信转账-王芳,-94798,USD,transfers,manual,transfer,,Synthetic Card B,checking,pdf
+淘宝-天猫超市 订单号217754852892,-14918,USD,shopping.household,file,expense,天猫,Synthetic Bank A,checking,csv
+PAYMENT THANK YOU 2424730927,80565,USD,transfers,user,card_payment,,Synthetic Card B,credit_card,pdf
+LYFT *RIDE 203-9120,-941,USD,transport.rideshare,user,expense,lyft,Synthetic Card B,credit_card,pdf
+淘宝-天猫超市 订单号656880102153,-4978,USD,shopping.household,auto,expense,天猫,Synthetic Bank A,checking,csv
+SHELL OIL 42830935 HOUSTON TX,-6083,USD,transport.fuel,file,expense,shell,Synthetic Pay C,credit_card,ofx
+GEICO *AUTO 89610061,-12582,USD,financial.insurance,ai,expense,geico,Synthetic Card B,checking,pdf
+转账给刘洋 尾号5199,-54120,USD,transfers,rule,transfer,,Synthetic Pay C,checking,ofx
+GEICO *AUTO 93354726,-14640,USD,financial.insurance,auto,expense,geico,Synthetic Pay C,checking,ofx
+TRADER JOES #887 PORTLAND OR,-7197,USD,food.groceries,user,expense,trader joe's,Synthetic Card B,checking,pdf
+UBER *EATS HELP.UBER.COM 02815831,-2100,USD,food.takeout,file,expense,uber eats,Synthetic Pay C,credit_card,ofx
+SPOTIFY USA 16542128,-1192,USD,entertainment.streaming,ai,expense,spotify,Synthetic Bank A,credit_card,csv
+PAYPAL *STEAMGAMES 2698976278,-2828,USD,entertainment.games,ai,expense,steam,Synthetic Card B,credit_card,pdf
+ZELLE PAYMENT TO CASEY NOVAK CONF# 5AC463B3,-31948,USD,transfers,ai,transfer,,Synthetic Bank A,checking,csv
+BEST BUY 70231954 MINNEAPOLIS MN,-15667,USD,shopping.electronics,user,expense,best buy,Synthetic Pay C,credit_card,ofx
+ACME CORP PAYROLL DIRECT DEP 748246355,268209,USD,income.salary,user,income,,Synthetic Pay C,checking,ofx
+CALL 415-555-4222 PIZZA DELI,-2783,USD,food.restaurants,legacy,expense,,Synthetic Pay C,credit_card,ofx
+ONLINE TRANSFER TO SAV XXXXXX1077,-86531,USD,transfers,user,transfer,,Synthetic Bank A,checking,csv
+BEST BUY 00605824 MINNEAPOLIS MN,-10324,USD,shopping.electronics,user,expense,best buy,Synthetic Pay C,credit_card,ofx
+VENMO PAYMENT SAM OKAFOR 2027474645,-22076,USD,transfers,user,transfer,,Synthetic Bank A,checking,csv
+ローソン 渋谷店,-752,USD,food.groceries,user,expense,ローソン,Synthetic Bank A,cash,csv
+CALL 415-555-8718 PIZZA DELI,-1509,USD,food.restaurants,rule,expense,,Synthetic Card B,credit_card,pdf
+DELTA AIR LINES 3246905121862,-41126,USD,travel.flights,legacy,expense,delta,Synthetic Pay C,credit_card,ofx
+AMZN MKTP US*AA064A6F0,-1336,USD,shopping.household,user,expense,amazon,Synthetic Bank A,credit_card,csv
+MARRIOTT 006586938 BOSTON MA,-33266,USD,travel.lodging,user,expense,marriott,Synthetic Pay C,credit_card,ofx
+UBER *EATS HELP.UBER.COM 1F79D617,-2714,USD,food.takeout,auto,expense,uber eats,Synthetic Bank A,credit_card,csv
+微信转账-李娜,-64052,USD,transfers,file,transfer,,Synthetic Pay C,checking,ofx
+PAYMENT THANK YOU 6551224005,82796,USD,transfers,file,card_payment,,Synthetic Bank A,credit_card,csv
+CALL 415-555-4016 PIZZA DELI,-1905,USD,food.restaurants,manual,expense,,Synthetic Pay C,credit_card,ofx
+WHOLEFDS MKT #90320 AUSTIN TX,-6764,USD,food.groceries,file,expense,whole foods,Synthetic Bank A,credit_card,csv
+微信转账-陈静,-30377,USD,transfers,rule,transfer,,Synthetic Pay C,checking,ofx
+工资 代发 8815867057,990177,USD,income.salary,manual,income,,Synthetic Card B,checking,pdf
+微信转账-刘洋,-65869,USD,transfers,user,transfer,,Synthetic Bank A,checking,csv
+COMCAST CABLE COMM 3758103712,-8354,USD,utilities.internet,user,expense,comcast,Synthetic Pay C,checking,ofx
+RECEIPT SENT TO jordan.example264@example.com TARGET,-4005,USD,shopping.household,user,expense,target,Synthetic Bank A,credit_card,csv
+微信支付-美团外卖,-3834,USD,food.takeout,legacy,expense,美团,Synthetic Card B,checking,pdf
+스타벅스 강남점,-5949,USD,food.coffee,auto,expense,스타벅스,Synthetic Card B,credit_card,pdf
+信用卡还款 卡号7318430046198027,268566,USD,transfers,legacy,card_payment,,Synthetic Card B,checking,pdf
+微信转账-赵磊,-47286,USD,transfers,user,transfer,,Synthetic Card B,checking,pdf
+BEST BUY 10628008 MINNEAPOLIS MN,-43926,USD,shopping.electronics,manual,expense,best buy,Synthetic Card B,credit_card,pdf
+VERIZON WIRELESS PAYMENTS 12667615,-8166,USD,utilities.mobile,user,expense,verizon,Synthetic Bank A,checking,csv
+LYFT *RIDE 809-2950,-1850,USD,transport.rideshare,legacy,expense,lyft,Synthetic Pay C,credit_card,ofx
+LYFT *RIDE 663-1324,-1421,USD,transport.rideshare,user,expense,lyft,Synthetic Card B,credit_card,pdf
+CALL 415-555-0185 PIZZA DELI,-1552,USD,food.restaurants,file,expense,,Synthetic Pay C,credit_card,ofx
+MARRIOTT 287453126 BOSTON MA,-59262,USD,travel.lodging,ai,expense,marriott,Synthetic Bank A,credit_card,csv
+VENMO PAYMENT RILEY CHEN 4119015925,-14200,USD,transfers,file,transfer,,Synthetic Pay C,checking,ofx
+ATM WITHDRAWAL 263337 SAN JOSE CA,-4630,USD,transfers,user,transfer,,Synthetic Card B,checking,pdf
+SQ *BLUE BOTTLE COFFEE 2583,-661,USD,food.coffee,file,expense,blue bottle,Synthetic Card B,credit_card,pdf
+SPOTIFY USA 46325415,-1081,USD,entertainment.streaming,legacy,expense,spotify,Synthetic Card B,credit_card,pdf
+UBER *TRIP 31ED2BF3 HELP.UBER.COM,-3427,USD,transport.rideshare,user,expense,uber,Synthetic Card B,credit_card,pdf
+MARRIOTT 936353348 BOSTON MA,-37696,USD,travel.lodging,legacy,expense,marriott,Synthetic Bank A,credit_card,csv
+DOORDASH*PIZZA PLACE 22AFC580,-3100,USD,food.takeout,user,expense,doordash,Synthetic Pay C,credit_card,ofx
+微信转账-陈静,-58215,USD,transfers,auto,transfer,,Synthetic Card B,checking,pdf
+工资 代发 9335738201,960080,USD,income.salary,auto,income,,Synthetic Bank A,checking,csv
+SPOTIFY USA 21064827,-1124,USD,entertainment.streaming,file,expense,spotify,Synthetic Card B,credit_card,pdf
+VENMO PAYMENT RILEY CHEN 7925208919,-10595,USD,transfers,user,transfer,,Synthetic Bank A,checking,csv
+MONTHLY SERVICE FEE,-1200,USD,financial.bank_fees,user,expense,,Synthetic Card B,checking,pdf
+TRADER JOES #567 PORTLAND OR,-2078,USD,food.groceries,manual,expense,trader joe's,Synthetic Card B,checking,pdf
+DOORDASH*PIZZA PLACE 01B8B92E,-1997,USD,food.takeout,user,expense,doordash,Synthetic Pay C,credit_card,ofx
+微信支付-瑞幸咖啡,-1399,USD,food.coffee,auto,expense,瑞幸咖啡,Synthetic Card B,checking,pdf
+ATM WITHDRAWAL 553254 SAN JOSE CA,-10852,USD,transfers,user,transfer,,Synthetic Card B,checking,pdf
+信用卡还款 卡号6624730134796778,107304,USD,transfers,user,card_payment,,Synthetic Pay C,checking,ofx
+NIKE.COM 643731120,-15276,USD,shopping.clothing,file,expense,nike,Synthetic Card B,credit_card,pdf
+ZELLE PAYMENT TO JORDAN LEE CONF# 88B16437,-40239,USD,transfers,file,transfer,,Synthetic Card B,checking,pdf
+PAYMENT THANK YOU 2575850496,80614,USD,transfers,file,card_payment,,Synthetic Pay C,credit_card,ofx
+CVS/PHARMACY #26731,-1641,USD,health.pharmacy,user,expense,cvs,Synthetic Bank A,credit_card,csv
+SPOTIFY USA 82963746,-1048,USD,entertainment.streaming,manual,expense,spotify,Synthetic Bank A,credit_card,csv
+COMCAST CABLE COMM 5598585567,-7432,USD,utilities.internet,file,expense,comcast,Synthetic Bank A,checking,csv
+VERIZON WIRELESS PAYMENTS 04928500,-6452,USD,utilities.mobile,rule,expense,verizon,Synthetic Pay C,checking,ofx
+ATM WITHDRAWAL 935660 SAN JOSE CA,-7775,USD,transfers,user,transfer,,Synthetic Bank A,checking,csv
+NETFLIX.COM LOS GATOS CA,-1650,USD,entertainment.streaming,file,expense,netflix,Synthetic Pay C,credit_card,ofx
+ATM WITHDRAWAL 754454 SAN JOSE CA,-7263,USD,transfers,ai,transfer,,Synthetic Bank A,checking,csv
+GEICO *AUTO 99431349,-13820,USD,financial.insurance,rule,expense,geico,Synthetic Pay C,checking,ofx
+CHEVRON 9767491,-5809,USD,transport.fuel,manual,expense,chevron,Synthetic Pay C,credit_card,ofx
+微信转账-张伟,-91687,USD,transfers,user,transfer,,Synthetic Pay C,checking,ofx
+DOORDASH*PIZZA PLACE 57C62655,-1962,USD,food.takeout,user,expense,doordash,Synthetic Card B,credit_card,pdf
+GEICO *AUTO 11299525,-12855,USD,financial.insurance,legacy,expense,geico,Synthetic Pay C,checking,ofx
+DOORDASH*PIZZA PLACE 6A1F303D,-2813,USD,food.takeout,file,expense,doordash,Synthetic Pay C,credit_card,ofx
+NETFLIX.COM LOS GATOS CA,-1256,USD,entertainment.streaming,ai,expense,netflix,Synthetic Pay C,credit_card,ofx
+京东商城 订单634481597541,-26241,USD,shopping.electronics,user,expense,京东,Synthetic Pay C,checking,ofx
+MARRIOTT 066419581 BOSTON MA,-44039,USD,travel.lodging,manual,expense,marriott,Synthetic Card B,credit_card,pdf
+微信支付-美团外卖,-6929,USD,food.takeout,rule,expense,美团,Synthetic Card B,checking,pdf
+LYFT *RIDE 811-8030,-1309,USD,transport.rideshare,file,expense,lyft,Synthetic Card B,credit_card,pdf

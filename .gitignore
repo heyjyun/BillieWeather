@@ -118,3 +118,14 @@ CLAUDE.md
 # Python bytecode caches (ops/, services/identity-api/ scripts)
 __pycache__/
 *.pyc
+
+# Real-data NLP evaluation (tools/nlp-real-eval): real statements, per-row output and run logs never enter Git.
+# Inputs and outputs belong in ~/.billieweather-eval/, outside the repository; these patterns are a second guard.
+.billieweather-eval/
+/tools/nlp-real-eval/private/
+/tools/nlp-real-eval/out/
+/tools/nlp-real-eval/rows/
+/tools/nlp-real-eval/reports/
+/tools/nlp-real-eval/runs.jsonl
+/tools/nlp-real-eval/real-*
+/tools/nlp-real-eval/*.private.*
