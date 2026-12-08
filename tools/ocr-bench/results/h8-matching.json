@@ -1,0 +1,152 @@
+{
+  "seed": 20260101,
+  "note": "SYNTHETIC results from a seeded generator. Zero observed wrong exact links on this set is not proof of zero risk on real ledgers.",
+  "ledgerTransactions": 338,
+  "documents": 433,
+  "primarySuggestions": 433,
+  "exact": {
+    "count": 310,
+    "correct": 310,
+    "wrong": 0,
+    "precision": 1,
+    "recall": 0.8857,
+    "linkableDocuments": 350
+  },
+  "probable": {
+    "count": 16,
+    "correct": 16,
+    "wrong": 0
+  },
+  "shareAmbiguous": 0.1247,
+  "shareNone": 0.1224,
+  "skipped": 0,
+  "refundLinks": {
+    "count": 10,
+    "correct": 10,
+    "wrong": 0,
+    "exact": 0
+  },
+  "byScenario": {
+    "plain": {
+      "documents": 100,
+      "exact": 100,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "adjacent_same_amount": {
+      "documents": 30,
+      "exact": 0,
+      "probable": 0,
+      "ambiguous": 30,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "two_currencies": {
+      "documents": 10,
+      "exact": 10,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "currency_only_elsewhere": {
+      "documents": 5,
+      "exact": 0,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 5,
+      "wrongExact": 0
+    },
+    "refund_equals_purchase": {
+      "documents": 30,
+      "exact": 30,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "duplicate_ledger": {
+      "documents": 20,
+      "exact": 0,
+      "probable": 0,
+      "ambiguous": 20,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "missing_receipt": {
+      "documents": 15,
+      "exact": 0,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 15,
+      "wrongExact": 0
+    },
+    "missing_statement_row": {
+      "documents": 15,
+      "exact": 0,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 15,
+      "wrongExact": 0
+    },
+    "invoice_single": {
+      "documents": 10,
+      "exact": 10,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "invoice_instalments": {
+      "documents": 10,
+      "exact": 0,
+      "probable": 10,
+      "ambiguous": 0,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "invoice_competing_subsets": {
+      "documents": 5,
+      "exact": 0,
+      "probable": 1,
+      "ambiguous": 4,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "pending_posted_pair": {
+      "documents": 10,
+      "exact": 10,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "pending_only": {
+      "documents": 5,
+      "exact": 0,
+      "probable": 5,
+      "ambiguous": 0,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "statement_plain": {
+      "documents": 150,
+      "exact": 150,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 0,
+      "wrongExact": 0
+    },
+    "statement_missing_mixed": {
+      "documents": 18,
+      "exact": 0,
+      "probable": 0,
+      "ambiguous": 0,
+      "none": 18,
+      "wrongExact": 0
+    }
+  },
+  "wrongExactDetails": []
+}
