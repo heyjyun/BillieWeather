@@ -1,8 +1,8 @@
 <% content_for :title, @asset.name %>
 <% m = @metrics %>
 <% cur = @asset.currency %>
-<%= stylesheet_link_tag "/fixed-assets.css" %>
-<%= stylesheet_link_tag "/financing-engine.css" %>
+<%= stylesheet_link_tag billie_public_asset_path("/fixed-assets.css") %>
+<%= stylesheet_link_tag billie_public_asset_path("/financing-engine.css") %>
 <% shown = Finance::FixedAssets::DisplayOptions.for_asset(@asset, @display[:columns]) %>
 <% if (undo_token = flash[:billie_undo]).present? %>
   <%= form_with url: finance_fixed_assets_billie_undo_path, class: "fa-undo-bar", data: {turbo: false} do %>
@@ -284,5 +284,5 @@
 </section>
 
 <%= render "finance/fixed_assets/history_section", events: @history %>
-<script src="/fixed-assets.js" defer></script>
-<script src="/financing-engine.js" defer></script>
+<script src="<%= billie_public_asset_path("/fixed-assets.js") %>" defer></script>
+<script src="<%= billie_public_asset_path("/financing-engine.js") %>" defer></script>

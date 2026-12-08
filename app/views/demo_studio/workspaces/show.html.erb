@@ -45,7 +45,7 @@
       <%= button_to t("billie.demo_studio.import.retry"), retry_import_demo_studio_workspace_path(ws), method: :post, class: "bw-button", form: {data: {turbo: false}} %>
     <% end %>
   </section>
-  <% if DemoStudio::ImportRun::ACTIVE.include?(st["state"]) %><script src="/demo-studio-import.js" defer></script><% end %>
+  <% if DemoStudio::ImportRun::ACTIVE.include?(st["state"]) %><script src="<%= billie_public_asset_path("/demo-studio-import.js") %>" defer></script><% end %>
 <% end %>
 
 <div class="bw-settings-stack bw-demo-studio">

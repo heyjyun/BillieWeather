@@ -17,16 +17,20 @@ module Finance
         end
       end
 
-      def initialize(user:, on:, store: Store.new)
-        @user, @on, @store = user, on, store
+      # `facts` (optional): the AccountFacts of this user for `on`, shared with the caller's other readers.
+      def initialize(user:, on:, store: Store.new, facts: nil)
+        @user, @on, @store, @facts = user, on, store, facts
       end
 
       def value(to:, account_id: nil, snapshot_id: nil, show_change: false, snapshot: nil)
         accounts = @user.finance_bank_accounts.ordered.to_a
         accounts.select! { |a| a.id.to_s == account_id.to_s } if account_id
         profile = @user.finance_profile || Profile.new(currency: "USD")
+        # One pass over the ledger for every currency group (and none when account_id narrowed the list: the
+        # facts are the whole owner's either way).
+        facts = @facts || AccountFacts.new(user: @user, today: @on, profile_currency: profile.currency, accounts: (accounts unless account_id))
         amounts = accounts.group_by(&:currency).flat_map do |code, group|
-          source = OverviewData.new(user: @user, profile: profile, accounts: group, account: nil, currency: code, today: @on, period: nil)
+          source = OverviewData.new(user: @user, profile: profile, accounts: group, account: nil, currency: code, today: @on, period: nil, facts: facts)
           values = code.present? ? source.balances.index_by { |row| row[:account].id } : {}
           group.map do |account|
             {account: account.id.to_s, currency: code, liability: account.liability?, amount: values.dig(account.id, :amount)}

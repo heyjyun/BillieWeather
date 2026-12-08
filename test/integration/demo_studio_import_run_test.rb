@@ -31,7 +31,7 @@ class DemoStudioImportRunTest < ActionDispatch::IntegrationTest
     assert_not workspace.reload.ready?, "one step ran in the request; the import is not complete"
     follow_redirect!
     assert_select "#demo-studio-import[data-state=running]"
-    assert_select "script[src='/demo-studio-import.js']"
+    assert_select "script[src^='/demo-studio-import.js']"
 
     get import_demo_studio_workspace_path(workspace, format: :json)
     assert_response :success
@@ -53,7 +53,7 @@ class DemoStudioImportRunTest < ActionDispatch::IntegrationTest
     assert workspace.consistency["passed"]
     get demo_studio_workspace_path(workspace)
     assert_select "#demo-studio-import script", 0
-    assert_select "script[src='/demo-studio-import.js']", 0
+    assert_select "script[src^='/demo-studio-import.js']", 0
   end
 
   test "cancel, then Reset imports again; Reset waits while a request holds the import" do

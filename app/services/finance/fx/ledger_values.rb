@@ -15,9 +15,16 @@ module Finance
         @missing_ids, @evidence = Set.new, {}
       end
 
+      # Rows already denominated in the reporting currency whose amount needs no rounding at its precision are an
+      # identity conversion (Valuation#calculate: rate 1, no evidence, never missing), so their sum is the database's
+      # SUM. Everything else - other currencies, no currency, amounts finer than the currency's minor unit - is
+      # converted row by row exactly as before. The two sets partition the scope. A year of one-currency history
+      # used to be plucked and converted row by row several times per page.
       def grouped(scope, *keys)
-        grouped = Hash.new(0.to_d)
         relation = scope.left_outer_joins(:statement, :bank_account)
+        direct, first_seen = direct_sums(relation, keys)
+        grouped = Hash.new(0.to_d)
+        relation = relation.where("NOT COALESCE(#{direct_condition}, FALSE)") if direct
         columns = keys + [:id, :booked_on, Arel.sql(AMOUNT), Arel.sql(SOURCE), :settlement_fx, :confirmed_fx, Arel.sql("finance_transactions.settled_currency IS NOT NULL")]
         rows = relation.pluck(*columns)
         prefetch_sheets(rows.filter_map { |values| values[-6] if values[-4] != @currency })
@@ -31,12 +38,18 @@ module Finance
           converted = convert(date, amount, from, settlement, confirmed)
           if converted[:converted_amount]
             grouped[key] += BigDecimal(converted[:converted_amount])
+            first_seen[key] = id if direct && (first_seen[key].nil? || id < first_seen[key])
             @evidence[id] = converted unless from == @currency
           else
             @missing_ids.add(id)
           end
         end
-        grouped
+        return grouped unless direct
+        direct.each { |key, amount| grouped[key] += amount }
+        # Keys in the order of each group's first entry, as the row-by-row pass produced them.
+        ordered = Hash.new(0.to_d)
+        grouped.keys.sort_by { |key| first_seen.fetch(key) }.each { |key| ordered[key] = grouped[key] }
+        ordered
       end
 
       def convert(date, amount, from, settlement = nil, confirmed = nil)
@@ -53,6 +66,31 @@ module Finance
       def sum(scope) = grouped(scope).values.sum(0.to_d)
 
       private
+
+      # SQL predicate of the rows #grouped sums in the database (see there). NULL when the row has no currency.
+      def direct_condition
+        places = Integer(Registry::UNITS.fetch(@currency))
+        "#{SOURCE} = #{Transaction.connection.quote(@currency)} AND #{AMOUNT} = ROUND(#{AMOUNT}, #{places})"
+      end
+
+      # [{key => BigDecimal}, {key => smallest id}] for the directly summed rows, or nil when the scope cannot be
+      # grouped as it is (own grouping, limit, offset, distinct, select or order) or the currency is unknown.
+      def direct_sums(relation, keys)
+        return unless Registry::UNITS.key?(@currency)
+        return if relation.group_values.any? || relation.limit_value || relation.offset_value || relation.distinct_value ||
+          relation.select_values.any? || relation.order_values.any? || relation.having_clause.any?
+        sums, first_seen = {}, {}
+        matching = relation.where("COALESCE(#{direct_condition}, FALSE)")
+        matching = matching.group(*keys) if keys.any?
+        matching.pluck(*keys, Arel.sql("SUM(#{AMOUNT})"), Arel.sql("MIN(finance_transactions.id)")).each do |values|
+          next if values[-1].nil? # no keys and no rows: the aggregate still returns one empty row
+          labels = values.first(keys.size)
+          key = keys.one? ? labels.first : labels
+          sums[key] = values[-2].to_d
+          first_seen[key] = values[-1]
+        end
+        [sums, first_seen]
+      end
 
       # One query for every rate sheet the rows need, instead of one per distinct date in convert.
       def prefetch_sheets(dates)

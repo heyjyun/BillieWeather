@@ -4,9 +4,11 @@ module Finance
   class OverviewData
     SECTIONS = %w[flow position spending recent bills budget insight forecast].freeze
 
-    def initialize(user:, profile:, accounts:, account:, currency:, period:, today:)
+    # `facts` (optional): the AccountFacts of this user for `today`, when the caller shares one between readers.
+    def initialize(user:, profile:, accounts:, account:, currency:, period:, today:, facts: nil)
       @user, @profile, @accounts, @account = user, profile, accounts, account
       @currency, @period, @today = currency, period, today
+      @facts = facts
     end
 
     def self.in_currency(rows, currency, base_currency)
@@ -103,20 +105,19 @@ module Finance
       @balances ||= begin
         scoped = scoped_accounts
         # Native balances move only with confirmed postings; pending estimates never count (§4).
-        movements = rows.where(booked_on: ..@today).group(:bank_account_id).sum(Amounts::Sql.posted_amount)
-        mixed_accounts = @user.finance_transactions.live.joins(:statement, :bank_account)
-          .where("finance_statements.currency <> COALESCE(finance_bank_accounts.currency, ?)", @profile.currency)
-          .distinct.pluck(:bank_account_id)
-        observed = (scoped.any? { |a| !a.manual? }) ? BalanceSync.summary(user: @user, as_of: @today)[:accounts].index_by { |row| row[:account].id } : {}
+        # Every sum below comes from one pass over the ledger (AccountFacts) instead of a query per reader and
+        # per statement-based account.
+        mixed_accounts = facts.mixed_account_ids
+        observed = (scoped.any? { |a| !a.manual? }) ? facts.observed : {}
         scoped.map do |a|
           from_statement = false
           amount = if (a.balance_pending? && a.manual?) || mixed_accounts.include?(a.id) || (a.opening_balance_on && a.opening_balance_on > @today)
             nil
           elsif a.balance_snapshot?
-            # BankAccount#balance(as_of: @today), for every snapshot account in one query.
-            a.balance_pending? ? nil : a.opening_balance + snapshot_movements(scoped).fetch(a.id, 0)
+            # BankAccount#balance(as_of: @today).
+            a.balance_pending? ? nil : a.opening_balance + facts.snapshot_movement(a)
           elsif !a.balance_pending? && (a.manual? || a.opening_balance_on.present?)
-            a.opening_balance + movements.fetch(a.id, 0)
+            a.opening_balance + facts.movement(a.id, @currency)
           else
             from_statement = true
             statement_balance(a, observed[a.id])
@@ -128,20 +129,8 @@ module Finance
 
     private
 
-    # Confirmed postings after each snapshot account's opening date up to @today, in the account's own
-    # currency: the same rows BankAccount#balance sums, grouped instead of one query per account.
-    def snapshot_movements(accounts)
-      @snapshot_movements ||= begin
-        ids = accounts.select(&:balance_snapshot?).map(&:id)
-        if ids.empty?
-          {}
-        else
-          Transaction.live.left_outer_joins(:statement, :bank_account).where(bank_account_id: ids)
-            .where("booked_on > finance_bank_accounts.opening_balance_on").where("booked_on <= ?", @today)
-            .where("finance_bank_accounts.currency IS NULL OR #{Amounts::Sql.currency} = finance_bank_accounts.currency")
-            .group(:bank_account_id).sum(Amounts::Sql.posted_amount)
-        end
-      end
+    def facts
+      @facts ||= AccountFacts.new(user: @user, today: @today, profile_currency: @profile.currency)
     end
 
     # The scope CashFlowForecast#to_h itself forecasts: every account, in the one reporting currency.
@@ -179,7 +168,7 @@ module Finance
         return unless row[:status] == "known"
         opening = row[:balance]
       end
-      opening + rows.where(bank_account_id: account.id, booked_on: (row[:as_of] + 1)..@today).sum(Amounts::Sql.posted_amount)
+      opening + facts.after_observation(account.id, @currency)
     end
   end
 end

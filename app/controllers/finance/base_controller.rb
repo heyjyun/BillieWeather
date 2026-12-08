@@ -2,6 +2,7 @@ module Finance
   class BaseController < ApplicationController
     layout "billie"
     before_action :authenticate_user!
+    before_action :warm_page_queries
     before_action :load_finance_profile
     before_action :require_available_module
     before_action :refuse_in_demo, if: -> { current_user&.demo? }
@@ -144,6 +145,33 @@ module Finance
     def finance_today
       current_user.finance_today
     end
+
+    # Production's database is a network hop away (~22 ms per round trip), so the reads every finance page
+    # starts with, and the page's own independent reads (#page_queries), are sent together in one round trip.
+    # Their results go into this request's query cache; the code that uses them is unchanged and finds them
+    # there (BillieQueryPipeline). Reads only, on GET; a relation that matches nothing later costs server
+    # work, never correctness. test/performance/query_budget_test.rb keeps the round trips counted.
+    def warm_page_queries
+      return unless current_user && (request.get? || request.head?)
+      BillieQueryPipeline.warm(shell_queries, page_queries)
+    rescue => error
+      Rails.logger.warn("[warm_page_queries] #{controller_name}##{action_name}: #{error.class}")
+    end
+
+    # load_finance_profile, load_account_balances (BalanceSync; not in a controller with its own
+    # load_finance_profile, which does not synchronize balances) and, on pages, the sidebar.
+    def shell_queries
+      user = current_user
+      queries = [Profile.where(user: user).limit(1)]
+      if method(:load_finance_profile).owner == Finance::BaseController
+        queries += [user.finance_bank_accounts.order(:bank_name, :name, :last4), Statement.where(user_id: user.id)]
+      end
+      queries += [ModulePreference.for_sidebar(user), SidebarOrder.where(user_id: user.id).limit(1)] if request.format.html?
+      queries
+    end
+
+    # A page's own reads that depend only on the signed-in person: relations identical to the ones it runs.
+    def page_queries = []
 
     def load_finance_profile
       @profile = Profile.find_or_create_by!(user: current_user)

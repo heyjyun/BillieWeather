@@ -119,6 +119,14 @@ module Finance
       @transaction = current_user.finance_transactions.live.find(params[:id])
     end
 
+    # Sent with the page shell in one round trip (BaseController#warm_page_queries): the lookups #index starts with.
+    def page_queries
+      return [] unless action_name == "index"
+      user = current_user
+      [CategoryTree.rows_scope(user).select(*CategoryTree::COLUMNS), user.finance_bank_accounts.ordered, user.finance_merchants.ordered,
+        user.finance_projects.ordered, user.finance_tags.ordered, user.finance_recurring_rules.where(auto_post: true, paused: false)]
+    end
+
     # Recurring rules the person set to post automatically are posted when the list opens.
     def post_auto_recurring
       rules = current_user.finance_recurring_rules.where(auto_post: true, paused: false).to_a

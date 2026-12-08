@@ -2,8 +2,8 @@
 <%# Fixed Assets (docs/architecture/fixed-assets.md, redesign 2026-12-02): compact header → Billie → summary →
     My Assets. Creation happens in the Quick Add dialog (#quick-add-asset; the /new page without JavaScript), the
     Financing Engine opens as a dialog (#financing-engine-dialog, /app/financing without JavaScript). %>
-<%= stylesheet_link_tag "/fixed-assets.css" %>
-<%= stylesheet_link_tag "/financing-engine.css" %>
+<%= stylesheet_link_tag billie_public_asset_path("/fixed-assets.css") %>
+<%= stylesheet_link_tag billie_public_asset_path("/financing-engine.css") %>
 <% cur = @portfolio.currency %>
 <div class="bw-page-heading bw-page-heading-compact fa-header">
   <h1><%= t("billie.fixed_assets.title") %></h1>
@@ -84,5 +84,5 @@
   <%= render "finance/fixed_assets/quick_add", asset: (@draft_asset || Finance::FixedAsset.new(user_id: current_user.id, currency: @profile.currency, category: "other", usage: "personal")),
     initial: (@draft_initial || {valued_on: finance_today}), financing_choice: @draft_financing, dialog: true %>
 </dialog>
-<script src="/fixed-assets.js" defer></script>
-<script src="/financing-engine.js" defer></script>
+<script src="<%= billie_public_asset_path("/fixed-assets.js") %>" defer></script>
+<script src="<%= billie_public_asset_path("/financing-engine.js") %>" defer></script>

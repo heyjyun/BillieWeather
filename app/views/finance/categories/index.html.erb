@@ -6,7 +6,7 @@
     app/views/finance/recurring_rules/index.html.erb. Everything below stays a complete, functional
     no-JS fallback: the same category tree, totals, AI panel, add-category form and proposals this page
     has always rendered, each form posting to the real controller actions with data: {turbo: false}. %>
-<%= stylesheet_link_tag "/categories.css" %>
+<%= stylesheet_link_tag billie_public_asset_path("/categories.css") %>
 <div id="categories-app" class="cat-host" data-page="<%= page_json.to_json %>">
   <div class="bw-page-heading">
     <div>
@@ -144,4 +144,4 @@
     </section>
   <% end %>
 </div>
-<script src="/categories.js" defer></script>
+<script src="<%= billie_public_asset_path("/categories.js") %>" defer></script>

@@ -58,9 +58,10 @@ class ReportsStudioTest < ActionDispatch::IntegrationTest
     assert_kind_of Array, payload["features"]
     assert_select "#reports-studio [data-reports-fallback] #report-metrics"
     assert_select "#reports-studio [data-reports-fallback] #business-accounting"
-    revision = Regexp.escape(BillieRelease.revision.to_s)
-    assert_select "script[type=module][src=?]", "/reports-studio.js?v=#{BillieRelease.revision}"
-    assert_match %r{href="/reports-studio\.css\?v=#{revision}"}, response.body
+    # Content-versioned (BilliePublicAssets): the edge caches only ?v=<16 hex of the file's digest>.
+    assert_select "script[type=module][src=?]", BilliePublicAssets.path("/reports-studio.js")
+    assert_match(/\A\/reports-studio\.js\?v=[0-9a-f]{16}\z/, BilliePublicAssets.path("/reports-studio.js"))
+    assert_select "link[rel=stylesheet][href=?]", BilliePublicAssets.path("/reports-studio.css")
     assert_equal "/reports-studio/fonts/", payload.dig("endpoints", "fontBase")
     %w[preferences saved snapshots exports resolve commentary signals].each { |key| assert payload.dig("endpoints", key), key }
     assert_equal "/app/reports/snapshots/__UUID__", payload.dig("endpoints", "snapshot")

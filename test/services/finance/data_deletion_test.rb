@@ -3,13 +3,19 @@ require "test_helper"
 class Finance::DataDeletionTest < ActiveSupport::TestCase
   test "cached forecasts are cleared only for the deleted person" do
     cache = ActiveSupport::Cache::MemoryStore.new
-    mine = ["finance/prophet/v1", 42, "2026-11-08", "a"]
-    similar_id = ["finance/prophet/v1", 421, "2026-11-08", "a"]
-    cache.write(mine, 1)
+    mine = Finance::DataDeletion::FORECAST_CACHE_NAMESPACES.map { |namespace| [namespace, 42, "2026-11-08", "a"] }
+    similar_id = [Finance::CashFlowForecast::PROPHET_CACHE_NAMESPACE, 421, "2026-11-08", "a"]
+    mine.each { |key| cache.write(key, 1) }
     cache.write(similar_id, 2)
     Finance::DataDeletion.clear_cached_forecasts(42, cache: cache)
-    assert_nil cache.read(mine)
+    mine.each { |key| assert_nil cache.read(key) }
     assert_equal 2, cache.read(similar_id)
+  end
+
+  test "the key the forecast writes is one deletion clears" do
+    assert_includes Finance::DataDeletion::FORECAST_CACHE_NAMESPACES, Finance::CashFlowForecast::PROPHET_CACHE_NAMESPACE
+    source = File.read(Rails.root.join("app/services/finance/cash_flow_forecast.rb"))
+    assert_equal 1, source.scan(%r{"finance/prophet/v\d}).size, "forecast cache keys must use PROPHET_CACHE_NAMESPACE"
   end
 
   test "a cache that cannot match keys does not fail deletion" do

@@ -1,7 +1,7 @@
 <%# Tax page header: title, the selected tax year and subject (GET, never writes), and the page's tabs. %>
 <% page = current_module_id %>
 <% content_for :title, t("billie.modules.names.#{page}") %>
-<link rel="stylesheet" href="/tax-department.css">
+<link rel="stylesheet" href="<%= billie_public_asset_path("/tax-department.css") %>">
 <div class="bw-page-heading bw-tax-heading">
   <div>
     <span class="bw-eyebrow"><%= finance_icon "landmark", size: 14 %> <%= t("billie.modules.groups.tax") %></span>

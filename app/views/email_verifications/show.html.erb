@@ -15,7 +15,7 @@
    sign_up = ->(css = "bw-button bw-button-dark") { link_to(t("#{w}.verify.sign_up"), new_user_registration_path, class: css) }
    retry_button = button_tag(t("#{w}.verify.retry"), type: "button", class: "bw-button bw-button-dark", data: {retry: true}) %>
 <% content_for :title, t("#{w}.verify.confirm_title") %>
-<link rel="stylesheet" href="/billie-auth.css">
+<link rel="stylesheet" href="<%= billie_public_asset_path("/billie-auth.css") %>">
 <section class="bw-auth-wrap bw-signup">
   <div class="bw-panel bw-auth-card bw-signup-card" id="email-verification"
        data-identity="<%= IdentitySignUp.public_url %>"
@@ -67,4 +67,4 @@
     <p class="bw-auth-status" role="status" aria-live="polite" data-problem-status></p>
   </div>
 </section>
-<script type="module" src="/billie-email-verification.js"></script>
+<script type="module" src="<%= billie_public_asset_path("/billie-email-verification.js") %>"></script>

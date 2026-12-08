@@ -1,3 +1,3 @@
 <% fx_preferences = Finance::Fx::Preferences.new(current_user).read %>
 <div data-fx-position="<%= finance_fx_path %>" data-auto-refresh="<%= fx_preferences[:fx_auto_refresh] %>" data-unavailable="<%= t("billie.fx.unavailable") %>"></div>
-<script src="/billie-fx.js" defer></script>
+<script src="<%= billie_public_asset_path("/billie-fx.js") %>" defer></script>

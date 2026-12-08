@@ -37,7 +37,7 @@ class GoogleOneTapTest < ActionDispatch::IntegrationTest
       assert_select "svg.bw-google-logo[aria-hidden='true']"
     end
     assert_select "[data-google-one-tap][data-client-id='#{CLIENT_ID}'][data-context='signin'][data-endpoint='#{user_google_one_tap_path}'][data-disable-auto-select='false']"
-    assert_select "script[src='/billie-google-one-tap.js']"
+    assert_select "script[src^='/billie-google-one-tap.js']"
     nonce = css_select("[data-google-one-tap]").first["data-nonce"]
     assert nonce.length >= 32
     refute_includes response.body, "test-google-client-secret"
@@ -58,7 +58,7 @@ class GoogleOneTapTest < ActionDispatch::IntegrationTest
     ENV.delete("GOOGLE_CLIENT_SECRET")
     get new_user_session_path
     assert_select "[data-google-one-tap]", count: 0
-    assert_select "script[src='/billie-google-one-tap.js']", count: 0
+    assert_select "script[src^='/billie-google-one-tap.js']", count: 0
     assert_select ".bw-google-button", count: 0
 
     with_jwks do

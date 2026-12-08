@@ -1,0 +1,36 @@
+<%# Server-side pages of the statement list: plain links, so it works without JavaScript. %>
+<% if @statements_total > Finance::StatementsController::PER_PAGE_OPTIONS.first %>
+  <% first_row = (@page - 1) * @per_page + 1 %>
+  <% last_row = [@page * @per_page, @statements_total].min %>
+  <div class="bw-pagination-bar">
+    <p class="bw-pagination-summary" id="statement-pagination-summary"><%= t("billie.statements_page.showing", from: number_with_delimiter(first_row), to: number_with_delimiter(last_row), total: number_with_delimiter(@statements_total)) %></p>
+    <% if @total_pages > 1 %>
+      <% window = ([1, @total_pages] + ((@page - 2)..(@page + 2)).to_a).select { |n| n.between?(1, @total_pages) }.uniq.sort %>
+      <nav class="bw-pagination" aria-label="<%= t("billie.statements_page.nav_label") %>">
+        <% if @page > 1 %>
+          <%= link_to t("billie.statements_page.previous"), statements_page_path(@page - 1), rel: "prev", class: "bw-button bw-button-outline" %>
+        <% end %>
+        <% window.each_with_index do |number, index| %>
+          <% if index.positive? && number > window[index - 1] + 1 %><span aria-hidden="true">…</span><% end %>
+          <% if number == @page %>
+            <span class="bw-button bw-button-dark" aria-current="page" aria-label="<%= t("billie.statements_page.current_page", page: number) %>"><%= number %></span>
+          <% else %>
+            <%= link_to statements_page_path(number), class: "bw-button bw-button-outline", aria: {label: t("billie.statements_page.go_to_page", page: number)} do %><%= number %><% end %>
+          <% end %>
+        <% end %>
+        <% if @page < @total_pages %>
+          <%= link_to t("billie.statements_page.next"), statements_page_path(@page + 1), rel: "next", class: "bw-button bw-button-outline" %>
+        <% end %>
+      </nav>
+    <% end %>
+    <p class="bw-pagination-sizes"><%= t("billie.statements_page.per_page") %>
+      <% Finance::StatementsController::PER_PAGE_OPTIONS.each do |size| %>
+        <% if size == @per_page %>
+          <strong aria-current="true"><%= size %></strong>
+        <% else %>
+          <%= link_to size, finance_statements_path(**{per_page: (size unless size == Finance::StatementsController::DEFAULT_PER_PAGE), account_review: (1 if params[:account_review] == "1")}.compact, anchor: "statement-history"), class: "bw-text-link" %>
+        <% end %>
+      <% end %>
+    </p>
+  </div>
+<% end %>

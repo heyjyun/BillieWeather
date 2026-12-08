@@ -1,5 +1,5 @@
 <% content_for :title, t("billie.demo_studio.title") %>
-<%= stylesheet_link_tag "/demo-studio.css" %>
+<%= stylesheet_link_tag billie_public_asset_path("/demo-studio.css") %>
 <div class="bw-page-heading bw-demo-studio-heading"><div>
   <span class="bw-eyebrow"><%= finance_icon "flask", size: 16 %> <%= t("billie.demo_studio.eyebrow") %></span>
   <h1><%= local_assigns[:title] || t("billie.demo_studio.title") %></h1>

@@ -141,9 +141,12 @@ class DeviceAccounts
   # must not keep a remembered session from ending when idle. Users that no longer exist are dropped.
   def entries
     @entries ||= begin
-      users = User.where(id: raw.map { |item| item["u"] }).index_by(&:id)
       digests = raw.map { |item| UserSession.digest(item["s"]) }
-      sessions = UserSession.active.where(kind: "web", token_digest: digests).index_by(&:token_digest)
+      users = User.where(id: raw.map { |item| item["u"] })
+      sessions = UserSession.active.where(kind: "web", token_digest: digests)
+      BillieQueryPipeline.warm(users, sessions) # both in one round trip; the two lines below then read the query cache
+      users = users.index_by(&:id)
+      sessions = sessions.index_by(&:token_digest)
       raw.filter_map do |item|
         user = users[item["u"]]
         next unless user && self.class.listable?(user)

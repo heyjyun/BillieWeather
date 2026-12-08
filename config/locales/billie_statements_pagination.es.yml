@@ -1,0 +1,10 @@
+es:
+  billie:
+    statements_page:
+      nav_label: "Páginas del historial de estados de cuenta"
+      previous: "Anterior"
+      next: "Siguiente"
+      current_page: "Página %{page}"
+      go_to_page: "Ir a la página %{page}"
+      per_page: "Por página:"
+      showing: "Mostrando %{from}–%{to} de %{total}"

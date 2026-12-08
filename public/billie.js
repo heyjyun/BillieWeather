@@ -150,6 +150,46 @@
     });
   }
 
+  // One shared form with many submit buttons (Settings > Your database): each button carries its own
+  // data-confirm text and formaction, so ask with the button that was pressed.
+  function setupSubmitterConfirm(form) {
+    if (form.dataset.confirmReady) return;
+    form.dataset.confirmReady = "1";
+    form.addEventListener("submit", function (event) {
+      var text = event.submitter && event.submitter.dataset.confirm;
+      if (text && !window.confirm(text)) event.preventDefault();
+    });
+  }
+
+  // Statement account assignment: the forms exist once in a <template>; a row gets its copy when first opened.
+  function setupAccountAssignments() {
+    var template = document.getElementById("bw-account-assignment-template");
+    if (!template) return;
+    document.querySelectorAll("details.bw-account-assignment[data-statement-id]").forEach(function (details) {
+      if (details.dataset.assignmentReady) return;
+      details.dataset.assignmentReady = "1";
+      function fill() {
+        if (details.dataset.assignmentFilled) return;
+        details.dataset.assignmentFilled = "1";
+        if (details.querySelector("form")) return; // rendered by the server (?assign=<id>)
+        var id = details.dataset.statementId;
+        var copy = template.content.cloneNode(true);
+        function swap(value) { return value.replace(/__ID__/g, id); }
+        copy.querySelectorAll("[id],[for],[action]").forEach(function (node) {
+          ["id", "for", "action"].forEach(function (name) { if (node.hasAttribute(name)) node.setAttribute(name, swap(node.getAttribute(name))); });
+        });
+        var token = document.querySelector('meta[name="csrf-token"]');
+        copy.querySelectorAll('input[name="authenticity_token"]').forEach(function (input) { if (token) input.value = token.content; });
+        var select = copy.querySelector("select[name=bank_account_id]");
+        if (select) select.value = details.dataset.bankAccountId || "";
+        details.appendChild(copy);
+        var again = details.querySelector("noscript");
+        if (again) again.remove();
+      }
+      if (details.open) fill(); else details.addEventListener("toggle", fill);
+    });
+  }
+
   // Theme menu (System / Light / Dark). The choice stays in this browser only (see /billie-theme.js).
   function storageGet(key) { try { return window.localStorage.getItem(key); } catch (error) { return null; } }
   function storageSet(key, value) { try { if (value === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, value); } catch (error) { /* ignore */ } }
@@ -1246,6 +1286,8 @@
     document.querySelectorAll("[data-dialog-open]").forEach(setupDialogTrigger);
     document.querySelectorAll("[data-copy-text]").forEach(setupCopyButton);
     document.querySelectorAll("form[data-confirm]").forEach(setupConfirmForm);
+    document.querySelectorAll("form[data-confirm-from-submitter]").forEach(setupSubmitterConfirm);
+    setupAccountAssignments();
     document.querySelectorAll("[data-qr-zoom]").forEach(setupQrZoom);
     document.querySelectorAll("[data-qr-input]").forEach(setupQrPreview);
     document.querySelectorAll("[data-insight-chat]").forEach(setupInsightChat);

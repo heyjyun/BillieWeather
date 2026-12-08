@@ -93,7 +93,7 @@ class AdminLoginHistoryTest < ActionDispatch::IntegrationTest
       assert_equal admin_login_history_recent_path(@member.id), more["data-src"], "fetched by the script only when opened"
       assert_select "tr[data-login-latest-detail='#{@member.id}'][hidden]", 1
       assert_select "tr[data-login-latest-detail='#{@member.id}'] [data-login-recent-slot]", text: /Loading/
-      assert_select "script[src='/billie-login-history.js']"
+      assert_select "script[src^='/billie-login-history.js']"
       refute_includes response.body, "198.51.100.6", "no older sign-in is rendered by default"
     end
     audit = LoginHistoryAccessEvent.sole

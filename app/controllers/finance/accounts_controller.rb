@@ -10,21 +10,24 @@ module Finance
 
     def index
       AccountCategory.restore_defaults!(current_user) unless current_user.finance_account_categories.exists?
-      accounts = current_user.finance_bank_accounts.ordered.to_a
       if session[:last_account_capture]
         @last_capture = current_user.finance_command_executions.where(action_id: AccountCapture::ACTION, idempotency_key: session[:last_account_capture], undone_at: nil)
           .where("undo_expires_at > ?", Time.current).pick(:idempotency_key)
       end
-      @balances = BankAccount.balances_for(current_user)
-      @active = accounts.reject(&:archived?)
-      @archived = accounts.select(&:archived?)
-      @groups = @active.group_by(&:display_type).sort_by { |type, _| BankAccount::DISPLAY_TYPES.index(type) }
-      @net_worth = BankAccount.net_worth_for(current_user)
-      @entry_counts = current_user.finance_transactions.live.group(:bank_account_id).count
       @table = AccountTableData.new(user: current_user, profile: @profile, today: finance_today)
       @consolidated = @table.consolidated
       @ai = {available: ai_available?, consented: AskBilliePermission.allowed?(current_user)}
     end
+
+    # Sent with the page shell in one round trip (BaseController#warm_page_queries).
+    def page_queries
+      return [] unless action_name == "index"
+      queries = AccountTableData.independent_queries(current_user, today: finance_today)
+      queries << FixedAsset.where(user_id: current_user.id).ordered if module_enabled?("fixed_assets")
+      queries << AccountTableData.loans(current_user) if FixedAssets::Entitlements.granted?(current_user, "financing.engine")
+      queries
+    end
+    private :page_queries
 
     def new
       @account = current_user.finance_bank_accounts.new(manual: true, display_type: params[:type].presence_in(BankAccount::DISPLAY_TYPES) || "cash",
@@ -53,7 +56,8 @@ module Finance
     end
 
     def edit
-      @observation = BalanceSync.reconciliation_evidence(current_user)[@account.id]
+      facts = AccountFacts.new(user: current_user, today: finance_today, profile_currency: @profile.currency, accounts: @bank_accounts)
+      @observation = BalanceSync.reconciliation_evidence(current_user, facts: facts)[@account.id]
       @balance = @account.balance
       load_form_options
     end

@@ -193,7 +193,7 @@
               <td>
                 <%= finance_account_balance_status(item) %>
                 <% if item[:status].to_s == "unknown_kind" && item[:statement].present? %>
-                  <small class="bw-account-source"><%= link_to t("billie.finance.ui.choose_the_account_type"), finance_statements_path(anchor: "statement-#{item[:statement].id}"), class: "bw-text-link" %></small>
+                  <small class="bw-account-source"><%= link_to t("billie.finance.ui.choose_the_account_type"), finance_statements_path(statement: item[:statement].id, anchor: "statement-#{item[:statement].id}"), class: "bw-text-link" %></small>
                 <% end %>
               </td>
             </tr>
@@ -222,7 +222,7 @@
     <div class="bw-unassigned-statements" id="unassigned-statements">
       <h3><%= t("billie.finance.ui.some_statements_need_an_account") %></h3>
       <p><%= t("billie.finance.ui.these_statements_are_not_included_in_the_automatic_total_choose_an_existing_acco") %></p>
-      <ul><% @balance_summary[:unassigned_statements].each do |statement| %><li><%= link_to statement.filename, finance_statements_path(anchor: "statement-#{statement.id}") %></li><% end %></ul>
+      <ul><% @balance_summary[:unassigned_statements].each do |statement| %><li><%= link_to statement.filename, finance_statements_path(statement: statement.id, anchor: "statement-#{statement.id}") %></li><% end %></ul>
     </div>
   <% end %>
   <p class="bw-table-footnote"><%= t("billie.finance.ui.these_are_balances_on_the_dates_shown_upload_newer_statements_to_refresh_them_th") %></p>

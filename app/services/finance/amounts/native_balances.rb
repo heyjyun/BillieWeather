@@ -10,8 +10,12 @@ module Finance
     class NativeBalances
       Row = Struct.new(:account_id, :currency, :amount, :primary, :observed_on, keyword_init: true)
 
-      def initialize(user:, as_of: nil, account_ids: nil)
+      # `facts` (optional): the AccountFacts of this user for `as_of`; the posted sums then come from its pass.
+      # `accounts` (optional): the accounts named by `account_ids`, already loaded by the caller.
+      def initialize(user:, as_of: nil, account_ids: nil, facts: nil, accounts: nil)
         @user, @as_of, @account_ids = user, as_of, account_ids
+        @accounts = accounts.select { |a| a.user_id == user.id && (account_ids.nil? || account_ids.include?(a.id)) }.sort_by { |a| [a.sort_order, a.id] } if accounts
+        @facts = facts if facts && as_of && facts.today == as_of && facts.user.id == user.id
       end
 
       def accounts
@@ -78,6 +82,10 @@ module Finance
       end
 
       def posted_sums
+        if @facts
+          ids = accounts.map(&:id).to_set
+          return @facts.native_sums.select { |(account_id, _), _| ids.include?(account_id) }
+        end
         # Snapshot accounts count only rows after their snapshot date in the primary currency.
         # Only confirmed postings create a currency line: a pending foreign purchase never opens a subledger.
         base.where("(finance_transactions.settlement_status = 'not_required' AND finance_transactions.bank_posting_status IN ('posted','reversed')) OR finance_transactions.settled_amount IS NOT NULL")

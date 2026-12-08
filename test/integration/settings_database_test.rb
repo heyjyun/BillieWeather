@@ -44,10 +44,12 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     assert_select "#settings-database details summary", text: "Show statements (1)"
     assert_select "#settings-database li", text: /march-checking\.csv/
     assert_no_match(/someone-else\.csv/, response.body)
-    assert_select "#settings-database form[action='#{finance_statement_path(@statement)}'][data-confirm]" do
+    # One shared delete form; each statement's button carries its own action and confirmation text.
+    assert_select "#settings-database form#bw-db-delete-form", count: 1 do
       assert_select "input[name='_method'][value=delete]"
       assert_select "input[name='return_to'][value=settings]"
     end
+    assert_select "#settings-database button[form='bw-db-delete-form'][formaction='#{finance_statement_path(@statement)}'][data-confirm][aria-label]"
     assert_select "#settings-database a[href='#{billie_download_path}']"
     assert_select "#settings-database a[href='#{finance_statements_path}']"
     # The two "delete everything" buttons are unchanged, in Privacy & Permissions.

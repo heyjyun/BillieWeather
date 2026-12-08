@@ -34,6 +34,15 @@ module Finance
 
     private
 
+    # Sent with the page shell in one round trip (BaseController#warm_page_queries): what #index reads for the
+    # page and for every JSON section, and what the page's summary reads on top.
+    def page_queries
+      queries = [current_user.finance_bank_accounts.ordered, current_user.finance_statements.distinct.select(:currency)]
+      return queries if request.format.json?
+      queries + [Book.where(user: current_user, default_book: true).limit(1), Fx::Store.new.latest_scope(on: finance_today).limit(1),
+        FixedAsset.where(user_id: current_user.id).ordered, CryptoHolding.where(user_id: current_user.id)]
+    end
+
     # Opening widgets concurrently is read-only. Other finance modules still perform their
     # normal statement balance synchronization and housekeeping.
     def load_finance_profile
