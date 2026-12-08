@@ -1,0 +1,30 @@
+{
+  "$comment": "AccountContext cases (ADR-009 SEM-1), run by Finance::AccountContext (test/services/finance/account_context_test.rb) and finance-core buildAccountContext (test/accountContext.test.ts). accounts use the Rails-side names; `account` is the index of the account the line is on (or null).",
+  "cases": [
+    {"name": "no accounts", "accounts": [], "account": null, "paired": false,
+     "expected": {"account_type": null, "account_subtype": null, "has_cash_account": false, "payment_apps": [], "loans": [], "paired": false}},
+    {"name": "cash, payment app and a mortgage with terms",
+     "accounts": [
+       {"name": "Wallet", "account_type": "cash"},
+       {"name": "Venmo", "institution": "PayPal", "account_type": "payment_app"},
+       {"name": "Home loan", "account_type": "loan", "account_subtype": "mortgage", "has_loan_terms": true},
+       {"name": "Chase Checking", "account_type": "checking"}],
+     "account": 3, "paired": true,
+     "expected": {"account_type": "checking", "account_subtype": null, "has_cash_account": true, "payment_apps": ["PayPal", "Venmo"],
+       "loans": [{"name": "Home loan", "subtype": "mortgage", "has_terms": true}], "paired": true}},
+    {"name": "archived accounts are ignored; a loan without terms",
+     "accounts": [
+       {"name": "Old wallet", "account_type": "cash", "archived": true},
+       {"name": "Cash App", "account_type": "payment_app", "archived": true},
+       {"name": "Car loan", "account_type": "loan", "account_subtype": "auto_loan"}],
+     "account": 2, "paired": false,
+     "expected": {"account_type": "loan", "account_subtype": "auto_loan", "has_cash_account": false, "payment_apps": [],
+       "loans": [{"name": "Car loan", "subtype": "auto_loan", "has_terms": false}], "paired": false}}
+  ],
+  "payment_app_mentions": [
+    {"payment_apps": ["Venmo"], "folded": "venmo cashout", "mentioned": true},
+    {"payment_apps": ["Cash App"], "folded": "cashapp cash out", "mentioned": true},
+    {"payment_apps": ["Venmo"], "folded": "paypal transfer", "mentioned": false},
+    {"payment_apps": ["QQ"], "folded": "qq transfer", "mentioned": false}
+  ]
+}

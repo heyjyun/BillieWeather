@@ -1,0 +1,21 @@
+{
+  "$comment": "Accounting semantics V3 (docs/architecture/nlp-v2/ADR-009-accounting-semantics-v3.md). Every flag defaults to false; the Ruby loader (Finance::SemanticsV3) and the TypeScript loader (semanticsV3.ts) read this one file, so the two ports cannot drift. Development override: BILLIE_SEMV3_<NAME>=1 (Rails) and VITE_BILLIE_SEMV3_<NAME>=1 (client), NAME being the flag without its semv3_ prefix, upper case; the override is ignored in production. loan_proceeds.phrases: the wording the shadow loan-proceeds observer (SEM-8) recognizes (Latin phrases as whole words in sequence, CJK phrases as substrings, matched against the engine's folded text).",
+  "version": 1,
+  "flags": {
+    "semv3_review_queue": false,
+    "semv3_p2p_inflow_review": false,
+    "semv3_loan_labels": false,
+    "semv3_loan_split_preview": false,
+    "semv3_reimbursement_links": false,
+    "semv3_loan_proceeds_link": false,
+    "semv3_cash_labels": false,
+    "semv3_tax_refund_label": false,
+    "semv3_unresolved_filing": false,
+    "semv3_tax_refund_netting": false,
+    "semv3_loan_split_imported": false
+  },
+  "loan_proceeds": {
+    "phrases": ["loan proceeds", "loan disbursement", "loan funding", "personal loan funds", "cash out refi proceeds", "cash out refinance proceeds", "refinance proceeds", "refi proceeds", "student loan disbursement", "贷款发放", "放款", "贷款到账", "貸款發放", "貸款撥款"]
+  },
+  "loan_label_key": "transfers.loan_payment"
+}

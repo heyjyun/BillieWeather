@@ -1,0 +1,32 @@
+{
+  "$comment": "Computed semantic review cases (ADR-009 SEM-2), run by Finance::SemanticReview (test/services/finance/semantic_review_test.rb) and finance-core semanticReview (test/semanticReview.test.ts). entry: description, amount (signed), account_type, kind (optional), locked_fields, link_confirmed, refund_linked; context as in account-context-cases.json. reasons: the review reasons, in the fixed order of SemanticReview::REASONS.",
+  "cases": [
+    {"name": "tax refund on checking", "entry": {"description": "IRS TREAS 310 TAX REF", "amount": "1200.00", "account_type": "checking"}, "reasons": ["tax_refund_as_income"]},
+    {"name": "locked rows are never listed", "entry": {"description": "IRS TREAS 310 TAX REF", "amount": "1200.00", "account_type": "checking", "locked_fields": ["category"]}, "reasons": []},
+    {"name": "a confirmed link settles the row", "entry": {"description": "IRS TREAS 310 TAX REF", "amount": "1200.00", "account_type": "checking", "link_confirmed": true}, "reasons": []},
+    {"name": "a refund of a purchase is not a tax refund", "entry": {"description": "SALES TAX REFUND", "amount": "4.00", "account_type": "credit_card"}, "reasons": []},
+    {"name": "reimbursement unlinked", "entry": {"description": "EXPENSIFY REIMB", "amount": "85.00", "account_type": "checking"}, "reasons": ["reimbursement_unlinked"]},
+    {"name": "reimbursement linked to an expense", "entry": {"description": "EXPENSIFY REIMB", "amount": "85.00", "account_type": "checking", "refund_linked": true}, "reasons": []},
+    {"name": "ATM withdrawal without a cash account", "entry": {"description": "ATM WITHDRAWAL 5TH AVE", "amount": "-100.00", "account_type": "checking"}, "reasons": ["atm_untracked_cash"]},
+    {"name": "ATM withdrawal with a cash account", "entry": {"description": "ATM WITHDRAWAL 5TH AVE", "amount": "-100.00", "account_type": "checking"}, "context": {"has_cash_account": true}, "reasons": []},
+    {"name": "ATM withdrawal paired with its leg", "entry": {"description": "ATM WITHDRAWAL 5TH AVE", "amount": "-100.00", "account_type": "checking"}, "context": {"paired": true}, "reasons": []},
+    {"name": "ATM fee is not cash", "entry": {"description": "ATM WITHDRAWAL FEE", "amount": "-3.00", "account_type": "checking"}, "reasons": []},
+    {"name": "cash deposit unverified", "entry": {"description": "ATM CASH DEPOSIT", "amount": "200.00", "account_type": "checking"}, "reasons": ["cash_deposit_unverified"]},
+    {"name": "cash deposit paired with a cash account leg", "entry": {"description": "ATM CASH DEPOSIT", "amount": "200.00", "account_type": "checking"}, "context": {"has_cash_account": true, "paired": true}, "reasons": []},
+    {"name": "payment received on checking", "entry": {"description": "PAYMENT RECEIVED FROM ACME CORP", "amount": "500.00", "account_type": "checking"}, "reasons": ["payment_received_unverified"]},
+    {"name": "payment received with no account type is a card statement's", "entry": {"description": "PAYMENT RECEIVED THANK YOU", "amount": "500.00"}, "reasons": []},
+    {"name": "payment received on a credit card", "entry": {"description": "PAYMENT RECEIVED THANK YOU", "amount": "500.00", "account_type": "credit_card"}, "reasons": []},
+    {"name": "incoming wire on checking", "entry": {"description": "INCOMING WIRE FROM ABC LTD", "amount": "900.00", "account_type": "checking"}, "reasons": ["incoming_funds_unverified"]},
+    {"name": "wallet cash out from a tracked payment app", "entry": {"description": "VENMO CASHOUT", "amount": "60.00", "account_type": "checking"}, "context": {"payment_apps": ["Venmo"]}, "reasons": []},
+    {"name": "wallet cash out from an untracked payment app", "entry": {"description": "VENMO CASHOUT", "amount": "60.00", "account_type": "checking"}, "reasons": ["incoming_funds_unverified"]},
+    {"name": "transfer between own accounts is explicit", "entry": {"description": "TRANSFER FROM SAVINGS", "amount": "300.00", "account_type": "checking"}, "reasons": []},
+    {"name": "mortgage payment without a loan account", "entry": {"description": "MORTGAGE PMT 8812", "amount": "-2000.00", "account_type": "checking"}, "reasons": ["loan_payment_unsplit"]},
+    {"name": "mortgage payment with a loan that has terms", "entry": {"description": "MORTGAGE PMT 8812", "amount": "-2000.00", "account_type": "checking"}, "context": {"loans": [{"name": "Home loan", "subtype": "mortgage", "has_terms": true}]}, "reasons": []},
+    {"name": "loan proceeds filed as income", "entry": {"description": "PERSONAL LOAN DISBURSEMENT", "amount": "5000.00", "account_type": "checking"}, "reasons": ["loan_proceeds_as_income"]},
+    {"name": "loan proceeds already a transfer", "entry": {"description": "REFINANCE PROCEEDS", "amount": "90000.00", "account_type": "checking", "kind": "transfer"}, "reasons": []},
+    {"name": "p2p payment received", "entry": {"description": "ZELLE PAYMENT FROM JOHN SMITH", "amount": "50.00", "account_type": "checking"}, "reasons": ["p2p_inflow_unverified"]},
+    {"name": "p2p payment sent", "entry": {"description": "ZELLE PAYMENT TO JANE ROE", "amount": "-50.00", "account_type": "checking"}, "reasons": []},
+    {"name": "an ordinary purchase", "entry": {"description": "STARBUCKS STORE 1234", "amount": "-5.75", "account_type": "credit_card"}, "reasons": []},
+    {"name": "zero amount", "entry": {"description": "ZELLE PAYMENT FROM JOHN SMITH", "amount": "0", "account_type": "checking"}, "reasons": []}
+  ]
+}
