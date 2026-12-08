@@ -25,10 +25,10 @@ const isIncome = (key: string) => kindOfKey(key) === "income";
 const inSubtree = (key: string, root: string) => key === root || key.startsWith(`${root}.`);
 
 /** Candidate keys the engine offered, minus transfers; empty means the answer is unrestricted (Ruby candidate_names). */
-const restriction = (candidates: string[]) => candidates.filter((key) => ALLOWED_SET.has(key));
+const restriction = (candidates: readonly string[]) => candidates.filter((key) => ALLOWED_SET.has(key));
 
 /** L4Adapter.validate, on keys: returns the accepted key or the rejection reason. */
-export function validate(answer: string | null, direction: "in" | "out", candidates: string[]): { accepted: string } | { rejected: Rejection } {
+export function validate(answer: string | null, direction: "in" | "out", candidates: readonly string[]): { accepted: string } | { rejected: Rejection } {
   if (answer === null) return { rejected: "abstained" };
   if (!ALLOWED_SET.has(answer)) return { rejected: "not_allowed" };
   if (isIncome(answer) && direction !== "in") return { rejected: "income_for_money_out" };
@@ -38,7 +38,7 @@ export function validate(answer: string | null, direction: "in" | "out", candida
 }
 
 /** A wrong category: the first allowed key that is neither gold nor accepted (within the candidates when asked and one exists). */
-function wrongKey(item: BenchCase, direction: "in" | "out", candidates: string[], within: boolean): string {
+function wrongKey(item: BenchCase, direction: "in" | "out", candidates: readonly string[], within: boolean): string {
   const bad = new Set([item.expect.key, ...item.expect.accept]);
   const ok = (key: string) => !bad.has(key) && (direction === "in" || !isIncome(key));
   const bound = restriction(candidates);

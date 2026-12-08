@@ -20,7 +20,7 @@ export const ESCALATE = ["conflicting_evidence", "ambiguous_merchant", "approxim
 export const NEVER = ["engine_unavailable", "deterministic", "decided", "accounting_movement", "user_locked", "instruction_text", "money_in_unresolved", "no_safe_text"] as const;
 export const RESTRICTING: readonly string[] = ["conflicting_evidence", "ambiguous_merchant", "approximate_merchant", "low_confidence"];
 export type Reason = (typeof ESCALATE)[number] | (typeof NEVER)[number];
-export interface Decision { escalate: boolean; reason: Reason; candidates: string[] }
+export interface Decision { escalate: boolean; reason: Reason; candidates: readonly string[] }
 
 const UNCATEGORIZED = "Uncategorized";
 const never = (reason: Reason): Decision => ({ escalate: false, reason, candidates: [] });
