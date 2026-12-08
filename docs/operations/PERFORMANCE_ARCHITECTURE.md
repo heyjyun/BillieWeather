@@ -152,3 +152,27 @@ environment loaded from the schema would silently lack them, and a missing trigg
 Building it needs: `structure.sql` or an idempotent trigger installer verified at boot, an additive migration,
 and a fail-safe (no version row or trigger missing means compute live). This is an owner decision; see the
 campaign report.
+
+## Release status (2026-12-08, closure sessions `claude-2a86b28e` and `claude-1aaecdfc`)
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Full regression, clean export | PASSED on `87400ceb` | `ops/release_regression.sh`: Rails 3805 tests 0 failures 0 errors; Identity 247; ops 199; Vitest 4347; tsc 0 errors; cargo 73 |
+| Rails system tests, clean export | 64 tests, 0 failures, 1 error | `SidebarAppearanceTest` clicks "Hide" while `.bw-sidebar` is still animating its width (`transition: width`), so the 6 px resize handle intercepts the click. A test timing flake that passes alone. Not a Performance change; left to the sidebar owner |
+| Small-ledger regressions (Reports 52->88, Reconciliation 93->153 ms) | NOT reproduced | docs/handoff/task-01/BASELINE-BENCHMARKS.md: L1 Reports 45->35 ms, Reconciliation 80->67 ms, paired and interleaved runs |
+| Query pipeline through PgBouncer | local PgBouncer 1.26.1 in transaction mode: works, no fallback | docs/handoff/task-01/PERFORMANCE-CLOSURE.md section 5 |
+| Query pipeline through **Neon's** pooler | **NOT VERIFIED** (no Neon credentials on the Mac mini) | Steps in PERFORMANCE-CLOSURE.md section 6 |
+| Pooled-connection settings | `BILLIE_DB_POOLED` override added (`5311527a`); unset = previous `-pooler.` detection, rendered config byte-identical | `lib/billie_database_pooling.rb`, `test/lib/billie_database_pooling_test.rb` |
+| GitHub | pushed `5e9f3e85..492d8bbc`, no force; local = remote | `git ls-remote origin refs/heads/main`; no Render deployment was created by the push |
+| Development | hooks and launchd agent restored; update passes snapshot and validate, stops at migrate: "no .env.local" | `ops/dev-update.sh status` |
+| Production | **NOT DEPLOYED, NOT MEASURED** | the Mac mini has no signed-in `gcloud`, `render` or `neonctl`; every release stage needs them |
+
+Also fixed while closing:
+- `87400ceb`: `ops/release_regression.sh` cargo suite returned its summary echo's exit code. A cargo build failure
+  therefore passed the release gate. It now returns cargo's exit code and fails when there are no test results.
+  The reused cargo target directory kept build-script paths of the previous deleted export, so every second run
+  failed; the local crates are now cleaned first.
+- `87400ceb`: `provider_registry_test` froze `Rails.env` for every later test (order-dependent failures).
+
+When Production is released: if the Neon-pooler check has not passed by then, deploy with
+`BILLIE_QUERY_PIPELINE=0`. Every other optimization works without the pipeline; only the round-trip batching is lost.

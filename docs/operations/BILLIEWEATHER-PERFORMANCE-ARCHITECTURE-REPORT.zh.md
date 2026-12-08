@@ -156,3 +156,36 @@ Statements 页面 HTML 体积：L2 5.7 → 1.8 MB，L3 29.5 → 5.8 MB，L4 183 
 - 3 个跳过：测试自身标记的跳过，改动前就存在。
 
 没有运行的部分：system 测试、前端 Vitest、`cargo test`。本次没有改动 Rust 或 TypeScript 源码。
+
+## I. 收尾与发布状态（2026-12-08 下午，会话 `claude-2a86b28e`，测试与基准由 `claude-1aaecdfc` 完成）
+
+**结论：已验证并推送到 GitHub；尚未部署到 Production；Neon 连接池上的验证仍缺。** 原因是本机没有登录 Neon、gcloud 和 Render，这三项登录只能由您在浏览器中完成。
+
+| 项目 | 状态 | 证据 |
+| --- | --- | --- |
+| 完整回归（干净导出） | **通过**，提交 `87400ceb` | `ops/release_regression.sh`：Rails 3805 个测试，0 失败 0 错误；Identity 247；ops 199；Vitest 4347；tsc 0 错误；cargo 73 |
+| 浏览器系统测试 | 64 个测试，0 失败，1 个错误 | `SidebarAppearanceTest`：侧栏宽度动画未结束时就点击"隐藏"按钮，被 6 px 的拖动条挡住。单独运行能通过，属于测试时序问题，与性能改动无关，留给侧栏负责人处理 |
+| 小账本退步（Reports 52→88、Reconciliation 93→153 ms） | **未复现** | L1 下 Reports 45→35 ms、Reconciliation 80→67 ms，新旧版本交替运行（见 `docs/handoff/task-01/BASELINE-BENCHMARKS.md`）；原数字应来自单次或冷启动请求 |
+| L4（100 万笔）复测 | 先前给出的"之后"数字复现，误差 10–30 % | 同上，第 4 节；Categories、AI Insight、Tax 仍需 9–10 s，主要是 Ruby 处理时间 |
+| 批量查询（本机 PgBouncer 1.26.1，事务模式） | 正常，没有回退 | `docs/handoff/task-01/PERFORMANCE-CLOSURE.md` 第 5 节 |
+| 批量查询（**Neon** 连接池） | **未验证** | 本机没有 Neon 凭据 |
+| 连接池配置 | 新增 `BILLIE_DB_POOLED`（`5311527a`）；不设置时与原来一致（逐字节比对） | `lib/billie_database_pooling.rb` |
+| Git 署名 | 已修正：仓库身份为 `heyjyun`，旧提交通过 `.mailmap` 归属（`bb2fd343`），没有改写历史 | — |
+| GitHub | **已推送** `5e9f3e85..492d8bbc`（未强推），本地与远端一致；推送没有触发 Render 部署 | `git ls-remote` |
+| Development | 已恢复 hooks（只作用于主目录，不影响 FIE、OCR 的工作树）和 launchd；补装了 Yarn 4.2.2。更新流程已通过快照和校验两步，停在迁移一步，原因是缺少 `.env.local` | `ops/dev-update.sh status` |
+| Production | **未部署、未实测** | 每个发布阶段都需要已登录的 `render`、`neonctl`、`gcloud` |
+
+收尾中另外修复（`87400ceb`）：
+
+- **发布门禁的漏洞：** cargo 测试编译失败时，该步骤仍被记为通过（退出码被最后的 echo 覆盖），现已改为失败即拦截。该步骤复用的编译目录里留着上一次导出目录的路径，导致隔一次失败一次，也已修复。
+- **一个测试污染了 `Rails.env`：** 它会让之后运行的测试随运行顺序偶发失败，已修复。
+
+**需要您完成的事项（汇总）：**
+
+1. 在终端运行 `neonctl auth`，然后运行 `ops/neon-dev-env.sh`。完成后 Development 会自动更新，再按 PERFORMANCE-CLOSURE.md 第 6 节验证 Neon 连接池。
+2. 运行 `gcloud auth login`（Cloud Run 部署）和 `render login`（发布预检）。Production 备份一步还需要 Neon 账号能访问 Production 项目。
+3. 完成登录后，由会话执行 `ops/release.sh preflight` 到 `recovery` 的全部阶段，再实测各页面的 P50/P95。如果到那时 Neon 连接池仍未验证，用 `BILLIE_QUERY_PIPELINE=0` 发布，其他优化照常生效。
+
+**本次不做、留作以后开发：** 持久化的财务汇总与 `finance_data_versions`、新的数据库触发器或物化汇总、Statements 导入的专有文档格式、预测引擎重构、其他大的架构改动。Statements 分页已由另一个会话完成（`3d43043b`、`7ea6ec69`）。
+
+**能否结项：** 开发、测试、推送这部分可以结项；Production 部署和实测要等上面第 1、2 项完成。

@@ -28,6 +28,12 @@ sessions working in the same checkout.
 - Enforced by `.githooks/` after `git config core.hooksPath .githooks`: `pre-commit` refuses commits
   off `main`, and `reference-transaction` refuses to create other branches. Owner-authorized exceptions
   are listed in `$(git rev-parse --git-common-dir)/billie-coordination/allowed-branches`.
+  On the Mac mini (2026-12-08) the hooks are enabled **for the main checkout only**:
+  `git config extensions.worktreeConfig true && git config --worktree core.hooksPath .githooks`. The
+  owner-authorized campaign worktrees (`../BillieWeather-fie-v2*`, `../BillieWeather-ocr-h1`) commit on
+  their own branches, which are not listed in `allowed-branches`. A shared `core.hooksPath` would make
+  `pre-commit` refuse those commits. `ops/dev-update.sh install-agent` sees the worktree setting and leaves the
+  shared config alone. When those worktrees are removed, the plain shared setting works again.
 - Isolation between concurrent sessions comes from file claims and a serialized commit lock, not from
   branches. See "Concurrent sessions" below and [AGENTS.md](../../AGENTS.md).
 - The integration, audit, release, and rollback branches of November 2026 were consolidated into
