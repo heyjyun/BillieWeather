@@ -36,6 +36,8 @@ enum OcrJobLimits {
   static let minTimeoutMs = 1_000.0
   static let maxTimeoutMs = 120_000.0
   static let maxWaiting = 4
+  /// Base64 length of the largest accepted image (40 MB), checked before decoding.
+  static let maxBase64Length = 40 * 1024 * 1024 / 3 * 4 + 16
 
   static func clamp(_ requested: Double?) -> Double {
     min(max(requested ?? defaultTimeoutMs, minTimeoutMs), maxTimeoutMs)
@@ -109,6 +111,10 @@ final class OcrJobRunner {
   func start(_ args: RecognizeArgs, deliver: @escaping ([String: Any]) -> Void) {
     let page = args.page ?? 0
     let job = OcrJob(id: args.job, page: page, deliver: deliver)
+    if args.image.utf8.count > OcrJobLimits.maxBase64Length {
+      _ = job.settle(OcrJob.failure(page: page, code: "too_large", native: "image_base64_too_large", message: "The image is too large."))
+      return
+    }
     lock.lock()
     if waiting >= OcrJobLimits.maxWaiting + 1 { // one running + maxWaiting queued
       lock.unlock()

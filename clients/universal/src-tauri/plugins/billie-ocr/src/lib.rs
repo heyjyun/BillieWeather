@@ -46,6 +46,25 @@ pub struct RecognizeRequest {
     pub languages: Vec<String>,
 }
 
+/// Largest image the plugin accepts, in bytes before base64 (same cap as the desktop adapter, src/ocr.rs).
+pub const MAX_IMAGE_BYTES: usize = 40 * 1024 * 1024;
+/// Largest base64 string for `MAX_IMAGE_BYTES` (4 characters per 3 bytes, plus padding and slack).
+pub const MAX_IMAGE_BASE64: usize = MAX_IMAGE_BYTES / 3 * 4 + 16;
+
+impl RecognizeRequest {
+    /// Refuses an empty or oversized payload before it is copied to the native side and decoded
+    /// (OCR audit H10: no base64 length check). Content is validated by the native decoder.
+    pub fn validate(&self) -> Result<()> {
+        if self.image.is_empty() {
+            return Err(Error::InvalidRequest("image_empty"));
+        }
+        if self.image.len() > MAX_IMAGE_BASE64 {
+            return Err(Error::InvalidRequest("image_too_large"));
+        }
+        Ok(())
+    }
+}
+
 /// Errors of the call itself. Serialized to the frontend as a plain string code.
 #[derive(Debug)]
 pub enum Error {
@@ -53,6 +72,8 @@ pub enum Error {
     UnsupportedPlatform,
     /// The native plugin rejected the call or could not be reached.
     Native(String),
+    /// The request was refused before reaching the native plugin.
+    InvalidRequest(&'static str),
     /// Plugin setup failed.
     Tauri(tauri::Error),
 }
@@ -62,6 +83,7 @@ impl std::fmt::Display for Error {
         match self {
             Error::UnsupportedPlatform => f.write_str("unsupported_platform"),
             Error::Native(message) => write!(f, "native_error: {message}"),
+            Error::InvalidRequest(code) => f.write_str(code),
             Error::Tauri(error) => write!(f, "tauri_error: {error}"),
         }
     }
@@ -112,6 +134,7 @@ async fn recognize<R: Runtime>(
     languages: Option<Vec<String>>,
 ) -> Result<serde_json::Value> {
     let request = RecognizeRequest { image, page, languages: languages.unwrap_or_default() };
+    request.validate()?;
     let ocr = ocr.inner().clone();
     // The mobile bridge blocks until the native side resolves; keep it off the async runtime.
     tauri::async_runtime::spawn_blocking(move || ocr.recognize(request))
@@ -131,4 +154,28 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             Ok(())
         })
         .build()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request(image: String) -> RecognizeRequest {
+        RecognizeRequest { image, page: 1, languages: vec![] }
+    }
+
+    #[test]
+    fn accepts_the_largest_encoded_image() {
+        let encoded_max = MAX_IMAGE_BYTES.div_ceil(3) * 4;
+        assert!(encoded_max <= MAX_IMAGE_BASE64);
+        assert!(request("A".repeat(encoded_max)).validate().is_ok());
+        assert!(request("QUJD".to_string()).validate().is_ok());
+    }
+
+    #[test]
+    fn refuses_an_oversized_or_empty_payload_before_decoding() {
+        let error = request("A".repeat(MAX_IMAGE_BASE64 + 1)).validate().unwrap_err();
+        assert_eq!(error.to_string(), "image_too_large");
+        assert_eq!(request(String::new()).validate().unwrap_err().to_string(), "image_empty");
+    }
 }

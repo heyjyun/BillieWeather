@@ -88,6 +88,9 @@ class OcrPlugin(private val activity: Activity) : Plugin(activity) {
     /** Same limit as the Apple Vision adapter. */
     const val MAX_PIXELS = 60_000_000L
 
+    /** Base64 length of the largest accepted image (40 MB), checked before decoding. */
+    const val MAX_BASE64_LENGTH = 40 * 1024 * 1024 / 3 * 4 + 16
+
     /** Decoded-bitmap budget (ARGB_8888 = 4 bytes/pixel, ~64 MB). Larger inputs are subsampled. */
     const val DECODE_BUDGET_PIXELS = 16_000_000L
 
@@ -279,6 +282,8 @@ class OcrPlugin(private val activity: Activity) : Plugin(activity) {
       result.put("errors", JSONArray().put(JSONObject().put("page", page).put("code", code).put("message", message)))
       return result
     }
+
+    if (args.image.length > MAX_BASE64_LENGTH) return fail("too_large", "The image is too large.")
 
     val bytes = try {
       Base64.decode(args.image, Base64.DEFAULT)
