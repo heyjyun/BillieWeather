@@ -24,6 +24,17 @@ class Finance::Nlp::IntegrationTest < ActiveSupport::TestCase
     ["Bank fees", "Interest charges"].each { |name| assert_equal "expense", tree.kind_of(name), name }
   end
 
+  # docs/architecture/nlp-v2/SEMANTICS-AUDIT.md: lines that once moved money into the wrong total.
+  test "audit: spending stays spending and own transfers stay out of income and spending" do
+    assert_equal "Internet & TV", categorize("EPAYMENT COMCAST", -120)
+    assert_equal "Account transfer", categorize("OVERDRAFT PROTECTION TRANSFER TO CHECKING", -100, account_type: "savings")
+    assert_equal "Rent", categorize("XFER TO LANDLORD", -1500)
+    assert_equal "Coffee & tea", categorize("STARBUCKS ADD MONEY", -25)
+    assert_equal "Investment transfer", categorize("DIRECT DEPOSIT FIDELITY", 500)
+    assert_not_equal "Bonus", categorize("CASH BACK BONUS", 5, account_type: "credit_card")
+    assert_not_equal "Income", categorize("SALES TAX REFUND", 3, account_type: "credit_card")
+  end
+
   test "a person-to-person payment and a check are recognized and deliberately given no category" do
     assert_equal "Uncategorized", categorize("Zelle payment to PIZZA PALACE SAM", -60)
     assert_equal "person_to_person", @categorizer.nlp_reading["reasons"].first

@@ -233,6 +233,51 @@ describe("financial semantics", () => {
     expect(into(description, account).key).toBe(key);
   });
 
+  // Semantics audit (docs/architecture/nlp-v2/SEMANTICS-AUDIT.md): each line once took money out of, or into, the
+  // wrong total, or filed it in a category of a different kind.
+  it.each([
+    // S-01 a utility's e-payment is the utility, not a card payment (it left spending)
+    ["EPAYMENT COMCAST", -12000, "checking", "utilities.internet", null],
+    // S-02 an overdraft-protection transfer between own accounts is not a bank fee
+    ["OVERDRAFT PROTECTION TRANSFER TO CHECKING", -10000, "savings", "transfers.account_transfer", "transfer"],
+    ["OVERDRAFT ITEM FEE 12/04", -3500, "checking", "financial.bank_fees", "fee"],
+    // S-03 generic fee wording gives way to what the fee is for
+    ["HOA LATE FEE", -2500, "checking", "housing.property_tax", null],
+    ["PARKING SERVICE FEE", -500, "checking", "transport.parking", null],
+    ["ANNUAL FEE", -9500, "credit_card", "financial.bank_fees", "fee"],
+    // S-04 a business named like a loan servicer is not a loan payment
+    ["UPSTART BREWING CO", -4000, "checking", "food.alcohol", null],
+    // S-05 a broker's fee or subscription is spending, not an investment transfer. (It stays Uncategorized spending:
+    // the soft fee rule gives way to the broker, which has no category of its own; finding S-13.)
+    ["COINBASE FEE", -100, "checking", null, null],
+    ["ROBINHOOD GOLD SUBSCRIPTION", -500, "checking", null, null],
+    // S-07 a merchant's own stored-value top-up is that merchant
+    ["STARBUCKS ADD MONEY", -2500, "checking", "food.coffee", null],
+    // S-08 directional transfer wording yields to a stated purpose
+    ["XFER TO LANDLORD", -150000, "checking", "housing.rent", null],
+    ["XFER TO SAV 1234", -1000, "checking", "transfers.account_transfer", "transfer"],
+  ])("audit, money out: %s", (description, amount, account, key, semantic) => {
+    const result = nlp.classify({ description, amountMinor: amount, accountType: account as never });
+    expect(result.key).toBe(key);
+    expect(result.semantic).toBe(semantic);
+  });
+
+  it.each([
+    // S-09 "direct deposit" names the channel, not the payer: a brokerage withdrawal is not salary
+    ["DIRECT DEPOSIT FIDELITY", "checking", "transfers.investment_transfer"],
+    ["DIRECT DEP BRIGHTWAY LOGISTICS 120825", "checking", "income.salary"],
+    ["DIRECT DEPOSIT SSA TREAS 310", "checking", null],
+    // S-10 card rewards are a rebate, not a payroll bonus; S-11 a tax credit on a card is not income
+    ["CASH BACK BONUS", "credit_card", null],
+    ["CHASE SAPPHIRE BONUS", "credit_card", null],
+    ["SALES TAX REFUND", "credit_card", null],
+    ["IRS TREAS 310 TAX REF", "checking", "income"],
+    // S-12 余额宝 earnings are investment income, not a transfer
+    ["余额宝收益", "payment_app", "income.investment_income"],
+  ])("audit, money in: %s", (description, account, key) => {
+    expect(into(description, account).key).toBe(key);
+  });
+
   it("recognizes a person-to-person payment and a check and deliberately files neither", () => {
     for (const description of ["ZELLE TO J SMITH 4412887", "微信转账-张三", "VENMO PAYMENT 1044120887 JOHN D"]) {
       const result = out(description, "checking");
