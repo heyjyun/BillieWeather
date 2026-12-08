@@ -1,0 +1,6 @@
+{
+  "$comment": "South Korea: Hangul and romanized forms. Format: merchants.global.json. Names that were already in merchants.intl.json (이마트, 배달의민족 ...) stay there. Wallets (네이버페이, 카카오페이, 삼성페이) are payment prefixes in processors.json, not merchants.",
+  "layer": "merchants.kr",
+  "entities": [
+  ]
+}

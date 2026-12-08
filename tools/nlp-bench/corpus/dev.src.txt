@@ -495,3 +495,27 @@ BUCKLE UP DRIVING SCHOOL | -12000 | credit_card | card | education.courses | edu
 财付通-泡泡玛特 | -9900 | checking | processor | shopping | shopping | expense | 泡泡玛特 | common,zh,processor
 消费 欧莱雅 | -45000 | credit_card | bank | health.personal_care | health,shopping | expense | 欧莱雅 | common,zh
 消费 青岛啤酒 | -3600 | credit_card | bank | food.alcohol | food | expense | 青岛啤酒 | common,zh
+# --- lexicon expansion, workstream D (Hong Kong and Taiwan, Traditional Chinese, wallets)
+統一超商 信義門市 | -8500 | credit_card | card | food | food,food.groceries | expense | 統一超商 | common,zh
+街口支付 全聯福利中心 | -43200 | checking | processor | food.groceries | food | expense | 全聯 | common,zh,processor
+PAYME 惠康超級市場 | -12800 | checking | processor | food.groceries | food | expense | wellcome | common,mixed,processor
+富邦momo 訂單 | -129000 | credit_card | card | shopping | shopping | expense | 富邦momo | common,zh
+露天拍賣 | -45000 | credit_card | card | shopping | shopping | expense | 露天拍賣 | common,zh
+清心福全 大安店 | -6500 | credit_card | card | food.coffee | food | expense | 清心福全 | common,zh
+麥味登 永和店 | -9500 | credit_card | card | food.restaurants | food | expense | 麥味登 | common,zh
+蘭芳園 中環 | -6800 | credit_card | card | food.restaurants | food | expense | 蘭芳園 | common,zh
+台北捷運 悠遊付 | -2500 | credit_card | card | transport.transit | transport | expense | 台北捷運 | common,zh,processor
+YOUBIKE 微笑單車 | -2000 | credit_card | card | transport.transit | transport | expense | youbike | common,zh
+遠通電收 etag 通行費 | -23000 | credit_card | card | transport.parking | transport | expense | 遠通電收 | common,zh
+大台北瓦斯 | -35000 | checking | bank | utilities.gas | utilities | expense | 大台北瓦斯 | common,zh
+台灣自來水公司 水費 | -42000 | checking | bank | utilities.water | utilities | expense | 台灣自來水 | common,zh
+亞太電信 帳單 | -59900 | credit_card | card | utilities.mobile | utilities | expense | 亞太電信 | common,zh
+香港寬頻 月費 | -29800 | credit_card | card | utilities.internet | utilities | expense | 香港寬頻 | common,zh
+CLP POWER HONG KONG | -98000 | checking | bank | utilities.electricity | utilities | expense | clp power | common,intl
+康是美 民生店 | -45000 | credit_card | card | health.personal_care | health | expense | 康是美 | common,zh
+台大醫院 掛號 | -35000 | credit_card | card | health.medical | health | expense | 台大醫院 | common,zh
+南山人壽 保費 | -320000 | checking | bank | financial.insurance | financial | expense | 南山人壽 | common,zh
+誠品生活 松菸店 | -78000 | credit_card | card | entertainment.books_music | entertainment | expense | 誠品生活 | common,zh
+KKTIX 演唱會票券 | -280000 | credit_card | card | entertainment.events | entertainment | expense | kktix | common,mixed
+香港迪士尼樂園 | -85000 | credit_card | card | entertainment.events | entertainment | expense | 香港迪士尼樂園 | common,zh
+KEETA 外賣 | -9800 | credit_card | card | food.takeout | food | expense | keeta | common,mixed

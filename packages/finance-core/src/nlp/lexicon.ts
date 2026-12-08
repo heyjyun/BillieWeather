@@ -8,6 +8,9 @@ import merchantsGlobal from "../../schema/nlp/merchants.global.json";
 import merchantsUs from "../../schema/nlp/merchants.us.json";
 import merchantsCn from "../../schema/nlp/merchants.cn.json";
 import merchantsIntl from "../../schema/nlp/merchants.intl.json";
+import merchantsHktw from "../../schema/nlp/merchants.hktw.json";
+import merchantsJp from "../../schema/nlp/merchants.jp.json";
+import merchantsKr from "../../schema/nlp/merchants.kr.json";
 import termsFile from "../../schema/nlp/terms.json";
 import defaultCategories from "../../schema/default-categories.json";
 import { PhraseSet, compact, fold, hasCjk, ocrSkeleton } from "./fold";
@@ -62,7 +65,7 @@ export interface Prefix { id: string; name: string; kind: string; type: "channel
 interface RawEntity { id: string; name: string; cat: string | null; alt?: string[]; parent?: string; group?: boolean; yields?: boolean; a: string[]; w?: string[] }
 interface RawRule { id: string; semantic: string; key: string | null; candidates?: string[]; dir: string; account?: string; score: number; soft?: boolean; whole?: boolean; yields_to_entity?: boolean; institution?: string; any: string[]; not?: string[] }
 
-const MERCHANT_FILES: Array<{ layer: string; entities: RawEntity[] }> = [merchantsGlobal, merchantsUs, merchantsCn, merchantsIntl] as never;
+const MERCHANT_FILES: Array<{ layer: string; entities: RawEntity[] }> = [merchantsGlobal, merchantsUs, merchantsCn, merchantsHktw, merchantsJp, merchantsKr, merchantsIntl] as never;
 const RULE_FILES: Array<{ layer: string; rules: RawRule[] }> = [
   { layer: "institutions", rules: institutionsFile.rules as RawRule[] },
   { layer: "semantics", rules: semanticsFile.rules as RawRule[] },

@@ -1,7 +1,7 @@
 {
   "$comment": "Financial lexicon for transaction description understanding (docs/architecture/nlp-v2/). Read by packages/finance-core/src/nlp (TypeScript) and app/services/finance/nlp (Ruby); both replay packages/finance-core/fixtures/nlp. Every phrase is written the way people write it; the engines fold it (lexicon rule F1) before matching. Bump `version` with every change to any file listed here: results are cached and explained by lexicon version.",
   "schema": 1,
-  "version": "2026.12.4",
+  "version": "2026.12.5",
   "provenance": {
     "author": "BillieWeather engineering (campaign BW-F12-NLP-CLASSIFICATION-V2)",
     "sources": "Public brand and product names and common banking vocabulary, written by hand. No third-party merchant database, no statement, receipt or user record was imported.",
@@ -13,6 +13,9 @@
     { "id": "merchants.global", "file": "merchants.global.json", "kind": "merchants", "rank": 40, "describe": "Businesses that bill under the same name in many countries." },
     { "id": "merchants.us", "file": "merchants.us.json", "kind": "merchants", "rank": 40, "region": "US", "describe": "United States and Canada." },
     { "id": "merchants.cn", "file": "merchants.cn.json", "kind": "merchants", "rank": 40, "region": "CN", "describe": "Mainland China, Hong Kong, Macau and Taiwan." },
+    { "id": "merchants.hktw", "file": "merchants.hktw.json", "kind": "merchants", "rank": 40, "region": "HKTW", "describe": "Hong Kong, Macau and Taiwan: Traditional-Chinese and English names." },
+    { "id": "merchants.jp", "file": "merchants.jp.json", "kind": "merchants", "rank": 40, "region": "JP", "describe": "Japan: kanji, kana and romaji names." },
+    { "id": "merchants.kr", "file": "merchants.kr.json", "kind": "merchants", "rank": 40, "region": "KR", "describe": "South Korea: Hangul and romanized names." },
     { "id": "merchants.intl", "file": "merchants.intl.json", "kind": "merchants", "rank": 40, "region": "INTL", "describe": "Europe, Japan, Korea, South-East Asia, Oceania, Latin America, India." },
     { "id": "terms", "file": "terms.json", "kind": "terms", "rank": 20, "describe": "Descriptive words that say what a business sells when its name is unknown." }
   ],

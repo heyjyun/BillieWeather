@@ -1,0 +1,31 @@
+{
+  "$comment": "Hong Kong, Macau and Taiwan: Traditional-Chinese and English names as people there write and banks print them. Format: merchants.global.json. Names shared with mainland China (7-Eleven, 麥當勞, 百佳) stay where they already are; this file holds what is local. Octopus (八達通) and EasyCard (悠遊卡) are payment instruments, not businesses: a bare card line is left to merchants.cn.json, where it is a transit top-up, and the shops that accept them are named by their own entries.",
+  "layer": "merchants.hktw",
+  "entities": [
+    {"id": "convenience.hktw", "name": "便利商店", "group": true, "cat": "food", "alt": ["food.groceries"], "a": ["統一超商", "ok mart", "ok超商", "美廉社", "來來超商", "vango"]},
+    {"id": "grocers.hktw", "name": "超級市場", "group": true, "cat": "food.groceries", "a": ["wellcome", "parknshop", "楓康超市", "松青超市", "裕毛屋", "一田百貨超市", "759阿信屋", "jasons market place", "city super", "微風超市", "cosmed 康是美", "驚安殿堂", "don don donki"]},
+    {"id": "drugstore.hktw", "name": "藥妝店", "group": true, "cat": "health.personal_care", "a": ["康是美", "寶雅", "poya", "莎莎國際", "sasa", "卓悅", "bonjour"]},
+    {"id": "pharmacy.hktw", "name": "藥局", "group": true, "cat": "health.pharmacy", "a": ["大樹藥局", "杏一醫療用品", "丁丁藥局", "大國藥房", "佑康藥局"]},
+    {"id": "restaurants.hktw", "name": "餐廳", "group": true, "cat": "food.restaurants", "a": ["頂呱呱", "拿坡里披薩", "丹丹漢堡", "繼光香香雞", "阿宗麵線", "饗食天堂", "西堤牛排", "陶板屋", "聚北海道昆布鍋", "石二鍋", "千葉火鍋", "漢來海港", "欣葉", "青葉台菜", "元氣壽司", "麥味登", "拉亞漢堡", "早安美芝城", "弘爺漢堡", "晨間廚房", "美而美", "四海遊龍", "三商巧福", "永和豆漿", "金峰魯肉飯", "小林煎餅", "鮮芋仙", "一粥麵", "蘭芳園", "澳洲牛奶公司", "金鳳茶餐廳", "海皇粥店", "麥文記", "陸羽茶室", "蓮香樓", "榮華餅家", "奇華餅家", "板長壽司", "大班樓", "利苑酒家", "唐宮小聚", "大家樂集團", "美心集團", "太興集團", "翠華集團", "ippudo", "一風堂", "fairwood", "cafe de coral", "maxim's", "tai hing", "tsui wah", "tam jai", "genki sushi", "sushiro hong kong"]},
+    {"id": "tea.hktw", "name": "手搖飲", "group": true, "cat": "food.coffee", "a": ["清心福全", "迷客夏", "可不可熟成紅茶", "麻古茶坊", "五桐號", "大苑子", "鮮茶道", "老賴茶棧", "茶湯會", "龜記茗品", "日出茶太", "一沐日", "康青龍", "cama cafe", "85度c", "85°c", "伯朗咖啡", "西雅圖極品咖啡", "丹堤咖啡", "怡客咖啡", "老樹咖啡", "金礦咖啡", "茶木", "許留山"]},
+    {"id": "momo", "name": "momo購物網", "cat": "shopping", "yields": true, "a": ["富邦momo", "momo購物網"]},
+    {"id": "shopping.hktw", "name": "購物", "group": true, "cat": "shopping", "a": ["露天拍賣", "friday購物", "udn買東西", "東森購物", "pchome 24h", "永安百貨", "連卡佛", "lane crawford", "遠東sogo", "統領百貨", "三創生活", "全國電子", "大同3c", "順發3c", "友和yoho", "yoho", "giordano", "佐丹奴", "bossini", "堡獅龍", "lativ", "net服飾", "i.t集團"]},
+    {"id": "transit.hktw", "name": "交通", "group": true, "cat": "transport.transit", "a": ["高雄捷運", "台北捷運", "臺北捷運", "桃園機場捷運", "新北捷運", "台中捷運", "悠遊付", "youbike", "ubike", "微笑單車", "台灣好行", "國光客運", "統聯客運", "和欣客運", "葛瑪蘭客運", "首都客運", "大都會客運", "龍運巴士", "新大嶼山巴士", "香港電車", "山頂纜車", "新渡輪", "機場快線", "東鐵線", "昂坪360"]},
+    {"id": "tolls.hktw", "name": "收費道路", "group": true, "cat": "transport.parking", "a": ["國道計程收費", "遠通電收", "過海隧道", "東區海底隧道", "西區海底隧道", "大老山隧道", "獅子山隧道", "青馬大橋"]},
+    {"id": "rideshare.hktw", "name": "叫車", "group": true, "cat": "transport.rideshare", "a": ["55688", "yoxi", "linego", "hktaxi", "uber hk"]},
+    {"id": "keeta", "name": "Keeta", "cat": "food.takeout", "a": ["keeta", "keeta hk"]},
+    {"id": "fuel.hktw", "name": "加油站", "group": true, "cat": "transport.fuel", "a": ["全國加油站", "台亞石油", "福懋油品", "中國石油香港", "蜆殼", "加德士", "中石化香港", "esso香港"]},
+    {"id": "utilities.hktw", "name": "公用事業", "group": true, "cat": "utilities.electricity", "a": ["hk electric", "clp power", "香港電燈"]},
+    {"id": "water.hktw", "name": "自來水", "group": true, "cat": "utilities.water", "a": ["台灣自來水", "台北自來水事業處", "台水公司", "香港水務署", "水務署"]},
+    {"id": "gas.hktw", "name": "燃氣", "group": true, "cat": "utilities.gas", "a": ["大台北瓦斯", "新海瓦斯", "欣隆天然氣", "陽明山瓦斯", "towngas", "港華燃氣"]},
+    {"id": "telecom.hktw", "name": "電訊", "group": true, "cat": "utilities.mobile", "a": ["亞太電信", "台灣之星", "中國移動香港", "csl mobile", "電訊盈科", "pccw", "中華電信hinet", "hinet", "seednet", "中國聯通香港", "數碼通電訊"]},
+    {"id": "internet.hktw", "name": "寬頻", "group": true, "cat": "utilities.internet", "a": ["香港寬頻", "hkbn", "凱擘寬頻", "台灣寬頻", "中嘉寬頻", "台固媒體", "有線寬頻", "香港有線", "i-cable"]},
+    {"id": "streaming.hktw", "name": "影音", "group": true, "cat": "entertainment.streaming", "a": ["tvb", "無綫電視", "myvideo", "linetv", "line tv", "愛奇藝台灣", "catchplay", "hami video", "litv", "巴哈姆特動畫瘋", "動畫瘋", "now e", "nowe", "netflix香港", "disney+香港"]},
+    {"id": "events.hktw", "name": "娛樂場所", "group": true, "cat": "entertainment.events", "a": ["秀泰影城", "新光影城", "喜樂時代影城", "美麗華影城", "in89豪華數位影城", "palace cinema", "uc戲院", "mcl院線", "嘉禾戲院", "golden harvest", "英皇戲院", "emperor cinemas", "新寶戲院", "香港迪士尼樂園", "杜莎夫人蠟像館", "太平山頂", "麗寶樂園", "六福村", "劍湖山", "義大遊樂世界", "九族文化村", "遠雄海洋公園", "小人國主題樂園", "tixcraft", "拓元售票", "kktix", "年代售票", "寬宏藝術", "兩廳院", "城市售票", "ibon售票", "cityline", "快達票", "urbtix", "hk ticketing"]},
+    {"id": "medical.hktw", "name": "醫院", "group": true, "cat": "health.medical", "a": ["台大醫院", "榮民總醫院", "長庚醫院", "馬偕醫院", "慈濟醫院", "國泰綜合醫院", "亞東醫院", "新光醫院", "三軍總醫院", "中國醫藥大學附設醫院", "彰化基督教醫院", "瑪麗醫院", "伊利沙伯醫院", "養和醫院", "港安醫院", "聖保祿醫院", "廣華醫院", "明愛醫院", "威爾斯親王醫院", "香港中文大學醫院", "仁安醫院", "嘉諾撒醫院", "醫院管理局", "衛生署"]},
+    {"id": "insurance.hktw", "name": "保險", "group": true, "cat": "financial.insurance", "a": ["新光人壽", "南山人壽", "台灣人壽", "三商美邦", "遠雄人壽", "保德信", "國泰產險", "富邦產險", "新安東京海上", "明台產險", "華南產險", "和泰產險", "泰安產險", "全球人壽", "安聯人壽", "宏泰人壽", "第一金人壽", "元大人壽", "台新人壽", "合庫人壽", "兆豐產險", "臺灣產險", "旺旺友聯產險", "匯豐人壽", "宏利", "永明金融", "安盛", "富通保險", "中銀保險", "太平保險", "周大福人壽", "蘇黎世保險", "忠意保險", "美亞保險", "康宏", "香港人壽", "富衛", "bupa", "保柏", "bowtie", "保泰", "onedegree", "眾安", "zhongan"]},
+    {"id": "education.hktw", "name": "教育", "group": true, "cat": "education.courses", "a": ["hahow", "pressplay", "tutorabc", "巧連智", "康軒文教", "南一書局", "彭蒙惠英語", "何嘉仁", "空中英語教室", "長頸鹿美語", "凱撒英語"]},
+    {"id": "books.hktw", "name": "書店", "group": true, "cat": "entertainment.books_music", "a": ["誠品生活", "金石堂書店", "城邦", "讀墨", "pubu", "readmoo"]},
+    {"id": "gifts.hktw", "name": "珠寶", "group": true, "cat": "shopping", "a": ["謝瑞麟", "亞一金店"]}
+  ]
+}

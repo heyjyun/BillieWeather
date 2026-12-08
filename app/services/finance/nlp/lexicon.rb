@@ -27,7 +27,7 @@ module Finance
       PrefixForm = Struct.new(:form, :cjk, :star, :prefix)
       FuzzyName = Struct.new(:text, :words, :name)
 
-      MERCHANT_FILES = %w[merchants.global merchants.us merchants.cn merchants.intl].map { |name| read("nlp/#{name}.json") }.freeze
+      MERCHANT_FILES = %w[merchants.global merchants.us merchants.cn merchants.hktw merchants.jp merchants.kr merchants.intl].map { |name| read("nlp/#{name}.json") }.freeze
       RULE_FILES = [["institutions", INSTITUTIONS_FILE], ["semantics", SEMANTICS_FILE]].freeze
 
       def self.root_of(key) = key[/\A[^.]*/]

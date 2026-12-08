@@ -1,0 +1,6 @@
+{
+  "$comment": "Japan: kanji, kana and romaji forms. Format: merchants.global.json. Names that were already in merchants.intl.json (すき家, ユニクロ, セブンイレブン ...) stay there. Suica, PASMO and other IC cards are payment instruments; a top-up line stays a transit line (merchants.intl.json), while a purchase is named by the shop.",
+  "layer": "merchants.jp",
+  "entities": [
+  ]
+}
