@@ -32,7 +32,7 @@
     "amount": "-61.20",
     "merchant_key": "amazon services",
     "merchant_title": "Amazon Services",
-    "category": "Uncategorized"
+    "category": "Software & services"
   },
   {
     "description": "AMAZON MKTPLACE PMTS",
@@ -46,28 +46,28 @@
     "amount": "2500.00",
     "merchant_key": "acme corp",
     "merchant_title": "Acme Corp",
-    "category": "Income"
+    "category": "Salary"
   },
   {
     "description": "ONLINE TRANSFER TO SAVINGS",
     "amount": "-400.00",
     "merchant_key": "transfer to",
     "merchant_title": "Transfer To",
-    "category": "Transfers"
+    "category": "Account transfer"
   },
   {
     "description": "Credit Card Payment - Thank You",
     "amount": "-1200.00",
     "merchant_key": "thank you",
     "merchant_title": "Thank You",
-    "category": "Transfers"
+    "category": "Credit card payment"
   },
   {
     "description": "PAYMENT THANK YOU",
     "amount": "300.00",
     "merchant_key": "thank you",
     "merchant_title": "Thank You",
-    "category": "Transfers"
+    "category": "Credit card payment"
   },
   {
     "description": "Monthly rent - Oak Street Apartments",
@@ -81,7 +81,7 @@
     "amount": "-79.99",
     "merchant_key": "comcast xfinity",
     "merchant_title": "Comcast Xfinity",
-    "category": "Utilities"
+    "category": "Internet & TV"
   },
   {
     "description": "CVS/PHARMACY #0042",
@@ -102,7 +102,7 @@
     "amount": "-65.00",
     "merchant_key": "at&t wireless",
     "merchant_title": "At&T Wireless",
-    "category": "Utilities"
+    "category": "Mobile phone"
   },
   {
     "description": "7-ELEVEN 33321",
@@ -144,7 +144,7 @@
     "amount": "-28.00",
     "merchant_key": "瑞幸咖啡 上海",
     "merchant_title": "瑞幸咖啡 上海",
-    "category": "Uncategorized"
+    "category": "Coffee & tea"
   },
   {
     "description": "Café Délice Paris",
@@ -179,7 +179,7 @@
     "amount": "-24.99",
     "merchant_key": "planet fitness",
     "merchant_title": "Planet Fitness",
-    "category": "Health"
+    "category": "Fitness"
   },
   {
     "description": "Unknown merchant zz",

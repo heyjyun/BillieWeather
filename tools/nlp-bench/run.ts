@@ -15,7 +15,7 @@ const legacy = (region: (item: BenchCase) => string | null): System["classify"] 
   const byRegion = new Map<string | null, Categorizer>();
   return (item) => {
     const code = region(item);
-    const categorizer = byRegion.get(code) ?? byRegion.set(code, new Categorizer([], { region: code })).get(code)!;
+    const categorizer = byRegion.get(code) ?? byRegion.set(code, new Categorizer([], { region: code, nlp: false })).get(code)!;
     const result = categorizer.explain(item.description, item.amountMinor, item.accountType as never);
     const identity = merchantIdentity(item.description);
     return {

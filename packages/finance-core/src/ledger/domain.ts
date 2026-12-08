@@ -10,6 +10,7 @@
 //   A purchase on a credit card is negative (more owed); a repayment to the card is positive.
 // - Balances, totals and net worth are derived; nothing here stores them.
 import schema from "../../schema/financial-schema.json";
+import { defaultKindOfName } from "../taxonomy";
 
 export const DOMAIN_VERSION: number = schema.version;
 
@@ -154,7 +155,7 @@ export function kindForCategorized(input: {
 }): TransactionKind {
   const inferred = inferKind(input);
   const tree = input.categoryKind !== undefined ? input.categoryKind
-    : input.category === "Transfers" ? "transfer" : input.category === "Income" || input.incomeCategories?.has(input.category) ? "income" : null;
+    : defaultKindOfName(input.category) === "transfer" ? "transfer" : defaultKindOfName(input.category) === "income" || input.incomeCategories?.has(input.category) ? "income" : null;
   if (tree === "transfer") return inferred === "card_payment" ? "card_payment" : "transfer";
   if (tree === "income") return "income";
   if (input.amountMinor === 0) return "ignored";

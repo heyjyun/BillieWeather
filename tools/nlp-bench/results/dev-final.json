@@ -1,0 +1,1254 @@
+{
+  "set": "dev",
+  "cases": 429,
+  "systems": {
+    "baseline": {
+      "describe": "finance-core Categorizer as on main, no statement region",
+      "summary": {
+        "cases": 429,
+        "accuracy": 0.4568764568764569,
+        "exact": 0.26683291770573564,
+        "recall": 0.42144638403990026,
+        "precision": 0.9184782608695652,
+        "errorRate": 0.03496503496503497,
+        "coverage": 0.4289044289044289,
+        "falsePositiveOnUnknown": 0.03571428571428571,
+        "unknownDetection": 0.9642857142857143,
+        "top3": 0.3940149625935162,
+        "macroF1": 0.4269247568570072,
+        "weightedF1": 0.5077961672983536,
+        "kindAccuracy": 0.951048951048951,
+        "merchant": {
+          "labelled": 281,
+          "hit": 62,
+          "wrong": 2,
+          "miss": 217,
+          "falseOnNone": 1,
+          "accuracy": 0.2206405693950178,
+          "falseRate": 0.006756756756756757
+        },
+        "outcomes": {
+          "exact": 107,
+          "accepted": 62,
+          "abstain_ok": 27,
+          "missed": 218,
+          "wrong": 14,
+          "false_positive": 1
+        },
+        "perRoot": {
+          "business": {
+            "support": 20,
+            "precision": 1,
+            "recall": 0.3,
+            "f1": 0.4615384615384615
+          },
+          "education": {
+            "support": 7,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "entertainment": {
+            "support": 30,
+            "precision": 1,
+            "recall": 0.36666666666666664,
+            "f1": 0.5365853658536585
+          },
+          "family": {
+            "support": 10,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "financial": {
+            "support": 27,
+            "precision": 1,
+            "recall": 0.037037037037037035,
+            "f1": 0.07142857142857142
+          },
+          "food": {
+            "support": 94,
+            "precision": 1,
+            "recall": 0.5425531914893617,
+            "f1": 0.7034482758620689
+          },
+          "health": {
+            "support": 27,
+            "precision": 0.8,
+            "recall": 0.4444444444444444,
+            "f1": 0.5714285714285714
+          },
+          "housing": {
+            "support": 11,
+            "precision": 0.5714285714285714,
+            "recall": 0.36363636363636365,
+            "f1": 0.4444444444444444
+          },
+          "income": {
+            "support": 19,
+            "precision": 0.9,
+            "recall": 0.9473684210526315,
+            "f1": 0.9230769230769231
+          },
+          "shopping": {
+            "support": 35,
+            "precision": 0.8846153846153846,
+            "recall": 0.6571428571428571,
+            "f1": 0.7540983606557377
+          },
+          "transfers": {
+            "support": 30,
+            "precision": 0.8181818181818182,
+            "recall": 0.3,
+            "f1": 0.43902439024390244
+          },
+          "transport": {
+            "support": 42,
+            "precision": 0.9333333333333333,
+            "recall": 0.3333333333333333,
+            "f1": 0.4912280701754386
+          },
+          "travel": {
+            "support": 17,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "utilities": {
+            "support": 21,
+            "precision": 0.9,
+            "recall": 0.42857142857142855,
+            "f1": 0.5806451612903225
+          }
+        }
+      },
+      "perTag": {
+        "abbrev": {
+          "cases": 35,
+          "accuracy": 0.4857142857142857,
+          "errorRate": 0,
+          "recall": 0.47058823529411764
+        },
+        "adversarial": {
+          "cases": 5,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ambiguous": {
+          "cases": 40,
+          "accuracy": 0.675,
+          "errorRate": 0.05,
+          "recall": 0.6486486486486487
+        },
+        "card_payment": {
+          "cases": 11,
+          "accuracy": 0.45454545454545453,
+          "errorRate": 0,
+          "recall": 0.45454545454545453
+        },
+        "cash": {
+          "cases": 6,
+          "accuracy": 0,
+          "errorRate": 0.3333333333333333,
+          "recall": 0
+        },
+        "common": {
+          "cases": 146,
+          "accuracy": 0.547945205479452,
+          "errorRate": 0.0273972602739726,
+          "recall": 0.547945205479452
+        },
+        "conflict": {
+          "cases": 27,
+          "accuracy": 0.37037037037037035,
+          "errorRate": 0.2222222222222222,
+          "recall": 0.36
+        },
+        "fee": {
+          "cases": 9,
+          "accuracy": 0,
+          "errorRate": 0.1111111111111111,
+          "recall": 0
+        },
+        "income": {
+          "cases": 19,
+          "accuracy": 0.9473684210526315,
+          "errorRate": 0.05263157894736842,
+          "recall": 0.9473684210526315
+        },
+        "interest": {
+          "cases": 8,
+          "accuracy": 0.5,
+          "errorRate": 0,
+          "recall": 0.5
+        },
+        "intl": {
+          "cases": 21,
+          "accuracy": 0.09523809523809523,
+          "errorRate": 0.047619047619047616,
+          "recall": 0.09523809523809523
+        },
+        "investment": {
+          "cases": 8,
+          "accuracy": 0.125,
+          "errorRate": 0,
+          "recall": 0.125
+        },
+        "loan": {
+          "cases": 10,
+          "accuracy": 0.1,
+          "errorRate": 0,
+          "recall": 0.1
+        },
+        "manual": {
+          "cases": 11,
+          "accuracy": 0.2727272727272727,
+          "errorRate": 0,
+          "recall": 0.2
+        },
+        "mixed": {
+          "cases": 8,
+          "accuracy": 0.25,
+          "errorRate": 0.125,
+          "recall": 0.25
+        },
+        "ocr": {
+          "cases": 12,
+          "accuracy": 0.25,
+          "errorRate": 0,
+          "recall": 0.25
+        },
+        "p2p": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "processor": {
+          "cases": 37,
+          "accuracy": 0.7297297297297297,
+          "errorRate": 0.02702702702702703,
+          "recall": 0.6
+        },
+        "refund": {
+          "cases": 10,
+          "accuracy": 0.7,
+          "errorRate": 0,
+          "recall": 0.6666666666666666
+        },
+        "subscription": {
+          "cases": 33,
+          "accuracy": 0.5151515151515151,
+          "errorRate": 0,
+          "recall": 0.5151515151515151
+        },
+        "tax": {
+          "cases": 6,
+          "accuracy": 0.5,
+          "errorRate": 0,
+          "recall": 0.5
+        },
+        "transfer": {
+          "cases": 9,
+          "accuracy": 0.7777777777777778,
+          "errorRate": 0,
+          "recall": 0.7777777777777778
+        },
+        "unseen": {
+          "cases": 46,
+          "accuracy": 0.5869565217391305,
+          "errorRate": 0.06521739130434782,
+          "recall": 0.4722222222222222
+        },
+        "zh": {
+          "cases": 89,
+          "accuracy": 0.1348314606741573,
+          "errorRate": 0.011235955056179775,
+          "recall": 0.09411764705882353
+        }
+      },
+      "calibration": null,
+      "coverage": null,
+      "perCaseMicros": 10.682808857808858,
+      "casesPerSecond": 93608.3396520781
+    },
+    "baseline-region": {
+      "describe": "same, with the statement region a person could choose (CN for Chinese text, US otherwise)",
+      "summary": {
+        "cases": 429,
+        "accuracy": 0.5477855477855478,
+        "exact": 0.2765432098765432,
+        "recall": 0.5234567901234568,
+        "precision": 0.9177489177489178,
+        "errorRate": 0.04428904428904429,
+        "coverage": 0.5384615384615384,
+        "falsePositiveOnUnknown": 0.041666666666666664,
+        "unknownDetection": 0.9583333333333334,
+        "top3": 0.48641975308641977,
+        "macroF1": 0.4970487591351192,
+        "weightedF1": 0.5795459560222639,
+        "kindAccuracy": 0.951048951048951,
+        "merchant": {
+          "labelled": 281,
+          "hit": 62,
+          "wrong": 2,
+          "miss": 217,
+          "falseOnNone": 1,
+          "accuracy": 0.2206405693950178,
+          "falseRate": 0.006756756756756757
+        },
+        "outcomes": {
+          "exact": 112,
+          "accepted": 100,
+          "abstain_ok": 23,
+          "missed": 175,
+          "wrong": 18,
+          "false_positive": 1
+        },
+        "perRoot": {
+          "business": {
+            "support": 20,
+            "precision": 1,
+            "recall": 0.3,
+            "f1": 0.4615384615384615
+          },
+          "education": {
+            "support": 7,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "entertainment": {
+            "support": 30,
+            "precision": 1,
+            "recall": 0.36666666666666664,
+            "f1": 0.5365853658536585
+          },
+          "family": {
+            "support": 10,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "financial": {
+            "support": 27,
+            "precision": 1,
+            "recall": 0.037037037037037035,
+            "f1": 0.07142857142857142
+          },
+          "food": {
+            "support": 94,
+            "precision": 0.984375,
+            "recall": 0.6702127659574468,
+            "f1": 0.7974683544303798
+          },
+          "health": {
+            "support": 27,
+            "precision": 0.8,
+            "recall": 0.5925925925925926,
+            "f1": 0.6808510638297872
+          },
+          "housing": {
+            "support": 11,
+            "precision": 0.7,
+            "recall": 0.6363636363636364,
+            "f1": 0.6666666666666666
+          },
+          "income": {
+            "support": 19,
+            "precision": 0.9,
+            "recall": 0.9473684210526315,
+            "f1": 0.9230769230769231
+          },
+          "shopping": {
+            "support": 35,
+            "precision": 0.9,
+            "recall": 0.7714285714285715,
+            "f1": 0.8307692307692307
+          },
+          "transfers": {
+            "support": 30,
+            "precision": 0.8,
+            "recall": 0.4,
+            "f1": 0.5333333333333333
+          },
+          "transport": {
+            "support": 42,
+            "precision": 0.9130434782608695,
+            "recall": 0.5,
+            "f1": 0.6461538461538461
+          },
+          "travel": {
+            "support": 17,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "utilities": {
+            "support": 21,
+            "precision": 0.9375,
+            "recall": 0.7142857142857143,
+            "f1": 0.8108108108108109
+          }
+        }
+      },
+      "perTag": {
+        "abbrev": {
+          "cases": 35,
+          "accuracy": 0.5142857142857142,
+          "errorRate": 0,
+          "recall": 0.5
+        },
+        "adversarial": {
+          "cases": 5,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ambiguous": {
+          "cases": 40,
+          "accuracy": 0.675,
+          "errorRate": 0.075,
+          "recall": 0.6486486486486487
+        },
+        "card_payment": {
+          "cases": 11,
+          "accuracy": 0.6363636363636364,
+          "errorRate": 0,
+          "recall": 0.6363636363636364
+        },
+        "cash": {
+          "cases": 6,
+          "accuracy": 0,
+          "errorRate": 0.3333333333333333,
+          "recall": 0
+        },
+        "common": {
+          "cases": 146,
+          "accuracy": 0.5547945205479452,
+          "errorRate": 0.0273972602739726,
+          "recall": 0.5547945205479452
+        },
+        "conflict": {
+          "cases": 27,
+          "accuracy": 0.37037037037037035,
+          "errorRate": 0.2962962962962963,
+          "recall": 0.36
+        },
+        "fee": {
+          "cases": 9,
+          "accuracy": 0,
+          "errorRate": 0.2222222222222222,
+          "recall": 0
+        },
+        "income": {
+          "cases": 19,
+          "accuracy": 0.9473684210526315,
+          "errorRate": 0.05263157894736842,
+          "recall": 0.9473684210526315
+        },
+        "interest": {
+          "cases": 8,
+          "accuracy": 0.5,
+          "errorRate": 0,
+          "recall": 0.5
+        },
+        "intl": {
+          "cases": 21,
+          "accuracy": 0.09523809523809523,
+          "errorRate": 0.047619047619047616,
+          "recall": 0.09523809523809523
+        },
+        "investment": {
+          "cases": 8,
+          "accuracy": 0.125,
+          "errorRate": 0,
+          "recall": 0.125
+        },
+        "loan": {
+          "cases": 10,
+          "accuracy": 0.2,
+          "errorRate": 0,
+          "recall": 0.2
+        },
+        "manual": {
+          "cases": 11,
+          "accuracy": 0.36363636363636365,
+          "errorRate": 0,
+          "recall": 0.3
+        },
+        "mixed": {
+          "cases": 8,
+          "accuracy": 0.5,
+          "errorRate": 0.125,
+          "recall": 0.5
+        },
+        "ocr": {
+          "cases": 12,
+          "accuracy": 0.3333333333333333,
+          "errorRate": 0,
+          "recall": 0.3333333333333333
+        },
+        "p2p": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "processor": {
+          "cases": 37,
+          "accuracy": 0.8648648648648649,
+          "errorRate": 0.02702702702702703,
+          "recall": 0.8076923076923077
+        },
+        "refund": {
+          "cases": 10,
+          "accuracy": 0.8,
+          "errorRate": 0,
+          "recall": 0.7777777777777778
+        },
+        "subscription": {
+          "cases": 33,
+          "accuracy": 0.5151515151515151,
+          "errorRate": 0,
+          "recall": 0.5151515151515151
+        },
+        "tax": {
+          "cases": 6,
+          "accuracy": 0.5,
+          "errorRate": 0,
+          "recall": 0.5
+        },
+        "transfer": {
+          "cases": 9,
+          "accuracy": 0.8888888888888888,
+          "errorRate": 0,
+          "recall": 0.8888888888888888
+        },
+        "unseen": {
+          "cases": 46,
+          "accuracy": 0.5869565217391305,
+          "errorRate": 0.06521739130434782,
+          "recall": 0.4722222222222222
+        },
+        "zh": {
+          "cases": 89,
+          "accuracy": 0.550561797752809,
+          "errorRate": 0.056179775280898875,
+          "recall": 0.5402298850574713
+        }
+      },
+      "calibration": null,
+      "coverage": null,
+      "perCaseMicros": 11.551141258741257,
+      "casesPerSecond": 86571.53242267347
+    },
+    "v2-engine": {
+      "describe": "NLP engine alone (no legacy keyword lists), files at or above the apply threshold",
+      "summary": {
+        "cases": 429,
+        "accuracy": 0.9906759906759907,
+        "exact": 0.9670050761421319,
+        "recall": 0.9898477157360406,
+        "precision": 1,
+        "errorRate": 0,
+        "coverage": 0.9090909090909091,
+        "falsePositiveOnUnknown": 0,
+        "unknownDetection": 1,
+        "top3": 0.9847715736040609,
+        "macroF1": 0.9939605070807848,
+        "weightedF1": 0.9845937709943852,
+        "kindAccuracy": 0.9836829836829837,
+        "merchant": {
+          "labelled": 281,
+          "hit": 272,
+          "wrong": 7,
+          "miss": 2,
+          "falseOnNone": 11,
+          "accuracy": 0.9679715302491103,
+          "falseRate": 0.07432432432432433
+        },
+        "outcomes": {
+          "exact": 381,
+          "accepted": 9,
+          "abstain_ok": 35,
+          "missed": 4,
+          "wrong": 0,
+          "false_positive": 0
+        },
+        "perRoot": {
+          "business": {
+            "support": 20,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "education": {
+            "support": 7,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "entertainment": {
+            "support": 30,
+            "precision": 1,
+            "recall": 0.9666666666666667,
+            "f1": 0.983050847457627
+          },
+          "family": {
+            "support": 10,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "financial": {
+            "support": 27,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "food": {
+            "support": 94,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "health": {
+            "support": 27,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "housing": {
+            "support": 11,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "income": {
+            "support": 19,
+            "precision": 1,
+            "recall": 0.8947368421052632,
+            "f1": 0.9444444444444444
+          },
+          "shopping": {
+            "support": 35,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "transfers": {
+            "support": 30,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "transport": {
+            "support": 42,
+            "precision": 1,
+            "recall": 0.9761904761904762,
+            "f1": 0.9879518072289156
+          },
+          "travel": {
+            "support": 17,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "utilities": {
+            "support": 21,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        }
+      },
+      "perTag": {
+        "abbrev": {
+          "cases": 35,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "adversarial": {
+          "cases": 5,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ambiguous": {
+          "cases": 40,
+          "accuracy": 0.975,
+          "errorRate": 0,
+          "recall": 0.9696969696969697
+        },
+        "card_payment": {
+          "cases": 11,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "cash": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "common": {
+          "cases": 146,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "conflict": {
+          "cases": 27,
+          "accuracy": 0.9629629629629629,
+          "errorRate": 0,
+          "recall": 0.9545454545454546
+        },
+        "fee": {
+          "cases": 9,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "income": {
+          "cases": 19,
+          "accuracy": 0.8947368421052632,
+          "errorRate": 0,
+          "recall": 0.8947368421052632
+        },
+        "interest": {
+          "cases": 8,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "intl": {
+          "cases": 21,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "investment": {
+          "cases": 8,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "loan": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "manual": {
+          "cases": 11,
+          "accuracy": 0.9090909090909091,
+          "errorRate": 0,
+          "recall": 0.9
+        },
+        "mixed": {
+          "cases": 8,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ocr": {
+          "cases": 12,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "p2p": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "processor": {
+          "cases": 37,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "refund": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "subscription": {
+          "cases": 33,
+          "accuracy": 0.9696969696969697,
+          "errorRate": 0,
+          "recall": 0.9666666666666667
+        },
+        "tax": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "transfer": {
+          "cases": 9,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "unseen": {
+          "cases": 46,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "zh": {
+          "cases": 89,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        }
+      },
+      "calibration": {
+        "bins": [
+          {
+            "from": 0.7,
+            "to": 0.8,
+            "count": 9,
+            "meanConfidence": 0.7466666666666666,
+            "precision": 1
+          },
+          {
+            "from": 0.8,
+            "to": 0.9,
+            "count": 77,
+            "meanConfidence": 0.8175324675324673,
+            "precision": 1
+          },
+          {
+            "from": 0.9,
+            "to": 0.95,
+            "count": 38,
+            "meanConfidence": 0.8999999999999994,
+            "precision": 1
+          },
+          {
+            "from": 0.95,
+            "to": 1,
+            "count": 266,
+            "meanConfidence": 0.9499999999999954,
+            "precision": 1
+          }
+        ],
+        "ece": 0.08571794871795196
+      },
+      "coverage": [
+        {
+          "threshold": 0,
+          "coverage": 0.9090909090909091,
+          "precision": 1,
+          "recall": 0.9898477157360406,
+          "errorRate": 0
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 0.9090909090909091,
+          "precision": 1,
+          "recall": 0.9898477157360406,
+          "errorRate": 0
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9090909090909091,
+          "precision": 1,
+          "recall": 0.9898477157360406,
+          "errorRate": 0
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9090909090909091,
+          "precision": 1,
+          "recall": 0.9898477157360406,
+          "errorRate": 0
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.8881118881118881,
+          "precision": 1,
+          "recall": 0.9670050761421319,
+          "errorRate": 0
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.7086247086247086,
+          "precision": 1,
+          "recall": 0.7774936061381074,
+          "errorRate": 0
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.62004662004662,
+          "precision": 1,
+          "recall": 0.680306905370844,
+          "errorRate": 0
+        }
+      ],
+      "perCaseMicros": 14.616418997669001,
+      "casesPerSecond": 68416.21057520848
+    },
+    "v2": {
+      "describe": "Categorizer with the NLP engine inside (what ships)",
+      "summary": {
+        "cases": 429,
+        "accuracy": 0.9953379953379954,
+        "exact": 0.9552238805970149,
+        "recall": 0.9975124378109452,
+        "precision": 0.9975124378109452,
+        "errorRate": 0.002331002331002331,
+        "coverage": 0.9370629370629371,
+        "falsePositiveOnUnknown": 0.037037037037037035,
+        "unknownDetection": 0.9629629629629629,
+        "top3": 0.9701492537313433,
+        "macroF1": 0.9981333785847616,
+        "weightedF1": 0.9676642242714816,
+        "kindAccuracy": 0.9836829836829837,
+        "merchant": {
+          "labelled": 281,
+          "hit": 272,
+          "wrong": 7,
+          "miss": 2,
+          "falseOnNone": 11,
+          "accuracy": 0.9679715302491103,
+          "falseRate": 0.07432432432432433
+        },
+        "outcomes": {
+          "exact": 384,
+          "accepted": 17,
+          "abstain_ok": 26,
+          "missed": 1,
+          "wrong": 0,
+          "false_positive": 1
+        },
+        "perRoot": {
+          "business": {
+            "support": 20,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "education": {
+            "support": 7,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "entertainment": {
+            "support": 30,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "family": {
+            "support": 10,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "financial": {
+            "support": 27,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "food": {
+            "support": 94,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "health": {
+            "support": 27,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "housing": {
+            "support": 11,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "income": {
+            "support": 19,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "shopping": {
+            "support": 35,
+            "precision": 0.9722222222222222,
+            "recall": 1,
+            "f1": 0.9859154929577464
+          },
+          "transfers": {
+            "support": 30,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "transport": {
+            "support": 42,
+            "precision": 1,
+            "recall": 0.9761904761904762,
+            "f1": 0.9879518072289156
+          },
+          "travel": {
+            "support": 17,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "utilities": {
+            "support": 21,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        }
+      },
+      "perTag": {
+        "abbrev": {
+          "cases": 35,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "adversarial": {
+          "cases": 5,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ambiguous": {
+          "cases": 40,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "card_payment": {
+          "cases": 11,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "cash": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "common": {
+          "cases": 146,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "conflict": {
+          "cases": 27,
+          "accuracy": 0.9259259259259259,
+          "errorRate": 0.037037037037037035,
+          "recall": 0.96
+        },
+        "fee": {
+          "cases": 9,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "income": {
+          "cases": 19,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "interest": {
+          "cases": 8,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "intl": {
+          "cases": 21,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "investment": {
+          "cases": 8,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "loan": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "manual": {
+          "cases": 11,
+          "accuracy": 0.9090909090909091,
+          "errorRate": 0,
+          "recall": 0.9
+        },
+        "mixed": {
+          "cases": 8,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "ocr": {
+          "cases": 12,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "p2p": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "processor": {
+          "cases": 37,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "refund": {
+          "cases": 10,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "subscription": {
+          "cases": 33,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "tax": {
+          "cases": 6,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "transfer": {
+          "cases": 9,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "unseen": {
+          "cases": 46,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        },
+        "zh": {
+          "cases": 89,
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
+        }
+      },
+      "calibration": {
+        "bins": [
+          {
+            "from": 0.7,
+            "to": 0.8,
+            "count": 21,
+            "meanConfidence": 0.7199999999999998,
+            "precision": 0.9523809523809523
+          },
+          {
+            "from": 0.8,
+            "to": 0.9,
+            "count": 77,
+            "meanConfidence": 0.8175324675324673,
+            "precision": 1
+          },
+          {
+            "from": 0.9,
+            "to": 0.95,
+            "count": 38,
+            "meanConfidence": 0.8999999999999994,
+            "precision": 1
+          },
+          {
+            "from": 0.95,
+            "to": 1,
+            "count": 266,
+            "meanConfidence": 0.9499999999999954,
+            "precision": 1
+          }
+        ],
+        "ece": 0.08962686567164493
+      },
+      "coverage": [
+        {
+          "threshold": 0,
+          "coverage": 0.9370629370629371,
+          "precision": 0.9975124378109452,
+          "recall": 0.9975124378109452,
+          "errorRate": 0.002331002331002331
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 0.9370629370629371,
+          "precision": 0.9975124378109452,
+          "recall": 0.9975124378109452,
+          "errorRate": 0.002331002331002331
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9370629370629371,
+          "precision": 0.9975124378109452,
+          "recall": 0.9975124378109452,
+          "errorRate": 0.002331002331002331
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9370629370629371,
+          "precision": 0.9975124378109452,
+          "recall": 0.9975124378109452,
+          "errorRate": 0.002331002331002331
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.8881118881118881,
+          "precision": 1,
+          "recall": 0.9670050761421319,
+          "errorRate": 0
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.7086247086247086,
+          "precision": 1,
+          "recall": 0.7774936061381074,
+          "errorRate": 0
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.62004662004662,
+          "precision": 1,
+          "recall": 0.680306905370844,
+          "errorRate": 0
+        }
+      ],
+      "perCaseMicros": 15.839311421911416,
+      "casesPerSecond": 63134.05762176273
+    }
+  }
+}

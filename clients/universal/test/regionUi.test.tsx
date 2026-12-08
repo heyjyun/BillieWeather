@@ -36,7 +36,7 @@ vi.mock("../src/services/account", async (importOriginal) => {
 });
 
 vi.mock("../src/services/pdfText", () => ({
-  readPdfPages: async () => ["Statement period: October 1, 2025 through October 31, 2025\n10/02 Salary ACME Ltd +2,400.00\n10/05 TESCO STORES 3021 -86.35\n10/06 FOOD COURT 12 -5.00\n"],
+  readPdfPages: async () => ["Statement period: October 1, 2025 through October 31, 2025\n10/02 Salary ACME Ltd +2,400.00\n10/05 DVLA VEHICLE TAX -86.35\n10/06 FOOD COURT 12 -5.00\n"],
 }));
 
 const { default: App } = await import("../src/App");
@@ -110,11 +110,11 @@ it("imports with an optional region, then changes it and reclassifies on request
   await screen.findByText(/uk\.pdf: region saved\. No categories were changed/);
   await screen.findByText("Region: United States");
 
-  // Then reclassify explicitly: the Tesco row was only recognized by the UK rules.
+  // Then reclassify explicitly: the DVLA row is decided only by the UK rules (the NLP engine does not know it), so the US rules leave it Uncategorized.
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Reclassify" })));
   await screen.findByText(/uk\.pdf: 1 transactions reclassified\. Categories you chose were kept\./);
 
   // No request ever carried the region or a statement.
-  expect(requests.filter((request) => /region|TESCO|"GB"|"US"/.test(request.split(" ").slice(2).join(" ")))).toEqual([]);
+  expect(requests.filter((request) => /region|DVLA|"GB"|"US"/.test(request.split(" ").slice(2).join(" ")))).toEqual([]);
   expect(requests.filter((request) => request.startsWith("POST") && request.includes("/finance/statements"))).toEqual([]);
 });

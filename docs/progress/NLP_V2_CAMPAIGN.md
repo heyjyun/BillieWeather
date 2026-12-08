@@ -38,18 +38,23 @@ Commands: `tools/nlp-bench/run.sh --set dev --system all [--errors] [--merchants
 | 03:25 | bb61c033 | Benchmark framework, dev corpus (429), baseline: accuracy 45.7%, precision 91.8%, recall 42.1% |
 | 03:30 | 920dce5f | Blind held-out set (480); baseline on it: accuracy 43.1%, precision 83.8%, recall 37.3% |
 | 03:50 | 2379b62b | Lexicon 2026.12.1 and the TypeScript engine with tests. Not wired into the categorizer yet: no behaviour change |
-| 04:00 | (this commit) | Validation set (360, independent author). Engine alone on first contact, before any change: accuracy 86.9%, precision 92.9%, recall 86.1%, error rate 5.6% (baseline 38.6% / 81.3% / 28.9% / 5.6%). After fixes by general rules (brand word in another sense, instruction-like text left out of lookups, one misread Chinese character, short misread names, majority of disagreeing terms, descriptive words in German/Spanish/French/Japanese): 96.1% / 97.7% / 96.7% / 1.9%. That second figure is tuned on the set and is no longer a generalization figure; the held-out run is |
+| 04:00 | dc45d1e9 | Validation set (360, independent author). Engine alone on first contact, before any change: accuracy 86.9%, precision 92.9%, recall 86.1%, error rate 5.6% (baseline 38.6% / 81.3% / 28.9% / 5.6%). After fixes by general rules (brand word in another sense, instruction-like text left out of lookups, one misread Chinese character, short misread names, majority of disagreeing terms, descriptive words in German/Spanish/French/Japanese): 96.1% / 97.7% / 96.7% / 1.9%. That second figure is tuned on the set and is no longer a generalization figure; the held-out run is |
+| 04:10 | 1eec4f3c | Parity fixture written by the TypeScript engine (1178 + 14 cases) |
+| 05:30 | (this commit) | Ruby engine (replays the fixture exactly), both categorizers wired, correction scope, read-only backfill preview, tests updated, three name-comparison defects fixed, architecture documents, ADRs, security review, handoff, RESULTS.md, final report. Held-out, categorizer that ships: accuracy 94.0%, precision 96.9%, recall 94.0%, error rate 2.7% (baseline 43.1% / 83.8% / 37.3% / 6.5%) |
 
 ## Next action
 
-1. Done: validation set run and fixes. Known label-policy disagreements left alone: Toast (`TST*`) lines
-   are filed as restaurants (the validation author labels them unknown), 7-Eleven is `food`, a bare
-   "deposit" is not income, Amazon Prime is undecided, Spotify is streaming.
-2. Ruby port against generated parity fixtures.
-3. Wire both ports into `Finance::Categorizer` / `categorizer.ts` in one commit, regenerate
-   `packages/finance-core/fixtures/expected`, run the Rails and client suites.
-4. Correction scoping, performance figures, security review, architecture documents, final held-out run,
-   final report (`docs/handoff/nlp-v2/BW-F12-NLP-CLASSIFICATION-V2-REPORT.zh.md`).
+The campaign's engineering is complete. What remains needs the owner (decision table in
+`docs/handoff/nlp-v2/BW-F12-NLP-CLASSIFICATION-V2-REPORT.zh.md`, section J):
+
+1. OD-2: preview, then backfill stored Uncategorized rows (`bin/rails finance:nlp:preview[user_id]`).
+2. OD-3 / OD-9: Production release and push, on an owner instruction.
+3. OD-5: measure on consented real data and calibrate the score.
+4. Append the entry in `docs/handoff/nlp-v2/COORDINATION.md` to `docs/handoff/CROSS_CAMPAIGN_COORDINATION.md` once that file is free.
+
+To resume engineering: read `docs/handoff/nlp-v2/INTEGRATION-HANDOFF.md` ("Follow-up work"), and
+`docs/architecture/nlp-v2/README.md` ("Changing the lexicon") before touching the lexicon. Never read
+`tools/nlp-bench/corpus/heldout.jsonl`.
 
 ## Open coordination
 

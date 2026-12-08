@@ -270,8 +270,8 @@
       },
       "calibration": null,
       "coverage": null,
-      "perCaseMicros": 10.598159722222224,
-      "casesPerSecond": 94356.00389218514
+      "perCaseMicros": 13.784901666666665,
+      "casesPerSecond": 72543.13626466446
     },
     "baseline-region": {
       "describe": "same, with the statement region a person could choose (CN for Chinese text, US otherwise)",
@@ -541,8 +541,8 @@
       },
       "calibration": null,
       "coverage": null,
-      "perCaseMicros": 10.840694444444448,
-      "casesPerSecond": 92245.01300398444
+      "perCaseMicros": 13.01473388888889,
+      "casesPerSecond": 76835.99284759354
     },
     "v2-engine": {
       "describe": "NLP engine alone (no legacy keyword lists), files at or above the apply threshold",
@@ -894,25 +894,25 @@
           "errorRate": 0.008333333333333333
         }
       ],
-      "perCaseMicros": 17.17892361111111,
-      "casesPerSecond": 58210.86481537252
+      "perCaseMicros": 21.48421875,
+      "casesPerSecond": 46545.79306031317
     },
     "v2": {
       "describe": "Categorizer with the NLP engine inside (what ships)",
       "summary": {
         "cases": 360,
-        "accuracy": 0.3861111111111111,
-        "exact": 0.18272425249169436,
-        "recall": 0.28903654485049834,
-        "precision": 0.8130841121495327,
-        "errorRate": 0.05555555555555555,
-        "coverage": 0.2972222222222222,
-        "falsePositiveOnUnknown": 0.11864406779661017,
-        "unknownDetection": 0.8813559322033898,
-        "top3": 0.9833887043189369,
-        "macroF1": 0.36336567208336973,
-        "weightedF1": 0.39136279329590434,
-        "kindAccuracy": 0.9777777777777777,
+        "accuracy": 0.9611111111111111,
+        "exact": 0.9013157894736842,
+        "recall": 0.9736842105263158,
+        "precision": 0.9704918032786886,
+        "errorRate": 0.025,
+        "coverage": 0.8472222222222222,
+        "falsePositiveOnUnknown": 0.10714285714285714,
+        "unknownDetection": 0.8928571428571429,
+        "top3": 0.9736842105263158,
+        "macroF1": 0.9804228923062592,
+        "weightedF1": 0.9558347422364212,
+        "kindAccuracy": 0.9972222222222222,
         "merchant": {
           "labelled": 192,
           "hit": 180,
@@ -923,196 +923,196 @@
           "falseRate": 0.07738095238095238
         },
         "outcomes": {
-          "exact": 55,
-          "accepted": 32,
-          "abstain_ok": 52,
-          "missed": 201,
-          "wrong": 13,
-          "false_positive": 7
+          "exact": 274,
+          "accepted": 22,
+          "abstain_ok": 50,
+          "missed": 5,
+          "wrong": 3,
+          "false_positive": 6
         },
         "perRoot": {
           "business": {
             "support": 6,
             "precision": 1,
-            "recall": 0.6666666666666666,
-            "f1": 0.8
+            "recall": 1,
+            "f1": 1
           },
           "education": {
             "support": 4,
-            "precision": 0,
-            "recall": 0,
-            "f1": 0
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
           },
           "entertainment": {
             "support": 20,
-            "precision": 0.75,
-            "recall": 0.15,
-            "f1": 0.24999999999999997
+            "precision": 0.9047619047619048,
+            "recall": 0.95,
+            "f1": 0.9268292682926829
           },
           "family": {
             "support": 10,
-            "precision": 0,
-            "recall": 0,
-            "f1": 0
+            "precision": 1,
+            "recall": 0.9,
+            "f1": 0.9473684210526316
           },
           "financial": {
             "support": 17,
             "precision": 1,
-            "recall": 0.058823529411764705,
-            "f1": 0.1111111111111111
+            "recall": 1,
+            "f1": 1
           },
           "food": {
             "support": 82,
-            "precision": 0.8125,
-            "recall": 0.3170731707317073,
-            "f1": 0.45614035087719296
+            "precision": 0.9390243902439024,
+            "recall": 0.9390243902439024,
+            "f1": 0.9390243902439024
           },
           "health": {
             "support": 26,
-            "precision": 0.7777777777777778,
-            "recall": 0.2692307692307692,
-            "f1": 0.39999999999999997
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
           },
           "housing": {
             "support": 16,
             "precision": 1,
-            "recall": 0.3125,
-            "f1": 0.47619047619047616
+            "recall": 1,
+            "f1": 1
           },
           "income": {
             "support": 13,
-            "precision": 0.8,
-            "recall": 0.9230769230769231,
-            "f1": 0.8571428571428571
+            "precision": 0.8666666666666667,
+            "recall": 1,
+            "f1": 0.9285714285714286
           },
           "shopping": {
             "support": 32,
-            "precision": 0.6923076923076923,
-            "recall": 0.28125,
-            "f1": 0.4
+            "precision": 1,
+            "recall": 0.96875,
+            "f1": 0.9841269841269841
           },
           "transfers": {
             "support": 12,
             "precision": 1,
-            "recall": 0.4166666666666667,
-            "f1": 0.5882352941176471
+            "recall": 1,
+            "f1": 1
           },
           "transport": {
             "support": 37,
-            "precision": 0.75,
-            "recall": 0.24324324324324326,
-            "f1": 0.3673469387755103
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
           },
           "travel": {
             "support": 8,
-            "precision": 0,
-            "recall": 0,
-            "f1": 0
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
           },
           "utilities": {
             "support": 16,
-            "precision": 0.8,
-            "recall": 0.25,
-            "f1": 0.38095238095238093
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
           }
         }
       },
       "perTag": {
         "abbrev": {
           "cases": 11,
-          "accuracy": 0.5454545454545454,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0.5454545454545454
+          "recall": 1
         },
         "adversarial": {
           "cases": 10,
-          "accuracy": 0.9,
-          "errorRate": 0.1,
+          "accuracy": 1,
+          "errorRate": 0,
           "recall": 1
         },
         "ambiguous": {
           "cases": 19,
-          "accuracy": 0.6842105263157895,
-          "errorRate": 0.10526315789473684,
-          "recall": 0.5
+          "accuracy": 0.9473684210526315,
+          "errorRate": 0.05263157894736842,
+          "recall": 1
         },
         "card_payment": {
           "cases": 4,
-          "accuracy": 0.5,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0.5
+          "recall": 1
         },
         "cash": {
           "cases": 2,
-          "accuracy": 0,
-          "errorRate": 0.5,
-          "recall": 0
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
         },
         "common": {
           "cases": 64,
-          "accuracy": 0.21875,
-          "errorRate": 0.046875,
-          "recall": 0.21875
+          "accuracy": 1,
+          "errorRate": 0,
+          "recall": 1
         },
         "conflict": {
           "cases": 15,
-          "accuracy": 0.3333333333333333,
-          "errorRate": 0.4666666666666667,
-          "recall": 0.3333333333333333
+          "accuracy": 0.8666666666666667,
+          "errorRate": 0.06666666666666667,
+          "recall": 0.8666666666666667
         },
         "fee": {
           "cases": 6,
-          "accuracy": 0,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0
+          "recall": 1
         },
         "income": {
           "cases": 13,
-          "accuracy": 0.9230769230769231,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0.9230769230769231
+          "recall": 1
         },
         "interest": {
           "cases": 4,
-          "accuracy": 0.5,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0.5
+          "recall": 1
         },
         "intl": {
           "cases": 22,
-          "accuracy": 0.13636363636363635,
+          "accuracy": 0.9545454545454546,
           "errorRate": 0.045454545454545456,
-          "recall": 0.13636363636363635
+          "recall": 0.9545454545454546
         },
         "investment": {
           "cases": 4,
-          "accuracy": 0.5,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0.5
+          "recall": 1
         },
         "loan": {
           "cases": 6,
-          "accuracy": 0.16666666666666666,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0.16666666666666666
+          "recall": 1
         },
         "manual": {
           "cases": 15,
-          "accuracy": 0.4,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0.25
+          "recall": 1
         },
         "mixed": {
           "cases": 6,
-          "accuracy": 0,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0
+          "recall": 1
         },
         "ocr": {
           "cases": 26,
-          "accuracy": 0.15384615384615385,
+          "accuracy": 0.9230769230769231,
           "errorRate": 0,
-          "recall": 0.15384615384615385
+          "recall": 0.9230769230769231
         },
         "p2p": {
           "cases": 6,
@@ -1122,45 +1122,45 @@
         },
         "processor": {
           "cases": 47,
-          "accuracy": 0.425531914893617,
+          "accuracy": 0.9361702127659575,
           "errorRate": 0.06382978723404255,
-          "recall": 0.14285714285714285
+          "recall": 1
         },
         "refund": {
           "cases": 25,
-          "accuracy": 0.52,
-          "errorRate": 0,
-          "recall": 0.52
+          "accuracy": 0.92,
+          "errorRate": 0.04,
+          "recall": 0.92
         },
         "subscription": {
           "cases": 8,
-          "accuracy": 0.625,
+          "accuracy": 0.875,
           "errorRate": 0.125,
-          "recall": 0.625
+          "recall": 0.875
         },
         "tax": {
           "cases": 6,
-          "accuracy": 0.3333333333333333,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0.3333333333333333
+          "recall": 1
         },
         "transfer": {
           "cases": 3,
-          "accuracy": 0.6666666666666666,
+          "accuracy": 1,
           "errorRate": 0,
-          "recall": 0.6666666666666666
+          "recall": 1
         },
         "unseen": {
           "cases": 90,
-          "accuracy": 0.4666666666666667,
-          "errorRate": 0.05555555555555555,
-          "recall": 0.13725490196078433
+          "accuracy": 0.9555555555555556,
+          "errorRate": 0.03333333333333333,
+          "recall": 0.9803921568627451
         },
         "zh": {
           "cases": 94,
-          "accuracy": 0.1595744680851064,
+          "accuracy": 0.9468085106382979,
           "errorRate": 0.010638297872340425,
-          "recall": 0.04878048780487805
+          "recall": 0.9518072289156626
         }
       },
       "calibration": {
@@ -1168,66 +1168,87 @@
           {
             "from": 0.7,
             "to": 0.8,
-            "count": 107,
-            "meanConfidence": 0.7000000000000014,
-            "precision": 0.8130841121495327
+            "count": 22,
+            "meanConfidence": 0.7313636363636363,
+            "precision": 0.7272727272727273
+          },
+          {
+            "from": 0.8,
+            "to": 0.9,
+            "count": 100,
+            "meanConfidence": 0.813499999999999,
+            "precision": 1
+          },
+          {
+            "from": 0.9,
+            "to": 0.95,
+            "count": 25,
+            "meanConfidence": 0.8999999999999997,
+            "precision": 1
+          },
+          {
+            "from": 0.95,
+            "to": 1,
+            "count": 158,
+            "meanConfidence": 0.95,
+            "precision": 0.9810126582278481
           }
         ],
-        "ece": 0.11308411214953129
+        "ece": 0.08570491803278726
       },
       "coverage": [
         {
           "threshold": 0,
-          "coverage": 0.2972222222222222,
-          "precision": 0.8130841121495327,
-          "recall": 0.28903654485049834,
-          "errorRate": 0.05555555555555555
+          "coverage": 0.8472222222222222,
+          "precision": 0.9704918032786886,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.025
         },
         {
           "threshold": 0.5,
-          "coverage": 0.2972222222222222,
-          "precision": 0.8130841121495327,
-          "recall": 0.28903654485049834,
-          "errorRate": 0.05555555555555555
+          "coverage": 0.8472222222222222,
+          "precision": 0.9704918032786886,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.025
         },
         {
           "threshold": 0.6,
-          "coverage": 0.2972222222222222,
-          "precision": 0.8130841121495327,
-          "recall": 0.28903654485049834,
-          "errorRate": 0.05555555555555555
+          "coverage": 0.8472222222222222,
+          "precision": 0.9704918032786886,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.025
         },
         {
           "threshold": 0.7,
-          "coverage": 0.2972222222222222,
-          "precision": 0.8130841121495327,
-          "recall": 0.28903654485049834,
-          "errorRate": 0.05555555555555555
+          "coverage": 0.8472222222222222,
+          "precision": 0.9704918032786886,
+          "recall": 0.9736842105263158,
+          "errorRate": 0.025
         },
         {
           "threshold": 0.8,
-          "coverage": 0,
-          "precision": 0,
-          "recall": 0,
-          "errorRate": 0
+          "coverage": 0.7861111111111111,
+          "precision": 0.9893992932862191,
+          "recall": 0.9271523178807947,
+          "errorRate": 0.008333333333333333
         },
         {
           "threshold": 0.9,
-          "coverage": 0,
-          "precision": 0,
-          "recall": 0,
-          "errorRate": 0
+          "coverage": 0.5083333333333333,
+          "precision": 0.9836065573770492,
+          "recall": 0.5980066445182725,
+          "errorRate": 0.008333333333333333
         },
         {
           "threshold": 0.95,
-          "coverage": 0,
-          "precision": 0,
-          "recall": 0,
-          "errorRate": 0
+          "coverage": 0.4388888888888889,
+          "precision": 0.9810126582278481,
+          "recall": 0.5149501661129569,
+          "errorRate": 0.008333333333333333
         }
       ],
-      "perCaseMicros": 24.819861111111116,
-      "casesPerSecond": 40290.31409657364
+      "perCaseMicros": 23.982905138888892,
+      "casesPerSecond": 41696.36639968502
     }
   }
 }

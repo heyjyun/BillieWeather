@@ -36,7 +36,7 @@ class ClientApiFinanceTest < ActionDispatch::IntegrationTest
     assert_equal 9, rows.length
     assert rows.all? { |row| row["statement_id"] == statements.first["id"] }
     payroll = rows.find { |row| row["description"] == "ACME CORP PAYROLL" }
-    assert_equal({"booked_on" => "2026-01-02", "amount" => "2500.0", "category" => "Income", "tax_review" => false, "excluded" => false},
+    assert_equal({"booked_on" => "2026-01-02", "amount" => "2500.0", "category" => "Salary", "tax_review" => false, "excluded" => false},
       payroll.slice("booked_on", "amount", "category", "tax_review", "excluded"))
     assert_nil response.parsed_body["next_after_id"]
     other_ids = Finance::Transaction.where(user_id: @other.id).pluck(:id)

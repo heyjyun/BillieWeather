@@ -15,8 +15,8 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
   PASSWORD = "a-long-test-password-1"
   CSV_TEXT = <<~CSV
     Date,Description,Amount
-    2026-01-03,ZORBLAX PET SUPPLY #4421 CARD 4111111111111111,-42.10
-    2026-01-09,Zorblax Pet Supply 77,-12.00
+    2026-01-03,ZORBLAX PETZ QUARN #4421 CARD 4111111111111111,-42.10
+    2026-01-09,Zorblax Petz Quarn 77,-12.00
     2026-01-12,QWERTY STUDIO 555-123-4567,-80.00
     2026-01-15,STARBUCKS STORE 1234,-5.25
     2026-01-20,MYSTERY DEPOSIT REF 99812,300.00
@@ -36,13 +36,13 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert_nil category.system_key
     assert_equal "Pets and vets", category.name
 
-    pet = @user.finance_transactions.find_by!(description: "Zorblax Pet Supply 77")
+    pet = @user.finance_transactions.find_by!(description: "Zorblax Petz Quarn 77")
     patch finance_transaction_path(pet), params: {finance_transaction: {category: "Pets and vets"}}
     assert_redirected_to finance_transactions_path
     assert_equal "Pets and vets", pet.reload.category
     # Remembered for the merchant, and applied to the other Uncategorized row from it.
     assert_equal "Pets and vets", @user.finance_merchant_rules.sole.category
-    assert_equal "Pets and vets", @user.finance_transactions.find_by!(description: "ZORBLAX PET SUPPLY #4421 CARD 4111111111111111").category
+    assert_equal "Pets and vets", @user.finance_transactions.find_by!(description: "ZORBLAX PETZ QUARN #4421 CARD 4111111111111111").category
 
     get finance_categories_path(name: "Pets and vets")
     assert_response :success
@@ -75,7 +75,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     other_category = Finance::Category.create_for!(@other, name: "Secret")
     patch finance_category_path(other_category), params: {category: {name: "Mine now"}}
     assert_response :not_found
-    pet = @user.finance_transactions.find_by!(description: "Zorblax Pet Supply 77")
+    pet = @user.finance_transactions.find_by!(description: "Zorblax Petz Quarn 77")
     patch finance_transaction_path(pet), params: {finance_transaction: {category: "Secret"}}
     assert_response :unprocessable_entity
     assert_equal "Uncategorized", pet.reload.category
@@ -198,7 +198,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     # number is stripped), so they are two separate suggestion rows, both mapped to "Pets" by the stub.
     assert_equal ["Pets", "Pets", "Shopping"], rows.map { |row| row["category"] }.sort
     # Preview never writes: both groups are still exactly as imported.
-    assert_equal "Uncategorized", @user.finance_transactions.find_by!(description: "Zorblax Pet Supply 77").category
+    assert_equal "Uncategorized", @user.finance_transactions.find_by!(description: "Zorblax Petz Quarn 77").category
     assert_equal "Uncategorized", @user.finance_transactions.find_by!(description: "QWERTY STUDIO 555-123-4567").category
 
     pets_rows = rows.select { |row| row["category"] == "Pets" }
@@ -208,8 +208,8 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     }, as: :json
     assert_response :success
     assert_equal 2, response.parsed_body["updated"]
-    assert_equal "Pets", @user.finance_transactions.find_by!(description: "Zorblax Pet Supply 77").category
-    assert_equal "Pets", @user.finance_transactions.find_by!(description: "ZORBLAX PET SUPPLY #4421 CARD 4111111111111111").category
+    assert_equal "Pets", @user.finance_transactions.find_by!(description: "Zorblax Petz Quarn 77").category
+    assert_equal "Pets", @user.finance_transactions.find_by!(description: "ZORBLAX PETZ QUARN #4421 CARD 4111111111111111").category
     # The row left unchecked (Shopping) was never applied, even though the preview offered it.
     assert_equal "Uncategorized", @user.finance_transactions.find_by!(description: "QWERTY STUDIO 555-123-4567").category
     refute_nil shopping_row
@@ -218,7 +218,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
   test "ai_apply never overwrites a category the person already chose" do
     sign_in @user
     Finance::Category.create_for!(@user, name: "Pets")
-    pet = @user.finance_transactions.find_by!(description: "Zorblax Pet Supply 77")
+    pet = @user.finance_transactions.find_by!(description: "Zorblax Petz Quarn 77")
     patch finance_transaction_path(pet), params: {finance_transaction: {category: "Shopping"}}
     # Finance::Ledger#apply_ai_categories (invariant I-16) only ever touches Categorizer.automatic rows,
     # so this is a no-op, not an overwrite — `updated` comes back 0 and the person's own choice stands.
@@ -288,7 +288,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     sign_in @user
     matches = @user.finance_transactions.where("description ILIKE ?", "%zorblax%")
     proposal = @user.finance_category_proposals.create!(parent_name: "Family & pets", name: "Pet shops",
-      payload: {"transaction_ids" => matches.pluck(:id), "texts" => ["Zorblax Pet"]})
+      payload: {"transaction_ids" => matches.pluck(:id), "texts" => ["Zorblax Petz"]})
     refute Finance::Category.where(user_id: @user.id, name: "Pet shops").exists?
     assert_equal 2, proposal.transaction_ids.length
     get finance_categories_path
@@ -430,7 +430,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
   end
 
   test "clean_text keeps merchant words and drops numbers and email addresses" do
-    assert_equal "ZORBLAX PET SUPPLY CARD", Finance::AiCategorizer.clean_text("ZORBLAX PET SUPPLY #4421 CARD 4111111111111111")
+    assert_equal "ZORBLAX PETZ QUARN CARD", Finance::AiCategorizer.clean_text("ZORBLAX PETZ QUARN #4421 CARD 4111111111111111")
     assert_equal "PAY", Finance::AiCategorizer.clean_text("PAY someone@example.com 555-123-4567")
     assert_nil Finance::AiCategorizer.clean_text("12345 #678")
   end

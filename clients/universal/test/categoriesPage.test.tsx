@@ -7,6 +7,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import initSqlJs from "sql.js";
 import { fixtureBytes, migrate, openInShell, showAllModulesInSidebar } from "./helpers";
 import { sqljsDriver } from "../src/services/sqljsDriver";
+
+// The NLP engine now recognizes AWS, so the sample statement uses an invented business instead (stays Uncategorized).
+const unknownMerchantBytes = () => new TextEncoder().encode(new TextDecoder().decode(fixtureBytes("basic-amount.csv")).replace("AMAZON WEB SERVICES AWS.AMAZON.CO", "AARDVANTH LTD 3021"));
+
 import { API_ORIGIN } from "../src/services/account";
 
 vi.mock("../src/services/platform", () => ({
@@ -51,7 +55,7 @@ it("adds a category, categorizes with AI after consent, and manages the category
     if (url === `${API_ORIGIN}/api/client/v1/finance/categorize`) {
       categorize.push({ headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
       const items = (categorize.at(-1)!.body.items as Array<{ key: string; description: string }>);
-      return new Response(JSON.stringify({ assignments: items.map((item) => ({ key: item.key, category: item.description.startsWith("AMAZON") ? "Cloud" : "Uncategorized" })) }), { status: 200 });
+      return new Response(JSON.stringify({ assignments: items.map((item) => ({ key: item.key, category: item.description.startsWith("AARDVANTH") ? "Cloud" : "Uncategorized" })) }), { status: 200 });
     }
     const path = url.replace(`${API_ORIGIN}/api/client/v1/finance`, "");
     if (path === "") return new Response(JSON.stringify({ currency: null, version: "v0", statement_count: 0, transaction_count: 0 }), { status: 200 });
@@ -74,7 +78,7 @@ it("adds a category, categorizes with AI after consent, and manages the category
 
   await nav("Import");
   const input = await findFileInput();
-  const bytes = fixtureBytes("basic-amount.csv");
+  const bytes = unknownMerchantBytes();
   const file = new File([bytes as BlobPart], "basic-amount.csv", { type: "text/csv" });
   Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
   await act(async () => fireEvent.change(input, { target: { files: [file] } }));
@@ -117,7 +121,7 @@ it("adds a category, categorizes with AI after consent, and manages the category
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Categorize with AI" })));
   const consent = await screen.findByRole("dialog", { name: "Check what will be sent" });
   expect(categorize).toEqual([]);
-  expect(within(consent).getByText("AMAZON WEB SERVICES AWS.AMAZON.CO")).toBeTruthy();
+  expect(within(consent).getByText("AARDVANTH LTD")).toBeTruthy();
   expect(within(consent).getByText("HYPERLINK evil")).toBeTruthy();
   expect(consent.textContent).toContain("Food & dining › Groceries");
   expect(consent.textContent).toContain("Cloud");
@@ -133,14 +137,14 @@ it("adds a category, categorizes with AI after consent, and manages the category
   expect(categorize[0].body).toEqual({
     consent: true,
     categories: categorize[0].body.categories,
-    items: [{ key: "1", description: "AMAZON WEB SERVICES AWS.AMAZON.CO", direction: "out" }, { key: "2", description: "HYPERLINK evil", direction: "out" }],
+    items: [{ key: "1", description: "AARDVANTH LTD", direction: "out" }, { key: "2", description: "HYPERLINK evil", direction: "out" }],
   });
   expect(JSON.stringify(categorize[0].body)).not.toMatch(/61\.2|6120|2026-|b\.csv|basic-amount/);
 
   // Details of the custom category: its transaction, then rename and delete.
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show details for Cloud" })));
   await screen.findByRole("heading", { name: "Cloud" });
-  expect(screen.getByText("AMAZON WEB SERVICES AWS.AMAZON.CO")).toBeTruthy();
+  expect(screen.getByText("AARDVANTH LTD 3021")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Category name"), { target: { value: "Cloud & hosting" } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Rename" })));
   await screen.findByText("Renamed “Cloud” to “Cloud & hosting”.");
@@ -153,7 +157,7 @@ it("adds a category, categorizes with AI after consent, and manages the category
   fireEvent.change(screen.getByLabelText("New category"), { target: { value: "Pets" } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add category" })));
   await nav("All Transactions");
-  const select = (await screen.findByLabelText("Category for AMAZON WEB SERVICES AWS.AMAZON.CO")) as HTMLSelectElement;
+  const select = (await screen.findByLabelText("Category for AARDVANTH LTD 3021")) as HTMLSelectElement;
   fireEvent.focus(select); // a row's picker builds its list when it is used
   expect([...select.options].map((option) => option.value)).toContain("Pets");
 }, 30_000); // the whole app: sign-in, a database, an import and several pages; 4-10 s when the full suite loads the machine
@@ -219,7 +223,7 @@ it("explains a server without AI and an offline device, and changes nothing", as
   await screen.findByRole("navigation");
   await nav("Import");
   const input = await findFileInput();
-  const bytes = fixtureBytes("basic-amount.csv");
+  const bytes = unknownMerchantBytes();
   const file = new File([bytes as BlobPart], "basic-amount.csv", { type: "text/csv" });
   Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
   await act(async () => fireEvent.change(input, { target: { files: [file] } }));

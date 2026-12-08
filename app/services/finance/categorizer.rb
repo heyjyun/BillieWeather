@@ -122,8 +122,12 @@ module Finance
       ((key.length >= 3 || key.match?(/[^\x00-\x7F]/)) && !key.empty?) ? key : nil
     end
 
-    def initialize(user:)
+    # `nlp: false` is the keyword lists alone, as before the financial NLP engine (Finance::Nlp). The automatic
+    # clean-up of older Uncategorized rows uses it, so wiring the engine in never re-files stored transactions by
+    # itself (docs/architecture/nlp-v2/ADR-005-rollout.md).
+    def initialize(user:, nlp: true)
       @user = user
+      @nlp = nlp
     end
 
     # `account_type` (financial-schema account_types) makes money in on a credit card a refund or a
@@ -131,12 +135,19 @@ module Finance
     # refund keeps an expense category (it reduces spending there); a repayment is a transfer.
     attr_reader :knowledge_hit
 
+    # The NLP engine's reading of the last line given to #categorize (evidence, score, merchant; string keys as in
+    # packages/finance-core/src/nlp/parity.ts), or nil without the engine.
+    attr_reader :nlp_reading
+
     # Context-aware precedence (the same order as finance-core Categorizer#explain; docs/architecture/learning-cycle.md):
     #   1. the person's explicit rules (MerchantRule),
+    #   1a. accounting movements the NLP engine recognizes from the wording (fees, interest, payroll, card payments,
+    #      transfers), including "recognized, deliberately no category" for person-to-person payments and checks,
     #   2. structural recognition — transfers, income, card payments — never overridden by merchant knowledge, so an
     #      accounting movement is never re-filed as spending (no double counting),
     #   3. approved PERSONAL learning (active KnowledgeRevision): genuine adaptation, it overrides built-in merchant rules,
     #   4. public reviewed knowledge a review explicitly approved to override System 0 ("override" decisions),
+    #   4a. the business or descriptive term the NLP engine recognizes, at or above its apply threshold,
     #   5. built-in System 0 merchant knowledge (alias category_defaults, then keyword rules),
     #   6. public reviewed knowledge that fills System 0's gaps,
     #   then Uncategorized (regional rules and model predictions run elsewhere, after this, as before: regions on
@@ -144,24 +155,35 @@ module Finance
     # Learned knowledge applies to expenses (money out) with an exact merchant name (Knowledge.merchant) only.
     def categorize(description, amount, account_type: nil)
       @knowledge_hit = false
+      reading = @nlp_reading = read(description, amount, account_type)
       key = self.class.merchant_key(description)
       learned = key && learned_rules[[key, amount.positive?]]
       return learned if learned
+      return name_for(reading["key"]) if movement?(reading, amount)
       structural = structural_key(description, amount, account_type: account_type)
       return tree.name_for_key(structural) if structural
       exact = amount.negative? && Knowledge.merchant(description)
       rules = exact ? (@active_knowledge ||= Knowledge.active_rules(@user, tree)) : {}
       rule = exact && rules[exact]
       return knowledge(rule) if rule && (rule[:source] == "personal" || rule[:override])
+      return name_for(reading["key"]) if reading && reading["key"]
+      # A line that carries text addressed to a classifier is not handed to the keyword lists.
+      return Transaction::UNCATEGORIZED if reading&.dig("normalized", "instructionText")
       builtin = builtin_key(description)
       return tree.name_for_key(builtin) if builtin
       return knowledge(rule) if rule
       Transaction::UNCATEGORIZED
     end
 
-    # The default category key the built-in rules choose, or nil for Uncategorized.
+    # The default category key the built-in rules and the NLP engine choose, or nil for Uncategorized.
     def category_key(description, amount, account_type: nil)
-      structural_key(description, amount, account_type: account_type) || builtin_key(description)
+      reading = read(description, amount, account_type)
+      return reading["key"] if movement?(reading, amount)
+      structural = structural_key(description, amount, account_type: account_type)
+      return structural if structural
+      return reading["key"] if reading && reading["key"]
+      return if reading&.dig("normalized", "instructionText")
+      builtin_key(description)
     end
 
     # Structural recognition: accounting movements decided by the shape of the row, not by the merchant.
@@ -185,6 +207,21 @@ module Finance
       @tree ||= CategoryTree.new(@user)
     end
 
+    def read(description, amount, account_type)
+      return unless @nlp
+      Nlp::Classify.shared.classify(description: description.to_s, amount_minor: amount.positive? ? 1 : -1, account_type: account_type)
+    end
+
+    # An accounting movement the engine decided: a category, or deliberately none. "Deliberately none" (a payment to a
+    # person, a check) holds for money going out; money coming in is left to the structural step, as before.
+    def movement?(reading, amount)
+      reading && reading["method"] == "semantic" && (reading["key"] || (reading["decided"] && !amount.positive?))
+    end
+
+    def name_for(key)
+      key ? tree.name_for_key(key) : Transaction::UNCATEGORIZED
+    end
+
     def knowledge(rule)
       @knowledge_hit = true
       rule[:name]
@@ -193,8 +230,10 @@ module Finance
     # Re-run today's rules over this account's Uncategorized transactions, so newly
     # learned merchants and improved keyword lists also clean up older imports.
     # Only Uncategorized rows are touched; categories a person chose are never changed.
-    def self.recategorize_uncategorized!(user:)
-      categorizer = new(user: user)
+    # `nlp: false` keeps this automatic sweep on the keyword lists: the NLP engine files new rows as they arrive, and
+    # older rows only when asked to (preview first: `bin/rails finance:nlp:preview`).
+    def self.recategorize_uncategorized!(user:, nlp: false)
+      categorizer = new(user: user, nlp: nlp)
       changes = Hash.new { |hash, category| hash[category] = [] }
       learned = 0
       abstained = 0

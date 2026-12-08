@@ -52,6 +52,11 @@ export interface Classification {
   merchant: { id: string | null; name: string; known: boolean; method: string | null; parent: string | null } | null;
   processor: string | null;
   channel: string | null;
+  /**
+   * How far a correction of this line may reach: "merchant" (remember it for the business) or "transaction"
+   * (the words name no merchant: a transfer, a check, a payment to a person; ADR-004).
+   */
+  correctionScope: "transaction" | "merchant";
   evidence: Evidence[];
   lexicon: string;
   normalized: Normalized;
@@ -70,6 +75,9 @@ export interface ClassifyInput { description: string; amountMinor: number; accou
 
 const band = (score: number): Band => (score >= 0.9 ? "high" : score >= APPLY_THRESHOLD ? "medium" : score >= SUGGEST_THRESHOLD ? "low" : "none");
 const unique = (keys: Array<string | null | undefined>, except: string | null) => [...new Set(keys.filter((key): key is string => !!key && key !== except))];
+
+/** Accounting movements whose words name no merchant: a correction of such a line teaches nothing about other lines (ADR-004). */
+const LINE_ONLY: ReadonlySet<string> = new Set(["p2p", "check", "transfer", "cash", "card_payment", "investment"]);
 
 interface Decision { key: string | null; score: number; method: Method; candidates: string[]; decided?: boolean }
 
@@ -146,6 +154,7 @@ export class FinancialNlp {
           : unknown ? { id: null, name: unknown, known: false, method: null, parent: null } : null,
         processor: normalized.processor?.id ?? null,
         channel: normalized.channel,
+        correctionScope: (semantic !== null && LINE_ONLY.has(semantic)) || normalized.instructionText || normalized.folded === "" ? "transaction" : "merchant",
         evidence,
         lexicon: LEXICON_VERSION,
         normalized,

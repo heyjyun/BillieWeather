@@ -97,9 +97,12 @@ describe("keys in the rule-based categorizer", () => {
     const categorizer = new Categorizer([], { tree: renamed });
     expect(categorizer.categorize("ACME BAKERY DOWNTOWN", -100)).toBe("Food");
     expect(categorizer.categorize("WHOLE FOODS MARKET", -100)).toBe("Groceries");
-    expect(categorizer.categorize("PAYROLL ACME", 250000)).toBe("Money in");
-    expect(categorizer.explain("ACME BAKERY DOWNTOWN", -100)).toMatchObject({ key: "food", reason: "rule" });
-    expect(categorizer.explain("WHOLE FOODS MARKET", -100)).toMatchObject({ key: "food.groceries", reason: "rule" });
+    // Payroll is the engine's Salary subcategory; a line it files under the Income parent itself takes the renamed parent name.
+    expect(categorizer.categorize("PAYROLL ACME", 250000)).toBe("Salary");
+    expect(categorizer.explain("PAYROLL ACME", 250000)).toMatchObject({ key: "income.salary", reason: "nlp" });
+    expect(categorizer.categorize("PAYMENT THANK YOURSELF SPA", 5000)).toBe("Money in");
+    expect(categorizer.explain("ACME BAKERY DOWNTOWN", -100)).toMatchObject({ key: "food", reason: "nlp" });
+    expect(categorizer.explain("WHOLE FOODS MARKET", -100)).toMatchObject({ key: "food.groceries", reason: "nlp" });
     // A subcategory the person removed resolves to its parent's name.
     const withoutGroceries = new CategoryTree(defaults().filter((row) => row.key !== "food.groceries").map((row) => (row.key === "food" ? { ...row, name: "Food" } : row)));
     expect(new Categorizer([], { tree: withoutGroceries }).categorize("WHOLE FOODS MARKET", -100)).toBe("Food");

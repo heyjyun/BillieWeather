@@ -220,7 +220,7 @@ describe("pipeline: CSV and TSV", () => {
     const inverted = reviseDraft(draft, { conventions: { amountSign: "invert" } }, context({ deviceCurrency: "USD" }));
     expect(amounts(inverted)).toEqual([-4510, 50000]);
     expect(codes(inverted, 1)).toContain("card_payment");
-    expect(inverted.rows[1].category).toBe("Transfers");
+    expect(inverted.rows[1].category).toBe("Credit card payment"); // a Transfers subcategory (kind transfer)
   });
 
   it("merges wrapped description lines and rejects summary rows visibly", async () => {

@@ -4,7 +4,7 @@
       "bookedOn": "2026-01-02",
       "description": "ACME CORP PAYROLL",
       "amountCents": 250000,
-      "category": "Income",
+      "category": "Salary",
       "taxReview": false,
       "excluded": false
     },
@@ -28,7 +28,7 @@
       "bookedOn": "2026-01-09",
       "description": "ONLINE TRANSFER TO SAVINGS",
       "amountCents": -40000,
-      "category": "Transfers",
+      "category": "Account transfer",
       "taxReview": false,
       "excluded": false
     },
@@ -36,15 +36,15 @@
       "bookedOn": "2026-01-15",
       "description": "AMAZON WEB SERVICES AWS.AMAZON.CO",
       "amountCents": -6120,
-      "category": "Uncategorized",
-      "taxReview": false,
+      "category": "Software & services",
+      "taxReview": true,
       "excluded": false
     },
     {
       "bookedOn": "2026-02-01",
       "description": "ACME CORP PAYROLL",
       "amountCents": 250000,
-      "category": "Income",
+      "category": "Salary",
       "taxReview": false,
       "excluded": false
     },

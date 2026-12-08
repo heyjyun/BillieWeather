@@ -25,9 +25,11 @@ class Finance::ReviewedKnowledgeTest < ActiveSupport::TestCase
   end
 
   test "a System 0 gap is publishable; an entry System 0 already covers is superseded" do
-    with_catalog({1 => ["amzn mktp", "amazon", "shopping"], 2 => ["sbux", "starbucks", "food"]}) do
-      assert_equal [["publishable", nil], ["superseded", "food.coffee"]], K.assess([1, 2]).map { |e| e.values_at("status", "system0_key") }
-      assert_equal [{"merchant" => "amzn mktp", "key" => "shopping"}], K.validated_rules([1, 2])
+    # "amzn mktp" is known to System 0 since the NLP engine (BW-F12); "amzn digital" is a gap it leaves on purpose
+    # (digital purchases may be shopping, books or streaming).
+    with_catalog({1 => ["amzn digital", "amazon", "shopping"], 2 => ["sbux", "starbucks", "food"], 3 => ["amzn mktp", "amazon", "shopping"]}) do
+      assert_equal [["publishable", nil], ["superseded", "food.coffee"], ["superseded", "shopping"]], K.assess([1, 2, 3]).map { |e| e.values_at("status", "system0_key") }
+      assert_equal [{"merchant" => "amzn digital", "key" => "shopping"}], K.validated_rules([1, 2, 3])
     end
   end
 

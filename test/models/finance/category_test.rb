@@ -269,7 +269,9 @@ class Finance::CategoryTest < ActiveSupport::TestCase
     category("Food & dining").rename!("Eating")
     assert_equal "Eating", Finance::Categorizer.new(user: @user).categorize("ACME BAKERY DOWNTOWN", BigDecimal("-4"))
     category("Transfers").rename!("Moves")
-    assert_equal "Moves", Finance::Categorizer.new(user: @user).categorize("ONLINE TRANSFER TO SAVINGS", BigDecimal("-50"))
+    # A named account transfer gets the subcategory; a line that only says "transfer" gets the renamed root.
+    assert_equal "Account transfer", Finance::Categorizer.new(user: @user).categorize("ONLINE TRANSFER TO SAVINGS", BigDecimal("-50"))
+    assert_equal "Moves", Finance::Categorizer.new(user: @user).categorize("ZZ TRANSFER", BigDecimal("-50"))
     assert_equal "Business", Finance::Categorizer.new(user: @user).categorize("BUSINESS INSURANCE CO", BigDecimal("-20"))
     assert_equal "Software & services", Finance::Categorizer.new(user: @user).categorize("ADOBE CREATIVE", BigDecimal("-20"))
   end

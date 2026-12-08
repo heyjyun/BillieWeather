@@ -117,9 +117,11 @@ module Finance
       amount = BigDecimal(amount.to_s)
       inferred = infer_kind(amount: amount, account_type: account_type, description: description)
       legacy = transfer_categories.nil?
-      transfer = legacy ? category == "Transfers" : transfer_categories.include?(category)
+      # Without the lists, the default names decide: any default under Transfers or Income, not only the two roots.
+      named = legacy ? DefaultCategories::BY_NAME[category.to_s.downcase]&.kind : nil
+      transfer = legacy ? named == "transfer" : transfer_categories.include?(category)
       return (inferred == "card_payment") ? "card_payment" : "transfer" if transfer
-      return "income" if (legacy && category == "Income") || Array(income_categories).include?(category)
+      return "income" if named == "income" || Array(income_categories).include?(category)
       return "ignored" if amount.zero?
       return "expense" if amount.negative?
       return (inferred == "income") ? "income" : "refund" if category == "Uncategorized"

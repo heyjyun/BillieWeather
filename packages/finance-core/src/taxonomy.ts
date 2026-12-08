@@ -79,6 +79,11 @@ export const defaultCategory = (key: string): FlatDefaultCategory | undefined =>
 export const defaultCategoryName = (key: string): string | null => BY_KEY.get(key)?.name ?? null;
 /** The default whose English name this is (ignoring letter case), if any. */
 export const defaultCategoryByName = (name: string): FlatDefaultCategory | undefined => BY_NAME.get(name.trim().toLowerCase());
+/**
+ * The tree a category belongs to when only its default English name is known (rows without a stored kind, callers
+ * without a category tree): "Credit card payment" is transfer-like just as "Transfers" is, "Salary" is income.
+ */
+export const defaultKindOfName = (name: string): CategoryKindName | null => BY_NAME.get(name.trim().toLowerCase())?.kind ?? null;
 /** `food.groceries` → `food`; a root key → null. */
 export const parentKeyOf = (key: string): string | null => (key.includes(".") ? key.slice(0, key.lastIndexOf(".")) : null);
 

@@ -4,8 +4,8 @@
   "netCents": 494919,
   "transactionCount": 18,
   "statementCount": 3,
-  "uncategorizedCount": 3,
-  "taxReviewCount": 1,
+  "uncategorizedCount": 2,
+  "taxReviewCount": 2,
   "transferCount": 2,
   "periodStart": "2026-01-02",
   "periodEnd": "2026-03-05",
@@ -15,8 +15,8 @@
       "amountCents": 165000
     },
     {
-      "name": "Uncategorized",
-      "amountCents": 6720
+      "name": "Software & services",
+      "amountCents": 6120
     },
     {
       "name": "Business",
@@ -27,7 +27,7 @@
       "amountCents": 2500
     },
     {
-      "name": "Health",
+      "name": "Fitness",
       "amountCents": 2499
     },
     {
@@ -37,6 +37,10 @@
     {
       "name": "Pharmacy",
       "amountCents": 1249
+    },
+    {
+      "name": "Uncategorized",
+      "amountCents": 600
     },
     {
       "name": "Coffee & tea",

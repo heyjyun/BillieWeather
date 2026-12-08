@@ -215,8 +215,13 @@ describe("the tree", () => {
     const [entry] = await store.transactions();
     await store.setCategory(entry.id, "To savings", false);
     expect(db.exec(`SELECT kind FROM transactions WHERE id = ${entry.id}`)[0].values[0][0]).toBe("transfer");
-    // The categorizer's transfer rule now files under the renamed category.
-    expect((await store.categorizer()).categorize("ONLINE TRANSFER TO SAVINGS", -100)).toBe("Moving money");
+    // The engine files a specific transfer under the subcategory "Account transfer", which now sits below the renamed root;
+    // a bare "transfer" line is filed under the root itself, i.e. under the renamed category.
+    const categorizer = await store.categorizer();
+    expect(categorizer.categorize("ONLINE TRANSFER TO SAVINGS", -100)).toBe("Account transfer");
+    expect(tree.rootOf("Account transfer")?.name).toBe("Moving money");
+    expect(tree.kindOf("Account transfer")).toBe("transfer");
+    expect(categorizer.categorize("ZZ TRANSFER", -100)).toBe("Moving money");
   });
 });
 

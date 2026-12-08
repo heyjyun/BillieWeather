@@ -244,7 +244,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
     assert_redirected_to finance_transactions_path
     assert_includes flash[:notice], "automatically"
     assert_equal [Date.new(2025, 10, 5), Date.new(2025, 10, 20)], @user.finance_transactions.order(:booked_on).pluck(:booked_on)
-    assert_equal ["Income", "Groceries"], @user.finance_transactions.order(:booked_on).pluck(:category)
+    assert_equal ["Salary", "Groceries"], @user.finance_transactions.order(:booked_on).pluck(:category)
     get finance_statements_path
     assert_select "input[name='statement_year']", count: 0
   end

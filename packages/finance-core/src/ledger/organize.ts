@@ -6,6 +6,7 @@ import { Categorizer, merchantKey, titleizeMerchant } from "../categorizer";
 import type { MerchantRule } from "@billie/shared-types";
 import type { CategoryTree } from "../categoryTree";
 import { inferKind, type AccountType, type TransactionKind } from "./domain";
+import { defaultKindOfName } from "../taxonomy";
 
 export interface OrganizeRow {
   id: number;
@@ -93,7 +94,7 @@ export function organizeProposals(rows: readonly OrganizeRow[], options: { rules
   // 5. Categories for Uncategorized expense/income/refund rows, grouped by merchant (rules and keyword lists; AI optional, added by the host).
   const categorizer = new Categorizer([...(options.rules ?? [])], { tree: options.tree });
   // The tree a category belongs to (income, expense, transfer); the default names without a tree.
-  const kindOf = (name: string) => options.tree ? options.tree.kindOf(name) : name === "Transfers" ? "transfer" : name === "Income" ? "income" : name === "Uncategorized" ? null : "expense";
+  const kindOf = (name: string) => options.tree ? options.tree.kindOf(name) : name === "Uncategorized" ? null : defaultKindOfName(name) ?? "expense";
   const groups = new Map<string, { category: string; ids: number[]; description: string; reason: "rule" | "keywords" }>();
   for (const row of rows) {
     if (row.category !== "Uncategorized" || !free(row, "category") || !["expense", "income", "refund"].includes(row.kind)) continue;
