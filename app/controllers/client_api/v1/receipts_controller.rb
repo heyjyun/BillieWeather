@@ -20,6 +20,10 @@ module ClientApi
       before_action :authenticate_capture!
       rate_limit to: 30, within: 1.minute, by: -> { request.remote_ip },
         with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
+      # Per account as well as per address: one user (or a leaked capture token) behind many addresses cannot
+      # flood the parser either. Runs after authenticate_capture!, so current_user is set.
+      rate_limit to: 30, within: 1.minute, by: -> { current_user.id }, name: "user", only: :create,
+        with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
 
       def create
         payload = params[:receipt].presence || params

@@ -50,7 +50,7 @@ module Finance
       end
       extraction, engine, ocr_text = extract(bytes, content_type)
       attributes = normalize(extraction).merge(user: @user, source: @source, client_request_id: @client_request_id, filename: filename,
-        content_type: content_type, byte_size: bytes&.bytesize, sha256: sha256, extraction_engine: engine, ocr_text: ocr_text&.first(MAX_TEXT))
+        content_type: content_type, byte_size: bytes&.bytesize, sha256: sha256, extraction_engine: engine, ocr_text: OcrTextRetention.stored(ocr_text&.first(MAX_TEXT)))
       apply_fields!(attributes)
 
       User.find(@user.id).with_lock do

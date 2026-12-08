@@ -6,6 +6,18 @@ module Finance
     # The only reconciler methods a match decision may call (also the route's constraint, config/routes.rb).
     DECISIONS = {"confirm" => :confirm, "reject" => :reject, "undo" => :undo, "reconsider" => :reconsider}.freeze
     before_action :find_receipt, except: [:index, :create, :decide]
+    # Upload and parse endpoints run OCR text parsing and PDF extraction: limit per account and per address.
+    # Runs after the authentication filter of Finance::BaseController, so current_user is set.
+    rate_limit to: 30, within: 1.minute, by: -> { current_user.id }, name: "user", only: :create,
+      with: -> {
+        response.headers["Retry-After"] = "60"
+        head :too_many_requests
+      }
+    rate_limit to: 60, within: 1.minute, by: -> { request.remote_ip }, name: "ip", only: :create,
+      with: -> {
+        response.headers["Retry-After"] = "60"
+        head :too_many_requests
+      }
 
     def index
       @receipts = current_user.finance_receipts.visible.newest_first.includes(:entry, :matches).limit(60).to_a

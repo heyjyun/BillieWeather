@@ -33,6 +33,25 @@ module OfficialAccountSync
       "matches" => entry(Finance::ReceiptMatch, "uuid", "uuid receipt_id transaction_id status level score reasons group_key decided_by decided_at", receipt_id: "receipts", transaction_id: "transactions")
     }.freeze
 
+    # Fields that may be absent from a row and are left out of new archives when the owner turns them off
+    # (docs/architecture/ocr/OCR_TEXT_PROTECTION_PLAN.md, step 6). BILLIE_TRANSFER_RECEIPT_OCR_TEXT=0 stops
+    # exporting finance_receipts.ocr_text and ignores it on import; unset or "1" keeps today's behaviour.
+    # Rows with and without the field are always accepted, so archives from before and after the switch both import.
+    OPTIONAL_FIELDS = {"receipts" => %w[ocr_text]}.freeze
+
+    def self.optional_fields_exported? = ENV["BILLIE_TRANSFER_RECEIPT_OCR_TEXT"].to_s != "0"
+
+    def self.export_fields(name)
+      fields = TABLES.fetch(name).fields
+      optional_fields_exported? ? fields : fields - OPTIONAL_FIELDS.fetch(name, [])
+    end
+
+    def self.accepts_fields?(name, keys)
+      fields = TABLES.fetch(name).fields
+      sorted = keys.sort
+      sorted == fields.sort || sorted == (fields - OPTIONAL_FIELDS.fetch(name, [])).sort
+    end
+
     def self.selection(names)
       raise Refused, "Select at least one recognized dataset." unless names.is_a?(Array) && names.any? && (names - TABLES.keys).empty?
       TABLES.keys & names

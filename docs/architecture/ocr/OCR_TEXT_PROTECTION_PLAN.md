@@ -304,3 +304,42 @@ It touches `db/schema.rb`, must be claimed per `AGENTS.md`, and removes Producti
 
 Important rollback note for step 4: removing the `encrypts` line while encrypted rows exist makes the raw payload appear as the
 text. Always run `ocr_text:decrypt` before removing the declaration, or keep the declaration and only turn off new writes with step 3.
+
+## 4. Status of the steps, 2026-12-08 (campaign claude-852f5f73, workstream E)
+
+Synthetic tests only; nothing deployed, no Production setting changed, no existing row touched. Tests: `test/integration/ocr_privacy_controls_test.rb`.
+
+| Step | State |
+| --- | --- |
+| 1 Parameter filter | Applied earlier (84f9e5aa), asserted by `finance_browser_ocr_test.rb` (parameter filter, SQL bind filter, and a request-log canary for the website and the client API). Sentry is not installed; its `before_send` would use the same filter. No ActiveJob receives OCR text. The Tauri client has no `console.*` calls that print OCR, receipt or statement text. |
+| 2 Redact card digits and e-mail in new rows | Not done. It changes what new rows hold, so it is left as an owner decision together with step 3. |
+| 3 Optional storage | Done as `BILLIE_OCR_TEXT_RETENTION` (`app/services/finance/ocr_text_retention.rb`): `keep` (default, today's behaviour, also for unknown values) or `structured_only` (parsed `extraction`, totals and line items are stored, `ocr_text` stays NULL). Affects new rows only; existing rows are never touched; setting it back restores the old behaviour. Setting it on Cloud Run is a Production configuration change that needs an owner instruction. |
+| 6 Transfer catalog | Done behind `BILLIE_TRANSFER_RECEIPT_OCR_TEXT` (`OfficialAccountSync::Catalog`). Default (unset or `1`) is unchanged: `ocr_text` is exported. `0`: new archives omit it and an import ignores it. Both archive shapes (with and without the field) are always accepted, so archives made before and after the switch import on either side. Default left at "export" because the dual-environment transfer is a documented consumer and the owner has not decided. |
+| 7 Retention job, 9 Drop column | Not done (delete Production data / migration). |
+| Rate limits | Done. Client API receipt capture: 30 per minute per address (existing) plus 30 per minute per account (new). Website receipt upload and statement upload/preview: 30 per minute per account and 60 per minute per address, answered with 429 and `Retry-After: 60`. Counted in the Rails cache store (Postgres or Redis in Production), as every other `rate_limit` in the app. |
+
+### Owner decisions
+
+1. Set `BILLIE_OCR_TEXT_RETENTION=structured_only` in Production? (Recommended after a Development trial: nothing reads the column.)
+2. Set `BILLIE_TRANSFER_RECEIPT_OCR_TEXT=0` in both environments? (Recommended together with decision 1; then flip the code default.)
+3. Redact card-like digit runs and e-mail addresses in newly stored text (step 2), if text is kept.
+4. Encryption of retained text and the backfill (plan below).
+5. Retention period and schedule for old text (step 7), and whether to drop the column (step 9).
+
+### Encryption of `ocr_text`: precise plan (not implemented; needs key material and a data rewrite)
+
+Prerequisite: decisions 1 and 4. If decision 1 is "structured_only" and old text is purged (step 7), encryption only protects the transition and may be skipped.
+
+1. **Keys.** Reuse the existing Active Record encryption key set (`AI_CREDENTIALS_PRIMARY_KEY`, `AI_CREDENTIALS_DETERMINISTIC_KEY`, `AI_CREDENTIALS_KEY_DERIVATION_SALT`) already mounted from Google Secret Manager into Cloud Run (`config/initializers/ai_credentials.rb`). No new secret is needed. For blast-radius separation, add a dedicated secret version `OCR_TEXT_PRIMARY_KEY` in Secret Manager (owner creates it; never in Git, docs or logs) and give the attribute its own `key_provider`. Development uses `BILLIE_DEVELOPMENT_AI_CREDENTIALS_*`; test derives disposable keys.
+2. **Additive column.** Preferred: no column change. `encrypts :ocr_text, support_unencrypted_data: true` stores ciphertext in the same `text` column and still reads plaintext rows. If the owner wants a hard separation instead, add `ocr_text_ciphertext text` (additive migration; claim `db/schema.rb` first; never edit an existing migration) and write both.
+3. **Dual read.** Declare `encrypts` only when `config.x.ai_credentials_available` is true. Reads work for plaintext and ciphertext rows. Ship this first, to Development, then Production, with no backfill. Roll back by removing the line only while no ciphertext row exists; otherwise run step 5's decrypt first.
+4. **Backfill job.** `lib/tasks/ocr_text.rake` (section 2, step 5): idempotent, `find_each(batch_size: 200)`, skips rows already encrypted (`encrypted_attribute?`), `DRY_RUN=1` counts only, never prints values, resumable. Run on Development, then Production only after a verified Neon branch or backup and an explicit owner instruction. Verify afterwards: `SELECT count(*) FROM finance_receipts WHERE ocr_text IS NOT NULL AND ocr_text NOT LIKE '{"p":%'` is 0.
+5. **Rollback.** `ocr_text:decrypt` writes plaintext back; then remove the declaration. Key loss makes retained text unreadable but loses no product feature (the file and `extraction` remain).
+6. **Key rotation.** Add the new key as primary, keep the old in `config.active_record.encryption.previous`, run `receipt.encrypt` over all rows, retire the old secret version.
+7. **Tests to add with the implementation.** Raw SQL read shows no canary; model read returns it; plaintext legacy row still loads; backfill idempotent and resumable; the transfer export still works (it reads through the model).
+
+### Review notes (local SQLite, dependencies, mobile)
+
+- The client's SQLite (`clients/universal/src-tauri/migrations`) has no OCR-text column. Text is recognized on the device and parsed into structured fields; only those are stored. Databases are per account slot (`billieweather.db`, `billieweather-2.db`, ...) under the app's own data directory, which differs per bundle identifier (Dev `com.billieweather.client.dev`, Stable `com.billieweather.client`; `src/variant.rs`). The Android plugin sets `allowBackup="false"`.
+- `cargo audit --no-fetch` in `clients/universal/src-tauri` (advisory database as of 2026-12-08, 1629 advisories, 606 crates): 0 vulnerabilities, 7 warnings, all transitive and none in OCR code: unmaintained `chrono` (RUSTSEC-2026-0543), `proc-macro-error`, `zbus_names`, `zvariant`, `zvariant_derive` (Linux desktop stack), unsound `glib 0.18.5` (RUSTSEC-2024-0429, GTK, Linux only), yanked `pin-project-lite 0.2.17`. No action on macOS/iOS/Android builds.
+- Swift: `swiftc -typecheck plugins/billie-ocr/ios/Sources/BillieVisionOCR.swift` passes with two warnings (a useless availability check at line 243 and the deprecated `VNRecognizeTextRequestRevision1` at 263). The plugin's Swift package cannot be built stand-alone (it needs the generated `.tauri/tauri-api`), and iOS builds are not run here. Neither Swift nor Kotlin OCR code prints recognized text. Kotlin: Gradle is not installed, so `OcrJobsTest.kt` was not run.
