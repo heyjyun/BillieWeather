@@ -16,6 +16,7 @@
 #
 <%
   require Rails.root.join("lib/billie_database_target").to_s
+  require Rails.root.join("lib/billie_database_pooling").to_s
   # nil for a local database; the pinned target for the Neon development branch (BILLIE_DB_ENV=development).
   development_target = BillieDatabaseTarget.local!(Rails.env) if Rails.env.local?
 %>
@@ -39,8 +40,8 @@ development:
   <% if RUBY_PLATFORM =~ /darwin/ %>gssencmode: disable<% end %>
   # Neon development branch through its PgBouncer pooler (transaction mode). bin/billie-dev-db runs
   # migrations on the direct endpoint instead.
-  <% if development_target && ENV["DATABASE_URL"].to_s.include?("-pooler.") %>advisory_locks: false<% end %>
-  <% if development_target && ENV["DATABASE_URL"].to_s.include?("-pooler.") %>prepared_statements: false<% end %>
+  <% if BillieDatabasePooling.pooled?(development_target && ENV["DATABASE_URL"]) %>advisory_locks: false<% end %>
+  <% if BillieDatabasePooling.pooled?(development_target && ENV["DATABASE_URL"]) %>prepared_statements: false<% end %>
 
   # The specified database role being used to connect to postgres.
   # To create additional roles in postgres see `$ createuser --help`.
@@ -107,5 +108,5 @@ production:
     end
   %>
   <% if url %>url: <%= url.to_json %><% end %>
-  <% if url.to_s.include?("-pooler.") %>advisory_locks: false<% end %>
-  <% if url.to_s.include?("-pooler.") %>prepared_statements: false<% end %>
+  <% if BillieDatabasePooling.pooled?(url) %>advisory_locks: false<% end %>
+  <% if BillieDatabasePooling.pooled?(url) %>prepared_statements: false<% end %>

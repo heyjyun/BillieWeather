@@ -38,6 +38,14 @@ There is no QA database or QA app (removed 2026-11-28). Tests use disposable res
 - Fixtures are synthetic: `packages/*/fixtures`, `ClaudeGenerated/rc-fixtures`, seeded `ZXQ …` /
   `QA SYNTHETIC …` rows, `@example.com` accounts.
 
+## Transaction-mode poolers
+
+`config/database.yml` turns off `prepared_statements` and `advisory_locks` (needed behind PgBouncer in transaction
+mode) when `DATABASE_URL` contains Neon's `-pooler.` host marker. For any other pooler (custom hostname, local
+PgBouncer, proxy) set `BILLIE_DB_POOLED=1` (or `true`); `0`/`false` keeps the Rails defaults even for a `-pooler.`
+host; unset keeps the host detection, and any other value fails at boot. The decision lives in
+`lib/billie_database_pooling.rb`. Production uses the `-pooler.` host, so it needs no setting.
+
 ## Independent Neon projects
 
 | Setting | Development | Production |
