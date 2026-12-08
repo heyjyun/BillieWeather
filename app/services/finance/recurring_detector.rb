@@ -13,6 +13,8 @@ module Finance
     Suggestion = Struct.new(:signature, :dismiss_key, :name, :kind, :category, :account_id, :estimated_amount, :amount_range,
       :frequency, :interval, :next_expected_date, :confidence, :supporting_transaction_ids, keyword_init: true)
 
+    Row = Struct.new(:id, :bank_account_id, :kind, :merchant_id, :description, :booked_on, :amount, :category)
+
     def initialize(user)
       @user = user
     end
@@ -40,8 +42,12 @@ module Finance
     def candidates
       scope = @user.finance_transactions.live.where(kind: %w[expense income transfer], recurring_rule_id: nil)
         .where(booked_on: (@user.finance_today - LOOKBACK_DAYS)..@user.finance_today)
-      scope.group_by { |row| [row.bank_account_id, row.kind, group_key(row)] }.select { |_, rows| rows.size >= MIN_OCCURRENCES }
+      # Only the columns the detector reads, in the scope's own order, as light rows with the same readers.
+      rows = scope.pluck(:id, :bank_account_id, :kind, :merchant_id, :description, :booked_on, :amount, :category).map { |values| Row.new(*values) }
+      rows.group_by { |row| [row.bank_account_id, row.kind, group_key(row)] }.select { |_, groups| groups.size >= MIN_OCCURRENCES }
     end
+
+    def merchant_name(merchant_id) = merchant_id && Finance::Merchant.where(id: merchant_id).pick(:name)
 
     def group_key(row)
       row.merchant_id ? "merchant:#{row.merchant_id}" : "desc:#{row.description.to_s.strip.downcase.gsub(/[0-9]+/, "#")}"
@@ -72,7 +78,7 @@ module Finance
       signature = Digest::SHA256.hexdigest("#{@user.id}|#{account_id}|#{kind}|#{group}")[0, 24]
       Suggestion.new(
         signature: signature, dismiss_key: signature.to_i(16) % (10**15) + 1,
-        name: sample.merchant&.name.presence || sample.description.to_s.first(60),
+        name: merchant_name(sample.merchant_id).presence || sample.description.to_s.first(60),
         kind: kind, category: sample.category, account_id: account_id,
         estimated_amount: Fx::Registry.fixed(mean.to_r, 2),
         amount_range: variable ? {min: Fx::Registry.fixed(min.to_r, 2), max: Fx::Registry.fixed(max.to_r, 2)} : nil,

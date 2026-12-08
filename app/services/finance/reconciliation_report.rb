@@ -119,9 +119,18 @@ module Finance
         .select { |entry| Domain::TRANSFER.match?(entry.original_description) }.first(LIMIT)
     end
 
+    # Same rows and the same Domain call as before; only the four columns it reads are loaded. The account type is
+    # the row's own account's, and only a row without an account falls back to its statement's account.
     def suspect_income_count
-      Transaction.live.where(user_id: user.id, kind: "income").where.not("jsonb_exists(user_locked_fields, 'kind')").includes(:bank_account, statement: :bank_account).to_a
-        .count { |entry| Domain.suspect_income(kind: entry.kind, amount: entry.amount, account_type: entry.account_type, description: entry.original_description) }
+      rows = Transaction.live.where(user_id: user.id, kind: "income").where.not("jsonb_exists(user_locked_fields, 'kind')")
+        .pluck(:amount, :original_description, :bank_account_id, :statement_id)
+      return 0 if rows.empty?
+      statement_accounts = Statement.where(id: rows.filter_map { |row| row[3] if row[2].nil? }.uniq).pluck(:id, :bank_account_id).to_h
+      types = BankAccount.where(id: (rows.filter_map { |row| row[2] } + statement_accounts.values).compact.uniq).pluck(:id, :account_type).to_h
+      rows.count do |amount, description, account_id, statement_id|
+        account_type = types[account_id || statement_accounts[statement_id]]
+        Domain.suspect_income(kind: "income", amount: amount, account_type: account_type, description: description)
+      end
     end
 
     # Statement continuity per account: previous closing balance + the bank rows dated after it, up to the
@@ -141,11 +150,14 @@ module Finance
       end
       @balance_checks = accounts.flat_map do |account|
         balances = account.statements.select { |statement| statement.closing_balance && statement.closing_balance_on }.sort_by(&:closing_balance_on)
-        days = daily.fetch(account.id, {})
+        # The account's days in date order with running totals: movements over a range are two binary searches and one
+        # subtraction of exact decimals instead of a pass over every day.
+        dates, totals = prefix_sums(daily.fetch(account.id, {}))
         balances.each_cons(2).filter_map do |previous, current|
           next if previous.closing_balance_on == current.closing_balance_on
-          range = (previous.closing_balance_on + 1)..current.closing_balance_on
-          movements = days.sum(0.to_d) { |booked_on, amount| range.cover?(booked_on) ? amount : 0 }
+          first = dates.bsearch_index { |date| date > previous.closing_balance_on } || dates.size
+          last = dates.bsearch_index { |date| date > current.closing_balance_on } || dates.size
+          movements = totals[last] - totals[first]
           # Card and loan statements print the balance owed (positive) while purchases are stored negative.
           movements = -movements if account.liability?
           expected = previous.closing_balance + movements
@@ -163,6 +175,13 @@ module Finance
     end
 
     private
+
+    # [sorted dates, running totals] where totals[n] is the sum of the first n days (totals[0] is zero).
+    def prefix_sums(days)
+      dates = days.keys.sort
+      running = 0.to_d
+      [dates, [running] + dates.map { |date| running += days.fetch(date) }]
+    end
 
     # Bank evidence: live rows that came from a statement (not typed, not from a receipt).
     def bank_rows = Transaction.live.where(user_id: user.id).where.not(statement_id: nil)
