@@ -1,0 +1,62 @@
+{
+  "campaign": "OCR Stage H7",
+  "simulation": "date_order learned from the first two ambiguous documents of a family (truth-derived), applied to later ambiguous documents",
+  "total": {
+    "families": 6,
+    "laterAmbiguous": 33,
+    "learnedApplied": 29,
+    "becameCorrect": 29,
+    "becameWrong": 0,
+    "stillAmbiguous": 4
+  },
+  "perFamily": [
+    {
+      "family": "receipt-restaurant-tip",
+      "laterAmbiguous": 9,
+      "learnedApplied": 9,
+      "becameCorrect": 9,
+      "becameWrong": 0,
+      "stillAmbiguous": 0
+    },
+    {
+      "family": "receipt-eu-tax-included",
+      "laterAmbiguous": 2,
+      "learnedApplied": 2,
+      "becameCorrect": 2,
+      "becameWrong": 0,
+      "stillAmbiguous": 0
+    },
+    {
+      "family": "invoice-western",
+      "laterAmbiguous": 10,
+      "learnedApplied": 10,
+      "becameCorrect": 10,
+      "becameWrong": 0,
+      "stillAmbiguous": 0
+    },
+    {
+      "family": "h-receipt-hotel-folio",
+      "laterAmbiguous": 4,
+      "learnedApplied": 4,
+      "becameCorrect": 4,
+      "becameWrong": 0,
+      "stillAmbiguous": 0
+    },
+    {
+      "family": "h-invoice-multi-vat",
+      "laterAmbiguous": 4,
+      "learnedApplied": 0,
+      "becameCorrect": 0,
+      "becameWrong": 0,
+      "stillAmbiguous": 4
+    },
+    {
+      "family": "h-credit-note",
+      "laterAmbiguous": 4,
+      "learnedApplied": 4,
+      "becameCorrect": 4,
+      "becameWrong": 0,
+      "stillAmbiguous": 0
+    }
+  ]
+}
