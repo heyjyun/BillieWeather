@@ -9,7 +9,7 @@
 // draft to review instead of importing it. Nothing is dropped or duplicated without a person seeing it.
 import type { Currency } from "@billie/shared-types";
 import {
-  accountTypeFromLegacy, checkPdfBytes, decodeStatementBytes, detectRegion, extractPdfStatement, ImportError, isPdf, markPdfDuplicates, parseStatement, pdfDraftToStatement, sha256Hex,
+  accountTypeFromLegacy, checkPdfBytes, decodeStatementBytes, detectRegion, extractPdfStatement, ImportError, isBusinessCategory, isPdf, markPdfDuplicates, parseStatement, pdfDraftToStatement, sha256Hex,
   type PdfDraft, type RegionDetection, type RegionSource, type ReviewedPdfRow,
 } from "@billie/finance-core";
 import { readPdfPages } from "./pdfText";
@@ -98,7 +98,8 @@ export async function importPdfReview(store: FinanceStore, review: PdfReview, ro
     // The account type changes what money in means: on a credit card it is a refund or a repayment, never income.
     for (const row of parsed.rows) {
       row.category = categorizer.categorize(row.description, row.amountCents, accountType);
-      row.taxReview = row.category === "Business";
+      // Any Business subcategory, as in parseStatement (a root-name comparison missed "Software & services").
+      row.taxReview = isBusinessCategory(categorizer, row.category);
     }
   }
   const result = await store.importStatement({ filename: review.filename, currency: review.currency, sha256: review.sha256, parsed, region: review.region,

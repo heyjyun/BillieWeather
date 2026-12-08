@@ -130,7 +130,8 @@ module Finance
 
     # The kind an existing row gets when the column is added: reproduces the old totals exactly.
     def legacy_kind(amount:, category:)
-      return "transfer" if category == "Transfers"
+      # Any default under Transfers ("Credit card payment" …), not only the root, as in domain.ts legacyKind.
+      return "transfer" if DefaultCategories::BY_NAME[category.to_s.downcase]&.kind == "transfer"
       BigDecimal(amount.to_s).positive? ? "income" : "expense"
     end
 

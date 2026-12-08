@@ -36,6 +36,7 @@ class Finance::DomainContractTest < ActiveSupport::TestCase
   test "legacy backfill reproduces old totals; suspect income is listed, not changed" do
     assert_equal "income", Finance::Domain.legacy_kind(amount: 30, category: "Shopping")
     assert_equal "transfer", Finance::Domain.legacy_kind(amount: 170, category: "Transfers")
+    assert_equal "transfer", Finance::Domain.legacy_kind(amount: 170, category: "Credit card payment")
     assert_equal "refund", Finance::Domain.suspect_income(kind: "income", amount: 30, account_type: "credit_card", description: "ZXQ OUTFITTERS")
     assert_nil Finance::Domain.suspect_income(kind: "income", amount: 2000, account_type: "checking", description: "ZXQ PAYROLL")
   end

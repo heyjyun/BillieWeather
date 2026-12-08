@@ -22,6 +22,9 @@ function businessNames(categorizer: Categorizer): Set<Category> {
   return names;
 }
 
+/** True when `category` is Business or one of its default subcategories as this categorizer names them (tax-review flag). */
+export const isBusinessCategory = (categorizer: Categorizer, category: Category): boolean => businessNames(categorizer).has(category);
+
 /** A file's category: one of the person's (any letter case), an old built-in name (as the person's current name for it), else Uncategorized. */
 function fileCategory(given: string, options: ImportOptions): Category {
   const lower = given.toLowerCase();

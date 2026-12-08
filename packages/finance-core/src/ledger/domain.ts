@@ -170,7 +170,8 @@ export function kindForCategorized(input: {
  * Rows that look like refunds or card payments are then listed for review (`suspectIncome`).
  */
 export function legacyKind(input: { amountMinor: number; category: string }): TransactionKind {
-  if (input.category === "Transfers") return "transfer";
+  // Any default under Transfers ("Credit card payment", "Cash withdrawal" …), not only the root: the engine files subcategories.
+  if (defaultKindOfName(input.category) === "transfer") return "transfer";
   return input.amountMinor > 0 ? "income" : "expense";
 }
 

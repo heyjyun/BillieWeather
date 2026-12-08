@@ -56,6 +56,9 @@ describe("kind inference (kind-cases.json)", () => {
   it("legacy backfill reproduces today's totals and suspect rows are listed, not changed", () => {
     expect(legacyKind({ amountMinor: 3000, category: "Shopping" })).toBe("income");
     expect(legacyKind({ amountMinor: 17000, category: "Transfers" })).toBe("transfer");
+    // A transfer subcategory is transfer-like too (a "Credit card payment" row without a stored kind is not income).
+    expect(legacyKind({ amountMinor: 17000, category: "Credit card payment" })).toBe("transfer");
+    expect(legacyKind({ amountMinor: -20000, category: "Cash withdrawal" })).toBe("transfer");
     expect(suspectIncome({ kind: "income", amountMinor: 3000, accountType: "credit_card", description: "ZXQ OUTFITTERS" })).toBe("refund");
     expect(suspectIncome({ kind: "income", amountMinor: 200000, accountType: "checking", description: "ZXQ PAYROLL" })).toBeNull();
   });
