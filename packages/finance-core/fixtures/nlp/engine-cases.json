@@ -1,6 +1,6 @@
 {
 "$comment": "Written by packages/finance-core/test/nlp/parity.test.ts from the TypeScript engine. Do not edit by hand; see that file for how to refresh it.",
-"lexicon": "2026.12.8",
+"lexicon": "2026.12.9",
 "fold": [
 {"in":"","fold":"","compact":"","skeleton":""},
 {"in":"   ","fold":"","compact":"","skeleton":""},
