@@ -11,7 +11,8 @@ Machine-readable status: `state.json` next to this file. Runtime supervisor stat
 | `npx -y wrangler@4 login` | PENDING owner |
 | `cloudflared tunnel login` | PENDING owner |
 | Confirm A (write-freeze during cutover), B (live failover drill), C (no worktrees) | PENDING owner |
-| Neon downgrade to Free (console only, per docs) | LATER, after verification |
+| Neon downgrade to Free (console only). Prerequisite needs an explicit owner decision: delete ≥28 of 38 prod-project branches (31 `release-restore-*` + release rehearsal branches = irreversible Production restore points; replaced by encrypted backups + verified rehearsal), history 7 d → Free max, org-wide (also affects team-compass). See COST_AUDIT.md | OWNER DECISION |
+| Optional: enable Budgets API / set a GCP budget alert (agent lacks billing permission) | OPTIONAL |
 | One GPG decrypt (backup key has a passphrase) for an encrypted-restore test | LATER, morning |
 | Optional: console quota increase us-east5 Cloud Run CPU/memory if the 8 vCPU / 32 GiB / max 3 spec is still wanted (API request auto-denied) | OPTIONAL |
 
@@ -63,6 +64,7 @@ Mac mini, Apple M6, 16 GB RAM, macOS 27.2.1, 228 GB disk (66 GB free), FileVault
 | W11 | App: local prod DB target, read-only standby mode, cloud write fence, local job commands | sonnet agent | RUNNING |
 | W8 | Cloud Run standby reconfig | lead | DEPLOYED 5761d66e: Rails 8 vCPU/16 GiB, Identity 2/4 GiB, min 0, max 1, boost off, request billing (quota-limited; docs/operations/CLOUD_RUN_STANDBY.md) |
 | W9 | Local Dev/Test DB tooling, Neon dev retirement | sonnet agent | TOOLING DONE a2137afb (42/42, Neon dev import verified into scratch); switch-over of dev-update/neon-dev-env PENDING (patches in DEV_DATABASES.md §4); Neon dev branch kept |
+| W12 | Cost audit | sonnet agent | DONE ea64ff20 (now ≈$80/mo, idle after ≈$2–2.5/mo, failover ≈$1.04/h max) |
 | W10 | Cutover, validation, Neon downgrade, push, final report | lead | PENDING |
 
 ## Other campaigns (census 2026-12-09 03:57)
