@@ -14,6 +14,11 @@ GPG backup key decrypts non-interactively now (agent cache), so the decrypt+rest
 Release composition: base 9127f5ea + overlay a58a0fc4 (applies cleanly; held Task 01 migrations excluded).
 Parallel workstreams (sub-labels `claude-2070f229-<ws>`): backup (decrypt/restore verify), sync (D2/D3 + coordinator),
 jobs (D4), schema (D5), release (composer, standby image plan, readiness check, CUTOVER.md), live-state inventory.
+Live state 15:40 (LIVE_STATE_2026-12-09.md): Identity serves -00023-9m4 (docs said -00022-6mr); Neon org still on
+`launch` plan (Free downgrade not done), 38 prod branches; `billie_release.write_fence` absent on Neon; live Worker
+69069a23 has no COORDINATOR DO binding; secret `billie-prod-edge-coordinator-key` absent; tunnel 0 connectors;
+Scheduler fx/identity-retention/privacy-retention ENABLED (Cloud is still primary, correct until cutover; pause at
+cutover and run locally), command-retention/insight-outcomes PAUSED (stay paused).
 **Critical-path owner action:** `sudo ~/Documents/Develop/BillieWeather/ops/local-production/bin/privileged-setup.sh`.
 
 ## Owner actions (2026-12-09 ~04:00 sweep)
