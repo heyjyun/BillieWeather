@@ -81,3 +81,19 @@ Dev deployed at 80cc0bc9; origin/main 37fa2f27.
   tables "different" only because timestamptz text depends on TimeZone; verify now pins TimeZone=UTC etc.
 - Owner setup still not done at 04:25 (no `_billieprod`, no Cloudflare login): cutover, tunnel, live failover blocked.
 - 2026-12-09 owner override: machine dedicated to BillieWeather; maximize safe parallelism.
+
+## Progress 2026-12-09 04:40–04:55
+- Production serving commit verified with `ops/cloud-run/release_verify.py live`: both images built from
+  **9127f5ea** (Task 01 and later app commits are NOT in it; 65 commits / 18 touching app code on main since).
+  Release-hold rule: local Production and new standby images = 9127f5ea + this campaign's infrastructure overlay only.
+- Cloudflare: named tunnel `billie-prod-local` created, CNAMEs origin-rails/origin-identity.billieweather.com
+  (serve nothing until a connector runs); tunnel credentials stored as Secret Manager `billie-prod-tunnel-credentials` v1.
+  Wrangler OAuth has no Access/Zero Trust scope → Access service-token layer optional (owner dashboard).
+- Budgets: existing "BillieWeather monthly usage" $100 (25/50/75/100%); added "BillieWeather standby (local-first)
+  early warning" $10 (20/50/100% actual, 100% forecast). Will fire this month (current spend ≈ $80 from the old primary).
+  Notifications go to billing admins by default.
+- Offsite backups: private bucket `gs://billieweather-prod-backups-offsite-575127624994` (us-central1, uniform access,
+  public access prevention, versioning, lifecycle: daily/ objects 120 d, noncurrent 30 d). Pre-migration encrypted
+  backup uploaded and verified by download + sha256 of the ciphertext. Only GPG ciphertext goes there.
+- Artifact Registry cleanup: agent tagging protected digests + simulating + policy in dry-run mode (not enforced).
+- Portable CLI (install/configure/export/import/upgrade/uninstall) committed f58f2a43.
