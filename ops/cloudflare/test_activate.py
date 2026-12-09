@@ -79,6 +79,23 @@ class ActivateTest(unittest.TestCase):
         self.assertEqual(len(state["created"]["routes"]), 2)
         self.assertNotIn("s" * 64, state_files[0].read_text())
 
+    def test_upload_sends_both_modules_and_keeps_coordinator_bindings(self):
+        captured = []
+        real = activate.multipart
+
+        def spy(parts):
+            captured.extend(parts)
+            return real(parts)
+
+        with mock.patch.object(activate, "multipart", side_effect=spy), mock.patch("builtins.print"):
+            activate.apply(FakeCloudflare(), self.settings, create_secret=False)
+        names = [p[0] for p in captured]
+        self.assertEqual(names, ["metadata", "worker.mjs", "coordinator.mjs"])
+        metadata = json.loads(captured[0][2])
+        self.assertEqual(metadata["main_module"], "worker.mjs")
+        self.assertEqual(set(metadata["keep_bindings"]), {"secret_text", "durable_object_namespace", "send_email"})
+        self.assertIn(b'export { Coordinator } from "./coordinator.mjs"', captured[1][2])
+
     def test_refuses_when_cloud_run_is_not_ready(self):
         with mock.patch.object(activate, "cloud_run_status", return_value={"billie-prod-rails": "ready, origin guard not bound", "billie-prod-identity": "ready"}), \
                 self.assertRaises(SystemExit), mock.patch("sys.stderr"):

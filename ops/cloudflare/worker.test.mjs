@@ -1,7 +1,9 @@
 // node --test ops/cloudflare/worker.test.mjs   (no network: global fetch is replaced)
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import worker, { originFor, isCacheableAsset, CLIENT_IP_HEADER, ORIGIN_AUTH_HEADER } from "./worker.mjs";
+import worker, {
+  originFor, isCacheableAsset, CLIENT_IP_HEADER, ORIGIN_AUTH_HEADER, validOrigin, validPrimaryOrigin, failoverConfig,
+} from "./worker.mjs";
 
 const SECRET = "s".repeat(48);
 const env = {
@@ -157,4 +159,59 @@ test("websocket upgrades pass only for Rails /cable", async () => {
   assert.equal(calls[1].init.headers.get("upgrade"), null);
   await worker.fetch(req("https://id.billieweather.com/cable", { headers: { upgrade: "websocket" } }), env);
   assert.equal(calls[2].init.headers.get("upgrade"), null);
+});
+
+// ---- origin validation for local-first failover (routing itself: coordinator.test.mjs) ----------------------
+
+const failoverEnv = {
+  ...env, PRIMARY_ORIGIN_ZONE: "billieweather.com",
+  RAILS_PRIMARY_ORIGIN: "https://origin-rails.billieweather.com",
+  IDENTITY_PRIMARY_ORIGIN: "https://origin-identity.billieweather.com",
+  ACCESS_CLIENT_ID: "id.access", ACCESS_CLIENT_SECRET: "a".repeat(64), COORDINATOR_HMAC_KEY: "k".repeat(48),
+  COORDINATOR: { idFromName: n => n, get: () => ({ fetch: async () => new Response("{}") }) },
+};
+
+test("standby origins must stay bare https *.run.app URLs", () => {
+  assert.ok(validOrigin("https://billie-prod-rails-1.us-east5.run.app"));
+  for (const bad of ["http://x.run.app", "https://x.run.app/path", "https://x.run.app?a=1", "https://x.run.app:8443",
+    "https://u:p@x.run.app", "https://run.app.evil.example", "https://origin-rails.billieweather.com", "not a url"]) {
+    assert.ok(!validOrigin(bad), bad);
+  }
+});
+
+test("primary origins must be origin-* tunnel hostnames directly under the configured zone", () => {
+  assert.ok(validPrimaryOrigin("https://origin-rails.billieweather.com", failoverEnv));
+  assert.ok(validPrimaryOrigin("https://origin-identity.billieweather.com/", failoverEnv));
+  for (const bad of [
+    "http://origin-rails.billieweather.com", "https://origin-rails.billieweather.com/x", "https://origin-rails.billieweather.com?q",
+    "https://origin-rails.billieweather.com:8443", "https://u:p@origin-rails.billieweather.com",
+    "https://rails.billieweather.com", "https://api.billieweather.com", "https://billieweather.com",
+    "https://origin-rails.billieweather.com.evil.example", "https://origin-rails.evilbillieweather.com",
+    "https://a.origin-rails.billieweather.com", "https://origin-rails.x.billieweather.com", "https://origin-.billieweather.com",
+    "https://127.0.0.1", "https://localhost",
+  ]) assert.ok(!validPrimaryOrigin(bad, failoverEnv), bad);
+  assert.ok(!validPrimaryOrigin("https://origin-rails.billieweather.com", { ...failoverEnv, PRIMARY_ORIGIN_ZONE: "" }));
+  assert.ok(!validPrimaryOrigin("https://origin-rails.billieweather.com", { ...failoverEnv, PRIMARY_ORIGIN_ZONE: "com" }));
+  // A public hostname this Worker serves can never be an origin (the Worker would call itself).
+  assert.ok(!validPrimaryOrigin("https://origin-api.billieweather.com", { ...failoverEnv, RAILS_HOST: "origin-api.billieweather.com" }));
+});
+
+test("failover configuration is all-or-nothing and fails closed when incomplete", async () => {
+  assert.equal(failoverConfig(env), null);
+  assert.deepEqual(failoverConfig(failoverEnv).primary, { rails: failoverEnv.RAILS_PRIMARY_ORIGIN, identity: failoverEnv.IDENTITY_PRIMARY_ORIGIN });
+  for (const bad of [{ IDENTITY_PRIMARY_ORIGIN: "" }, { RAILS_PRIMARY_ORIGIN: "https://evil.example" }, { COORDINATOR: undefined },
+    { ACCESS_CLIENT_ID: "" }, { ACCESS_CLIENT_SECRET: "short" }, { COORDINATOR_HMAC_KEY: "short" },
+    { RAILS_ORIGIN: "https://evil.example" }, { PRIMARY_ORIGIN_ZONE: "" }]) {
+    const e = { ...failoverEnv, ...bad };
+    assert.ok(failoverConfig(e).error);
+    const res = await worker.fetch(req("https://api.billieweather.com/up"), e);
+    assert.equal(res.status, 503);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("control paths are never forwarded to an origin, even in legacy mode", async () => {
+  const res = await worker.fetch(req("https://api.billieweather.com/__billie/edge/v1/status"), env);
+  assert.equal(res.status, 404);
+  assert.equal(calls.length, 0);
 });

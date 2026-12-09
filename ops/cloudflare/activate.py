@@ -33,6 +33,8 @@ SECRET = "billie-prod-origin-auth-secret"
 STATE_DIR = Path.home() / "BillieWeather-Releases" / "cloudflare"
 WORKER_ONLY_ADDRESS = "100::"  # Cloudflare's documented placeholder for a proxied, Worker-served hostname
 COMMENT = "billieweather edge worker (ops/cloudflare/activate.sh)"
+WORKER_MODULES = ("worker.mjs", "coordinator.mjs")
+KEEP_BINDINGS = ("secret_text", "durable_object_namespace", "send_email")
 USER_AGENT = "billieweather-edge-activate/1"  # Cloudflare's browser check refuses the Python-urllib default
 
 
@@ -171,12 +173,16 @@ def apply(cf: Cloudflare, settings: dict, create_secret: bool) -> None:
     state_file.chmod(0o600)
     say(f"recorded prior DNS records and routes in {state_file}")
 
+    # worker.mjs re-exports the Coordinator Durable Object from coordinator.mjs, so both modules go up.
+    # The Durable Object binding, its migration, the cron trigger and the optional send_email binding are
+    # created by `wrangler deploy` (docs/campaigns/local-first-production/FAILOVER_PROTOCOL.md); keeping
+    # those binding types here means re-running activate never drops them.
     metadata = {"main_module": "worker.mjs", "compatibility_date": settings["compatibility_date"],
                 "bindings": [{"type": "plain_text", "name": k, "text": v} for k, v in settings["vars"].items()],
-                "keep_bindings": ["secret_text"]}
-    body, kind = multipart([("metadata", "metadata.json", json.dumps(metadata).encode(), "application/json"),
-                            ("worker.mjs", "worker.mjs", (HERE / "worker.mjs").read_bytes(),
-                             "application/javascript+module")])
+                "keep_bindings": list(KEEP_BINDINGS)}
+    body, kind = multipart([("metadata", "metadata.json", json.dumps(metadata).encode(), "application/json")] +
+                           [(name, name, (HERE / name).read_bytes(), "application/javascript+module")
+                            for name in WORKER_MODULES])
     cf.call("PUT", f"/accounts/{cf.account}/workers/scripts/{settings['name']}", body, kind)
     cf.call("PUT", f"/accounts/{cf.account}/workers/scripts/{settings['name']}/secrets",
             {"name": "ORIGIN_AUTH_SECRET", "text": value, "type": "secret_text"})

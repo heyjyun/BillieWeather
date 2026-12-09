@@ -1,6 +1,11 @@
 # BillieWeather edge proxy. No account ID, zone ID or secret lives here: ops/cloudflare/activate.sh takes
 # CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_ZONE_ID from the environment and uploads ORIGIN_AUTH_SECRET as a
 # Worker secret read from Google Secret Manager (billie-prod-origin-auth-secret).
+#
+# Local-first failover (docs/campaigns/local-first-production/FAILOVER_PROTOCOL.md): the Coordinator Durable
+# Object, its migration and the cron are declared below and are harmless while RAILS_PRIMARY_ORIGIN /
+# IDENTITY_PRIMARY_ORIGIN are unset (the Worker then proxies to Cloud Run exactly as before and the cron
+# returns at once). Set the primary origins only at cutover, after the tunnel and Access are verified.
 name = "billie-prod-edge"
 main = "worker.mjs"
 compatibility_date = "2026-11-01"
@@ -12,6 +17,34 @@ RAILS_HOST = "api.billieweather.com"
 IDENTITY_HOST = "id.billieweather.com"
 RAILS_ORIGIN = "https://billie-prod-rails-575127624994.us-east5.run.app"
 IDENTITY_ORIGIN = "https://billie-prod-identity-575127624994.us-east5.run.app"
+# At cutover (all three together):
+# PRIMARY_ORIGIN_ZONE = "billieweather.com"
+# RAILS_PRIMARY_ORIGIN = "https://origin-rails.billieweather.com"
+# IDENTITY_PRIMARY_ORIGIN = "https://origin-identity.billieweather.com"
+# Optional owner notifications (needs the [[send_email]] binding below and a verified destination):
+# NOTIFY_FROM = "edge@billieweather.com"
+# NOTIFY_TO = "<verified Email Routing destination>"
+
+# Secrets (wrangler secret put; values never in Git):
+#   ORIGIN_AUTH_SECRET     = billie-prod-origin-auth-secret (existing)
+#   ACCESS_CLIENT_ID       = Cloudflare Access service token client id for origin-*.billieweather.com
+#   ACCESS_CLIENT_SECRET   = that service token's secret
+#   COORDINATOR_HMAC_KEY   = >= 32 random bytes, shared with the Mac agent (GSM billie-prod-edge-coordinator-key)
+
+[[durable_objects.bindings]]
+name = "COORDINATOR"
+class_name = "Coordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Coordinator"]
+
+[triggers]
+crons = ["* * * * *"]
+
+# [[send_email]]
+# name = "OWNER_NOTIFY"
+# destination_address = "<verified Email Routing destination>"
 
 # Routes are applied by activate.sh (explicit, reversible) rather than by `wrangler deploy`:
 #   api.billieweather.com/*  and  id.billieweather.com/*
