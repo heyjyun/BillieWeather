@@ -272,7 +272,8 @@ describe("AI proposals", () => {
   it("are never created by applying an answer; approving one creates it and files its rows as one undoable step", async () => {
     const { db } = await newStore();
     const store = recordedStore(new FinanceStore(sqljsDriver(db)));
-    await importFile(store, new TextEncoder().encode("Date,Description,Amount\n2026-11-02,ZORBLAX PET SPA,-40.00\n2026-11-03,ZORBLAX PET SPA,-20.00\n2026-11-04,QUUX SHOP,-5.00\n"), "p.csv", "USD");
+    // The merchant must be truly unknown: since lexicon 2026.12.11 "PET SPA" is read as pet care (weak "spa" no longer cancels the pet term), so it is filed and is no AI candidate.
+    await importFile(store, new TextEncoder().encode("Date,Description,Amount\n2026-11-02,ZORBLAX PAWS,-40.00\n2026-11-03,ZORBLAX PAWS,-20.00\n2026-11-04,QUUX SHOP,-5.00\n"), "p.csv", "USD");
     const before = (await store.categoryRows()).length;
     const groups = await store.aiCandidates();
     const pet = groups.find((group) => group.text.startsWith("ZORBLAX"))!;
