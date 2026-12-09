@@ -1,5 +1,7 @@
 # Cloud Run Level 3 (Production, 2026-12-06)
 
+> Superseded on 2026-12-09 by [CLOUD_RUN_STANDBY.md](CLOUD_RUN_STANDBY.md) (local-first Production standby). Level 3 is its rollback target.
+
 Owner instruction, 2026-12-06. Supersedes [CLOUD_RUN_LEVEL2.md](CLOUD_RUN_LEVEL2.md). Authoritative definition:
 `ops/cloud-run/service.py` (`LIMITS`, `WEB_CONCURRENCY`, concurrency, `max_instances`, `minInstanceCount: 0`), tested in
 `ops/cloud-run/test_service.py`. Scheduled jobs keep their own limits (`JOB_LIMITS` in `scheduled_jobs.py`, tested).

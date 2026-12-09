@@ -15,10 +15,14 @@ TARGETS = {
     "prod": ("production", "ep-raspy-sound-bdlg3br7.c-8.us-east-2.aws.neon.tech", "neondb",
              "billieweather-production-sparkling-sun-34139417"),
 }
-# Container limits by (production, rails). Production Level 3 (2026-12-06): Rails 4 vCPU / 8 GiB, Identity 2 vCPU /
-# 2 GiB. Development keeps 1 vCPU / 2 GiB and 1 vCPU / 512 MiB. Level 2 (rollback target) was Rails 2 / 4Gi,
-# WEB_CONCURRENCY 2, concurrency 10, min 1; Identity 1 / 1Gi, min 1 (see docs/operations/CLOUD_RUN_LEVEL3.md).
-LIMITS = {(True, True): {"cpu": "4", "memory": "8Gi"}, (True, False): {"cpu": "2", "memory": "2Gi"},
+# Container limits by (production, rails). Production standby (owner instruction 2026-12-09, local-first Production;
+# docs/operations/CLOUD_RUN_STANDBY.md): Rails 8 vCPU / 16 GiB, Identity 2 vCPU / 4 GiB, startup CPU boost off,
+# request-based billing, min 0, max 1. The owner asked for 8 vCPU / 32 GiB / max 3 for both; the us-east5 quota
+# (20 vCPU and 40 GiB per project, counted per service as limit x max instances AND across all live instances
+# including rollout overlap and jobs; an increase to 56 vCPU was auto-denied on 2026-12-09) cannot hold that.
+# Development keeps 1 vCPU / 2 GiB and 1 vCPU / 512 MiB. Level 3 (rollback target): Rails 4 / 8Gi, WEB_CONCURRENCY 4,
+# concurrency 20, max 3; Identity 2 / 2Gi, max 2, boost on (docs/operations/CLOUD_RUN_LEVEL3.md).
+LIMITS = {(True, True): {"cpu": "8", "memory": "16Gi"}, (True, False): {"cpu": "2", "memory": "4Gi"},
           (False, True): {"cpu": "1", "memory": "2Gi"}, (False, False): {"cpu": "1", "memory": "512Mi"}}
 
 
@@ -43,10 +47,12 @@ def manifest(args):
     shared_redis = "REDIS_URL" in versions
     shared_postgres = rails and (prod or getattr(args, "shared_state", False)) and not shared_redis
     if rails:
-        # Level 3 Production Rails (4 vCPU) runs four Puma workers of five threads: twenty threads match the Cloud Run
-        # request concurrency of twenty and use all four vCPUs (MRI threads share one GVL per process). Every process
-        # owns a five-connection pool, so one instance opens at most twenty database connections.
-        env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="4" if prod else "0", RAILS_MAX_THREADS="5",
+        # Standby Production Rails (8 vCPU) runs eight Puma workers of five threads: forty threads match the Cloud Run
+        # request concurrency of forty and use all eight vCPUs (MRI threads share one GVL per process). Every process
+        # owns a five-connection pool: at most 40 pooled connections per instance, 40 at the one-instance limit, through the
+        # Neon pooler (PgBouncer transaction mode, ~100 server slots at 0.25 CU on Free), plus one direct LISTEN
+        # connection per process (8, under the ~105 direct slots).
+        env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="8" if prod else "0", RAILS_MAX_THREADS="5",
                    BILLIE_MODULE_SYNC="1", RAILS_SERVE_STATIC_FILES="1", HIDE_THINGS="true")
         secrets["BILLIE_SECRET_KEY_BASE"] = "rails-signing-key"
         if shared_redis:
@@ -54,6 +60,10 @@ def manifest(args):
         if shared_postgres:
             env["BILLIE_SHARED_STATE"] = "postgresql"
     else:
+        # Standby Production Identity: two uvicorn workers (UVICORN_WORKERS, read by identity.Dockerfile; images
+        # built before 2026-12-09 ignore it and run one) with a three-connection pool each.
+        if prod:
+            env["UVICORN_WORKERS"] = "2"
         env.update(IDENTITY_ENV=environment, PUBLIC_URL=origin, DB_POOL_MAX="3", TRUSTED_PROXY_HOPS="1",
                    RATE_LIMIT_STORE="postgres" if prod else "memory",
                    CORS_ALLOWED_ORIGINS="tauri://localhost,http://tauri.localhost,https://tauri.localhost",
@@ -126,10 +136,10 @@ def manifest(args):
         settings.append({"name": key, "valueSource": {"secretKeyRef": ref}})
     container = {"image": f"{REGION}-docker.pkg.dev/{PROJECT}/billie-images/{args.service}@{args.digest}",
                  "ports": [{"containerPort": 8080}], "env": settings,
-                 "resources": {"limits": LIMITS[(prod, rails)], "cpuIdle": True, "startupCpuBoost": True},
+                 "resources": {"limits": LIMITS[(prod, rails)], "cpuIdle": True, "startupCpuBoost": not prod},
                  "startupProbe": {"httpGet": {"path": "/up" if rails else "/health", "port": 8080},
                                   "periodSeconds": 5, "timeoutSeconds": 3, "failureThreshold": 40}}
-    template = {"maxInstanceRequestConcurrency": 20 if (prod and rails) else 10, "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
+    template = {"maxInstanceRequestConcurrency": 40 if prod else 10, "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
                 "serviceAccount": f"{name}@{PROJECT}.iam.gserviceaccount.com", "containers": [container]}
     if rails:
         bucket_environment = "production" if prod else "dev"
@@ -137,9 +147,9 @@ def manifest(args):
                                                           "mountOptions": ["uid=10001", "gid=10001"]}}]
         container["volumeMounts"] = [{"name": "uploads", "mountPath": "/app/storage"}]
     attach(template, args.environment, getattr(args, "baie_layer", []), allowed=("S1", "S2", "S3") if rails else ())
-    # Level 3 (2026-12-06): Production Rails scales to three instances, Production Identity to two, and both scale
-    # to zero (minInstanceCount 0 here is the service-level floor; the revision-level minScale is also 0).
-    max_instances = 2 if (prod and not rails) else 3 if (shared_redis or shared_postgres) else 1
+    # Standby (2026-12-09): Production Rails and Identity scale to one instance each (quota, see LIMITS) and to zero (minInstanceCount 0 is the service-level floor; the
+    # revision-level minScale is also 0).
+    max_instances = 1 if prod else 3 if (shared_redis or shared_postgres) else 1
     return {"ingress": "INGRESS_TRAFFIC_ALL", "invokerIamDisabled": False,
             "labels": {"environment": environment}, "scaling": {"minInstanceCount": 0,
                         "maxInstanceCount": max_instances},
