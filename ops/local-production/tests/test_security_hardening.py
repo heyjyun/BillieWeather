@@ -201,13 +201,38 @@ class PrivilegedSetupPlan(unittest.TestCase):
             self.assertRegex(sud, r"\n\S+ ALL=\(_billieprod,_billiepg\) NOPASSWD: ALL\n")
             self.assertNotIn("(root) NOPASSWD: ALL", sud)
             plan = r.stdout
-            self.assertIn("chown _billiepg:_billiepg /Library/BillieWeather/production/pgdata", plan)
-            self.assertIn("chmod 0700 /Library/BillieWeather/production/control", plan)
-            self.assertIn("chown _billiepg:_billieprod /Library/BillieWeather/production/state", plan)
-            self.assertIn("chown root:wheel /Library/Logs/BillieWeather", plan)
+            self.assertIn("chown -h _billiepg:_billiepg /Library/BillieWeather/production/pgdata", plan)
+            self.assertIn("chmod -h 0700 /Library/BillieWeather/production/control", plan)
+            self.assertIn("chown -h _billiepg:_billieprod /Library/BillieWeather/production/state", plan)
+            self.assertIn("chown -h root:wheel /Library/Logs/BillieWeather", plan)
         finally:
             shutil.rmtree(emit, ignore_errors=True)
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrivilegedSetupSymlinkGuard(unittest.TestCase):
+    """Root never chowns/chmods through a symlink a service account could plant (e.g. backups/scratch -> /etc/...)."""
+
+    def test_mkd_refuses_symlinks(self):
+        import re, subprocess, tempfile
+        script = Path(__file__).resolve().parents[1] / "bin" / "privileged-setup.sh"
+        body = re.search(r"^mkd\(\) \{.*?^\}", script.read_text(), re.S | re.M).group(0)
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "base" / "backups").mkdir(parents=True)
+            (t / "target").mkdir()
+            (t / "base" / "backups" / "scratch").symlink_to(t / "target")
+            (t / "lp").symlink_to(t / "target")
+
+            def mkd(path):
+                return subprocess.run(["bash", "-c", f'set -euo pipefail; run(){{ echo "+ $*"; }}; {body}\nmkd "$1" u:g 0700',
+                                       "_", str(path)], capture_output=True, text=True)
+            r = mkd(t / "base" / "backups" / "scratch")
+            self.assertNotEqual(r.returncode, 0); self.assertIn("is a symlink", r.stderr)
+            r = mkd(t / "lp" / "sub")
+            self.assertNotEqual(r.returncode, 0); self.assertIn("is a symlink", r.stderr)
+            r = mkd(t / "base" / "fresh")
+            self.assertEqual(r.returncode, 0); self.assertIn("chown -h u:g", r.stdout)

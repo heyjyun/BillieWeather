@@ -102,7 +102,18 @@ fi
 
 # 3. directories
 mkd() {  # mkd <dir> <owner:group> <mode>
-  run mkdir -p "$1"; run chown "$2" "$1"; run chmod "$3" "$1"
+  # Root never follows a symlink here: a service account owning a parent directory (e.g. backups/ for _billiepg)
+  # could otherwise swap a child for a link to /etc/... and have root chown it on a re-run.
+  local p="$1" parent
+  parent="$(dirname "$p")"
+  while [[ "$parent" != / ]]; do
+    [[ -L "$parent" ]] && { echo "refusing: $parent is a symlink" >&2; exit 1; }
+    parent="$(dirname "$parent")"
+  done
+  [[ -L "$p" ]] && { echo "refusing: $p is a symlink" >&2; exit 1; }
+  [[ -e "$p" && ! -d "$p" ]] && { echo "refusing: $p exists and is not a directory" >&2; exit 1; }
+  [[ -d "$p" ]] || run mkdir "$p"
+  run chown -h "$2" "$p"; run chmod -h "$3" "$p"
 }
 mkd /Library/BillieWeather root:wheel 0755
 mkd $BASE root:$SVC 0750
@@ -127,7 +138,7 @@ mkd $LOGDIR root:wheel 0755
 for s in "${SERVICES[@]}"; do
   f=$LOGDIR/prod-$s.log; g="$(account_for "$s")"
   if [[ -L "$f" || ( -e "$f" && ! -f "$f" ) ]]; then run rm -rf "$f"; fi
-  [[ -f "$f" ]] || run install -m 0660 -o root -g "$g" /dev/null "$f"
+  [[ -f "$f" ]] || run touch "$f"
   run chown root:"$g" "$f"; run chmod 0660 "$f"
 done
 
