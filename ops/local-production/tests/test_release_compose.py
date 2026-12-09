@@ -200,5 +200,42 @@ class RealManifestTest(unittest.TestCase):
             shutil.rmtree(str(res["scratch"]), ignore_errors=True)
 
 
+class DeployFromDirTest(unittest.TestCase):
+    """release/deploy-from-dir.patch (until deploy.py has --from-dir): a prepared composite directory deploys, and the
+    result passes deploy.valid_release, switches `current` and keeps the composer's RELEASE fields."""
+
+    def test_deploy_prepared_directory(self):
+        tmp = Path(tempfile.mkdtemp(prefix="deploy-dir-test-"))
+        self.addCleanup(shutil.rmtree, str(tmp), True)
+        ex = tmp / "ex" / "ops" / "local-production"
+        for sub in ("bin", "lib", "config"):
+            shutil.copytree(str(LP / sub), str(ex / sub), ignore=shutil.ignore_patterns("__pycache__"))
+        if "from_dir" not in (ex / "lib/billie_prod/deploy.py").read_text():
+            r = subprocess.run(["patch", "-p1", "-s", "-i", str(LP / "release" / "deploy-from-dir.patch")], cwd=str(tmp / "ex"),
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        tree = "ab" * 20
+        rel = tmp / "prep" / tree
+        (rel / "app").mkdir(parents=True)
+        (rel / "app" / "x.rb").write_text("x\n")
+        (rel / "RELEASE").write_text(json.dumps({"sha": tree, "base": "c" * 40, "overlays": ["d" * 40]}))
+        env = dict(os.environ, BILLIE_PROD_BASE=str(tmp / "base"))
+        cli = str(ex / "bin" / "billie-production")
+        r = subprocess.run([cli, "deploy", "--from-dir", str(rel), "--skip-deps"], env=env, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, universal_newlines=True)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        got = json.loads((tmp / "base" / "releases" / tree / "RELEASE").read_text())
+        self.assertEqual((got["sha"], got["base"], got["overlays"]), (tree, "c" * 40, ["d" * 40]))
+        self.assertIn("deployed_at", got)
+        self.assertEqual(os.readlink(str(tmp / "base" / "releases" / "current")), tree)
+        self.assertEqual(json.loads((tmp / "base" / "control" / "deploy.json").read_text())["current"], tree)
+        # a directory whose name differs from its RELEASE id is refused
+        bad = tmp / "prep" / ("cd" * 20)
+        shutil.copytree(str(rel), str(bad))
+        r = subprocess.run([cli, "deploy", "--from-dir", str(bad), "--skip-deps"], env=env, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, universal_newlines=True)
+        self.assertNotEqual(r.returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
