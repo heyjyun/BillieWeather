@@ -13,7 +13,7 @@
     "ops/local-production/"
   ],
   "tooling": {
-    "commit": "4db31af9dd000bae940ca05f7f8022cb4d26f9bd",
+    "commit": "63194f620b455cabe5442cce9525bff44b626ebd",
     "path": "ops/local-production",
     "exclude": [
       "ops/local-production/campaign",
@@ -27,5 +27,5 @@
     "services/identity-api/identity_api/schema.py"
   ],
   "allow_schema_change": false,
-  "expected_tree": "896cea5939e3c47dc23174a9609819762b9127fc"
+  "expected_tree": "a2dd5967d4f5354a9980489bd06bb1a239f9f624"
 }
