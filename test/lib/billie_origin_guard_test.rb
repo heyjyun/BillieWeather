@@ -41,6 +41,7 @@ class BillieOriginGuardTest < Minitest::Test
 
   def test_only_get_or_head_of_the_health_path_is_exempt
     assert_equal 200, call(guard, "/up").first
+    assert_equal 200, call(guard, "/up/schema").first
     assert_equal 200, call(guard, "/up", method: "HEAD").first
     assert_equal 403, call(guard, "/up", method: "POST").first
     assert_equal 403, call(guard, "/up/extra").first

@@ -8,7 +8,7 @@ require "ipaddr"
 # Off unless BILLIE_ORIGIN_AUTH_SECRET is set. When on:
 # - a request without the matching x-billie-origin-auth header gets 403 (constant-time comparison; an
 #   optional BILLIE_ORIGIN_AUTH_SECRET_PREVIOUS is accepted during rotation);
-# - only GET/HEAD of the container health path (/up) is exempt, because Cloud Run's startup probe calls the
+# - only GET/HEAD of the container health paths (/up, and /up/schema, which names migration versions only) is exempt, because Cloud Run's startup probe calls the
 #   container directly and carries no header;
 # - for an authenticated request the Worker's x-billie-client-ip becomes REMOTE_ADDR and every client-supplied
 #   forwarding header is dropped, so request.remote_ip (rate limits, audit) is the real client rather than a
@@ -21,7 +21,7 @@ require "ipaddr"
 class BillieOriginGuard
   AUTH = "HTTP_X_BILLIE_ORIGIN_AUTH"
   CLIENT_IP = "HTTP_X_BILLIE_CLIENT_IP"
-  HEALTH_PATHS = %w[/up].freeze
+  HEALTH_PATHS = %w[/up /up/schema].freeze
   MINIMUM = 32
   EDGE_HEADERS = {
     standby: "HTTP_X_BILLIE_STANDBY", epoch: "HTTP_X_BILLIE_EPOCH", writer: "HTTP_X_BILLIE_WRITER",

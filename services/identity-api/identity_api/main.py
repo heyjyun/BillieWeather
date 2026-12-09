@@ -29,6 +29,7 @@ from .standby import Fenced, StandbyMiddleware
 from .standby import message as standby_message
 from .ratelimit import PostgresRateLimiter, RateLimited, RateLimiter
 from .registration import RegistrationInput, RegistrationService
+from . import schema_version
 from .schema import compatibility_problems, identity_schema_ready
 from .validation import PASSWORD_MAX, PASSWORD_MIN
 
@@ -240,7 +241,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     @app.get("/health")
     def health():
         state = svc()
-        body = {"status": "ok" if state.ready else "not_ready"}
+        body = {"status": "ok" if state.ready else "not_ready", "schema": schema_version.expected()}
         if not settings.production:
             body["problems"] = list(state.problems)
         return JSONResponse(body, status_code=200 if state.ready else 503)
