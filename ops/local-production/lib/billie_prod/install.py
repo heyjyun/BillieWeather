@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 from . import common as c
@@ -158,12 +159,17 @@ def _step_privileged(ctx):
 
 def _step_cluster(ctx):
     pgdata = c.base() / "pgdata" / "PG_VERSION"
-    if pgdata.exists():
+    try:
+        initialised = pgdata.exists()
+    except PermissionError:  # installed: pgdata is _billiepg 0700, the owner cannot look inside
+        r = subprocess.run(["sudo", "-n", "-u", c.PG_USER, "test", "-f", str(pgdata)])
+        initialised = r.returncode == 0
+    if initialised:
         return SKIPPED, "cluster initialised", []
     if not privileged_done():
         return DEFERRED, "after the privileged setup", []
     script = str(c.LOCAL_PROD_DIR / "database" / "cluster.sh")
-    acct = c.service_account("postgres") if hasattr(c, "service_account") else c.SERVICE_USER
+    acct = c.PG_USER  # the cluster account since the _billiepg/_billieprod split (4bb773fb)
     pre = ["sudo", "-n", "-u", acct, "env", "BILLIE_PROD_BASE=" + str(c.base())] if c.is_default_base() else []
     cmds = [pre + ["bash", script, "init"], pre + ["bash", script, "tune"]]
     shown = [" ".join(x) for x in cmds]
