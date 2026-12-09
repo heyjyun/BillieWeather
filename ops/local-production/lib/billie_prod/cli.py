@@ -23,11 +23,36 @@ STUBS = {
 
 
 def _delegate(script, args, ctx):
-    cmd = ["bash", str(c.LOCAL_PROD_DIR / script)] + list(args)
-    if ctx.dry_run:
-        cmd.append("--dry-run")
-    r = subprocess.run(cmd, env=dict(os.environ, BILLIE_PROD_BASE=str(c.base())))
-    return r.returncode
+    """Run a backup/restore script. Installed mode: as the cluster owner (_billieprod) via sudo -n, with the owner's
+    GPG public key imported into a keyring under $BASE/state/gnupg (the service user has no home). Not exercised on
+    this Mac until the privileged setup exists; scratch mode runs as the current user."""
+    script_path = str(c.LOCAL_PROD_DIR / script)
+    extra = list(args) + (["--dry-run"] if ctx.dry_run else [])
+    envs = {"BILLIE_PROD_BASE": str(c.base())}
+    for k in ("BILLIE_PROD_PG_PORT", "BILLIE_PROD_DB_NAME", "BILLIE_BACKUP_RETENTION_DAYS", "BILLIE_BACKUP_MIN_FREE_MB"):
+        if os.environ.get(k):
+            envs[k] = os.environ[k]
+    if not c.is_default_base():
+        return subprocess.run(["bash", script_path] + extra, env=dict(os.environ, **envs)).returncode
+    # the service user cannot read the owner's checkout: use the deployed release
+    script_path = str(c.base() / "current" / "ops" / "local-production" / script)
+    sys.path.insert(0, str(c.LOCAL_PROD_DIR / "backup"))
+    import bkcommon
+    rec = bkcommon.recipient()
+    envs["BILLIE_BACKUP_GPG_RECIPIENT"] = rec
+    envs["GNUPGHOME"] = str(c.base() / "state" / "gnupg")
+    envs["HOME"] = str(c.base() / "state")
+    pre = ["sudo", "-n", "-u", c.SERVICE_USER]
+    envargs = ["env"] + ["%s=%s" % kv for kv in envs.items()]
+    if ctx.dry_run or not services.installed():
+        ctx.say("%s+ %s" % ("(dry-run) " if ctx.dry_run else "(not set up; would run) ", " ".join(pre + envargs + ["bash", script_path] + extra)))
+        return 0 if ctx.dry_run else 4
+    if rec:
+        pub = subprocess.run(["gpg", "--batch", "--export", rec], stdout=subprocess.PIPE).stdout
+        subprocess.run(pre + ["mkdir", "-p", envs["GNUPGHOME"]], check=True)
+        subprocess.run(pre + ["chmod", "700", envs["GNUPGHOME"]], check=True)
+        subprocess.run(pre + envargs + ["gpg", "--batch", "--import"], input=pub, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return subprocess.run(pre + envargs + ["bash", script_path] + extra).returncode
 
 
 def build_parser():

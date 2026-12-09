@@ -305,6 +305,11 @@ class LocalProduction(unittest.TestCase):
         r = self.cli("status", env=env)
         self.assertIn("privileged setup not done", r.stdout)
 
+    def test_16_cli_backup_dry_run_via_dispatcher(self):
+        r = self.cli("backup", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("dry-run", r.stderr)
+
     def test_46_verification_compare_detects_differences(self):
         sys.path.insert(0, str(LP / "backup"))
         import bkcommon
