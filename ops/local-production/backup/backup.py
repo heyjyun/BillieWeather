@@ -240,7 +240,7 @@ def run_backup(dry):
                     gfile = None
             else:
                 gfile = None
-            lp = subprocess.run(["gpg", "--batch", "--list-packets", str(part)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            lp = subprocess.run(["gpg", "--batch", "--list-packets", "--list-only", str(part)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if lp.returncode != 0 or part.stat().st_size == 0:
                 raise Failure("backup-failed", "encrypted file is not a valid OpenPGP message")
             digest = b.sha256_file(part)
