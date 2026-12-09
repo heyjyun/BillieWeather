@@ -1,0 +1,8 @@
+[
+  {"name": "keep-protected-tags", "action": {"type": "Keep"},
+   "condition": {"tagState": "tagged", "tagPrefixes": ["keep-"]}},
+  {"name": "keep-last-5-per-package", "action": {"type": "Keep"},
+   "mostRecentVersions": {"keepCount": 5}},
+  {"name": "delete-older-than-14d", "action": {"type": "Delete"},
+   "condition": {"olderThan": "1209600s"}}
+]
