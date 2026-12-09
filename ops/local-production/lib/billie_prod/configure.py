@@ -153,8 +153,8 @@ def run(ctx, args) -> int:
     written.append("local-database.env")
     values.clear()
     rec = {"configured_at": c.now_iso(), "project": project, "files": sorted(written), "status": status}
-    st = c.base() / "state"
-    st.mkdir(parents=True, exist_ok=True)
+    st = c.control_dir()  # owner-only; state/ belongs to the cluster account in the installed layout
+    st.mkdir(mode=0o700, parents=True, exist_ok=True)
     (st / "configure.json").write_text(json.dumps(rec, indent=2, sort_keys=True) + "\n")
     ctx.say("configure: wrote %d files (0640): %s" % (len(written), ", ".join(sorted(written))))
     missing_opt = sorted(k for k, s in status.items() if s == "missing-optional")

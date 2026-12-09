@@ -160,7 +160,7 @@ class ConfigureTests(unittest.TestCase):
         for line in local.splitlines():
             if "DATABASE_URL" in line:
                 self.assertNotIn(":", line.split("//", 1)[1].split("@", 1)[0], "no password in the URL")
-        rec = json.loads((self.w.base / "state" / "configure.json").read_text())
+        rec = json.loads((self.w.base / "control" / "configure.json").read_text())
         self.assertNotIn("SECRETVALUE", json.dumps(rec))
         self.assertEqual(rec["status"]["billie-prod-openai-api-key"], "missing-optional")
 
