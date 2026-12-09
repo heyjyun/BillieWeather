@@ -3,7 +3,9 @@
 # Run inside tmux from a terminal (launchd cannot read ~/Documents):
 #   tmux new -d -s billie-lfp-supervisor "bash ops/local-production/campaign/supervise.sh"
 # Env: CAMPAIGN_LABEL, CAMPAIGN_STATE (state.json), CLAUDE_CONFIG_DIR, IDLE_MIN (25), POLL_SEC (300),
-#      RUN_TIMEOUT_SEC (14400), CLAUDE_BIN, SUPERVISOR_ONCE=1 (single pass, for tests), PROMPT_FILE.
+#      RUN_TIMEOUT_SEC (14400), CLAUDE_BIN, SUPERVISOR_ONCE=1 (single pass, for tests), PROMPT_FILE,
+#      MAX_RUNS_PER_DAY (8). Kill switch: touch $RT/STOP. Fast failures (< 5 min, no session) back off
+#      exponentially (10 min .. 2 h); after 5 in a row the supervisor stops launching and writes $RT/ATTENTION.
 set -uo pipefail
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 LABEL=${CAMPAIGN_LABEL:-claude-002f0a8f}
@@ -11,7 +13,7 @@ STATE=${CAMPAIGN_STATE:-$REPO/docs/campaigns/local-first-production/state.json}
 RT=${CAMPAIGN_RUNTIME:-$HOME/.billieweather-dev/campaigns/$LABEL}
 CFG=${CLAUDE_CONFIG_DIR:-$HOME/.claude-second}
 PROJ=$CFG/projects/$(echo "$REPO" | sed 's#[/.]#-#g')
-IDLE_MIN=${IDLE_MIN:-25}; POLL=${POLL_SEC:-300}; TMO=${RUN_TIMEOUT_SEC:-14400}
+IDLE_MIN=${IDLE_MIN:-25}; POLL=${POLL_SEC:-300}; TMO=${RUN_TIMEOUT_SEC:-14400}; MAXRUNS=${MAX_RUNS_PER_DAY:-8}
 CLAUDE=${CLAUDE_BIN:-$HOME/.local/bin/claude}
 PROMPT_FILE=${PROMPT_FILE:-$REPO/ops/local-production/campaign/continue-prompt.md}
 mkdir -p "$RT/runs"; touch "$RT/sessions.txt"
@@ -34,6 +36,12 @@ idle_minutes() {
 pass() {
   local st; st=$(status)
   case "$st" in COMPLETED|BLOCKED) log "state=$st, supervisor exiting"; return 9;; esac
+  [[ -f "$RT/STOP" ]] && { log "kill switch $RT/STOP present, not launching"; echo STOPPED >"$RT/state"; return 0; }
+  [[ -f "$RT/ATTENTION" ]] && { log "needs attention: $(cat "$RT/ATTENTION")"; echo BLOCKED >"$RT/state"; return 0; }
+  if [[ -f "$RT/backoff_until" ]] && (( $(date +%s) < $(cat "$RT/backoff_until") )); then
+    log "backing off until $(date -r "$(cat "$RT/backoff_until")")"; return 0; fi
+  local today; today=$(date +%Y%m%d)
+  if (( $(ls "$RT/runs" 2>/dev/null | grep -c "^$today") >= MAXRUNS )); then log "daily run cap $MAXRUNS reached"; return 0; fi
   if [[ -f "$RT/run.pid" ]] && kill -0 "$(cat "$RT/run.pid")" 2>/dev/null; then log "headless run alive pid=$(cat "$RT/run.pid")"; return 0; fi
   if [[ -f "$RT/reset_until" ]]; then
     local until; until=$(cat "$RT/reset_until")
@@ -47,17 +55,25 @@ pass() {
   ( cd "$REPO" && CLAUDE_CONFIG_DIR="$CFG" exec /usr/bin/caffeinate -i -s /usr/bin/perl -e 'alarm shift; exec @ARGV' "$TMO" \
       "$CLAUDE" -p --permission-mode auto --output-format json "$(cat "$PROMPT_FILE")" </dev/null >"$out" 2>&1 ) &
   echo $! >"$RT/run.pid"
-  wait "$(cat "$RT/run.pid")"; local rc=$?
+  local t0; t0=$(date +%s)
+  wait "$(cat "$RT/run.pid")"; local rc=$?; local dur=$(( $(date +%s) - t0 ))
   rm -f "$RT/run.pid"
   local sid; sid=$(/usr/bin/python3 -I -c 'import json,sys
 try: print(json.load(open(sys.argv[1])).get("session_id",""))
 except Exception: print("")' "$out")
   [[ -n "$sid" ]] && echo "$sid" >>"$RT/sessions.txt"
-  if grep -qiE "usage limit|hit your .*limit|rate limit|resets? (at )?[0-9]" "$out"; then
+  if (( rc != 0 )) && grep -qiE "usage limit|hit your .*limit" "$out"; then
     local t; t=$(/usr/bin/python3 -I "$REPO/ops/local-production/campaign/reset_time.py" "$out")
     echo "$t" >"$RT/reset_until"; log "usage limit, reset at $(date -r "$t") (rc=$rc)"
+  elif (( rc != 0 && dur < 300 )) && [[ -z "$sid" ]]; then
+    local n_fail; n_fail=$(( $(cat "$RT/fast_failures" 2>/dev/null || echo 0) + 1 )); echo $n_fail >"$RT/fast_failures"
+    local wait_s=$(( 600 * (1 << (n_fail - 1)) )); (( wait_s > 7200 )) && wait_s=7200
+    echo $(( $(date +%s) + wait_s )) >"$RT/backoff_until"
+    log "fast failure #$n_fail rc=$rc after ${dur}s, backing off ${wait_s}s"
+    (( n_fail >= 5 )) && echo "5 consecutive fast failures; last output $out" >"$RT/ATTENTION"
   else
-    log "headless run ended rc=$rc session=$sid"
+    rm -f "$RT/fast_failures" "$RT/backoff_until"
+    log "headless run ended rc=$rc after ${dur}s session=$sid"
   fi
 }
 
