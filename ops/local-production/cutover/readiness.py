@@ -182,6 +182,27 @@ def check_secrets(ctx):
     return "PASS", "all %d required variables and both DB password files present (values not read into output)" % sum(1 for e in m["env"] if e["required"])
 
 
+def check_public_env(ctx):
+    f = ctx.base / "secrets" / "production-public.env"
+    if not (ctx.base / "secrets").is_dir():
+        return "BLOCKED", "%s missing (needs privileged setup)" % (ctx.base / "secrets")
+    names = env_names(f)
+    if names is None:
+        return "BLOCKED", "secrets/production-public.env not written yet (cutover/public_env.py --out)"
+    vals = {}
+    for line in f.read_text().splitlines():
+        m = re.match(r"([A-Z_]+)='(.*)'\Z", line)
+        if m:
+            vals[m.group(1)] = m.group(2)
+    need = {"BILLIE_DB_PROVIDER": "local-production", "BILLIE_DB_ENV": "production", "BILLIE_DB_HOST": "127.0.0.1"}
+    bad = [k for k, v in need.items() if vals.get(k) != v]
+    if not vals.get("BILLIE_DB_TARGET_ID"):
+        bad.append("BILLIE_DB_TARGET_ID")
+    if bad:
+        return "FAIL", "production-public.env has wrong/missing: %s" % ", ".join(bad)
+    return "PASS", "%d public variables; database target = local-production on 127.0.0.1 (target id is the Neon marker's)" % len(vals)
+
+
 def check_backups(ctx):
     st = ctx.base / "state" / "backup-status.json"
     pre = Path.home() / "BillieWeather-Backups" / "production" / "premigration"
@@ -344,6 +365,7 @@ CHECKS = [
     ("cluster", "local PostgreSQL 18 on 127.0.0.1:5433 with production marker", check_cluster),
     ("release", "composite release deployed", check_release),
     ("secrets", "secrets configured (names only)", check_secrets),
+    ("public_env", "non-secret production config for the Mac (production-public.env)", check_public_env),
     ("backups", "backups verified (last restore-verified run < 26 h)", check_backups),
     ("schema", "schema compat (release = base schema = local DB)", check_schema),
     ("slot", "Neon sync replication slot on local primary", check_slot),

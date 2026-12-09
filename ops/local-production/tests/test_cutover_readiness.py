@@ -107,6 +107,46 @@ class ReadinessTest(unittest.TestCase):
         self.assertEqual(R.env_names(p), {"A", "D"})
 
 
+class PublicEnvTest(unittest.TestCase):
+    def svc(self, env):
+        return {"spec": {"template": {"spec": {"containers": [{"env": env}]}}}}
+
+    def test_derive(self):
+        spec2 = importlib.util.spec_from_file_location("public_env", str(LP / "cutover" / "public_env.py"))
+        P = importlib.util.module_from_spec(spec2)
+        spec2.loader.exec_module(P)
+        rails = self.svc([{"name": "BILLIE_DB_ENV", "value": "production"}, {"name": "BILLIE_DB_HOST", "value": "x.neon.tech"},
+                          {"name": "BILLIE_DB_NAME", "value": "neondb"}, {"name": "BILLIE_DB_TARGET_ID", "value": "t" * 20},
+                          {"name": "WEB_CONCURRENCY", "value": "8"}, {"name": "BILLIE_PUBLIC_HOSTS", "value": "api.a.com,a.com"},
+                          {"name": "X_FILE", "value": "/secrets/k/key"}, {"name": "DATABASE_URL", "valueFrom": {"secretKeyRef": {}}},
+                          {"name": "BASE_URL", "value": "https://a.com"}, {"name": "EMPTY", }])
+        ident = self.svc([{"name": "BILLIE_PUBLIC_HOSTS", "value": "id.a.com"}, {"name": "BILLIE_DB_TARGET_ID", "value": "t" * 20},
+                          {"name": "TOKEN_HMAC_KEY", "valueFrom": {}}, {"name": "UVICORN_WORKERS", "value": "2"}])
+        env = P.derive(rails, ident)
+        self.assertEqual(env["BILLIE_DB_PROVIDER"], "local-production")
+        self.assertEqual((env["BILLIE_DB_HOST"], env["BILLIE_DB_NAME"]), ("127.0.0.1", "billie_production"))
+        self.assertEqual(env["BILLIE_PUBLIC_HOSTS"], "api.a.com,a.com,id.a.com")
+        for gone in ("WEB_CONCURRENCY", "UVICORN_WORKERS", "X_FILE", "DATABASE_URL", "TOKEN_HMAC_KEY"):
+            self.assertNotIn(gone, env)
+        self.assertEqual(env["EMPTY"], "")
+        with self.assertRaises(SystemExit):
+            P.derive(self.svc([{"name": "A", "value": "1"}, {"name": "BILLIE_DB_TARGET_ID", "value": "t" * 20}]),
+                     self.svc([{"name": "A", "value": "2"}]))
+        with self.assertRaises(SystemExit):
+            P.derive(self.svc([{"name": "OPENAI_API_KEY", "value": "sk-xxx"}, {"name": "BILLIE_DB_TARGET_ID", "value": "t" * 20}]), ident)
+        tmp = Path(tempfile.mkdtemp(prefix="pubenv-"))
+        self.addCleanup(shutil.rmtree, str(tmp), True)
+        (tmp / "r.json").write_text(json.dumps(rails))
+        (tmp / "i.json").write_text(json.dumps(ident))
+        out = tmp / "secrets" / "production-public.env"
+        self.assertEqual(P.main(["--from-json", str(tmp / "r.json"), str(tmp / "i.json"), "--out", str(out)]), 0)
+        self.assertEqual(oct(out.stat().st_mode & 0o777), "0o640")
+        ctx = R.Ctx(tmp, True, False, "")
+        self.assertEqual(R.check_public_env(ctx)[0], "PASS")
+        out.write_text(out.read_text().replace("local-production", "neon"))
+        self.assertEqual(R.check_public_env(ctx)[0], "FAIL")
+
+
 class FreezePatchTest(unittest.TestCase):
     def test_worker_freeze_patch_applies_and_passes_worker_tests(self):
         node = shutil.which("node")
