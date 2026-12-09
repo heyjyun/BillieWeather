@@ -13,6 +13,7 @@ Machine-readable status: `state.json` next to this file. Runtime supervisor stat
 | Confirm A (write-freeze during cutover), B (live failover drill), C (no worktrees) | PENDING owner |
 | Neon downgrade to Free (console only, per docs) | LATER, after verification |
 | One GPG decrypt (backup key has a passphrase) for an encrypted-restore test | LATER, morning |
+| Optional: console quota increase us-east5 Cloud Run CPU/memory if the 8 vCPU / 32 GiB / max 3 spec is still wanted (API request auto-denied) | OPTIONAL |
 
 Already available: gcloud (Secret Manager readable), neonctl, GitHub credential in Keychain, GPG backup public
 key F8F9042F…4A6BCEBE (encrypt OK), cloudflared 2026.12.0, PostgreSQL 18.7 (Homebrew), sleep disabled.
@@ -50,15 +51,16 @@ Mac mini, Apple M6, 16 GB RAM, macOS 27.2.1, 228 GB disk (66 GB free), FileVault
 | ID | Workstream | Owner | Status |
 | --- | --- | --- | --- |
 | W0 | Owner authorization sweep | lead | WAITING_AUTH |
-| W1 | Production inventory (INVENTORY.md) | sonnet agent | RUNNING |
+| W1 | Production inventory (INVENTORY.md) | sonnet agent | COMPLETED (prod DB 46 MB, PG 18.7, pgcrypto; jobs inline; uploads in DB; no Redis) |
 | W2 | Free-tier limits research | sonnet agent | COMPLETED (in D2/D3) |
 | W3 | Recovery tooling discovery | sonnet agent | COMPLETED (in D7) |
 | W4 | Supervisor + controlled interruption test | lead | RUNNING |
-| W5 | CLI skeleton `ops/local-production/bin/billie-production` | — | PENDING |
+| W5 | CLI `ops/local-production/bin/billie-production` | sonnet agent | RUNNING |
 | W6 | Local PG18 prod cluster, backup pipeline, restore rehearsal | — | PENDING (needs W0 sudo, W1) |
-| W7 | Sync applier Neon, DO coordinator, edge failover routing | — | PENDING (needs wrangler login) |
-| W8 | Cloud Run standby reconfig (8 vCPU/32 GiB, min 0, max 3, boost off, request billing) | — | PENDING (needs W1) |
-| W9 | Local Dev/Test DB tooling, Neon dev retirement | — | PENDING |
+| W7a | DO coordinator + edge failover routing (code+tests) | opus agent | RUNNING |
+| W7b | Local→Neon sync applier (D2), Mac-side lease agent | lead | PENDING |
+| W8 | Cloud Run standby reconfig | lead | DEPLOYED 5761d66e: Rails 8 vCPU/16 GiB, Identity 2/4 GiB, min 0, max 1, boost off, request billing (quota-limited; docs/operations/CLOUD_RUN_STANDBY.md) |
+| W9 | Local Dev/Test DB tooling, Neon dev retirement | sonnet agent | TOOLING DONE a2137afb (42/42, Neon dev import verified into scratch); switch-over of dev-update/neon-dev-env PENDING (patches in DEV_DATABASES.md §4); Neon dev branch kept |
 | W10 | Cutover, validation, Neon downgrade, push, final report | lead | PENDING |
 
 ## Other campaigns (census 2026-12-09 03:57)
