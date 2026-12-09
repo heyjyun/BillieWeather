@@ -44,6 +44,11 @@ export function initialState() {
     last_heartbeat_at: null, last_heartbeat_ts: 0, last_heartbeat_health_ok: false, last_heartbeat_writable: null,
     cloud_wrote: false,        // Cloud held write ownership during the current failover episode
     failback_started_at: null,
+    // D2/D3 (FAILOVER_PROTOCOL.md 2a, 2b): the compensating sync and the commit-position guard.
+    neon_applied_max: null,    // highest heartbeat neon_applied_lsn since the baseline (regression detection)
+    last_heartbeat_lsn_missing: false, // newest heartbeat had postgres:true but no LSNs (slot busy): not caught up
+    neon_report: null,         // newest authenticated neon-report {at, epoch, applied_lsn, fence_epoch, fence_writer, ...}
+    incident: null,            // {id, kind, detail, at, epoch, mode, count, kinds[]}: blocks promotion until cleared
     event_seq: 0,
   };
 }
@@ -116,18 +121,170 @@ export class Coordinator {
     const leaseFenced = s.lease_expires === null || now >= s.lease_expires + FENCE_MARGIN_MS;
     const sealed = s.sealed !== null && lsnValue(s.sealed.lsn) !== null;
     const applied = lsnValue(s.neon_applied_lsn);
-    const caughtUp = sealed && applied !== null && applied >= lsnValue(s.sealed.lsn);
+    // A sealed heartbeat that carried no LSN (slot busy) says nothing about the commit position: not caught up.
+    const caughtUp = sealed && applied !== null && applied >= lsnValue(s.sealed.lsn) && s.last_heartbeat_lsn_missing !== true;
+    // Neon must attest its own position after the seal (an authenticated neon-report read from Neon itself): applied
+    // LSN covers the seal, nobody but the applier wrote, and the fence is not ahead of this epoch. Unknown = no.
+    const r = s.neon_report;
+    const neonAttested = sealed && r !== null && r.at >= s.sealed.at && r.epoch === s.epoch &&
+      lsnValue(r.applied_lsn) !== null && lsnValue(r.applied_lsn) >= lsnValue(s.sealed.lsn) &&
+      r.fence_writer !== "cloud" && (r.fence_epoch === null || r.fence_epoch <= s.epoch);
+    const noIncident = s.incident === null;
     // Local must still be unable to serve after it sealed: a tunnel probe failed after the seal, or the Mac itself
     // reports unhealthy services. A Mac that is merely coming back (seal, then a good probe) fails back instead.
     const stillDown = !this.healthy(s, now) && sealed &&
       ((s.last_probe_at !== null && s.last_probe_at > s.sealed.at && !s.last_probe_ok) || !s.last_heartbeat_health_ok);
     const schema = s.standby_schema_ok === true;
-    return { ok: leaseFenced && sealed && caughtUp && schema && stillDown, leaseFenced, sealed, caughtUp, schema, stillDown };
+    return { ok: leaseFenced && sealed && caughtUp && schema && stillDown && noIncident && neonAttested,
+      leaseFenced, sealed, caughtUp, schema, stillDown, noIncident, neonAttested };
+  }
+
+  // D3: record (or extend) the incident that blocks Cloud write promotion until an authenticated verify clears it.
+  // Returns the event to publish, or null when this kind is already open (the count still goes up).
+  async raiseIncident(s, now, kind, detail = {}) {
+    if (s.incident === null) {
+      const event = await this.record(s, "incident", { kind, ...detail });
+      s.incident = { id: event.seq, kind, detail, at: now, epoch: s.epoch, mode: s.mode, count: 1, kinds: [kind] };
+      return event;
+    }
+    s.incident.count += 1;
+    if (s.incident.kinds.includes(kind)) return null;
+    s.incident.kinds.push(kind);
+    return this.record(s, "incident", { kind, incident_id: s.incident.id, ...detail });
+  }
+
+  // Heartbeat commit-position checks. `prevSeal` is the seal before this heartbeat; the seal lives in `s.sealed`.
+  // Regressions only count once local sealed or left normal mode (before that the Mac legitimately repositions).
+  async checkPositions(s, now, { commit, applied, prevSeal, prevApplied }) {
+    const events = [];
+    const push = async (kind, detail) => { const e = await this.raiseIncident(s, now, kind, detail); if (e) events.push(e); };
+    const sealedNow = s.sealed !== null;
+    if (prevSeal !== null && commit !== null && lsnValue(commit) > lsnValue(prevSeal.lsn)) {
+      await push("commit_after_seal", { sealed_lsn: prevSeal.lsn, reported: commit });
+    }
+    if (prevSeal !== null && commit !== null && lsnValue(commit) < lsnValue(prevSeal.lsn)) {
+      await push("commit_lsn_regression", { sealed_lsn: prevSeal.lsn, reported: commit });
+    }
+    if (applied !== null) {
+      if ((sealedNow || s.mode !== "normal") && prevApplied !== null && lsnValue(applied) < lsnValue(prevApplied)) {
+        await push("neon_lsn_regression", { previous: prevApplied, reported: applied });
+      }
+      if (sealedNow && lsnValue(applied) > lsnValue(s.sealed.lsn)) {
+        await push("neon_lsn_beyond_seal", { sealed_lsn: s.sealed.lsn, reported: applied });
+      }
+    }
+    return events;
+  }
+
+  // POST neon-report: the Mac's applier session read Neon itself (applied LSN, who applied it, the write fence) and
+  // reports it. This is the coordinator's only view of Neon, and the evidence for the D3 incident checks.
+  neonReport(body) {
+    return this.mutate(async (s, now) => {
+      const epoch = body.epoch;
+      const applied = body.applied_lsn ?? null;
+      const fenceEpoch = body.fence_epoch ?? null;
+      const fenceWriter = body.fence_writer ?? null;
+      const appliedEpoch = body.applied_epoch ?? null;
+      const appliedMode = body.applied_mode ?? null;
+      const error = typeof body.error === "string" ? body.error.slice(0, 60) : null;
+      if (!Number.isSafeInteger(epoch) || (applied !== null && lsnValue(applied) === null) ||
+          (fenceEpoch !== null && !Number.isSafeInteger(fenceEpoch)) ||
+          (fenceWriter !== null && !WRITERS.includes(fenceWriter)) ||
+          (appliedEpoch !== null && !Number.isSafeInteger(appliedEpoch)) ||
+          (appliedMode !== null && !["normal", "compensating"].includes(appliedMode))) {
+        return { status: 400, body: { ok: false, error: "invalid neon report" } };
+      }
+      // A report made under an older epoch is stale: it can neither attest nor accuse.
+      if (epoch < s.epoch) return { status: 409, body: { ok: false, error: "stale epoch", epoch: s.epoch } };
+      const events = [];
+      const push = async (kind, detail) => { const e = await this.raiseIncident(s, now, kind, detail); if (e) events.push(e); };
+      const prev = s.neon_report;
+      const prevApplied = prev?.applied_lsn ?? null;
+      // Only a change since an earlier report can be judged (the first one has no baseline; the seal bounds still apply).
+      const advanced = applied !== null && prevApplied !== null && lsnValue(applied) > lsnValue(prevApplied);
+      if (epoch > s.epoch) await push("report_epoch_ahead", { reported: epoch });
+      if (fenceWriter === "cloud" && !["failover-write", "failback"].includes(s.mode)) {
+        await push("neon_cloud_writer_unexpected", { fence_epoch: fenceEpoch, mode: s.mode });
+      }
+      if (fenceEpoch !== null && fenceEpoch > s.epoch) await push("neon_fence_epoch_ahead", { fence_epoch: fenceEpoch });
+      if (applied !== null) {
+        if (prevApplied !== null && lsnValue(applied) < lsnValue(prevApplied)) {
+          await push("neon_lsn_regression", { previous: prevApplied, reported: applied });
+        }
+        if (s.sealed !== null && lsnValue(applied) > lsnValue(s.sealed.lsn)) {
+          await push("neon_lsn_beyond_seal", { sealed_lsn: s.sealed.lsn, reported: applied });
+        }
+        if (advanced) {
+          // Only the applier moves Neon's applied LSN: it must say so, under this or an earlier epoch, and never once
+          // Cloud owns writes.
+          if (["failover-write", "failback"].includes(s.mode)) await push("applier_after_promotion", { reported: applied });
+          else if (appliedMode === null || (appliedEpoch !== null && appliedEpoch > s.epoch)) {
+            await push("unattributed_neon_change", { reported: applied, applied_mode: appliedMode, applied_epoch: appliedEpoch });
+          } else if (s.mode === "failover-readonly" && appliedMode !== "compensating") {
+            await push("unattributed_neon_change", { reported: applied, applied_mode: appliedMode, mode: s.mode });
+          }
+        }
+      }
+      if (error === "lsn_beyond_seal" || error === "applied_beyond_seal") {
+        await push(error === "lsn_beyond_seal" ? "commit_after_seal" : "neon_lsn_beyond_seal", { applier_error: error });
+      }
+      s.neon_report = { at: now, epoch, applied_lsn: applied, fence_epoch: fenceEpoch, fence_writer: fenceWriter,
+        applied_epoch: appliedEpoch, applied_mode: appliedMode, error };
+      const transitions = await this.evaluate(s, now);
+      return { status: 200, body: { ok: true, epoch: s.epoch, writer: s.writer, mode: s.mode, incident: s.incident,
+        transitions: [...events, ...transitions] } };
+    });
+  }
+
+  // POST incident-clear: the explicit, authenticated reconcile step. The Mac ran a verify-style comparison (row counts
+  // and content hash of every replicated table, source vs Neon) and reports it with Neon's own position and fence.
+  // The coordinator re-checks that report against its record before it lifts the block; it does not promote by itself.
+  incidentClear(body) {
+    return this.mutate(async (s, now) => {
+      if (s.incident === null) return { status: 409, body: { ok: false, error: "no open incident" } };
+      if (!Number.isSafeInteger(body.epoch) || body.epoch !== s.epoch) {
+        return { status: 409, body: { ok: false, error: "epoch mismatch", epoch: s.epoch } };
+      }
+      if (body.incident_id !== s.incident.id) return { status: 409, body: { ok: false, error: "incident mismatch", incident_id: s.incident.id } };
+      if (["failover-write", "failback"].includes(s.mode)) {
+        return { status: 409, body: { ok: false, error: "cloud owns writes; reconcile through failback", mode: s.mode } };
+      }
+      const v = body.verify || {};
+      const n = body.neon || {};
+      const applied = lsnValue(n.applied_lsn);
+      const head = lsnValue(body.local_commit_lsn);
+      if (v.ok !== true || !Array.isArray(v.mismatched) || v.mismatched.length !== 0 ||
+          !Number.isSafeInteger(v.tables) || v.tables < 1 || !Number.isSafeInteger(v.rows) || v.rows < 0) {
+        return { status: 409, body: { ok: false, error: "verify did not pass" } };
+      }
+      if (!Number.isFinite(v.age_s) || v.age_s < 0 || v.age_s > 300) return { status: 409, body: { ok: false, error: "verify is not fresh" } };
+      if (applied === null || head === null || applied < head) {
+        return { status: 409, body: { ok: false, error: "neon is not caught up with the verified local commit position" } };
+      }
+      if (n.fence_writer === "cloud" || n.fence_writer === undefined || !Number.isSafeInteger(n.fence_epoch) || n.fence_epoch > s.epoch) {
+        return { status: 409, body: { ok: false, error: "neon write fence is not consistent with this epoch" } };
+      }
+      const cleared = s.incident;
+      s.incident = null;
+      // The verified state becomes the new baseline: no commit position before it is judged again.
+      s.neon_applied_max = n.applied_lsn;
+      s.neon_applied_lsn = n.applied_lsn;
+      s.last_local_commit_lsn = body.local_commit_lsn;
+      if (s.sealed !== null) s.sealed = { lsn: body.local_commit_lsn, at: s.sealed.at };
+      s.neon_report = { at: now, epoch: s.epoch, applied_lsn: n.applied_lsn, fence_epoch: n.fence_epoch, fence_writer: n.fence_writer,
+        applied_epoch: n.applied_epoch ?? null, applied_mode: n.applied_mode ?? null, error: null, via: "verify" };
+      const event = await this.record(s, "incident-cleared", { incident_id: cleared.id, kind: cleared.kind, kinds: cleared.kinds,
+        verified_tables: v.tables, verified_rows: v.rows, neon_applied_lsn: n.applied_lsn, local_commit_lsn: body.local_commit_lsn });
+      const transitions = await this.evaluate(s, now);
+      return { status: 200, body: { ok: true, ...publicState(s), transitions: [event, ...transitions] } };
+    });
   }
 
   async transition(s, to, type, detail = {}) {
     s.epoch += 1;
     Object.assign(s, to);
+    // A new local primary era: heartbeat positions are compared against a fresh baseline (the slot is re-seeded).
+    if (to.mode === "normal") { s.neon_applied_max = null; s.neon_report = null; }
     return this.record(s, type, detail);
   }
 
@@ -220,18 +377,31 @@ export class Coordinator {
       s.last_heartbeat_at = now;
       s.last_heartbeat_health_ok = health.rails === true && health.identity === true && health.postgres === true;
       s.last_heartbeat_writable = body.writable === true;
-      if (commit !== null) s.last_local_commit_lsn = commit;
-      if (applied !== null) s.neon_applied_lsn = applied;
-      s.standby_schema_ok = body.standby_schema_ok === true;
+      // postgres:true with no LSNs means the slot was busy (the agent omits both): the position is unknown right now.
+      s.last_heartbeat_lsn_missing = health.postgres === true && (commit === null || applied === null);
 
       // Seal before evaluating: a read-only report while no lease is granted fences local writes at `commit`.
       const willGrant = () => body.renew === true && s.mode === "normal" && s.writer === "local";
+      const prevSeal = s.sealed;
+      const prevApplied = s.neon_applied_max;
       if (body.writable === false && commit !== null && !willGrant()) {
-        const prior = s.sealed ? lsnValue(s.sealed.lsn) : null;
-        const lsn = prior !== null && prior > lsnValue(commit) ? s.sealed.lsn : commit;
+        const prior = prevSeal ? lsnValue(prevSeal.lsn) : null;
+        // The seal never moves once set (a later, higher commit is an incident, a lower one a regression).
+        const lsn = prior !== null ? prevSeal.lsn : commit;
         s.sealed = { lsn, at: s.sealed?.at ?? now };
       }
-      const transitions = await this.evaluate(s, now);
+      const events = [];
+      // While Cloud owns writes (or failback reconciles) local positions are moot: reconciliation replaces them.
+      if (!willGrant() && !["failover-write", "failback"].includes(s.mode)) {
+        events.push(...await this.checkPositions(s, now, { commit, applied, prevSeal, prevApplied }));
+      }
+      if (commit !== null) s.last_local_commit_lsn = commit;
+      if (applied !== null) {
+        s.neon_applied_lsn = applied;
+        if (s.neon_applied_max === null || lsnValue(applied) > lsnValue(s.neon_applied_max)) s.neon_applied_max = applied;
+      }
+      s.standby_schema_ok = body.standby_schema_ok === true;
+      const transitions = [...events, ...await this.evaluate(s, now)];
 
       let granted = false;
       if (willGrant()) {
@@ -256,9 +426,14 @@ export class Coordinator {
       if (!this.healthy(s, now)) return { status: 409, body: { ok: false, error: "local not healthy" } };
       const detail = {};
       for (const key of ["neon_lsn", "rows_replayed", "checks_passed"]) if (key in body) detail[key] = body[key];
-      const event = await this.transition(s, { mode: "normal", writer: "local", cloud_wrote: false, failback_started_at: null },
-        "failback-complete", { reason: "reconciliation complete", ...detail });
-      return { status: 200, body: { ok: true, ...publicState(s), transitions: [event] } };
+      const events = [];
+      if (s.incident !== null) {   // the reconciliation replaced local state from Neon and verified it: the incident is moot
+        events.push(await this.record(s, "incident-cleared", { incident_id: s.incident.id, kind: s.incident.kind, via: "failback-reconciliation" }));
+        s.incident = null;
+      }
+      events.push(await this.transition(s, { mode: "normal", writer: "local", cloud_wrote: false, failback_started_at: null },
+        "failback-complete", { reason: "reconciliation complete", ...detail }));
+      return { status: 200, body: { ok: true, ...publicState(s), transitions: events } };
     });
   }
 
@@ -289,6 +464,8 @@ export class Coordinator {
       let r;
       if (url.pathname === "/heartbeat") r = await this.heartbeat(input.body || {}, input.ts);
       else if (url.pathname === "/reconciled") r = await this.reconciled(input.body || {});
+      else if (url.pathname === "/neon-report") r = await this.neonReport(input.body || {});
+      else if (url.pathname === "/incident-clear") r = await this.incidentClear(input.body || {});
       else if (url.pathname === "/status") r = await this.status();
       else return json(404, { ok: false });
       return json(r.status, r.body);
@@ -302,6 +479,6 @@ export function publicState(s) {
   const keys = ["epoch", "writer", "mode", "lease_expires", "last_local_commit_lsn", "neon_applied_lsn", "standby_schema_ok",
     "sealed", "first_failure_at", "consecutive_failures", "last_success_at", "local_healthy_since", "last_probe_at",
     "last_probe_ok", "last_probe", "last_heartbeat_at", "last_heartbeat_health_ok", "last_heartbeat_writable",
-    "cloud_wrote", "failback_started_at"];
+    "cloud_wrote", "failback_started_at", "incident", "neon_report", "neon_applied_max", "last_heartbeat_lsn_missing"];
   return Object.fromEntries(keys.map(k => [k, s[k]]));
 }

@@ -42,6 +42,11 @@ function setup() {
       return c.heartbeat({ renew: true, writable: true, health: HEALTHY, last_local_commit_lsn: "0/1000",
         neon_applied_lsn: "0/1000", standby_schema_ok: true, ...extra }, ts);
     },
+    // Neon's own attestation (neon-report), made under the current epoch.
+    report(extra = {}) {
+      return c.neonReport({ epoch: c.state.epoch, applied_lsn: "0/2000", fence_epoch: 1, fence_writer: "none",
+        applied_epoch: c.state.epoch, applied_mode: "compensating", ...extra });
+    },
     async mode() { return (await c.route()).mode; },
   };
   return h;
@@ -159,12 +164,17 @@ test("tunnel down, Mac alive: renewal denied, local seals, Neon catches up, leas
   await h.heartbeat({ writable: false, last_local_commit_lsn: "0/2000", neon_applied_lsn: "0/2000", standby_schema_ok: false });
   assert.equal(await h.mode(), "failover-readonly");
 
-  const promoted = await h.heartbeat({ writable: false, last_local_commit_lsn: "0/2000", neon_applied_lsn: "0/2000" });
+  // Everything the Mac reported is in order, but Neon has not attested its own position yet: no promotion.
+  const waiting = await h.heartbeat({ writable: false, last_local_commit_lsn: "0/2000", neon_applied_lsn: "0/2000" });
+  assert.equal(waiting.body.mode, "failover-readonly");
+  assert.equal((await h.c.status()).body.promotion.neonAttested, false);
+  const promoted = await h.report({ applied_lsn: "0/2000" });
   assert.equal(promoted.body.mode, "failover-write");
   assert.equal(promoted.body.writer, "cloud");
   assert.equal(promoted.body.epoch, 3);
-  assert.equal(promoted.body.lease_granted, false);
   assert.deepEqual(promoted.body.transitions.map(e => e.type), ["failover-write"]);
+  const after = await h.heartbeat({ writable: false, last_local_commit_lsn: "0/2000", neon_applied_lsn: "0/2000" });
+  assert.equal(after.body.lease_granted, false);
 });
 
 test("fenced lease: Cloud may not write before lease_expires + margin, even when everything else is ready", async () => {
@@ -175,6 +185,7 @@ test("fenced lease: Cloud may not write before lease_expires + margin, even when
   const expires = h.c.state.lease_expires; // granted by the last heartbeat before failover
   assert.ok(expires - h.at() >= LEASE_MS - 20_000, "the old primary's lease is still running at failover");
   await h.heartbeat({ writable: false, last_local_commit_lsn: "0/3000", neon_applied_lsn: "0/3000" });
+  await h.report({ applied_lsn: "0/3000" });
   h.advance(expires + FENCE_MARGIN_MS - 1 - h.at());
   await h.probe(false);
   assert.equal(await h.mode(), "failover-readonly");
@@ -221,6 +232,7 @@ async function intoWrite(h) {
   for (let i = 0; i < 6; i++) await minute(h, { probeOk: false });
   h.advance(LEASE_MS + FENCE_MARGIN_MS);
   await h.heartbeat({ writable: false, last_local_commit_lsn: "0/2000", neon_applied_lsn: "0/2000" });
+  await h.report({ applied_lsn: "0/2000" });
   h.advance(20_000);
   await h.probe(false);
   assert.equal(await h.mode(), "failover-write");
@@ -349,6 +361,297 @@ test("lsnValue compares PostgreSQL LSNs numerically", () => {
   assert.equal(lsnValue("0/10"), 16n);
   assert.equal(lsnValue("x/1"), null);
   assert.equal(lsnValue(5), null);
+});
+
+// ---- D2 compensating sync and D3 commit-position protection (FAILOVER_PROTOCOL.md 2a, 2b) -------------------
+
+// Failover-readonly, local sealed at 0/2000, lease fenced, tunnel probe failing after the seal.
+async function sealedReadonly(h, { applied = "0/1800" } = {}) {
+  await healthyStart(h);
+  for (let i = 0; i < 6; i++) await minute(h, { probeOk: false });
+  assert.equal(await h.mode(), "failover-readonly");
+  h.advance(LEASE_MS + FENCE_MARGIN_MS);
+  await h.heartbeat({ writable: false, last_local_commit_lsn: "0/2000", neon_applied_lsn: applied });
+  h.advance(1000);
+  await h.probe(false);                              // a tunnel probe fails after the seal: local is still down
+  assert.equal(await h.mode(), "failover-readonly");
+}
+const sealedHb = (h, extra = {}) => h.heartbeat({ writable: false, last_local_commit_lsn: "0/2000", neon_applied_lsn: "0/2000", ...extra });
+const kinds = async h => (await h.c.status()).body.events.filter(e => e.type === "incident").map(e => e.kind);
+
+test("D2: Neon catching up during failover-readonly is explained; promotion needs Neon's own attestation at the seal", async () => {
+  const h = setup();
+  await sealedReadonly(h);
+  // Compensating batches push Neon up to the seal step by step: no incident, no promotion.
+  await h.report({ applied_lsn: "0/1400" });
+  await h.report({ applied_lsn: "0/1800" });
+  let st = (await h.c.status()).body;
+  assert.equal(st.incident, null);
+  assert.equal(st.promotion.neonAttested, false, "Neon is behind the seal");
+  assert.equal(st.mode, "failover-readonly");
+  await sealedHb(h);                                 // the Mac's slot says caught up, but Neon has not said so itself
+  assert.equal(await h.mode(), "failover-readonly");
+  const r = await h.report({ applied_lsn: "0/2000" });
+  assert.equal(r.body.mode, "failover-write");
+  assert.equal(r.body.writer, "cloud");
+  assert.deepEqual(r.body.transitions.map(e => e.type), ["failover-write"]);
+  assert.equal(h.c.state.incident, null);
+});
+
+test("D2: a neon-report that predates the seal, or that was made under another epoch, never attests", async () => {
+  const h = setup();
+  await healthyStart(h);
+  await h.report({ epoch: 1, applied_lsn: "0/2000" });           // normal mode, before any seal
+  for (let i = 0; i < 6; i++) await minute(h, { probeOk: false });
+  h.advance(LEASE_MS + FENCE_MARGIN_MS);
+  await sealedHb(h);
+  h.advance(1000);
+  await h.probe(false);
+  assert.equal(await h.mode(), "failover-readonly", "the old report does not cover the seal");
+  const stale = await h.report({ epoch: h.c.state.epoch - 1, applied_lsn: "0/2000" });
+  assert.equal(stale.status, 409, "a report from an older epoch is refused");
+  assert.equal(await h.mode(), "failover-readonly");
+  await h.report({ applied_lsn: "0/2000" });
+  assert.equal(await h.mode(), "failover-write");
+});
+
+test("D2: a sealed heartbeat without an LSN (slot busy) means not caught up; the next one with LSNs promotes", async () => {
+  const h = setup();
+  await sealedReadonly(h);
+  await h.report({ applied_lsn: "0/2000" });                    // Neon is at the seal: promotes unless held back
+  // (the report itself already promoted in this ordering, so build the busy case before the report instead)
+  const h2 = setup();
+  await sealedReadonly(h2, { applied: "0/2000" });
+  h2.advance(1000);
+  const busy = await h2.heartbeat({ writable: false, last_local_commit_lsn: undefined, neon_applied_lsn: undefined });
+  assert.equal(busy.status, 200);
+  assert.equal(h2.c.state.last_heartbeat_lsn_missing, true);
+  assert.equal(h2.c.state.sealed.lsn, "0/2000", "a busy heartbeat keeps the earlier seal");
+  const attest = await h2.report({ applied_lsn: "0/2000" });
+  assert.equal(attest.body.mode, "failover-readonly", "attested by Neon, but the newest sealed heartbeat has no LSN");
+  const promotion = (await h2.c.status()).body.promotion;
+  assert.equal(promotion.caughtUp, false);
+  assert.equal(promotion.neonAttested, true);
+  h2.advance(1000);
+  const next = await sealedHb(h2);
+  assert.equal(next.body.mode, "failover-write");
+  // Postgres down (honest false) is unhealthy, not a missing position: it does not hold the flag.
+  const h3 = setup();
+  await sealedReadonly(h3, { applied: "0/2000" });
+  h3.advance(1000);
+  await h3.heartbeat({ writable: false, last_local_commit_lsn: undefined, neon_applied_lsn: undefined, health: { ...HEALTHY, postgres: false } });
+  assert.equal(h3.c.state.last_heartbeat_lsn_missing, false);
+});
+
+test("D3: a Neon applied LSN beyond the seal opens an incident, blocks promotion and shows in status", async () => {
+  const h = setup();
+  await sealedReadonly(h);
+  const hb = await sealedHb(h, { neon_applied_lsn: "0/2800" });
+  assert.deepEqual(hb.body.transitions.map(e => e.type), ["incident"]);
+  assert.equal(hb.body.transitions[0].kind, "neon_lsn_beyond_seal");
+  const r = await h.report({ applied_lsn: "0/2000" });           // everything else is in order
+  assert.equal(r.body.mode, "failover-readonly");
+  const st = (await h.c.status()).body;
+  assert.equal(st.incident.kind, "neon_lsn_beyond_seal");
+  assert.equal(st.promotion.noIncident, false);
+  assert.equal(st.promotion.ok, false);
+  assert.deepEqual(await kinds(h), ["neon_lsn_beyond_seal"]);
+  assert.equal(h.c.state.sealed.lsn, "0/2000", "the seal never moves");
+});
+
+test("D3: a local commit LSN above the seal opens an incident and the seal stays where it was", async () => {
+  const h = setup();
+  await sealedReadonly(h);
+  const hb = await sealedHb(h, { last_local_commit_lsn: "0/2400", neon_applied_lsn: "0/2000" });
+  assert.equal(hb.body.transitions[0].kind, "commit_after_seal");
+  assert.equal(h.c.state.sealed.lsn, "0/2000");
+  await h.report({ applied_lsn: "0/2000" });
+  assert.equal(await h.mode(), "failover-readonly");
+});
+
+test("D3: LSN regressions (Mac commit LSN, Neon applied LSN in a heartbeat, Neon applied LSN in a report) open incidents", async () => {
+  const a = setup();
+  await sealedReadonly(a);
+  const r1 = await sealedHb(a, { last_local_commit_lsn: "0/1F00", neon_applied_lsn: "0/1800" });
+  assert.equal(r1.body.transitions[0].kind, "commit_lsn_regression");
+
+  const b = setup();
+  await sealedReadonly(b);                                        // heartbeat applied 0/1800 so far
+  const r2 = await sealedHb(b, { neon_applied_lsn: "0/1700" });
+  assert.equal(r2.body.transitions[0].kind, "neon_lsn_regression");
+  assert.equal(b.c.state.neon_applied_max, "0/1800");
+
+  const c = setup();
+  await sealedReadonly(c);
+  await c.report({ applied_lsn: "0/1800" });
+  const r3 = await c.report({ applied_lsn: "0/1000" });
+  assert.equal(r3.status, 200);
+  assert.deepEqual(await kinds(c), ["neon_lsn_regression"]);
+  await c.report({ applied_lsn: "0/2000" });
+  assert.equal(await c.mode(), "failover-readonly");
+});
+
+test("D3: reports that Neon was changed by someone other than the applier open incidents (split-brain evidence)", async () => {
+  const cases = [
+    ["cloud writer while Cloud holds no grant", { fence_writer: "cloud", fence_epoch: 2 }, "neon_cloud_writer_unexpected"],
+    ["fence epoch ahead of the coordinator", { fence_epoch: 99 }, "neon_fence_epoch_ahead"],
+    ["report from a higher epoch than the coordinator", { epoch: 99 }, "report_epoch_ahead"],
+    ["applied LSN moved without an applier mode", { applied_lsn: "0/1900", applied_mode: null }, "unattributed_neon_change"],
+    ["applied LSN moved by a normal-mode applier during failover-readonly", { applied_lsn: "0/1900", applied_mode: "normal" }, "unattributed_neon_change"],
+    ["applier run reported a commit beyond the seal", { error: "lsn_beyond_seal" }, "commit_after_seal"],
+    ["applier found Neon already beyond the seal", { error: "applied_beyond_seal" }, "neon_lsn_beyond_seal"],
+  ];
+  for (const [label, extra, kind] of cases) {
+    const h = setup();
+    await sealedReadonly(h);
+    await h.report({ applied_lsn: "0/1800" });                    // a baseline so later advances can be judged
+    const r = await h.report({ applied_lsn: "0/1800", ...extra });
+    assert.equal(r.status, 200, label);
+    assert.deepEqual(await kinds(h), [kind], label);
+    await h.report({ applied_lsn: "0/2000" });
+    assert.equal(await h.mode(), "failover-readonly", `${label}: promotion stays blocked`);
+  }
+});
+
+test("D3: after promotion the applier must be silent: an advancing Neon applied LSN is an incident", async () => {
+  const h = setup();
+  await sealedReadonly(h, { applied: "0/2000" });
+  await h.report({ applied_lsn: "0/2000" });
+  assert.equal(await h.mode(), "failover-write");
+  const r = await h.report({ applied_lsn: "0/2800", fence_writer: "cloud", fence_epoch: h.c.state.epoch });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await kinds(h), ["neon_lsn_beyond_seal", "applier_after_promotion"]);
+});
+
+test("split brain: Cloud owns writes, the Mac cannot get a lease; its heartbeats never move the record", async () => {
+  const h = setup();
+  await sealedReadonly(h, { applied: "0/2000" });
+  await h.report({ applied_lsn: "0/2000" });
+  assert.equal(await h.mode(), "failover-write");
+  const epoch = h.c.state.epoch;
+  for (let i = 0; i < 5; i++) {
+    h.advance(20_000);
+    const hb = await h.heartbeat({ renew: true, writable: true, last_local_commit_lsn: "0/9000", neon_applied_lsn: "0/9000", health: { ...HEALTHY, rails: false } });
+    assert.equal(hb.body.lease_granted, false);
+    assert.equal(hb.body.writer, "cloud");
+  }
+  assert.equal(h.c.state.epoch, epoch);
+  assert.equal(h.c.state.sealed.lsn, "0/2000");
+  assert.equal(h.c.state.incident, null, "local positions are moot while Cloud owns writes");
+});
+
+test("stale writes: a stale-epoch report changes nothing and costs no storage write; a stale heartbeat is refused", async () => {
+  const h = setup();
+  await sealedReadonly(h);
+  const before = structuredClone(h.c.state);
+  const writes = h.storage.writes;
+  const r = await h.c.neonReport({ epoch: 1, applied_lsn: "0/2000", fence_epoch: 99, fence_writer: "cloud" });
+  assert.equal(r.status, 409);
+  assert.deepEqual(h.c.state, before);
+  assert.equal(h.storage.writes, writes);
+  for (const bad of [{ epoch: "2", applied_lsn: "0/1" }, { epoch: 2, applied_lsn: "zz" }, { epoch: 2, fence_writer: "mars" },
+    { epoch: 2, applied_mode: "other" }, { epoch: 2, fence_epoch: 1.5 }]) {
+    assert.equal((await h.c.neonReport(bad)).status, 400, JSON.stringify(bad));
+  }
+  assert.deepEqual(h.c.state, before);
+});
+
+test("promotion race: a bad heartbeat and Neon's attestation are serialized; promotion needs the attestation first", async () => {
+  // Order 1: the position anomaly is processed first, so the attestation cannot promote.
+  const a = setup();
+  await sealedReadonly(a, { applied: "0/2000" });
+  await Promise.all([sealedHb(a, { neon_applied_lsn: "0/3000" }), a.report({ applied_lsn: "0/2000" })]);
+  assert.equal(await a.mode(), "failover-readonly");
+  assert.equal(a.c.state.incident.kind, "neon_lsn_beyond_seal");
+  // Order 2: the attestation lands first and promotes (epoch +1, once); the late anomaly is moot (Cloud owns writes).
+  const b = setup();
+  await sealedReadonly(b, { applied: "0/2000" });
+  const epoch = b.c.state.epoch;
+  await Promise.all([b.report({ applied_lsn: "0/2000" }), sealedHb(b, { neon_applied_lsn: "0/3000" })]);
+  assert.equal(await b.mode(), "failover-write");
+  assert.equal(b.c.state.epoch, epoch + 1);
+  // Two attestations in a row never promote twice.
+  await Promise.all([b.report({ applied_lsn: "0/2000" }), b.report({ applied_lsn: "0/2000" })]);
+  assert.equal(b.c.state.epoch, epoch + 1);
+});
+
+function clearBody(h, extra = {}) {
+  return {
+    epoch: h.c.state.epoch, incident_id: h.c.state.incident.id,
+    verify: { ok: true, tables: 12, rows: 3456, mismatched: [], age_s: 5 },
+    neon: { applied_lsn: "0/2800", fence_epoch: 1, fence_writer: "none", applied_epoch: h.c.state.epoch, applied_mode: "compensating" },
+    local_commit_lsn: "0/2800", ...extra,
+  };
+}
+
+test("D3: only an authenticated, passing verify clears the incident; every other attempt is refused and changes nothing", async () => {
+  const h = setup();
+  await sealedReadonly(h);
+  assert.equal((await h.c.incidentClear({ epoch: 2 })).status, 409, "no incident yet");
+  await sealedHb(h, { last_local_commit_lsn: "0/2800", neon_applied_lsn: "0/2800" });   // the fence leaked: head 0/2800
+  assert.equal(h.c.state.incident.kind, "commit_after_seal");
+  const before = structuredClone(h.c.state);
+  const refusals = [
+    clearBody(h, { epoch: 1 }),
+    clearBody(h, { incident_id: 999 }),
+    clearBody(h, { verify: { ok: false, tables: 12, rows: 1, mismatched: ["public.accounts"], age_s: 1 } }),
+    clearBody(h, { verify: { ok: true, tables: 12, rows: 1, mismatched: ["public.accounts"], age_s: 1 } }),
+    clearBody(h, { verify: { ok: true, tables: 0, rows: 0, mismatched: [], age_s: 1 } }),
+    clearBody(h, { verify: { ok: true, tables: 12, rows: 1, mismatched: [], age_s: 301 } }),
+    clearBody(h, { verify: { ok: true, tables: 12, rows: 1, mismatched: [] } }),
+    clearBody(h, { verify: undefined }),
+    clearBody(h, { neon: { applied_lsn: "0/2000", fence_epoch: 1, fence_writer: "none" } }),                 // Neon behind the local head
+    clearBody(h, { neon: { applied_lsn: "0/2800", fence_epoch: 1, fence_writer: "cloud" } }),
+    clearBody(h, { neon: { applied_lsn: "0/2800", fence_epoch: 77, fence_writer: "none" } }),
+    clearBody(h, { neon: { applied_lsn: "0/2800", fence_writer: "none" } }),
+    clearBody(h, { neon: { applied_lsn: "garbage", fence_epoch: 1, fence_writer: "none" } }),
+    clearBody(h, { local_commit_lsn: null }),
+  ];
+  for (const body of refusals) {
+    const r = await h.c.incidentClear(body);
+    assert.equal(r.status, 409, JSON.stringify(body));
+  }
+  assert.deepEqual(h.c.state, before);
+  assert.equal(await h.mode(), "failover-readonly");
+
+  // The passing verify clears it, rebases the seal onto the verified head and records the event; promotion then follows
+  // Neon's own attestation as usual (the check re-runs, it is not skipped).
+  const ok = await h.c.incidentClear(clearBody(h));
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.incident, null);
+  assert.equal(ok.body.transitions[0].type, "incident-cleared");
+  assert.equal(h.c.state.sealed.lsn, "0/2800");
+  assert.equal(ok.body.mode, "failover-write", "verified report attests Neon at the new head, so promotion proceeds");
+  assert.equal((await h.c.incidentClear(clearBody({ c: { state: { epoch: h.c.state.epoch, incident: { id: 1 } } } }))).status, 409,
+    "nothing left to clear");
+});
+
+test("D3: an incident can never be cleared once Cloud owns writes; failback reconciliation retires it", async () => {
+  const h = setup();
+  await sealedReadonly(h, { applied: "0/2000" });
+  await h.report({ applied_lsn: "0/2000" });
+  assert.equal(await h.mode(), "failover-write");
+  h.c.state.incident = { id: 7, kind: "x", detail: {}, at: h.at(), epoch: 3, mode: "failover-readonly", count: 1, kinds: ["x"] };
+  const r = await h.c.incidentClear({ epoch: h.c.state.epoch, incident_id: 7, verify: { ok: true, tables: 1, rows: 1, mismatched: [], age_s: 1 },
+    neon: { applied_lsn: "0/2800", fence_epoch: 1, fence_writer: "none" }, local_commit_lsn: "0/2800" });
+  assert.equal(r.status, 409);
+  for (let i = 0; i < 2; i++) await minute(h, { probeOk: true, hb: { writable: false } });
+  assert.equal(await h.mode(), "failback");
+  const done = await h.c.reconciled({ epoch: h.c.state.epoch, status: "complete" });
+  assert.equal(done.status, 200);
+  assert.equal(h.c.state.incident, null);
+  assert.deepEqual(done.body.transitions.map(e => e.type), ["incident-cleared", "failback-complete"]);
+});
+
+test("an open incident does not stop local from coming back; it only blocks Cloud promotion until cleared", async () => {
+  const h = setup();
+  await sealedReadonly(h);
+  await sealedHb(h, { neon_applied_lsn: "0/3000" });
+  assert.ok(h.c.state.incident);
+  for (let i = 0; i < 3; i++) await minute(h, { probeOk: true, hb: { writable: true } });
+  assert.equal(await h.mode(), "normal");
+  assert.ok(h.c.state.incident, "still open: only an explicit verify clears it");
+  assert.equal(h.c.state.neon_applied_max, "0/1000", "baseline reset when local took ownership again");
 });
 
 // ---- Worker integration: routing, control endpoints, cron --------------------------------------------------
@@ -544,6 +847,42 @@ test("status and reconciled endpoints are authenticated; status exposes the reco
   const rec = await worker.fetch(await signed("/__billie/edge/v1/reconciled", { body: { epoch: 1, status: "complete" } }), env);
   assert.equal(rec.status, 409);
   assert.equal((await worker.fetch(await signed("/__billie/edge/v1/other"), env)).status, 404);
+});
+
+test("neon-report and incident-clear: HMAC required, POST only, replay-proof, never forwarded; incidents show in status", async () => {
+  const NR = "/__billie/edge/v1/neon-report";
+  const IC = "/__billie/edge/v1/incident-clear";
+  const report = { epoch: 1, applied_lsn: "0/10", fence_epoch: 1, fence_writer: "none", applied_epoch: 1, applied_mode: "normal" };
+  for (const path of [NR, IC]) {
+    assert.equal((await worker.fetch(new Request(`https://api.billieweather.com${path}`, { method: "POST", body: "{}" }), env)).status, 401);
+    assert.equal((await worker.fetch(await signed(path, { body: report, key: "x".repeat(48) }), env)).status, 401);
+    assert.equal((await worker.fetch(await signed(path, { method: "GET" }), env)).status, 405);
+    assert.equal((await worker.fetch(await signed(path, { body: report, host: "id.billieweather.com" }), env)).status, 404);
+  }
+  const ok = await worker.fetch(await signed(NR, { body: report }), env);
+  assert.equal(ok.status, 200);
+  const nonce = "replay-nonce-neon-report-01";
+  const ts = Date.now() + 5;
+  assert.equal((await worker.fetch(await signed(NR, { body: report, nonce, ts }), env)).status, 200);
+  assert.equal((await worker.fetch(await signed(NR, { body: report, nonce, ts }), env)).status, 401);
+  // A stale-epoch report is refused by the Coordinator and reaches the caller as 409.
+  assert.equal((await worker.fetch(await signed(NR, { body: { ...report, epoch: 0 } }), env)).status, 409);
+  // Nothing to clear.
+  assert.equal((await worker.fetch(await signed(IC, { body: { epoch: 1, incident_id: 1 } }), env)).status, 409);
+  // An incident (cloud writer where Cloud holds no grant) is visible in status and notified.
+  env.OWNER_NOTIFY = { send: async message => { sent.push(message); } };
+  env.NOTIFY_FROM = "edge@billieweather.com";
+  env.NOTIFY_TO = "owner@example.test";
+  const waits = [];
+  const bad = await worker.fetch(await signed(NR, { body: { ...report, fence_writer: "cloud", fence_epoch: 1 } }), env, { waitUntil: p => waits.push(p) });
+  assert.equal(bad.status, 200);
+  await Promise.all(waits);
+  assert.equal(sent.length, 1, "the owner is notified of the incident");
+  assert.match(sent[0].raw, /Subject: .*incident/);
+  const status = await (await worker.fetch(await signed("/__billie/edge/v1/status", { method: "GET" }), env)).json();
+  assert.equal(status.incident.kind, "neon_cloud_writer_unexpected");
+  assert.equal(status.events.at(-1).type, "incident");
+  assert.equal(calls.length, 0, "control calls are never forwarded to an origin");
 });
 
 test("cron probes only the tunnel origins and fails over without any visitor traffic; wakes standby and notifies once", async () => {

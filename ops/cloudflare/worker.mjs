@@ -373,7 +373,7 @@ async function verifySignature(key, signature, text) {
   return crypto.subtle.verify("HMAC", k, bytes, encoder.encode(text)); // constant-time comparison
 }
 
-const CONTROL = { heartbeat: "POST", reconciled: "POST", status: "GET" };
+const CONTROL = { heartbeat: "POST", reconciled: "POST", "neon-report": "POST", "incident-clear": "POST", status: "GET" };
 const MAX_CONTROL_BODY = 8192;
 
 function controlJson(status, body) {
