@@ -1,19 +1,30 @@
-# Campaign state: local-first Production (lead `claude-002f0a8f`)
+# Campaign state: local-first Production (lead `claude-2070f229`, took over from `claude-002f0a8f` 2026-12-09 15:25)
 
 Resume here. Read [BRIEF.md](BRIEF.md) first. Update this file and commit after every milestone.
 Machine-readable status: `state.json` next to this file. Runtime supervisor state (outside Git):
 `~/.billieweather-dev/campaigns/claude-002f0a8f/`.
 
+## Takeover 2026-12-09 15:25 (lead `claude-2070f229`)
+Owner approved D1–D6 (commit pending changes; compensating Neon sync while Cloud is read-only; block promotion on
+unexpected commit-position advance; job lease enforcement; standby schema compatibility; resume). Former lead session
+exited after handing over. Supervisor: old tmux supervisor stopped (old runtime keeps STOP + SUPERSEDED); new single
+supervisor in tmux `billie-lfp-supervisor`, label `claude-2070f229`, runtime `~/.billieweather-dev/campaigns/claude-2070f229/`,
+watches lead session `2070f229*` + its subagents. D1 committed c3da4951 (corrects e5a6914b's test claim).
+GPG backup key decrypts non-interactively now (agent cache), so the decrypt+restore test no longer needs the owner.
+Release composition: base 9127f5ea + overlay a58a0fc4 (applies cleanly; held Task 01 migrations excluded).
+Parallel workstreams (sub-labels `claude-2070f229-<ws>`): backup (decrypt/restore verify), sync (D2/D3 + coordinator),
+jobs (D4), schema (D5), release (composer, standby image plan, readiness check, CUTOVER.md), live-state inventory.
+**Critical-path owner action:** `sudo ~/Documents/Develop/BillieWeather/ops/local-production/bin/privileged-setup.sh`.
+
 ## Owner actions (2026-12-09 ~04:00 sweep)
 | Item | Status |
 | --- | --- |
-| `sudo ops/local-production/bin/privileged-setup.sh` (80cc0bc9) | PENDING owner |
-| `npx -y wrangler@4 login` | PENDING owner |
-| `cloudflared tunnel login` | PENDING owner |
+| `sudo ops/local-production/bin/privileged-setup.sh` (reviewed c3da4951) | PENDING owner (critical path) |
+| `wrangler login`, `cloudflared tunnel login` | DONE (verified 04:40) |
 | Confirm A (write-freeze during cutover), B (live failover drill), C (no worktrees) | PENDING owner |
 | Neon downgrade to Free (console only). Prerequisite needs an explicit owner decision: delete ≥28 of 38 prod-project branches (31 `release-restore-*` + release rehearsal branches = irreversible Production restore points; replaced by encrypted backups + verified rehearsal), history 7 d → Free max, org-wide (also affects team-compass). See COST_AUDIT.md | OWNER DECISION |
 | Optional: enable Budgets API / set a GCP budget alert (agent lacks billing permission) | OPTIONAL |
-| One GPG decrypt (backup key has a passphrase) for an encrypted-restore test | LATER, morning |
+| GPG decrypt for restore test | NOT NEEDED (agent cache decrypts, 15:30) |
 | Optional: console quota increase us-east5 Cloud Run CPU/memory if the 8 vCPU / 32 GiB / max 3 spec is still wanted (API request auto-denied) | OPTIONAL |
 
 Already available: gcloud (Secret Manager readable), neonctl, GitHub credential in Keychain, GPG backup public

@@ -8,7 +8,8 @@
 #      exponentially (10 min .. 2 h); after 5 in a row the supervisor stops launching and writes $RT/ATTENTION.
 set -uo pipefail
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
-LABEL=${CAMPAIGN_LABEL:-claude-002f0a8f}
+LABEL=${CAMPAIGN_LABEL:-claude-2070f229}
+LEAD_SESSION=${LEAD_SESSION:-${LABEL#claude-}}
 STATE=${CAMPAIGN_STATE:-$REPO/docs/campaigns/local-first-production/state.json}
 RT=${CAMPAIGN_RUNTIME:-$HOME/.billieweather-dev/campaigns/$LABEL}
 CFG=${CLAUDE_CONFIG_DIR:-$HOME/.claude-second}
@@ -25,7 +26,7 @@ idle_minutes() {
   local newest=0 f m id
   while IFS= read -r f; do
     id=${f#"$PROJ"/}; id=${id%%/*}; id=${id%.jsonl}
-    if [[ "$id" == "${LEAD_SESSION:-002f0a8f}"* ]] || grep -qx "$id" "$RT/sessions.txt"; then
+    if [[ "$id" == "$LEAD_SESSION"* ]] || grep -qx "$id" "$RT/sessions.txt"; then
       m=$(stat -f %m "$f"); (( m > newest )) && newest=$m
     fi
   done < <(find "$PROJ" -name '*.jsonl' -type f 2>/dev/null)
