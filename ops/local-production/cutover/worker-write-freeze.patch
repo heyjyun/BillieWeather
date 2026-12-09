@@ -1,0 +1,76 @@
+--- a/ops/cloudflare/worker.mjs
++++ b/ops/cloudflare/worker.mjs
+@@ -224,6 +224,7 @@
+     "local-unavailable": "BillieWeather is briefly unavailable. Please try again in a minute.",
+     "standby-readonly": "BillieWeather is running on its standby in read-only mode. Changes cannot be saved right now; please try again later.",
+     "standby-unavailable": "BillieWeather's standby is starting. Please try again in a minute.",
++    "write-freeze": "BillieWeather is being moved to new hardware and is paused for a few minutes. Nothing is lost; please try again shortly.",
+   };
+   const message = messages[reason] || messages["local-unavailable"];
+   const headers = { "retry-after": String(retryAfter), "cache-control": "no-store", "x-billie-edge": reason };
+@@ -454,12 +455,23 @@
+ }
+ 
+ // ---- entry points --------------------------------------------------------------------------------------------
++
++// Cutover write freeze (docs/campaigns/local-first-production/CUTOVER.md). WRITE_FREEZE="1" answers every request except the
++// two health paths with 503 + Retry-After and forwards nothing, in legacy and in failover mode. GETs are frozen as well, because
++// the pre-standby images write on some GETs (session touch, OAuth callbacks). Unset the variable (or set it to anything but "1")
++// and redeploy to lift it.
++export function writeFrozen(request, env) {
++  if (env.WRITE_FREEZE !== "1") return false;
++  const path = new URL(request.url).pathname;
++  return !(request.method === "GET" && (path === "/up" || path === "/health"));
++}
+ 
+ export default {
+   async fetch(request, env, ctx) {
+     const incoming = new URL(request.url);
+     const route = originFor(incoming.hostname, env);
+     if (!route) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
++    if (!incoming.pathname.startsWith(CONTROL_PREFIX) && writeFrozen(request, env)) return unavailable(request, { reason: "write-freeze", retryAfter: 120 });
+     const config = failoverConfig(env);
+     const secretOk = !!env.ORIGIN_AUTH_SECRET && env.ORIGIN_AUTH_SECRET.length >= 32;
+     if (!secretOk || config?.error || (!config && !validOrigin(route.origin))) {
+--- a/ops/cloudflare/worker.test.mjs
++++ b/ops/cloudflare/worker.test.mjs
+@@ -2,7 +2,7 @@
+ import { test, beforeEach } from "node:test";
+ import assert from "node:assert/strict";
+ import worker, {
+-  originFor, isCacheableAsset, CLIENT_IP_HEADER, ORIGIN_AUTH_HEADER, validOrigin, validPrimaryOrigin, failoverConfig,
++  writeFrozen, originFor, isCacheableAsset, CLIENT_IP_HEADER, ORIGIN_AUTH_HEADER, validOrigin, validPrimaryOrigin, failoverConfig,
+ } from "./worker.mjs";
+ 
+ const SECRET = "s".repeat(48);
+@@ -215,3 +215,30 @@
+   assert.equal(res.status, 404);
+   assert.equal(calls.length, 0);
+ });
++
++test("WRITE_FREEZE=1 answers 503 for everything but /up and /health and forwards nothing", async () => {
++  const frozen = { ...env, WRITE_FREEZE: "1" };
++  for (const [method, url] of [["POST", "https://api.billieweather.com/api/client/v1/transactions"], ["GET", "https://api.billieweather.com/app"],
++    ["GET", "https://id.billieweather.com/v1/google/callback"], ["PATCH", "https://billieweather.com/x"], ["DELETE", "https://api.billieweather.com/x"],
++    ["GET", "https://api.billieweather.com/cable"], ["POST", "https://api.billieweather.com/up"]]) {
++    const res = await worker.fetch(req(url, { method }), frozen);
++    assert.equal(res.status, 503, method + " " + url);
++    assert.equal(res.headers.get("retry-after"), "120");
++    assert.equal(res.headers.get("x-billie-edge"), "write-freeze");
++  }
++  assert.equal(calls.length, 0);
++  const json = await worker.fetch(req("https://api.billieweather.com/api/client/v1/account", { headers: { accept: "application/json" } }), frozen);
++  assert.equal((await json.json()).reason, "write-freeze");
++  for (const url of ["https://api.billieweather.com/up", "https://id.billieweather.com/health"]) {
++    assert.equal((await worker.fetch(req(url), frozen)).status, 200);
++  }
++  assert.equal(calls.length, 2);
++});
++
++test("WRITE_FREEZE unset or not exactly 1 changes nothing", async () => {
++  for (const v of [undefined, "", "0", "true"]) {
++    const r = req("https://api.billieweather.com/app", { method: "POST" });
++    assert.equal(writeFrozen(r, { ...env, WRITE_FREEZE: v }), false);
++  }
++  assert.equal((await worker.fetch(req("https://api.billieweather.com/app", { method: "POST" }), env)).status, 200);
++});

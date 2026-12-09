@@ -107,5 +107,27 @@ class ReadinessTest(unittest.TestCase):
         self.assertEqual(R.env_names(p), {"A", "D"})
 
 
+class FreezePatchTest(unittest.TestCase):
+    def test_worker_freeze_patch_applies_and_passes_worker_tests(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node not installed")
+        cf = LP.parents[1] / "ops" / "cloudflare"
+        tmp = Path(tempfile.mkdtemp(prefix="freeze-patch-"))
+        self.addCleanup(shutil.rmtree, str(tmp), True)
+        dst = tmp / "ops" / "cloudflare"
+        dst.mkdir(parents=True)
+        for f in ("worker.mjs", "worker.test.mjs", "coordinator.mjs"):
+            shutil.copy(str(cf / f), str(dst / f))
+        if "writeFrozen" not in (dst / "worker.mjs").read_text():
+            r = subprocess.run(["patch", "-p1", "-s", "-i", str(LP / "cutover" / "worker-write-freeze.patch")], cwd=str(tmp),
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+            self.assertEqual(r.returncode, 0, r.stdout)
+        r = subprocess.run([node, "--test", "worker.test.mjs"], cwd=str(dst), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           universal_newlines=True)
+        self.assertEqual(r.returncode, 0, r.stdout[-800:])
+        self.assertIn("WRITE_FREEZE=1 answers 503", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
