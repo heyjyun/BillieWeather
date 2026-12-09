@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "comment": "Local Production / standby release = Production base commit + infrastructure overlay only (Task 01 release hold). Never add feature commits or migrations here.",
+  "base": "9127f5ea",
+  "overlays": [
+    "a58a0fc4"
+  ],
+  "overlay_exclude": [
+    "docs/"
+  ],
+  "tooling": {
+    "commit": "c3da4951",
+    "path": "ops/local-production",
+    "exclude": [
+      "ops/local-production/campaign",
+      "ops/local-production/release",
+      "ops/local-production/cutover"
+    ]
+  },
+  "schema_paths": [
+    "db",
+    "services/identity-api/identity_api/migrations",
+    "services/identity-api/identity_api/schema.py"
+  ],
+  "allow_schema_change": false,
+  "expected_tree": "9b45c25a46256dd71360fe55041376a236a6a8e2"
+}
