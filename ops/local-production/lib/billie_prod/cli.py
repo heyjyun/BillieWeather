@@ -56,6 +56,7 @@ def build_parser():
     sub.add_parser("doctor", parents=[common], help="check hardware, tools and setup")
     d = sub.add_parser("deploy", parents=[common], help="install a commit into releases/ and switch current")
     d.add_argument("--sha", help="commit-ish (default HEAD)")
+    d.add_argument("--from-dir", help="prepared release directory <40-hex>/ with a RELEASE file (release/compose.py output); --sha is ignored")
     d.add_argument("--skip-deps", action="store_true", help="do not install ruby/gems/venv/assets")
     d.add_argument("--skip-assets", action="store_true")
     d.add_argument("--restart", action="store_true", help="restart services after switching")

@@ -263,8 +263,25 @@ def _deps(ctx, release: Path, skip_assets: bool):
                 raise SystemExit("asset build failed: " + " ".join(cmd))
 
 
+def prepared_release(path) -> dict:
+    """RELEASE of a directory prepared by ops/local-production/release/compose.py (id = git tree id, 40-hex). The
+    directory is copied verbatim; nothing is resolved against the repository, so the id need not be a commit."""
+    d = Path(path).resolve()
+    try:
+        meta = json.loads((d / "RELEASE").read_text())
+    except (OSError, ValueError):
+        raise SystemExit("%s has no readable RELEASE file" % d)
+    if not (isinstance(meta, dict) and isinstance(meta.get("sha"), str) and SHA_RE.fullmatch(meta["sha"])):
+        raise SystemExit("%s/RELEASE must carry a 40-hex sha" % d)
+    if d.name != meta["sha"]:
+        raise SystemExit("directory name %s must equal RELEASE sha %s" % (d.name, meta["sha"]))
+    return meta
+
+
 def deploy(ctx, args) -> int:
-    sha = resolve_sha(args.sha or "HEAD")
+    from_dir = getattr(args, "from_dir", None)
+    prepared = prepared_release(from_dir) if from_dir else None
+    sha = prepared["sha"] if prepared else resolve_sha(args.sha or "HEAD")
     base = c.base()
     rel = base / "releases" / sha
     steps = []
@@ -280,6 +297,12 @@ def deploy(ctx, args) -> int:
             return
         part = base / "releases" / (sha + ".partial")
         shutil.rmtree(str(part), ignore_errors=True)
+        if prepared:
+            shutil.copytree(str(Path(from_dir).resolve()), str(part), symlinks=True)
+            (part / "RELEASE").write_text(json.dumps(dict(prepared, deployed_at=c.now_iso()), indent=2, sort_keys=True) + "\n")
+            subprocess.run(["chmod", "-R", "u+rwX,g+rX,o-rwx", str(part)], check=True)
+            os.rename(str(part), str(rel))
+            return
         part.mkdir(parents=True)
         cmd = ["git", "-C", str(c.REPO_ROOT), "archive", sha] + (args.archive_path or [])
         g = subprocess.Popen(cmd, stdout=subprocess.PIPE)
@@ -292,7 +315,7 @@ def deploy(ctx, args) -> int:
         subprocess.run(["chmod", "-R", "u+rwX,g+rX,o-rwx", str(part)], check=True)
         os.rename(str(part), str(rel))
 
-    _step(ctx, steps, "archive commit into releases/" + sha[:12], archive)
+    _step(ctx, steps, ("copy prepared release into releases/" if prepared else "archive commit into releases/") + sha[:12], archive)
     if not args.skip_deps:
         _step(ctx, steps, "install ruby, gems, identity venv" + ("" if args.skip_assets else ", assets"),
               lambda: _deps(ctx, rel, args.skip_assets))

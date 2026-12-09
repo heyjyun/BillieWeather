@@ -224,6 +224,7 @@ export function unavailable(request, { reason, retryAfter }) {
     "local-unavailable": "BillieWeather is briefly unavailable. Please try again in a minute.",
     "standby-readonly": "BillieWeather is running on its standby in read-only mode. Changes cannot be saved right now; please try again later.",
     "standby-unavailable": "BillieWeather's standby is starting. Please try again in a minute.",
+    "write-freeze": "BillieWeather is being moved to new hardware and is paused for a few minutes. Nothing is lost; please try again shortly.",
   };
   const message = messages[reason] || messages["local-unavailable"];
   const headers = { "retry-after": String(retryAfter), "cache-control": "no-store", "x-billie-edge": reason };
@@ -455,11 +456,22 @@ function after(env, ctx, transitions, config) {
 
 // ---- entry points --------------------------------------------------------------------------------------------
 
+// Cutover write freeze (docs/campaigns/local-first-production/CUTOVER.md). WRITE_FREEZE="1" answers every request except the
+// two health paths with 503 + Retry-After and forwards nothing, in legacy and in failover mode. GETs are frozen as well, because
+// the pre-standby images write on some GETs (session touch, OAuth callbacks). Unset the variable (or set it to anything but "1")
+// and redeploy to lift it.
+export function writeFrozen(request, env) {
+  if (env.WRITE_FREEZE !== "1") return false;
+  const path = new URL(request.url).pathname;
+  return !(request.method === "GET" && (path === "/up" || path === "/health"));
+}
+
 export default {
   async fetch(request, env, ctx) {
     const incoming = new URL(request.url);
     const route = originFor(incoming.hostname, env);
     if (!route) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+    if (!incoming.pathname.startsWith(CONTROL_PREFIX) && writeFrozen(request, env)) return unavailable(request, { reason: "write-freeze", retryAfter: 120 });
     const config = failoverConfig(env);
     const secretOk = !!env.ORIGIN_AUTH_SECRET && env.ORIGIN_AUTH_SECRET.length >= 32;
     if (!secretOk || config?.error || (!config && !validOrigin(route.origin))) {

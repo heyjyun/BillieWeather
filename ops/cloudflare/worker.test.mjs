@@ -2,7 +2,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import worker, {
-  originFor, isCacheableAsset, CLIENT_IP_HEADER, ORIGIN_AUTH_HEADER, validOrigin, validPrimaryOrigin, failoverConfig,
+  writeFrozen, originFor, isCacheableAsset, CLIENT_IP_HEADER, ORIGIN_AUTH_HEADER, validOrigin, validPrimaryOrigin, failoverConfig,
 } from "./worker.mjs";
 
 const SECRET = "s".repeat(48);
@@ -214,4 +214,31 @@ test("control paths are never forwarded to an origin, even in legacy mode", asyn
   const res = await worker.fetch(req("https://api.billieweather.com/__billie/edge/v1/status"), env);
   assert.equal(res.status, 404);
   assert.equal(calls.length, 0);
+});
+
+test("WRITE_FREEZE=1 answers 503 for everything but /up and /health and forwards nothing", async () => {
+  const frozen = { ...env, WRITE_FREEZE: "1" };
+  for (const [method, url] of [["POST", "https://api.billieweather.com/api/client/v1/transactions"], ["GET", "https://api.billieweather.com/app"],
+    ["GET", "https://id.billieweather.com/v1/google/callback"], ["PATCH", "https://billieweather.com/x"], ["DELETE", "https://api.billieweather.com/x"],
+    ["GET", "https://api.billieweather.com/cable"], ["POST", "https://api.billieweather.com/up"]]) {
+    const res = await worker.fetch(req(url, { method }), frozen);
+    assert.equal(res.status, 503, method + " " + url);
+    assert.equal(res.headers.get("retry-after"), "120");
+    assert.equal(res.headers.get("x-billie-edge"), "write-freeze");
+  }
+  assert.equal(calls.length, 0);
+  const json = await worker.fetch(req("https://api.billieweather.com/api/client/v1/account", { headers: { accept: "application/json" } }), frozen);
+  assert.equal((await json.json()).reason, "write-freeze");
+  for (const url of ["https://api.billieweather.com/up", "https://id.billieweather.com/health"]) {
+    assert.equal((await worker.fetch(req(url), frozen)).status, 200);
+  }
+  assert.equal(calls.length, 2);
+});
+
+test("WRITE_FREEZE unset or not exactly 1 changes nothing", async () => {
+  for (const v of [undefined, "", "0", "true"]) {
+    const r = req("https://api.billieweather.com/app", { method: "POST" });
+    assert.equal(writeFrozen(r, { ...env, WRITE_FREEZE: v }), false);
+  }
+  assert.equal((await worker.fetch(req("https://api.billieweather.com/app", { method: "POST" }), env)).status, 200);
 });

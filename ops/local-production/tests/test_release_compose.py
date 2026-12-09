@@ -219,6 +219,11 @@ class DeployFromDirTest(unittest.TestCase):
         rel = tmp / "prep" / tree
         (rel / "app").mkdir(parents=True)
         (rel / "app" / "x.rb").write_text("x\n")
+        # the schema gate reads the release's own migration files; a prepared release without any is refused
+        (rel / "db" / "migrate").mkdir(parents=True)
+        (rel / "db" / "migrate" / "20260101000000_create_x.rb").write_text("# fixture\n")
+        (rel / "services" / "identity-api" / "identity_api" / "migrations").mkdir(parents=True)
+        (rel / "services" / "identity-api" / "identity_api" / "migrations" / "0001_init.sql").write_text("-- fixture\n")
         (rel / "RELEASE").write_text(json.dumps({"sha": tree, "base": "c" * 40, "overlays": ["d" * 40]}))
         env = dict(os.environ, BILLIE_PROD_BASE=str(tmp / "base"))
         cli = str(ex / "bin" / "billie-production")
