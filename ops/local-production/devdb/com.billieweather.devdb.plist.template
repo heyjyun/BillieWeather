@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- LaunchAgent template for the Development/Test PostgreSQL cluster (user-level, not the Production LaunchDaemon).
+     Rendered by `devdb.sh launchagent`. It runs postgres directly from Homebrew and ~/.billieweather-dev, because
+     launchd cannot read ~/Documents. Do not load while a manual `devdb.sh start` server is running. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>@LABEL@</string>
+  <key>ProgramArguments</key>
+  <array><string>@PGBIN@/postgres</string><string>-D</string><string>@DATA@</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>Nice</key><integer>5</integer>
+  <key>StandardOutPath</key><string>@LOG@</string>
+  <key>StandardErrorPath</key><string>@LOG@</string>
+</dict>
+</plist>
