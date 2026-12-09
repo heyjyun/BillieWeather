@@ -100,6 +100,42 @@ never the cluster account's.
 `python3 -m unittest discover -s ops/local-production/tests -v` (about 10 s). Creates a temp base, a real PG 18 cluster on a free port and a
 throwaway GPG key in a temp `GNUPGHOME`; removes all of it afterwards. Needs Homebrew `postgresql@18` and `gpg`.
 
+## Schema compatibility (owner decision D5)
+Promotion of the Cloud Run standby, `upgrade`, `deploy`, sync and failback all depend on one question: do local Production,
+the Neon standby and the Cloud Run image agree on the schema? Anything that cannot be verified counts as **not compatible**.
+Code: `lib/billie_prod/schema_compat.py` (standalone, stdlib at import; the database parts need psycopg 3, so run its CLI with the identity venv python).
+
+**Schema identity** of a database: Rails versions in `public.schema_migrations` and Identity versions in
+`identity.schema_migrations` (each as count, max, sha256 of the sorted versions joined by `\n`), plus the structural fingerprint
+`neon_sync.fingerprint()` (imported, not copied; it covers the replicated schemas and excludes `billie_release.write_fence` and `billie_standby`).
+`id` = short digest of those three. A database is `complete` only when every part could be read.
+**Expected identity of an image**: the same two digests, computed from the migrations it contains: `GET /up/schema` (Rails,
+`lib/billie_schema_version.rb`, origin-guard exempt like `/up`, names versions only) and `schema` on Identity `GET /health`
+(`identity_api/schema_version.py`); offline from `git ls-tree` of the commit it was built from (`expected_from_git`) or from a
+release directory. Rails versions follow Rails' own filename rule (engine copies `name.engine.rb` count); the Rails test database
+equals the file list, which a test pins.
+
+**Rule.** Compatible only when EQUAL. A standby behind, ahead or diverged is classified (`standby-behind`, `standby-ahead`,
+`diverged`) so the reason is visible, but is never compatible; unreadable or incomplete input is `unverifiable`, also not compatible.
+There is deliberately no "additive difference tolerated" mode: `neon_sync` refuses a standby whose fingerprint differs (exit 4), and old code
+on an additive schema is a rollback property, not a promotion property.
+
+| Where | Behaviour |
+| --- | --- |
+| `deploy` | new step before the symlink switch: the release's expected schema (its own directory when it has migrations, else the commit) must be applied locally. Missing migrations: refused, use `upgrade`. Database unreadable: refused only if the release brings migrations over the current one; otherwise continues and records `schema_gate.status: unverified` in `control/deploy.json` |
+| `upgrade` | refuses (exit 2, `--reviewed` does not lift it) when Rails/Identity migrations are `unchecked`, or when migrations would run without `--neon` (the standby would diverge). Step `migrate-neon` is "apply the same migrations to the standby"; step `standby-check` runs `schema_compat.py compare --expected-sha S` after the local migrations: local database must equal the release (else the code switch is rolled back), local must equal Neon when a Neon URL is configured (`BILLIE_SCHEMA_STANDBY_URL` or `BILLIE_SYNC_TARGET_URL`); without one the result is recorded as unverified. The plan warns when the Cloud Run images expect a different schema than the release |
+| agent heartbeat | body gains `schema` (`id`, `complete`, `rails_max/count/digest`, `identity_max/count/digest`, `fingerprint`, `problems`, `relation`). `standby_schema_ok` = the sync scheduler's attestation (last run-once exit 0, Neon max migration equals the record) AND the local identity equals `state/standby-release.json` (digests). The coordinator reads only `standby_schema_ok` (`ops/cloudflare/coordinator.mjs`: `canPromote` -> `schema`, line `s.standby_schema_ok = body.standby_schema_ok === true`), so no coordinator change is needed; `schema` is informational |
+| failback | refuses (before the fence is touched, also in `--dry-run`) when local and Neon identities are not equal; the new local copy is compared with Neon again in the verification |
+| sync | `neon_sync` run-once keeps its fingerprint gate (exit 4); the scheduler's `schema_ok()` is unchanged |
+
+`state/standby-release.json` describes the Cloud Run revision that is deployed. Nothing wrote it before; after the owner runs
+`ops/release.sh deploy`, run `schema_compat.py record-cloud --rails-image-commit A --identity-image-commit B` (writes the digests plus the legacy
+`schema_migrations_version` that `sync_sched.schema_ok()` reads). A record without digests is unverifiable.
+CLI (identity venv python; URLs only from the environment, never printed): `schema_compat.py snapshot [--versions]`, `compare [--expected-sha S]`,
+`expected --sha S`, `record-cloud`; exit 0 compatible, 3 incompatible, 4 unverifiable.
+Tests: `tests/test_schema_compat.py` (unit, disposable PG 18 clusters, fake coordinator); app side `test/lib/billie_schema_version_test.rb`,
+`test/integration/billie_schema_version_route_test.rb`, `services/identity-api/tests/test_schema_version.py`.
+
 ## Not done / open
 - Scheduling: no LaunchDaemon for the daily backup yet (needs a plist outside `privileged-setup.sh`'s fixed list, or the `scheduler` service hook).
 - `deploy` dependency/asset steps and launchd-mode `start/stop/status/backup` are written to the sudoers contract but unexercised until the owner runs the privileged setup.
