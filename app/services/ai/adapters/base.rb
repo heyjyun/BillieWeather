@@ -104,6 +104,7 @@ module Ai
       def backoff(attempts) = (sleep(0.25 * attempts) unless Rails.env.test?)
 
       def connection(uri, timeout)
+        BillieJobGuard.guard_side_effect!("AI provider request") # no-op unless a scheduled job enforces its lease
         pinned = @guard ? EndpointGuard.validate!(uri.to_s, allow_private: @allow_private).last : nil
         # A proxy would resolve the user-supplied hostname again and bypass the checked address.
         http = pinned ? Net::HTTP.new(uri.hostname, uri.port, nil) : Net::HTTP.new(uri.hostname, uri.port)

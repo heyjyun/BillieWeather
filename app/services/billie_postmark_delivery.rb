@@ -17,6 +17,7 @@ class BilliePostmarkDelivery
   end
 
   def deliver!(mail)
+    BillieJobGuard.guard_side_effect!("e-mail") # no-op unless a scheduled job enforces its lease
     token = settings[:api_token].to_s.strip
     sender = formatted_sender(settings[:from].to_s.strip)
     raise Error, "Transactional email is not configured. Set POSTMARK_API_TOKEN and a verified MAIL_FROM sender." if token.empty? || sender.empty?

@@ -70,6 +70,7 @@ module Finance
     end
 
     def request_body(payload)
+      BillieJobGuard.guard_side_effect!("forecast request") # no-op unless a scheduled job enforces its lease
       request = Net::HTTP::Post.new(@url)
       request["Content-Type"] = "application/json"
       request["X-API-Key"] = @api_key if @api_key && !@api_key.empty?

@@ -75,6 +75,7 @@ after_booted do
     require Rails.root.join("lib/billie_job_guard").to_s
     background_ok = -> { BillieStandby.background_writes_allowed? && BillieJobGuard.lease_permits?(ENV) }
     Thread.new do
+      BillieJobGuard.enforce_thread!(ENV) # the lease is also re-read before every commit and external side effect
       loop do
         delay = 60
         begin
@@ -96,6 +97,7 @@ after_booted do
     # pages and Billie show the reminder. Database only: no outside request, no value created. A few minutes after
     # boot, then every 24 hours.
     Thread.new do
+      BillieJobGuard.enforce_thread!(ENV)
       sleep 300
       loop do
         begin
