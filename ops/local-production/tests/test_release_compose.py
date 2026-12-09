@@ -195,7 +195,7 @@ class RealManifestTest(unittest.TestCase):
         try:
             self.assertEqual(res["tree"], m["expected_tree"])
             self.assertTrue(all(res["schema_identical_to_base"]["paths"].values()))
-            self.assertEqual(len(res["overlays"]), 1)
+            self.assertEqual(len(res["overlays"]), len(m["overlays"]))
             self.assertFalse([f for f in res["overlay_files"] if f.startswith(("docs/", "db/"))])
         finally:
             shutil.rmtree(str(res["scratch"]), ignore_errors=True)
