@@ -248,8 +248,7 @@ def session(cfg, verify=False, py=None):
     else:
         c, age = _coord_answer(cfg)
         if isinstance(c.get("epoch"), int) and age is not None and age <= COORD_MAX_AGE_S:
-            epoch = c["epoch"]
-            run_args += ["--epoch", str(epoch)]
+            epoch = c["epoch"]     # only reported; the normal-mode gate is the agent's valid lease plus writer != cloud
     try:
         with psycopg.connect(cfg.sync_target_url, connect_timeout=20, autocommit=True) as t:
             fence_row = None

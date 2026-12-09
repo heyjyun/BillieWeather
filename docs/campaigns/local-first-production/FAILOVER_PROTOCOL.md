@@ -1,6 +1,8 @@
 # Edge failover protocol: local primary, Cloud Run standby (W7a)
 
-Status: IMPLEMENTED and TESTED offline (node:test). Not deployed. Nothing here is LIVE VERIFIED.
+Status: IMPLEMENTED and TESTED offline (node:test, pytest against disposable PostgreSQL 18 clusters). Not deployed.
+Nothing here is LIVE VERIFIED. Owner decisions D2 (safe compensating Neon sync) and D3 (unexpected commit-position
+protection) are specified in 2a and 2b below.
 Code: `ops/cloudflare/worker.mjs` (routing, control API, cron), `ops/cloudflare/coordinator.mjs` (Durable Object),
 tests `ops/cloudflare/coordinator.test.mjs` and `ops/cloudflare/worker.test.mjs`. This implements decisions D3 to D5
 in [STATE.md](STATE.md).
@@ -23,7 +25,8 @@ failover configuration is present, every request gets a 503 (fail closed).
 
 `{epoch, writer: local|cloud|none, mode: normal|failover-readonly|failover-write|failback, lease_expires,
 last_local_commit_lsn, neon_applied_lsn, standby_schema_ok, sealed {lsn, at}, first_failure_at, consecutive_failures,
-last_success_at, local_healthy_since, last_probe_*, last_heartbeat_*, cloud_wrote, failback_started_at}`.
+last_success_at, local_healthy_since, last_probe_*, last_heartbeat_*, cloud_wrote, failback_started_at, neon_applied_max, neon_report {at, epoch, applied_lsn, fence_epoch, fence_writer,
+applied_epoch, applied_mode}, last_heartbeat_lsn_missing, incident}`.
 Events are stored as separate rows `event:<seq>`. The last 200 are kept and the status endpoint returns them.
 
 `epoch` is the fencing token. Every transition increments it. The record starts at `{epoch 1, writer local, mode normal}`.
@@ -42,7 +45,12 @@ Events are stored as separate rows `event:<seq>`. The last 200 are kept and the 
 - `now ≥ lease_expires + 30 s`. The old primary is fenced by its own lease contract.
 - A sealed report exists. The Mac sent `writable:false` together with a `last_local_commit_lsn`, and it has
   received no lease since then. The DO never grants a lease outside `normal`/`local`.
-- `neon_applied_lsn ≥ sealed.lsn`. Neon has applied every local commit. The seal LSN only ever increases.
+- `neon_applied_lsn ≥ sealed.lsn`. Neon has applied every local commit. The seal LSN never moves once set (a higher
+  commit LSN after the seal is an incident, 2b). The newest sealed heartbeat must carry its LSNs: a heartbeat with
+  `postgres: true` but no LSNs (the slot was busy) means "not caught up" until the next one arrives.
+- **Neon attests its own position** (`neon-report`, 2a) at or after the seal, under the current epoch: applied LSN ≥
+  the seal, `write_fence.writer ≠ cloud`, `write_fence.epoch ≤` the coordinator epoch.
+- **No open incident** (2b).
 - `standby_schema_ok` is true in the latest heartbeat.
 - Local is still unable to serve. Either a tunnel probe failed after the seal, or the Mac reports unhealthy services.
   A Mac that is only coming back fails back instead of promoting Cloud.
@@ -50,6 +58,80 @@ Events are stored as separate rows `event:<seq>`. The last 200 are kept and the 
 If the Mac crashes (power loss), no sealed report arrives, so Cloud stays read-only. This is intentional. Any local
 writes after the last applier batch are not in Neon, and letting Cloud write could collide with them (sequences,
 duplicate transactions). The standby RPO stays the batch interval (D2). This protocol does not claim zero data loss.
+
+## 2a. Compensating Neon sync (D2)
+
+While the coordinator is in `failover-readonly` the Mac, if it is still up and sealed, keeps pushing the commits it
+already made so that Neon reaches the seal and promotion becomes possible. Nothing else changes: single writer stays
+strict, and the Neon -> local direction exists only inside failback reconciliation (7.8).
+
+Rules, all enforced in `ops/local-production/sync/neon_sync.py run-once --compensating --epoch E --seal-lsn S`:
+
+- **Only the applier writes.** The apply transaction first takes `billie_standby.sync_state` and then
+  `billie_release.write_fence` `FOR UPDATE`. That is a compare-and-swap inside the same Neon transaction as the batch:
+  `writer = 'cloud'` stops the run (exit 6), `fence.epoch > E` stops it (exit 10), an unreadable or missing fence
+  table or row, a missing privilege, or a lock wait over 15 s (`BILLIE_SYNC_FENCE_LOCK_TIMEOUT`) stops it (exit 9,
+  fail closed). Because the applier holds the row for the whole batch, a promotion (Cloud's `UPDATE ... SET epoch =
+  <req>, writer = 'cloud'`) either waits until the batch has committed whole, or has already committed and the batch
+  never starts. A batch that fails midway rolls back entirely, and the slot is advanced only after the Neon commit.
+- **Never past the seal.** `--seal-lsn` is the LSN the Mac reported to the coordinator. A source commit above it
+  means the local fence leaked: nothing is applied and nothing is acknowledged (exit 11, `lsn_beyond_seal`). A Neon
+  `applied_lsn` already above the seal is refused too (exit 11, `applied_beyond_seal`).
+- **Compensating needs proof.** The Mac session re-derives its plan on every run instead of trusting the scheduler: a
+  persisted coordinator answer no older than 180 s with `mode = failover-readonly`, `writer = none` and an integer
+  epoch; no failback running; `fence.state` reports the local database read-only with no pre-fence backend, no
+  override and no prepared transaction; the seal LSN is known. Anything else is exit 9 with nothing applied.
+- **Stop before promotion.** The coordinator promotes only on its own record and the rules in section 2. The first
+  Cloud write transaction carries the new epoch (8.5), so any applier transaction that starts afterwards sees
+  `fence.epoch > E` or `writer = cloud` and aborts, and a heartbeat in `failover-write`/`failback` never starts one
+  (the scheduler runs compensating sessions only for a fresh `failover-readonly` answer).
+- **Attribution.** Every applied batch records `applied_epoch` and `applied_mode` (`normal` or `compensating`) in
+  `billie_standby.sync_state` (columns added idempotently by the applier itself).
+- **Report.** After every run (also a refused one) the session reads Neon (`neon_sync facts`: applied LSN, applier
+  epoch and mode, fence epoch and writer) and POSTs it to `neon-report`. That report, not the local slot, is the
+  coordinator's evidence about Neon. Cadence: every 20 s until caught up, then every 300 s; failures retry after 300 s.
+  Neon budget: the scheduler accounts these sessions like any other (CU-hours and egress), and nothing runs outside
+  `failover-readonly` besides the normal interval.
+
+Exit codes of `run-once`: 0 ok, 2 bad arguments, 4 schema drift, 6 fenced (cloud), 7 missing row (re-copy), 8 applied
+LSN would regress, 9 fence/plan unreadable, 10 epoch moved, 11 beyond the seal.
+
+## 2b. Commit-position protection (D3)
+
+The coordinator blocks promotion (and keeps Cloud read-only) and opens an **incident** when the commit positions it
+sees cannot be explained by a legitimate compensating sync. An incident is an event (`incident`, with `kind`), a
+public field of the record (`incident: {id, kind, detail, at, epoch, mode, count, kinds[]}`), part of `status` and
+`promotion.noIncident`, and an owner notification. It persists across mode changes until cleared. Kinds:
+
+| Kind | Source | Meaning |
+| --- | --- | --- |
+| `commit_after_seal` | heartbeat, or an applier report of exit 11 | the Mac reports a commit LSN above the seal |
+| `commit_lsn_regression` | heartbeat | the Mac reports a commit LSN below the seal |
+| `neon_lsn_beyond_seal` | heartbeat or `neon-report` | Neon's applied LSN is above the seal |
+| `neon_lsn_regression` | heartbeat (after seal or outside `normal`) or `neon-report` | an applied LSN went backwards |
+| `report_epoch_ahead` | `neon-report` | a report under an epoch above the coordinator's |
+| `neon_cloud_writer_unexpected` | `neon-report` | `write_fence.writer = cloud` while Cloud holds no grant (split brain) |
+| `neon_fence_epoch_ahead` | `neon-report` | `write_fence.epoch` above the coordinator epoch |
+| `unattributed_neon_change` | `neon-report` | the applied LSN moved without a recorded applier mode, under a future epoch, or by a non-compensating applier during `failover-readonly` |
+| `applier_after_promotion` | `neon-report` | the applied LSN moved while Cloud owns writes |
+
+A report made under an older epoch gets 409 and changes nothing. While Cloud owns writes (`failover-write`,
+`failback`) local positions are not judged; the failback reconciliation replaces them, and `reconciled` retires an open
+incident (event `incident-cleared`).
+
+**Clearing.** `POST incident-clear {epoch, incident_id, verify: {ok, tables, rows, mismatched: [], age_s},
+neon: {applied_lsn, fence_epoch, fence_writer, applied_epoch?, applied_mode?}, local_commit_lsn}` re-checks
+consistency before promotion can proceed. The Mac runs `python -m billie_agent.sync_sched reconcile`: it reads the
+open incident, runs a compensating catch-up to the verified local head (the sealed database is the authority),
+runs `neon_sync verify` (row count and content hash of every replicated table, source vs Neon) and posts the result.
+The coordinator refuses (409, nothing changes) unless: an incident is open and `incident_id` and `epoch` match; the
+mode is not `failover-write`/`failback`; verify passed on at least one table with no mismatch and is at most 300 s old;
+Neon's applied LSN is at least the local head; the fence writer is not `cloud` and its epoch is not ahead. On success
+the incident is lifted, the seal and the position baselines move to the verified head, and the usual promotion rules
+(2) run again, including Neon's own attestation. Clearing never promotes by itself.
+
+**Fail closed.** No report, no LSN, no readable fence, an old verify, or a verify that could not run all mean no
+promotion and no apply.
 
 ## 3. Constants (`coordinator.mjs`)
 
@@ -117,7 +199,9 @@ also have a strictly increasing timestamp, otherwise they get 409. Any authentic
 | --- | --- | --- |
 | `POST heartbeat` | `{renew: bool, writable: bool, last_local_commit_lsn: "X/Y"\|omitted, neon_applied_lsn: "X/Y"\|omitted, standby_schema_ok: bool, health: {rails, identity, postgres}}` | `{epoch, writer, mode, lease_granted, lease_ms, lease_expires, server_time, reconcile_required, transitions[]}` |
 | `POST reconciled` | `{epoch: <failback epoch>, status: "complete", neon_lsn?, rows_replayed?, checks_passed?}` | 200 with the new state, or 409 (not in failback, epoch mismatch, local unhealthy) or 400 |
-| `GET status` | none | full public record, `healthy`, `promotion` breakdown, last 50 events |
+| `POST neon-report` | `{epoch, applied_lsn, fence_epoch, fence_writer, applied_epoch, applied_mode, error?}` | 200 `{epoch, writer, mode, incident, transitions[]}`, 409 for an older epoch, 400 for invalid fields |
+| `POST incident-clear` | see 2b | 200 with the new state, 409 (refused, nothing changed) or 400 |
+| `GET status` | none | full public record (including `incident`, `neon_report`), `healthy`, `promotion` breakdown (`neonAttested`, `noIncident`), last 50 events |
 
 A lease is granted only when `renew` is true, the mode is `normal` and the writer is `local`.
 
@@ -146,9 +230,11 @@ A lease is granted only when `renew` is true, the mode is `normal` and the write
 5. **Seal.** Report `writable: false` only after the gate is closed and every in-flight write transaction has ended.
    After a seal, reopen the gate only after a new answer with `lease_granted: true`.
 6. **Applier.**
-   - In `normal` and `failover-readonly`, keep applying to Neon, because that is how the seal catches up.
+   - In `normal`, apply on the interval. In `failover-readonly`, run the compensating sync (2a) while sealed, so the
+     seal catches up and never goes past it.
    - In `failover-write` and `failback`, stop. Neon now holds Cloud's authoritative writes.
-   - Every applier transaction checks the Neon fence row (§8) and aborts if `writer = 'cloud'`.
+   - Every applier transaction takes the Neon fence row `FOR UPDATE` and aborts if `writer = 'cloud'` or the fence epoch
+     is ahead of the epoch the Mac holds (2a). After each run the Mac sends `neon-report`.
 7. **Schema.** Set `standby_schema_ok` to true only when Neon's `schema_migrations` matches the schema of the Cloud
    Run revision currently deployed, as recorded in the release manifest.
 8. **Failback with reconciliation.** When an answer says `mode: "failback"` (`reconcile_required: true`), the Mac
@@ -269,6 +355,13 @@ The epoch and lease that gate writes also gate jobs.
     `durable_object_namespace` and `send_email` bindings. Cron triggers are not touched by the script upload.
 
 ## 12. Known limits
+
+- Promotion needs two independent views of Neon: the heartbeat's local slot position and Neon's own `neon-report`.
+  If the Mac seals and then dies before its first report, Cloud stays read-only until it returns (same stance as a
+  crash without a seal). If Postgres is down with the agent alive (`postgres: false`, no LSNs), the earlier seal stands
+  and promotion still needs a post-seal report.
+- Incidents are never cleared automatically except by failback reconciliation. A stale incident left behind by a
+  returning local primary blocks the next promotion until `sync_sched reconcile` runs; `status` shows it.
 
 - The routing cache (5 s) means isolates can act on an old decision for a few seconds. The Neon write fence (§8.5)
   and the local lease make that safe, but only once the §8 app changes are deployed. Until then, do not enable the
