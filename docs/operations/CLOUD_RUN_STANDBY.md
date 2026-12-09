@@ -8,7 +8,7 @@ Supersedes [CLOUD_RUN_LEVEL3.md](CLOUD_RUN_LEVEL3.md), which remains the rollbac
 | | Requested by owner | Applied (live) | Why different |
 | --- | --- | --- | --- |
 | Rails `billie-prod-rails` | 8 vCPU, 32 GiB, min 0, max 3, boost off, request billing | **8 vCPU, 16 GiB, min 0, max 1, boost off, request billing**, concurrency 40, `WEB_CONCURRENCY=8`, revision `billie-prod-rails-00029-xm8` | quota |
-| Identity `billie-prod-identity` | 8 vCPU, 32 GiB, min 0, max 3, boost off, request billing | **2 vCPU, 4 GiB, min 0, max 1, boost off, request billing**, concurrency 40, `UVICORN_WORKERS=2` (effective from the next image build), revision `billie-prod-identity-00022-6mr` | quota |
+| Identity `billie-prod-identity` | 8 vCPU, 32 GiB, min 0, max 3, boost off, request billing | **2 vCPU, 4 GiB, min 0, max 1, boost off, request billing**, concurrency 10 (2 workers × pool 3), `UVICORN_WORKERS=2` (effective from the next image build), revision `billie-prod-identity-00022-6mr` | quota |
 
 ## The quota (measured 2026-12-09)
 Region us-east5, project billieweather: `CpuAllocPerProjectRegion` 20 vCPU, `MemAllocPerProjectRegion` 40 GiB.

@@ -139,7 +139,7 @@ def manifest(args):
                  "resources": {"limits": LIMITS[(prod, rails)], "cpuIdle": True, "startupCpuBoost": not prod},
                  "startupProbe": {"httpGet": {"path": "/up" if rails else "/health", "port": 8080},
                                   "periodSeconds": 5, "timeoutSeconds": 3, "failureThreshold": 40}}
-    template = {"maxInstanceRequestConcurrency": 40 if prod else 10, "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
+    template = {"maxInstanceRequestConcurrency": 40 if (prod and rails) else 10, "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
                 "serviceAccount": f"{name}@{PROJECT}.iam.gserviceaccount.com", "containers": [container]}
     if rails:
         bucket_environment = "production" if prod else "dev"

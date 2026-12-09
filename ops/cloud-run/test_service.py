@@ -56,7 +56,7 @@ def test_production_identity_uses_the_shared_limiter_and_may_scale_out():
     assert env(body)["RATE_LIMIT_STORE"] == "postgres"
     assert body["scaling"] == {"minInstanceCount": 0, "maxInstanceCount": 1}
     assert body["template"]["containers"][0]["resources"]["limits"] == {"cpu": "2", "memory": "4Gi"}
-    assert body["template"]["maxInstanceRequestConcurrency"] == 40
+    assert body["template"]["maxInstanceRequestConcurrency"] == 10  # 2 workers x 3-connection pool
     assert body["template"]["containers"][0]["resources"]["startupCpuBoost"] is False
     assert env(body)["UVICORN_WORKERS"] == "2"
     assert env(body)["DB_POOL_MAX"] == "3"
