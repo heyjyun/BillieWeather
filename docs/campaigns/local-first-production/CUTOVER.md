@@ -96,28 +96,32 @@ Drain: wait 120 s, then require **two consecutive samples 10 s apart with zero a
 Rollback R3: `wrangler deploy` (no `--var`), which restores the unfrozen Worker in seconds. Neon is untouched.
 
 ### C4. Copy Neon to the Mac [AGENT][PROD read-only on Neon]
-The cluster is up, empty (`billie_production` exists from `cluster.sh init`), services stopped, as `_billiepg` over the socket (owner via sudoers):
+Scripted and tested: `ops/local-production/cutover/c4_copy.py` (the manual commands are in Appendix C4 below). Cluster up, empty
+(`billie_production` exists from `cluster.sh init`), services stopped, `NEON_OWNER_URL` in the environment (never in argv).
 ```sh
-P="sudo -n -u _billiepg"; SOCK="-h $BASE/run -p 5433"
-$P $PGBIN/createdb $SOCK -O billie_migrator -E UTF8 -T template0 --locale=en_US.UTF-8 billie_production_cutover
-pg_dump "$NEON_OWNER_URL" -Fc --no-owner --no-privileges --exclude-schema=billie_standby --exclude-table=billie_release.write_fence \
-    --no-publications --no-subscriptions \
-  | tee >(gpg --batch --encrypt --recipient "$RECIPIENT" -o "$ART/neon-final-$TS.dump.gpg") \
-  | $P $PGBIN/pg_restore --no-owner --no-privileges --exit-on-error --role=billie_migrator $SOCK -d billie_production_cutover
+PY=services/identity-api/.venv/bin/python          # has psycopg for neon_sync verify
+$PY ops/local-production/cutover/c4_copy.py                                   # dry run: prints the plan, connects nowhere
+$PY ops/local-production/cutover/c4_copy.py --execute --log "$ART/c4-$TS.log" --art-dir "$ART" --ts "$TS" \
+    --sock-dir "$BASE/run" --port 5433                                         # copy + ACLs + ALL checks, no swap
+$PY ops/local-production/cutover/c4_copy.py --execute --verify-only --swap --log "$ART/c4-$TS.log"   # swap after a green run
 ```
-The same dump stream is encrypted for the record and restored (single snapshot, no passphrase). Then ownership, grants and database privileges from Neon itself:
-```sh
-pg_dump "$NEON_OWNER_URL" -s --schema=public --schema=identity --schema=billie_release \
-  | grep -E '^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) |^ALTER .* OWNER TO .*;$' | grep -vE 'cloud_admin|neon_' | sed 's/neondb_owner/billie_migrator/g' > "$ART/acl-$TS.sql"
-grep -nE 'cloud_admin|neon_' "$ART/acl-$TS.sql" && echo "REVIEW: Neon-internal roles must be removed from acl-$TS.sql first"
-$P $PGBIN/psql $SOCK -d billie_production_cutover -v ON_ERROR_STOP=1 -1 -f "$ART/acl-$TS.sql" \
-  -c "REVOKE ALL ON DATABASE billie_production_cutover FROM PUBLIC" \
-  -c "GRANT CONNECT ON DATABASE billie_production_cutover TO billie_migrator, billie_rails_runtime, billie_identity_runtime"
-```
-Verify before anything else uses it (all must hold, else go to R4): `neon_sync.py verify` with source = the new database and target = Neon (**171 tables, 39,052 rows at the 04:21 backup, now whatever Neon holds, 0 mismatches**), schema fingerprint equal, 154 sequences with `last_value >= max(col)`, every FK validated with 0 orphans, per-grantee table privilege counts equal on both sides (`SELECT grantee, count(*) FROM information_schema.role_table_grants WHERE table_schema IN ('public','identity','billie_release') GROUP BY 1`), `billie_release.target` says `production` / `billieweather-production-sparkling-sun-34139417`.
-Swap (nothing is connected): `ALTER DATABASE billie_production RENAME TO billie_production_empty; ALTER DATABASE billie_production_cutover RENAME TO billie_production;` run as `_billiepg` against `postgres`.
-Rollback R4: drop `billie_production_cutover` (or rename back); Neon unchanged; go to R3.
-**No automated rehearsal of C4 exists yet.** Perform it first in G11 against a scratch cluster using the 04:21 encrypted backup (BACKUP_RESTORE_VERIFY.md section A shows the restore itself works with `neondb_owner`/runtime roles pre-created).
+(or one step: `--execute --swap`). It creates `billie_production_cutover` (owner `billie_migrator`, locale copied from the
+source database so text keys sort identically), runs one `pg_dump` stream tee'd to the gpg artifact
+(`$ART/neon-final-$TS.dump.gpg`, recipient from `~/.billieweather-backup/config`) and `pg_restore --exit-on-error`, extracts and
+filters the ACLs (REVIEW guard aborts if `cloud_admin|neon_` remains), applies them in one transaction plus the database
+privileges, then runs every check without short-circuiting: per-table row count + md5 against Neon (psql digest and
+`neon_sync.py verify`, 0 mismatches), schema fingerprint, 154 sequences `last_value >= max`, every FK validated with 0
+orphans, per-grantee table privilege counts, `billie_release.target` = `production` /
+`billieweather-production-sparkling-sun-34139417`. Exit 0 only when all hold (exit 4 otherwise, nothing swapped). `--swap`
+renames `billie_production` -> `billie_production_empty` and `billie_production_cutover` -> `billie_production` (nothing may be
+connected). Logs carry timestamps and no secret values. `neon_sync verify` connects to the new database as
+`--verify-user` (default `billie_migrator`) over the socket as the invoking user; the socket accepts only the cluster account
+by peer auth, so if that is not authenticable for the owner account pass `--skip-neon-sync-verify` (the psql digest is the same
+algorithm and still runs) or run the script as the cluster account.
+Rollback R4: `c4_copy.py --execute --rollback` (unswapped: drops `billie_production_cutover`; swapped: renames back); Neon unchanged; go to R3.
+**Rehearsed:** `ops/local-production/tests/test_c4_copy.py` runs the whole flow on two scratch clusters loaded from the
+real pre-fence dump (171 tables, 39,155 rows, 249 FKs, 154 sequences), plus the corrupt-row, wrong-marker, extra-grant,
+orphan-row and neon_-ACL-line failure cases.
 
 ### C5. Local services up, against the copied data [AGENT]
 ```sh
@@ -202,6 +206,30 @@ The encrypted Neon dumps in `$ART` (and the offsite copy) are the last resort. P
 2. **Worker has no freeze.** `cutover/worker-write-freeze.patch` (WRITE_FREEZE) must be applied to `ops/cloudflare/worker.mjs` by that file's owner (G5).
 3. **Cloud Run manifests lack the standby variables.** `ops/cloud-run/service.py` does not set `BILLIE_STANDBY_ROLE=standby` for the Production services nor `BILLIE_JOB_FENCE=1` for the jobs. `deploy_prod.py`, `build-release.sh`, `source.sh` and `release_verify.py` identify releases by main commits (ancestor of main, `git log` ordering), so none accepts the composite tree id. `release/build_standby.py` and `release/standby_verify.py` cover build and verification meanwhile; deploy needs a small change in `deploy_prod.py` (accept a tree id and a prepared source) or the manual path in C12.
 4. **run-service loads every `secrets/*.env` for every service**, so Rails receives Identity's secrets and the reverse. It works, but it is not least privilege; load `shared.env` plus `<service>.env` only.
-5. **No tool performs the C4 copy.** The failback code contains the same pattern; a `billie-production load-from-neon` command with a dry-run and a scratch rehearsal would remove the manual commands.
+5. **C4 copy tool:** done as `ops/local-production/cutover/c4_copy.py` (dry run, scratch-rehearsed test, swap and rollback). It is not wired into `billie-production`; the failback code still has its own copy of the pattern.
 6. **Access service token layer** (optional hardening in FAILOVER_PROTOCOL.md section 8.2) is not yet created; the origin guard (`x-billie-origin-auth`) protects the tunnel hostnames meanwhile. Confirm the Worker runs without `ACCESS_CLIENT_ID/SECRET` before C8.
 7. **Main drift.** Commits after `c3da4951` (for example the `/up/schema` endpoint, `867a10d1`) are not in this release. If the lead decides they are infrastructure, add them to `overlays` in `release/overlay.json`, recompute (`compose.py compose --no-expected-check`), review the new tree id and update `expected_tree`.
+
+## Appendix C4. Manual C4 commands (the script above replaces them)
+As `_billiepg` over the socket (owner via sudoers):
+```sh
+P="sudo -n -u _billiepg"; SOCK="-h $BASE/run -p 5433"
+$P $PGBIN/createdb $SOCK -O billie_migrator -E UTF8 -T template0 --locale=en_US.UTF-8 billie_production_cutover
+pg_dump "$NEON_OWNER_URL" -Fc --no-owner --no-privileges --exclude-schema=billie_standby --exclude-table=billie_release.write_fence \
+    --no-publications --no-subscriptions \
+  | tee >(gpg --batch --encrypt --recipient "$RECIPIENT" -o "$ART/neon-final-$TS.dump.gpg") \
+  | $P $PGBIN/pg_restore --no-owner --no-privileges --exit-on-error --role=billie_migrator $SOCK -d billie_production_cutover
+```
+The same dump stream is encrypted for the record and restored (single snapshot, no passphrase). Then ownership, grants and database privileges from Neon itself:
+```sh
+pg_dump "$NEON_OWNER_URL" -s --schema=public --schema=identity --schema=billie_release \
+  | grep -E '^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) |^ALTER .* OWNER TO .*;$' | grep -vE 'cloud_admin|neon_' | sed 's/neondb_owner/billie_migrator/g' > "$ART/acl-$TS.sql"
+grep -nE 'cloud_admin|neon_' "$ART/acl-$TS.sql" && echo "REVIEW: Neon-internal roles must be removed from acl-$TS.sql first"
+$P $PGBIN/psql $SOCK -d billie_production_cutover -v ON_ERROR_STOP=1 -1 -f "$ART/acl-$TS.sql" \
+  -c "REVOKE ALL ON DATABASE billie_production_cutover FROM PUBLIC" \
+  -c "GRANT CONNECT ON DATABASE billie_production_cutover TO billie_migrator, billie_rails_runtime, billie_identity_runtime"
+```
+Verify before anything else uses it (all must hold, else go to R4): `neon_sync.py verify` with source = the new database and target = Neon (**171 tables, 39,052 rows at the 04:21 backup, now whatever Neon holds, 0 mismatches**), schema fingerprint equal, 154 sequences with `last_value >= max(col)`, every FK validated with 0 orphans, per-grantee table privilege counts equal on both sides (`SELECT grantee, count(*) FROM information_schema.role_table_grants WHERE table_schema IN ('public','identity','billie_release') GROUP BY 1`), `billie_release.target` says `production` / `billieweather-production-sparkling-sun-34139417`.
+Swap (nothing is connected): `ALTER DATABASE billie_production RENAME TO billie_production_empty; ALTER DATABASE billie_production_cutover RENAME TO billie_production;` run as `_billiepg` against `postgres`.
+Rollback R4: drop `billie_production_cutover` (or rename back); Neon unchanged; go to R3.
+Verify (all must hold, else R4): `neon_sync.py verify`, schema fingerprint equal, sequences `last_value >= max(col)`, FKs validated with 0 orphans, per-grantee table privilege counts equal, `billie_release.target` marker. Swap: `ALTER DATABASE billie_production RENAME TO billie_production_empty; ALTER DATABASE billie_production_cutover RENAME TO billie_production;` as `_billiepg` against `postgres`.
