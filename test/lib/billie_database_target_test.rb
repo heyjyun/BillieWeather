@@ -237,7 +237,92 @@ class BillieDatabaseTargetTest < ActiveSupport::TestCase
     end
   end
 
+  LOCAL_SOCKET = "/Library/BillieWeather/production/run"
+  LOCAL_URL = "postgresql://billie_rails_runtime@/billie_production?host=#{LOCAL_SOCKET}&port=5433"
+
+  test "local-production accepts the Production cluster socket or loopback on the production port" do
+    with_local_production do
+      assert_equal "billie_production", BillieDatabaseTarget.release_url!(LOCAL_URL, migration: false)["dbname"]
+    end
+    with_local_production("BILLIE_DB_HOST" => "127.0.0.1") do
+      url = "postgresql://billie_rails_runtime@127.0.0.1:5433/billie_production"
+      assert_equal "127.0.0.1", BillieDatabaseTarget.release_url!(url, migration: false)["host"]
+    end
+    with_local_production("BILLIE_PROD_PG_PORT" => "5544") do
+      assert_nothing_raised { BillieDatabaseTarget.release_url!(LOCAL_URL.sub("5433", "5544"), migration: false) }
+      assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(LOCAL_URL, migration: false) }
+    end
+    with_local_production do
+      migrator = LOCAL_URL.sub("billie_rails_runtime", "billie_migrator")
+      assert_nothing_raised { BillieDatabaseTarget.release_url!(migrator, migration: true) }
+    end
+  end
+
+  test "local-production refuses other environments, hosts, ports, roles and Cloud Run" do
+    with_local_production do
+      [LOCAL_URL.sub("5433", "5432"), LOCAL_URL.sub("&port=5433", ""), LOCAL_URL.sub("billie_rails_runtime", "billie_migrator"),
+        LOCAL_URL.sub(LOCAL_SOCKET, "/tmp/other"), LOCAL_URL.sub("/billie_production", "/other"),
+        "postgresql://billie_rails_runtime@#{ENDPOINT}:5433/billie_production?sslmode=verify-full"].each do |url|
+        assert_raises(RuntimeError, url) { BillieDatabaseTarget.release_url!(url, migration: false) }
+      end
+    end
+    {"BILLIE_DB_ENV" => "staging"}.then { |o| with_local_production(o) { assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(LOCAL_URL, migration: false) } } }
+    with_local_production("BILLIE_DB_ENV" => "local") { assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(LOCAL_URL, migration: false) } }
+    with_local_production("BILLIE_DB_HOST" => "ep-x.us-east-2.aws.neon.tech") { assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(LOCAL_URL, migration: false) } }
+    with_local_production("K_SERVICE" => "billie-prod-rails") do
+      assert_match(/refused on Cloud Run/, assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(LOCAL_URL, migration: false) }.message)
+    end
+    with_local_production("PGPORT" => "5432") { assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(LOCAL_URL, migration: false) } }
+    with_local_production("BILLIE_DB_TARGET_ID" => "short") { assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(LOCAL_URL, migration: false) } }
+  end
+
+  test "the Neon Production target is unchanged by the local-production provider" do
+    with_database_env("BILLIE_DB_ENV" => "production", "BILLIE_DB_PROVIDER" => nil, "BILLIE_DB_HOST" => ENDPOINT,
+      "BILLIE_DB_NAME" => "finance", "BILLIE_DB_TARGET_ID" => "synthetic_target_51") do
+      assert_nothing_raised { BillieDatabaseTarget.release_url!(POOLED, migration: false) }
+      assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(LOCAL_URL, migration: false) }
+    end
+  end
+
+  test "local-production verifies the database-owned production marker" do
+    ActiveRecord::Base.with_connection do |connection|
+      connection.execute("CREATE SCHEMA billie_release")
+      connection.execute("CREATE TABLE billie_release.target (singleton boolean, target_id text, environment text)")
+      connection.execute("INSERT INTO billie_release.target VALUES (true, 'synthetic_local_prod_1', 'production')")
+      target = {"dbname" => connection.select_value("SELECT current_database()"), "user" => connection.select_value("SELECT current_user")}
+      with_local_production("BILLIE_DB_TARGET_ID" => "synthetic_local_prod_1") do
+        assert_nothing_raised { BillieDatabaseTarget.verify!(connection, target, migration: true) }
+        connection.execute("UPDATE billie_release.target SET environment = 'staging'")
+        assert_raises(RuntimeError) { BillieDatabaseTarget.verify!(connection, target, migration: true) }
+        connection.execute("UPDATE billie_release.target SET environment = 'production', target_id = 'other_target_id_1'")
+        assert_raises(RuntimeError) { BillieDatabaseTarget.verify!(connection, target, migration: true) }
+      end
+    end
+  end
+
+  test "development and tests refuse the production cluster port, however it is given" do
+    [{"DATABASE_URL" => "postgresql://localhost:5433/finance_test"}, {"DATABASE_URL" => "postgresql://localhost/finance_test", "PGPORT" => "5433"},
+      {"DATABASE_URL" => "postgresql://localhost/finance_test", "DATABASE_PORT" => "5433"},
+      {"DATABASE_URL" => "postgresql://localhost:5544/finance_test", "BILLIE_PROD_PG_PORT" => "5544"}].each do |overrides|
+      with_database_env({"BILLIE_DB_ENV" => nil, "PGPORT" => nil, "DATABASE_PORT" => nil, "BILLIE_PROD_PG_PORT" => nil}.merge(overrides)) do
+        %w[development test].each do |environment|
+          assert_raises(RuntimeError, overrides.inspect) { BillieDatabaseTarget.local!(environment) }
+        end
+      end
+    end
+    with_database_env("DATABASE_URL" => "postgresql://localhost:5432/finance_test", "BILLIE_DB_ENV" => nil, "PGPORT" => nil,
+      "DATABASE_PORT" => nil, "BILLIE_PROD_PG_PORT" => nil) do
+      assert_nil BillieDatabaseTarget.local!("test")
+    end
+  end
+
   private
+
+  def with_local_production(overrides = {}, &block)
+    with_database_env({"BILLIE_DB_ENV" => "production", "BILLIE_DB_PROVIDER" => "local-production", "BILLIE_DB_HOST" => LOCAL_SOCKET,
+      "BILLIE_DB_NAME" => "billie_production", "BILLIE_DB_TARGET_ID" => "synthetic_local_prod_1", "BILLIE_PROD_PG_PORT" => nil,
+      "PGPORT" => nil, "K_SERVICE" => nil, "CLOUD_RUN_JOB" => nil, "RENDER" => nil}.merge(overrides), &block)
+  end
 
   def with_development_target(overrides = {}, &block)
     with_database_env({"BILLIE_DB_ENV" => "development", "BILLIE_DB_HOST" => DEV_HOST, "BILLIE_DB_NAME" => "neondb",

@@ -12,6 +12,23 @@ module BillieDatabaseTarget
   # whatever else is configured. BILLIE_PRODUCTION_DB_ENDPOINTS (comma-separated) can add more.
   PRODUCTION_ENDPOINTS = %w[ep-raspy-sound-bdlg3br7].freeze
   DEVELOPMENT_URLS = %w[DATABASE_URL DATABASE_URL_UNPOOLED].freeze
+  # The Production PostgreSQL cluster on the owner's Mac (ops/local-production). Selected with
+  # BILLIE_DB_PROVIDER=local-production; Neon stays the target of Cloud Run and of every other provider.
+  LOCAL_PRODUCTION = "local-production"
+  PRODUCTION_PORT_DEFAULT = "5433"
+
+  # The TCP port of the local Production cluster (BILLIE_PROD_PG_PORT, default 5433).
+  def self.production_port(env = ENV)
+    env["BILLIE_PROD_PG_PORT"].to_s.strip.empty? ? PRODUCTION_PORT_DEFAULT : env["BILLIE_PROD_PG_PORT"].strip
+  end
+
+  # Development and tests never touch the local Production cluster, whatever host the URL names.
+  def self.refuse_production_port!(ports)
+    production = [production_port, PRODUCTION_PORT_DEFAULT]
+    if ports.compact.map { |port| port.to_s.strip }.any? { |port| production.include?(port) }
+      raise "Refusing the local Production database port outside production"
+    end
+  end
 
   def self.local_host?(host)
     host.to_s.empty? || LOCAL_HOSTS.include?(host) || (host.start_with?("/") && !host.include?(","))
@@ -55,6 +72,7 @@ module BillieDatabaseTarget
     reject_overrides!
     urls = (["PRIMARY_DATABASE_URL"] + DEVELOPMENT_URLS).filter_map { |key| ENV[key] unless ENV[key].to_s.empty? }
     refuse_production!(urls.map { |url| options(url)["host"] } + [ENV["PGHOST"], ENV["DATABASE_HOST"], ENV["BILLIE_DB_HOST"]])
+    refuse_production_port!(urls.map { |url| options(url)["port"] } + [ENV["PGPORT"], ENV["DATABASE_PORT"]])
     return development_target! if environment == "development" && ENV["BILLIE_DB_ENV"] == "development"
 
     if !ENV["BILLIE_DB_ENV"].to_s.empty? && ENV["BILLIE_DB_ENV"] != "local"
@@ -112,6 +130,32 @@ module BillieDatabaseTarget
     end
   end
 
+  # BILLIE_DB_PROVIDER=local-production: the Production cluster on this Mac, reached over a Unix socket
+  # directory or 127.0.0.1 on BILLIE_PROD_PG_PORT, never through a pooler. Accepted only for
+  # BILLIE_DB_ENV=production, outside Cloud Run and Render. verify! then requires the server's
+  # billie_release.target marker to say 'production' with BILLIE_DB_TARGET_ID, as for Neon.
+  def self.local_production_url!(target, migration:)
+    environment = ENV.fetch("BILLIE_DB_ENV", "")
+    pinned_host = ENV.fetch("BILLIE_DB_HOST", "")
+    name = ENV.fetch("BILLIE_DB_NAME", "")
+    identity = ENV.fetch("BILLIE_DB_TARGET_ID", "")
+    problems = []
+    problems << "BILLIE_DB_ENV must be production for the local-production target" unless environment == "production"
+    problems << "the local-production target is refused on Cloud Run and Render" if ENV["K_SERVICE"] || ENV["CLOUD_RUN_JOB"] || ENV["RENDER"] == "true"
+    if pinned_host.empty? || !local_host?(pinned_host) || target["host"] != pinned_host
+      problems << "BILLIE_DB_HOST must be a local socket directory or loopback host equal to the URL host"
+    end
+    problems << "the URL must set port=#{production_port}" unless target["port"] == production_port
+    problems << "PGPORT must be unset or #{production_port}" unless ENV["PGPORT"].to_s.empty? || ENV["PGPORT"] == production_port
+    problems << "BILLIE_DB_NAME is missing" if name.empty?
+    problems << "the URL database must equal BILLIE_DB_NAME" if !name.empty? && target["dbname"] != name
+    problems << "the URL has no user" if target["user"].to_s.empty?
+    problems << "the runtime URL must use the billie_rails_runtime role" if !migration && target["user"] != "billie_rails_runtime"
+    problems << "BILLIE_DB_TARGET_ID must be 12-128 letters, digits, _ or -" unless identity.match?(/\A[a-zA-Z0-9_-]{12,128}\z/)
+    raise "PostgreSQL URL does not match the approved database target: #{problems.join("; ")}" if problems.any?
+    target
+  end
+
   def self.release_url!(url, migration:)
     reject_overrides!
     target = options(url)
@@ -121,6 +165,7 @@ module BillieDatabaseTarget
     identity = ENV.fetch("BILLIE_DB_TARGET_ID", "")
     target_host = target["host"]
     provider = ENV.fetch("BILLIE_DB_PROVIDER", "neon")
+    return local_production_url!(target, migration: migration) if provider == LOCAL_PRODUCTION
     expected_neon = pinned_host.match?(NEON_HOST) && !pinned_host.split(".").first.end_with?("-pooler")
     # Each failed condition is named (never a value), so a refused start says what to fix.
     problems = []

@@ -16,6 +16,13 @@ class BillieDatabasePoolingTest < ActiveSupport::TestCase
     assert BillieDatabasePooling.pooled?(POOLED_URL, {"BILLIE_DB_POOLED" => "  "})
   end
 
+  test "local-production is a direct connection unless a pooler is forced" do
+    local = {"BILLIE_DB_PROVIDER" => "local-production"}
+    assert_not BillieDatabasePooling.pooled?("postgresql://billie_rails_runtime@/billie_production?host=/run&port=5433", local)
+    assert_not BillieDatabasePooling.pooled?(nil, local)
+    assert BillieDatabasePooling.pooled?(nil, local.merge("BILLIE_DB_POOLED" => "1"))
+  end
+
   test "true values force pooled settings for any host" do
     %w[1 true TRUE yes on].each do |value|
       assert BillieDatabasePooling.pooled?(PLAIN_URL, {"BILLIE_DB_POOLED" => value}), value

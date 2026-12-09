@@ -16,6 +16,21 @@ NEON_HOST = r"ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech"
 # Neon endpoints of the production branch. Development and tests refuse them (direct or -pooler)
 # whatever else is configured. BILLIE_PRODUCTION_DB_ENDPOINTS (comma-separated) can add more.
 PRODUCTION_ENDPOINTS = ("ep-raspy-sound-bdlg3br7",)
+# The Production cluster on the owner's Mac (ops/local-production), BILLIE_DB_PROVIDER=local-production.
+LOCAL_PRODUCTION = "local-production"
+PRODUCTION_PORT_DEFAULT = "5433"
+
+
+def production_port(env: Mapping[str, str] | None = None) -> str:
+    env = os.environ if env is None else env
+    return (env.get("BILLIE_PROD_PG_PORT") or "").strip() or PRODUCTION_PORT_DEFAULT
+
+
+def refuse_production_port(ports: tuple[str | None, ...], env: Mapping[str, str]) -> None:
+    """Development and tests never touch the local Production cluster, whatever host the URL names."""
+    denied = {production_port(env), PRODUCTION_PORT_DEFAULT}
+    if any((port or "").strip() in denied for port in ports):
+        raise RuntimeError("Refusing the local Production database port outside production")
 
 
 def local_host(host: str) -> bool:
@@ -52,6 +67,7 @@ def local_target(url: str, environment: str, env: Mapping[str, str] | None = Non
     env = os.environ if env is None else env
     target = connection_options(url)
     refuse_production((target.get("host", ""), os.getenv("PGHOST", ""), env.get("BILLIE_DB_HOST", "")), env)
+    refuse_production_port((target.get("port"), os.getenv("PGPORT"), os.getenv("DATABASE_PORT")), env)
     if environment == "development" and env.get("BILLIE_DB_ENV") == "development":
         return development_target(target, env)
     hosts = (target.get("host", ""), os.getenv("PGHOST", ""))
@@ -98,8 +114,44 @@ def verify_development(conn: psycopg.Connection, target: dict[str, str]) -> None
         raise RuntimeError("Connected PostgreSQL server did not confirm the approved development database")
 
 
+def local_production_target(target: dict[str, str], *, migration: bool) -> dict[str, str]:
+    """BILLIE_DB_PROVIDER=local-production: a Unix socket directory or loopback on BILLIE_PROD_PG_PORT, direct only.
+    verify_target then requires the server's billie_release.target marker to say 'production' with
+    BILLIE_DB_TARGET_ID, exactly as for Neon."""
+    pinned_host = os.getenv("BILLIE_DB_HOST", "")
+    name = os.getenv("BILLIE_DB_NAME", "")
+    identity = os.getenv("BILLIE_DB_TARGET_ID", "")
+    port = production_port()
+    problems: list[str] = []
+    if os.getenv("BILLIE_DB_ENV") != "production":
+        problems.append("BILLIE_DB_ENV must be production for the local-production target")
+    if os.getenv("K_SERVICE") or os.getenv("CLOUD_RUN_JOB") or os.getenv("RENDER") == "true":
+        problems.append("the local-production target is refused on Cloud Run and Render")
+    if not (pinned_host and local_host(pinned_host) and target.get("host") == pinned_host):
+        problems.append("BILLIE_DB_HOST must be a local socket directory or loopback host equal to the URL host")
+    if target.get("port") != port:
+        problems.append(f"the URL must set port={port}")
+    if os.getenv("PGPORT") not in (None, "", port):
+        problems.append(f"PGPORT must be unset or {port}")
+    if not name:
+        problems.append("BILLIE_DB_NAME is missing")
+    elif target.get("dbname") != name:
+        problems.append("the URL database must equal BILLIE_DB_NAME")
+    if not target.get("user"):
+        problems.append("the URL has no user")
+    elif not migration and target["user"] != "billie_identity_runtime":
+        problems.append("the runtime URL must use the billie_identity_runtime role")
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{12,128}", identity):
+        problems.append("BILLIE_DB_TARGET_ID must be 12-128 letters, digits, _ or -")
+    if problems:
+        raise RuntimeError("PostgreSQL URL does not match the approved database target: " + "; ".join(problems))
+    return target
+
+
 def release_target(url: str, *, migration: bool) -> dict[str, str]:
     target = connection_options(url)
+    if os.getenv("BILLIE_DB_PROVIDER") == LOCAL_PRODUCTION:
+        return local_production_target(target, migration=migration)
     environment = os.getenv("BILLIE_DB_ENV", "")
     pinned_host = os.getenv("BILLIE_DB_HOST", "")
     name = os.getenv("BILLIE_DB_NAME", "")

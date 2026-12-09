@@ -112,5 +112,7 @@ class UserSession < ApplicationRecord
     now = Time.current
     return if last_used_at && last_used_at > now - TOUCH_EVERY
     self.class.where(id: id, revoked_at: nil).update_all(last_used_at: now)
+  rescue ActiveRecord::ReadOnlyError
+    nil # the read-only standby (BillieStandby) serves the page without recording the use
   end
 end

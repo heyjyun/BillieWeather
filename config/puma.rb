@@ -68,12 +68,18 @@ pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
 
 # One elected synchronizer per shared database. Puma already runs in Development and on Render.
 after_booted do
+  # Never in a read-only or standby process (lib/billie_standby.rb), and, with BILLIE_JOB_LEASE_FILE set (local
+  # Production), only while the Mac agent's lease file says this machine owns writes (lib/billie_job_guard.rb).
   if !ENV["K_SERVICE"] && defined?(Rails) && (Rails.env.development? || Rails.env.production?)
+    require Rails.root.join("lib/billie_standby").to_s
+    require Rails.root.join("lib/billie_job_guard").to_s
+    background_ok = -> { BillieStandby.background_writes_allowed? && BillieJobGuard.lease_permits?(ENV) }
     Thread.new do
       loop do
         delay = 60
         begin
           Rails.application.executor.wrap do
+            next unless background_ok.call
             store = Finance::Fx::Store.new
             sync = Finance::Fx::Synchronizer.new(store: store)
             sync.sync_with_history
@@ -93,7 +99,7 @@ after_booted do
       sleep 300
       loop do
         begin
-          Rails.application.executor.wrap { Finance::FixedAssetValuationRefreshJob.perform_now }
+          Rails.application.executor.wrap { Finance::FixedAssetValuationRefreshJob.perform_now if background_ok.call }
         rescue => error
           Rails.logger.warn("Fixed Assets valuation review failed (#{error.class})")
         end

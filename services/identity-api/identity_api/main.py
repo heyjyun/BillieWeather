@@ -9,6 +9,7 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,6 +25,8 @@ from .google import GoogleClient, GoogleFlows, callback_page
 from .mailer import Mailer, build_mailer
 from .passwords import PwnedChecker
 from .origin_guard import OriginGuardMiddleware
+from .standby import Fenced, StandbyMiddleware
+from .standby import message as standby_message
 from .ratelimit import PostgresRateLimiter, RateLimited, RateLimiter
 from .registration import RegistrationInput, RegistrationService
 from .schema import compatibility_problems, identity_schema_ready
@@ -194,6 +197,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                  response.status_code, (time.perf_counter() - started) * 1000)
         return response
 
+    # Read-only standby / fenced cloud writes (identity_api/standby.py), just inside the origin guard.
+    app.add_middleware(StandbyMiddleware)
     # Outermost (added last): only the edge Worker reaches the origin once BILLIE_ORIGIN_AUTH_SECRET is set.
     app.add_middleware(OriginGuardMiddleware)
 
@@ -201,6 +206,15 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     async def api_error(_request: Request, error: ApiError):
         headers = {"Retry-After": str(error.extra["retry_after"])} if "retry_after" in error.extra else None
         return JSONResponse(error.body(), status_code=error.status, headers=headers)
+
+    @app.exception_handler(Fenced)
+    async def write_fenced(_request: Request, _error: Fenced):
+        return JSONResponse({"error": "write_fenced", "retry_after": 300}, status_code=503, headers={"Retry-After": "300"})
+
+    @app.exception_handler(psycopg.errors.ReadOnlySqlTransaction)
+    async def read_only_database(_request: Request, _error: psycopg.errors.ReadOnlySqlTransaction):
+        return JSONResponse({"error": "standby_readonly", "message": standby_message(None), "retry_after": 300},
+                            status_code=503, headers={"Retry-After": "300"})
 
     @app.exception_handler(RateLimited)
     async def rate_limited(_request: Request, error: RateLimited):

@@ -14,12 +14,20 @@ require "ipaddr"
 #   forwarding header is dropped, so request.remote_ip (rate limits, audit) is the real client rather than a
 #   Cloudflare or Google front-end address;
 # - X-Forwarded-Host must be one of BILLIE_PUBLIC_HOSTS when that list is set.
+# - the edge's standby headers (x-billie-standby, x-billie-epoch, x-billie-writer, x-billie-standby-age-seconds) are
+#   always removed from the request and, only for an authenticated request, published as env["billie.edge"]
+#   (BillieStandby reads it), so a client can never set them.
 # The secret and header values are never logged.
 class BillieOriginGuard
   AUTH = "HTTP_X_BILLIE_ORIGIN_AUTH"
   CLIENT_IP = "HTTP_X_BILLIE_CLIENT_IP"
   HEALTH_PATHS = %w[/up].freeze
   MINIMUM = 32
+  EDGE_HEADERS = {
+    standby: "HTTP_X_BILLIE_STANDBY", epoch: "HTTP_X_BILLIE_EPOCH", writer: "HTTP_X_BILLIE_WRITER",
+    age: "HTTP_X_BILLIE_STANDBY_AGE_SECONDS"
+  }.freeze
+  EDGE = "billie.edge"
   FORWARDING = %w[HTTP_X_FORWARDED_FOR HTTP_CLIENT_IP HTTP_X_REAL_IP HTTP_FORWARDED HTTP_TRUE_CLIENT_IP].freeze
   DENIED = [403, {"content-type" => "text/plain", "cache-control" => "no-store"}, ["Forbidden\n"]].freeze
 
@@ -40,10 +48,13 @@ class BillieOriginGuard
   end
 
   def call(env)
+    edge = EDGE_HEADERS.transform_values { |name| env.delete(name).to_s.strip.downcase.presence }.compact
+    env.delete(EDGE)
     return @app.call(env) unless enabled?
     return @app.call(env) if health?(env)
     return DENIED.dup unless authentic?(env.delete(AUTH).to_s)
     return DENIED.dup unless allowed_host?(env["HTTP_X_FORWARDED_HOST"])
+    env[EDGE] = edge
     client = env.delete(CLIENT_IP).to_s.strip
     FORWARDING.each { |name| env.delete(name) }
     env["REMOTE_ADDR"] = client if ip?(client)

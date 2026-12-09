@@ -107,3 +107,86 @@ def test_development_connection_requires_the_development_marker(sql):
         sql.execute("UPDATE billie_release.target SET environment = 'production'")
         with pytest.raises(RuntimeError, match="did not confirm the approved development database"):
             verify_development(sql, target)
+
+
+SOCKET = "/Library/BillieWeather/production/run"
+LOCAL_URL = f"postgresql://billie_identity_runtime@/billie_production?host={SOCKET}&port=5433"
+
+
+def local_production(monkeypatch, **overrides):
+    values = {"BILLIE_DB_ENV": "production", "BILLIE_DB_PROVIDER": "local-production", "BILLIE_DB_HOST": SOCKET,
+              "BILLIE_DB_NAME": "billie_production", "BILLIE_DB_TARGET_ID": "synthetic_local_prod_1"} | overrides
+    for key in ("BILLIE_PROD_PG_PORT", "PGPORT", "K_SERVICE", "CLOUD_RUN_JOB", "RENDER"):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in values.items():
+        monkeypatch.setenv(key, value)
+
+
+def test_local_production_accepts_socket_or_loopback_on_the_production_port(monkeypatch):
+    local_production(monkeypatch)
+    assert release_target(LOCAL_URL, migration=False)["dbname"] == "billie_production"
+    local_production(monkeypatch, BILLIE_DB_HOST="127.0.0.1")
+    assert release_target("postgresql://billie_identity_runtime@127.0.0.1:5433/billie_production", migration=False)["host"] == "127.0.0.1"
+    local_production(monkeypatch, BILLIE_PROD_PG_PORT="5544")
+    assert release_target(LOCAL_URL.replace("5433", "5544"), migration=False)
+    with pytest.raises(RuntimeError):
+        release_target(LOCAL_URL, migration=False)
+    local_production(monkeypatch)
+    assert release_target(LOCAL_URL.replace("billie_identity_runtime", "billie_migrator"), migration=True)
+
+
+@pytest.mark.parametrize("url", [LOCAL_URL.replace("5433", "5432"), LOCAL_URL.replace("&port=5433", ""),
+                                 LOCAL_URL.replace("billie_identity_runtime", "billie_migrator"),
+                                 LOCAL_URL.replace(SOCKET, "/tmp/other"), LOCAL_URL.replace("/billie_production", "/other"),
+                                 f"postgresql://billie_identity_runtime@{ENDPOINT}:5433/billie_production?sslmode=verify-full"])
+def test_local_production_refuses_other_hosts_ports_roles_and_databases(monkeypatch, url):
+    local_production(monkeypatch)
+    with pytest.raises(RuntimeError, match="does not match the approved database target"):
+        release_target(url, migration=False)
+
+
+@pytest.mark.parametrize("override", [{"BILLIE_DB_ENV": "staging"}, {"BILLIE_DB_ENV": "local"}, {"K_SERVICE": "billie-prod-identity"},
+                                      {"CLOUD_RUN_JOB": "x"}, {"PGPORT": "5432"}, {"BILLIE_DB_TARGET_ID": "short"},
+                                      {"BILLIE_DB_HOST": "ep-x.us-east-2.aws.neon.tech"}])
+def test_local_production_refuses_wrong_environment_or_pinning(monkeypatch, override):
+    local_production(monkeypatch)
+    for key, value in override.items():
+        monkeypatch.setenv(key, value)
+    with pytest.raises(RuntimeError):
+        release_target(LOCAL_URL, migration=False)
+
+
+def test_neon_production_unchanged_and_not_reachable_as_local(monkeypatch):
+    local_production(monkeypatch, BILLIE_DB_PROVIDER="neon", BILLIE_DB_HOST=ENDPOINT, BILLIE_DB_NAME="finance")
+    assert release_target(POOLED, migration=False)["host"].startswith("ep-synthetic-pooler")
+    with pytest.raises(RuntimeError):
+        release_target(LOCAL_URL, migration=False)
+
+
+def test_local_production_marker_comes_from_the_database(sql, monkeypatch):
+    local_production(monkeypatch, BILLIE_DB_TARGET_ID="synthetic_local_prod_1")
+    with sql.transaction(force_rollback=True):
+        sql.execute("CREATE SCHEMA billie_release")
+        sql.execute("CREATE TABLE billie_release.target (singleton boolean, target_id text, environment text)")
+        sql.execute("INSERT INTO billie_release.target VALUES (true, 'synthetic_local_prod_1', 'production')")
+        connection = sql.execute("SELECT current_database() AS dbname, current_user AS user").fetchone()
+        verify_target(sql, connection, migration=True)
+        sql.execute("UPDATE billie_release.target SET environment = 'staging'")
+        with pytest.raises(RuntimeError, match="did not confirm"):
+            verify_target(sql, connection, migration=True)
+
+
+@pytest.mark.parametrize("url,env", [("postgresql://localhost:5433/finance_test", {}),
+                                      ("postgresql://localhost/finance_test", {"PGPORT": "5433"}),
+                                      ("postgresql://localhost:5544/finance_test", {"BILLIE_PROD_PG_PORT": "5544"})])
+def test_development_and_tests_refuse_the_production_cluster_port(monkeypatch, url, env):
+    for key in ("PGPORT", "BILLIE_PROD_PG_PORT", "BILLIE_DB_ENV"):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    for environment in ("development", "test"):
+        with pytest.raises(RuntimeError, match="Production database port"):
+            local_target(url, environment)
+    monkeypatch.delenv("PGPORT", raising=False)
+    monkeypatch.delenv("BILLIE_PROD_PG_PORT", raising=False)
+    assert local_target("postgresql://localhost:5432/finance_test", "test") is None

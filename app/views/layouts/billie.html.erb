@@ -40,6 +40,7 @@
   </head>
   <body class="<%= public_page ? 'billie-public' : 'billie-app' %><%= ' is-manual-mode' if manual_workspace %>"<% if mode_switch %> data-mode="<%= manual_workspace ? 'manual' : 'default' %>" data-draft-restored="<%= t('billie.ledger.mode.draft_restored') %>" data-draft-discard="<%= t('billie.ledger.mode.draft_discard') %>"<% end %>>
     <a class="bw-skip-link" href="#main-content"><%= t('billie.layout.skip') %></a>
+    <%= render "shared/billie_standby_banner" %>
     <% if public_page %>
       <header class="bw-public-header">
         <%= link_to root_path, class: "bw-brand", "aria-label": t('billie.layout.home') do %><%= render "shared/billie_brand_mark" %><span>BillieWeather</span><% end %>

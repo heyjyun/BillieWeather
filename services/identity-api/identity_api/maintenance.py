@@ -6,6 +6,7 @@ import os
 
 from .config import get_settings
 from .database_target import connection_options
+from . import job_guard
 from .db import Database
 from .registration import purge_registrations, utcnow
 
@@ -25,6 +26,13 @@ def main(argv: list[str] | None = None) -> int:
     db = Database(settings.database_url, max_size=1, environment=settings.identity_env, env=settings.database_target_env)
     db.open()
     try:
+        if job_guard.required():
+            try:
+                epoch = job_guard.check(db)
+            except job_guard.Refused as error:
+                print(f"Identity retention refused: {error}")
+                return 3
+            print(f"Job ownership verified (epoch {epoch}).")
         deleted = purge_registrations(db, utcnow())
     finally:
         db.close()

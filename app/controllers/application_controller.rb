@@ -1,6 +1,17 @@
 class ApplicationController < ActionController::Base
   include Controllers::Base
   include SettingsPaths
+
+  # A GET that tried to write on the read-only standby (OAuth callback, e-mail confirmation, ...) or a write refused by
+  # the Neon fence: a clear "paused" answer, nothing committed (lib/billie_standby.rb).
+  rescue_from ActiveRecord::ReadOnlyError, BillieWriteFence::Fenced do |error|
+    fenced = error.is_a?(BillieWriteFence::Fenced)
+    status, headers, body = BillieStandby.refusal(request.env, BillieStandby.of(request.env),
+      error: fenced ? "write_fenced" : "standby_readonly",
+      message: fenced ? "Changes are paused while Production ownership moves. Try again in a few minutes." : nil)
+    response.set_header("Retry-After", headers["retry-after"])
+    render body: body.join, status: status, content_type: headers["content-type"]
+  end
   # Demo Data Studio's workspace switcher: keeps the signed-in person, swaps the finance data owner.
   include DemoStudio::DataContext
 

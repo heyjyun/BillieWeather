@@ -1,0 +1,5 @@
+<%# Stale-data notice while the edge serves the Neon standby copy (lib/billie_standby.rb). Nothing in normal operation. %>
+<% standby = BillieStandby.of(request.env) %>
+<% if standby&.readonly? %>
+  <div class="bw-flash bw-flash-error bw-standby-banner" role="status" style="margin:0;padding:.6rem 1rem;text-align:center"><%= standby.message %></div>
+<% end %>

@@ -13,6 +13,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from .database_target import connection_options, local_target, release_target, verify_development, verify_target
+from .standby import FENCE_EPOCH, READONLY, check_fence, env_readonly
 
 
 class Database:
@@ -37,6 +38,15 @@ class Database:
                         verify_target(conn, connection_options(url), migration=False)
                     else:
                         verify_development(conn, development)
+        if env_readonly(os.environ) and "-pooler." not in (connection_options(url).get("host") or ""):
+            # Defense in depth for a process that must never write (BILLIE_STANDBY_MODE=readonly). Not behind a
+            # transaction-mode pooler, where a session setting would leak to other clients of the server connection.
+            inner = configure
+
+            def configure(conn: psycopg.Connection) -> None:  # noqa: F811
+                if inner is not None:
+                    inner(conn)
+                conn.execute("SET default_transaction_read_only = on")
         self.pool = ConnectionPool(
             url,
             min_size=0,
@@ -57,4 +67,9 @@ class Database:
         """One transaction: committed when the block succeeds, rolled back on any exception."""
         with self.pool.connection() as conn:
             with conn.transaction():
+                if READONLY.get():  # read-only standby request: the database itself refuses writes
+                    conn.execute("SET TRANSACTION READ ONLY")
+                epoch = FENCE_EPOCH.get()
+                if epoch is not None:  # Cloud Run write mode: Neon write fence (standby.py)
+                    check_fence(conn, epoch)
                 yield conn

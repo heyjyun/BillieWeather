@@ -8,6 +8,9 @@ Off unless BILLIE_ORIGIN_AUTH_SECRET is set. When on:
 * for an authenticated request the Worker's ``x-billie-client-ip`` replaces ``x-forwarded-for`` (and the
   other client-supplied forwarding headers are dropped), so ``client_ip(request, TRUSTED_PROXY_HOPS=1)``
   sees the real client instead of a Cloudflare egress address shared by every user;
+* the edge's standby headers (``x-billie-standby``, ``x-billie-epoch``, ``x-billie-writer``,
+  ``x-billie-standby-age-seconds``) are always removed and, only for an authenticated request, published as
+  ``scope["billie_edge"]`` for StandbyMiddleware, so a client can never set them;
 * ``x-forwarded-host`` must be listed in BILLIE_PUBLIC_HOSTS when that is set.
 
 Pure ASGI, so request bodies stream through untouched. Values are never logged.
@@ -23,6 +26,8 @@ from collections.abc import Mapping
 AUTH = b"x-billie-origin-auth"
 CLIENT_IP = b"x-billie-client-ip"
 DROP = {AUTH, CLIENT_IP, b"x-forwarded-for", b"x-real-ip", b"forwarded", b"client-ip", b"true-client-ip"}
+EDGE_HEADERS = {b"x-billie-standby": "standby", b"x-billie-epoch": "epoch", b"x-billie-writer": "writer",
+                b"x-billie-standby-age-seconds": "age"}
 HEALTH_PATHS = {"/health"}
 MINIMUM = 32
 
@@ -45,11 +50,17 @@ class OriginGuardMiddleware:
         return bool(self.secrets)
 
     async def __call__(self, scope, receive, send):  # noqa: ANN001
-        if not self.enabled or scope["type"] not in ("http", "websocket"):
-            return await self.app(scope, receive, send)
-        if scope["type"] == "http" and scope["method"] in ("GET", "HEAD") and scope["path"] in HEALTH_PATHS:
+        if scope["type"] not in ("http", "websocket"):
             return await self.app(scope, receive, send)
         headers = scope.get("headers", [])
+        edge = {name: v.decode("latin-1").strip().lower() for k, v in headers if (name := EDGE_HEADERS.get(k))}
+        stripped = [(k, v) for k, v in headers if k not in EDGE_HEADERS]
+        scope = {key: value for key, value in scope.items() if key != "billie_edge"}
+        if not self.enabled:
+            return await self.app(dict(scope, headers=stripped), receive, send)
+        if scope["type"] == "http" and scope["method"] in ("GET", "HEAD") and scope["path"] in HEALTH_PATHS:
+            return await self.app(dict(scope, headers=stripped), receive, send)
+        headers = stripped
         given = next((v for k, v in headers if k == AUTH), b"")
         # Compare against every secret so timing does not reveal which matched.
         matched = [hmac.compare_digest(secret, given) for secret in self.secrets]
@@ -61,7 +72,7 @@ class OriginGuardMiddleware:
         kept = [(k, v) for k, v in headers if k not in DROP]
         if _ip(client):
             kept.append((b"x-forwarded-for", client.encode()))
-        return await self.app(dict(scope, headers=kept), receive, send)
+        return await self.app(dict(scope, headers=kept, billie_edge=edge), receive, send)
 
     @staticmethod
     async def _deny(scope, send):  # noqa: ANN001

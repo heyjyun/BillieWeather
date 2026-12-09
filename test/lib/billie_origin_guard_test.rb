@@ -70,4 +70,19 @@ class BillieOriginGuardTest < Minitest::Test
     assert_equal 403, call(app, headers: edge("x-forwarded-host" => "evil.example")).first
     assert_equal 403, call(app, headers: edge.except("x-forwarded-host")).first
   end
+
+  def test_standby_headers_are_published_only_for_an_authenticated_request_and_never_reach_the_app
+    seen = []
+    probe = lambda do |env|
+      seen << [env["billie.edge"], env.keys.grep(/BILLIE_(STANDBY|EPOCH|WRITER)/)]
+      [200, {}, ["ok"]]
+    end
+    headers = {"x-billie-standby" => "Readonly", "x-billie-epoch" => "9", "x-billie-writer" => "cloud", "x-billie-standby-age-seconds" => "30"}
+    call(BillieOriginGuard.new(probe, env: {"BILLIE_ORIGIN_AUTH_SECRET" => SECRET}), headers: edge(headers))
+    assert_equal [{standby: "readonly", epoch: "9", writer: "cloud", age: "30"}, []], seen.last
+    # Forbidden request: the app never runs. No secret configured: headers are dropped, nothing is published.
+    call(BillieOriginGuard.new(probe, env: {}), headers: headers)
+    assert_equal [nil, []], seen.last
+    assert_equal 2, seen.size
+  end
 end
