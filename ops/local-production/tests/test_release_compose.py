@@ -11,6 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LP = HERE.parent
 sys.path.insert(0, str(LP / "release"))
+sys.path.insert(0, str(LP.parents[1] / "ops" / "cloud-run"))
 sys.path.insert(0, str(LP / "lib"))
 import compose  # noqa: E402
 
@@ -235,6 +236,67 @@ class DeployFromDirTest(unittest.TestCase):
         r = subprocess.run([cli, "deploy", "--from-dir", str(bad), "--skip-deps"], env=env, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, universal_newlines=True)
         self.assertNotEqual(r.returncode, 0)
+
+
+class StandbyTest(unittest.TestCase):
+    def test_source_selection_matches_source_sh(self):
+        sh = (LP.parents[1] / "ops" / "cloud-run" / "source.sh").read_text()
+        for path in compose.SOURCE_PATHS:
+            self.assertIn(path.split("/")[-1] if path.startswith("services/identity-api/") else path, sh, path)
+        for path in compose.OCR_INPUTS:
+            self.assertTrue(path.split("/")[-1] in sh, path)
+        for ex in ("**/.env*", "**/*.key", "config/application.yml"):
+            self.assertIn(ex, sh)
+
+    def test_plan_is_build_only(self):
+        import build_standby
+        fake = {"tree": "a" * 40, "base": "b" * 40, "overlays": [{"commit": "c" * 40}]}
+        p = build_standby.plan(fake, build_standby.SERVICES, {"rails": "sha256:" + "1" * 64, "identity": ""})
+        self.assertEqual(p["deploys"], "none (build only)")
+        flat = json.dumps(p)
+        self.assertNotIn("run deploy", flat)
+        self.assertNotIn("services update", flat)
+        self.assertIn("_REVISION=" + "a" * 40, flat)
+        self.assertIn("rails@sha256:" + "1" * 64, flat)
+        self.assertIn("base-" + "b" * 12, flat)
+
+    def test_dry_run_touches_nothing(self):
+        r = subprocess.run([sys.executable, str(LP / "release" / "build_standby.py")], stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, universal_newlines=True, env=dict(os.environ, PATH="/nonexistent:/usr/bin:/bin"))
+        if "commit" in r.stderr and "not a commit" in r.stderr:
+            self.skipTest("commits not in this clone")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("DRY-RUN", r.stderr)
+        self.assertEqual(json.loads(r.stdout)["mode"], "DRY-RUN")
+
+    def test_verify_composite_logic(self):
+        import standby_verify
+        tree, other = "a" * 40, "b" * 40
+        d_new, d_old = "sha256:" + "2" * 64, "sha256:" + "3" * 64
+
+        class RV:
+            SERVICES = ("rails", "identity")
+            PROJECT = "p"
+
+            def __init__(self, serving):
+                self.serving = serving
+
+            def live_state(self, kind, get):
+                return {"service": kind, "revision": "r1", "settled": True, "traffic": 100, "digest": self.serving[kind]}
+
+            def tag_digest(self, kind, commit, get):
+                return d_new
+
+            def tags_for_digest(self, kind, digest, get):
+                return [tree] if digest == d_new else [other]
+
+        rec = standby_verify.verify_composite(tree, None, RV({"rails": d_new, "identity": d_new}))
+        self.assertEqual(rec["release"], tree)
+        with self.assertRaises(RuntimeError) as cm:
+            standby_verify.verify_composite(tree, None, RV({"rails": d_old, "identity": d_new}))
+        self.assertIn("rails", str(cm.exception))
+        with self.assertRaises(RuntimeError):
+            standby_verify.verify_composite(tree, None, RV({"rails": d_new, "identity": d_new}), traffic=0)
 
 
 if __name__ == "__main__":

@@ -233,11 +233,33 @@ def verify_dir(directory: Path, repo=None) -> dict:
     return {"dir": str(directory), "release_sha": rel.get("sha"), "computed_tree": got, "ok": got == rel.get("sha")}
 
 
-def write_tarball(res: dict, path: Path) -> str:
-    """Deterministic source tarball of the tree (fixed mtime) for Cloud Build; returns its sha256."""
+# The Cloud Build source selection of ops/cloud-run/source.sh (kept in step by a test): only server/build inputs, no dotenv or key files.
+SOURCE_PATHS = [".ruby-version", ".yarnrc.yml", "Gemfile", "Gemfile.lock", "Rakefile", "config.ru", "package.json", "yarn.lock",
+                "esbuild.config.js", "postcss.config.js", "postcss_mailer_config", "tailwind.config.js",
+                "docs/legal/PRIVACY_POLICY.md", "docs/legal/TERMS_OF_SERVICE.md",
+                "app", "bin", "config", "db", "lib", "public", "vendor/assets", "vendor/demo_studio_library", "packages",
+                "services/identity-api/identity_api", "services/identity-api/pyproject.toml", "services/identity-api/uv.lock", "ops/cloud-run"]
+OCR_INPUTS = ["clients/universal/package.json", "clients/universal/package-lock.json", "clients/universal/ocrAssets.ts",
+              "clients/universal/vite.rails-ocr.config.ts", "clients/universal/src/railsOcr.ts",
+              "clients/universal/src/services/pdfText.ts", "clients/universal/src/services/ocr"]
+SOURCE_EXCLUDES = [":(exclude,glob)**/.env*", ":(exclude,glob)**/*.key", ":(exclude)config/application.yml"]
+
+
+def source_pathspecs(g: Git, tree: str) -> list:
+    """Paths for `git archive`: source.sh's list, with the OCR client inputs only when the tree has them."""
+    paths = list(SOURCE_PATHS)
+    if g.run("cat-file", "-e", tree + ":clients/universal/vite.rails-ocr.config.ts", check=False).returncode == 0:
+        paths = OCR_INPUTS + paths
+    return paths
+
+
+def write_tarball(res: dict, path: Path, source_only: bool = False) -> str:
+    """Deterministic tar.gz of the tree (fixed mtime); returns its sha256. source_only: the Cloud Build source selection
+    (ops/cloud-run/source.sh) instead of the whole tree."""
     import hashlib
     g = res["git"]
-    r = subprocess.run(["git", "archive", "--format=tar.gz", "--mtime=2000-01-01T00:00:00Z", res["tree"]], env=g.env,
+    spec = ["--"] + source_pathspecs(g, res["tree"]) + SOURCE_EXCLUDES if source_only else []
+    r = subprocess.run(["git", "archive", "--format=tar.gz", "--mtime=2000-01-01T00:00:00Z", res["tree"]] + spec, env=g.env,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if r.returncode != 0:
         raise ComposeError("git archive tar.gz failed: " + r.stderr.decode()[:200])
@@ -252,6 +274,7 @@ def main(argv=None) -> int:
     c.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
     c.add_argument("--out", help="directory that receives <tree-id>/ (default: only compute and print the id)")
     c.add_argument("--tarball", help="also write a deterministic .tar.gz of the tree")
+    c.add_argument("--source-tarball", help="also write the Cloud Build source tarball (ops/cloud-run/source.sh selection)")
     c.add_argument("--tooling-commit", help="override tooling.commit from the manifest")
     c.add_argument("--allow-schema", action="store_true", help="allow overlays that touch db/ or Identity migrations (explicit decision only)")
     c.add_argument("--no-expected-check", action="store_true", help="do not compare with expected_tree from the manifest (use to compute a new id)")
@@ -268,6 +291,7 @@ def main(argv=None) -> int:
         try:
             dest = materialize(res, Path(a.out)) if a.out else None
             sha256 = write_tarball(res, Path(a.tarball)) if a.tarball else None
+            source_sha256 = write_tarball(res, Path(a.source_tarball), source_only=True) if a.source_tarball else None
             if dest:
                 v = verify_dir(dest)
                 if not v["ok"]:
@@ -276,6 +300,7 @@ def main(argv=None) -> int:
                                            "overlay_files", "tooling_changed_vs_base")}
             summary["dir"] = str(dest) if dest else None
             summary["tarball_sha256"] = sha256
+            summary["source_tarball_sha256"] = source_sha256
         finally:
             shutil.rmtree(str(res["scratch"]), ignore_errors=True)
         if a.json:
