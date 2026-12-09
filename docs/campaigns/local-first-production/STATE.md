@@ -1,0 +1,67 @@
+# Campaign state: local-first Production (lead `claude-002f0a8f`)
+
+Resume here. Read [BRIEF.md](BRIEF.md) first. Update this file and commit after every milestone.
+Machine-readable status: `state.json` next to this file. Runtime supervisor state (outside Git):
+`~/.billieweather-dev/campaigns/claude-002f0a8f/`.
+
+## Owner actions (2026-12-09 ~04:00 sweep)
+| Item | Status |
+| --- | --- |
+| `sudo ops/local-production/bin/privileged-setup.sh` (80cc0bc9) | PENDING owner |
+| `npx -y wrangler@4 login` | PENDING owner |
+| `cloudflared tunnel login` | PENDING owner |
+| Confirm A (write-freeze during cutover), B (live failover drill), C (no worktrees) | PENDING owner |
+| Neon downgrade to Free (console only, per docs) | LATER, after verification |
+| One GPG decrypt (backup key has a passphrase) for an encrypted-restore test | LATER, morning |
+
+Already available: gcloud (Secret Manager readable), neonctl, GitHub credential in Keychain, GPG backup public
+key F8F9042F…4A6BCEBE (encrypt OK), cloudflared 2026.12.0, PostgreSQL 18.7 (Homebrew), sleep disabled.
+
+## Machine facts
+Mac mini, Apple M6, 16 GB RAM, macOS 27.2.1, 228 GB disk (66 GB free), FileVault ON, sudo needs password.
+
+## Architecture decisions
+- **D1 Runtime**: native launchd LaunchDaemons `com.billieweather.prod.<svc>` running as `_billieprod`, base
+  `/Library/BillieWeather/production` (releases + runtime owner-writable/service read-only; pgdata 0700).
+  FileVault: after power loss the Mac waits for unlock; cloud failover covers the gap.
+- **D2 Neon standby sync**: Neon cannot subscribe to a NAT'd local publisher. Push model: local logical-decoding
+  slot (pgoutput/wal2json) consumed by a local applier that connects outbound to Neon and applies whole
+  transactions in batches, storing the applied LSN in Neon inside the same transaction (idempotent restart).
+  Neon Free: 1 GB storage, 100 CU-h/month, 5 GB egress, autosuspend after 5 min. Default batch every 30 min
+  (≈ 40 CU-h/month at 0.25 CU), adaptive back-off near budget. `max_slot_wal_keep_size` caps local WAL.
+  **RPO of the standby is the batch interval (≤ 30 min), not zero.** Local daily backups are separate.
+- **D3 Coordination/fencing**: Cloudflare Durable Object (SQLite, strongly consistent, Free plan) holds the
+  ownership record `{epoch, owner, lease_expires, last_local_commit_lsn, neon_applied_lsn}`. Local pushes heartbeats
+  outbound; local accepts writes only while its lease is valid (loses lease ⇒ local goes read-only itself).
+  Failover after 5 min of continuous failed edge checks recorded in the DO (not per-invocation state).
+  **Cloud gets write ownership only if neon_applied_lsn ≥ last_local_commit_lsn reported before the lease expired;
+  otherwise Cloud Run serves read-only with a stale-data banner.** KV is never used for ownership.
+- **D4 Failback**: local healthy ≥ 1 min ⇒ if cloud wrote, replay cloud changes (Neon→local) under freeze,
+  verify, bump epoch to local, route back, Cloud Run scales to zero.
+- **D5 Jobs**: job runner checks the DO epoch/lease before claiming work; one owner at a time.
+- **D6 Dev/Test DBs**: separate local cluster (owner user, own port) for Development/Test/campaign DBs; Neon
+  `development` retired only after data preserved and no dependency remains.
+- **D7 Unattended continuation**: supervisor loop in tmux session `billie-lfp-supervisor` (launchd cannot read
+  ~/Documents). When the lead session has been idle > 25 min and the campaign is not COMPLETED, it starts a NEW
+  headless session (`claude -p --permission-mode auto`) with "continue from STATE.md" — never resumes a session ID
+  that an interactive session may still hold. Detects usage-limit messages, records the reset time, sleeps until then.
+
+## Workstreams
+| ID | Workstream | Owner | Status |
+| --- | --- | --- | --- |
+| W0 | Owner authorization sweep | lead | WAITING_AUTH |
+| W1 | Production inventory (INVENTORY.md) | sonnet agent | RUNNING |
+| W2 | Free-tier limits research | sonnet agent | COMPLETED (in D2/D3) |
+| W3 | Recovery tooling discovery | sonnet agent | COMPLETED (in D7) |
+| W4 | Supervisor + controlled interruption test | lead | RUNNING |
+| W5 | CLI skeleton `ops/local-production/bin/billie-production` | — | PENDING |
+| W6 | Local PG18 prod cluster, backup pipeline, restore rehearsal | — | PENDING (needs W0 sudo, W1) |
+| W7 | Sync applier Neon, DO coordinator, edge failover routing | — | PENDING (needs wrangler login) |
+| W8 | Cloud Run standby reconfig (8 vCPU/32 GiB, min 0, max 3, boost off, request billing) | — | PENDING (needs W1) |
+| W9 | Local Dev/Test DB tooling, Neon dev retirement | — | PENDING |
+| W10 | Cutover, validation, Neon downgrade, push, final report | lead | PENDING |
+
+## Other campaigns (census 2026-12-09 03:57)
+No live campaign processes besides this one. Claims: claude-eeacfe1b (Task 01 finance materialization, 37 paths,
+inactive since 12-08 16:41), claude-2a86b28e-sidebar (stale). No recorded release freeze or Neon-dev hold.
+Dev deployed at 80cc0bc9; origin/main 37fa2f27.

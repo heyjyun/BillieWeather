@@ -1,0 +1,1 @@
+{"campaign":"local-first-production","lead":"claude-002f0a8f","status":"RUNNING","waiting_auth":["privileged-setup","wrangler-login","cloudflared-login","owner-confirm-A-B-C"],"updated":"2026-12-09T04:10:00-06:00"}
