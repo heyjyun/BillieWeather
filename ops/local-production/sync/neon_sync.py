@@ -206,7 +206,10 @@ def neon_facts(tgt):
     cols = {r[0] for r in tgt.execute("SELECT column_name FROM information_schema.columns WHERE table_schema = %s "
                                        "AND table_name = 'sync_state'", (STATE_SCHEMA,)).fetchall()}
     extra = ", applied_epoch, applied_mode" if {"applied_epoch", "applied_mode"} <= cols else ", NULL, NULL"
-    row = tgt.execute(f"SELECT applied_lsn::text, transactions{extra} FROM {STATE_SCHEMA}.sync_state WHERE id = 1").fetchone()
+    # Read-only: a target that never ran setup (for example a scratch-to-scratch self-compare) has no sync_state;
+    # report nulls instead of failing. Nothing is ever created here, on Neon or anywhere else.
+    row = (tgt.execute(f"SELECT applied_lsn::text, transactions{extra} FROM {STATE_SCHEMA}.sync_state WHERE id = 1").fetchone()
+           if cols else None)
     if row:
         out.update(applied_lsn=row[0], transactions=row[1], applied_epoch=row[2], applied_mode=row[3])
     if tgt.execute("SELECT to_regclass('billie_release.write_fence')").fetchone()[0]:

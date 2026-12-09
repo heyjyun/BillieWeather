@@ -473,3 +473,11 @@ def test_promotion_race_in_flight_batch_blocks_promotion_then_later_applier_is_f
     rc, out, _ = run(src, tgt, "run-once", "--compensating", "--epoch", "4", "--seal-lsn", "FFFFFFFF/0")
     assert rc == 6 and count(tgt, "post-promotion") == 0
     assert tgt.sql("SELECT count(*) FROM accounts WHERE owner LIKE 'r%'") == [(3,)]
+
+
+def test_verify_without_sync_state_on_target_creates_nothing(env):
+    """A scratch-to-scratch self-compare has no billie_standby.sync_state: verify must pass and create no table."""
+    src, tgt = env
+    rc, out, err = run(src, src, "verify"); assert rc == 0, (out, err)
+    assert out["neon"]["applied_lsn"] is None
+    assert src.sql("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'billie_standby'")[0][0] == 0
