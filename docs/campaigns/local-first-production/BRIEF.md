@@ -13,6 +13,27 @@ charges during genuine failover are accepted (no cap). Not authorized: deleting 
 (FileVault stays on), unrelated spending, purchases, paid load balancers/monitoring/notification/replication,
 switching Claude accounts, overriding other campaigns' holds.
 
+## Owner decisions (2026-12-09, second message set)
+1. A approved: temporary Production write freeze during migration, after all safety gates pass.
+2. B approved: real Production failover + automatic failback drills, after security remediation, backup
+   verification, DB fencing and rollback readiness are validated.
+3. C approved: main-only, path claims, dependency coordination.
+4. Neon Free downgrade conditionally approved: verify current Free limits; preserve necessary historical recovery
+   points; complete an actual encrypted-backup DECRYPTION + restore test and a verified OFFSITE backup before
+   deleting unnecessary branches; never delete the authoritative `production` branch; retire `development` only after
+   dependency verification and a stability period. Shorter PITR window acceptable once the replacement is verified.
+   Verify Team Compass compatibility before the org-wide downgrade; do not disrupt unrelated projects.
+5. Cloud Run quota-limited standby accepted temporarily (Rails 8 vCPU/16 GiB, Identity 2 vCPU/4 GiB, min 0, max 1,
+   boost off, request billing); keep the originally desired 8 vCPU/32 GiB/max 3 documented; defer quota requests.
+6. Configure budget alerts where permissions allow; report remaining billing authorization needs.
+7. Artifact Registry cleanup approved after dry-run, preserving active, scheduled-job and rollback images.
+8. Keep paused scheduled jobs paused. Preserve the Task 01 Production release hold: deploy no unrelated pending
+   functionality (local Production and standby images must be built from the currently released commit plus
+   infrastructure-only changes, not from main's unreleased features).
+9. All security-review remediation before cutover. Owner runs only the hardened privileged-setup.sh.
+10. Cloudflare: `wrangler login` and `cloudflared tunnel login` completed (verified 04:40: workers_scripts/routes
+    write, zone read, connectivity admin; no Access/Zero Trust scope; cert.pem present, tunnel list works).
+
 ## Target architecture
 - **Primary (this Mac, native launchd, no Docker):** Rails, Identity API, PostgreSQL 18 Production cluster
   (own port, data dir, credentials, runtime user `_billieprod`), workers, scheduled jobs, OCR where applicable,
