@@ -1,8 +1,21 @@
-# Campaign state: local-first Production (lead `claude-2070f229`, took over from `claude-002f0a8f` 2026-12-09 15:25)
+# Campaign state: local-first Production (lead `claude-582ff47d`, took over from `claude-2070f229` 2026-12-09 16:53)
 
 Resume here. Read [BRIEF.md](BRIEF.md) first. Update this file and commit after every milestone.
 Machine-readable status: `state.json` next to this file. Runtime supervisor state (outside Git):
-`~/.billieweather-dev/campaigns/claude-002f0a8f/`.
+`~/.billieweather-dev/campaigns/claude-582ff47d/` (supervisor) and the superseded
+`~/.billieweather-dev/campaigns/claude-2070f229/` (STOP + SUPERSEDED, do not resume).
+
+## Takeover 2026-12-09 16:53 (lead `claude-582ff47d`)
+- The previous lead `claude-2070f229` hit its 5-hour limit (last message 16:15 CST, "resets 6:30pm America/Chicago"). No process
+  of it was alive. Its supervisor (pid 98003, tmux `billie-lfp-supervisor`) was stopped; its runtime now holds `STOP` and `SUPERSEDED`.
+- Its file claims (`claude-2070f229`, `-release`, `-sync`: 23 paths) were released with `admin-release` (audited in
+  `billie-coordination/claim-recovery-audit.log`). The campaign paths are now claimed by `claude-582ff47d`.
+- Other sessions not touched: `claude-eeacfe1b` (Task 01, 37 paths), `claude-2a86b28e-sidebar`, interactive sessions `billieweather-bf`
+  and `billieweather-0c`, the `regression-9127f5ea` campaign (COMPLETED), Dev services on :3000/:8100, devdb on :5434.
+- Readiness at 16:52 (`cutover/readiness.sh --neon-read`): NOT READY. PASS privileged, scheduler; FAIL cluster (nothing on 5433),
+  secrets (db/*.pgpass absent), coordinator (public `/up` timed out once; re-checked: `api.billieweather.com/up` 200, Cloud Run Rails 200);
+  BLOCKED release, public_env, backups, schema, slot, tunnel (config.yml missing), fence (`BILLIE_SYNC_TARGET_URL` not set).
+- Next: see the workstream table below. Production stays on Cloud Run until CUTOVER.md gates G1–G12 pass and the owner-approved window runs.
 
 ## Takeover 2026-12-09 15:25 (lead `claude-2070f229`)
 Owner approved D1–D6 (commit pending changes; compensating Neon sync while Cloud is read-only; block promotion on

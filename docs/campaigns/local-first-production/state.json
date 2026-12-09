@@ -1,1 +1,1 @@
-{"campaign": "local-first-production", "lead": "claude-2070f229", "status": "RUNNING", "waiting_auth": ["privileged-setup"], "updated": "2026-12-09T15:35:00-06:00"}
+{"campaign": "local-first-production", "lead": "claude-582ff47d", "previous_leads": ["claude-002f0a8f", "claude-2070f229"], "status": "RUNNING", "waiting_auth": [], "privileged_setup": "DONE (accounts, /Library/BillieWeather/production, 8 LaunchDaemons, sudoers verified 2026-12-09)", "updated": "2026-12-09T16:55:00-06:00"}
