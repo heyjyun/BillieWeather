@@ -178,3 +178,58 @@ def test_unprivileged_target_role(env):
     class T: url = tgt.url.replace("postgres@", "neon_like@")
     rc, out, err = run(src, T, "run-once"); assert rc == 0, err
     rc, out, _ = run(src, tgt, "verify"); assert rc == 0, out
+
+
+def test_standby_only_fence_table_is_not_schema_drift(env):
+    """billie_release.write_fence exists only on the standby (fence.sql); it must not trip the drift gate."""
+    src, tgt = env
+    tgt.sql((HERE / "fence.sql").read_text().replace("billie_rails_runtime", "postgres"))
+    src.sql("INSERT INTO accounts(owner) VALUES ('after-fence')")
+    rc, out, err = run(src, tgt, "run-once"); assert rc == 0, (out, err)
+    rc, out, _ = run(src, tgt, "verify"); assert rc == 0, out
+    assert tgt.sql("SELECT epoch, writer FROM billie_release.write_fence")[0] == (0, "none")
+
+
+
+def test_writer_fence_stops_applier_and_is_not_replicated(env):
+    src, tgt = env
+    for c in (src, tgt):
+        c.sql("CREATE TABLE IF NOT EXISTS billie_release.write_fence (id int PRIMARY KEY, epoch bigint, writer text)")
+    src.sql("INSERT INTO billie_release.write_fence VALUES (1, 1, 'local') ON CONFLICT (id) DO NOTHING")
+    tgt.sql("INSERT INTO billie_release.write_fence VALUES (1, 2, 'cloud') ON CONFLICT (id) DO UPDATE SET writer='cloud', epoch=2")
+    src.sql("INSERT INTO accounts(owner, balance) VALUES ('after-failover', 1)")
+    before = tgt.sql("SELECT count(*) FROM accounts")
+    rc, out, _ = run(src, tgt, "run-once")
+    assert rc == 6 and out["error"] == "fenced"
+    assert tgt.sql("SELECT count(*) FROM accounts") == before
+    # Back to local ownership: the pending change applies, and the local fence row never overwrote Neon's.
+    tgt.sql("UPDATE billie_release.write_fence SET writer = 'local', epoch = 3")
+    rc, out, err = run(src, tgt, "run-once"); assert rc == 0, err
+    assert tgt.sql("SELECT epoch, writer FROM billie_release.write_fence") == [(3, "local")]
+    rc, out, _ = run(src, tgt, "verify"); assert rc == 0, out        # fence table excluded from verify
+
+
+def test_sequences_never_move_backwards(env):
+    src, tgt = env
+    tgt.sql("SELECT setval('accounts_id_seq', 50000)")                  # standby used ids during a failover
+    src.sql("INSERT INTO accounts(owner) VALUES ('seq')")
+    rc, out, err = run(src, tgt, "run-once"); assert rc == 0, err
+    assert tgt.sql("SELECT last_value FROM accounts_id_seq") == [(50000,)]
+
+
+def test_status_reports_alerts(env):
+    src, tgt = env
+    rc, out, _ = run(src, tgt, "status")
+    assert rc == 0 and out["alerts"] == [] and out["wal_status"] == "reserved"
+
+
+def test_concurrent_runs_do_not_regress(env):
+    src, tgt = env
+    for i in range(30):
+        src.sql("UPDATE accounts SET balance = balance + 1 WHERE owner = 'a'")
+    e = dict(os.environ, BILLIE_SYNC_SOURCE_URL=src.url, BILLIE_SYNC_TARGET_URL=tgt.url)
+    procs = [subprocess.Popen([sys.executable, HERE / "neon_sync.py", "run-once"], env=e,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(4)]
+    results = [(p.wait(), p.stdout.read().decode(), p.stderr.read().decode()[-600:]) for p in procs]
+    assert all(r[0] == 0 for r in results), results
+    rc, out, _ = run(src, tgt, "verify"); assert rc == 0, out

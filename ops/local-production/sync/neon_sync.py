@@ -23,7 +23,9 @@ Usage (URLs come from the environment, never from arguments, and are never print
   BILLIE_SYNC_SOURCE_URL   local primary (a role with REPLICATION and SELECT on all tables)
   BILLIE_SYNC_TARGET_URL   Neon direct (non-pooler) URL, table-owner role
   neon_sync.py setup                 create publication + slot on the source, state table on the target
-  neon_sync.py run-once [--max N]    apply pending complete transactions (exit 0 ok, 4 schema drift)
+  neon_sync.py run-once [--max N]    apply pending complete transactions (exit 0 ok, 4 schema drift, 6 fenced:
+                                     the standby has another writer, 7 missing row needs a re-copy,
+                                     8 applied LSN would regress)
   neon_sync.py status [--json]       lag in bytes/transactions, applied LSN, slot health
   neon_sync.py verify [--json]       per-table row count + content checksum, source vs target (exit 5 on mismatch)
   neon_sync.py drop-slot             remove the slot (stops WAL retention), e.g. before re-initialising
@@ -45,6 +47,20 @@ SLOT = os.environ.get("BILLIE_SYNC_SLOT", "billie_neon_standby")
 PUB = os.environ.get("BILLIE_SYNC_PUBLICATION", "billie_standby")
 SCHEMAS = tuple(s for s in os.environ.get("BILLIE_SYNC_SCHEMAS", "public,identity,billie_release").split(",") if s)
 STATE_SCHEMA = "billie_standby"
+# Never replicated: the write fence is owned per side (the coordinator promotes Neon by writing it there).
+EXCLUDED = {("billie_release", "write_fence")}
+LOCK_KEY = 7243019001          # pg_advisory_xact_lock key on the target: one applier at a time
+LAG_ALERT_BYTES = int(os.environ.get("BILLIE_SYNC_LAG_ALERT_BYTES", str(512 * 1024 * 1024)))
+
+
+class Fenced(Exception):
+    """The standby has another writer (failover); the applier must not touch it."""
+
+
+class MissingRow(Exception):
+    """An UPDATE found no target row and cannot be rebuilt (unchanged TOAST): the standby needs a re-copy."""
+# Tables that exist only on the standby (never published, never compared): the Cloud write fence (fence.sql).
+STANDBY_ONLY = ("billie_release.write_fence",)
 
 
 # ---------------------------------------------------------------- pgoutput (protocol version 1) decoding
@@ -143,15 +159,19 @@ def fingerprint(conn) -> tuple[str, dict]:
              FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
              JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
             WHERE c.relkind IN ('r','p') AND n.nspname = ANY(%s)
-            ORDER BY 1, 2, a.attname""", (list(SCHEMAS),)).fetchall()
+              AND (n.nspname || '.' || c.relname) <> ALL(%s)
+            ORDER BY 1, 2, a.attname""", (list(SCHEMAS), list(STANDBY_ONLY))).fetchall()
     tables: dict = {}
     for s, t, col, typ, _ in rows:
+        if (s, t) in EXCLUDED:
+            continue
         tables.setdefault(f"{s}.{t}", []).append(f"{col}:{typ}")
     blob = json.dumps(tables, sort_keys=True).encode()
     return hashlib.sha256(blob).hexdigest(), tables
 
 
 def ensure_target_state(tgt):
+    tgt.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
     tgt.execute(f"CREATE SCHEMA IF NOT EXISTS {STATE_SCHEMA}")
     tgt.execute(f"""CREATE TABLE IF NOT EXISTS {STATE_SCHEMA}.sync_state (
         id int PRIMARY KEY DEFAULT 1 CHECK (id = 1), applied_lsn pg_lsn NOT NULL DEFAULT '0/0',
@@ -213,7 +233,9 @@ def apply_change(cur, rel, msg):
             tbl, sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(n)) for n, _ in sets),
             sql.SQL(" AND ").join(sql.SQL("{} = %s").format(sql.Identifier(n)) for n, _ in where))
         cur.execute(q, [v for _, v in sets] + [v for _, v in where])
-        if cur.rowcount == 0 and not any(k == "u" for k, _ in new):
+        if cur.rowcount == 0:
+            if any(k == "u" for k, _ in new):
+                raise MissingRow(f"{rel['schema']}.{rel['name']}")
             # Row missing on the target (e.g. snapshot taken before its insert was visible): insert it.
             apply_change(cur, rel, {"t": "I", "new": new})
     elif t == "D":
@@ -224,18 +246,24 @@ def apply_change(cur, rel, msg):
 
 
 def copy_sequences(src, cur):
+    """Copy sequence positions forward only: never move a standby sequence backwards (it may have been used)."""
     for schema, name, last, called in src.execute(
             """SELECT s.schemaname, s.sequencename, COALESCE(s.last_value, sq.seqstart), s.last_value IS NOT NULL
                  FROM pg_sequences s JOIN pg_class c ON c.relname = s.sequencename
                  JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = s.schemaname
                  JOIN pg_sequence sq ON sq.seqrelid = c.oid
                 WHERE s.schemaname = ANY(%s)""", (list(SCHEMAS),)).fetchall():
-        cur.execute("SELECT setval(%s, %s, %s)", (f'"{schema}"."{name}"', last, called))
+        if not called:
+            continue
+        cur.execute(sql.SQL("SELECT setval(%s, GREATEST((SELECT last_value FROM {}), %s), true)").format(
+            sql.Identifier(schema, name)), (f'"{schema}"."{name}"', last))
 
 
 def cmd_run_once(args):
     started = time.time()
     with connect("BILLIE_SYNC_SOURCE_URL", autocommit=True) as src, connect("BILLIE_SYNC_TARGET_URL") as tgt:
+        # Serialize whole runs on the source too: a logical slot can be read by one session at a time.
+        src.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
         ensure_target_state(tgt)
         tgt.commit()
         fp_src, tabs_src = fingerprint(src)
@@ -244,7 +272,6 @@ def cmd_run_once(args):
             diff = sorted(t for t in set(tabs_src) | set(tabs_tgt) if tabs_src.get(t) != tabs_tgt.get(t))
             print(json.dumps({"ok": False, "error": "schema_drift", "tables": diff[:20]}))
             return 4
-        applied = lsn_int(target_state(tgt)["applied_lsn"])
         rows = src.execute(
             "SELECT lsn::text, data FROM pg_logical_slot_peek_binary_changes(%s, NULL, %s, "
             "'proto_version', '1', 'publication_names', %s)", (SLOT, args.max, PUB)).fetchall()
@@ -263,10 +290,22 @@ def cmd_run_once(args):
                 txn = []
             elif m["t"] in "IUDT":
                 txn.append(m)
-        todo = [c for c in complete if c[0] > applied]
         n_changes = 0
-        last_end = applied
         with tgt.cursor() as cur:
+            # One applier at a time, and the applied LSN is re-read under the lock (a concurrent run that peeked
+            # older changes must not commit them over newer ones).
+            cur.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
+            applied = lsn_int(cur.execute(
+                f"SELECT applied_lsn::text FROM {STATE_SCHEMA}.sync_state WHERE id = 1 FOR UPDATE").fetchone()[0])
+            # Writer fence (FAILOVER_PROTOCOL.md): once the coordinator has promoted the standby, stop.
+            if cur.execute("SELECT to_regclass('billie_release.write_fence')").fetchone()[0]:
+                writers = {r[0] for r in cur.execute("SELECT writer FROM billie_release.write_fence FOR SHARE").fetchall()}
+                if writers - {"local", "none"}:
+                    tgt.rollback()
+                    print(json.dumps({"ok": False, "error": "fenced", "writers": sorted(writers)}))
+                    return 6
+            todo = [c for c in complete if c[0] > applied]
+            last_end = applied
             # Suppress user triggers on the standby when the role may (superuser); Neon owner roles may not, and the
             # app defines no user triggers. FK checks stay on: source transactions are applied whole and in commit
             # order, so they hold as they did on the source. The initial copy is taken under the write freeze.
@@ -281,19 +320,35 @@ def cmd_run_once(args):
                     if m["t"] == "R":
                         rels[m["relid"]] = m
                     elif m["t"] == "T":
-                        names = [sql.Identifier(rels[r]["schema"], rels[r]["name"]) for r in m["relids"]]
+                        names = [sql.Identifier(rels[r]["schema"], rels[r]["name"]) for r in m["relids"]
+                                 if (rels[r]["schema"], rels[r]["name"]) not in EXCLUDED]
+                        if not names:
+                            continue
                         cur.execute(sql.SQL("TRUNCATE {}{}{}").format(
                             sql.SQL(", ").join(names), sql.SQL(" RESTART IDENTITY" if m["restart"] else ""),
                             sql.SQL(" CASCADE" if m["cascade"] else "")))
                         n_changes += 1
                     else:
-                        apply_change(cur, rels[m["relid"]], m)
+                        rel = rels[m["relid"]]
+                        if (rel["schema"], rel["name"]) in EXCLUDED:
+                            continue
+                        try:
+                            apply_change(cur, rel, m)
+                        except MissingRow as e:
+                            tgt.rollback()
+                            print(json.dumps({"ok": False, "error": "missing_row_requires_recopy", "table": str(e)}))
+                            return 7
                         n_changes += 1
                 last_end = end_lsn
             copy_sequences(src, cur)
             cur.execute(f"""UPDATE {STATE_SCHEMA}.sync_state SET applied_lsn = %s::pg_lsn, applied_at = now(),
-                transactions = transactions + %s, schema_fingerprint = %s WHERE id = 1""",
-                        (lsn_str(last_end), len(todo), fp_src))
+                transactions = transactions + %s, schema_fingerprint = %s
+                WHERE id = 1 AND applied_lsn <= %s::pg_lsn""",
+                        (lsn_str(last_end), len(todo), fp_src, lsn_str(last_end)))
+            if cur.rowcount != 1:
+                tgt.rollback()
+                print(json.dumps({"ok": False, "error": "applied_lsn_would_regress"}))
+                return 8
         tgt.commit()
         if complete:
             # Acknowledge only after the target commit; replays of <= applied_lsn are skipped above.
@@ -311,10 +366,16 @@ def cmd_status(args):
                       pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn)::bigint,
                       pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)::bigint, pg_current_wal_lsn()::text
                  FROM pg_replication_slots WHERE slot_name = %s""", (SLOT,)).fetchone()
-    out = {"slot": SLOT, "present": bool(slot)}
+    out = {"slot": SLOT, "present": bool(slot), "alerts": [] if slot else ["slot_missing"]}
     if slot:
         out.update(active=slot[0], wal_status=slot[1], confirmed_flush_lsn=slot[2], lag_bytes=slot[3],
                    retained_wal_bytes=slot[4], current_lsn=slot[5])
+        alerts = []
+        if slot[1] != "reserved":
+            alerts.append(f"wal_status={slot[1]}")      # 'extended'/'unreserved' near the cap, 'lost' = re-init needed
+        if (slot[3] or 0) > LAG_ALERT_BYTES:
+            alerts.append("lag_bytes_over_threshold")
+        out["alerts"] = alerts
     try:
         with connect("BILLIE_SYNC_TARGET_URL", connect_timeout=20) as tgt:
             st = target_state(tgt)
