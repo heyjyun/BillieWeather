@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""billie-agent: Mac-side Production agent (MAC_AGENT.md). Run with the identity runtime venv python (psycopg 3).
+
+  billie-agent run                        the LaunchDaemon loop (services.d/agent)
+  billie-agent watchdog [--deadline M]    fence dead-man's switch (started by `run`)
+  billie-agent sync-session [--verify]    one Neon sync session (started by `run`)
+  billie-agent status [--json]            local agent state (no network)
+  billie-agent coordinator-status         GET status from the edge coordinator (HMAC)
+  billie-agent fence state|close          inspect / close the local write fence
+  billie-agent fence unfence-standalone   open the fence; only when no coordinator key is configured (pre-cutover)
+  billie-agent failback [--dry-run] [--allow-missing-fence] [--drain-s N]
+  billie-agent sync <setup|run-once|status|verify|drop-slot>   neon_sync.py with the agent's environment
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from billie_agent import config, util  # noqa: E402
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="billie-agent")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("run")
+    w = sub.add_parser("watchdog")
+    w.add_argument("--deadline", type=float)
+    s = sub.add_parser("sync-session")
+    s.add_argument("--verify", action="store_true")
+    st = sub.add_parser("status")
+    st.add_argument("--json", action="store_true")
+    sub.add_parser("coordinator-status")
+    f = sub.add_parser("fence")
+    f.add_argument("action", choices=["state", "close", "unfence-standalone"])
+    fb = sub.add_parser("failback")
+    fb.add_argument("--dry-run", action="store_true")
+    fb.add_argument("--allow-missing-fence", action="store_true")
+    fb.add_argument("--drain-s", type=int, default=310)
+    sy = sub.add_parser("sync")
+    sy.add_argument("rest", nargs=argparse.REMAINDER)
+    a = p.parse_args(argv)
+    cfg = config.Config()
+
+    if a.cmd == "run":
+        from billie_agent import agent
+        return agent.run_forever(cfg)
+    if a.cmd == "watchdog":
+        from billie_agent import watchdog
+        return watchdog.run(cfg, util.Log(cfg.logs, name="agent-watchdog"), a.deadline)
+    if a.cmd == "sync-session":
+        from billie_agent import sync_sched
+        return sync_sched.session(cfg, verify=a.verify)
+    if a.cmd == "status":
+        data = {"agent": util.read_json(cfg.state / "agent-status.json"), "sync": util.read_json(cfg.state / "sync.json"),
+                "jobs": util.read_json(cfg.state / "jobs.json"), "backup": util.read_json(cfg.state / "agent-backup.json"),
+                "monitor": util.read_json(cfg.state / "monitor.json"), "gate": util.read_json(cfg.state / "write-gate.json")}
+        print(json.dumps(data, indent=1, sort_keys=True, default=str))
+        return 0
+    if a.cmd == "coordinator-status":
+        from billie_agent import control
+        c = control.ControlClient(cfg.control_url, cfg.hmac_key, timeout=cfg.http_timeout_s)
+        try:
+            print(json.dumps(c.status(), indent=1, sort_keys=True))
+            return 0
+        except control.ControlError as e:
+            print(json.dumps({"ok": False, "status": e.status, "reason": e.reason, "body": e.body}), file=sys.stderr)
+            return 1
+    if a.cmd == "fence":
+        from billie_agent import fence
+        if a.action == "state":
+            print(json.dumps(fence.state(cfg), indent=1, default=str))
+            return 0
+        if a.action == "close":
+            print(json.dumps(fence.close(cfg, "manual (billie-agent fence close)"), indent=1, default=str))
+            return 0
+        if cfg.coordinator_configured():
+            print("refusing: a coordinator key is configured; the gate opens only with a granted lease", file=sys.stderr)
+            return 2
+        fence.open_gate(cfg, 0, 0.0)
+        print("fence opened in standalone mode (no coordinator configured)")
+        return 0
+    if a.cmd == "failback":
+        from billie_agent import control, failback, notify
+        log = util.Log(cfg.logs, name="failback")
+        c = control.ControlClient(cfg.control_url, cfg.hmac_key, timeout=30)
+        try:
+            res = failback.Failback(cfg, c, log, notify.Notifier(cfg.state, log, cfg.osascript)).run(
+                dry_run=a.dry_run, allow_missing_fence=a.allow_missing_fence, drain_s=a.drain_s)
+        except (failback.FailbackError, control.ControlError) as e:
+            print("failback: FAILED: %s" % e, file=sys.stderr)
+            return 1
+        print(json.dumps(res, indent=1, default=str))
+        return 0
+    if a.cmd == "sync":
+        env = dict(os.environ, BILLIE_SYNC_SOURCE_URL=cfg.sync_source_url or cfg.pg_dsn,
+                   BILLIE_SYNC_TARGET_URL=cfg.sync_target_url, PGOPTIONS="-c default_transaction_read_only=off")
+        rest = [x for x in a.rest if x != "--"]
+        return subprocess.call([sys.executable, str(cfg.lp_dir / "sync" / "neon_sync.py")] + rest, env=env)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

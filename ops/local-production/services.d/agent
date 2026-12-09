@@ -1,0 +1,18 @@
+#!/bin/bash
+# LaunchDaemon com.billieweather.prod.agent: `run-service agent` execs this after loading defaults, secrets and
+# sizing. Runs the Mac-side Production agent (agent/billie-agent run) with the identity runtime venv's python,
+# which provides psycopg 3. Compatible with macOS /bin/bash 3.2.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LP="$(cd "$HERE/.." && pwd)"
+BASE="${BILLIE_PROD_BASE:-/Library/BillieWeather/production}"
+PY="${BILLIE_AGENT_PYTHON:-$BASE/runtime/identity-venv/bin/python}"
+if [[ ! -x "$PY" ]]; then
+  printf '{"ts":"%s","service":"agent","msg":"python with psycopg not found at %s (billie-production deploy)"}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$PY" >&2
+  exit 1
+fi
+export BILLIE_AGENT_PYTHON="$PY"
+# backup.sh runs as this user (the cluster owner) with the owner's public key imported into state/gnupg
+export GNUPGHOME="${GNUPGHOME:-$BASE/state/gnupg}"
+exec "$PY" -I "$LP/agent/billie-agent" run
