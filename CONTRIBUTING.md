@@ -59,7 +59,7 @@ Migrations are append-only. Never edit or renumber a Rails or SQLite migration t
 
 Committing on `main` is the whole Development release step. The commit hook runs
 `ops/dev-update.sh`. It builds Development Web (:3000/:8100) and BillieWeather Dev.app from a
-`git archive` snapshot of the commit, applies additive migrations to Neon `development` only, and
+`git archive` snapshot of the commit, applies additive migrations to the local devdb `billie_development` only (PostgreSQL 18 on 127.0.0.1:5434), and
 keeps the previous Dev.app for recovery. Check progress with `ops/dev-update.sh status`. Do not run
 `ops/install-dev.sh` from the working tree. See
 [docs/dual-mac/DEV_UPDATES.md](docs/dual-mac/DEV_UPDATES.md).

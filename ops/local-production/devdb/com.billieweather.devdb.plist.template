@@ -8,6 +8,8 @@
   <key>Label</key><string>@LABEL@</string>
   <key>ProgramArguments</key>
   <array><string>@PGBIN@/postgres</string><string>-D</string><string>@DATA@</string></array>
+  <key>EnvironmentVariables</key>
+  <dict><key>LC_ALL</key><string>en_US.UTF-8</string><key>LANG</key><string>en_US.UTF-8</string></dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ProcessType</key><string>Background</string>

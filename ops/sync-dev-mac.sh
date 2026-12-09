@@ -11,15 +11,17 @@ git fetch origin main
 git merge --ff-only FETCH_HEAD
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse FETCH_HEAD)" ]] || fail "local main has commits that are absent from GitHub"
 
-for tool in mise uv neon; do
+for tool in mise uv; do
   command -v "$tool" >/dev/null || fail "install $tool using ops/bootstrap-mac-mini.sh"
 done
 # mise pins the toolchain from the checkout without sourcing dotenv files.
 mise install
 (cd services/identity-api && uv sync --frozen)
 mise exec -- bundle check || mise exec -- bundle install --quiet
-if [[ ! -e .env.local && ! -e services/identity-api/.env ]]; then ops/neon-dev-env.sh; fi
-ops/neon-dev-env.sh --check
+ops/local-production/devdb/devdb.sh init
+ops/local-production/devdb/devdb.sh start
+if [[ ! -e .env.local && ! -e services/identity-api/.env ]]; then ops/local-dev-env.sh; fi
+ops/local-dev-env.sh --check
 project_ruby="$(mise which ruby)"
 PATH="$(dirname "$project_ruby"):$PATH" "$project_ruby" bin/billie-dev-db db:abort_if_pending_migrations
 (cd services/identity-api && uv run --no-sync python -m identity_api.schema check)

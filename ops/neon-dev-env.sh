@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# DEPRECATED 2026-12-09: Development now uses the local devdb cluster (ops/local-dev-env.sh). Kept for reference only.
 # Configure this Mac's development servers for the separate BillieWeather Development project.
 #
 #   ops/neon-dev-env.sh            # verify the project in Neon, then write .env.local + services/identity-api/.env

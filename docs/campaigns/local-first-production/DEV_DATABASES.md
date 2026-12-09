@@ -91,3 +91,17 @@ The imported marker row says environment `development`; the local path does not 
 6. Tests: point `config/database.yml` `test:` at the devdb socket via `DATABASE_URL`-less env (`PGHOST=<run dir>`, `PGPORT=5434`, `PGPASSFILE`) or keep using the default local cluster; per-agent runs use `create-agent <label> --test` then `devdb.sh url billie_agent_<label>_test --password` as `DATABASE_URL`. CI is unchanged (service container).
 7. `ops/doctor.sh`: replace the `neon-dev-env.sh --check` and "no neon host" checks with `ops/local-dev-env.sh --check` and `devdb.sh status`; `ops/sync-dev-mac.sh`: drop the `neon` requirement, call `devdb.sh init/start` and `local-dev-env.sh`. Update CONTRIBUTING.md/AGENTS.md wording ("Neon `development`" to "local devdb `billie_development`").
 8. Restart Rails/identity through `ops/dev-update.sh run --force`; verify `/health` and a login. Keep the Neon `development` branch untouched until the owner confirms (never delete; retire only after one stable week and no campaign using it).
+
+## 5. Switch-over applied (2026-12-09, claude-002f0a8f)
+
+- Cluster running under LaunchAgent `com.billieweather.devdb` (the template needed `LC_ALL=en_US.UTF-8` in `EnvironmentVariables`, otherwise
+  postgres aborts with "postmaster became multithreaded during startup" under launchd; fixed).
+- `import-neon-dev billie_development`: 179 tables / 6,767 rows identical, marker restored, 237 migrations.
+- New `ops/local-dev-env.sh` (`--check` used by doctor); `ops/dev-update.sh` `verify_dev_db` now requires BILLIE_DB_ENV=local, 127.0.0.1, port == BILLIE_DEVDB_PORT
+  (never 5433), name `*_development`, running cluster, marker (if present) = development. `bin/billie-dev-db` accepts `BILLIE_DB_ENV=local`.
+  `ops/doctor.sh`, `ops/sync-dev-mac.sh` (no `neon` tool needed), CONTRIBUTING.md updated. `ops/neon-dev-env.sh` is marked deprecated, not deleted.
+- Tests ran on local databases `billie_rails_test_test` (Rails) and `billie_identity_compat` (identity-api).
+- Still referencing Neon `development` after this change: nothing running. Remaining text only: `ops/neon-dev-env.sh` (deprecated), `docs/dual-mac/DATABASE_ISOLATION.md`,
+  `DEVELOPMENT_QUICKSTART.md`, `MAC_MINI_SETUP.md`, `docs/security/CREDENTIALS.md`, `identity_api/config.py` message, the dormant Neon `development_target!` code
+  path in `lib/billie_database_target.rb` / `database_target.py` and `neonctl link` metadata. `devdb.sh import-neon-dev` can still re-read it.
+  The branch is NOT deleted; the lead can retire it after a stable week.

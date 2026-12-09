@@ -38,7 +38,7 @@ worktree, or checkout is created. The run has six stages, and any failure stops 
 | --- | --- | --- |
 | 1. snapshot | `git archive <sha>` into `~/.billieweather-dev/dev-update/runtime/<sha>/`. `.env.local` and `services/identity-api/.env` are copied in (mode 600). Dependencies are cached per lockfile and cloned copy-on-write. Web assets are built. | nothing else runs |
 | 2. validate | Rails eager-load check (`zeitwerk:check`). The Universal typecheck and production bundle run as part of the Tauri build. | nothing else runs |
-| 3. migrate | Verifies that `.env.local` pins `BILLIE_DB_ENV=development` and that the host is not a production endpoint (the database guard also requires the `development` marker). Pending (`down`) migrations, and only those, must pass `ops/migration_safety.rb` (allowlist, fails closed; see below). Then `bin/billie-dev-db db:migrate`. | Dev.app and services unchanged |
+| 3. migrate | Verifies (since 2026-12-09) that `.env.local` pins `BILLIE_DB_ENV=local` and targets the local devdb cluster: host 127.0.0.1, port `BILLIE_DEVDB_PORT` (5434, never 5433), database `*_development`, `pg_isready`, and the `billie_release.target` marker, when present, says `development`. The host must not be a Neon production endpoint. Pending (`down`) migrations, and only those, must pass `ops/migration_safety.rb` (allowlist, fails closed; see below). Then `bin/billie-dev-db db:migrate`. | Dev.app and services unchanged |
 | 4. build | Builds Dev.app (`BILLIE_VARIANT=dev`, localhost servers only) with the commit's build number (`git rev-list --count`) as `CFBundleVersion` and the full commit SHA embedded as `sourceRevision`. The bundle checks from `ops/install-dev.sh` apply: identifier, localhost API, no hosted server, code signature. | the installed Dev.app stays |
 | 5. services | Restarts Rails (:3000, tmux `billie-rails`) and identity (:8100, tmux `billie-id`) from the snapshot, then health-checks `/up` and `/health`. | the previous snapshot is restarted, and Dev.app is not installed |
 | 6. install | Copies the bundle next to `/Applications/BillieWeather Dev.app`, verifies it, and swaps it in. The previous three Dev.app copies are kept in `~/.billieweather-dev/dev-update/previous-apps/`. If Dev is open, the build is staged and installed after you quit it. | the installed Dev.app stays |
@@ -116,3 +116,11 @@ every 5 minutes with one fixed 90 s wait, and it restarted both services togethe
 Every start, exit, restart and recovery time is appended to `~/.billieweather-dev/dev-update/logs/recovery.log`.
 `ops/dev-update.sh status` shows the supervisors, consecutive failures and the last recovery event. After
 changing the launchd template, run `ops/dev-update.sh install-agent` once.
+
+## Development database moved to the local devdb cluster (2026-12-09)
+
+Development no longer uses the Neon `development` branch. `ops/local-dev-env.sh` writes `.env.local` and
+`services/identity-api/.env` for `billie_development` on the local PostgreSQL 18 cluster
+(`ops/local-production/devdb/devdb.sh`, 127.0.0.1:5434, LaunchAgent `com.billieweather.devdb`). The previous files are kept next to
+them as `*.pre-local-dev.bak` (mode 600). The migration gate (`ops/migration_safety.rb`, additive only) is unchanged. See
+[DEV_DATABASES.md](../campaigns/local-first-production/DEV_DATABASES.md).

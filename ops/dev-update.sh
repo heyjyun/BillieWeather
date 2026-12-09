@@ -17,7 +17,7 @@
 # checkout is created. Stages, each of which stops the run and keeps the last working build on failure:
 #   1. snapshot   git archive <sha> into ~/.billieweather-dev/dev-update/runtime/<sha>; cached dependencies
 #   2. validate   Rails eager-load check; Universal typecheck + production bundle (part of the Tauri build)
-#   3. migrate    Neon `development` only (identity verified); pending migrations must be additive
+#   3. migrate    local devdb `billie_development` only (port and name verified); pending migrations must be additive
 #   4. build      Dev.app with the commit's build number and embedded commit; bundle checks as install-dev.sh
 #   5. services   restart Rails/identity from the snapshot in tmux (billie-rails, billie-id); health checks;
 #                 on failure the previous snapshot is restarted
@@ -156,16 +156,28 @@ deps() {  # $1 snapshot
   (cd "$rt" && bundle check >/dev/null 2>&1) || (cd "$rt" && bundle install --quiet) || fail snapshot "bundle install failed"
 }
 
-# --- database: Neon development only ------------------------------------------------------------------
-verify_dev_db() {  # $1 snapshot; prints nothing, fails unless .env.local pins the development branch
-  local env="$1/.env.local" url host pinned
-  [[ -f "$env" ]] || fail migrate "no .env.local (run ops/neon-dev-env.sh)"
-  grep -qx 'BILLIE_DB_ENV=development' "$env" || fail migrate ".env.local is not pinned to BILLIE_DB_ENV=development"
-  url="$(sed -n 's/^DATABASE_URL_UNPOOLED=//p' "$env" | tr -d '"'"'")"; host="${url#*@}"; host="${host%%[/:?]*}"
-  pinned="$(sed -n 's/^BILLIE_DB_HOST=//p' "$env" | tr -d '"'"'")"
-  [[ -n "$host" ]] || fail migrate "no DATABASE_URL_UNPOOLED in .env.local"
+# --- database: local devdb cluster only (Neon is reserved for the Production standby) -----------------
+verify_dev_db() {  # $1 snapshot; prints nothing, fails unless .env.local targets the local devdb cluster
+  local env="$1/.env.local" url host port rest dbn
+  local want="${BILLIE_DEVDB_PORT:-5434}"
+  [[ -f "$env" ]] || fail migrate "no .env.local (run ops/local-dev-env.sh)"
+  grep -qx 'BILLIE_DB_ENV=local' "$env" || fail migrate ".env.local is not pinned to BILLIE_DB_ENV=local (run ops/local-dev-env.sh)"
+  url="$(sed -n 's/^DATABASE_URL_UNPOOLED=//p' "$env" | tr -d '"'"'")"
+  [[ -n "$url" ]] || fail migrate "no DATABASE_URL_UNPOOLED in .env.local"
+  rest="${url#*@}"; host="${rest%%[/:?]*}"; rest="${rest#"$host"}"; port="${rest#:}"; port="${port%%[/?]*}"; dbn="${url#*://}"; dbn="${dbn#*/}"; dbn="${dbn%%\?*}"
   for p in $PROD_ENDPOINTS; do [[ "$host" != *"$p"* ]] || fail migrate "the database host is the production endpoint ($p); refusing"; done
-  [[ -z "$pinned" || "${host%%.*}" == "${pinned%%.*}"* || "$pinned" == *"${host%%.*}"* ]] || fail migrate "database host $host does not match BILLIE_DB_HOST $pinned"
+  [[ "$host" == 127.0.0.1 || "$host" == localhost ]] || fail migrate "database host is not local; Development uses the local devdb cluster"
+  [[ "$port" != 5433 && "$port" == "$want" ]] || fail migrate "database port must be the devdb port $want (never the Production port 5433)"
+  [[ "$dbn" == *_development ]] || fail migrate "database name must end in _development"
+  /opt/homebrew/opt/postgresql@18/bin/pg_isready -q -h 127.0.0.1 -p "$port" || fail migrate "devdb cluster is not running (ops/local-production/devdb/devdb.sh start)"
+  # Marker check (when the table exists): the database is the Development one, never a Production copy.
+  # Credentials come from the devdb pgpass file, not the command line.
+  local user env_marker
+  user="${url#*://}"; user="${user%%[:@]*}"
+  env_marker="$(PGPASSFILE="${BILLIE_DEVDB_HOME:-$HOME/.billieweather-dev/postgres}/pgpass" PGOPTIONS='-c default_transaction_read_only=on' \
+    /opt/homebrew/opt/postgresql@18/bin/psql -XAtq -h 127.0.0.1 -p "$port" -U "$user" -d "$dbn" \
+    -c "SELECT environment FROM billie_release.target WHERE singleton" 2>/dev/null)" || env_marker=""
+  [[ -z "$env_marker" || "$env_marker" == development ]] || fail migrate "database marker says '$env_marker', not development"
 }
 
 migrate() {  # $1 snapshot
@@ -187,7 +199,7 @@ migrate() {  # $1 snapshot
   if ! verdict="$(cd "$rt" && ruby ops/migration_safety.rb "${files[@]#"$rt/"}" 2>&1)"; then
     fail migrate "pending migrations are not purely additive and need review: $(echo "$verdict" | grep -v ': additive$' | tr '\n' ' ' | cut -c1-900)"
   fi
-  say "applying $(echo "$pending" | wc -w | tr -d ' ') migration(s) to Neon development: $(echo $pending)"
+  say "applying $(echo "$pending" | wc -w | tr -d ' ') migration(s) to the local development database: $(echo $pending)"
   (cd "$rt" && bin/billie-dev-db db:migrate) || fail migrate "db:migrate failed"
   (cd "$rt" && bin/billie-dev-db db:abort_if_pending_migrations) || fail migrate "migrations still pending after db:migrate"
 }
