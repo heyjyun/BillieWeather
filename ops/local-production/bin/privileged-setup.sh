@@ -104,10 +104,13 @@ fi
 mkd() {  # mkd <dir> <owner:group> <mode>
   # Root never follows a symlink here: a service account owning a parent directory (e.g. backups/ for _billiepg)
   # could otherwise swap a child for a link to /etc/... and have root chown it on a re-run.
+  # Only the top-level root-owned system links (/var, /tmp, /etc -> private/...) are accepted as parents. Owner uid 0
+  # alone is not enough: a service account could hard-link a root-owned symlink into a directory it owns.
   local p="$1" parent
+  untrusted_link() { [[ -L "$1" ]] && ! [[ "$(dirname "$1")" == / && "$(stat -f %u "$1")" == 0 ]]; }
   parent="$(dirname "$p")"
   while [[ "$parent" != / ]]; do
-    [[ -L "$parent" ]] && { echo "refusing: $parent is a symlink" >&2; exit 1; }
+    untrusted_link "$parent" && { echo "refusing: $parent is a symlink" >&2; exit 1; }
     parent="$(dirname "$parent")"
   done
   [[ -L "$p" ]] && { echo "refusing: $p is a symlink" >&2; exit 1; }
