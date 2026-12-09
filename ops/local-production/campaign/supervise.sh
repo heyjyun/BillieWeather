@@ -2,19 +2,19 @@
 # Unattended continuation supervisor for a Claude Code campaign (see STATE.md D7).
 # Run inside tmux from a terminal (launchd cannot read ~/Documents):
 #   tmux new -d -s billie-lfp-supervisor "bash ops/local-production/campaign/supervise.sh"
-# Env: CAMPAIGN_LABEL, CAMPAIGN_STATE (state.json), CLAUDE_CONFIG_DIR, IDLE_MIN (25), POLL_SEC (300),
+# Env: CAMPAIGN_LABEL, CAMPAIGN_STATE (state.json), CLAUDE_CONFIG_DIR, IDLE_MIN (10), POLL_SEC (120),
 #      RUN_TIMEOUT_SEC (14400), CLAUDE_BIN, SUPERVISOR_ONCE=1 (single pass, for tests), PROMPT_FILE,
 #      MAX_RUNS_PER_DAY (8). Kill switch: touch $RT/STOP. Fast failures (< 5 min, no session) back off
 #      exponentially (10 min .. 2 h); after 5 in a row the supervisor stops launching and writes $RT/ATTENTION.
 set -uo pipefail
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
-LABEL=${CAMPAIGN_LABEL:-claude-2070f229}
+LABEL=${CAMPAIGN_LABEL:-claude-582ff47d}
 LEAD_SESSION=${LEAD_SESSION:-${LABEL#claude-}}
 STATE=${CAMPAIGN_STATE:-$REPO/docs/campaigns/local-first-production/state.json}
 RT=${CAMPAIGN_RUNTIME:-$HOME/.billieweather-dev/campaigns/$LABEL}
-CFG=${CLAUDE_CONFIG_DIR:-$HOME/.claude-second}
+CFG=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 PROJ=$CFG/projects/$(echo "$REPO" | sed 's#[/.]#-#g')
-IDLE_MIN=${IDLE_MIN:-25}; POLL=${POLL_SEC:-300}; TMO=${RUN_TIMEOUT_SEC:-14400}; MAXRUNS=${MAX_RUNS_PER_DAY:-8}
+IDLE_MIN=${IDLE_MIN:-10}; POLL=${POLL_SEC:-120}; TMO=${RUN_TIMEOUT_SEC:-14400}; MAXRUNS=${MAX_RUNS_PER_DAY:-8}
 CLAUDE=${CLAUDE_BIN:-$HOME/.local/bin/claude}
 PROMPT_FILE=${PROMPT_FILE:-$REPO/ops/local-production/campaign/continue-prompt.md}
 mkdir -p "$RT/runs"; touch "$RT/sessions.txt"

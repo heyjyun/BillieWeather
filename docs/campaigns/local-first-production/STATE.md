@@ -15,7 +15,32 @@ Machine-readable status: `state.json` next to this file. Runtime supervisor stat
 - Readiness at 16:52 (`cutover/readiness.sh --neon-read`): NOT READY. PASS privileged, scheduler; FAIL cluster (nothing on 5433),
   secrets (db/*.pgpass absent), coordinator (public `/up` timed out once; re-checked: `api.billieweather.com/up` 200, Cloud Run Rails 200);
   BLOCKED release, public_env, backups, schema, slot, tunnel (config.yml missing), fence (`BILLIE_SYNC_TARGET_URL` not set).
-- Next: see the workstream table below. Production stays on Cloud Run until CUTOVER.md gates G1–G12 pass and the owner-approved window runs.
+- Next: see "Next actions". Production stays on Cloud Run until CUTOVER.md gates G1–G12 pass; the owner has authorized running the window
+  automatically once they do (2026-12-09 evening instructions).
+
+## Gate status (updated 2026-12-09 ~18:00 CST)
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| G1 privileged | PASS | readiness |
+| G2 install/db-credentials/configure | PASS (secrets); cluster up on 5433 (manual `cluster.sh start`, not yet launchd) | 55141af4 |
+| G3 public env | PASS | readiness |
+| G4 tunnel files | PASS (connector not started) | readiness |
+| G5 patches | DONE | ecd3db93 (deploy --from-dir, Worker WRITE_FREEZE) |
+| G6 deploy composite 9b45c25a | release PASS; schema BLOCKED until C4 import (deploy gate ran "unverified" on the empty DB) | releases/current |
+| G7 Neon fence | PASS (`billie_release.write_fence` epoch 0 writer none); pre-fence dump `neon-pre-fence-20261209T231931Z.dump.gpg` decrypted by the owner | readiness with sync.env sourced |
+| G8 sync credentials | PASS pre-window: `billie_sync_source` (LOGIN REPLICATION, SELECT only), BILLIE_SYNC_SOURCE_URL + TARGET_URL in sync.env; publication/slot at C6 | G8 report |
+| G9 Worker legacy | PASS: live 4c1d8ea2 with COORDINATOR DO + cron, rollback 69069a23 | wrangler |
+| G10 local backup | RUNNING | |
+| G11 dress rehearsal | RUNNING (scratch 04:21 copy, Rails :3100 / Identity :8200) | |
+| G12 go/no-go | PENDING | |
+
+## Next actions (execution queue; supervisor runs take the first eligible item)
+1. G10: finish local backup + scratch restore + offsite check (running, sub-label `-g10`).
+2. G11: finish dress rehearsal (running, `-g11`). Then hand PostgreSQL to launchd (`billie-production restart postgres` after stopping the manual instance), check every service plist starts from releases/current with jobs fenced (no lease = read-only).
+3. G12: readiness with sync.env sourced; expected non-PASS rows only slot, coordinator (legacy), schema/cluster marker (cleared by C4).
+4. Window C0–C9 per CUTOVER.md (pause schedulers, safety backup, Worker freeze, Neon→Mac copy + verify incl. schema PASS, services, slot/publication, tunnel, coordinator activation, edge flip, smoke tests). Rollback per step.
+5. Post-cutover: Cloud Run standby redeploy from 9b45c25a, sync lag check, failover/failback drill (owner decision B), backups daily, docs, push.
+6. Separate, non-blocking: Neon branch cleanup + Free downgrade (team-compass shares the org); Cloud Run 8 vCPU/32 GiB quota (owner console request).
 
 ## Takeover 2026-12-09 15:25 (lead `claude-2070f229`)
 Owner approved D1–D6 (commit pending changes; compensating Neon sync while Cloud is read-only; block promotion on
