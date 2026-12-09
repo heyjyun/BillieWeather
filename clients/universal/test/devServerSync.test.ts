@@ -90,8 +90,15 @@ describe("a dev server that is already running", () => {
     };
     await server.listen();
     expect(await served()).toEqual(["0001_initial.sql", "0002_second.sql"]);
-    // Let the watcher finish its initial scan, so the files written next arrive as events.
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    // Let the watcher finish its initial scan, so the files written next arrive as events. A fixed 300 ms was not
+    // enough on a loaded machine (full release regression, 2026-12-08): creation events for the fixture files above
+    // then arrived during a test, as extra reloads or as a reload before the test's own change. Wait until nothing
+    // has been sent for 500 ms (at most 5 s), then start every test from an empty message list.
+    for (let quiet = Date.now(), seen = sent.length, end = Date.now() + 5000; Date.now() - quiet < 500 && Date.now() < end;) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      if (sent.length !== seen) { seen = sent.length; quiet = Date.now(); }
+    }
+    sent.length = 0;
   }, 20_000);
 
   afterEach(async () => {
@@ -120,7 +127,7 @@ describe("a dev server that is already running", () => {
     const before = await status();
     writeFileSync(join(root, "catalog.json"), '{"version":3,"modules":["transactions"]}');
     await until(reloads, (count) => count >= 1);
-    const after = await status();
+    const after = await until(status, (current) => !current.stale && current.catalog?.digest !== before.catalog?.digest);
     expect(after.catalog?.version).toBe(3);
     expect(after.catalog?.digest).not.toBe(before.catalog?.digest);
     expect(after.stale).toBe(false);
