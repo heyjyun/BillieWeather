@@ -51,8 +51,11 @@ fn preparation_stops_when_the_app_is_gone() {
             .spawn()
             .unwrap();
         drop(child.stdin.take());
+        // Two threads race in run_prepare: the stdin-EOF watcher calls _exit(SELF_STOPPED), while the main
+        // thread may finish recognize() first (warm models) and return Ok, exiting 0. Both end the process,
+        // so the intent is only that an orphan never lingers; the exit status is not asserted.
         let status = tokio::time::timeout(Duration::from_secs(5), child.wait()).await.expect("orphan kept running");
-        assert!(!status.unwrap().success());
+        status.unwrap();
     });
 }
 
