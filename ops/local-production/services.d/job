@@ -1,16 +1,20 @@
 #!/bin/bash
-# services.d/job <fx|identity-retention|privacy-retention>: one scheduled Production job, started by the agent only
+# services.d/job <fx|identity-retention|privacy-retention|command-retention|insight-outcomes|receivables-sweep>: one scheduled Production job, started by the agent only
 # while this Mac holds the write lease (agent/billie_agent/jobs.py documents the BILLIE_JOB_* environment).
 # Commands follow docs/campaigns/local-first-production/APP_CHANGES.md section 4 (job guard first). The agent's environment already carries the run-service
 # configuration (defaults, secrets/*.env, PGPASSFILE).
 set -euo pipefail
-job="${1:?usage: job <fx|identity-retention|privacy-retention>}"
+job="${1:?usage: job <fx|identity-retention|privacy-retention|command-retention|insight-outcomes|receivables-sweep>}"
 BASE="${BILLIE_PROD_BASE:-/Library/BillieWeather/production}"
 PG_PORT="${BILLIE_PROD_PG_PORT:-5433}"
 DB_NAME="${BILLIE_PROD_DB_NAME:-billie_production}"
 [[ -n "${BILLIE_JOB_EPOCH:-}" ]] || { echo "job: BILLIE_JOB_EPOCH missing (jobs run only from the agent)" >&2; exit 2; }
 [[ -d "$BASE/current" ]] || { echo "job: no release deployed" >&2; exit 1; }
 rel="$(cd "$BASE/current" && pwd -P)"
+# the signed job lease (agent/billie_agent/jobs.py) is verified with the shared key; the key travels as a file path only
+if [[ -z "${BILLIE_JOB_LEASE_KEY:-}" && -f "$BASE/secrets/job-lease-key" ]]; then
+  export BILLIE_JOB_LEASE_KEY_FILE="${BILLIE_JOB_LEASE_KEY_FILE:-$BASE/secrets/job-lease-key}"
+fi
 [[ -f "$BASE/state/pgpass" ]] && export PGPASSFILE="${PGPASSFILE:-$BASE/state/pgpass}"
 rails_env() {
   export DATABASE_URL="${RAILS_DATABASE_URL:-${DATABASE_URL:-postgresql://billie_rails_runtime@127.0.0.1:$PG_PORT/$DB_NAME}}"
@@ -23,6 +27,9 @@ rails_env() {
 case "$job" in
   fx) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:fx_sync_batch ;;
   privacy-retention) rails_env; exec bundle exec rake billie:job:guard billie:release:check billie:privacy:cleanup ;;
+  command-retention) rails_env; exec bundle exec rake billie:job:guard billie:release:check billie:command:retention ;;
+  insight-outcomes) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:insight_outcomes_sweep ;;
+  receivables-sweep) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:receivables_sweep ;;
   identity-retention)
     export DATABASE_URL="${IDENTITY_DATABASE_URL:-postgresql://billie_identity_runtime@127.0.0.1:$PG_PORT/$DB_NAME}"
     export IDENTITY_ENV="${IDENTITY_ENV:-production}" BILLIE_RELEASE_APPROVAL="scheduled-identity-retention"

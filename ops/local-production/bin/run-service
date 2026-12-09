@@ -93,6 +93,30 @@ db_url() {  # db_url <role>
   echo "postgresql://$1@127.0.0.1:$PG_PORT/$DB_NAME"
 }
 
+# Job lease (D4, APP_CHANGES.md section 4): every app service reads the signed lease file the agent writes and refuses
+# jobs, commits and external side effects (e-mail, provider calls) once this Mac no longer owns writes. Services are
+# long-running, so BILLIE_JOB_EPOCH is a floor (BILLIE_JOB_EPOCH_MODE=min: the lease epoch must be >= it; a failback
+# to a newer epoch needs no restart). The floor is the epoch in the current lease file, else 1. The HMAC key is passed
+# as a file path, never as a value. BILLIE_JOB_LEASE=off (scratch trials without the agent) skips all of this.
+job_lease_env() {
+  [[ "${BILLIE_JOB_LEASE:-on}" == off ]] && return 0
+  export BILLIE_JOB_LEASE_FILE="${BILLIE_JOB_LEASE_FILE:-$BASE/state/job-lease.json}"
+  export BILLIE_JOB_EPOCH_MODE=min
+  if [[ -z "${BILLIE_JOB_LEASE_KEY:-}" && -f "$BASE/secrets/job-lease-key" ]]; then
+    export BILLIE_JOB_LEASE_KEY_FILE="${BILLIE_JOB_LEASE_KEY_FILE:-$BASE/secrets/job-lease-key}"
+  fi
+  if [[ -z "${BILLIE_JOB_EPOCH:-}" ]]; then
+    BILLIE_JOB_EPOCH="$("$PY" -I -c 'import json,sys
+try:
+    e = json.load(open(sys.argv[1])).get("epoch")
+    print(e if isinstance(e, int) and not isinstance(e, bool) and e >= 1 else 1)
+except Exception:
+    print(1)' "$BILLIE_JOB_LEASE_FILE" 2>/dev/null || echo 1)"
+    export BILLIE_JOB_EPOCH
+  fi
+}
+case "$svc" in rails|identity|worker|scheduler|ocr) job_lease_env ;; esac
+
 case "$svc" in
   postgres)
     [[ -n "$PGBIN" ]] || { log "PostgreSQL 18 binaries not found (brew install postgresql@18)"; exit 1; }

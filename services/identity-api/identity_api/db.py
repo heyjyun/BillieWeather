@@ -13,6 +13,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from .database_target import connection_options, local_target, release_target, verify_development, verify_target
+from . import job_guard
 from .standby import FENCE_EPOCH, READONLY, check_fence, env_readonly
 
 
@@ -72,4 +73,6 @@ class Database:
                 epoch = FENCE_EPOCH.get()
                 if epoch is not None:  # Cloud Run write mode: Neon write fence (standby.py)
                     check_fence(conn, epoch)
+                job_guard.begin_check(conn)  # scheduled job in Cloud fence mode (job_guard.enforce)
                 yield conn
+                job_guard.pre_commit(conn)  # lease lost mid-job: raise, so the transaction rolls back

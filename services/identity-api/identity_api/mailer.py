@@ -20,7 +20,7 @@ from typing import Protocol
 
 import httpx
 
-from . import email_templates
+from . import email_templates, job_guard
 
 log = logging.getLogger("identity_api.mailer")
 
@@ -67,6 +67,7 @@ class PostmarkMailer:
         self.sleep = sleep
 
     def send(self, message: Message) -> None:
+        job_guard.guard_side_effect("e-mail")  # no-op unless a scheduled job enforces its lease
         payload = {"From": self.sender, "To": message.to, "Subject": message.subject, "TextBody": message.text,
                    "HtmlBody": message.html,
                    "MessageStream": "outbound", "Tag": f"identity-{message.kind}", "TrackOpens": False, "TrackLinks": "None"}

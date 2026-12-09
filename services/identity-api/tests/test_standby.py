@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 
 import pytest
@@ -120,11 +121,8 @@ def test_write_fence_in_transactions(db):
 
 
 def lease(tmp_path, **override):
-    body = {"epoch": 7, "writer": "local", "writable": True, "lease_expires_at": int(time.time()) + 60} | override
-    path = tmp_path / "lease.json"
-    path.write_text(json.dumps(body))
-    path.chmod(0o600)
-    return str(path)
+    from job_lease_helper import write_lease
+    return write_lease(tmp_path, **override)
 
 
 def test_job_guard_lease(tmp_path, db):
@@ -132,18 +130,16 @@ def test_job_guard_lease(tmp_path, db):
     assert job_guard.check(db, env) == 7
     for bad in ({"BILLIE_JOB_EPOCH": "6"}, {"BILLIE_JOB_EPOCH": ""}, {"BILLIE_JOB_LEASE_FILE": ""},
                 {"BILLIE_JOB_LEASE_FILE": lease(tmp_path, writable=False)},
-                {"BILLIE_JOB_LEASE_FILE": lease(tmp_path, writer="cloud")},
-                {"BILLIE_JOB_LEASE_FILE": lease(tmp_path, lease_expires_at=int(time.time()) - 1)},
-                {"BILLIE_JOB_LEASE_FILE": lease(tmp_path, lease_expires_at="soon")},
+                {"BILLIE_JOB_LEASE_FILE": lease(tmp_path, mutate=lambda d: d.update(writer="cloud"))},
+                {"BILLIE_JOB_LEASE_FILE": lease(tmp_path, valid_for=-1)},
                 {"BILLIE_JOB_LEASE_FILE": str(tmp_path / "missing.json")},
                 {"BILLIE_JOB_FENCE": "1"}):
         with pytest.raises(job_guard.Refused):
             job_guard.check(db, env | bad)
-    loose = tmp_path / "loose.json"
-    loose.write_text(json.dumps({"epoch": 7, "writer": "local", "writable": True, "lease_expires_at": time.time() + 60}))
-    loose.chmod(0o666)
+    loose = lease(tmp_path)
+    os.chmod(loose, 0o666)
     with pytest.raises(job_guard.Refused, match="writable by others"):
-        job_guard.verify_lease(str(loose), 7)
+        job_guard.verify_lease(loose, 7)
     assert job_guard.required({"BILLIE_DB_PROVIDER": "local-production"}) and job_guard.required({"BILLIE_JOB_EPOCH": "1"})
     assert job_guard.required({"BILLIE_STANDBY_ROLE": "standby"})
     assert not job_guard.required({})

@@ -31,9 +31,13 @@ def main(argv: list[str] | None = None) -> int:
                 epoch = job_guard.check(db)
             except job_guard.Refused as error:
                 print(f"Identity retention refused: {error}")
-                return 3
+                return job_guard.refused_exit_code()
+            job_guard.enforce()  # re-check the lease before every commit and external side effect
             print(f"Job ownership verified (epoch {epoch}).")
         deleted = purge_registrations(db, utcnow())
+    except job_guard.Refused as error:  # lease lost mid-job: the transaction was rolled back
+        print(f"Identity retention aborted without commit: {error}")
+        return job_guard.refused_exit_code()
     finally:
         db.close()
     print(f"Identity retention applied. Deleted rows: {deleted}")
