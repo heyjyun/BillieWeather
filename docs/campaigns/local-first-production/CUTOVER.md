@@ -108,7 +108,7 @@ pg_dump "$NEON_OWNER_URL" -Fc --no-owner --no-privileges --exclude-schema=billie
 The same dump stream is encrypted for the record and restored (single snapshot, no passphrase). Then ownership, grants and database privileges from Neon itself:
 ```sh
 pg_dump "$NEON_OWNER_URL" -s --schema=public --schema=identity --schema=billie_release \
-  | grep -E '^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) |^ALTER .* OWNER TO .*;$' | sed 's/neondb_owner/billie_migrator/g' > "$ART/acl-$TS.sql"
+  | grep -E '^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) |^ALTER .* OWNER TO .*;$' | grep -vE 'cloud_admin|neon_' | sed 's/neondb_owner/billie_migrator/g' > "$ART/acl-$TS.sql"
 grep -nE 'cloud_admin|neon_' "$ART/acl-$TS.sql" && echo "REVIEW: Neon-internal roles must be removed from acl-$TS.sql first"
 $P $PGBIN/psql $SOCK -d billie_production_cutover -v ON_ERROR_STOP=1 -1 -f "$ART/acl-$TS.sql" \
   -c "REVOKE ALL ON DATABASE billie_production_cutover FROM PUBLIC" \
