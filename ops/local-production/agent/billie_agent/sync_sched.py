@@ -8,6 +8,13 @@
   notified; it halves again once below 50 %. Nothing ever upgrades the Neon plan.
 * `verify` once a day (first session at or after BILLIE_SYNC_VERIFY_HOUR, local time), in the same session as a
   run-once so Neon is woken only once.
+* Compensating sync (D2, FAILOVER_PROTOCOL.md 2a): while the coordinator says failover-readonly (writer none) and the
+  local database is fenced and sealed, the same sessions run `neon_sync run-once --compensating --epoch E --seal-lsn S`
+  every BILLIE_SYNC_COMP_INTERVAL (20 s, 300 s once caught up) so Neon can catch up to the seal. The session decides
+  from the persisted coordinator answer, the live fence state and the sealed LSN, never from the scheduler's say-so,
+  and fails closed on anything it cannot read. After every run it reads Neon (applied LSN, applier epoch/mode, write
+  fence) and POSTs it to the coordinator (neon-report), which is how the coordinator learns that Neon caught up, or
+  that something it cannot explain happened (D3). `reconcile` is the explicit step that clears a D3 incident.
 * Slot: notify when wal_status != 'reserved', at 50 % / 80 % of max_slot_wal_keep_size, on growing lag; on 'lost'
   mark the standby stale (re-initialisation under a write freeze is required; no data is dropped automatically) and
   stop syncing. Schema drift (exit 4) is notified immediately, because WAL accumulates until the slot is lost.
@@ -22,8 +29,11 @@ import subprocess
 import sys
 import time
 
-from . import db, util
+from . import db, fence, util
 
+COORD_MAX_AGE_S = 180                # persisted coordinator answer older than this is not trusted for compensating
+COMP_INTERVAL_S = float(os.environ.get("BILLIE_SYNC_COMP_INTERVAL", "20"))
+COMP_IDLE_INTERVAL_S = float(os.environ.get("BILLIE_SYNC_COMP_IDLE_INTERVAL", "300"))
 EGRESS_PER_RUN = 256 * 1024          # estimate: fingerprint + state queries
 EGRESS_PER_VERIFY = 2 * 2**20        # estimate: per-table digests
 
@@ -112,18 +122,134 @@ def slot_findings(info, lag_warn_bytes=512 * 2**20):
     return out
 
 
+def _coord_answer(cfg, now=None):
+    """The persisted coordinator answer (written by the agent on every heartbeat) with its age in seconds."""
+    c = util.read_json(cfg.state / "coordinator.json", {}) or {}
+    age = None
+    try:
+        at = datetime.datetime.fromisoformat(str(c.get("at")).replace("Z", "+00:00"))
+        age = (time.time() if now is None else now) - at.timestamp()
+    except (TypeError, ValueError):
+        pass
+    return c, age
+
+
+def compensating_gate(cfg, now=None):
+    """Cheap scheduler-side gate: True only while a fresh coordinator answer says failover-readonly / writer none and
+    no failback reconciliation is running. The session re-checks everything (fence, seal) itself."""
+    if (cfg.state / "failback.lock").exists():
+        return False
+    c, age = _coord_answer(cfg, now)
+    return (c.get("mode") == "failover-readonly" and c.get("writer") == "none" and isinstance(c.get("epoch"), int)
+            and age is not None and -30 <= age <= COORD_MAX_AGE_S)
+
+
+def local_head(cfg):
+    """Commit end LSN of the newest decodable local transaction (db.last_local_commit_lsn); None when unknown."""
+    with db.connect(cfg.pg_dsn) as c:
+        return db.last_local_commit_lsn(c, cfg.sync_slot, cfg.sync_publication)
+
+
+def compensating_plan(cfg, now=None, seal_override=None):
+    """Everything the compensating applier needs, or an error name (fail closed): the epoch the coordinator last told
+    this Mac, and the seal LSN. Requires a fresh failover-readonly answer and a local database that is fenced
+    read-only with no pre-fence backends left (fence.state sealed). The seal is the LSN this Mac reported to the
+    coordinator (agent-status.json), so a commit that appeared after it is caught by the applier (exit 11); without
+    one, the newest decodable local commit."""
+    if (cfg.state / "failback.lock").exists():
+        return {"error": "failback_running"}
+    c, age = _coord_answer(cfg, now)
+    if not (c.get("mode") == "failover-readonly" and c.get("writer") == "none" and isinstance(c.get("epoch"), int)):
+        return {"error": "not_failover_readonly"}
+    if age is None or not (-30 <= age <= COORD_MAX_AGE_S):
+        return {"error": "coordinator_answer_stale"}
+    try:
+        fs = fence.state(cfg)
+    except Exception as e:
+        return {"error": "fence_unreadable", "detail": type(e).__name__}
+    if not fs.get("sealed"):
+        return {"error": "local_not_sealed"}
+    try:
+        head = local_head(cfg)
+    except Exception as e:
+        return {"error": "head_unreadable", "detail": type(e).__name__}
+    if head is None:
+        return {"error": "head_unknown"}
+    reported = seal_override or (util.read_json(cfg.state / "agent-status.json", {}) or {}).get("sealed_lsn")
+    return {"epoch": c["epoch"], "seal_lsn": reported or head, "head": head}
+
+
+def _run_neon_sync(cfg, env, py, script, *args):
+    p = subprocess.run([py, script] + list(args), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       universal_newlines=True, timeout=cfg.sync_timeout_s)
+    lines = [l for l in p.stdout.strip().splitlines() if l.startswith("{")]
+    try:
+        res = json.loads(lines[-1]) if lines else {}
+    except ValueError:
+        res = {}
+    res["rc"] = p.returncode
+    if p.returncode not in (0, 4, 5):
+        res["stderr_tail"] = p.stderr.strip()[-300:].replace(cfg.sync_target_url or "\0", "<target>")
+    return res
+
+
+def _control(cfg):
+    from . import control
+    if not cfg.coordinator_configured():
+        return None
+    return control.ControlClient(cfg.control_url, cfg.hmac_key, timeout=cfg.http_timeout_s)
+
+
+def report_neon(cfg, client, epoch, facts, error=None):
+    """POST neon-report: what Neon itself says (read by the applier session, not inferred from local state)."""
+    if client is None or epoch is None or not facts:
+        return {"sent": False}
+    body = {"epoch": epoch, "applied_lsn": facts.get("applied_lsn"), "fence_epoch": facts.get("fence_epoch"),
+            "fence_writer": facts.get("fence_writer"), "applied_epoch": facts.get("applied_epoch"),
+            "applied_mode": facts.get("applied_mode")}
+    if error:
+        body["error"] = error
+    body = {k: v for k, v in body.items() if v is not None}
+    try:
+        client.call("POST", "neon-report", body)
+        return {"sent": True}
+    except Exception as e:      # noqa: BLE001  the report is advisory for the coordinator; the next run repeats it
+        return {"sent": False, "error": type(e).__name__, "status": getattr(e, "status", None)}
+
+
 # ---------------------------------------------------------------- the sync session (runs as a child process)
 def session(cfg, verify=False, py=None):
-    """Pre-check Neon, run neon_sync run-once (and verify), print one JSON summary line. Exit code = run-once's."""
+    """Pre-check Neon, run neon_sync run-once (and verify), print one JSON summary line. Exit code = run-once's.
+    BILLIE_SYNC_MODE=compensating (set by the scheduler) selects the failover-readonly catch-up; the session
+    re-derives everything it needs and refuses when it cannot (exit 9 for an unreadable plan)."""
     import psycopg
     started = time.time()
     out = {"started": util.iso(started)}
+    mode = "compensating" if os.environ.get("BILLIE_SYNC_MODE") == "compensating" else "normal"
+    out["mode"] = mode
     script = str(cfg.lp_dir / "sync" / "neon_sync.py")
     env = dict(os.environ, BILLIE_SYNC_SOURCE_URL=cfg.sync_source_url or cfg.pg_dsn,
                BILLIE_SYNC_TARGET_URL=cfg.sync_target_url, BILLIE_SYNC_SLOT=cfg.sync_slot,
                BILLIE_SYNC_PUBLICATION=cfg.sync_publication,
                PGOPTIONS="-c default_transaction_read_only=off")
     py = py or sys.executable
+    run_args = ["run-once"]
+    epoch = None
+    if mode == "compensating":
+        plan = compensating_plan(cfg)
+        if "error" in plan:
+            out.update(ok=False, error="compensating_" + plan["error"], detail=plan.get("detail"),
+                       seconds=round(time.time() - started, 3))
+            print(json.dumps(out))
+            return 9
+        epoch = plan["epoch"]
+        out["plan"] = {"epoch": epoch, "seal_lsn": plan["seal_lsn"]}
+        run_args += ["--compensating", "--epoch", str(epoch), "--seal-lsn", plan["seal_lsn"]]
+    else:
+        c, age = _coord_answer(cfg)
+        if isinstance(c.get("epoch"), int) and age is not None and age <= COORD_MAX_AGE_S:
+            epoch = c["epoch"]
+            run_args += ["--epoch", str(epoch)]
     try:
         with psycopg.connect(cfg.sync_target_url, connect_timeout=20, autocommit=True) as t:
             fence_row = None
@@ -138,36 +264,115 @@ def session(cfg, verify=False, py=None):
         out.update(ok=False, error="neon_unreachable", detail=type(e).__name__, seconds=round(time.time() - started, 3))
         print(json.dumps(out))
         return 7
+
+    def neon_sync(*args):
+        return _run_neon_sync(cfg, env, py, script, *args)
+
     if out["neon_fence"] and out["neon_fence"]["writer"] == "cloud":
         out.update(ok=False, error="neon_fenced_cloud", seconds=round(time.time() - started, 3))
+        if epoch is not None:       # the coordinator must hear it: a cloud writer it never granted is an incident
+            out["report"] = report_neon(cfg, _control(cfg), epoch, (neon_sync("facts") or {}).get("neon"),
+                                        error="neon_fenced_cloud")
         print(json.dumps(out))
         return 6
 
-    def neon_sync(*args):
-        p = subprocess.run([py, script] + list(args), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           universal_newlines=True, timeout=cfg.sync_timeout_s)
-        lines = [l for l in p.stdout.strip().splitlines() if l.startswith("{")]
-        try:
-            res = json.loads(lines[-1]) if lines else {}
-        except ValueError:
-            res = {}
-        res["rc"] = p.returncode
-        if p.returncode not in (0, 4, 5):
-            res["stderr_tail"] = p.stderr.strip()[-300:].replace(cfg.sync_target_url or "\0", "<target>")
-        return res
-
-    r = neon_sync("run-once")
+    r = neon_sync(*run_args)
     out["run_once"] = r
     if verify and r["rc"] == 0:
         v = neon_sync("verify")
         if v["rc"] == 5:   # local writes between run-once and verify can cause a false mismatch: retry once
-            out["run_once_retry"] = neon_sync("run-once")
+            out["run_once_retry"] = neon_sync(*run_args)
             v = neon_sync("verify")
         out["verify"] = v
     out["ok"] = r["rc"] == 0 and (not verify or out.get("verify", {}).get("rc") == 0)
+    if mode == "compensating":
+        seal = lsn_or_none(out["plan"]["seal_lsn"])
+        applied = lsn_or_none(r.get("applied_lsn"))
+        out["caught_up"] = bool(r["rc"] == 0 and seal is not None and applied is not None and applied >= seal)
+    # Neon's own view for the coordinator, whatever the run said (a refused run is evidence too).
+    if epoch is not None:
+        facts = (neon_sync("facts") or {}).get("neon")
+        out["report"] = report_neon(cfg, _control(cfg), epoch, facts, error=r.get("error") if r["rc"] != 0 else None)
     out["seconds"] = round(time.time() - started, 3)
     print(json.dumps(out, default=str))
     return r["rc"]
+
+
+def lsn_or_none(text):
+    try:
+        return util.lsn_int(text)
+    except Exception:       # noqa: BLE001
+        return None
+
+
+def reconcile(cfg, py=None):
+    """The explicit, authenticated step that clears a D3 incident (FAILOVER_PROTOCOL.md 2b). Reads the open incident
+    from the coordinator, catches Neon up to the verified local head (compensating run when failover-readonly),
+    runs `neon_sync verify` (row counts and content hashes of every replicated table, local vs Neon), and POSTs the
+    result to incident-clear. The coordinator re-checks it against its own record before lifting the block.
+    Exit codes: 0 cleared / nothing to clear, 5 verify mismatch, 9 cannot run, 12 coordinator refused."""
+    out = {"started": util.iso()}
+    client = _control(cfg)
+    if client is None or not cfg.sync_target_url:
+        out.update(ok=False, error="not_configured")
+        print(json.dumps(out)); return 9
+    try:
+        st = client.status()
+    except Exception as e:      # noqa: BLE001
+        out.update(ok=False, error="coordinator_unreachable", detail=type(e).__name__)
+        print(json.dumps(out)); return 9
+    inc = st.get("incident")
+    if not inc:
+        out.update(ok=True, cleared=False, note="no open incident")
+        print(json.dumps(out)); return 0
+    if st.get("mode") in ("failover-write", "failback"):
+        out.update(ok=False, error="cloud_owns_writes", mode=st.get("mode"))
+        print(json.dumps(out)); return 9
+    epoch = st["epoch"]
+    script = str(cfg.lp_dir / "sync" / "neon_sync.py")
+    env = dict(os.environ, BILLIE_SYNC_SOURCE_URL=cfg.sync_source_url or cfg.pg_dsn,
+               BILLIE_SYNC_TARGET_URL=cfg.sync_target_url, BILLIE_SYNC_SLOT=cfg.sync_slot,
+               BILLIE_SYNC_PUBLICATION=cfg.sync_publication, PGOPTIONS="-c default_transaction_read_only=off")
+    py = py or sys.executable
+    try:
+        head = local_head(cfg)
+        sealed = fence.state(cfg).get("sealed")
+    except Exception as e:      # noqa: BLE001
+        out.update(ok=False, error="local_unreadable", detail=type(e).__name__)
+        print(json.dumps(out)); return 9
+    if head is None:
+        out.update(ok=False, error="head_unknown")
+        print(json.dumps(out)); return 9
+    if st.get("mode") == "failover-readonly":
+        if not sealed:
+            out.update(ok=False, error="local_not_sealed")
+            print(json.dumps(out)); return 9
+        # The verified local head is the new seal: the operator is explicitly accepting what is in the sealed database.
+        args = ["run-once", "--compensating", "--epoch", str(epoch), "--seal-lsn", head]
+    else:
+        args = ["run-once", "--epoch", str(epoch)]
+    r = _run_neon_sync(cfg, env, py, script, *args)
+    out["run_once"] = r
+    if r["rc"] != 0:
+        out.update(ok=False, error="catch_up_failed")
+        print(json.dumps(out)); return r["rc"]
+    v = _run_neon_sync(cfg, env, py, script, "verify")
+    out["verify"] = {k: v.get(k) for k in ("rc", "ok", "tables", "rows", "mismatched")}
+    if v["rc"] != 0:
+        out.update(ok=False, error="verify_failed")
+        print(json.dumps(out)); return 5 if v["rc"] == 5 else 9
+    t_verified = time.time()
+    body = {"epoch": epoch, "incident_id": inc["id"], "local_commit_lsn": head, "neon": v.get("neon") or {},
+            "verify": {"ok": v.get("ok") is True, "tables": v.get("tables"), "rows": v.get("rows"),
+                       "mismatched": v.get("mismatched") or [], "age_s": round(time.time() - t_verified, 1)}}
+    body["neon"] = {k: val for k, val in body["neon"].items() if val is not None}
+    try:
+        res = client.call("POST", "incident-clear", body)
+        out.update(ok=True, cleared=True, incident=inc.get("kind"), mode=res.get("mode"))
+        print(json.dumps(out)); return 0
+    except Exception as e:      # noqa: BLE001
+        out.update(ok=False, error="coordinator_refused", status=getattr(e, "status", None), detail=getattr(e, "body", None))
+        print(json.dumps(out, default=str)); return 12
 
 
 class SyncScheduler:
@@ -184,6 +389,7 @@ class SyncScheduler:
         self.proc = None
         self.proc_started = 0.0
         self.proc_verify = False
+        self.proc_mode = "normal"
         self.next_slot_check = 0.0
 
     def save(self):
@@ -234,22 +440,28 @@ class SyncScheduler:
             self.s["status"] = "stale"
             return
         ok, why = self.allowed()
+        mode = "normal"
         if not ok:
-            if self.s.get("status") != "paused:" + why:
-                self.s["status"] = "paused:" + why
-                self.log("sync-paused", reason=why)
-                self.save()
-            return
-        due = float(self.s.get("next_due", 0))
+            if compensating_gate(self.cfg):
+                mode = "compensating"       # D2: failover-readonly catch-up to the seal (the session re-checks it all)
+            else:
+                if self.s.get("status") != "paused:" + why:
+                    self.s["status"] = "paused:" + why
+                    self.log("sync-paused", reason=why)
+                    self.save()
+                return
+        due = float(self.s.get("comp_next_due", 0) if mode == "compensating" else self.s.get("next_due", 0))
         if now < due:
             self.s["status"] = "idle"
             return
-        self.proc_verify = self._verify_due(now)
+        self.proc_mode = mode
+        self.proc_verify = mode == "normal" and self._verify_due(now)
         cmd = list(self.session_cmd) + (["--verify"] if self.proc_verify else [])
-        self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True,
+                                     env=dict(os.environ, BILLIE_SYNC_MODE=mode))
         self.proc_started = now
         self.s["status"] = "running"
-        self.log("sync-start", verify=self.proc_verify)
+        self.log("sync-start", verify=self.proc_verify, mode=mode)
 
     def _finish(self, now):
         out, err = self.proc.communicate()
@@ -271,7 +483,7 @@ class SyncScheduler:
             self.s["last_success_unix"] = now
             if ro.get("applied_lsn"):
                 self.s["applied_lsn"] = ro["applied_lsn"]
-        if res.get("error") != "neon_unreachable":
+        if res.get("error") != "neon_unreachable" and not (res.get("error") or "").startswith("compensating_"):
             egress = EGRESS_PER_RUN + (EGRESS_PER_VERIFY if self.proc_verify else 0)
             self.budget.add_session(self.proc_started, now, egress)
         if rc == 4:
@@ -281,6 +493,18 @@ class SyncScheduler:
         elif rc == 6:
             self.notify.notify("sync-neon-fenced", "Neon write fence says writer=cloud; the applier did not run",
                                "critical", key="fenced")
+        elif rc == 9 and self.proc_mode == "compensating":
+            self.notify.notify("sync-compensating-blocked", "compensating sync refused to run (%s); Neon stays behind and "
+                               "Cloud promotion waits" % (res.get("error") or ro.get("error")), "error", key="9")
+        elif rc == 9:
+            self.notify.notify("sync-fence-unreadable", "Neon applier could not read the write fence (exit 9); nothing "
+                               "was applied", "error", key="9n")
+        elif rc == 10:
+            self.notify.notify("sync-epoch-moved", "Neon write fence epoch is ahead of this Mac's epoch (exit 10); the "
+                               "applier stopped", "critical", key="10")
+        elif rc == 11:
+            self.notify.notify("sync-beyond-seal", "a commit or applied LSN lies beyond the sealed LSN (exit 11); nothing "
+                               "was applied and the coordinator opens an incident", "critical", key="11")
         elif rc == 7:
             self.notify.notify("sync-recopy-needed", "Neon applier found a row missing on the standby (exit 7); the "
                                "standby needs a re-copy under a write freeze", "critical", key="7")
@@ -300,6 +524,13 @@ class SyncScheduler:
                 self.s["last_verify_day"] = time.strftime("%Y-%m-%d", time.localtime(now))
                 self.notify.notify("sync-verify-mismatch", "Neon standby verify found mismatched tables", "error",
                                    key="verify", tables=(v.get("mismatched") or [])[:20])
+        if self.proc_mode == "compensating":
+            # Catch-up cadence is its own; the normal interval, budget back-off and verify bookkeeping stay untouched.
+            self.s["comp_next_due"] = now + (COMP_IDLE_INTERVAL_S if res.get("caught_up") else
+                                             COMP_INTERVAL_S if rc == 0 else COMP_IDLE_INTERVAL_S)
+            self.log("sync-done", rc=rc, mode="compensating", caught_up=res.get("caught_up"), seconds=res.get("seconds"))
+            self.save()
+            return
         used, proj = self.budget.fractions(now, self.s["interval_s"])
         new, why = next_interval(int(self.s["interval_s"]), self.cfg.sync_interval_s, self.cfg.sync_max_interval_s,
                                  used, proj, self.cfg.neon_budget_backoff)
@@ -337,3 +568,17 @@ class SyncScheduler:
                 self.log("standby-stale")
         self.save()
         return info
+
+
+def main(argv=None):
+    """python -m billie_agent.sync_sched reconcile   (the explicit D3 incident clearing step)"""
+    from . import config
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["reconcile"]:
+        return reconcile(config.Config())
+    print(main.__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

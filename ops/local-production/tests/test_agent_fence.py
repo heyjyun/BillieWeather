@@ -219,9 +219,21 @@ class AgentFence(unittest.TestCase):
         self.assertEqual(lsn_int(sealed), max(ends), "sealed LSN is not the last decodable commit")
         time.sleep(1.5)
         self.assertEqual(max(commit_end_lsns(self.cluster)), max(ends), "a commit appeared after the seal")
-        # every later sealed heartbeat reports the same LSN and writable:false
-        later = [b for (_, b, _) in self.coord.heartbeats[-3:]]
-        self.assertTrue(all(b["writable"] is False and b.get("last_local_commit_lsn") == sealed for b in later), later)
+        # From the first sealed heartbeat that carries the sealed LSN onwards, every heartbeat is writable:false and
+        # every one that carries an LSN reports that same LSN. A heartbeat can legitimately omit the LSNs while the
+        # slot is busy (db.last_local_commit_lsn returns None; the coordinator treats that as "not caught up"), so
+        # only heartbeats with an LSN are judged, and at least one must exist.
+        def after_seal():
+            beats = [b for (_, b, _) in list(self.coord.heartbeats)]
+            first = next((i for i, b in enumerate(beats)
+                          if b.get("writable") is False and b.get("last_local_commit_lsn") == sealed), None)
+            return [] if first is None else beats[first:]
+        self.assertTrue(self.wait(lambda: len(after_seal()) >= 2, timeout=10), "no sealed heartbeat carried the LSN")
+        beats = after_seal()
+        self.assertTrue(all(b["writable"] is False for b in beats), beats)
+        with_lsn = [b for b in beats if b.get("last_local_commit_lsn") is not None]
+        self.assertGreaterEqual(len(with_lsn), 1)
+        self.assertTrue(all(b["last_local_commit_lsn"] == sealed for b in with_lsn), with_lsn)
         # back to normal with a newer epoch: the gate reopens only after a granted answer
         self.coord.set(mode="normal", writer="local", epoch=3)
         self.assertTrue(self.wait(lambda: a.gate_open is True, timeout=5))
