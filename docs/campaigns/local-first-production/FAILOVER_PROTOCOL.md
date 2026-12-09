@@ -233,8 +233,9 @@ A lease is granted only when `renew` is true, the mode is `normal` and the write
    - In `normal`, apply on the interval. In `failover-readonly`, run the compensating sync (2a) while sealed, so the
      seal catches up and never goes past it.
    - In `failover-write` and `failback`, stop. Neon now holds Cloud's authoritative writes.
-   - Every applier transaction takes the Neon fence row `FOR UPDATE` and aborts if `writer = 'cloud'` or the fence epoch
-     is ahead of the epoch the Mac holds (2a). After each run the Mac sends `neon-report`.
+   - Every applier transaction takes the Neon fence row `FOR UPDATE` and aborts if `writer = 'cloud'`; a compensating
+     one also aborts if the fence epoch is ahead of the epoch the Mac holds (2a). A normal-mode session is gated by
+     the agent's valid lease and does not pass `--epoch`. After each run the Mac sends `neon-report`.
 7. **Schema.** Set `standby_schema_ok` to true only when Neon's `schema_migrations` matches the schema of the Cloud
    Run revision currently deployed, as recorded in the release manifest.
 8. **Failback with reconciliation.** When an answer says `mode: "failback"` (`reconcile_required: true`), the Mac

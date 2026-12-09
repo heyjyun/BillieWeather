@@ -283,6 +283,8 @@ def comp():
         fence(tgt, 4, "none")
         yield src, tgt
     finally:
+        for k in ("BILLIE_SYNC_SOURCE_URL", "BILLIE_SYNC_TARGET_URL"):   # set by _in_thread; never leak into other tests
+            os.environ.pop(k, None)
         src.stop(); tgt.stop(); shutil.rmtree(root, ignore_errors=True)
 
 

@@ -27,9 +27,18 @@ except ImportError:  # pragma: no cover
 
 
 def commit_end_lsns(cluster):
-    rows = cluster.sql("SELECT data FROM pg_logical_slot_peek_binary_changes('billie_neon_standby', NULL, NULL, "
-                       "'proto_version', '1', 'publication_names', 'billie_standby') WHERE get_byte(data, 0) = 67",
-                       db="billie_production")
+    # The agent's own heartbeat peeks the same slot; two readers at once get ObjectInUse, so retry (a busy slot is
+    # exactly the case where the agent omits its LSNs, see test_03).
+    for attempt in range(100):
+        try:
+            rows = cluster.sql("SELECT data FROM pg_logical_slot_peek_binary_changes('billie_neon_standby', NULL, NULL, "
+                               "'proto_version', '1', 'publication_names', 'billie_standby') WHERE get_byte(data, 0) = 67",
+                               db="billie_production")
+            break
+        except psycopg.errors.ObjectInUse:
+            if attempt == 99:
+                raise
+            time.sleep(0.1)
     return [struct.unpack(">Q", bytes(r[0])[10:18])[0] for r in rows]
 
 
