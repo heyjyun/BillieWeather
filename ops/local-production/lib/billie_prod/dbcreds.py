@@ -89,6 +89,9 @@ def cluster_cmd() -> list:
     cannot read the owner's checkout)."""
     if c.is_default_base():
         script = c.current_link() / "ops" / "local-production" / "database" / "cluster.sh"
+        if not script.exists():  # before the first deploy: the staged bootstrap copy (install step postgres-cluster)
+            from . import install
+            script = Path(install._stage_cluster_scripts())
         env = ["env", "BILLIE_PROD_BASE=%s" % c.base()]
         for k in ("BILLIE_PROD_PG_PORT", "BILLIE_PG_BIN"):
             if os.environ.get(k):

@@ -157,6 +157,23 @@ def _step_privileged(ctx):
     return PENDING, "the one command that needs sudo (creates _billieprod, %s, LaunchDaemons, sudoers drop-in, power settings)" % c.base(), [privileged_cmd()]
 
 
+def _stage_cluster_scripts() -> str:
+    """The cluster account cannot read the owner's checkout (home directories are 0700), and no release is deployed
+    yet at install time. Copy the few files cluster.sh needs into $BASE/runtime/bootstrap (group _billieprod)."""
+    import shutil
+    dest = c.base() / "runtime" / "bootstrap" / "ops" / "local-production"
+    rels = ["database/cluster.sh"] + ["lib/billie_prod/" + f.name for f in sorted((c.LOCAL_PROD_DIR / "lib" / "billie_prod").glob("*.py"))]
+    for rel in rels:
+        src = c.LOCAL_PROD_DIR / rel
+        tgt = dest / rel
+        tgt.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(str(src), str(tgt))
+        os.chmod(str(tgt), 0o750 if rel.endswith(".sh") else 0o640)
+    for d in (dest, dest / "database", dest / "lib", dest / "lib" / "billie_prod"):
+        os.chmod(str(d), 0o750)
+    return str(dest / "database" / "cluster.sh")
+
+
 def _step_cluster(ctx):
     pgdata = c.base() / "pgdata" / "PG_VERSION"
     try:
@@ -169,6 +186,8 @@ def _step_cluster(ctx):
     if not privileged_done():
         return DEFERRED, "after the privileged setup", []
     script = str(c.LOCAL_PROD_DIR / "database" / "cluster.sh")
+    if c.is_default_base() and not ctx.dry_run:
+        script = _stage_cluster_scripts()
     acct = c.PG_USER  # the cluster account since the _billiepg/_billieprod split (4bb773fb)
     pre = ["sudo", "-n", "-u", acct, "env", "BILLIE_PROD_BASE=" + str(c.base())] if c.is_default_base() else []
     cmds = [pre + ["bash", script, "init"], pre + ["bash", script, "tune"]]
