@@ -1,0 +1,125 @@
+#!/bin/bash
+# run-service <svc>: foreground entrypoint used by the LaunchDaemons (and by `billie-production start` in scratch mode).
+# Services: postgres rails identity worker scheduler tunnel ocr agent.  Unconfigured services exit 0 (launchd
+# KeepAlive SuccessfulExit=false then leaves them stopped).  Compatible with macOS /bin/bash 3.2.
+set -euo pipefail
+svc="${1:?usage: run-service <postgres|rails|identity|worker|scheduler|tunnel|ocr|agent>}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LP="$(cd "$HERE/.." && pwd)"
+BASE="${BILLIE_PROD_BASE:-/Library/BillieWeather/production}"
+export BILLIE_PROD_BASE="$BASE"
+umask 027
+log() { printf '{"ts":"%s","service":"%s","msg":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$svc" "$*" >&2; }
+exit_unconfigured() { log "not configured: $*"; exit 0; }
+
+# 1. configuration: defaults (never override the environment), then secrets/*.env
+load_defaults() {
+  local f="$1" line k v
+  [[ -f "$f" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ ^[[:space:]]*# || -z "${line// }" || "$line" != *=* ]] && continue
+    k="${line%%=*}"; v="${line#*=}"; v="${v%\"}"; v="${v#\"}"
+    [[ -z "${!k+x}" ]] && export "$k=$v"
+  done < "$f"
+  return 0
+}
+load_defaults "$BASE/current/ops/local-production/config/production.env.example"
+load_defaults "$LP/config/production.env.example"
+shopt -s nullglob
+for f in "$BASE"/secrets/*.env; do
+  [[ -f "$f" ]] || continue
+  set -a; . "$f"; set +a
+done
+shopt -u nullglob
+
+# 2. sizing from detected hardware (explicit env wins)
+SIZING_PY="$(command -v python3.13 || command -v python3)"
+eval "$("$SIZING_PY" -I "$LP/lib/billie_prod/sizing.py")" || log "sizing failed; using service defaults"
+
+PG_PORT="${BILLIE_PROD_PG_PORT:-5433}"
+DB_NAME="${BILLIE_PROD_DB_NAME:-billie_production}"
+PGBIN="${BILLIE_PG_BIN:-}"
+if [[ -z "$PGBIN" ]]; then
+  for d in /opt/homebrew/opt/postgresql@18/bin /usr/local/opt/postgresql@18/bin; do [[ -x "$d/postgres" ]] && PGBIN="$d" && break; done
+fi
+export LC_ALL="${LC_ALL:-en_US.UTF-8}" LANG="${LANG:-en_US.UTF-8}"   # launchd gives no locale; PostgreSQL refuses to start then
+
+need_release() { [[ -d "$BASE/current" ]] || exit_unconfigured "no release deployed (billie-production deploy)"; rel="$(cd "$BASE/current" && pwd -P)"; }
+
+use_ruby() {
+  local rb="${BILLIE_PROD_RUBY_BIN:-$BASE/runtime/ruby/bin}"
+  if [[ ! -x "$rb/ruby" ]]; then
+    local mise rv
+    mise="$(command -v mise || true)"; rv="$(cat "$1/.ruby-version" 2>/dev/null || true)"
+    [[ -n "$mise" && -n "$rv" ]] && rb="$("$mise" where "ruby@$rv" 2>/dev/null)/bin" || true
+  fi
+  [[ -x "$rb/ruby" ]] || { log "ruby not found (billie-production deploy installs it)"; exit 1; }
+  export PATH="$rb:$PATH"
+  export BUNDLE_PATH="${BUNDLE_PATH:-$BASE/runtime/bundle}" BUNDLE_GEMFILE="$1/Gemfile" BUNDLE_WITHOUT="development:test" BUNDLE_DEPLOYMENT=true
+}
+
+wait_pg() {
+  [[ -n "$PGBIN" ]] || return 0
+  local i
+  for i in $(seq 1 60); do "$PGBIN/pg_isready" -q -h "$BASE/run" -p "$PG_PORT" && return 0; sleep 1; done
+  log "postgres not ready after 60 s"; return 1
+}
+
+# Local role passwords live in $BASE/state/pgpass (0600, written by database/cluster.sh init) and are read by libpq
+# (PGPASSFILE), so no password appears in a URL, the environment or the process list.
+[[ -f "$BASE/state/pgpass" ]] && export PGPASSFILE="${PGPASSFILE:-$BASE/state/pgpass}"
+db_url() {  # db_url <role>
+  [[ -f "${PGPASSFILE:-}" ]] || return 1
+  echo "postgresql://$1@127.0.0.1:$PG_PORT/$DB_NAME"
+}
+
+case "$svc" in
+  postgres)
+    [[ -n "$PGBIN" ]] || { log "PostgreSQL 18 binaries not found (brew install postgresql@18)"; exit 1; }
+    [[ -f "$BASE/pgdata/PG_VERSION" ]] || exit_unconfigured "pgdata not initialised (database/cluster.sh init)"
+    mkdir -p "$BASE/run" "$BASE/logs/postgres"
+    log "starting postgres 18 on 127.0.0.1:$PG_PORT"
+    exec "$PGBIN/postgres" -D "$BASE/pgdata" ;;
+  rails)
+    need_release
+    # per-service URLs (like the two Cloud Run secrets); the generic DATABASE_URL is a Rails-only fallback
+    DATABASE_URL="${RAILS_DATABASE_URL:-${DATABASE_URL:-}}"
+    [[ -n "$DATABASE_URL" ]] || { DATABASE_URL="$(db_url billie_rails_runtime)" || true; }
+    [[ -n "$DATABASE_URL" ]] || exit_unconfigured "no database URL"
+    export DATABASE_URL
+    use_ruby "$rel"; cd "$rel"
+    wait_pg
+    export RAILS_ENV=production PORT="${BILLIE_PROD_RAILS_PORT:-3100}" PUMA_HOST=127.0.0.1
+    export BILLIE_SOURCE_REVISION="${BILLIE_SOURCE_REVISION:-$(basename "$rel")}"
+    unset BILLIE_ASSET_BUILD
+    log "release $BILLIE_SOURCE_REVISION; puma workers=$WEB_CONCURRENCY threads=$RAILS_MAX_THREADS port=$PORT"
+    # same sequence as bin/render-start.sh (the Cloud Run image CMD)
+    bundle exec rake billie:release:check
+    exec bundle exec puma -C config/puma.rb ;;
+  identity)
+    need_release
+    DATABASE_URL="${IDENTITY_DATABASE_URL:-}"
+    [[ -n "$DATABASE_URL" ]] || { DATABASE_URL="$(db_url billie_identity_runtime)" || true; }
+    [[ -n "$DATABASE_URL" ]] || exit_unconfigured "no database URL"
+    export DATABASE_URL
+    venv="$BASE/runtime/identity-venv"
+    [[ -x "$venv/bin/uvicorn" ]] || { log "identity venv missing ($venv); run billie-production deploy"; exit 1; }
+    cd "$rel/services/identity-api"
+    wait_pg
+    export IDENTITY_ENV="${IDENTITY_ENV:-production}"
+    log "uvicorn workers=$IDENTITY_WORKERS port=${BILLIE_PROD_IDENTITY_PORT:-8200}"
+    # same command as ops/cloud-run/identity.Dockerfile, bound to loopback
+    exec "$venv/bin/uvicorn" identity_api.main:app --host 127.0.0.1 --port "${BILLIE_PROD_IDENTITY_PORT:-8200}" \
+      --workers "$IDENTITY_WORKERS" --no-access-log ;;
+  tunnel)
+    command -v cloudflared >/dev/null || exit_unconfigured "cloudflared not installed"
+    if [[ -n "${TUNNEL_TOKEN:-}" ]]; then exec cloudflared tunnel --no-autoupdate run --token "$TUNNEL_TOKEN"; fi
+    [[ -f "$BASE/secrets/cloudflared/config.yml" ]] || exit_unconfigured "no TUNNEL_TOKEN and no secrets/cloudflared/config.yml"
+    exec cloudflared tunnel --no-autoupdate --config "$BASE/secrets/cloudflared/config.yml" run ;;
+  worker|scheduler|ocr|agent)
+    hook="$BASE/current/ops/local-production/services.d/$svc"
+    [[ -x "$hook" ]] || hook="$LP/services.d/$svc"
+    [[ -x "$hook" ]] || exit_unconfigured "no services.d/$svc hook (owned by a later workstream)"
+    exec "$hook" ;;
+  *) echo "unknown service: $svc" >&2; exit 2 ;;
+esac

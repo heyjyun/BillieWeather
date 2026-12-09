@@ -1,0 +1,11 @@
+#!/bin/bash
+# billie-production: unified control CLI for local-first Production. See docs/campaigns/local-first-production/RUNTIME.md
+set -euo pipefail
+src="${BASH_SOURCE[0]}"
+while [[ -L "$src" ]]; do d="$(cd "$(dirname "$src")" && pwd)"; src="$(readlink "$src")"; [[ "$src" == /* ]] || src="$d/$src"; done
+HERE="$(cd "$(dirname "$src")" && pwd)"
+export BILLIE_PROD_LOCAL_DIR="$(cd "$HERE/.." && pwd)"
+PY=python3
+for cand in python3.13 python3.12 python3.11 python3; do command -v "$cand" >/dev/null 2>&1 && { PY="$cand"; break; }; done
+exec "$PY" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from billie_prod.cli import main; sys.exit(main(sys.argv[2:]))' \
+  "$BILLIE_PROD_LOCAL_DIR/lib" "$@"
