@@ -154,6 +154,8 @@ class Agent:
         return self.wd.set_deadline(deadline)
 
     def close_fence(self, reason):
+        # D4: background jobs lose authority before the database fence closes (idempotent, never raises).
+        self.jobs.revoke_lease(reason, epoch=self.lease.epoch)
         with self.lock:
             self.last_close_try = util.mono()
             try:
@@ -250,6 +252,8 @@ class Agent:
             return None
         self.hb_failures = 0
         self._fold(t_send, ans, renew)
+        # D4: publish (or withdraw) the job lease file right away instead of on the next scheduler pass.
+        self.jobs.sync_lease(force=True)
         self._write_status(body, ans)
         return ans
 
