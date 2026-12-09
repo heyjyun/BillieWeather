@@ -23,9 +23,15 @@ Usage (URLs come from the environment, never from arguments, and are never print
   BILLIE_SYNC_SOURCE_URL   local primary (a role with REPLICATION and SELECT on all tables)
   BILLIE_SYNC_TARGET_URL   Neon direct (non-pooler) URL, table-owner role
   neon_sync.py setup                 create publication + slot on the source, state table on the target
-  neon_sync.py run-once [--max N]    apply pending complete transactions (exit 0 ok, 4 schema drift, 6 fenced:
+  neon_sync.py run-once [--max N] [--epoch E] [--compensating --seal-lsn X/Y]
+                                     apply pending complete transactions (exit 0 ok, 4 schema drift, 6 fenced:
                                      the standby has another writer, 7 missing row needs a re-copy,
-                                     8 applied LSN would regress)
+                                     8 applied LSN would regress, 9 fence unreadable / missing (fail closed),
+                                     10 fence epoch is ahead of --epoch, 11 commit or applied LSN beyond the seal)
+                                     --compensating (FAILOVER_PROTOCOL.md 2a): the coordinator is in
+                                     failover-readonly and the local database is sealed; push the remaining
+                                     legitimate commits so Neon can catch up. Requires --epoch (the coordinator
+                                     epoch the caller holds) and --seal-lsn (nothing past it is ever applied).
   neon_sync.py status [--json]       lag in bytes/transactions, applied LSN, slot health
   neon_sync.py verify [--json]       per-table row count + content checksum, source vs target (exit 5 on mismatch)
   neon_sync.py drop-slot             remove the slot (stops WAL retention), e.g. before re-initialising
@@ -50,6 +56,7 @@ STATE_SCHEMA = "billie_standby"
 # Never replicated: the write fence is owned per side (the coordinator promotes Neon by writing it there).
 EXCLUDED = {("billie_release", "write_fence")}
 LOCK_KEY = 7243019001          # pg_advisory_xact_lock key on the target: one applier at a time
+FENCE_LOCK_TIMEOUT = os.environ.get("BILLIE_SYNC_FENCE_LOCK_TIMEOUT", "15s")   # wait for a promotion holding the fence row
 LAG_ALERT_BYTES = int(os.environ.get("BILLIE_SYNC_LAG_ALERT_BYTES", str(512 * 1024 * 1024)))
 
 
@@ -177,12 +184,36 @@ def ensure_target_state(tgt):
         id int PRIMARY KEY DEFAULT 1 CHECK (id = 1), applied_lsn pg_lsn NOT NULL DEFAULT '0/0',
         applied_at timestamptz, source_commit_ts timestamptz, transactions bigint NOT NULL DEFAULT 0,
         schema_fingerprint text)""")
+    # Attribution of every applied batch (D3): which coordinator epoch and mode the applier ran under. Added
+    # idempotently; checked first so a steady-state run takes no ACCESS EXCLUSIVE lock.
+    have = {r[0] for r in tgt.execute("SELECT column_name FROM information_schema.columns WHERE table_schema = %s "
+                                       "AND table_name = 'sync_state'", (STATE_SCHEMA,)).fetchall()}
+    if not {"applied_epoch", "applied_mode"} <= have:
+        tgt.execute(f"ALTER TABLE {STATE_SCHEMA}.sync_state ADD COLUMN IF NOT EXISTS applied_epoch bigint, "
+                    f"ADD COLUMN IF NOT EXISTS applied_mode text")
     tgt.execute(f"INSERT INTO {STATE_SCHEMA}.sync_state (id) VALUES (1) ON CONFLICT DO NOTHING")
 
 
 def target_state(tgt):
     row = tgt.execute(f"SELECT applied_lsn::text, applied_at, transactions FROM {STATE_SCHEMA}.sync_state WHERE id = 1").fetchone()
     return {"applied_lsn": row[0], "applied_at": row[1], "transactions": row[2]} if row else None
+
+
+def neon_facts(tgt):
+    """What the coordinator needs to judge Neon (neon-report): applied LSN, who applied it, and the write fence."""
+    out = {"applied_lsn": None, "applied_epoch": None, "applied_mode": None, "transactions": None,
+           "fence_epoch": None, "fence_writer": None}
+    cols = {r[0] for r in tgt.execute("SELECT column_name FROM information_schema.columns WHERE table_schema = %s "
+                                       "AND table_name = 'sync_state'", (STATE_SCHEMA,)).fetchall()}
+    extra = ", applied_epoch, applied_mode" if {"applied_epoch", "applied_mode"} <= cols else ", NULL, NULL"
+    row = tgt.execute(f"SELECT applied_lsn::text, transactions{extra} FROM {STATE_SCHEMA}.sync_state WHERE id = 1").fetchone()
+    if row:
+        out.update(applied_lsn=row[0], transactions=row[1], applied_epoch=row[2], applied_mode=row[3])
+    if tgt.execute("SELECT to_regclass('billie_release.write_fence')").fetchone()[0]:
+        f = tgt.execute("SELECT epoch, writer FROM billie_release.write_fence WHERE id = 1").fetchone()
+        if f:
+            out.update(fence_epoch=f[0], fence_writer=f[1])
+    return out
 
 
 # ---------------------------------------------------------------- commands
@@ -259,8 +290,47 @@ def copy_sequences(src, cur):
             sql.Identifier(schema, name)), (f'"{schema}"."{name}"', last))
 
 
+_batch_hook = None   # tests only: called after each applied source transaction (index, end_lsn)
+
+
+def _emit(obj):
+    print(json.dumps(obj))
+
+
+def check_fence(cur, compensating, epoch):
+    """Compare-and-swap guard, run inside the apply transaction. Takes the write_fence row FOR UPDATE: a promotion
+    that wants the row waits until this batch commits or aborts, and one that already holds it is seen here.
+    Returns (exit code, output) when the applier must stop, else None. Any state this cannot read is a stop when
+    compensating (fail closed)."""
+    try:
+        cur.execute(sql.SQL("SET LOCAL lock_timeout = {}").format(sql.Literal(FENCE_LOCK_TIMEOUT)))
+        if not cur.execute("SELECT to_regclass('billie_release.write_fence')").fetchone()[0]:
+            if compensating:
+                return 9, {"ok": False, "error": "fence_missing"}
+            return None
+        row = cur.execute("SELECT epoch, writer FROM billie_release.write_fence WHERE id = 1 FOR UPDATE").fetchone()
+    except (psycopg.errors.LockNotAvailable, psycopg.errors.InsufficientPrivilege, psycopg.errors.UndefinedTable) as e:
+        return 9, {"ok": False, "error": "fence_unavailable", "detail": type(e).__name__}
+    if row is None:
+        if compensating:
+            return 9, {"ok": False, "error": "fence_row_missing"}
+        return None
+    f_epoch, f_writer = row
+    if f_writer not in ("local", "none"):
+        return 6, {"ok": False, "error": "fenced", "writers": [f_writer], "fence_epoch": f_epoch}
+    if epoch is not None and f_epoch > epoch:
+        return 10, {"ok": False, "error": "epoch_moved", "fence_epoch": f_epoch, "epoch": epoch, "writer": f_writer}
+    return None
+
+
 def cmd_run_once(args):
     started = time.time()
+    compensating = bool(getattr(args, "compensating", False))
+    epoch = getattr(args, "epoch", None)
+    seal = lsn_int(args.seal_lsn) if getattr(args, "seal_lsn", None) else None
+    if compensating and (epoch is None or seal is None):
+        _emit({"ok": False, "error": "compensating_requires_epoch_and_seal_lsn"})
+        return 2
     with connect("BILLIE_SYNC_SOURCE_URL", autocommit=True) as src, connect("BILLIE_SYNC_TARGET_URL") as tgt:
         # Serialize whole runs on the source too: a logical slot can be read by one session at a time.
         src.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
@@ -270,7 +340,7 @@ def cmd_run_once(args):
         fp_tgt, tabs_tgt = fingerprint(tgt)
         if fp_src != fp_tgt:
             diff = sorted(t for t in set(tabs_src) | set(tabs_tgt) if tabs_src.get(t) != tabs_tgt.get(t))
-            print(json.dumps({"ok": False, "error": "schema_drift", "tables": diff[:20]}))
+            _emit({"ok": False, "error": "schema_drift", "tables": diff[:20]})
             return 4
         rows = src.execute(
             "SELECT lsn::text, data FROM pg_logical_slot_peek_binary_changes(%s, NULL, %s, "
@@ -297,14 +367,26 @@ def cmd_run_once(args):
             cur.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
             applied = lsn_int(cur.execute(
                 f"SELECT applied_lsn::text FROM {STATE_SCHEMA}.sync_state WHERE id = 1 FOR UPDATE").fetchone()[0])
-            # Writer fence (FAILOVER_PROTOCOL.md): once the coordinator has promoted the standby, stop.
-            if cur.execute("SELECT to_regclass('billie_release.write_fence')").fetchone()[0]:
-                writers = {r[0] for r in cur.execute("SELECT writer FROM billie_release.write_fence FOR SHARE").fetchall()}
-                if writers - {"local", "none"}:
-                    tgt.rollback()
-                    print(json.dumps({"ok": False, "error": "fenced", "writers": sorted(writers)}))
-                    return 6
-            todo = [c for c in complete if c[0] > applied]
+            # Writer fence (FAILOVER_PROTOCOL.md 2a): the CAS on epoch/writer happens here, in the same
+            # transaction as the batch and while holding the fence row, so a promotion cannot slip in between.
+            stop = check_fence(cur, compensating, epoch)
+            if stop:
+                tgt.rollback()
+                _emit(stop[1])
+                return stop[0]
+            if seal is not None and applied > seal:
+                tgt.rollback()
+                _emit({"ok": False, "error": "applied_beyond_seal", "applied_lsn": lsn_str(applied), "seal_lsn": lsn_str(seal)})
+                return 11
+            beyond = [c[0] for c in complete if seal is not None and c[0] > seal]
+            if beyond and compensating:
+                # The local database is fenced read-only at the seal: a commit past it means the fence leaked.
+                # Apply nothing, report, and let the coordinator open an incident.
+                tgt.rollback()
+                _emit({"ok": False, "error": "lsn_beyond_seal", "first_beyond": lsn_str(beyond[0]),
+                       "seal_lsn": lsn_str(seal), "count": len(beyond)})
+                return 11
+            todo = [c for c in complete if c[0] > applied and (seal is None or c[0] <= seal)]
             last_end = applied
             # Suppress user triggers on the standby when the role may (superuser); Neon owner roles may not, and the
             # app defines no user triggers. FK checks stay on: source transactions are applied whole and in commit
@@ -315,7 +397,7 @@ def cmd_run_once(args):
                 cur.execute("RELEASE SAVEPOINT srr")
             except psycopg.errors.InsufficientPrivilege:
                 cur.execute("ROLLBACK TO SAVEPOINT srr")
-            for end_lsn, ts, msgs in todo:
+            for idx, (end_lsn, ts, msgs) in enumerate(todo):
                 for m in msgs:
                     if m["t"] == "R":
                         rels[m["relid"]] = m
@@ -336,26 +418,31 @@ def cmd_run_once(args):
                             apply_change(cur, rel, m)
                         except MissingRow as e:
                             tgt.rollback()
-                            print(json.dumps({"ok": False, "error": "missing_row_requires_recopy", "table": str(e)}))
+                            _emit({"ok": False, "error": "missing_row_requires_recopy", "table": str(e)})
                             return 7
                         n_changes += 1
                 last_end = end_lsn
+                if _batch_hook:
+                    _batch_hook(idx, end_lsn)
             copy_sequences(src, cur)
             cur.execute(f"""UPDATE {STATE_SCHEMA}.sync_state SET applied_lsn = %s::pg_lsn, applied_at = now(),
-                transactions = transactions + %s, schema_fingerprint = %s
-                WHERE id = 1 AND applied_lsn <= %s::pg_lsn""",
-                        (lsn_str(last_end), len(todo), fp_src, lsn_str(last_end)))
+                transactions = transactions + %s, schema_fingerprint = %s, applied_epoch = COALESCE(%s, applied_epoch),
+                applied_mode = %s WHERE id = 1 AND applied_lsn <= %s::pg_lsn""",
+                        (lsn_str(last_end), len(todo), fp_src, epoch, "compensating" if compensating else "normal",
+                         lsn_str(last_end)))
             if cur.rowcount != 1:
                 tgt.rollback()
-                print(json.dumps({"ok": False, "error": "applied_lsn_would_regress"}))
+                _emit({"ok": False, "error": "applied_lsn_would_regress"})
                 return 8
         tgt.commit()
-        if complete:
-            # Acknowledge only after the target commit; replays of <= applied_lsn are skipped above.
-            src.execute("SELECT pg_replication_slot_advance(%s, %s::pg_lsn)", (SLOT, lsn_str(complete[-1][0])))
-        print(json.dumps({"ok": True, "transactions": len(todo), "skipped": len(complete) - len(todo),
-                          "changes": n_changes, "applied_lsn": lsn_str(last_end),
-                          "seconds": round(time.time() - started, 3)}))
+        ackable = [c[0] for c in complete if c[0] <= last_end]
+        if ackable:
+            # Acknowledge only after the target commit, and never past what Neon holds (a seal can cap the batch);
+            # replays of <= applied_lsn are skipped above.
+            src.execute("SELECT pg_replication_slot_advance(%s, %s::pg_lsn)", (SLOT, lsn_str(max(ackable))))
+        _emit({"ok": True, "transactions": len(todo), "skipped": len(complete) - len(todo),
+               "changes": n_changes, "applied_lsn": lsn_str(last_end), "mode": "compensating" if compensating else "normal",
+               "seconds": round(time.time() - started, 3)})
         return 0
 
 
@@ -407,9 +494,17 @@ def cmd_verify(args):
             report[full] = {"rows": a[0], "match": a == b}
             if a != b:
                 bad.append(full)
+        facts = neon_facts(tgt)
     print(json.dumps({"ok": not bad, "tables": len(report), "mismatched": bad,
-                      "rows": sum(v["rows"] for v in report.values())}))
+                      "rows": sum(v["rows"] for v in report.values()), "neon": facts}))
     return 0 if not bad else 5
+
+
+def cmd_facts(args):
+    """What Neon says about itself (applied LSN, who applied it, write fence), for the coordinator's neon-report."""
+    with connect("BILLIE_SYNC_TARGET_URL", connect_timeout=20) as tgt:
+        print(json.dumps({"ok": True, "neon": neon_facts(tgt)}))
+    return 0
 
 
 def cmd_drop_slot(args):
@@ -423,9 +518,13 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup")
     r = sub.add_parser("run-once"); r.add_argument("--max", type=int, default=200000)
+    r.add_argument("--epoch", type=int, help="coordinator epoch the caller holds (fence CAS)")
+    r.add_argument("--seal-lsn", help="never apply a commit whose end LSN is above this (X/Y)")
+    r.add_argument("--compensating", action="store_true", help="failover-readonly catch-up of a sealed primary")
+    sub.add_parser("facts")
     sub.add_parser("status"); sub.add_parser("verify"); sub.add_parser("drop-slot")
     a = p.parse_args(argv)
-    fn = {"setup": cmd_setup, "run-once": cmd_run_once, "status": cmd_status, "verify": cmd_verify,
+    fn = {"facts": cmd_facts, "setup": cmd_setup, "run-once": cmd_run_once, "status": cmd_status, "verify": cmd_verify,
           "drop-slot": cmd_drop_slot}[a.cmd]
     return fn(a) or 0
 
