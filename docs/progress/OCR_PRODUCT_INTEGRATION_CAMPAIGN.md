@@ -107,3 +107,19 @@ Columns: ID | WS | Description | Model | Agent | Depends | Claims | Impl | Verif
 2. `ops/dev-update.sh status` at the coordination run: committed main `0989b3fb`, deployed none, Web :3000 down, identity :8100 down, last failure `migrate: no .env.local` at 14:10 (before the files appeared at 15:45), agent loaded, recovery attempt 1 failed at 15:52, another session running `run --force`. Re-check; do not interfere.
 3. First wave running: `-ocrb1` (B1), `-priv` (E-rev), plus NLP-side `-sem`, `-regress`, `-lex`, `-deps`.
 4. Update the row in the same commit as the work; release claims; never push, deploy, run `ops/install-dev.sh`, or touch the Stable app or Production.
+
+## Status at end of session 1 (2026-12-08 23:20, lead `claude-852f5f73`)
+
+Individual rows above were updated by some agents but not all; this section is authoritative for session 1.
+Consolidated Chinese report: `docs/progress/NLP_OCR_PHASE3_REPORT_zh.md` (sections 16-19: debt, owner decisions, restart).
+Actual execution state: `python3 -I ops/campaign-status.py` (no agents or processes running, no claims held).
+
+- Implemented + verified (tests in clean exports): A SEM-0..8 (446c7154, 95391cf7, review fixes 2ce0a7d6); C PCI-1..5 (d4af1d6c,
+  583d0908, cb7bb803); D L4 caller + production guard + single batch (c30c0f2a, 84f296ba, 6ccc813e, 1d83c51a); F collision
+  checker and lexicon 2026.12.10/11 (c5c40dd1, 0b5a5c40), regional sets (a9450ab8, c4853d26); G eval (ce05ab96, 37599680);
+  OCR B1 (6eceb4be), B4 (8bf6c6be, 4f5fc660), B6 (550aba55), E (8ce1014b), H memo (b4475117); J (45ede4ab, feb5d36c,
+  a3607878, 500ae6a3, 88c984c5); avo (14c2d1c5); high-risk review (0426acd7).
+- Gate: release regression of candidate 9127f5ea (all of the above up to feb5d36c, minus Task 01) PASSED.
+- Development: 12fb8ea1 deployed (build 1700). Production: candidate owned by the Performance session; not claimed live here.
+- Deferred behind Task 01's migration: PCI-6..10, receipt link table, B5 learning store, E backfill.
+- Blocked on the owner: see section 17 of the Chinese report.
