@@ -18,16 +18,15 @@ mkdir -p "$RT/runs"; touch "$RT/sessions.txt"
 log() { printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$*" | tee -a "$RT/supervisor.log"; }
 status() { /usr/bin/python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1])).get("status",""))' "$STATE" 2>/dev/null; }
 
-# newest activity (minutes) across the lead session + headless sessions this supervisor started
+# newest activity (minutes) across the lead session, its subagents, and headless sessions this supervisor started
 idle_minutes() {
-  local newest=0 f m
-  for f in "$PROJ"/*.jsonl; do
-    [[ -e "$f" ]] || continue
-    local id; id=$(basename "$f" .jsonl)
+  local newest=0 f m id
+  while IFS= read -r f; do
+    id=${f#"$PROJ"/}; id=${id%%/*}; id=${id%.jsonl}
     if [[ "$id" == "${LEAD_SESSION:-002f0a8f}"* ]] || grep -qx "$id" "$RT/sessions.txt"; then
       m=$(stat -f %m "$f"); (( m > newest )) && newest=$m
     fi
-  done
+  done < <(find "$PROJ" -name '*.jsonl' -type f 2>/dev/null)
   (( newest == 0 )) && { echo 99999; return; }
   echo $(( ($(date +%s) - newest) / 60 ))
 }
