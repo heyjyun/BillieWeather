@@ -25,7 +25,8 @@ def _plist(s): return "%s/%s.plist" % (c.PLIST_DIR, _label(s))
 
 
 def installed() -> bool:
-    return c.is_default_base() and c.run(["id", c.SERVICE_USER]).returncode == 0 and all(Path(_plist(s)).exists() for s in c.SERVICES)
+    return (c.is_default_base() and all(c.run(["id", u]).returncode == 0 for u in (c.SERVICE_USER, c.PG_USER))
+            and all(Path(_plist(s)).exists() for s in c.SERVICES))
 
 
 def mode() -> str:
@@ -41,7 +42,7 @@ def pick(args) -> list:
 
 
 def run_service_path() -> Path:
-    cur = c.base() / "current" / "ops" / "local-production" / "bin" / "run-service"
+    cur = c.current_link() / "ops" / "local-production" / "bin" / "run-service"
     return cur if cur.exists() else c.LOCAL_PROD_DIR / "bin" / "run-service"
 
 
@@ -182,7 +183,7 @@ def status(ctx, args) -> int:
         else:
             rows[s] = {"state": "not-installed", "pid": None}
     cfg = {"mode": mode(), "base": str(c.base()), "set_up": installed() if mode() == "launchd" else True}
-    cur = c.base() / "current"
+    cur = c.current_link()
     cfg["current_release"] = cur.resolve().name if cur.is_symlink() else None
     ctx.emit(dict(cfg, services=rows))
     ctx.say("mode=%s base=%s release=%s" % (cfg["mode"], cfg["base"], cfg["current_release"]))
@@ -209,7 +210,8 @@ def health(ctx, args) -> int:
     port = os.environ.get("BILLIE_PROD_PG_PORT", "5433")
     checks = {}
     if pgbin:
-        r = c.run([pgbin + "/pg_isready", "-h", str(c.base() / "run"), "-p", port, "-t", "3"])
+        # TCP: the socket directory belongs to the cluster account and is not reachable by the owner or the services
+        r = c.run([pgbin + "/pg_isready", "-h", "127.0.0.1", "-p", port, "-t", "3"])
         checks["postgres"] = "ok" if r.returncode == 0 else "down"
     else:
         checks["postgres"] = "no-pg18"

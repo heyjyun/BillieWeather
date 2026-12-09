@@ -103,7 +103,7 @@ def collect() -> list:
                           "sudo pmset -a sleep 0 (done by privileged-setup.sh)"))
 
     # privileged setup
-    user_ok = c.run(["id", c.SERVICE_USER]).returncode == 0
+    user_ok = all(c.run(["id", u]).returncode == 0 for u in (c.SERVICE_USER, c.PG_USER))
     plists = [s for s in c.SERVICES if Path(c.PLIST_DIR, c.LABEL_PREFIX + s + ".plist").exists()]
     base_ok = c.base().is_dir()
     done = user_ok and base_ok and len(plists) == len(c.SERVICES)

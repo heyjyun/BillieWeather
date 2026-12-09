@@ -1,4 +1,8 @@
-"""deploy / rollback: release directories with an atomic `current` symlink."""
+"""deploy / rollback: release directories with an atomic releases/current symlink.
+
+Deploy runs as the owner. releases/ and runtime/ are owner-owned (service read-only); the switchable symlink is
+releases/current (renamed atomically inside releases/); deploy state is control/deploy.json (owner-only, 0700), so no
+service account can steer a rollback. Release ids are validated as 40-hex directories directly inside releases/."""
 from __future__ import annotations
 
 import json
@@ -15,21 +19,60 @@ from . import services
 KEEP_RELEASES = 3
 
 
-def _state_path() -> Path: return c.base() / "state" / "deploy.json"
+SHA_RE = re.compile(r"[0-9a-f]{40}")
+
+
+def _state_path() -> Path: return c.control_dir() / "deploy.json"
+
+
+def ensure_control_dir() -> Path:
+    """Owner-only directory for deploy state (and the migrator credentials). Refuses one owned by someone else."""
+    d = c.control_dir()
+    d.mkdir(mode=0o700, parents=True, exist_ok=True)
+    st = os.lstat(str(d))
+    if not os.path.isdir(str(d)) or os.path.islink(str(d)) or st.st_uid != os.getuid():
+        raise SystemExit("%s must be a directory owned by the deploying user" % d)
+    os.chmod(str(d), 0o700)
+    return d
+
+
+def valid_release(sha) -> Path:
+    """releases/<sha> for a 40-hex id whose resolved path is a real directory directly inside releases/, else None."""
+    if not isinstance(sha, str) or not SHA_RE.fullmatch(sha):
+        return None
+    rd = c.releases_dir()
+    p = rd / sha
+    try:
+        if p.is_symlink() or not p.is_dir() or p.resolve().parent != rd.resolve():
+            return None
+        rel = json.loads((p / "RELEASE").read_text())
+    except (OSError, ValueError):
+        return None
+    return p if rel.get("sha") == sha else None
 
 
 def load_state() -> dict:
+    empty = {"current": None, "previous": None, "history": []}
     try:
-        return json.loads(_state_path().read_text())
+        st = json.loads(_state_path().read_text())
     except (OSError, ValueError):
-        return {"current": None, "previous": None, "history": []}
+        return empty
+    if not isinstance(st, dict):
+        return empty
+    for k in ("current", "previous"):
+        if st.get(k) is not None and not (isinstance(st[k], str) and SHA_RE.fullmatch(st[k])):
+            st[k] = None
+    st["history"] = [h for h in st.get("history") or [] if isinstance(h, str) and SHA_RE.fullmatch(h)]
+    return st
 
 
 def save_state(st: dict) -> None:
+    ensure_control_dir()
     p = _state_path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(st, indent=2, sort_keys=True))
+    tmp = p.with_name(".deploy.json.%d" % os.getpid())
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(json.dumps(st, indent=2, sort_keys=True))
     os.replace(str(tmp), str(p))
 
 
@@ -42,14 +85,40 @@ def resolve_sha(ref: str) -> str:
 
 
 def _swap_current(target: Path) -> None:
-    cur = c.base() / "current"
+    """Atomically point releases/current at target (rename within releases/, which the owner owns)."""
+    rd = c.releases_dir()
+    if target.resolve().parent != rd.resolve():
+        raise SystemExit("refusing to switch to %s: not inside %s" % (target, rd))
+    cur = c.current_link()
     if cur.exists() and not cur.is_symlink():
         raise SystemExit("%s exists and is not a symlink; refusing to replace" % cur)
-    tmp = c.base() / ("current.new.%d" % os.getpid())
+    tmp = rd / (".current.new.%d" % os.getpid())
     if tmp.is_symlink() or tmp.exists():
         tmp.unlink()
-    os.symlink(str(target), str(tmp))
+    os.symlink(target.name, str(tmp))   # relative: releases/current -> <sha>
     os.replace(str(tmp), str(cur))      # atomic rename over the old symlink
+    _ensure_compat_link()
+
+
+def _ensure_compat_link() -> None:
+    """$BASE/current -> releases/current. In launchd mode privileged-setup.sh creates it (root-owned $BASE);
+    in a scratch base the owner creates it. An old-style symlink straight at a release is replaced."""
+    compat = c.base() / "current"
+    want = "releases/current"
+    try:
+        if compat.is_symlink() and os.readlink(str(compat)) == want:
+            return
+        if compat.exists() and not compat.is_symlink():
+            return
+        if not os.access(str(c.base()), os.W_OK):
+            return
+        tmp = c.base() / (".current.compat.%d" % os.getpid())
+        if tmp.is_symlink():
+            tmp.unlink()
+        os.symlink(want, str(tmp))
+        os.replace(str(tmp), str(compat))
+    except OSError:
+        pass
 
 
 def _step(ctx, st_steps, name, fn):
@@ -128,8 +197,9 @@ def deploy(ctx, args) -> int:
     st = load_state()
     ctx.say("deploy %s -> %s (%s)" % (sha[:12], base, "dry-run" if ctx.dry_run else "apply"))
     if not ctx.dry_run:
-        for d in ("releases", "runtime", "state", "logs", "run"):
+        for d in ("releases", "runtime"):
             (base / d).mkdir(parents=True, exist_ok=True)
+        ensure_control_dir()
 
     def archive():
         if rel.exists():
@@ -168,13 +238,13 @@ def deploy(ctx, args) -> int:
     _step(ctx, steps, "atomic switch of current -> " + sha[:12] + " (previous kept for rollback)", switch)
 
     def prune():
-        keep = {st.get("current"), st.get("previous")}
+        keep = {st.get("current"), st.get("previous"), "current"}
         order = [h for h in reversed(st.get("history", []))]
         for h in order[:KEEP_RELEASES]:
             keep.add(h)
         rd = base / "releases"
         for d in rd.iterdir():
-            if d.is_dir() and d.name not in keep and re.fullmatch(r"[0-9a-f]{40}", d.name):
+            if not d.is_symlink() and d.is_dir() and d.name not in keep and SHA_RE.fullmatch(d.name):
                 shutil.rmtree(str(d), ignore_errors=True)
                 ctx.log("release-pruned", release=d.name)
 
@@ -194,13 +264,14 @@ class argparse_ns:
 def rollback(ctx, args) -> int:
     st = load_state()
     prev, cur = st.get("previous"), st.get("current")
-    if not prev or not (c.base() / "releases" / prev).is_dir():
-        ctx.say("no previous release available to roll back to")
+    target = valid_release(prev)
+    if target is None:
+        ctx.say("no valid previous release to roll back to (need a 40-hex id with releases/<id>/RELEASE)")
         return 1
     ctx.say("rollback %s -> %s" % ((cur or "?")[:12], prev[:12]))
     if ctx.dry_run:
         return 0
-    _swap_current(c.base() / "releases" / prev)
+    _swap_current(target)
     st["current"], st["previous"] = prev, cur
     st["rolled_back_at"] = c.now_iso()
     save_state(st)

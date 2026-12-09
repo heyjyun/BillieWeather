@@ -10,6 +10,7 @@ The database is read through the unix socket as the cluster owner (peer authenti
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import shutil
@@ -45,20 +46,86 @@ def write_status(**kw):
 
 
 def lock():
-    d = b.BACKUPS.parent / "backup.lock"
-    d.parent.mkdir(parents=True, exist_ok=True)
+    """One backup at a time: an exclusive flock on backups/backup.lock. The kernel drops it when the holder dies, so a
+    crash never leaves a stale lock and a reused pid can never block a backup. Returns the open file (keep it open)."""
+    p = b.BACKUPS.parent / "backup.lock"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    if p.is_dir() and not p.is_symlink():          # legacy mkdir-style lock from an earlier version
+        shutil.rmtree(str(p), ignore_errors=True)
+    fd = os.open(str(p), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
-        d.mkdir()
-    except FileExistsError:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        holder = os.pread(fd, 32, 0).decode("ascii", "replace").strip()
+        os.close(fd)
+        raise Failure("backup-busy", "another backup is running (pid %s)" % (holder or "?"))
+    os.ftruncate(fd, 0)
+    os.pwrite(fd, str(os.getpid()).encode(), 0)
+    return fd
+
+
+def unlock(fd):
+    try:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+PIPE_WAIT_S = int(os.environ.get("BILLIE_BACKUP_PIPE_WAIT_S", "1800"))
+
+
+def tee_pipeline(source, sinks, chunk=1 << 20):
+    """Stream source.stdout into every sink's stdin. If any sink dies, stop: the source is killed (otherwise it blocks
+    forever on a full pipe once nobody reads, and waiting on it deadlocks), the other sinks get EOF. Returns
+    (bytes_streamed, {name: returncode}); stderr of every process is drained by threads (dict errs)."""
+    errs = {}
+
+    def drain(name, p):
+        if p.stderr:
+            errs[name] = p.stderr.read().decode("utf-8", "replace")
+            p.stderr.close()
+    procs = [("source", source)] + list(sinks)
+    ths = [threading.Thread(target=drain, args=(n, p), daemon=True) for n, p in procs]
+    for t in ths:
+        t.start()
+    total, broken = 0, False
+    try:
+        while True:
+            data = source.stdout.read(chunk)
+            if not data:
+                break
+            total += len(data)
+            for name, p in sinks:
+                try:
+                    p.stdin.write(data)
+                except (BrokenPipeError, OSError):
+                    broken = True
+            if broken:
+                break
+    finally:
+        for _, p in sinks:
+            try:
+                p.stdin.close()
+            except OSError:
+                pass
         try:
-            pid = int((d / "pid").read_text())
-            os.kill(pid, 0)
-            raise Failure("backup-busy", "another backup is running (pid %d)" % pid)
-        except (OSError, ValueError):
-            shutil.rmtree(str(d), ignore_errors=True)
-            d.mkdir()
-    (d / "pid").write_text(str(os.getpid()))
-    return d
+            source.stdout.close()
+        except OSError:
+            pass
+        if broken and source.poll() is None:
+            source.kill()
+    rcs = {}
+    for name, p in procs:
+        try:
+            rcs[name] = p.wait(timeout=PIPE_WAIT_S)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            rcs[name] = p.wait()
+    for t in ths:
+        t.join(timeout=10)
+    if broken and rcs.get("source") == 0:
+        rcs["source"] = -9
+    return total, rcs, errs
 
 
 def disk_check(dbsize: int):
@@ -145,36 +212,9 @@ def run_backup(dry):
                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
             rest = subprocess.Popen(scratch.restore_cmd(), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
             procs = [dump, gpg, rest]
-            errs = {}
-
-            def drain(name, p):
-                errs[name] = p.stderr.read().decode("utf-8", "replace")
-            ths = [threading.Thread(target=drain, args=(n, p)) for n, p in (("pg_dump", dump), ("gpg", gpg), ("pg_restore", rest))]
-            for t in ths:
-                t.start()
-            alive = {"gpg": True, "pg_restore": True}
-            total = 0
-            while True:
-                chunk = dump.stdout.read(1 << 20)
-                if not chunk:
-                    break
-                total += len(chunk)
-                for name, p in (("gpg", gpg), ("pg_restore", rest)):
-                    if alive[name]:
-                        try:
-                            p.stdin.write(chunk)
-                        except (BrokenPipeError, OSError):
-                            alive[name] = False
-                if not any(alive.values()):
-                    break
-            for p in (gpg, rest):
-                try:
-                    p.stdin.close()
-                except OSError:
-                    pass
-            rcs = {n: p.wait() for n, p in (("pg_dump", dump), ("gpg", gpg), ("pg_restore", rest))}
-            for t in ths:
-                t.join()
+            total, rcs, errs = tee_pipeline(dump, [("gpg", gpg), ("pg_restore", rest)])
+            rcs["pg_dump"] = rcs.pop("source")
+            errs["pg_dump"] = errs.pop("source", "")
             bad = [n for n, rc in rcs.items() if rc != 0]
             if bad:
                 detail = "; ".join("%s rc=%d %s" % (n, rcs[n], errs.get(n, "").strip()[-200:]) for n in bad)
@@ -256,6 +296,7 @@ def main(argv):
     if cmd != "run":
         print(__doc__); return 2
     b.BACKUPS.mkdir(parents=True, exist_ok=True)
+    b.private_dir(SCRATCH_PARENT)
     lk = None
     try:
         if not dry:
@@ -280,8 +321,8 @@ def main(argv):
             b.notify("backup-failed", "%s: %s" % (type(e).__name__, e))
         return 1
     finally:
-        if lk:
-            shutil.rmtree(str(lk), ignore_errors=True)
+        if lk is not None:
+            unlock(lk)
 
 
 if __name__ == "__main__":

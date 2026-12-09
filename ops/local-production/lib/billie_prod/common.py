@@ -12,7 +12,13 @@ from pathlib import Path
 
 DEFAULT_BASE = "/Library/BillieWeather/production"
 SERVICES = ["postgres", "rails", "identity", "worker", "scheduler", "tunnel", "ocr", "agent"]
-SERVICE_USER = "_billieprod"
+SERVICE_USER = "_billieprod"   # runs rails, identity, worker, scheduler, ocr, tunnel; no database superuser
+PG_USER = "_billiepg"          # runs postgres (owns pgdata, superuser via socket peer auth), the agent and backups
+PG_SERVICES = ("postgres", "agent")
+
+
+def service_account(svc: str) -> str:
+    return PG_USER if svc in PG_SERVICES else SERVICE_USER
 LABEL_PREFIX = "com.billieweather.prod."
 LAUNCHCTL = "/bin/launchctl"
 PLIST_DIR = "/Library/LaunchDaemons"
@@ -28,6 +34,30 @@ def base() -> Path:
 
 def is_default_base() -> bool:
     return str(base()) == DEFAULT_BASE
+
+
+def releases_dir() -> Path:
+    return base() / "releases"
+
+
+def current_link() -> Path:
+    """The switchable release symlink. It lives in the owner-owned releases/ directory so `deploy` (run as the owner)
+    can replace it atomically; $BASE itself is root-owned. $BASE/current is a fixed compatibility symlink to it."""
+    return releases_dir() / "current"
+
+
+def control_dir() -> Path:
+    """Owner-only (0700) state: deploy.json, the migrator credentials, the CLI log. No service account can write it."""
+    return base() / "control"
+
+
+def db_credentials_dir() -> Path:
+    """Per-service libpq password files (owner-written, 0640 group _billieprod): rails.pgpass, identity.pgpass."""
+    return base() / "secrets" / "db"
+
+
+def migrator_pgpass() -> Path:
+    return control_dir() / "migrator.pgpass"
 
 
 def now_iso() -> str:
@@ -51,9 +81,11 @@ class Ctx:
         rec.update(fields)
         self.events.append(rec)
         try:
-            logdir = base() / "logs"
-            if logdir.is_dir() and os.access(logdir, os.W_OK):
-                with open(logdir / "billie-production.jsonl", "a") as fh:
+            # owner-only directory: a service-writable log dir could hold a symlink planted for the owner to follow
+            logdir = control_dir()
+            if logdir.is_dir() and os.access(logdir, os.W_OK) and logdir.stat().st_uid == os.getuid():
+                fd = os.open(str(logdir / "billie-production.jsonl"), os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+                with os.fdopen(fd, "a") as fh:
                     fh.write(json.dumps(rec, sort_keys=True) + "\n")
         except OSError:
             pass

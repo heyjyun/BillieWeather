@@ -12,7 +12,26 @@ Nothing here touches Neon, Cloud Run or Cloudflare. Everything is testable in a 
 | `database/cluster.sh` | `init`, `tune`, `check`, `start`, `stop` for the PG 18 cluster |
 | `backup/backup.sh`, `backup/restore.sh` | encrypted, restore-verified backup; restore into a NEW database or a scratch rehearsal |
 | `config/production.env.example` | non-secret defaults (never override the environment; `$BASE/secrets/*.env` override them) |
+| `lib/billie_prod/envfile.py` | strict KEY=VALUE parser used by `run-service` for the defaults and `secrets/*.env` (nothing is shell-evaluated) |
+| `lib/billie_prod/dbcreds.py` | owner-side per-service database credentials (SCRAM verifiers to `cluster.sh set-passwords`) |
+| `lib/billie_prod/backupctl.py` | backup/restore dispatch: backup as the cluster account, restore decrypted by the owner |
 | `tests/test_local_production.py` | end-to-end tests |
+
+## Accounts and permissions (security review 2026-12-09)
+| Account | Runs | Database access |
+| --- | --- | --- |
+| `_billiepg` | `postgres`, `agent`, backups | owns `pgdata`; the only superuser, via socket peer auth (socket dir `run/` 0750, socket 0700) |
+| `_billieprod` | `rails`, `identity`, `worker`, `scheduler`, `ocr`, `tunnel` | 127.0.0.1 + SCRAM only, one role per service; never in `pg_hba` |
+| owner | `billie-production` (deploy, upgrade, db-credentials, restore decrypt) | migrator via `control/migrator.pgpass`; superuser only through `sudo -u _billiepg` |
+
+`$BASE` (root:_billieprod 0750): `releases/`, `runtime/` owner:_billieprod 2750 (switchable symlink `releases/current`, renamed
+atomically by the owner; `$BASE/current` is a fixed root-owned symlink to it); `control/` owner 0700 (`deploy.json`,
+`migrator.pgpass`, `billie-production.jsonl`); `secrets/` owner:_billieprod 2750 (`secrets/db/rails.pgpass`, `identity.pgpass`,
+0640, one role each; run-service copies the file into a 0600 private copy because libpq rejects group-readable password files);
+`pgdata/` 0700, `run/` 0750, `backups/` 0700 (scratch restores in `backups/scratch` 0700) all `_billiepg`; `state/`, `logs/`
+_billiepg:_billieprod 2750 (services read only); `storage/` _billieprod 2770; `home/` _billieprod 0700 (its HOME).
+launchd stdout/stderr: `/Library/Logs/BillieWeather/prod-<svc>.log` (dir root:wheel 0755, files pre-created root:<group> 0660),
+so no service can plant a symlink for launchd's root-side open. The owner may run anything as either account (sudoers), never root.
 
 `BILLIE_PROD_BASE` selects the base (default `/Library/BillieWeather/production`). A base other than the default means
 **direct mode**: services run as the current user with pidfiles in `$BASE/run`, no launchd, no sudo. The default base means
@@ -25,32 +44,38 @@ drop-in allows. If the privileged setup is not done, the CLI prints the command 
 | Command | State |
 | --- | --- |
 | `doctor` | implemented: Apple Silicon/macOS/RAM/CPU/disk, PG 18 binaries, ruby via mise (`.ruby-version`), python 3.13 or uv, cloudflared, GPG backup key (`~/.billieweather-backup/config`), FileVault, sleep, privileged setup |
-| `deploy [--sha S] [--skip-deps] [--skip-assets] [--restart]` | implemented: `git archive S` into `releases/<sha>`, copies the mise ruby into `runtime/ruby` (the service user cannot read the owner's home), `bundle install` into `runtime/bundle`, `uv sync --frozen` identity venv in `runtime/identity-venv`, assets precompile (as in `ops/cloud-run/rails.Dockerfile`), atomic `current` symlink swap, keeps the previous release, prunes beyond 3. State in `state/deploy.json`. Does not run migrations; `rails` start runs `billie:release:check` like `bin/render-start.sh` |
-| `rollback [--restart]` | implemented: swap `current` back to the previous release |
+| `deploy [--sha S] [--skip-deps] [--skip-assets] [--restart]` | implemented: `git archive S` into `releases/<sha>`, copies the mise ruby into `runtime/ruby` (the service user cannot read the owner's home), `bundle install` into `runtime/bundle`, `uv sync --frozen` identity venv in `runtime/identity-venv`, assets precompile (as in `ops/cloud-run/rails.Dockerfile`), atomic `releases/current` symlink swap, keeps the previous release, prunes beyond 3. State in `control/deploy.json` (owner-only). Does not run migrations; `rails` start runs `billie:release:check` like `bin/render-start.sh` |
+| `rollback [--restart]` | implemented: swap `releases/current` back to the previous release; the id must be 40-hex, a real directory directly inside `releases/` with a matching `RELEASE` file |
+| `db-credentials [--rotate]` | `dbcreds.run`: generates/reuses role passwords, writes the three pgpass files, sends only SCRAM verifiers to `cluster.sh set-passwords` (as `_billiepg`). CLI wiring pending in `cli.py` |
 | `start/stop/restart/status [svc...]`, `health` | implemented (`stop --disable` also disables the daemon; `status --strict` exits 1 unless postgres, rails, identity run; `health` probes pg_isready, Rails `/up`, Identity `/health`) |
-| `backup`, `restore` | implemented, delegates to `backup/*.sh`; in launchd mode runs as `_billieprod` from the deployed release with the owner's GPG public key imported into `state/gnupg` |
+| `backup`, `restore` | `backupctl.backup`: runs `backup/backup.sh` as `_billiepg` from the deployed release with the owner's GPG public key in `state/gnupg`. `backupctl.restore`: `sudo -u _billiepg cat FILE` -> the owner's `gpg --decrypt` (own keyring/agent) -> `restore.sh FILE ... --plaintext-stdin` as `_billiepg` (sha256 checked first). `cli.py` still calls its old `_delegate` until it is switched to `backupctl` |
 | `dev-db` | delegates to `devdb/billie-dev-db` when it exists, else exit 3 |
 | `install configure uninstall` (W5), `sync failover failback` (W7), `export import upgrade` (W9) | stubs, exit 3 |
 
 Structured logs: JSON lines in `$BASE/logs/billie-production.jsonl`.
 
 ## Services and sizing
-`run-service` loads defaults, then `$BASE/secrets/*.env`, then sizes workers from the detected hardware (`lib/billie_prod/sizing.py`;
+`run-service` loads defaults, then `$BASE/secrets/*.env` (both through `envfile.py`: a syntax error or `$(...)`/backticks outside
+single quotes refuses the start; PATH, PGPASSFILE, DYLD_*, BASH_* and similar keys are ignored), checks the account (launchd
+mode), then sizes workers from the detected hardware (`lib/billie_prod/sizing.py`;
 explicit env wins). Production budget is about a third of RAM and cores: Puma `WEB_CONCURRENCY=min(3, cores/4, RAM*0.25/0.6 GB)`,
 `RAILS_MAX_THREADS=5`; uvicorn 2 workers on 8+ cores and 12+ GB, else 1; `DB_POOL_MAX=3`; PG `shared_buffers = RAM/32` (512 MB on 16 GB).
 Commands mirror the Cloud Run images: Rails `bundle exec rake billie:release:check` then `puma -C config/puma.rb` on `127.0.0.1:${BILLIE_PROD_RAILS_PORT:-3100}`;
 Identity `uvicorn identity_api.main:app --no-access-log` on `127.0.0.1:${BILLIE_PROD_IDENTITY_PORT:-8200}`; tunnel via `TUNNEL_TOKEN` or
 `secrets/cloudflared/config.yml`. Database URLs: per-service `RAILS_DATABASE_URL` / `IDENTITY_DATABASE_URL` from `secrets/*.env`
-(generic `DATABASE_URL` is a Rails-only fallback); if absent, passwordless local URLs plus libpq `PGPASSFILE=$BASE/state/pgpass`.
+(generic `DATABASE_URL` is a Rails-only fallback); if absent, passwordless local URLs. `PGPASSFILE` is always the private copy of
+that service's own `secrets/db/<svc>.pgpass` (rails/worker/scheduler/ocr: rails role; identity: identity role; agent: none, peer).
 Rails runs the FX/valuation threads in `config/puma.rb` because `K_SERVICE` is unset locally.
 
 ## PostgreSQL 18 cluster
-`database/cluster.sh init` (run as the user owning `pgdata`: `sudo -u _billieprod env BILLIE_PROD_BASE=... cluster.sh init`):
-UTF8, `en_US.UTF-8`, data checksums, local `peer` for the cluster owner (no password), `scram-sha-256` for all others,
-`listen_addresses=127.0.0.1`, port `${BILLIE_PROD_PG_PORT:-5433}`, unix socket in `$BASE/run` (0770), `pg_hba` loopback only.
+`database/cluster.sh init` (run as the cluster account: `sudo -u _billiepg env BILLIE_PROD_BASE=... cluster.sh init`; refuses
+`_billieprod` and root): UTF8, `en_US.UTF-8`, data checksums, local `peer` for the cluster account only, `scram-sha-256` for all
+others, `listen_addresses=127.0.0.1`, port `${BILLIE_PROD_PG_PORT:-5433}`, unix socket in `$BASE/run` (0700), `pg_hba` loopback only.
 Roles `billie_migrator` (owner), `billie_rails_runtime`, `billie_identity_runtime` (no superuser/createdb/createrole, connection limits),
 database `billie_production`, schemas `public identity billie_release`, extension `pgcrypto`, PUBLIC has no CONNECT.
-Generated role passwords exist only in `$BASE/state/pgpass` (0600). Table grants come from `ops/cloud-run/runtime-grants.sql` after the restore.
+Roles are created without passwords; then the owner runs `db-credentials` (see above). `check` also verifies that peer auth
+is for the cluster account only, it is the only superuser, all three roles have SCRAM verifiers and each service file holds
+only its role. Table grants come from `ops/cloud-run/runtime-grants.sql` after the restore.
 `tune` rewrites `pgdata/billie.conf` (included from `postgresql.conf`) from RAM: `wal_level=logical`, 6 slots/senders,
 `max_slot_wal_keep_size=4GB`, `wal_compression`, `max_wal_size 2GB`, checkpoints 15 min, logging collector with 7 daily files (100 MB cap),
 `idle_in_transaction_session_timeout=5min`, `idle_session_timeout=1h`, keepalives. `check` verifies all of this against the live server.
@@ -61,11 +86,15 @@ to (a) `gpg --encrypt` for the recipient (refuses to run without one: no plainte
 disposable socket-only cluster. Source and restored copies are compared per table (row count and order-independent md5 of every row) plus
 constraint/index/sequence counts. Output in `$BASE/backups/daily/`: `production-<ts>.dump.gpg`, `.globals.sql.gpg` (roles, no passwords),
 `.sha256`, `.manifest.json` (sizes, table fingerprints, recipient fingerprint; no row data). Guards: free disk >= max(2 GB, 3 x database size)
-at both the backup and scratch directories; one run at a time (lock). Retention `BILLIE_BACKUP_RETENTION_DAYS` (30): older sets are
+at both the backup and scratch directories; one run at a time (`flock` on `backups/backup.lock`, released by the kernel when the
+holder dies). The tee stops and kills `pg_dump` as soon as either consumer dies (no deadlock). Scratch clusters live under
+`backups/scratch` (0700); a `scratch-*` left by a crashed run (creator pid gone, or no pid file and older than 10 min) is stopped
+and deleted at the next backup/restore start. Retention `BILLIE_BACKUP_RETENTION_DAYS` (30): older sets are
 deleted except the newest verified set. Failure writes `$BASE/state/notifications/<ts>-<kind>.json` (kinds `backup-failed`, `low-disk`,
 `backup-verify-failed`, `backup-busy`) and `state/backup-status.json`; `backup.sh status` exits 1 if the last success is older than 26 h.
 `restore.sh FILE --rehearse` (scratch cluster) and `--into-db NAME` (new database; never the live one) check sha256, decrypt, restore and re-compare.
-Decrypting needs the GPG secret key (passphrase via gpg-agent).
+Decrypting needs the GPG secret key (passphrase via gpg-agent): in launchd mode that is the owner's (`backupctl.restore`),
+never the cluster account's.
 
 ## Tests
 `python3 -m unittest discover -s ops/local-production/tests -v` (about 10 s). Creates a temp base, a real PG 18 cluster on a free port and a

@@ -4,7 +4,11 @@
   restore.sh FILE --into-db NAME        restore into a NEW database NAME on the Production cluster (must not exist,
                                         must differ from the live database); compared with the manifest afterwards
   options: --dry-run
-Decryption uses the GPG secret key in the running user's keyring (passphrase via gpg-agent/pinentry).
+           --plaintext-stdin   do not decrypt here: read the decrypted pg_dump stream on stdin. `billie-production restore`
+                               uses this in launchd mode: the owner decrypts with their own keyring/gpg-agent (the
+                               cluster account only has the public key) and this script runs as the cluster account.
+                               The backup file's sha256 is still checked against its manifest before stdin is read.
+Without --plaintext-stdin, decryption uses the GPG secret key in the running user's keyring (gpg-agent/pinentry).
 Promoting a restored database to live is a separate, owner-authorized cutover step.
 """
 from __future__ import annotations
@@ -20,7 +24,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bkcommon as b  # noqa: E402
 
 
+PLAIN_FD = None   # private copy of stdin in --plaintext-stdin mode; fd 0 is /dev/null so no helper process holds the pipe
+
+
+def take_stdin():
+    global PLAIN_FD
+    PLAIN_FD = os.dup(0)
+    nul = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(nul, 0)
+    os.close(nul)
+
+
 def stream(file: Path, restore_cmd, env=None):
+    if PLAIN_FD is not None:
+        r = subprocess.Popen(restore_cmd, stdin=PLAIN_FD, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, env=env)
+        os.close(PLAIN_FD)
+        rerr = r.stderr.read().decode("utf-8", "replace")
+        if r.wait() != 0:
+            raise SystemExit("pg_restore failed: " + rerr.strip()[-300:])
+        return
     g = subprocess.Popen(["gpg", "--batch", "--decrypt", str(file)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     r = subprocess.Popen(restore_cmd, stdin=g.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, env=env)
     g.stdout.close()
@@ -41,6 +63,8 @@ def main(argv):
     dry = "--dry-run" in argv
     rehearse = "--rehearse" in argv
     into = argv[argv.index("--into-db") + 1] if "--into-db" in argv else ""
+    if "--plaintext-stdin" in argv and not dry:
+        take_stdin()
     if not (rehearse or into):
         print(__doc__); return 2
     m = re.match(r"production-(\d{8}T\d{6}Z)\.dump\.gpg$", file.name)

@@ -12,29 +12,35 @@ umask 027
 log() { printf '{"ts":"%s","service":"%s","msg":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$svc" "$*" >&2; }
 exit_unconfigured() { log "not configured: $*"; exit 0; }
 
-# 1. configuration: defaults (never override the environment), then secrets/*.env
-load_defaults() {
-  local f="$1" line k v
-  [[ -f "$f" ]] || return 0
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    [[ "$line" =~ ^[[:space:]]*# || -z "${line// }" || "$line" != *=* ]] && continue
-    k="${line%%=*}"; v="${line#*=}"; v="${v%\"}"; v="${v#\"}"
-    [[ -z "${!k+x}" ]] && export "$k=$v"
-  done < "$f"
-  return 0
+PY="$(command -v python3.13 || command -v python3)"
+
+# 1. configuration: defaults (never override the environment), then secrets/*.env. Both go through a strict
+#    KEY=VALUE parser (lib/billie_prod/envfile.py): nothing in a config file is ever evaluated by the shell.
+load_env() {  # load_env [--defaults] FILE...
+  local kv ok=0
+  while IFS= read -r -d '' kv; do
+    if [[ "$kv" == "__BILLIE_ENV_OK__=1" ]]; then ok=1; continue; fi
+    export "$kv"
+  done < <("$PY" -I "$LP/lib/billie_prod/envfile.py" "$@")
+  [[ $ok == 1 ]] || { log "refusing to start: configuration file could not be parsed (see the envfile message above)"; exit 1; }
 }
-load_defaults "$BASE/current/ops/local-production/config/production.env.example"
-load_defaults "$LP/config/production.env.example"
+load_env --defaults "$BASE/releases/current/ops/local-production/config/production.env.example" "$LP/config/production.env.example"
 shopt -s nullglob
-for f in "$BASE"/secrets/*.env; do
-  [[ -f "$f" ]] || continue
-  set -a; . "$f"; set +a
-done
+envs=("$BASE"/secrets/*.env)
 shopt -u nullglob
+(( ${#envs[@]} == 0 )) || load_env "${envs[@]}"
 
 # 2. sizing from detected hardware (explicit env wins)
-SIZING_PY="$(command -v python3.13 || command -v python3)"
+SIZING_PY="$PY"
 eval "$("$SIZING_PY" -I "$LP/lib/billie_prod/sizing.py")" || log "sizing failed; using service defaults"
+
+# 3. account check (installed mode): postgres and the agent run as the cluster account, everything else as the
+#    unprivileged service account, never as root
+if [[ "$BASE" == /Library/BillieWeather/production ]]; then
+  me="$(id -un)"
+  case "$svc" in postgres|agent) want=_billiepg ;; *) want=_billieprod ;; esac
+  [[ "$me" == "$want" ]] || { log "refusing to run $svc as $me (expected $want)"; exit 1; }
+fi
 
 PG_PORT="${BILLIE_PROD_PG_PORT:-5433}"
 DB_NAME="${BILLIE_PROD_DB_NAME:-billie_production}"
@@ -44,7 +50,7 @@ if [[ -z "$PGBIN" ]]; then
 fi
 export LC_ALL="${LC_ALL:-en_US.UTF-8}" LANG="${LANG:-en_US.UTF-8}"   # launchd gives no locale; PostgreSQL refuses to start then
 
-need_release() { [[ -d "$BASE/current" ]] || exit_unconfigured "no release deployed (billie-production deploy)"; rel="$(cd "$BASE/current" && pwd -P)"; }
+need_release() { [[ -d "$BASE/releases/current" ]] || exit_unconfigured "no release deployed (billie-production deploy)"; rel="$(cd "$BASE/releases/current" && pwd -P)"; }
 
 use_ruby() {
   local rb="${BILLIE_PROD_RUBY_BIN:-$BASE/runtime/ruby/bin}"
@@ -61,13 +67,27 @@ use_ruby() {
 wait_pg() {
   [[ -n "$PGBIN" ]] || return 0
   local i
-  for i in $(seq 1 60); do "$PGBIN/pg_isready" -q -h "$BASE/run" -p "$PG_PORT" && return 0; sleep 1; done
+  for i in $(seq 1 60); do "$PGBIN/pg_isready" -q -h 127.0.0.1 -p "$PG_PORT" && return 0; sleep 1; done
   log "postgres not ready after 60 s"; return 1
 }
 
-# Local role passwords live in $BASE/state/pgpass (0600, written by database/cluster.sh init) and are read by libpq
-# (PGPASSFILE), so no password appears in a URL, the environment or the process list.
-[[ -f "$BASE/state/pgpass" ]] && export PGPASSFILE="${PGPASSFILE:-$BASE/state/pgpass}"
+# Database credentials: one libpq password file per service role, owner-written (0640, group _billieprod) by
+# `billie-production db-credentials`: secrets/db/rails.pgpass holds only billie_rails_runtime, identity.pgpass only
+# billie_identity_runtime. The migrator password is never readable by a service (control/migrator.pgpass, owner 0600).
+# No password appears in a URL, the environment or the process list. A PGPASSFILE from a config file is ignored.
+# libpq only accepts a password file that is 0600 and owned by the reader, so the group-readable owner file is copied
+# into a private directory of the running account ($BASE/home in launchd mode, $BASE/run in a scratch base).
+unset PGPASSFILE
+use_pgpass() {  # use_pgpass rails|identity
+  local f="$BASE/secrets/db/$1.pgpass" d t
+  [[ -f "$f" ]] || return 0
+  if [[ "$BASE" == /Library/BillieWeather/production ]]; then d="$BASE/home/pgpass"; else d="$BASE/run/pgpass"; fi
+  ( umask 077; mkdir -p "$d" ) && chmod 0700 "$d"
+  [[ -O "$d" && ! -L "$d" ]] || { log "refusing $d: not a private directory of $(id -un)"; exit 1; }
+  t="$(umask 077; mktemp "$d/.$1.XXXXXX")"
+  cat "$f" >"$t" && mv -f "$t" "$d/$1.pgpass"
+  export PGPASSFILE="$d/$1.pgpass"
+}
 db_url() {  # db_url <role>
   [[ -f "${PGPASSFILE:-}" ]] || return 1
   echo "postgresql://$1@127.0.0.1:$PG_PORT/$DB_NAME"
@@ -82,6 +102,7 @@ case "$svc" in
     exec "$PGBIN/postgres" -D "$BASE/pgdata" ;;
   rails)
     need_release
+    use_pgpass rails
     # per-service URLs (like the two Cloud Run secrets); the generic DATABASE_URL is a Rails-only fallback
     DATABASE_URL="${RAILS_DATABASE_URL:-${DATABASE_URL:-}}"
     [[ -n "$DATABASE_URL" ]] || { DATABASE_URL="$(db_url billie_rails_runtime)" || true; }
@@ -98,6 +119,7 @@ case "$svc" in
     exec bundle exec puma -C config/puma.rb ;;
   identity)
     need_release
+    use_pgpass identity
     DATABASE_URL="${IDENTITY_DATABASE_URL:-}"
     [[ -n "$DATABASE_URL" ]] || { DATABASE_URL="$(db_url billie_identity_runtime)" || true; }
     [[ -n "$DATABASE_URL" ]] || exit_unconfigured "no database URL"
@@ -117,7 +139,8 @@ case "$svc" in
     [[ -f "$BASE/secrets/cloudflared/config.yml" ]] || exit_unconfigured "no TUNNEL_TOKEN and no secrets/cloudflared/config.yml"
     exec cloudflared tunnel --no-autoupdate --config "$BASE/secrets/cloudflared/config.yml" run ;;
   worker|scheduler|ocr|agent)
-    hook="$BASE/current/ops/local-production/services.d/$svc"
+    [[ "$svc" == agent ]] || use_pgpass rails      # job runners use the Rails role; the agent uses socket peer auth
+    hook="$BASE/releases/current/ops/local-production/services.d/$svc"
     [[ -x "$hook" ]] || hook="$LP/services.d/$svc"
     [[ -x "$hook" ]] || exit_unconfigured "no services.d/$svc hook (owned by a later workstream)"
     exec "$hook" ;;

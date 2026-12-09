@@ -160,13 +160,73 @@ def compare(a: dict, b: dict) -> list:
     return problems
 
 
+STALE_UNCLAIMED_S = 600
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except PermissionError:
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def private_dir(p: Path) -> Path:
+    """mkdir -p with mode 0700 on the leaf (scratch restores hold plaintext Production data)."""
+    p.mkdir(parents=True, exist_ok=True)
+    if p.is_symlink() or os.lstat(str(p)).st_uid != os.getuid():
+        raise SystemExit("%s must be a directory owned by %s" % (p, getpass.getuser()))
+    os.chmod(str(p), 0o700)
+    return p
+
+
+def purge_stale_scratch(parent: Path) -> list:
+    """Remove scratch-* clusters left by a crashed backup/restore: their creating process (owner.pid) is gone, or they
+    have no owner.pid and are older than 10 minutes. A postmaster still running in one is stopped first."""
+    removed = []
+    if not parent.is_dir():
+        return removed
+    for d in parent.glob("scratch-*"):
+        if d.is_symlink() or not d.is_dir():
+            continue
+        try:
+            pid = int((d / "owner.pid").read_text().strip())
+            if _alive(pid):
+                continue
+        except (OSError, ValueError):
+            try:
+                if time.time() - d.stat().st_mtime < STALE_UNCLAIMED_S:
+                    continue
+            except OSError:
+                continue
+        if (d / "data" / "postmaster.pid").exists():
+            subprocess.run([tool("pg_ctl"), "stop", "-D", str(d / "data"), "-m", "immediate", "-w", "-t", "30"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            sock = (d / "sock").read_text().strip()
+            if sock.startswith("/tmp/bw") and "/" not in sock[len("/tmp/"):]:
+                shutil.rmtree(sock, ignore_errors=True)
+        except OSError:
+            pass
+        shutil.rmtree(str(d), ignore_errors=True)
+        removed.append(d.name)
+    if removed:
+        log("removed %d stale scratch cluster(s): %s" % (len(removed), ", ".join(removed)))
+    return removed
+
+
 class ScratchCluster:
-    """Disposable socket-only PostgreSQL cluster for restore verification."""
+    """Disposable socket-only PostgreSQL cluster for restore verification, under a 0700 parent directory."""
 
     def __init__(self, parent: Path):
-        parent.mkdir(parents=True, exist_ok=True)
+        private_dir(parent)
+        purge_stale_scratch(parent)
         self.dir = Path(tempfile.mkdtemp(prefix="scratch-", dir=str(parent)))
+        (self.dir / "owner.pid").write_text(str(os.getpid()))
         self.sock = tempfile.mkdtemp(prefix="bw", dir="/tmp")          # short path: unix socket limit
+        (self.dir / "sock").write_text(self.sock)
         self.port = free_port()
         self.started = False
         # superuser named like the source cluster owner, so objects owned by it restore without a missing-role error

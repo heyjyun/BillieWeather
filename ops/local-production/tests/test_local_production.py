@@ -51,6 +51,9 @@ class LocalProduction(unittest.TestCase):
         assert r.returncode == 0, r.stdout + r.stderr
         r = cls.sh(cls.cluster + ["start"])
         assert r.returncode == 0, r.stdout + r.stderr
+        r = cls.sh([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, %r); from billie_prod import common, dbcreds; "
+                    "sys.exit(dbcreds.run(common.Ctx()))" % str(LP / "lib")])
+        assert r.returncode == 0, r.stdout + r.stderr
         cls.sql("""
           CREATE TABLE public.accounts (id bigserial PRIMARY KEY, name text NOT NULL, balance numeric(14,2) NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
           CREATE TABLE public.transactions (id bigserial PRIMARY KEY, account_id bigint NOT NULL REFERENCES public.accounts(id), amount numeric(14,2) NOT NULL, memo text, blob bytea);
@@ -94,10 +97,54 @@ class LocalProduction(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("all passed", r.stdout)
 
+    def login(self, role, pgpass):
+        # libpq wants 0600 owned by the reader; run-service makes such a private copy of the 0640 owner file
+        tmpd = tempfile.mkdtemp(prefix="pgp")
+        self.addCleanup(shutil.rmtree, tmpd, True)
+        priv = Path(tmpd) / "p"
+        shutil.copy(str(pgpass), str(priv)); os.chmod(str(priv), 0o600)
+        pgpass = priv
+        return subprocess.run([PGBIN + "/psql", "-X", "-At", "-w", "-h", "127.0.0.1", "-p", self.port, "-U", role, "-d", "billie_production",
+                               "-c", "select current_user"], env=dict(self.env, PGPASSFILE=str(pgpass)), capture_output=True, text=True)
+
     def test_02_runtime_role_login_via_pgpass(self):
-        r = subprocess.run([PGBIN + "/psql", "-X", "-At", "-h", "127.0.0.1", "-p", self.port, "-U", "billie_rails_runtime", "-d", "billie_production",
-                            "-c", "select current_user"], env=dict(self.env, PGPASSFILE=str(self.base / "state" / "pgpass")), capture_output=True, text=True)
+        r = self.login("billie_rails_runtime", self.base / "secrets" / "db" / "rails.pgpass")
         self.assertEqual(r.stdout.strip(), "billie_rails_runtime", r.stderr)
+        r = self.login("billie_identity_runtime", self.base / "secrets" / "db" / "identity.pgpass")
+        self.assertEqual(r.stdout.strip(), "billie_identity_runtime", r.stderr)
+        r = self.login("billie_migrator", self.base / "control" / "migrator.pgpass")
+        self.assertEqual(r.stdout.strip(), "billie_migrator", r.stderr)
+
+    def test_03_credentials_are_separated_per_service(self):
+        creds = self.base / "secrets" / "db"
+        for name, role in (("rails", "billie_rails_runtime"), ("identity", "billie_identity_runtime")):
+            f = creds / (name + ".pgpass")
+            self.assertEqual(oct(f.stat().st_mode & 0o777), "0o640")
+            self.assertEqual({l.split(":")[3] for l in f.read_text().splitlines()}, {role})
+        mig = self.base / "control" / "migrator.pgpass"
+        self.assertEqual(oct(mig.stat().st_mode & 0o777), "0o600")
+        self.assertEqual(oct((self.base / "control").stat().st_mode & 0o777), "0o700")
+        self.assertFalse((self.base / "state" / "pgpass").exists(), "no shared pgpass with the migrator password")
+        # a service's file does not authenticate any other role
+        self.assertNotEqual(self.login("billie_migrator", creds / "rails.pgpass").returncode, 0)
+        self.assertNotEqual(self.login("billie_identity_runtime", creds / "rails.pgpass").returncode, 0)
+        # only verifiers reached the server, and the cluster account is the only superuser
+        self.assertEqual(self.sql("SELECT count(*) FROM pg_authid WHERE rolname LIKE 'billie_%' AND rolpassword LIKE 'SCRAM-SHA-256$4096:%'"), "3")
+        self.assertEqual(self.sql("SELECT string_agg(rolname, ',') FROM pg_roles WHERE rolsuper"), subprocess.run(["id", "-un"], capture_output=True, text=True).stdout.strip())
+        hba = [l.split() for l in (self.base / "pgdata" / "pg_hba.conf").read_text().splitlines() if l.strip() and not l.startswith("#")]
+        self.assertEqual([l[2] for l in hba if l[-1] == "peer"], [subprocess.run(["id", "-un"], capture_output=True, text=True).stdout.strip()])
+        # a re-run keeps the passwords (services keep working) and the logins still succeed
+        before = (creds / "rails.pgpass").read_text()
+        r = self.sh([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, %r); from billie_prod import common, dbcreds; "
+                     "sys.exit(dbcreds.run(common.Ctx()))" % str(LP / "lib")])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((creds / "rails.pgpass").read_text(), before)
+        self.assertEqual(self.login("billie_rails_runtime", creds / "rails.pgpass").stdout.strip(), "billie_rails_runtime")
+        # set-passwords accepts only SCRAM verifiers for the three roles
+        for bad in ("billie_rails_runtime:plaintextpassword\n", "postgres:SCRAM-SHA-256$4096:AAAAAAAAAAAAAAAAAAAAAA==$" + "A" * 44 + ":" + "A" * 44 + "\n",
+                    "billie_rails_runtime:SCRAM-SHA-256$4096:x';DROP ROLE x;--\n"):
+            r = self.sh(self.cluster + ["set-passwords"], input=bad)
+            self.assertEqual(r.returncode, 2, bad)
 
     # ---- backup ----
     def test_10_backup_run_encrypts_and_verifies(self):
@@ -183,6 +230,40 @@ class LocalProduction(unittest.TestCase):
         self.assertNotEqual(self.sh([LP / "backup" / "restore.sh", f, "--into-db", "billie_production"]).returncode, 0)
         self.assertNotEqual(self.sh([LP / "backup" / "restore.sh", f, "--into-db", "billie_restore_test"]).returncode, 0)
 
+    def owner_restore(self, *args):
+        """billie-production restore pipeline: owner-side gpg decrypt piped into restore.sh --plaintext-stdin."""
+        code = ("import sys; sys.path.insert(0, %r); from billie_prod import common, backupctl; "
+                "sys.exit(backupctl.restore(sys.argv[1:], common.Ctx()))" % str(LP / "lib"))
+        return self.sh([sys.executable, "-I", "-c", code] + [str(a) for a in args], timeout=180)
+
+    def test_24_owner_decrypt_pipeline_rehearse_and_new_db(self):
+        r = self.owner_restore(self.newest_backup(), "--rehearse")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("match the manifest", r.stderr)
+        r = self.owner_restore(self.newest_backup(), "--into-db", "billie_restore_owner")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.sql("SELECT count(*) FROM public.accounts", db="billie_restore_owner"), "201")
+        self.assertEqual(list((self.base / "backups" / "scratch").glob("scratch-*")), [])
+        self.assertEqual(oct((self.base / "backups" / "scratch").stat().st_mode & 0o777), "0o700")
+
+    def test_25_plaintext_stdin_rejects_garbage_and_bad_key(self):
+        r = self.sh([LP / "backup" / "restore.sh", self.newest_backup(), "--rehearse", "--plaintext-stdin"], input="not a dump\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("pg_restore failed", r.stderr)
+        # the owner cannot decrypt (empty keyring): restore fails, nothing is left behind
+        empty = tempfile.mkdtemp(prefix="bwe", dir="/tmp")
+        try:
+            os.chmod(empty, 0o700)
+            code = ("import sys; sys.path.insert(0, %r); from billie_prod import common, backupctl; "
+                    "sys.exit(backupctl.restore(sys.argv[1:], common.Ctx()))" % str(LP / "lib"))
+            r = self.sh([sys.executable, "-I", "-c", code, str(self.newest_backup()), "--rehearse"], env={"GNUPGHOME": empty}, timeout=120)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("decryption (owner gpg) failed", r.stdout)
+        finally:
+            subprocess.run(["gpgconf", "--kill", "all"], env=dict(self.env, GNUPGHOME=empty), capture_output=True)
+            shutil.rmtree(empty, ignore_errors=True)
+        self.assertEqual(list((self.base / "backups" / "scratch").glob("scratch-*")), [])
+
     def test_23_restore_detects_tampering(self):
         f = self.newest_backup()
         bad = f.with_name("production-20200101T000000Z.dump.gpg")
@@ -237,7 +318,8 @@ class LocalProduction(unittest.TestCase):
         self.assertEqual(d["base"], str(self.base))
 
     def test_41_cli_stubs_exit_3(self):
-        for c in ("sync", "failover", "failback", "export", "import", "upgrade", "install", "configure", "uninstall"):
+        from billie_prod import cli
+        for c in sorted(cli.STUBS):
             r = self.cli(c)
             self.assertEqual(r.returncode, 3, c)
             self.assertIn("not yet implemented", r.stderr)
@@ -257,18 +339,37 @@ class LocalProduction(unittest.TestCase):
         for sha in (old, new):
             r = self.cli("deploy", "--sha", sha, "--skip-deps", "--archive-path", "ops/local-production")
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        cur = self.base / "current"
+        cur = self.base / "releases" / "current"
         self.assertTrue(cur.is_symlink())
+        self.assertEqual(os.readlink(str(cur)), new, "relative link inside releases/")
+        self.assertEqual(os.readlink(str(self.base / "current")), "releases/current")
         self.assertEqual(cur.resolve().name, new)
         self.assertTrue((cur / "RELEASE").exists())
         self.assertTrue((cur / "ops" / "local-production" / "bin" / "run-service").exists())
-        st = json.loads((self.base / "state" / "deploy.json").read_text())
+        st = json.loads((self.base / "control" / "deploy.json").read_text())
         self.assertEqual((st["current"], st["previous"]), (new, old))
+        self.assertFalse((self.base / "state" / "deploy.json").exists())
         r = self.cli("rollback")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(cur.resolve().name, old)
-        st = json.loads((self.base / "state" / "deploy.json").read_text())
+        st = json.loads((self.base / "control" / "deploy.json").read_text())
         self.assertEqual((st["current"], st["previous"]), (old, new))
+        # a tampered previous id is refused, whatever the state file says
+        for bad in ("../../../../tmp", "0" * 40, "current"):
+            st["previous"] = bad
+            (self.base / "control" / "deploy.json").write_text(json.dumps(st))
+            r = self.cli("rollback")
+            self.assertEqual(r.returncode, 1, bad)
+            self.assertEqual(cur.resolve().name, old)
+        evil = self.base / "releases" / ("e" * 40)
+        os.symlink("/tmp", str(evil))
+        try:
+            st["previous"] = "e" * 40
+            (self.base / "control" / "deploy.json").write_text(json.dumps(st))
+            self.assertEqual(self.cli("rollback").returncode, 1)
+            self.assertEqual(cur.resolve().name, old)
+        finally:
+            evil.unlink()
 
     def test_44_status_and_service_lifecycle_direct_mode(self):
         self.sh(self.cluster + ["stop"])
