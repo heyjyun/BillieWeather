@@ -125,7 +125,7 @@ class PublicEnvTest(unittest.TestCase):
         env = P.derive(rails, ident)
         self.assertEqual(env["BILLIE_DB_PROVIDER"], "local-production")
         self.assertEqual((env["BILLIE_DB_HOST"], env["BILLIE_DB_NAME"]), ("127.0.0.1", "billie_production"))
-        self.assertEqual(env["BILLIE_PUBLIC_HOSTS"], "api.a.com,a.com,id.a.com")
+        self.assertEqual(env["BILLIE_PUBLIC_HOSTS"], "a.com,api.a.com,id.a.com")
         for gone in ("WEB_CONCURRENCY", "UVICORN_WORKERS", "X_FILE", "DATABASE_URL", "TOKEN_HMAC_KEY"):
             self.assertNotIn(gone, env)
         self.assertEqual(env["EMPTY"], "")
