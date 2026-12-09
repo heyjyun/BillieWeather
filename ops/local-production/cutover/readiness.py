@@ -217,7 +217,8 @@ def check_backups(ctx):
     if d.get("last_result") != "passed" or not ok:
         return "FAIL", "last backup result=%s error=%s" % (d.get("last_result"), str(d.get("last_error", ""))[:80])
     try:
-        age = (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.strptime(ok, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)).total_seconds() / 3600
+        fmt = "%Y%m%dT%H%M%SZ" if "-" not in ok else "%Y-%m-%dT%H:%M:%SZ"   # backup.py writes the compact stamp
+        age = (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.strptime(ok, fmt).replace(tzinfo=datetime.timezone.utc)).total_seconds() / 3600
     except ValueError:
         return "FAIL", "unparseable last_success_at"
     if age > 26:
