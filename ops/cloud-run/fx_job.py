@@ -43,9 +43,15 @@ if args.enable_dev_live:
     if args.environment != "dev" or args.task != "learning" or not args.baie_layer:
         parser.error("--enable-dev-live requires a Development learning layer")
     settings.append({"name": "BILLIE_DEV_AI_LIVE", "value": "1"})
+# Production only: the job does work only while Neon's write fence names cloud as the writer for BILLIE_JOB_EPOCH, which the
+# scheduler wrapper supplies per execution (ops/cloud-run/scheduled_jobs.py explains the contract). Development has no fence.
+guard_args = []
+if args.environment == "prod":
+    settings.append({"name": "BILLIE_JOB_FENCE", "value": "1"})
+    guard_args = ["billie:job:guard"]
 task_name = "finance:knowledge_maintenance" if args.task == "learning" else "finance:fx_sync_batch"
 container = {"image": f"{REGION}-docker.pkg.dev/{PROJECT}/billie-images/rails@{args.digest}", "command": ["bundle"],
-             "args": ["exec", "rake", "billie:release:check", task_name], "env": settings,
+             "args": ["exec", "rake", *guard_args, "billie:release:check", task_name], "env": settings,
              "resources": {"limits": {"cpu": "1", "memory": "2Gi"}}}
 task = {"maxRetries": 0, "timeout": "600s", "serviceAccount": f"billie-{args.environment}-rails@{PROJECT}.iam.gserviceaccount.com",
         "containers": [container]}

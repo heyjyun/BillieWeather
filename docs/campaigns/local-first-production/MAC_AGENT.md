@@ -68,8 +68,8 @@ Threat model: protects against honest code continuing to write. A non-superuser 
 in a session opened after the fence; the application never does. During the 5-minute window before failover, GETs that write fail (see
 APP_CHANGES.md §2 for the app-side read-only handling).
 
-Gate/lease file (APP_CHANGES.md §4 contract, `BILLIE_JOB_LEASE_FILE`): `{"epoch", "writer": "local"|"none", "writable", "lease_expires_at"
-(Unix s, = agent deadline − fence lead), "deadline_unix", "open", "reason"}`, mode 0644, atomic rename. In-database check for jobs:
+Gate file `state/write-gate.json` (agent-internal state, unsigned): `{"epoch", "writer": "local"|"none", "writable", "lease_expires_at"
+(Unix s, = agent deadline − fence lead), "deadline_unix", "open", "reason"}`, mode 0644, atomic rename. Applications read the signed **job lease file** instead (§7). In-database check for jobs:
 `SELECT billie_agent.assert_write_epoch(<epoch>)` (SECURITY DEFINER, raises 25006 if closed, epoch changed or deadline passed).
 
 ## 4. Neon sync scheduler
@@ -105,12 +105,26 @@ escalation is always new. Delivery every 30 s: every undelivered record (agent a
 Production the channel is the file plus the coordinator's own e-mail on transitions). FAILOVER_PROTOCOL.md defines no Mac→Worker notify path.
 Daily digest `digest-<UTC day>.json`.
 
-## 7. Jobs
+## 7. Jobs and the job lease file (D4)
 
-fx (hourly :07), identity-retention (hourly :23), privacy-retention (daily 09:41 UTC), via `services.d/job` with the APP_CHANGES.md §4 commands
-(`rake billie:job:guard ...`). Start only with the gate open and ≥ `BILLIE_JOB_MIN_LEASE_S`=30 s left; terminated (process group) when the gate
-closes, the epoch changes or a failback starts; once per period, ≤ 3 attempts. Env: `BILLIE_JOB_EPOCH`, `BILLIE_JOB_NAME`, `BILLIE_JOB_PERIOD`,
-`BILLIE_JOB_LEASE_FILE`, `BILLIE_JOB_DEADLINE_UNIX`. Puma's FX thread also needs `BILLIE_JOB_LEASE_FILE` in the Rails service env (run-service).
+fx (hourly :07), identity-retention (hourly :23), privacy-retention (daily 09:41 UTC), command-retention (daily 04:41), insight-outcomes (hourly :17),
+receivables-sweep (daily 05:23) via `services.d/job` with the APP_CHANGES.md §4 commands (`rake billie:job:guard ...`). `BILLIE_AGENT_JOB_LIST` (config.py) still defaults to the first three. Start only with the gate
+open and ≥ `BILLIE_JOB_MIN_LEASE_S`=30 s left; terminated (process group) when the gate closes, the epoch changes or a failback starts; once per period, ≤ 3 attempts.
+Env: `BILLIE_JOB_EPOCH`, `BILLIE_JOB_NAME`, `BILLIE_JOB_PERIOD`, `BILLIE_JOB_LEASE_FILE` (= `state/job-lease.json`), `BILLIE_JOB_DEADLINE_UNIX`.
+
+**Job lease file** (`jobs.py`; format and reader rules in APP_CHANGES.md §4): `state/job-lease.json`, `{v, epoch, writer, writable, issued_ms, valid_until_ms, lease_expires_at, reason, sig}`,
+mode 0644, written by `_billiepg` (the service account can read, not write), atomic (temp file + fsync + rename + directory fsync). `valid_until` = wall now + (monotonic remaining − fence lead −
+`BILLIE_JOB_LEASE_MARGIN_S` 5 s), capped at 600 s. `sig` = HMAC-SHA256 with `BILLIE_JOB_LEASE_KEY` or `$BASE/secrets/job-lease-key` (32+ random bytes, readable by the agent account and the service
+account, created by the owner/installer, never printed or logged), else a `sha256:` integrity field only (detects corruption, not a deliberate writer; Production should have the key).
+
+Hook for the agent loop:
+- `JobRunner.tick()` already calls `sync_lease(now)` on every scheduler pass (1 s), which republishes at most every 2 s (immediately when the epoch or the open/closed state changes). No change to `agent.py` is needed
+  for correctness: the file is time-limited and a stopped agent leaves a lease that ends at its `valid_until` (before the agent's own deadline) and is refused as stale after 60 s.
+- Recommended in `agent.py` (schema agent's file): after every successful heartbeat that grants/renews the lease call `self.jobs.sync_lease(force=True)`; in `close_fence(...)` (and where the lease is revoked or the epoch
+  changes) call `self.jobs.revoke_lease(reason, epoch=...)` as the first action; `self.jobs.stop("agent stopping")` already revokes. Both are idempotent, never raise, and use the monotonic gate view
+  (`gate_info()`), so they cannot extend a lease.
+
+Readers re-check before every commit and external side effect (APP_CHANGES.md §4); Puma's FX and valuation threads, ApplicationJob, the rake guard and `identity_api.maintenance` are all covered.
 
 ## 8. CLI
 

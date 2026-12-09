@@ -51,7 +51,7 @@ def test_fx_job_keeps_the_live_settings_and_pinned_secrets():
     body = scheduled_jobs.render(RAILS, "fx")
     task = body["template"]["template"]
     container = task["containers"][0]
-    assert container["args"] == ["exec", "rake", "billie:release:check", "finance:fx_sync_batch"]
+    assert container["args"] == ["exec", "rake", "billie:job:guard", "billie:release:check", "finance:fx_sync_batch"]
     assert container["image"].endswith(DIGEST)
     assert task["serviceAccount"].startswith("billie-prod-rails@")
     assert env(body)["DATABASE_URL"] == {"name": "DATABASE_URL", "valueSource": {"secretKeyRef": {
@@ -102,7 +102,7 @@ def test_privacy_retention_runs_the_cleanup_on_the_rails_image_after_the_databas
     body = scheduled_jobs.render(RAILS, "privacy-retention")
     task = body["template"]["template"]
     container = task["containers"][0]
-    assert container["args"] == ["exec", "rake", "billie:release:check", "billie:privacy:cleanup"]
+    assert container["args"] == ["exec", "rake", "billie:job:guard", "billie:release:check", "billie:privacy:cleanup"]
     assert body["labels"] == {"billie-task": "privacy-retention", "billie-environment": "production"}
     assert env(body)["DATABASE_URL"]["valueSource"]["secretKeyRef"]["secret"] == "billie-prod-rails-database-url"
     assert all(v["name"] != "uploads" for v in task.get("volumes", []))
@@ -122,3 +122,20 @@ def test_jobs_keep_their_own_limits_and_never_inherit_the_service_size():
     big_identity["spec"]["template"]["spec"]["containers"][0]["resources"] = {"limits": {"cpu": "2", "memory": "2Gi"}}
     limits = scheduled_jobs.render(big_identity, "identity-retention")["template"]["template"]["containers"][0]["resources"]["limits"]
     assert limits == {"cpu": "1", "memory": "512Mi"}
+
+
+def test_every_job_is_fenced_and_never_carries_an_epoch_from_the_live_service():
+    import copy
+    stale = copy.deepcopy(RAILS)
+    stale["spec"]["template"]["spec"]["containers"][0]["env"] += [
+        {"name": "BILLIE_JOB_EPOCH", "value": "3"}, {"name": "BILLIE_JOB_LEASE_FILE", "value": "/x"}]
+    stale_identity = copy.deepcopy(IDENTITY)
+    stale_identity["spec"]["template"]["spec"]["containers"][0]["env"].append({"name": "BILLIE_JOB_EPOCH", "value": "3"})
+    for task, spec in sorted(scheduled_jobs.TASKS.items()):
+        body = scheduled_jobs.render(stale if spec["service"] == "rails" else stale_identity, task)
+        names = [e["name"] for e in body["template"]["template"]["containers"][0]["env"]]
+        assert env(body)["BILLIE_JOB_FENCE"] == {"name": "BILLIE_JOB_FENCE", "value": "1"}
+        assert "BILLIE_JOB_EPOCH" not in names and "BILLIE_JOB_LEASE_FILE" not in names  # the epoch is supplied per execution
+        args = body["template"]["template"]["containers"][0]["args"]
+        if spec["service"] == "rails":
+            assert args.index("billie:job:guard") == args.index("rake") + 1  # the guard runs before any other task

@@ -101,22 +101,47 @@ env from `secrets/*.env`, runtime `DATABASE_URL` for `billie_rails_runtime` / `b
 so the hourly rake task is only needed if the owner turns the thread off. Learning sweeps (`billie-prod-learning`, `billie-prod-forecast-learning`) follow the same
 pattern with their existing rake tasks.
 
-Guard contract (`lib/billie_job_guard.rb`, `rake billie:job:guard`, `identity_api/job_guard.py`; identity exits 3 when refused, rake aborts):
-- Required when `BILLIE_DB_PROVIDER=local-production` or any of `BILLIE_JOB_EPOCH`, `BILLIE_JOB_LEASE_FILE`, `BILLIE_JOB_FENCE` is set. Fails closed.
-- `BILLIE_JOB_EPOCH=<n>`: the ownership epoch the agent holds. Mandatory.
-- Local: `BILLIE_JOB_LEASE_FILE=<path>`, a JSON file the agent rewrites atomically (rename), mode 0644 or stricter, not world-writable:
-  `{"epoch": 7, "writer": "local", "writable": true, "lease_expires_at": 1765300000}` (Unix seconds or ISO 8601). The job runs only if
-  `epoch == BILLIE_JOB_EPOCH`, `writer == "local"`, `writable == true` and the lease is unexpired. The agent sets `writable:false` when it seals/loses ownership.
-- Cloud (future scheduler work): `BILLIE_JOB_FENCE=1` instead; `billie_release.write_fence` must say `epoch == BILLIE_JOB_EPOCH` and `writer == 'cloud'`.
-  Mutually exclusive with the lease file.
+Guard contract (`lib/billie_job_guard.rb`, `rake billie:job:guard`, `identity_api/job_guard.py`; owner decision D4, 2026-12-09):
+- Required when `BILLIE_DB_PROVIDER=local-production` or any of `BILLIE_JOB_EPOCH`, `BILLIE_JOB_LEASE_FILE`, `BILLIE_JOB_FENCE` is set (or, for the
+  job guard itself, `BILLIE_STANDBY_ROLE=standby`). Fails closed.
+- `BILLIE_JOB_EPOCH=<n>`: the ownership epoch the job was started under. Mandatory. A job needs `lease.epoch == n`. Long-running services (run-service sets
+  `BILLIE_JOB_EPOCH_MODE=min` and a floor read from the current lease, else 1) accept `lease.epoch >= n`, so a failback to a newer epoch needs no restart; an older epoch is
+  always refused.
+- **Local: `BILLIE_JOB_LEASE_FILE=<path>`** (`$BASE/state/job-lease.json`), written by the agent (`agent/billie_agent/jobs.py`, user `_billiepg`, mode 0644, atomic temp + fsync + rename +
+  directory fsync) on every scheduler tick (about every 2 s, immediately when the epoch changes) and invalidated (signed `writable:false, writer:"none"`) the moment the gate closes, the
+  fence closes, the lease is lost or the agent stops. The service account can read but not write it:
+  `{"v":1,"epoch":7,"writer":"local","writable":true,"issued_ms":..,"valid_until_ms":..,"lease_expires_at":<s>,"reason":"","sig":"hmac-sha256:<hex>"}`.
+  `valid_until = wall now + (monotonic lease remaining - fence lead - 5 s margin)`, capped at 600 s, so a wall-clock step cannot extend the lease. `sig` covers
+  `"BILLIE-JOB-LEASE-V1\n<epoch>\n<writer>\n<true|false>\n<valid_until_ms>\n<issued_ms>"`; HMAC-SHA256 with the key in `$BASE/secrets/job-lease-key` (passed to services as
+  `BILLIE_JOB_LEASE_KEY_FILE`, or `BILLIE_JOB_LEASE_KEY`), else a plain `sha256:` integrity field. When the reader has a key an unkeyed file is refused, and a keyed file is
+  refused by a reader without the key. Readers refuse: bad signature, wrong epoch, `writer != local`, `writable != true`, expired, **issued in the future** (clock skew > 5 s), **stale**
+  (`now - issued > 60 s`, the agent stopped refreshing), **implausible validity** (> 900 s), not a regular file, group/other-writable, unreadable. Rails, Identity and the agent writer share
+  signature vectors in their tests. The agent's older `state/write-gate.json` is not accepted any more (unsigned).
+- **Cloud: `BILLIE_JOB_FENCE=1`** instead; `billie_release.write_fence` must say `epoch == BILLIE_JOB_EPOCH` and `writer == 'cloud'`. Mutually exclusive with the lease file. Every transaction of an
+  enforcing Cloud job re-reads the row `FOR SHARE` right after BEGIN (Rails `BillieJobGuard::Adapter`, Identity `Database.transaction`), so the Mac's epoch bump waits for it and every later transaction
+  aborts. A refused Cloud job (no epoch, other epoch, writer local/none, no fence table, Neon unreachable) prints the reason and **exits 0 with no side effects**; a refused local job fails (rake aborts, Identity exits 3).
+  A job never claims the fence row (only the request path with a coordinator-granted epoch does).
 - In both modes the database must accept writes (`pg_is_in_recovery()` false and `transaction_read_only = off`).
-- Long jobs may call `BillieJobGuard.still_owner!(ENV)` before each commit (re-reads the lease file; no DB round trip).
-- Puma threads need only `BILLIE_JOB_LEASE_FILE` (no epoch): with `local-production` and no lease file they do nothing.
+- **Re-checks after the start.** `rake billie:job:guard` ends by `BillieJobGuard.enforce!`; ApplicationJob runs every job in `BillieJobGuard.guarded_perform` (the job is not performed if the lease does
+  not hold, then runs with enforcement on); the Puma FX and valuation threads are enforced for life. While enforced, `BillieJobGuard::Adapter#commit_db_transaction` re-reads the lease immediately before
+  every outer COMMIT, rolls back and raises `Refused` if it is gone (expiry mid-job aborts without commit); Identity does the same in `Database.transaction()` once `job_guard.enforce()` ran
+  (`identity_api.maintenance` does). Savepoints do not commit and are not checked.
+- **External side effects** are refused with the same check (`BillieJobGuard.guard_side_effect!`, `job_guard.guard_side_effect`) when enforced: Postmark e-mail (`BilliePostmarkDelivery#deliver!`, Identity
+  `PostmarkMailer.send`), every AI provider request (`Ai::Adapters::Base#connection`), the forecast service call (`Finance::BillieForecastClient`). Not guarded, and why: `GoogleIdTokenVerifier` and Identity's
+  Google calls only read public keys / exchange a user's own code (no Production state, only reached from user-initiated requests that the database fence already refuses); nothing sends webhooks. A request
+  already inside a provider call when the lease is lost cannot be recalled (the call is one HTTP round trip), but its result cannot be committed.
+- run-service exports `BILLIE_JOB_LEASE_FILE`, `BILLIE_JOB_EPOCH` (floor), `BILLIE_JOB_EPOCH_MODE=min` and `BILLIE_JOB_LEASE_KEY_FILE` to `rails`, `identity`, `worker`, `scheduler` and `ocr`
+  (`BILLIE_JOB_LEASE=off` skips it for a scratch trial without the agent). `services.d/job` runs fx, identity-retention, privacy-retention, command-retention, insight-outcomes and
+  receivables-sweep, each behind `billie:job:guard` (Identity: its own guard).
+- Long jobs may also call `BillieJobGuard.still_owner!(ENV)` explicitly (re-reads the file; no database round trip).
+- Puma threads need only `BILLIE_JOB_LEASE_FILE`: with `local-production` and no/invalid lease they do nothing.
 
-Left for the scheduler workstream: Cloud Run Jobs (`ops/cloud-run/scheduled_jobs.py`) do not set `BILLIE_JOB_EPOCH`/`BILLIE_JOB_FENCE` yet; until they do, the PAUSED
-Cloud Scheduler triggers (FAILOVER_PROTOCOL §9) are the only cloud-side control. Add `BILLIE_JOB_FENCE=1` and a wrapper passing the epoch from `GET status` then.
+**Cloud Run Jobs** (`ops/cloud-run/scheduled_jobs.py`, `fx_job.py` for Production): rendered with `BILLIE_JOB_FENCE=1`, `rake billie:job:guard` first, and no `BILLIE_JOB_*` inherited from the live service. The scheduler
+wrapper must pass `BILLIE_JOB_EPOCH=<epoch from the coordinator status>` per execution (`gcloud run jobs execute --update-env-vars`); without it the job exits 0 and does nothing. The Cloud Scheduler triggers
+stay PAUSED and nothing was deployed: re-rendering and deploying these job bodies against today's Production (no fence table yet, `writer` not `cloud`) makes them no-ops until the failover fence exists.
+Not covered: jobs created by hand outside these renderers.
 
 ## Tests
-Rails: `RAILS_ENV=test bin/rails test test/lib/billie_database_target_test.rb test/lib/billie_database_pooling_test.rb test/lib/billie_origin_guard_test.rb test/lib/billie_standby_test.rb test/lib/billie_job_guard_test.rb`.
+Rails: `RAILS_ENV=test bin/rails test test/lib/billie_database_target_test.rb test/lib/billie_database_pooling_test.rb test/lib/billie_origin_guard_test.rb test/lib/billie_standby_test.rb test/lib/billie_job_guard_test.rb`. Job lease: `services/identity-api/.venv/bin/python -m unittest ops.local-production.tests.test_job_lease` (run as `python3 ops/local-production/tests/test_job_lease.py`), identity `tests/test_job_guard.py`, `ops/cloud-run/test_scheduled_jobs.py`.
 Identity: `IDENTITY_TEST_DATABASE_URL=postgresql://localhost/<name>_test services/identity-api/.venv/bin/python -m pytest services/identity-api/tests` (`test_standby.py`, `test_database_target.py`).
 Sync: `services/identity-api/.venv/bin/python -m pytest ops/local-production/sync/test_neon_sync.py` (includes the standby-only fence table case).

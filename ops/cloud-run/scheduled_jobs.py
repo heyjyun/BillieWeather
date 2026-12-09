@@ -9,6 +9,14 @@ Tasks (docs/operations/SCHEDULED_JOBS.md):
   privacy-retention   billie:release:check, then billie:privacy:cleanup (sign-in records and IPs after five years,
                       per-request AI metadata after 90 days; never accounts or financial records)
 
+Cloud fence (local-first Production, FAILOVER_PROTOCOL.md section 9, D4): every rendered job carries BILLIE_JOB_FENCE=1 and
+runs `rake billie:job:guard` first (Identity: identity_api.maintenance runs the same guard). The job does work only when Neon
+`billie_release.write_fence` says writer='cloud' with an epoch equal to BILLIE_JOB_EPOCH, which the scheduler wrapper must pass
+per execution (`gcloud run jobs execute ... --update-env-vars BILLIE_JOB_EPOCH=<epoch from the coordinator status>`); every
+transaction re-reads that row FOR SHARE. Without a matching fence (missing epoch, other epoch, writer local/none, no fence
+table, unreachable Neon) the job exits 0 without side effects. The Cloud Scheduler triggers stay paused until the owner
+resumes them; a job rendered here and run today with no epoch does nothing.
+
 Deriving the job from the running service keeps it on the same environment variables, numbered secret versions,
 secret volumes and service account, so a job can never point at another database or carry stale settings. The
 uploads bucket mount is left out: no task reads or writes user files. Nothing secret is read or printed;
@@ -45,6 +53,18 @@ TASKS = {
 IMAGE = re.compile(r"[a-z0-9.-]+-docker\.pkg\.dev/[a-z0-9-]+/[a-z0-9-]+/(rails|identity)@sha256:[0-9a-f]{64}")
 
 
+FENCE_ENV = {"BILLIE_JOB_FENCE": "1"}
+GUARD_TASK = "billie:job:guard"
+
+
+def with_guard(args):
+    """Rails rake args: the ownership guard runs first. Other commands (Identity maintenance) guard themselves."""
+    if "rake" in args and GUARD_TASK not in args:
+        index = args.index("rake") + 1
+        return args[:index] + [GUARD_TASK] + args[index:]
+    return list(args)
+
+
 def convert_env(entries):
     converted = []
     for entry in entries:
@@ -77,14 +97,16 @@ def render(service: dict, task: str, image: str | None = None) -> dict:
     if service["metadata"]["name"].split("-")[1] != "prod":
         raise ValueError("render scheduled jobs from a Production service description")
 
-    env = [e for e in convert_env(container.get("env", [])) if e["name"] not in spec["env"]]
-    env += [{"name": key, "value": value} for key, value in spec["env"].items()]
+    # BILLIE_JOB_* never comes from the live service: the epoch is supplied per execution, the fence flag is set here.
+    env = [e for e in convert_env(container.get("env", []))
+           if e["name"] not in spec["env"] and not e["name"].startswith("BILLIE_JOB_")]
+    env += [{"name": key, "value": value} for key, value in {**spec["env"], **FENCE_ENV}.items()]
     secret_volumes = {v["name"]: v for v in template.get("volumes", []) if "secret" in v}
     mounts = [m for m in container.get("volumeMounts", []) if m["name"] in secret_volumes]
     volumes = [{"name": name, "secret": {"secret": v["secret"]["secretName"],
                                          "items": [{"version": i["key"], "path": i["path"]} for i in v["secret"].get("items", [])]}}
                for name, v in secret_volumes.items() if any(m["name"] == name for m in mounts)]
-    job_container = {"image": image or live_image, "command": spec["command"], "args": spec["args"], "env": env,
+    job_container = {"image": image or live_image, "command": spec["command"], "args": with_guard(spec["args"]), "env": env,
                      "resources": {"limits": dict(JOB_LIMITS[spec["service"]])}}
     if mounts:
         job_container["volumeMounts"] = [{"name": m["name"], "mountPath": m["mountPath"]} for m in mounts]
