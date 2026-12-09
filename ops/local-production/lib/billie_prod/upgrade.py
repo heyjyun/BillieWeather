@@ -23,7 +23,7 @@ import tempfile
 from pathlib import Path
 
 from . import common as c
-from . import deploy, services
+from . import deploy, schema_compat, services
 
 DESTRUCTIVE_SQL = re.compile(r"\b(DROP\s+(TABLE|COLUMN|INDEX|SCHEMA|CONSTRAINT)|RENAME|TRUNCATE|DELETE\s+FROM|ALTER\s+COLUMN\s+\S+\s+(TYPE|SET\s+NOT\s+NULL)|UPDATE\s+\S+\s+SET)\b", re.I)
 
@@ -148,18 +148,22 @@ def build_plan(ctx, args):
     migrations = bool(rails_m or ident_m)
     rel = c.base() / "releases" / sha
     mig_cmd, _ = migrate_cmd(rel)
+    standby_plan = bool(getattr(args, "neon", False))
+    refusals = schema_compat.gate_migrations(safety, migrations, standby_plan)
+    schema = schema_plan(sha, images, migrations, standby_plan)
     steps = [
         {"id": "gate", "title": "migration safety gate", "detail": "rails=%s identity=%s policy=%s" % (safety["rails"]["verdict"], safety["identity"]["verdict"], pol.get("class"))},
         {"id": "backup", "title": "fresh encrypted, restore-verified backup", "cmd": "billie-production backup", "mutates": True},
         {"id": "deploy", "title": "install %s into releases/ (previous kept for rollback)" % sha[:12], "cmd": "billie-production deploy --sha %s" % sha, "mutates": True},
         {"id": "migrate-local", "title": "Rails migrations on local Production" if migrations else "no migrations to run (schema check only)",
          "cmd": " ".join(shlex_quote(x) for x in mig_cmd), "mutates": True, "skip": not rails_m},
-        {"id": "migrate-neon", "title": "same migrations on the Neon standby (keeps neon_sync's schema fingerprint gate passing)",
+        {"id": "migrate-neon", "title": "apply the same migrations to the Neon standby (neon_sync's fingerprint gate and standby_schema_ok need equal schemas)",
          "cmd": "ops/release.sh migrate %s   (needs release.sh gates preflight..rehearse passed; owner-authorized Production operation)" % sha,
          "mutates": True, "owner": True, "skip": not migrations, "only_with": "--neon"},
         {"id": "restart", "title": "restart rails, identity, worker, scheduler", "cmd": "billie-production restart rails identity worker scheduler", "mutates": True},
         {"id": "health", "title": "health: postgres, rails /up, identity /health", "cmd": "billie-production health"},
-        {"id": "standby-check", "title": "standby schema compatibility", "cmd": "python3 ops/local-production/sync/neon_sync.py status"},
+        {"id": "standby-check", "title": "verify schema compatibility: local database = this release's migrations = Neon standby (unverifiable = not compatible)",
+         "cmd": "schema_compat.py compare --expected-sha %s   (identity venv python; BILLIE_SCHEMA_STANDBY_URL or BILLIE_SYNC_TARGET_URL names Neon)" % sha},
     ]
     cloud = []
     if images.get("known") and (images.get("rails_rebuild") or images.get("identity_rebuild")):
@@ -171,9 +175,33 @@ def build_plan(ctx, args):
         cloud = ["(no Cloud Run build: image inputs unchanged; rails image stays %s, identity image %s)" % (images["rails_image_commit"][:12], images["identity_image_commit"][:12])]
     else:
         cloud = ["(image inputs unknown: %s)" % images.get("reason")]
-    return {"sha": sha, "current": cur, "changed_files": None if files is None else len(files), "rails_migrations": rails_m, "identity_migrations": ident_m,
+    cloud.append("after ops/release.sh deploy: python3 ops/local-production/lib/billie_prod/schema_compat.py record-cloud "
+                 "--rails-image-commit <sha> --identity-image-commit <sha>   (records the Cloud Run schema for the agent's gate)")
+    return {"schema": schema, "refusals": refusals, "sha": sha, "current": cur, "changed_files": None if files is None else len(files), "rails_migrations": rails_m, "identity_migrations": ident_m,
             "other_database_paths": other_db, "safety": safety, "needs_review": needs_review, "policy": pol, "images": images, "steps": steps,
             "cloud_steps_manual": cloud, "rollback": "billie-production rollback --restart  (schema is additive; older code runs on it)"}
+
+
+def schema_plan(sha, images, migrations, standby_plan):
+    """What the schema looks like after this upgrade, and what the Cloud Run standby will lag behind on."""
+    exp = schema_compat.expected_from_git(sha)
+    out = {"release_complete": exp["complete"], "release_rails": exp["rails"], "release_identity": exp["identity"],
+           "standby_migration_planned": standby_plan or not migrations, "warnings": []}
+    if not exp["complete"]:
+        out["warnings"].append("cannot read the migrations of the release: %s" % "; ".join(exp["problems"]))
+        return out
+    if images.get("known"):
+        img = schema_compat.expected_from_git(images["rails_image_commit"], identity_sha=images["identity_image_commit"])
+        out["cloud_image_matches_release"] = bool(img["complete"] and img["rails"]["digest"] == exp["rails"]["digest"]
+                                                  and img["identity"]["digest"] == exp["identity"]["digest"])
+        if not out["cloud_image_matches_release"]:
+            out["warnings"].append("the Cloud Run images (rails %s, identity %s) expect a different schema than this release: "
+                                   "failover promotion stays refused until the images are rebuilt and deployed and "
+                                   "`schema_compat.py record-cloud` records them" % (images["rails_image_commit"][:12], images["identity_image_commit"][:12]))
+    else:
+        out["cloud_image_matches_release"] = None
+        out["warnings"].append("Cloud Run image commits unknown: image schema compatibility cannot be checked")
+    return out
 
 
 def shlex_quote(s):
@@ -191,6 +219,10 @@ def print_plan(ctx, p):
         ctx.say("  %d. %s%s" % (i, s["title"], flag))
         if s.get("cmd"):
             ctx.say("       $ " + s["cmd"])
+    for line in p["schema"]["warnings"]:
+        ctx.say("  schema warning: " + line)
+    for line in p["refusals"]:
+        ctx.say("  REFUSED: " + line)
     ctx.say("  Cloud Run (never run by this command):")
     for line in p["cloud_steps_manual"]:
         ctx.say("       $ " + line if not line.startswith("(") else "       " + line)
@@ -205,6 +237,11 @@ def run(ctx, args) -> int:
     if not apply:
         ctx.say("upgrade: plan only (add --apply to execute the local steps)")
         return 0
+    if p["refusals"]:
+        ctx.say("upgrade: refused (schema compatibility, owner decision D5; migrations need review or cannot be verified):")
+        for line in p["refusals"]:
+            ctx.say("  - " + line)
+        return 2
     if p["needs_review"] and not getattr(args, "reviewed", False):
         ctx.say("upgrade: refused. Migrations need review (%s). After the owner has reviewed them rerun with --reviewed." % ", ".join(p["needs_review"]))
         return 2
@@ -240,6 +277,20 @@ def run(ctx, args) -> int:
             if r.returncode != 0:
                 raise RuntimeError("release.sh migrate failed (the Neon standby schema may be behind: neon_sync will refuse to apply, exit 4)")
             rec["done"].append("migrate-neon")
+        ctx.say("== schema compatibility")
+        rc, res = deploy.schema_cli(["compare", "--expected-sha", p["sha"]], standby=True)
+        res = res or {}
+        image, standby = res.get("image") or {}, res.get("standby") or {}
+        for name, part in (("the local database does not equal this release's migrations", image),
+                           ("the local schema and the Neon standby differ", standby)):
+            if part and not part.get("ok") and part.get("relation") != "unverifiable":
+                raise RuntimeError("%s (%s): %s" % (name, part.get("relation"), "; ".join(part.get("reasons", []))[:300]))
+        rec["schema"] = {"image_ok": image.get("ok"), "standby_ok": standby.get("ok"),
+                         "standby_relation": standby.get("relation", "unverifiable"), "local_id": (res.get("local") or {}).get("id")}
+        if rc != 0:
+            ctx.say("   WARNING: schema compatibility is UNVERIFIED (%s); failover promotion stays refused until it is verified"
+                    % ("; ".join(sum(((res.get(k) or {}).get("reasons", []) for k in ("image", "standby")), []))[:200] or "check could not run"))
+        rec["done"].append("schema-verify")
         ctx.say("== restart + health")
         services.restart(ctx, _ns(services=["rails", "identity", "worker", "scheduler"]))
         if services.health(ctx, _ns()) != 0:

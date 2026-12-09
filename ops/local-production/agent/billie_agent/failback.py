@@ -2,6 +2,8 @@
 
 Only when the coordinator is in mode `failback` (Cloud wrote during failover and is fenced by the coordinator).
 Order:
+  0. schema gate (owner decision D5): local and Neon schema identity (Rails + Identity migrations, structural
+     fingerprint) must be EQUAL, else refuse before anything is touched; the new copy is compared with Neon again;
   1. take $BASE/state/failback.lock (the agent then pauses sync, jobs and backups and never opens the gate);
   2. close the local write fence;
   3. Neon fence row: UPDATE billie_release.write_fence SET epoch = E, writer = 'none' WHERE epoch < E. The row lock
@@ -70,6 +72,20 @@ def libpq_env(url):
         if m:
             env[m] = v
     return env
+
+
+def _schema_compat(cfg):
+    from .agent import _load_schema_compat
+    return _load_schema_compat(cfg)
+
+
+def schema_gate(cfg, ns, local_conn, neon_conn):
+    """Raise FailbackError unless the local and Neon schemas are verified equal. Returns the shared schema id."""
+    sc = _schema_compat(cfg)
+    verdict = sc.compare(sc.snapshot(local_conn, ns, with_versions=True), sc.snapshot(neon_conn, ns, with_versions=True), "Neon")
+    if not verdict["ok"]:
+        raise FailbackError("schema compatibility not verified (%s): %s" % (verdict["relation"], "; ".join(verdict["reasons"])[:400]))
+    return sc.snapshot(local_conn, ns)["id"]
 
 
 def _neon_sync_module(cfg):
@@ -165,6 +181,9 @@ class Failback:
         with psycopg.connect(cfg.sync_target_url, autocommit=True, connect_timeout=20) as neon:
             neon_size = neon.execute("SELECT pg_database_size(current_database())").fetchone()[0]
             has_fence = bool(neon.execute("SELECT to_regclass('billie_release.write_fence')").fetchone()[0])
+            with db.connect(cfg.pg_dsn, rw=False) as loc2:
+                schema_id = schema_gate(cfg, self.ns, loc2, neon)
+        self.step("schema gate: local and Neon schemas are equal (id %s)" % schema_id)
         free = util.read_json(cfg.state / "monitor.json", {}) or {}
         import shutil
         free_b = shutil.disk_usage(str(cfg.base if cfg.base.exists() else "/")).free
@@ -365,6 +384,11 @@ class Failback:
                 raise FailbackError("sequence values differ from Neon")
             checks.append("sequences")
             excl = list(getattr(ns, "STANDBY_ONLY", ()))
+            sc = _schema_compat(cfg)
+            vd = sc.compare(sc.snapshot(nd, ns, with_versions=True), sc.snapshot(neon, ns, with_versions=True), "Neon")
+            if not vd["ok"]:
+                raise FailbackError("schema of the new copy differs from Neon: %s" % "; ".join(vd["reasons"])[:300])
+            checks.append("schema")
             cn, cv = constraints(nd, schemas, excl), constraints(neon, schemas, excl)
             if cn[1] != 0 or cn[0] != cv[0]:
                 raise FailbackError("constraints: new %s vs Neon %s" % (cn, cv))

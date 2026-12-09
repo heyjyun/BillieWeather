@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 from . import common as c
-from . import services
+from . import schema_compat, services
 
 KEEP_RELEASES = 3
 
@@ -121,6 +121,80 @@ def _ensure_compat_link() -> None:
         pass
 
 
+# ---------------------------------------------------------------- schema gate (owner decision D5)
+def migrator_env():
+    """(database URL, PGPASSFILE) of the owner-side migrator; the password never appears in the URL."""
+    port = os.environ.get("BILLIE_PROD_PG_PORT", "5433")
+    db = os.environ.get("BILLIE_PROD_DB_NAME", "billie_production")
+    pgpass = c.migrator_pgpass() if hasattr(c, "migrator_pgpass") else c.base() / "state" / "pgpass"
+    return "postgresql://billie_migrator@127.0.0.1:%s/%s" % (port, db), str(pgpass)
+
+
+def schema_cli(args, standby=False, timeout=120):
+    """Run schema_compat.py with the deployed identity venv python (psycopg 3). Returns (rc, json or None).
+    rc 4 with no JSON means the check could not run (no venv, no database): unverifiable."""
+    py = c.base() / "runtime" / "identity-venv" / "bin" / "python"
+    if not py.exists():
+        return 4, None
+    url, pgpass = migrator_env()
+    env = dict(os.environ, BILLIE_SCHEMA_LOCAL_URL=url, PGPASSFILE=pgpass, PGCONNECT_TIMEOUT="10")
+    if not standby:
+        env.pop("BILLIE_SYNC_TARGET_URL", None)
+        env.pop("BILLIE_SCHEMA_STANDBY_URL", None)
+    try:
+        r = subprocess.run([str(py), "-I", str(Path(schema_compat.__file__))] + list(args), env=env, stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, universal_newlines=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return 4, None
+    try:
+        return r.returncode, json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return 4, None
+
+
+def _expected(ref, release_dir=None):
+    """Expected schema of a release: its own directory when that has migrations (what actually deploys, also for a
+    composed release whose id is not a commit), else the commit."""
+    d = release_dir if release_dir is not None else c.base() / "releases" / ref
+    from_dir = schema_compat.expected_from_dir(d) if d.is_dir() and not d.is_symlink() else None
+    if from_dir and from_dir["complete"]:
+        return from_dir
+    from_git = schema_compat.expected_from_git(ref)      # a partial archive (--archive-path) carries no migrations
+    return from_git if from_git["complete"] or from_dir is None else from_dir
+
+
+def schema_gate(ctx, sha, current, release_dir=None):
+    """Refuse to switch to a release whose migrations the local database does not have. Deploy never runs migrations
+    (`upgrade` does), so the new code would start against a schema it does not expect. Returns the gate record.
+    Unverifiable (no database or venv yet) is refused only when the release brings migrations the current one lacks."""
+    exp = _expected(sha, release_dir)
+    if not exp["complete"]:
+        raise SystemExit("schema gate: cannot read the migrations of %s (%s); refusing to switch" % (sha[:12], "; ".join(exp["problems"])))
+    rec = {"expected_rails_max": exp["rails"]["max"], "expected_identity_max": exp["identity"]["max"], "status": "unverified"}
+    rc, got = schema_cli(["snapshot", "--versions"])
+    applied = (got or {}).get("versions") if rc in (0, 4) and isinstance(got, dict) else None
+    if applied and applied.get("rails") and applied.get("identity"):
+        missing = {"rails": sorted(set(exp["versions"]["rails"]) - set(applied["rails"])),
+                   "identity": sorted(set(exp["versions"]["identity"]) - set(applied["identity"]))}
+        if missing["rails"] or missing["identity"]:
+            raise SystemExit("schema gate: %s expects %d Rails and %d Identity migrations the local database lacks (%s); run "
+                             "`billie-production upgrade --sha %s` (it migrates local and the standby together)" % (
+                                 sha[:12], len(missing["rails"]), len(missing["identity"]),
+                                 ", ".join((missing["rails"] + missing["identity"])[:3]), sha))
+        rec["status"] = "applied"
+        return rec
+    new = None
+    if current and current != sha:
+        old = _expected(current)
+        if old["complete"]:
+            new = (set(exp["versions"]["rails"]) - set(old["versions"]["rails"])) | (set(exp["versions"]["identity"]) - set(old["versions"]["identity"]))
+    if new:
+        raise SystemExit("schema gate: %s brings %d new migrations and the local database cannot be read to confirm they are applied; "
+                         "refusing to switch (unverifiable is not compatible)" % (sha[:12], len(new)))
+    ctx.say("   schema gate: database not readable; release adds no migrations over the current one, continuing (unverified)")
+    return rec
+
+
 def _step(ctx, st_steps, name, fn):
     ctx.say("== %s" % name)
     ctx.log("deploy-step", step=name)
@@ -225,6 +299,14 @@ def deploy(ctx, args) -> int:
     else:
         ctx.say("== dependencies skipped (--skip-deps)")
 
+    gate = {}
+
+    def schema_step():
+        gate.update(schema_gate(ctx, sha, st.get("current"), rel))
+        ctx.say("   schema gate: %s (expects rails %s, identity %s)" % (gate["status"], gate["expected_rails_max"], gate["expected_identity_max"]))
+
+    _step(ctx, steps, "schema gate: the release's migrations are applied locally (no migrations run here)", schema_step)
+
     def switch():
         prev = st.get("current")
         _swap_current(rel)
@@ -233,6 +315,7 @@ def deploy(ctx, args) -> int:
         st["current"] = sha
         st["history"] = ([h for h in st.get("history", []) if h != sha] + [sha])[-20:]
         st["deployed_at"] = c.now_iso()
+        st["schema_gate"] = dict(gate)
         save_state(st)
 
     _step(ctx, steps, "atomic switch of current -> " + sha[:12] + " (previous kept for rollback)", switch)

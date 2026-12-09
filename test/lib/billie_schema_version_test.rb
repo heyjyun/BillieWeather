@@ -27,6 +27,8 @@ class BillieSchemaVersionTest < Minitest::Test
     expected = Digest::SHA256.hexdigest("20261206010000\n20261208160000")
     tree("20261208160000_b.rb", "20261206010000_a.rb") do |root|
       assert_equal({count: 2, max: "20261208160000", digest: expected}, BillieSchemaVersion.expected(root))
+      # the same literal is pinned in ops/local-production/tests/test_schema_compat.py (Python computes it too)
+      assert_equal "2de1f3a72be1c8f5adb9257395b7c4836d27d203f7c4dea16e080910b08c651f", expected
     end
   end
 

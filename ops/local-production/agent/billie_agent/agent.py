@@ -9,6 +9,8 @@ import sys
 import threading
 import time
 import urllib.request
+import importlib.util
+from pathlib import Path
 
 from . import control as ctl
 from . import db, fence, jobs, monitor, notify, sync_sched, util
@@ -23,6 +25,55 @@ def http_ok(url, timeout=2.0) -> bool:
             return r.status == 200
     except Exception:
         return False
+
+
+def _load_schema_compat(cfg):
+    """lib/billie_prod/schema_compat.py by path (standalone module; the agent does not import the CLI package)."""
+    path = Path(cfg.lp_dir) / "lib" / "billie_prod" / "schema_compat.py"
+    spec = importlib.util.spec_from_file_location("billie_schema_compat", str(path))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class SchemaWatch:
+    """Local schema identity for the heartbeat and the local half of `standby_schema_ok` (owner decision D5).
+
+    The identity is read from the local database at most every `ttl` seconds. It must EQUAL what the deployed Cloud
+    Run revision expects (state/standby-release.json: Rails and Identity migration digests, written by
+    `schema_compat.py record-cloud` after the owner deploys). A missing record, an unreadable database or any
+    difference is not compatible: the verdict is only `ok` when everything was verified and equal. The Neon side
+    (structural fingerprint equal, Neon's migrations equal to the image) is attested by the sync scheduler's
+    `schema_ok()`; the agent ANDs both."""
+
+    def __init__(self, cfg, log, ttl=60.0, clock=time.monotonic):
+        self.cfg, self.log, self.ttl, self.clock = cfg, log, ttl, clock
+        self.sc = _load_schema_compat(cfg)
+        self.ns = None
+        self.snap = None
+        self.at = None
+
+    def local(self):
+        now = self.clock()
+        if self.at is not None and now - self.at < self.ttl:
+            return self.snap
+        try:
+            if self.ns is None:
+                self.ns = self.sc.load_neon_sync(Path(self.cfg.lp_dir) / "sync")
+            with db.connect(self.cfg.pg_dsn, rw=False) as c:
+                self.snap = self.sc.snapshot(c, self.ns, with_versions=False)
+        except Exception as e:
+            self.log("schema-snapshot-failed", error=type(e).__name__)
+            self.snap = {"complete": False, "id": None, "problems": ["local schema unreadable (%s)" % type(e).__name__]}
+        self.at = now
+        return self.snap
+
+    def verdict(self):
+        snap = self.local()
+        rec = self.sc.read_standby_release(self.cfg.standby_release_file)
+        if rec is None:
+            return {"ok": False, "relation": "unverifiable", "reasons": ["no Cloud Run release record (standby-release.json)"]}
+        return self.sc.compare(snap, self.sc.expected_from_record(rec), "cloud-image", fingerprint=False)
 
 
 class Agent:
@@ -56,6 +107,7 @@ class Agent:
         self.jobs = jobs.JobRunner(cfg, self.notifier, self.log,
                                    job_cmd or (lambda name: ["/bin/bash", str(cfg.lp_dir / "services.d" / "job"), name]),
                                    self.gate_info)
+        self.schema = SchemaWatch(cfg, self.log)
         self.threads = []
 
     # ---------------------------------------------------------------- shared views
@@ -135,7 +187,14 @@ class Agent:
 
     def build_body(self, renew=True):
         health = self.health_fn()
-        body = {"renew": bool(renew), "standby_schema_ok": self.sync.schema_ok(), "health": health}
+        body = {"renew": bool(renew), "standby_schema_ok": False, "health": health}
+        # D5: promotion needs compatibility that was VERIFIED. The sync scheduler attests the Neon side; the local
+        # schema must also equal what the Cloud Run revision expects. No postgres, no record, any difference: false.
+        sync_ok = self.sync.schema_ok()
+        if health.get("postgres"):
+            verdict = self.schema.verdict()
+            body["standby_schema_ok"] = bool(sync_ok and verdict["ok"])
+            body["schema"] = dict(self.sc_brief(), relation=verdict["relation"])
         sealed = None
         if health.get("postgres"):
             try:
@@ -168,6 +227,9 @@ class Agent:
                     self.log("seal-violation", sealed_lsn=self.sealed_lsn, lsn=lsn)
                     self.sealed_lsn = lsn
         return body
+
+    def sc_brief(self):
+        return self.schema.sc.brief(self.schema.local())
 
     def heartbeat_once(self, renew=True):
         body = self.build_body(renew)

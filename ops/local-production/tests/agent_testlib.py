@@ -72,6 +72,10 @@ CREATE TABLE public.transactions (id bigserial PRIMARY KEY, account_id bigint NO
                                   amount numeric(14,2) NOT NULL, writer text, at timestamptz NOT NULL DEFAULT clock_timestamp());
 CREATE TABLE identity.users (email text PRIMARY KEY, name text);
 CREATE TABLE billie_release.target (id int PRIMARY KEY, marker text);
+CREATE TABLE public.schema_migrations (version varchar PRIMARY KEY);
+INSERT INTO public.schema_migrations VALUES ('20261201000000'), ('20261208160000');
+CREATE TABLE identity.schema_migrations (version varchar(64) PRIMARY KEY);
+INSERT INTO identity.schema_migrations VALUES ('0001_init'), ('0002_more');
 GRANT USAGE ON SCHEMA identity TO billie_identity_runtime;
 GRANT SELECT, INSERT, UPDATE ON public.accounts, public.transactions TO billie_rails_runtime;
 GRANT SELECT (id, owner) ON public.accounts TO billie_identity_runtime;
