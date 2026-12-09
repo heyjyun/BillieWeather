@@ -132,7 +132,9 @@ def connect(var, **kw):
     url = os.environ.get(var)
     if not url:
         sys.exit(f"{var} is not set")
-    return psycopg.connect(url, **kw)
+    # Identical text output on both sides (verify hashes row text; timestamptz depends on TimeZone).
+    opts = "-c TimeZone=UTC -c DateStyle=ISO,MDY -c IntervalStyle=postgres -c extra_float_digits=1"
+    return psycopg.connect(url, options=opts, **kw)
 
 
 def fingerprint(conn) -> tuple[str, dict]:

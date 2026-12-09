@@ -55,10 +55,12 @@ Mac mini, Apple M6, 16 GB RAM, macOS 27.2.1, 228 GB disk (66 GB free), FileVault
 | W2 | Free-tier limits research | sonnet agent | COMPLETED (in D2/D3) |
 | W3 | Recovery tooling discovery | sonnet agent | COMPLETED (in D7) |
 | W4 | Supervisor + controlled interruption test | lead | RUNNING |
-| W5 | CLI `ops/local-production/bin/billie-production` | sonnet agent | RUNNING |
+| W5/W6 | CLI, run-service, PG cluster, backup/restore | sonnet agent | DONE 80c584fc..0385f26d (22 tests) |
 | W6 | Local PG18 prod cluster, backup pipeline, restore rehearsal | — | PENDING (needs W0 sudo, W1) |
-| W7a | DO coordinator + edge failover routing (code+tests) | opus agent | RUNNING |
-| W7b | Local→Neon sync applier (D2), Mac-side lease agent | lead | PENDING |
+| W7a | DO coordinator + edge failover routing | opus agent | DONE f9913cce (42 tests), not deployed |
+| W7b | Local→Neon sync applier (D2) | lead | DONE 55db433f (5 tests) |
+| W7c | Mac-side agent: lease/heartbeat, DB write fence, sync scheduler, backups, monitoring, failback | opus agent | RUNNING |
+| W11 | App: local prod DB target, read-only standby mode, cloud write fence, local job commands | sonnet agent | RUNNING |
 | W8 | Cloud Run standby reconfig | lead | DEPLOYED 5761d66e: Rails 8 vCPU/16 GiB, Identity 2/4 GiB, min 0, max 1, boost off, request billing (quota-limited; docs/operations/CLOUD_RUN_STANDBY.md) |
 | W9 | Local Dev/Test DB tooling, Neon dev retirement | sonnet agent | TOOLING DONE a2137afb (42/42, Neon dev import verified into scratch); switch-over of dev-update/neon-dev-env PENDING (patches in DEV_DATABASES.md §4); Neon dev branch kept |
 | W10 | Cutover, validation, Neon downgrade, push, final report | lead | PENDING |
@@ -67,3 +69,13 @@ Mac mini, Apple M6, 16 GB RAM, macOS 27.2.1, 228 GB disk (66 GB free), FileVault
 No live campaign processes besides this one. Claims: claude-eeacfe1b (Task 01 finance materialization, 37 paths,
 inactive since 12-08 16:41), claude-2a86b28e-sidebar (stale). No recorded release freeze or Neon-dev hold.
 Dev deployed at 80cc0bc9; origin/main 37fa2f27.
+
+## Migration gate evidence
+- 2026-12-09 04:21 CST: encrypted pre-migration backup of Neon Production `neondb`
+  (`~/BillieWeather-Backups/production/premigration/neon-production-20261209T102056Z.dump.gpg`, 0600, sha256 beside it;
+  dump 4.1 MB in 10 s). Restore rehearsal into a disposable PG18 cluster (roles neondb_owner, billie_*_runtime,
+  cloud_admin, neon_superuser pre-created): restore 1 s, `neon_sync.py verify` Neon vs restore: **171 tables,
+  39,052 rows, 0 mismatches** (row count + md5 of every row in primary-key order). First attempt showed 4 identity
+  tables "different" only because timestamptz text depends on TimeZone; verify now pins TimeZone=UTC etc.
+- Owner setup still not done at 04:25 (no `_billieprod`, no Cloudflare login): cutover, tunnel, live failover blocked.
+- 2026-12-09 owner override: machine dedicated to BillieWeather; maximize safe parallelism.
