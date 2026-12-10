@@ -72,6 +72,7 @@ module BillieFinanceSignal
     "finance_market_prices" => "global prices: readers pin the fetch time",
     "finance_audit_events" => "history of changes, not an input", "finance_budget_revisions" => "history of budget plans",
     "finance_budget_notifications" => "notices", "finance_assistant_messages" => "conversation",
+    "finance_budget_period_restatements" => "history of budget period corrections: the writer touches finance_budgets",
     "finance_command_executions" => "command history", "finance_capture_tokens" => "credentials metadata",
     "finance_category_proposals" => "suggestions until accepted", "finance_classification_outcomes" => "classifier feedback",
     "finance_connected_accounts" => "no importer reads it", "finance_connection_events" => "connection log",

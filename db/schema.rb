@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_060000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -974,6 +974,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_170000) do
     t.check_constraint "kind::text = ANY (ARRAY['approaching_limit'::text, 'over_limit'::text, 'forecast_over'::text, 'deadline_upcoming'::text, 'recurring_upcoming'::text, 'savings_milestone'::text, 'funding_shortfall'::text, 'period_review'::text])", name: "finance_budget_notifications_kind"
   end
 
+  create_table "finance_budget_period_restatements", force: :cascade do |t|
+    t.bigint "budget_period_id", null: false
+    t.bigint "budget_id", null: false
+    t.bigint "user_id", null: false
+    t.integer "version", null: false
+    t.string "reason", limit: 40, null: false
+    t.string "policy", limit: 20, null: false
+    t.boolean "applied", default: true, null: false
+    t.decimal "previous_spent", precision: 15, scale: 2
+    t.decimal "previous_carried_in", precision: 15, scale: 2, null: false
+    t.decimal "previous_carry_out", precision: 15, scale: 2
+    t.integer "previous_unconverted_count", default: 0, null: false
+    t.decimal "spent", precision: 15, scale: 2, null: false
+    t.decimal "carried_in", precision: 15, scale: 2, null: false
+    t.decimal "carry_out", precision: 15, scale: 2, null: false
+    t.integer "unconverted_count", default: 0, null: false
+    t.jsonb "trigger", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["budget_id"], name: "index_finance_budget_period_restatements_on_budget_id"
+    t.index ["budget_period_id", "version"], name: "index_budget_period_restatements_on_period_version", unique: true
+    t.index ["user_id"], name: "index_finance_budget_period_restatements_on_user_id"
+    t.check_constraint "policy::text = ANY (ARRAY['restatement'::text, 'grace_period'::text])", name: "finance_budget_period_restatements_policy"
+    t.check_constraint "reason::text = ANY (ARRAY['late_transactions'::text, 'transaction_corrections'::text, 'reclassification'::text, 'carry_chain'::text])", name: "finance_budget_period_restatements_reason"
+    t.check_constraint "version >= 1", name: "finance_budget_period_restatements_version"
+  end
+
   create_table "finance_budget_periods", force: :cascade do |t|
     t.bigint "budget_id", null: false
     t.bigint "user_id", null: false
@@ -991,6 +1017,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_170000) do
     t.datetime "closed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "basis"
     t.index ["budget_id", "starts_on"], name: "index_finance_budget_periods_on_budget_id_and_starts_on", unique: true
     t.index ["user_id"], name: "index_finance_budget_periods_on_user_id"
     t.check_constraint "ends_on IS NULL OR ends_on >= starts_on", name: "finance_budget_periods_dates"
@@ -3221,6 +3248,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_170000) do
   add_foreign_key "finance_budget_goals", "finance_budgets", column: "budget_id", on_delete: :cascade
   add_foreign_key "finance_budget_notifications", "finance_budgets", column: "budget_id", on_delete: :cascade
   add_foreign_key "finance_budget_notifications", "users", on_delete: :cascade
+  add_foreign_key "finance_budget_period_restatements", "finance_budget_periods", column: "budget_period_id", on_delete: :cascade
+  add_foreign_key "finance_budget_period_restatements", "finance_budgets", column: "budget_id", on_delete: :cascade
+  add_foreign_key "finance_budget_period_restatements", "users", on_delete: :cascade
   add_foreign_key "finance_budget_periods", "finance_budgets", column: "budget_id", on_delete: :cascade
   add_foreign_key "finance_budget_periods", "users", on_delete: :cascade
   add_foreign_key "finance_budget_revisions", "finance_budgets", column: "budget_id", on_delete: :cascade
