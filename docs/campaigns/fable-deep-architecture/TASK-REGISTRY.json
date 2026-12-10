@@ -1,0 +1,4310 @@
+{
+ "campaign": "fable-deep-architecture",
+ "maintained_by": "claude-b2962c5e-coord (coordination agent, model claude-fable-5-2)",
+ "generated": "2026-12-10",
+ "base_commit": "468f69e1",
+ "how_to_read": {
+  "status": "open = not assigned to a workstream; assigned = owned by the named workstream, not yet reported fixed; fixed-earlier <sha> = fixed before this campaign (owner workstream only verifies); partly-fixed; refuted; disputed; uncertain = sources disagree; checked-clean = an audit clean check, no work; handed-to-migration. Workstream agents record 'fixed here at <sha>' in their WSNN.md; this file is refreshed from those on coordination passes.",
+  "evidence": "Statuses come from FIXES-CHANGELOG.md, commit subjects in git log 5c532227..468f69e1 and NIGHTLY_REVIEW.md. Only the high-severity items carry a head_check, made by reading the code at HEAD without running tests. Everything else is a lead, not a fact (AGENT-BRIEF.md evidence standard).",
+  "id_mapping": "PWA-nnn is the register id; local_id (for example A04a-01, R3a-05) is the audit workstream's own id used in MASTER-AUDIT-REPORT.zh.md, CONFIRMED-DEFECTS.md, FIXES-CHANGELOG.md and commit subjects. FT-n are the audit's Fable task packages (FABLE-TASK-BACKLOG.md). F1-F5, O1-O8 are NIGHTLY_REVIEW.md ids; N-* ids were given here to the nightly review's unnumbered items."
+ },
+ "summary": {
+  "entries": 271,
+  "nightly_entries": 45,
+  "audit_entries": 226,
+  "audit_high_medium": 66,
+  "audit_high_medium_assigned_to_a_workstream": 53,
+  "audit_high_medium_out_of_scope": [
+   "PWA-002",
+   "PWA-098",
+   "PWA-100",
+   "PWA-105",
+   "PWA-143",
+   "PWA-144",
+   "PWA-157",
+   "PWA-182"
+  ],
+  "audit_high_medium_unassigned": [],
+  "audit_high_medium_fixed_earlier_without_workstream": [
+   "PWA-026",
+   "PWA-067",
+   "PWA-097",
+   "PWA-141",
+   "PWA-142"
+  ],
+  "status_counts": {
+   "assigned": 123,
+   "index": 1,
+   "open": 33,
+   "fixed-earlier": 42,
+   "checked-clean": 65,
+   "disputed": 1,
+   "refuted": 2,
+   "partly-fixed": 2,
+   "handed-to-migration": 1,
+   "uncertain": 1
+  },
+  "per_workstream_counts": {
+   "WS01": 6,
+   "WS02": 3,
+   "WS03": 12,
+   "WS04": 21,
+   "WS05": 6,
+   "WS06": 8,
+   "WS07": 24,
+   "WS08": 14,
+   "WS09": 14,
+   "WS10": 3,
+   "WS11": 17,
+   "WS12": 29,
+   "none (fixed earlier, no campaign work)": 16,
+   "none (info / checked clean)": 72,
+   "out of campaign scope": 8,
+   "see each id": 1,
+   "unassigned (low severity backlog)": 17
+  }
+ },
+ "tasks": [
+  {
+   "id": "F1",
+   "title": "Google app sign-in is not bound to the device that started it",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "high (P0)",
+   "workstream": "WS01",
+   "status": "assigned",
+   "files": [
+    "services/identity-api/identity_api/google.py",
+    "app/services/client_api/google_assertion.rb",
+    "clients/universal/src-tauri"
+   ],
+   "notes": "Head check: google.py contains no loopback/binding code at 468f69e1: open. Owner decision O3."
+  },
+  {
+   "id": "F2",
+   "title": "Business journal is not re-posted after callback-free writes",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "high (P1)",
+   "workstream": "WS02",
+   "status": "assigned",
+   "files": [
+    "app/models/concerns/finance/journal_source.rb",
+    "app/services/finance/ledger.rb",
+    "app/services/finance/receipt_reconciler.rb",
+    "app/models/finance/category.rb",
+    "app/services/finance/categorizer.rb",
+    "app/models/finance/statement.rb"
+   ],
+   "notes": "Head check: ledger.rb:146/167 still use update_columns with no invalidation call: open. Related PWA-011, PWA-012."
+  },
+  {
+   "id": "F3",
+   "title": "Pre-account takeover through an attacker-started email registration",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium (P2)",
+   "workstream": "WS04",
+   "status": "assigned",
+   "files": [
+    "services/identity-api/identity_api/registration.py",
+    "app/controllers (verify-email pages)",
+    "clients/universal sign-up UI"
+   ],
+   "notes": "Related PWA-220 (anti-enumeration)."
+  },
+  {
+   "id": "F4",
+   "title": "Budget integrity under category rename/removal and late imports",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium-high (P2)",
+   "workstream": "WS06",
+   "status": "assigned",
+   "files": [
+    "app/models/finance/category.rb",
+    "app/services/finance/budget_scopes.rb",
+    "app/services/finance/budget_history.rb",
+    "clients/universal/src/budget/scopes.ts"
+   ],
+   "notes": "category.rb is shared with WS02 (invalidation calls). Owner decision O4. Related PWA-048, PWA-049."
+  },
+  {
+   "id": "F5",
+   "title": "Cloud/local statement transfer drops lifecycle and FX denomination",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium (P3)",
+   "workstream": "WS05",
+   "status": "assigned",
+   "files": [
+    "clients/universal/src/services/transfer.ts",
+    "clients/universal/src/services/store.ts",
+    "clients/universal/src/services/cloudUpload.ts",
+    "app/controllers/client_api/v1/finance_controller.rb"
+   ],
+   "notes": "Owner decision O5. store.ts shared with WS03 and WS10. Related PWA-201, PWA-196, PWA-024, PWA-025."
+  },
+  {
+   "id": "O1",
+   "title": "Owner decision: keep platform OAuth disabled; authorize revoking existing Platform::Application / oauth_access_* rows",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "owner decision",
+   "workstream": "WS04",
+   "status": "assigned",
+   "files": [
+    "config/initializers/doorkeeper.rb"
+   ],
+   "notes": "Production data operation: prepare the exact procedure only."
+  },
+  {
+   "id": "O2",
+   "title": "Owner decision: authorize the push of local main (now 53+ ahead of origin/main)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "owner decision",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    "ops/git-sync.sh"
+   ],
+   "notes": "The reconciliation procedure is prepared in CONFLICT-REGISTER.md part B. WS12 owns the tooling; nobody pushes."
+  },
+  {
+   "id": "O3",
+   "title": "Owner decision: Google Cloud OAuth client type and redirect URIs for F1",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "owner decision",
+   "workstream": "WS01",
+   "status": "assigned",
+   "files": [
+    "docs/infrastructure/GOOGLE_SIGN_IN.md"
+   ]
+  },
+  {
+   "id": "O4",
+   "title": "Owner decision: closed budget periods and late data (grace period or restatement rows)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "owner decision",
+   "workstream": "WS06",
+   "status": "assigned",
+   "files": [
+    "app/services/finance/budget_history.rb"
+   ]
+  },
+  {
+   "id": "O5",
+   "title": "Owner decision: transfer contract for non-posted and foreign-currency rows",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "owner decision",
+   "workstream": "WS05",
+   "status": "assigned",
+   "files": [
+    "clients/universal/src/services/transfer.ts"
+   ]
+  },
+  {
+   "id": "O6",
+   "title": "Owner decision: delete leftover Bullet Train workflows, set read-only permissions, pin actions",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "owner decision",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    ".github/workflows"
+   ],
+   "notes": "Deleting CI workflows is prepare-only (brief rule 8). Related PWA-180."
+  },
+  {
+   "id": "O7",
+   "title": "Owner decision: confirm paranoid sign-in and capture-token revocation on password change",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "owner decision",
+   "workstream": "WS04",
+   "status": "assigned",
+   "files": [
+    "config/initializers/devise.rb",
+    "app/models/user_session.rb"
+   ],
+   "notes": "No engineering work; carry into the campaign's OWNER-DECISIONS.md."
+  },
+  {
+   "id": "O8",
+   "title": "Owner decision / migration: users.password_chosen_at for the account-deletion password requirement",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "owner decision",
+   "workstream": "WS04",
+   "status": "assigned",
+   "files": [
+    "db/schema.rb",
+    "app/services/account_deletion.rb",
+    "services/identity-api/identity_api/accounts.py"
+   ],
+   "notes": "Additive Rails migration 2026121004xxxx plus backfill; identity-api create_account must set it (identity contract with WS01's Google complete path). The data side of deletion is WS10's."
+  },
+  {
+   "id": "N-ACCTDEL",
+   "title": "Account deletion does not require the password for accounts that chose one and later linked Google",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS04",
+   "status": "assigned",
+   "files": [
+    "app/services/account_deletion.rb"
+   ],
+   "notes": "Same work as O8."
+  },
+  {
+   "id": "N-TAGLEN",
+   "title": "SQLite tags.name limit is 40, Rails allows 60",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS03",
+   "status": "assigned",
+   "files": [
+    "clients/universal/src-tauri/migrations"
+   ],
+   "notes": "Needs a forward SQLite migration: claim the directory, next free number after 0037."
+  },
+  {
+   "id": "N-OPS-1",
+   "title": "dev-update judges each commit's migrations with that same commit's classifier",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    "ops/dev-update.sh",
+    "ops/migration_safety.rb"
+   ]
+  },
+  {
+   "id": "N-OPS-2",
+   "title": "release_db.migrate does fallible steps after the irreversible one",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    "ops/release_db.py"
+   ]
+  },
+  {
+   "id": "N-OPS-3",
+   "title": "Release tooling runs from the checkout instead of a git archive of the release commit",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    "ops/release.sh"
+   ]
+  },
+  {
+   "id": "N-OPS-4",
+   "title": "Pre-commit secret guard is skipped when not executable (nightly calls this PWA-177)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    ".githooks/pre-commit",
+    "ops/lib/secret-guard.sh"
+   ],
+   "notes": "Id mismatch with the register, where PWA-177 is 'claims never expire'."
+  },
+  {
+   "id": "N-CRED-1",
+   "title": "Revoking a credit grant while units are reserved strands those units",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS09",
+   "status": "assigned",
+   "files": [
+    "app/services/billie_credits"
+   ],
+   "notes": "Feature is off in Production."
+  },
+  {
+   "id": "N-CRED-2",
+   "title": "Credit hold reaper and grant expiry are never scheduled",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS09",
+   "status": "assigned",
+   "files": [
+    "app/jobs/billie_credits"
+   ],
+   "notes": "The Production schedule file is migration-owned: WS09 hands a patch to WS08's patches/ folder (see PWA-016)."
+  },
+  {
+   "id": "N-AI-1",
+   "title": "Agent read-only switch is not enforced at confirm for billie_command_text proposals",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS09",
+   "status": "assigned",
+   "files": [
+    "app/services/billie_command",
+    "app/services/ai"
+   ]
+  },
+  {
+   "id": "N-AI-2",
+   "title": "Desktop interpret replay returns no plan",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS09",
+   "status": "assigned",
+   "files": [
+    "app/services/billie_command"
+   ]
+  },
+  {
+   "id": "N-AI-3",
+   "title": "No wall-clock budget across agent rounds (Chronos 120 s; 4 x 45 s rounds)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS09",
+   "status": "assigned",
+   "files": [
+    "app/services/ai/agent.rb"
+   ]
+  },
+  {
+   "id": "N-AI-4",
+   "title": "No application request timeout in Puma",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS11",
+   "status": "assigned",
+   "files": [
+    "config/puma.rb"
+   ],
+   "notes": "Interacts with WS08's streamed-body fence fix (63e770e6) and WS09's round budget: agree the numbers in the WS files."
+  },
+  {
+   "id": "N-PERF-1",
+   "title": "Report export loads the whole history in memory",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS11",
+   "status": "assigned",
+   "files": [
+    "app/services/finance/report.rb"
+   ]
+  },
+  {
+   "id": "N-PERF-2",
+   "title": "Prophet fits twice per forecast view (same as hypothesis N-H5)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS11",
+   "status": "assigned",
+   "files": [
+    "app/services/finance/cash_flow_forecast.rb"
+   ],
+   "notes": "Same file as WS07's PWA-046/047."
+  },
+  {
+   "id": "N-PERF-3",
+   "title": "Forecast snapshots grow without bound",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS11",
+   "status": "assigned",
+   "files": [
+    "app/models/finance/forecast_snapshot.rb"
+   ],
+   "notes": "Retention policy touches WS10's privacy-retention manifest."
+  },
+  {
+   "id": "N-PERF-4",
+   "title": "Receipt blobs are read whole on every view",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS11",
+   "status": "assigned",
+   "files": [
+    "app/controllers/finance/receipts_controller.rb"
+   ]
+  },
+  {
+   "id": "N-FIN-1",
+   "title": "Receivable invoice, promise and imported amounts are rounded silently (PWA-161 follow-up)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS07",
+   "status": "assigned",
+   "files": [
+    "app/models/finance/receivable_invoice.rb"
+   ]
+  },
+  {
+   "id": "N-FIN-2",
+   "title": "Recurring 'already posted' guard is inconsistent with the unique index",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "medium",
+   "workstream": "WS07",
+   "status": "assigned",
+   "files": [
+    "app/models/finance/recurring_rule.rb"
+   ]
+  },
+  {
+   "id": "N-SEC-1",
+   "title": "Rails Google assertion check does not pin iss",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS01",
+   "status": "assigned",
+   "files": [
+    "app/services/client_api/google_assertion.rb"
+   ]
+  },
+  {
+   "id": "N-SEC-2",
+   "title": "/api/v1 accepts the browser cookie without CSRF",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS04",
+   "status": "assigned",
+   "files": [
+    "app/controllers/api"
+   ],
+   "notes": "Mitigated by SameSite=Lax and the OAuth gate."
+  },
+  {
+   "id": "N-SEC-3",
+   "title": "Website CSP is minimal (PWA-059)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS04",
+   "status": "assigned",
+   "files": [
+    "config/initializers/content_security_policy.rb"
+   ],
+   "notes": "Duplicate of PWA-059."
+  },
+  {
+   "id": "N-TEST-1",
+   "title": "dashboardOverview.test.tsx depends on the real clock",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    "clients/universal/test/dashboardOverview.test.tsx"
+   ]
+  },
+  {
+   "id": "N-TEST-2",
+   "title": "Prophet cache key is never tested",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS11",
+   "status": "assigned",
+   "files": [
+    "test/services/finance"
+   ]
+  },
+  {
+   "id": "N-TEST-3",
+   "title": "TaxPreparationController#download_evidence is dead code",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "low",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    "app/controllers/tax_preparation_controller.rb"
+   ]
+  },
+  {
+   "id": "N-GAP-1",
+   "title": "cargo test never ran (no Rust toolchain)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "coverage gap",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    "clients/universal/src-tauri"
+   ],
+   "notes": "WS12 installed an isolated 1.94.0 toolchain (see workstreams/WS12.md)."
+  },
+  {
+   "id": "N-GAP-2",
+   "title": "secret-guard allowlist stripping unverified under GNU sed (CI runs Linux)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "coverage gap",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    "ops/lib/secret-guard.sh"
+   ]
+  },
+  {
+   "id": "N-H1",
+   "title": "Hypothesis: dev-update lock handoff race (exit trap removes the re-spawned run's lock)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "hypothesis",
+   "workstream": "WS12",
+   "status": "assigned",
+   "files": [
+    "ops/dev-update.sh"
+   ],
+   "notes": "Related PWA-176."
+  },
+  {
+   "id": "N-H2",
+   "title": "Hypothesis: legacy daily backup fails unattended on GPG pinentry",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "hypothesis",
+   "workstream": "WS08",
+   "status": "assigned",
+   "files": [
+    "ops/backup-daily.sh",
+    "ops/release_db.py"
+   ],
+   "notes": "Related PWA-171. ops/*.sh is WS12 territory: WS08 investigates, WS12 holds the file."
+  },
+  {
+   "id": "N-H3",
+   "title": "Hypothesis: a lost response to a revision-checked shared-classification write is shown as a conflict",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "hypothesis",
+   "workstream": "WS03",
+   "status": "assigned",
+   "files": [
+    "clients/universal/src/services"
+   ]
+  },
+  {
+   "id": "N-H4",
+   "title": "Hypothesis: report commentary privacy filter depends on client-chosen dataset key names",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "hypothesis",
+   "workstream": "WS09",
+   "status": "assigned",
+   "files": [
+    "app/services/reports/commentary.rb"
+   ]
+  },
+  {
+   "id": "N-H5",
+   "title": "Hypothesis: Prophet double fit adds latency in Production (code confirmed, latency not measured)",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "hypothesis",
+   "workstream": "WS11",
+   "status": "assigned",
+   "files": [
+    "app/services/finance/cash_flow_forecast.rb"
+   ],
+   "notes": "Same as N-PERF-2."
+  },
+  {
+   "id": "N-STILL-OPEN",
+   "title": "Earlier audit findings the nightly review found still open in code",
+   "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
+   "severity": "index",
+   "workstream": "see each id",
+   "status": "index",
+   "files": [],
+   "notes": "Universal Client: PWA-191, 192, 193, 197, 198, 199. Finance: PWA-012, 013, 022, 028, 030, 048, 049, 195. Identity: PWA-215, 219, 220, 223. Ops: PWA-176, 113, 177. Each has its own entry."
+  },
+  {
+   "id": "PWA-001",
+   "local_id": "A01A02-01",
+   "title": "Base/reporting currency has two sources of truth and ~10 inline fallbacks to \"USD\"",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/fx/preferences.rb",
+    "app/services/finance/report.rb",
+    "app/services/finance/ask_billie.rb",
+    "app/services/finance/balance_sync.rb",
+    "app/services/finance/budget_history.rb",
+    "app/services/finance/receivables/analysis.rb",
+    "app/services/finance/receivables/evaluation.rb",
+    "app/services/finance/receivables/customer_profile.rb"
+   ],
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "audit FT-2 valuation contract. app/services/finance/fx/ledger_values.rb belongs to Task 01 on the other Mac: do not edit it"
+  },
+  {
+   "id": "PWA-002",
+   "local_id": "A01A02-02",
+   "title": "Currency conversion implemented ~7 times around Fx::Valuation with different missing-rate semantics",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "improvement",
+   "files": [
+    "app/services/finance/accounting/poster.rb",
+    "app/services/finance/receivables/currency.rb",
+    "app/services/finance/fixed_assets/converter.rb",
+    "app/services/finance/market_data/valuation.rb",
+    "app/services/finance/amounts/display.rb",
+    "app/services/finance/fx/history.rb",
+    "app/services/finance/fx/ledger_values.rb"
+   ],
+   "other_campaign": "Task 01 finance materialization (app/services/finance/fx/ledger_values.rb)",
+   "workstream": "out of campaign scope",
+   "out_of_scope_reason": "refactor of seven conversion call sites around Fx::Valuation; fx/ledger_values.rb is owned by Task 01 (other Mac). High merge risk, no single defect. Revisit after Task 01 is reconciled",
+   "status": "open"
+  },
+  {
+   "id": "PWA-003",
+   "local_id": "A01A02-03",
+   "title": "Budget engine duplicated in Rails and TypeScript; TS version uses float arithmetic despite 'integer minor units' claim",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "packages/finance-core/src/budget/engine.ts",
+    "app/services/finance/budget_engine.rb",
+    "docs/architecture/budget-engine.md"
+   ],
+   "workstream": "WS06",
+   "status": "assigned",
+   "notes": "Rails/TS budget engine twin, float arithmetic hypothesis"
+  },
+  {
+   "id": "PWA-004",
+   "local_id": "A01A02-04",
+   "title": "God files: client ledger.ts (2888 lines) and store.ts (1798), Rails controllers holding domain logic",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "clients/universal/src/services/ledger.ts",
+    "clients/universal/src/services/store.ts",
+    "app/controllers/finance/categories_controller.rb",
+    "app/controllers/finance/dimensions_controller.rb",
+    "app/controllers/finance/fixed_assets_controller.rb",
+    "app/services/billie_command/gateway.rb"
+   ],
+   "other_campaign": "Task 01 (ledger-adjacent) for any finance/ledger.rb changes",
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-005",
+   "local_id": "A01A02-05",
+   "title": "Date.iso8601 `begin/rescue nil` pattern copy-pasted; 9 separate parse_date helpers",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/controllers/finance/categories_controller.rb",
+    "app/controllers/finance/tax_overview_controller.rb",
+    "app/models/finance/domain.rb",
+    "app/controllers/finance/reports_studio_controller.rb",
+    "app/controllers/client_api/v1/finance_controller.rb",
+    "app/controllers/client_api/v1/local_databases_controller.rb",
+    "app/services/finance/dashboard_period.rb",
+    "app/services/finance/budget_periods.rb"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-006",
+   "local_id": "A01A02-06",
+   "title": "Bare `rescue` (StandardError) swallowing to nil/false/[] in request paths",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/controllers/finance/accounts_controller.rb",
+    "app/controllers/finance/fixed_assets_controller.rb",
+    "app/services/billie_command/gateway.rb",
+    "app/services/ai/pricing_registry.rb",
+    "app/services/finance/fixed_assets/taxonomy.rb"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier bf351894",
+   "notes": "partial: ai_available? logging and narrow JSON rescue only"
+  },
+  {
+   "id": "PWA-007",
+   "local_id": "A01A02-07",
+   "title": "Finance::FeedbackLoops has no callers",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/services/finance/feedback_loops.rb"
+   ],
+   "other_campaign": "FIE V2 / BAIE campaigns (possible)",
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-008",
+   "local_id": "A01A02-08",
+   "title": "Abstract-base NotImplementedError stubs and 'coming soon' paths reviewed",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/connect/provider_adapter.rb",
+    "app/services/finance/fixed_assets/valuation/provider.rb",
+    "app/services/billie_command/handlers/amount_query.rb",
+    "app/services/billie_command/handlers/legacy_write.rb",
+    "lib/active_storage/service/private_database_service.rb",
+    "app/helpers/downloads_helper.rb",
+    "app/controllers/finance/add_sync_controller.rb",
+    "clients/universal/src/pages/tax/TaxComingSoon.tsx"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-009",
+   "local_id": "A01A02-09",
+   "title": "Dead-code sweep for Ruby classes and TS modules found nothing besides FeedbackLoops",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-010",
+   "local_id": "A01A02-10",
+   "title": "Many fire-and-forget `.catch(() => undefined)` in the client UI",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "clients/universal/src/components/NextStep.tsx",
+    "clients/universal/src/components/BudgetDraftWorkspace.tsx",
+    "clients/universal/src/components/CategoryTree.tsx",
+    "clients/universal/src/accounts/AccountAssistant.tsx",
+    "clients/universal/src/accounts/localBackend.ts",
+    "clients/universal/src/hooks/useAccount.tsx"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-011",
+   "local_id": "A03-A15-01",
+   "title": "Production inline Active Job + retry_on(wait:) raises NotImplementedError (not StandardError) out of after_commit: the user's financial write is committed but the request fails",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "config/environments/production.rb",
+    "app/jobs/finance/accounting_post_job.rb",
+    "app/models/concerns/finance/journal_source.rb",
+    "app/jobs/billie_command/retention_job.rb"
+   ],
+   "workstream": "WS02",
+   "status": "fixed-earlier 82243f10",
+   "notes": "verify at HEAD, then build the durable marker (PWA-012 / audit FT-5) inline retry no longer escapes after_commit; RetentionJob part in fedd528b. Durable repair marker is PWA-012",
+   "head_check": "fixed: journal_source.rb rescues NotImplementedError (82243f10)"
+  },
+  {
+   "id": "PWA-012",
+   "local_id": "A03-A15-02",
+   "title": "Inline accounting posting failures (or lease refusals) leave no durable repair marker; reconciliation is never scheduled",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/models/concerns/finance/journal_source.rb",
+    "app/models/finance/statement.rb",
+    "app/jobs/application_job.rb",
+    "lib/billie_job_guard.rb",
+    "ops/local-production/bin/run-service",
+    "app/models/finance/book.rb"
+   ],
+   "other_campaign": "partial: run-service and jobs.py are owned by local-first-production (claude-582ff47d); app side is unowned",
+   "workstream": "WS02",
+   "status": "assigned",
+   "notes": "F2 safety net: scheduled reconcile or durable repair marker. The job schedule file ops/local-production/agent/billie_agent/jobs.py is migration-owned: prepare a patch under patches/ only"
+  },
+  {
+   "id": "PWA-013",
+   "local_id": "A03-A15-03",
+   "title": "Composite ON DELETE SET NULL foreign keys null user_id (NOT NULL): deleting a matched transaction fails",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "db/schema.rb",
+    "app/models/finance/forecast_assumption.rb",
+    "app/models/finance/transaction.rb",
+    "app/services/finance/settlements/recorder.rb",
+    "app/services/finance/data_deletion.rb"
+   ],
+   "other_campaign": "Task 01 finance materialization (claude-eeacfe1b) owns db/schema.rb; coordinate the migration claim",
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "needs a Rails migration (FK SET NULL (col)): claim db/schema.rb; Task 01 may hold schema changes on the other Mac"
+  },
+  {
+   "id": "PWA-014",
+   "local_id": "A03-A15-04",
+   "title": "Cloud job fence (BillieJobGuard fence mode) checks only at BEGIN: autocommit bulk writes and external side effects are unfenced",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "lib/billie_job_guard.rb",
+    "lib/billie_write_fence.rb",
+    "app/services/login_events/retention.rb",
+    "app/services/privacy_retention.rb",
+    "ops/cloud-run/scheduled_jobs.py"
+   ],
+   "other_campaign": "local-first-production (claude-582ff47d): lib/billie_job_guard.rb is the campaign's APP_CHANGES §4 app change; ops/cloud-run/**",
+   "workstream": "WS08",
+   "status": "fixed-earlier cdb4af9f",
+   "notes": "verify the fix covers autocommit writes; lib/billie_job_guard.rb is WS08's job guard fails closed outside guarded transactions (migration lead); not re-verified here"
+  },
+  {
+   "id": "PWA-015",
+   "local_id": "A03-A15-05",
+   "title": "Long fenced transactions hold the Neon write_fence FOR SHARE across network I/O and whole-job batches, delaying failback",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/services/finance/fx/store.rb",
+    "app/services/finance/fx/synchronizer.rb",
+    "app/services/billie_command/observability/retention.rb",
+    "lib/billie_job_guard.rb"
+   ],
+   "other_campaign": "local-first-production (fence semantics); code paths themselves are unowned",
+   "workstream": "WS08",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-016",
+   "local_id": "A03-A15-06",
+   "title": "Several Production jobs have no schedule on either runtime (budget maintenance, scheduled reviews, forecast/knowledge learning on local Production)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "ops/local-production/agent/billie_agent/jobs.py",
+    "app/jobs/finance/budget_maintenance_job.rb",
+    "lib/tasks/finance_budget_maintenance.rake",
+    "lib/tasks/finance_scheduled_reviews.rake",
+    "ops/cloud-run/forecast_learning_job.py",
+    "docs/operations/SCHEDULED_JOBS.md"
+   ],
+   "other_campaign": "local-first-production (claude-582ff47d): ops/local-production/agent/billie_agent/jobs.py",
+   "workstream": "WS08",
+   "status": "assigned",
+   "notes": "job schedules live in ops/local-production: patch only. WS06 (BudgetMaintenanceJob) and WS09 (credit reaper) depend on it"
+  },
+  {
+   "id": "PWA-017",
+   "local_id": "A03-A15-07",
+   "title": "Mail delivery jobs in Production: AccountSecurityDeliveryJob uses an in-process :async queue (lost on restart, outside lease/standby gates); WelcomeMailer runs inline in the request",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/jobs/account_security_delivery_job.rb",
+    "app/models/user.rb",
+    "app/jobs/finance_knowledge_job.rb"
+   ],
+   "workstream": "WS04",
+   "status": "assigned",
+   "notes": "AccountSecurityDeliveryJob on the in-process :async queue"
+  },
+  {
+   "id": "PWA-018",
+   "local_id": "A03-A15-08",
+   "title": "Unindexed FK columns: finance_journal_lines.account_currency_ledger_id and finance_settlements.source_statement_id",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "db/schema.rb"
+   ],
+   "other_campaign": "Task 01 (claude-eeacfe1b) owns db/schema.rb",
+   "workstream": "WS11",
+   "status": "assigned",
+   "notes": "index migration: claim db/schema.rb"
+  },
+  {
+   "id": "PWA-019",
+   "local_id": "A03-A15-09",
+   "title": "Dimension sync tombstone-by-absence also deletes local budgets of a name-matched, device-created project",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "clients/universal/src/services/webSync.ts"
+   ],
+   "workstream": "WS03",
+   "status": "assigned",
+   "notes": "subsumed by PWA-198"
+  },
+  {
+   "id": "PWA-020",
+   "local_id": "A03-A15-10",
+   "title": "Checked clean: uniqueness validations, money types, Rails/SQLite enums and amounts, composite owner FKs",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "db/schema.rb",
+    "app/models/**",
+    "clients/universal/src-tauri/migrations/0007_ledger.sql",
+    "packages/finance-core/src/money.ts",
+    "clients/universal/src-tauri/src/transaction.rs"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-021",
+   "local_id": "A03-A15-11",
+   "title": "Checked clean: duplicate/overlapping execution of FX, retention, posting and sync",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "config/puma.rb",
+    "app/services/finance/fx/store.rb",
+    "app/services/billie_command/observability/retention.rb",
+    "app/services/finance/accounting/automatic_posting.rb",
+    "clients/universal/src/hooks/useFinance.tsx",
+    "clients/universal/src/services/webSync.ts",
+    "clients/universal/src-tauri/migrations/0021_dimension_sync_identity.sql",
+    "ops/local-production/agent/billie_agent/lease.py"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-022",
+   "local_id": "A04a-01",
+   "title": "Net worth / available funds (Fx::Portfolio) ignore currency-subledger postings: raw pocket only, no tail, unpocketed foreign postings dropped",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/fx/portfolio.rb",
+    "app/services/finance/amounts/native_balances.rb",
+    "app/services/finance/overview_data.rb",
+    "app/services/finance/account_table_data.rb",
+    "test/services/finance/multi_currency/lifecycle_test.rb"
+   ],
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "confirmed by audit V1 (medium after review). Still present at HEAD by reading fx/portfolio.rb: no subledger read",
+   "head_check": "still present: fx/portfolio.rb has no AccountCurrencyLedger/subledger read (native_balances.rb has one)"
+  },
+  {
+   "id": "PWA-023",
+   "local_id": "A04a-02",
+   "title": "Admin account transfer (OfficialAccountSync) drops the multi-currency lifecycle: settled_into rows revive, pending/cancelled rows become posted",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "app/services/official_account_sync/catalog.rb",
+    "app/services/official_account_sync/dataset.rb",
+    "db/schema.rb (finance_transactions",
+    "app/models/finance/transaction.rb"
+   ],
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "OfficialAccountSync drops lifecycle. catalog.rb at HEAD lists superseded_by_id/source_currency/settlement_fx/confirmed_fx: partially addressed or always present, not verified. Owner decision OD-A2 (do not run the sync) stands",
+   "head_check": "uncertain: catalog.rb carries lifecycle columns; behaviour not re-run"
+  },
+  {
+   "id": "PWA-024",
+   "local_id": "A04a-03",
+   "title": "Native Overview / NextStep / AI context / commands count cancelled entries and use recorded instead of settled amounts and currency (diverges from device Reports and Rails)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/overview/local.ts",
+    "packages/finance-core/src/snapshot.ts",
+    "clients/universal/src/services/store.ts",
+    "clients/universal/src/services/ledger.ts",
+    "app/services/finance/overview_data.rb",
+    "app/models/finance/transaction.rb",
+    "clients/universal/src/commands/handlers.ts",
+    "clients/universal/src/components/NextStep.tsx"
+   ],
+   "workstream": "WS05",
+   "status": "assigned",
+   "notes": "device Overview/NextStep/AI context count cancelled entries: required once the transfer carries lifecycle (audit FT-7). Files overlap WS03 (store.ts) and WS11 (Overview reads)"
+  },
+  {
+   "id": "PWA-025",
+   "local_id": "A04a-04",
+   "title": "Import dedupe stored-row set differs between Rails and the device (manual, pending and unsettled rows)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/duplicate_detector.rb",
+    "clients/universal/src/services/store.ts"
+   ],
+   "workstream": "WS05",
+   "status": "assigned",
+   "notes": "import dedupe set differs between Rails and device: decides what a transfer treats as duplicate"
+  },
+  {
+   "id": "PWA-026",
+   "local_id": "A04a-05",
+   "title": "'Find accounts' totals add amounts owed on liabilities to asset balances (Rails and device)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/smart_command/account_handlers.rb",
+    "clients/universal/src/accounts/localBackend.ts",
+    "clients/universal/src/accounts/AccountAssistant.tsx"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 434fb879",
+   "notes": "Rails side; device side 0e619d0c"
+  },
+  {
+   "id": "PWA-027",
+   "local_id": "A04a-06",
+   "title": "Device single-currency net worth treats unknown balances as 0 instead of unknown (Rails reports them missing)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/services/ledger.ts",
+    "packages/finance-core/src/ledger/domain.ts",
+    "app/models/finance/bank_account.rb",
+    "app/services/finance/overview_data.rb"
+   ],
+   "workstream": "WS07",
+   "status": "disputed",
+   "notes": "fix 95f94df0 was reverted by f4c1eff5: the premise did not hold for this path (unknown-balance accounts are excluded, not counted as 0). WS07 decides whether any defect remains."
+  },
+  {
+   "id": "PWA-028",
+   "local_id": "A04a-07",
+   "title": "Same-currency manual entries on bank accounts are never reconciled with the later statement row (double count unless descriptions match)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "hypothesis",
+   "files": [
+    "app/models/finance/transaction.rb",
+    "app/services/finance/duplicate_detector.rb",
+    "app/services/finance/import_plan.rb"
+   ],
+   "workstream": "WS07",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-029",
+   "local_id": "A04a-08",
+   "title": "Account drawer 'recent' labels every entry with the account currency and shows the recorded, not settled, amount",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/account_table_data.rb"
+   ],
+   "workstream": "WS07",
+   "status": "fixed-earlier 7e841fdd"
+  },
+  {
+   "id": "PWA-030",
+   "local_id": "A04a-09",
+   "title": "Re-importing an overlapping statement brings back rows the person moved to the trash",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/services/finance/duplicate_detector.rb",
+    "clients/universal/src/services/store.ts"
+   ],
+   "workstream": "WS07",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-031",
+   "local_id": "A04a-10",
+   "title": "Checked: internal transfers and card payments excluded from income/expense on both sides; cross-currency legs and refund caps",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/ledger.rb",
+    "packages/finance-core/schema/financial-schema.json (transaction_kinds)",
+    "app/models/finance/transaction.rb",
+    "packages/finance-core/src/ledger/domain.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-032",
+   "local_id": "A04a-11",
+   "title": "Checked: archived accounts still count in net worth (documented rule, consistent Rails/client)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "docs/architecture/finance-domain-spec.md",
+    "app/services/finance/fx/portfolio.rb",
+    "clients/universal/src/overview/model.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-033",
+   "local_id": "A04a-12",
+   "title": "Checked: pending never moves balances; partial-settlement and open-suggestion double count are documented limitations",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/amounts/sql.rb",
+    "app/services/finance/account_facts.rb",
+    "clients/universal/src/services/fxLedger.ts",
+    "docs/architecture/multi-currency-ledger.md"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-034",
+   "local_id": "A04a-13",
+   "title": "Checked: credit-card sign convention on import is gated; card payments in on a liability are classified card_payment",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "packages/finance-core/src/universal/normalize.ts",
+    "app/models/finance/domain.rb",
+    "app/services/finance/categorizer.rb",
+    "app/services/finance/transfer_review.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-035",
+   "local_id": "A04b-01",
+   "title": "Local (SQLite) FX archive keeps only the newest 32 sheets and never pins any, so native reports and dated net worth cannot value foreign-currency entries older than about 6 weeks",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/services/fxCache.ts",
+    "clients/universal/src/hooks/useFx.ts",
+    "app/controllers/client_api/v1/fx_controller.rb",
+    "clients/universal/src/services/fxLedger.ts",
+    "docs/architecture/global-currency-fx.md"
+   ],
+   "workstream": "WS03",
+   "status": "assigned",
+   "notes": "client FX archive of 32 sheets; touches fxCache.ts and the client_api FX endpoint"
+  },
+  {
+   "id": "PWA-036",
+   "local_id": "A04b-02",
+   "title": "Net-worth and point-in-time valuations accept a rate sheet of any age (no 7-day bound), unlike ledger valuations, and the historical net-worth series drops the stale warning",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/fx/portfolio.rb",
+    "app/services/finance/fx/ledger_values.rb",
+    "app/services/finance/fx/history.rb",
+    "app/services/finance/reports/fact_provider.rb",
+    "app/services/finance/fixed_assets/converter.rb",
+    "app/services/finance/market_data/valuation.rb",
+    "app/services/finance/report.rb",
+    "clients/universal/src/services/fxLedger.ts"
+   ],
+   "other_campaign": "Task 01 (claude-eeacfe1b) owns app/services/finance/fx/ledger_values.rb (reference only; it is the correct side). The proposed changes are in unowned files.",
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "with PWA-022; verified low. Do not edit fx/ledger_values.rb (Task 01)"
+  },
+  {
+   "id": "PWA-037",
+   "local_id": "A04b-03",
+   "title": "Budget notification dates render one day early west of UTC (date-only ISO string parsed as UTC midnight)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/pages/BudgetsHome.tsx",
+    "app/services/finance/budget_notifications.rb",
+    "clients/universal/web/budgetsBackend.ts"
+   ],
+   "workstream": "WS06",
+   "status": "fixed-earlier 081aab7d"
+  },
+  {
+   "id": "PWA-038",
+   "local_id": "A04b-04",
+   "title": "Native FX sheet is selected by the UTC date but positions are valued on the local date; in US evenings a sheet dated 'tomorrow' would make every foreign holding a missing rate",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "clients/universal/src/hooks/useFx.ts",
+    "clients/universal/src/components/FxPosition.tsx",
+    "packages/finance-core/src/fx.ts",
+    "app/services/finance/fx/preferences.rb",
+    "app/services/finance/fx/providers.rb",
+    "clients/universal/src/pages/FinancialDataHub.tsx"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 50aece65"
+  },
+  {
+   "id": "PWA-039",
+   "local_id": "A04b-05",
+   "title": "Person-facing finance dates still use the UTC Date.current (or created_at.to_date) instead of User#finance_today",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/budget_drafts.rb",
+    "app/services/finance/insight_patterns.rb",
+    "app/models/finance/receivable_invoice.rb",
+    "app/services/finance/receivables/reconciler.rb",
+    "app/services/finance/market_data/valuation.rb",
+    "app/services/finance/accounting/poster.rb",
+    "app/services/finance/overview_data.rb",
+    "app/services/finance/cloud_learning.rb"
+   ],
+   "workstream": "WS07",
+   "status": "fixed-earlier eaa2bb98",
+   "notes": "receivables part in effbc407; WS07 confirms no UTC Date.current remains"
+  },
+  {
+   "id": "PWA-040",
+   "local_id": "A04b-06",
+   "title": "Fixed-asset and crypto net-worth additions are rounded half-up to 2 places regardless of reporting currency; crypto USD values are not rounded at all",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/fixed_assets/portfolio.rb",
+    "app/services/finance/market_data/portfolio.rb",
+    "app/services/finance/market_data/valuation.rb",
+    "app/services/finance/ledger_report.rb"
+   ],
+   "other_campaign": "overlaps the Task 01 currency-precision plan (docs/campaigns/task-01/CURRENCY-PRECISION.md, stage 1, F6); the files themselves are not claimed",
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "overlaps Task 01 CURRENCY-PRECISION plan: record, do not pre-empt"
+  },
+  {
+   "id": "PWA-041",
+   "local_id": "A04b-07",
+   "title": "One currency moving more than 50% rejects the whole Frankfurter batch (fallback ECB covers about 30 currencies), and history backfill runs only after a successful latest sync",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/services/finance/fx/synchronizer.rb",
+    "app/services/finance/fx/providers.rb"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-042",
+   "local_id": "A04b-08",
+   "title": "Rails/TS FX conversion parity: exact arithmetic, half-even rounding, cross and inverse rates, multi-scale totals (1000 JPY + 3.456 KWD into USD)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/fx/valuation.rb",
+    "app/services/finance/fx/registry.rb",
+    "packages/finance-core/src/fx.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-043",
+   "local_id": "A04b-09",
+   "title": "Weekend and holiday rate lookup, and the missing-rate fallback, are consistent and never assume 1:1",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/fx/store.rb",
+    "app/services/finance/fx/ledger_values.rb",
+    "clients/universal/src/services/fxLedger.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-044",
+   "local_id": "A04b-10",
+   "title": "Period boundaries (this month, last month, custom month start, end of month, leap years) match between Rails and TS and use the person's local day",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/dashboard_period.rb",
+    "packages/finance-core/src/period.ts",
+    "app/models/finance/domain.rb",
+    "packages/finance-core/src/ledger/domain.ts",
+    "app/services/finance/reports/period.rb",
+    "packages/reporting/src/studio/period.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-045",
+   "local_id": "A04b-11",
+   "title": "SQLite money columns are INTEGER cents or TEXT decimals (no REAL), and Report Studio exports are exponent-aware",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src-tauri/migrations/*.sql",
+    "packages/reporting/src/studio/format.ts",
+    "packages/reporting/src/export/workbook.ts",
+    "app/services/finance/excel_report.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-046",
+   "local_id": "A04c-01",
+   "title": "Cash-flow forecast deducts every past unposted recurring occurrence again (forecast_only / confirm_before_recording / smart_match-pending rules), lumped into today",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/cash_flow_forecast.rb",
+    "app/models/finance/recurring_rule.rb",
+    "app/services/finance/recurring_poster.rb",
+    "app/services/finance/financing/loan_recurring_sync.rb"
+   ],
+   "other_campaign": "FIE V2 (branch fie-v2-forecast, app/services/finance/forecasting/extractor.rb) reuses the same logic; main's cash_flow_forecast.rb itself is unclaimed",
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "recurring occurrence identity in the forecast (audit FT-3). cash_flow_forecast.rb is also a WS11 hot path: short claims",
+   "head_check": "probably still present: occurrence_dates adds rule.due_dates(today) (overdue, unposted) to the window; only already-posted dates are filtered"
+  },
+  {
+   "id": "PWA-047",
+   "local_id": "A04c-02",
+   "title": "Canonical forecast double-counts receivable income: baseline income average includes past invoice payments while open invoices are also folded in as expected collections",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/cash_flow_forecast.rb",
+    "app/controllers/finance/forecast_controller.rb",
+    "app/models/finance/receivable_payment.rb"
+   ],
+   "other_campaign": "FIE V2 may replace this forecast path (fie-v2-forecast); check its extractor for the same seam",
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "same file as PWA-046"
+  },
+  {
+   "id": "PWA-048",
+   "local_id": "A04c-03",
+   "title": "Budget rollover policy carry is applied by notifications but ignored by the budget status shown on the page, to Billie and in reports",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/models/finance/budget.rb",
+    "app/services/finance/budget_history.rb",
+    "app/services/finance/budget_notifications.rb",
+    "app/controllers/finance/budgets_controller.rb",
+    "app/services/ai/financial_reads.rb",
+    "app/services/finance/reports/fact_provider.rb"
+   ],
+   "workstream": "WS06",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-049",
+   "local_id": "A04c-04",
+   "title": "Envelope rollover is a static per-label value applied to every period forever (next_envelope_rollover is never called)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/models/finance/budget.rb",
+    "app/services/finance/budget_actions.rb",
+    "app/services/finance/budget_methods.rb"
+   ],
+   "workstream": "WS06",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-050",
+   "local_id": "A04c-05",
+   "title": "Billie recurring.confirm can get stuck on an already-posted first due date when next_on did not advance",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/services/billie_command/handlers/recurring_confirm.rb",
+    "app/services/finance/recurring_poster.rb"
+   ],
+   "workstream": "WS07",
+   "status": "fixed-earlier d718ecda",
+   "notes": "follow-up 50b76b1d"
+  },
+  {
+   "id": "PWA-051",
+   "local_id": "A04c-06",
+   "title": "Recurring due-date enumeration silently stops for very old daily schedules (5000-occurrence cap from start_on)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/models/finance/recurring_rule.rb",
+    "app/services/finance/financing/loan_recurring_sync.rb"
+   ],
+   "workstream": "WS07",
+   "status": "fixed-earlier c9ff6993"
+  },
+  {
+   "id": "PWA-052",
+   "local_id": "A04c-07",
+   "title": "Legacy budget spending uses case-sensitive category match while BudgetHistory/BudgetScopes uses LOWER(): closed periods may disagree with live status",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/models/finance/budget.rb",
+    "app/services/finance/budget_scopes.rb",
+    "app/services/finance/budget_history.rb"
+   ],
+   "workstream": "WS06",
+   "status": "fixed-earlier 1525e3ad",
+   "notes": "follow-up 6cccec71"
+  },
+  {
+   "id": "PWA-053",
+   "local_id": "A04c-08",
+   "title": "Checked clean: budget refunds, transfers, period boundaries and Ruby/TS parity",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/models/finance/transaction.rb",
+    "packages/finance-core/schema/financial-schema.json",
+    "app/services/finance/budget_periods.rb",
+    "packages/finance-core/src/budget/periods.ts",
+    "packages/finance-core/src/ledger/domain.ts",
+    "clients/universal/src/services/ledger.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-054",
+   "local_id": "A04c-09",
+   "title": "Checked clean: recurring month-end/leap-day anchoring and duplicate-post protection",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/models/finance/domain.rb",
+    "packages/finance-core/src/ledger/domain.ts",
+    "app/services/finance/recurring_poster.rb",
+    "app/services/finance/recurring_matcher.rb",
+    "app/services/finance/financing/frequency.rb",
+    "app/controllers/finance/recurring_rules_controller.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-055",
+   "local_id": "A04c-10",
+   "title": "Checked clean: fixed-asset depreciation engine and inclusion in net worth exactly once",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/fixed_assets/accounting/engine.rb",
+    "app/services/finance/fixed_assets/book_value.rb",
+    "app/services/finance/fixed_assets/values.rb",
+    "app/services/finance/fixed_assets/portfolio.rb",
+    "app/services/billie_command/handlers/net_worth_query.rb",
+    "app/services/finance/ledger_report.rb",
+    "app/services/finance/account_table_data.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-056",
+   "local_id": "A04c-11",
+   "title": "Checked clean: Billie credits cannot double-spend or go negative; tax calculator Ruby/TS parity; amortization payoff",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/billie_credits/accounting.rb",
+    "db/schema.rb",
+    "app/services/tax/calculator.rb",
+    "packages/tax-knowledge/src/calculator.ts",
+    "app/services/finance/financing/amortization.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-057",
+   "local_id": "A05-01",
+   "title": "Web sign-in and password-reset endpoints have no application rate limit; password reset is not paranoid (account enumeration, lockout DoS, reset-email flooding)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/controllers/sessions_controller.rb",
+    "app/controllers/passwords_controller.rb",
+    "config/initializers/devise.rb",
+    "app/views/devise/passwords/new.html.erb",
+    "app/controllers/client_api/v1/sessions_controller.rb",
+    "docs/infrastructure/DOMAIN_AND_CLOUDFLARE.md"
+   ],
+   "workstream": "WS04",
+   "status": "fixed-earlier 362cc248",
+   "notes": "verify only Rails rate limit only; the edge rule is migration-owned (ops/cloudflare)"
+  },
+  {
+   "id": "PWA-058",
+   "local_id": "A05-02",
+   "title": "Receipt-only Shortcut capture token can read every receipt of its owner, including matched bank transaction description/amount/date",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/controllers/client_api/v1/receipts_controller.rb",
+    "config/routes.rb"
+   ],
+   "workstream": "WS04",
+   "status": "refuted",
+   "notes": "audit V2 D6: documented token scope; optional hardening only"
+  },
+  {
+   "id": "PWA-059",
+   "local_id": "A05-03",
+   "title": "Website CSP sets only object-src/base-uri/frame-ancestors; no script-src/default-src defense in depth",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "config/initializers/content_security_policy.rb"
+   ],
+   "workstream": "WS04",
+   "status": "assigned",
+   "notes": "website CSP (nightly: still minimal)"
+  },
+  {
+   "id": "PWA-060",
+   "local_id": "A05-04",
+   "title": "Production CORS allowlist for the app API includes http://localhost:1420",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "config/initializers/cors.rb"
+   ],
+   "workstream": "WS04",
+   "status": "fixed-earlier 362cc248"
+  },
+  {
+   "id": "PWA-061",
+   "local_id": "A05-05",
+   "title": "Tenant isolation of finance, client_api, Billie Command, feedback and reports controllers: no IDOR found",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/controllers/finance/base_controller.rb",
+    "app/controllers/client_api/v1/base_controller.rb",
+    "app/controllers/finance/dimensions_controller.rb",
+    "app/controllers/finance/reports_studio_controller.rb",
+    "app/controllers/concerns/feedback_endpoints.rb",
+    "app/services/feedback/subject.rb",
+    "app/services/billie_command/gateway.rb",
+    "app/models/finance/tag_rule.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-062",
+   "local_id": "A05-06",
+   "title": "Demo Data Studio current_user override and Multi-Account switching: no cross-account leak found",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/controllers/concerns/demo_studio/data_context.rb",
+    "app/services/demo_studio/context.rb",
+    "app/controllers/demo_studio/sessions_controller.rb",
+    "app/controllers/multi_accounts_controller.rb",
+    "app/models/device_accounts.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-063",
+   "local_id": "A05-07",
+   "title": "Session tokens, Google sign-in and identity-api flows: checked clean",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/models/user_session.rb",
+    "app/models/client_api/session_token.rb",
+    "app/models/finance/capture_token.rb",
+    "app/services/google_id_token_verifier.rb",
+    "app/services/google_sign_in.rb",
+    "app/controllers/client_api/v1/sessions_controller.rb",
+    "services/identity-api/identity_api/google.py",
+    "services/identity-api/identity_api/origin_guard.py"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-064",
+   "local_id": "A05-08",
+   "title": "SQL injection, command injection, SSRF and upload handling: checked clean",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/smart_command/transaction_filter.rb",
+    "app/controllers/finance/receipts_controller.rb",
+    "app/services/finance/statement_workbook.rb",
+    "app/services/finance/local_ocr.rb",
+    "app/services/finance/fx/providers.rb",
+    "app/services/ai/endpoint_guard.rb",
+    "app/services/ai/adapters/base.rb",
+    "app/models/ai/connection.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-065",
+   "local_id": "A05-09",
+   "title": "CSRF, CORS (prior C-04), logging filters, edge Worker and Tauri shell: checked clean",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/controllers/application_controller.rb",
+    "config/initializers/cors.rb",
+    "config/initializers/filter_parameter_logging.rb",
+    "lib/billie_origin_guard.rb",
+    "ops/cloudflare/worker.mjs",
+    "ops/cloudflare/coordinator.mjs",
+    "clients/universal/src-tauri/tauri.conf.json",
+    "clients/universal/src-tauri/capabilities/default.json"
+   ],
+   "other_campaign": "ops/cloudflare/** and ops/local-production/** owned by local-first Production migration (claude-582ff47d); reviewed read-only",
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-066",
+   "local_id": "A05-10",
+   "title": "Minor account-existence oracles (app sign-in 'locked' vs 'invalid_credentials'; invitation notice when registration closed)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/controllers/client_api/v1/sessions_controller.rb",
+    "app/controllers/account/invitations_controller.rb"
+   ],
+   "workstream": "WS04",
+   "status": "fixed-earlier 362cc248",
+   "notes": "plus f6f9450a (paranoid sign-in)"
+  },
+  {
+   "id": "PWA-067",
+   "local_id": "A06-01",
+   "title": "AI Insight card actions (dismiss/later/rate/withdraw) fail silently when the API call rejects",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/pages/Insights.tsx",
+    "clients/universal/src/insights/InsightCard.tsx"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 081aab7d"
+  },
+  {
+   "id": "PWA-068",
+   "local_id": "A06-02",
+   "title": "Budget 'month start day' input: invalid value is shown as current and the failed save is swallowed",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/pages/Budgets.tsx",
+    "clients/universal/src/services/ledger.ts"
+   ],
+   "workstream": "WS06",
+   "status": "fixed-earlier 1917b5f7"
+  },
+  {
+   "id": "PWA-069",
+   "local_id": "A06-03",
+   "title": "Donut-chart legends in Categories and Recurring are click-only list items (not keyboard or screen-reader operable)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/categories/CategoriesCharts.tsx",
+    "clients/universal/src/recurring/RecurringCharts.tsx"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 081aab7d"
+  },
+  {
+   "id": "PWA-070",
+   "local_id": "A06-04",
+   "title": "Several page-level data reads have no error handling or stale-response guard (silent failure, out-of-order results shown as current)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/pages/Transactions.tsx",
+    "clients/universal/src/pages/Import.tsx",
+    "clients/universal/src/pages/FinancialDataHub.tsx",
+    "clients/universal/src/pages/Manual.tsx",
+    "clients/universal/src/pages/Accounts.tsx"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-071",
+   "local_id": "A06-05",
+   "title": "Page-level client navigation is state-based; there is no router, only #/settings/<tab> is deep-linkable",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "clients/universal/src/App.tsx"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-072",
+   "local_id": "A06-06",
+   "title": "Checked clean: amount/date entry validation and transfer form",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src/components/EntryForm.tsx",
+    "clients/universal/src/services/ledger.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-073",
+   "local_id": "A06-07",
+   "title": "Checked clean: modals and nav accessibility",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src/accounts/AccountsPage.tsx",
+    "clients/universal/src/App.tsx"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-074",
+   "local_id": "A07-01",
+   "title": "Desktop Accounts page reloads the entire ledger into JS 3-5 times on every data refresh, sync status change or FX refresh",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/pages/Accounts.tsx",
+    "clients/universal/src/components/FxPosition.tsx",
+    "clients/universal/src/services/ledger.ts",
+    "clients/universal/src/hooks/useFinance.tsx",
+    "clients/universal/src/hooks/useFx.ts"
+   ],
+   "workstream": "WS11",
+   "status": "assigned",
+   "notes": "not measured by the audit; measure first",
+   "head_check": "not checked (needs measurement)"
+  },
+  {
+   "id": "PWA-075",
+   "local_id": "A07-02",
+   "title": "Every local mutation triggers a full reload of all transactions, and one monolithic React context re-renders every consumer",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/hooks/useFinance.tsx",
+    "clients/universal/src/services/store.ts",
+    "clients/universal/src/pages/Transactions.tsx"
+   ],
+   "workstream": "WS11",
+   "status": "assigned",
+   "notes": "useFinance.tsx/store.ts shared with WS03/WS05"
+  },
+  {
+   "id": "PWA-076",
+   "local_id": "A07-03",
+   "title": "Accounts page rebuilds rows, table actions, page data and assistant env on every render, defeating its own useMemo",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/pages/Accounts.tsx",
+    "clients/universal/src/accounts/AccountsPage.tsx"
+   ],
+   "workstream": "WS11",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-077",
+   "local_id": "A07-04",
+   "title": "Device sync is all-or-nothing: any single change on the web re-downloads and re-diffs the entire ledger; the fingerprint endpoint runs about 22 aggregate queries per check",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/controllers/client_api/v1/finance_controller.rb",
+    "clients/universal/src/services/webSync.ts",
+    "clients/universal/src/services/store.ts"
+   ],
+   "other_campaign": "Local-first Production migration (schema/db replacement): do not implement before that campaign decides the schema; db/schema.rb is also Task 01 owned.",
+   "workstream": "WS03",
+   "status": "assigned",
+   "notes": "delta sync / change feed (audit FT-6). Design only unless cheap: needs a schema decision; record the contract"
+  },
+  {
+   "id": "PWA-078",
+   "local_id": "A07-05",
+   "title": "GET /app/transactions posts recurring rules on read, with one EXISTS query per due date and per-request service construction",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/controllers/finance/transactions_controller.rb",
+    "app/services/finance/recurring_poster.rb"
+   ],
+   "workstream": "WS11",
+   "status": "assigned",
+   "notes": "posts recurring rules on GET: coordinate with WS07 (occurrence identity)"
+  },
+  {
+   "id": "PWA-079",
+   "local_id": "A07-06",
+   "title": "Bulk tag apply issues find_or_create_by per id with no cap on the id list",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/controllers/finance/categories_controller.rb"
+   ],
+   "workstream": "WS11",
+   "status": "fixed-earlier bf351894"
+  },
+  {
+   "id": "PWA-080",
+   "local_id": "A07-07",
+   "title": "Web Transactions page: unbounded in-request CSV export, leading-wildcard ILIKE search, COUNT + OFFSET pagination",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/controllers/finance/transactions_controller.rb",
+    "db/schema.rb"
+   ],
+   "other_campaign": "db/schema.rb is claimed by Task 01 (index addition would need coordination)",
+   "workstream": "WS11",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-081",
+   "local_id": "A07-08",
+   "title": "When the local business journal is enabled, every client refresh re-reads the whole ledger and the entire journal table",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "hypothesis",
+   "files": [
+    "clients/universal/src/services/localBusinessJournal.ts",
+    "clients/universal/src/hooks/useFinance.tsx"
+   ],
+   "workstream": "WS11",
+   "status": "assigned",
+   "notes": "localBusinessJournal.ts: coordinate with WS02"
+  },
+  {
+   "id": "PWA-082",
+   "local_id": "A07-09",
+   "title": "Overview and account pages still pay one O(ledger) SQL aggregate per HTTP request; Overview fires 8 section requests that each rebuild it",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "app/controllers/finance/dashboard_controller.rb",
+    "app/services/finance/overview_data.rb",
+    "clients/universal/web/overview.tsx",
+    "app/services/finance/account_table_data.rb"
+   ],
+   "other_campaign": "Task 01 (account_facts.rb, flows.rb) and local-first migration (schema)",
+   "workstream": "WS11",
+   "status": "assigned",
+   "notes": "account_facts.rb/flows.rb are Task 01's on the other Mac: do not edit"
+  },
+  {
+   "id": "PWA-083",
+   "local_id": "A07-10",
+   "title": "Infrastructure versus application: per-query network latency dominates Production page time, and is not an application defect",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "docs/operations/PERFORMANCE_2026-12-06.md"
+   ],
+   "other_campaign": "Local-first Production migration (active)",
+   "workstream": "none (info / checked clean)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-084",
+   "local_id": "A07-11",
+   "title": "Cache keys and cross-user collisions: checked, no defect found",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/cash_flow_forecast.rb",
+    "app/services/finance/insight_suggestion.rb",
+    "app/services/billie_command/system_two/interpreter.rb",
+    "app/services/finance/market_data/store.rb",
+    "app/services/ai/gateway.rb",
+    "app/controllers/finance/fixed_assets_controller.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-085",
+   "local_id": "A07-12",
+   "title": "Server Accounts path, client_api transactions download, TransferReview and SQLite account queries: checked, bounded",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/account_table_data.rb",
+    "app/controllers/client_api/v1/finance_controller.rb",
+    "app/services/finance/transfer_review.rb",
+    "app/services/finance/next_step_facts.rb",
+    "clients/universal/src/services/statementObservations.ts",
+    "clients/universal/src-tauri/migrations/0007_ledger.sql",
+    "clients/universal/src-tauri/src/snapshot.rs"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-086",
+   "local_id": "A08-01",
+   "title": "Whole-request privacy refusal is triggered by BillieWeather's own tool output; FX snapshot_id (SHA-256 hex) trips it about 4.3% of the time",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/services/ai/gateway.rb",
+    "app/services/ai/request.rb",
+    "app/services/finance/provider_privacy.rb",
+    "app/services/ai/agent.rb",
+    "app/services/finance/fx/valuation.rb",
+    "app/services/finance/fx/snapshot.rb",
+    "app/services/ai/financial_reads.rb"
+   ],
+   "workstream": "WS09",
+   "status": "fixed-earlier 081aab7d"
+  },
+  {
+   "id": "PWA-087",
+   "local_id": "A08-02",
+   "title": "Ask Billie request_id idempotency fails on client disconnect and on concurrent retries, causing re-billing and a lost answer",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/ask_billie_global.rb",
+    "app/services/ai/agent.rb",
+    "app/controllers/finance/assistant_streams_controller.rb",
+    "app/models/finance/assistant_message.rb",
+    "public/ask-billie-widget.js",
+    "app/controllers/client_api/v1/ai_controller.rb"
+   ],
+   "workstream": "WS09",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-088",
+   "local_id": "A08-03",
+   "title": "Ai::Grounding (main) accepts invented figures: unit multipliers are ignored, date parts become arithmetic evidence, an estimate word exempts any amount, and echoed user numbers count as verified",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/services/ai/grounding.rb",
+    "app/services/ai/agent.rb"
+   ],
+   "other_campaign": "FIE V2 (branch fie-v2-baie): app/services/ai/numeric_guard.rb, evidence.rb, verification.rb, agent.rb",
+   "workstream": "WS09",
+   "status": "assigned",
+   "notes": "FIE V2 branch fie-v2-baie (other Mac, dormant) rewrites grounding: merge risk"
+  },
+  {
+   "id": "PWA-089",
+   "local_id": "A08-04",
+   "title": "Model output with financial figures reaches people unverified outside the agent path (AI Insights, Ask Billie general mode, System 2 amounts and questions)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "improvement",
+   "files": [
+    "app/services/finance/insight_generator.rb",
+    "app/services/finance/ask_billie_global.rb",
+    "app/services/billie_command/system_two/interpreter.rb"
+   ],
+   "other_campaign": "FIE V2 (branch fie-v2-baie): insight_generator.rb, ask_billie_global.rb, system_two/interpreter.rb",
+   "workstream": "WS09",
+   "status": "assigned",
+   "notes": "same merge risk"
+  },
+  {
+   "id": "PWA-090",
+   "local_id": "A08-05",
+   "title": "Failed System 2 commands lose their cost attribution: Ai::Error has no usage_event_ids, so the Interpreter's rescue path is dead code",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/services/billie_command/system_two/interpreter.rb",
+    "app/services/ai/error.rb",
+    "app/services/billie_command/gateway.rb"
+   ],
+   "other_campaign": "FIE V2 touches interpreter.rb (parse signature) on fie-v2-baie; coordinate the merge",
+   "workstream": "WS09",
+   "status": "fixed-earlier 081aab7d"
+  },
+  {
+   "id": "PWA-091",
+   "local_id": "A08-06",
+   "title": "Agent discards all billed work with invalid_result when the model asks for too many tools or calls a tool in the no-tools round",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/services/ai/agent.rb",
+    "app/services/ai/adapters/base.rb",
+    "config/ai/capabilities.v1.json (policies.never_fallback_on includes invalid_result)"
+   ],
+   "other_campaign": "FIE V2 modifies agent.rb on fie-v2-baie (grounding only); coordinate",
+   "workstream": "WS09",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-092",
+   "local_id": "A08-07",
+   "title": "Final agent round puts untrusted tool data (merchant descriptions) into a user-role message; injected contact details survive grounding",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/services/ai/agent.rb",
+    "app/services/ai/financial_reads.rb"
+   ],
+   "workstream": "WS09",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-093",
+   "local_id": "A08-08",
+   "title": "Checked: tool authorization and write confirmation",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/ai/financial_reads.rb",
+    "app/services/ai/tools.rb",
+    "app/services/ai/command_tools.rb",
+    "app/services/billie_command/gateway.rb",
+    "app/services/billie_command/execution/entity_resolver.rb",
+    "app/models/billie_command/command_execution.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-094",
+   "local_id": "A08-09",
+   "title": "Checked: custom AI connections stay Mac-Dev-only",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src/services/ai/contract.ts",
+    "clients/universal/scripts/tauri.mjs",
+    "clients/universal/src-tauri/Cargo.toml",
+    "clients/universal/src-tauri/src/developer_switch.rs",
+    "clients/universal/src/services/ai/backendRegistry.ts",
+    "app/services/ai/policy.rb",
+    "app/services/ai/layer_config.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-095",
+   "local_id": "A08-10",
+   "title": "Checked: cost controls, loops, retries, routing and fallback",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/ai/agent.rb",
+    "app/services/ai/usage_meter.rb",
+    "app/services/ai/gateway.rb",
+    "app/services/ai/layer_config.rb",
+    "app/services/billie_command/system_two/interpreter.rb",
+    "app/services/ai/billing.rb",
+    "app/services/ai/limits.rb",
+    "config/ai/capabilities.v1.json (tasks, policies)"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-096",
+   "local_id": "A08-11",
+   "title": "Checked: prompt and answer logging, structured-output validation, and answer rendering",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/insight_generator.rb",
+    "app/services/billie_command/system_two/interpreter.rb",
+    "app/services/ai/adapters/gemini_decision.rb",
+    "app/services/ai/adapters/openai_chat.rb",
+    "app/services/billie_command/learning/sample_collector.rb",
+    "public/billie-response.mjs",
+    "public/ask-billie-widget.js"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-097",
+   "local_id": "A09-A10-01",
+   "title": "Typed/confirmed receipt amounts strip commas, so a comma-decimal '12,50' is stored as 1250.00",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/receipt_fields.rb",
+    "app/views/finance/receipts/show.html.erb",
+    "app/views/finance/receipts/index.html.erb",
+    "app/controllers/finance/receipts_controller.rb"
+   ],
+   "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 081aab7d",
+   "head_check": "fixed (081aab7d)"
+  },
+  {
+   "id": "PWA-098",
+   "local_id": "A09-A10-02",
+   "title": "PDF statement dates are always read as MM/DD/YYYY; DD/MM statements with day<=12 are silently swapped and can auto-import",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/pdf_statement_extractor.rb",
+    "app/models/finance/statement_draft.rb",
+    "app/services/finance/batch_statement_import.rb"
+   ],
+   "other_campaign": "OCR campaign (statement path) / A07 import audit overlap: app/services/finance/pdf_statement_extractor.rb is not in the OCR claim list but is named in the OCR s",
+   "workstream": "out of campaign scope",
+   "out_of_scope_reason": "PDF statement extraction (OCR/import campaign area); verified PARTIAL, low: documented month-first limitation",
+   "status": "open",
+   "head_check": "still present: pdf_statement_extractor.rb:255 strptime %m/%d/%Y; verified low by the audit"
+  },
+  {
+   "id": "PWA-099",
+   "local_id": "A09-A10-03",
+   "title": "Receipt 'same_receipt' duplicate rule ignores date: recurring order/ticket numbers silently mark a new receipt as duplicate and skip matching",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/receipt_matcher.rb",
+    "app/services/finance/receipt_ingestion.rb",
+    "packages/finance-core/src/receipt/match.ts"
+   ],
+   "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "receipt_matcher.rb same_receipt rule; receipt_reconciler.rb is shared with WS02"
+  },
+  {
+   "id": "PWA-100",
+   "local_id": "A09-A10-04",
+   "title": "MerchantRule.line_only? classifies without the account type, so credit-card payment lines are not treated as transaction-scope and a correction saves a rule that outranks transfers",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/models/finance/merchant_rule.rb",
+    "app/services/finance/categorizer.rb",
+    "app/controllers/finance/transactions_controller.rb",
+    "packages/finance-core/schema/nlp/semantics.json"
+   ],
+   "other_campaign": "NLP V2 campaign (BW-F12) - app/models/finance/merchant_rule.rb, app/services/finance/nlp",
+   "workstream": "out of campaign scope",
+   "out_of_scope_reason": "merchant-rule identity (NLP V2 area, audit FT-10); verified low",
+   "status": "open"
+  },
+  {
+   "id": "PWA-101",
+   "local_id": "A09-A10-05",
+   "title": "Assumed currency does not block automatic receipt-to-bank linking; '$' with a non-dollar book currency is read as the book currency",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/services/finance/receipt_parser.rb",
+    "app/models/finance/receipt.rb",
+    "app/services/finance/receipt_reconciler.rb"
+   ],
+   "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "workstream": "WS07",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-102",
+   "local_id": "A09-A10-06",
+   "title": "Text supplied without per-line confidence (Shortcuts/pasted text, PDF text layer) is treated as high confidence",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/services/finance/receipt_ingestion.rb",
+    "app/services/finance/receipt_parser.rb"
+   ],
+   "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-103",
+   "local_id": "A09-A10-07",
+   "title": "Learned MerchantRule key is the first two non-noise words, so distinct billing descriptors share one rule",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/services/finance/categorizer.rb",
+    "app/models/finance/merchant_rule.rb"
+   ],
+   "other_campaign": "NLP V2 campaign (ADR-004 follow-ups: counterparty/entity-keyed rules)",
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-104",
+   "local_id": "A09-A10-08",
+   "title": "Merchant similarity of 0.85 for any shared first word (>=4 chars, non-generic) makes unrelated merchants 'strong' matches",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/services/finance/merchant_identity.rb",
+    "app/services/finance/receipt_matcher.rb"
+   ],
+   "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-105",
+   "local_id": "A09-A10-09",
+   "title": "PDF statement auto-import has no completeness check; rows on continuation lines are silently omitted",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "hypothesis",
+   "files": [
+    "app/services/finance/pdf_statement_extractor.rb",
+    "app/models/finance/statement_draft.rb"
+   ],
+   "other_campaign": "OCR campaign (statement path) / A07 import audit",
+   "workstream": "out of campaign scope",
+   "out_of_scope_reason": "PDF statement completeness check (OCR/import area); hypothesis",
+   "status": "open"
+  },
+  {
+   "id": "PWA-106",
+   "local_id": "A09-A10-10",
+   "title": "Low-confidence OCR amounts are never auto-committed as transactions",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/receipt_reconciler.rb",
+    "clients/universal/src/services/ocr/receiptSuggestions.ts",
+    "packages/finance-core/src/receipt/reconcile.ts"
+   ],
+   "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-107",
+   "local_id": "A09-A10-11",
+   "title": "Re-importing the same receipt or statement does not create a second record",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/receipt_ingestion.rb",
+    "app/services/finance/pdf_statement_extractor.rb",
+    "app/services/finance/import_plan.rb"
+   ],
+   "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-108",
+   "local_id": "A09-A10-12",
+   "title": "OCR failure recovery keeps the document and asks the person to type",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/local_ocr.rb",
+    "app/services/finance/receipt_ingestion.rb",
+    "app/services/finance/pdf_statement_extractor.rb"
+   ],
+   "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-109",
+   "local_id": "A09-A10-13",
+   "title": "Corrections and learned rules are per-user; the only shared knowledge is a repository-reviewed catalog; L4 cache is user-keyed",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/models/finance/merchant_rule.rb",
+    "app/services/finance/reviewed_knowledge.rb",
+    "app/services/finance/knowledge.rb",
+    "app/services/finance/nlp/l4_adapter.rb",
+    "docs/architecture/nlp-v2/ADR-004-feedback-scope.md"
+   ],
+   "other_campaign": "NLP V2 campaign",
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-110",
+   "local_id": "A09-A10-14",
+   "title": "Branch ocr-h3-h10 holds no unmerged work",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "../BillieWeather-ocr-h1"
+   ],
+   "other_campaign": "OCR campaign",
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-111",
+   "local_id": "A09-A10-15",
+   "title": "Rails ReceiptParser and TS parse.ts are duplicate implementations kept in step only by shared fixtures",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "app/services/finance/receipt_parser.rb",
+    "packages/finance-core/src/receipt/parse.ts",
+    "packages/finance-core/src/receipt/match.ts"
+   ],
+   "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "workstream": "none (info / checked clean)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-112",
+   "local_id": "A11-01",
+   "title": "ops/test_*.py (release policy, migration safety, release gates) are not run by any CI workflow",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    ".github/workflows/security-and-identity.yml",
+    "ops/release_regression.sh",
+    "ops/test_migration_safety.py",
+    "ops/test_release_policy.py"
+   ],
+   "other_campaign": "Local-first Production migration (release tooling is read-only for this campaign); only the workflow file would change",
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-113",
+   "local_id": "A11-02",
+   "title": "Brakeman runs with --no-exit-on-warn, so static security findings can never fail CI",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    ".github/workflows/security-and-identity.yml"
+   ],
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-114",
+   "local_id": "A11-03",
+   "title": "Several tests self-skip while a known defect is open, so the suite stays green with the defect present",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "test/integration/budget_security_test.rb",
+    "test/security/baie/baie_safety_suite_test.rb",
+    "test/models/ability_test.rb"
+   ],
+   "other_campaign": "S2/S6 files app/controllers/finance/budgets_controller.rb and app/services/ai/command_tools.rb: check claims.tsv before editing (test comment says command_tools",
+   "workstream": "WS12",
+   "status": "partly-fixed 081aab7d, 9628fb3b",
+   "notes": "S2 fixed; several self-skips turned into assertions; budget_lifecycle custom_range skip and BAIE/ability skips remain"
+  },
+  {
+   "id": "PWA-115",
+   "local_id": "A11-04",
+   "title": "Characterization tests pin known-wrong currency precision (JPY/KWD) as passing behavior",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "test/services/finance/currency_precision_characterization_test.rb"
+   ],
+   "other_campaign": "Task 01 finance materialization (currency precision doc)",
+   "workstream": "WS12",
+   "status": "assigned",
+   "notes": "characterization only; currency precision itself is Task 01's plan"
+  },
+  {
+   "id": "PWA-116",
+   "local_id": "A11-05",
+   "title": "No generic cross-tenant sweep over finance and client_api routes; per-controller cross-tenant tests are uneven",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "hypothesis",
+   "files": [
+    "app/controllers/client_api/v1/intelligence_controller.rb",
+    "app/controllers/client_api/v1/insight_suggestion_controller.rb",
+    "app/controllers/client_api/v1/recurring_matches_controller.rb",
+    "app/controllers/client_api/v1/feedback_reports_controller.rb",
+    "test/integration/session_revocation_test.rb"
+   ],
+   "workstream": "WS12",
+   "status": "assigned",
+   "notes": "generic cross-tenant sweep test"
+  },
+  {
+   "id": "PWA-117",
+   "local_id": "A11-06",
+   "title": "Real-engine OCR/model tests skip silently in CI; skips are not surfaced",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "clients/universal/test/ocrOnnx/realModel.test.ts",
+    "clients/universal/test/ocrOnnx/orientation.test.ts",
+    "clients/universal/test/railsOcr/bundleManifest.test.ts",
+    "clients/universal/test/ocr/browser.real.test.ts",
+    "packages/finance-core/test/docintel/fusion/realEngines.test.ts",
+    "packages/finance-core/test/docintel/safety/bench.test.ts",
+    ".github/workflows/universal-client.yml"
+   ],
+   "other_campaign": "OCR campaign (packages/finance-core/src/docintel, clients/universal/src/services/ocr)",
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-118",
+   "local_id": "A11-07",
+   "title": "No global network guard in the Rails test run; isolation depends on per-test injection",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "test/test_helper.rb",
+    "Gemfile",
+    "test/support/managed_ai_helpers.rb"
+   ],
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-119",
+   "local_id": "A11-08",
+   "title": "Wall-clock dependent tests: 183 Rails test files read Date/Time.current, 50 use travel_to/freeze_time",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "test/services/finance/budget_drafts_test.rb",
+    "test/services/finance/forecast_assumption_builder_test.rb",
+    "test/services/finance/fx/ledger_values_fast_path_test.rb"
+   ],
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-120",
+   "local_id": "A11-09",
+   "title": "A personal contact email is hard-coded in a test assertion (and presumably the UI copy it mirrors)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "defect",
+   "files": [
+    "test/integration/public_registration_closed_test.rb"
+   ],
+   "workstream": "WS12",
+   "status": "fixed-earlier bf351894"
+  },
+  {
+   "id": "PWA-121",
+   "local_id": "A11-10",
+   "title": "Checked clean: assertion-free tests",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "test/security/baie/baie_safety_suite_test.rb",
+    "test/consistency/engine_scenarios_test.rb",
+    "test/models/finance/schema_integrity_test.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-122",
+   "local_id": "A11-11",
+   "title": "Checked clean: ENV leaks in Rails tests and CI failure tolerance",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "test/support/admin_test_helpers.rb",
+    "test/services/demo_studio/ai_permission_test.rb",
+    ".github/workflows/_run_tests.yml"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-123",
+   "local_id": "A11-12",
+   "title": "CI inventory: what actually runs on push to main",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    ".github/workflows/ci-cd-pipeline-main.yml",
+    ".github/workflows/universal-client.yml",
+    ".github/workflows/security-and-identity.yml",
+    ".github/workflows/secret-scan.yml",
+    ".github/workflows/_run_tests.yml"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-124",
+   "local_id": "A12-01",
+   "title": "Direct root npm dependency @esbuild-plugins/node-globals-polyfill is never referenced",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "package.json",
+    "esbuild.config.js"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-125",
+   "local_id": "A12-02",
+   "title": "Direct root npm dependency postcss-nested is unused by the PostCSS pipeline",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "package.json",
+    "postcss.config.js",
+    "postcss_mailer_config/postcss.config.js"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-126",
+   "local_id": "A12-03",
+   "title": "Direct root npm dependency @neon/env is unused; only @neon/config is imported",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "package.json",
+    "neon.ts"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-127",
+   "local_id": "A12-04",
+   "title": "@tailwindcss/forms and @tailwindcss/typography have no literal reference; may be injected by Bullet Train theme config",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "hypothesis",
+   "files": [
+    "package.json",
+    "tailwind.config.js"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-128",
+   "local_id": "A12-05",
+   "title": "Same npm packages locked at multiple major versions in root yarn.lock",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "yarn.lock",
+    "package.json"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-129",
+   "local_id": "A12-06",
+   "title": "Four npm lockfiles with overlapping packages at different versions and mixed package managers",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "yarn.lock",
+    "clients/universal/package-lock.json",
+    "tools/ocr-bench/package-lock.json",
+    "zapier/yarn.lock"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-130",
+   "local_id": "A12-07",
+   "title": "Rust tauri-plugin-sql is a path dependency on a patched vendored fork (no git URLs anywhere)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "improvement",
+   "files": [
+    "clients/universal/src-tauri/Cargo.toml",
+    "clients/universal/src-tauri/vendor/tauri-plugin-sql/README.md"
+   ],
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-131",
+   "local_id": "A12-08",
+   "title": "Historical SQLite advisory RUSTSEC-2026-0459: lock now at fixed-looking version, not verified",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "hypothesis",
+   "files": [
+    "clients/universal/src-tauri/Cargo.lock",
+    "clients/universal/src-tauri/Cargo.toml",
+    "docs/audits/claude-fable-5-2-follow-up-2026-11-16.md"
+   ],
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-132",
+   "local_id": "A12-09",
+   "title": "Runtime versions to verify against lifecycle dates",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    ".nvmrc",
+    "mise.toml",
+    ".ruby-version",
+    "Gemfile",
+    "services/identity-api/pyproject.toml",
+    "billieforecast/pyproject.toml"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-133",
+   "local_id": "A12-10",
+   "title": "Known-old-CVE checks on direct and locked packages: none confirmed as affected",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "yarn.lock",
+    "clients/universal/package-lock.json",
+    "clients/universal/package.json"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-134",
+   "local_id": "A12-11",
+   "title": "License check of direct npm dependencies: no GPL/AGPL in the shipped client",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/package.json",
+    "package.json"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-135",
+   "local_id": "A12-12",
+   "title": "Direct Gemfile entries csv and chronic have no first-party reference but are required transitively",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "Gemfile",
+    "Gemfile.lock"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-136",
+   "local_id": "A12-13",
+   "title": "Dev-only Gemfile tools with no in-code reference (rails_best_practices, derailed_benchmarks, yalc)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "Gemfile",
+    "package.json"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-137",
+   "local_id": "A12-14",
+   "title": "Direct npm dependencies on client and OCR tools confirmed referenced (including dynamic language-data paths)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/ocrAssets.ts",
+    "tools/ocr-bench/package.json",
+    "zapier/package.json"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-138",
+   "local_id": "A12-15",
+   "title": "Open-ended version ranges in the Zapier scaffold",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "zapier/package.json"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-139",
+   "local_id": "A12-16",
+   "title": "Rust transitive multi-major duplicates (rand, base64, getrandom, hashbrown, windows-sys)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src-tauri/Cargo.lock"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-140",
+   "local_id": "A12-17",
+   "title": "Python services: lockfiles present, all sources registry-based",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "services/identity-api/uv.lock",
+    "billieforecast/uv.lock",
+    "services/identity-api/pyproject.toml",
+    "billieforecast/pyproject.toml",
+    "tools/ocr-bench/requirements.lock.txt"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-141",
+   "local_id": "A13-01",
+   "title": "Plural hashes with only :other raise I18n::InvalidPluralizationData when count is 1 (ja, ko, zh-CN, zh-TW)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "config/locales/financing_links.ja.yml",
+    "config/locales/financing_links.ko.yml",
+    "config/locales/financing_links.zh-CN.yml",
+    "config/locales/financing_links.zh-TW.yml",
+    "app/views/finance/shared/_loan_interest_summary.html.erb",
+    "config/locales/billie_multi_account.ja.yml",
+    "config/locales/billie_multi_account.zh-CN.yml",
+    "config/locales/billie_multi_account.zh-TW.yml"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 081aab7d"
+  },
+  {
+   "id": "PWA-142",
+   "local_id": "A13-02",
+   "title": "Seven keys are only ever rendered from an inline English `default:`; no locale file defines them",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/controllers/registrations_controller.rb",
+    "app/views/finance/transactions/edit.html.erb",
+    "app/views/finance/recurring_rules/_form.html.erb",
+    "app/services/finance/insight_generator.rb",
+    "app/services/finance/insight_patterns.rb"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier bf351894"
+  },
+  {
+   "id": "PWA-143",
+   "local_id": "A13-03",
+   "title": "Quick entry (billie_quick_entry.yml) has no es/ja/ko text, and the server parser only understands English and Chinese keywords",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "config/locales/billie_quick_entry.yml",
+    "app/services/finance/quick_entry.rb",
+    "app/views/finance/add_sync/show.html.erb",
+    "app/controllers/finance/entries_controller.rb",
+    "test/i18n/locale_completeness_test.rb"
+   ],
+   "workstream": "out of campaign scope",
+   "out_of_scope_reason": "quick-entry localisation: product/i18n work, not an integrity or security defect",
+   "status": "open"
+  },
+  {
+   "id": "PWA-144",
+   "local_id": "A13-04",
+   "title": "finance-core formatMoney ignores locale and currency minor units (used by 13 client files)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "packages/finance-core/src/money.ts",
+    "clients/universal/src/components/common.tsx",
+    "clients/universal/src/components/SpendingCharts.tsx",
+    "clients/universal/src/pages/Transactions.tsx",
+    "clients/universal/src/pages/Accounts.tsx",
+    "clients/universal/src/pages/BudgetsHome.tsx",
+    "clients/universal/src/components/EntryForm.tsx",
+    "clients/universal/src/commands/handlers.ts"
+   ],
+   "workstream": "out of campaign scope",
+   "out_of_scope_reason": "formatMoney locale and minor units: belongs to the Task 01 currency-precision plan (docs/campaigns/task-01/CURRENCY-PRECISION.md)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-145",
+   "local_id": "A13-05",
+   "title": "Rails money/number helpers are locale-blind (no number.* locale data, no rails-i18n); tax assistant hard-codes 2 decimals",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/helpers/finance_helper.rb",
+    "app/services/tax/assistant.rb",
+    "config/locales (no number.* keys in any locale)"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-146",
+   "local_id": "A13-06",
+   "title": "local_report_time formats timestamps with English month names and AM/PM for every locale",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/helpers/finance_helper.rb",
+    "app/views/finance/settings/sections/_database.html.erb"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier bf351894"
+  },
+  {
+   "id": "PWA-147",
+   "local_id": "A13-07",
+   "title": "Client computes 'today' and the current month from UTC (toISOString) instead of the local calendar day",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/pages/FinancialDataHub.tsx",
+    "clients/universal/src/hooks/useFx.ts",
+    "clients/universal/src/hooks/useFinance.tsx"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 60580a5f"
+  },
+  {
+   "id": "PWA-148",
+   "local_id": "A13-08",
+   "title": "Client has no plural mechanism: '{count} accounts' / '(s)' placeholders produce '1 accounts' and '1 cuentas'",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/accounts/messages.ts",
+    "clients/universal/src/accounts/pageMessages.ts",
+    "clients/universal/src/commands/handlers.ts",
+    "clients/universal/src/i18n/universal.ts",
+    "clients/universal/src/i18n/en.ts"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-149",
+   "local_id": "A13-09",
+   "title": "Visible UI text and aria-labels hard-coded in English in recurring pages and a few settings/AI surfaces",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/recurring/RecurringCalendar.tsx",
+    "clients/universal/src/recurring/RecurringPage.tsx",
+    "clients/universal/src/recurring/RecurringCharts.tsx",
+    "clients/universal/src/components/ai/LearningControlCenter.tsx",
+    "clients/universal/src/components/ai/CredentialRegistry.tsx",
+    "clients/universal/src/components/ai/FeatureRouting.tsx",
+    "clients/universal/src/components/AiCategorizePanel.tsx",
+    "clients/universal/src/settings/AboutSection.tsx"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-150",
+   "local_id": "A13-10",
+   "title": "Search/matching: transaction, budget and account search lack NFKC folding; server ILIKE and quick-entry amount regex are ASCII/width-sensitive",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/pages/Transactions.tsx",
+    "clients/universal/src/pages/BudgetsHome.tsx",
+    "clients/universal/src/accounts/model.ts",
+    "clients/universal/src/accounts/assistantModel.ts",
+    "app/controllers/finance/transactions_controller.rb",
+    "app/controllers/finance/fixed_assets_controller.rb",
+    "clients/universal/src/services/ledger.ts"
+   ],
+   "workstream": "unassigned (low severity backlog)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-151",
+   "local_id": "A13-11",
+   "title": "Unsanitised LIKE patterns: recurring rules tag filter (Rails) and refund-candidate query (SQLite)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/controllers/finance/recurring_rules_controller.rb",
+    "clients/universal/src/services/ledger.ts"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier bf351894",
+   "notes": "Rails tag filter; the SQLite refund-candidate LIKE was not re-checked"
+  },
+  {
+   "id": "PWA-152",
+   "local_id": "A13-12",
+   "title": "Translation completeness (Rails): all groups complete except Bullet Train scaffold keys and quick_entry; 7 undefined keys; unused-key analysis inconclusive",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "config/locales/**",
+    "test/i18n/locale_completeness_test.rb",
+    "config/application.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-153",
+   "local_id": "A13-13",
+   "title": "Client i18n tables: complete in all 6 locales; Intl-based formatting is used broadly",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src/i18n/*.ts",
+    "clients/universal/src/i18n/*.json",
+    "clients/universal/test/i18n.test.ts",
+    "clients/universal/src/reports/i18n"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-154",
+   "local_id": "A19-01",
+   "title": "Account deletion leaves feedback-report screenshots/attachments (and blobs) orphaned; the attachment retention job is not scheduled",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "app/models/user.rb",
+    "app/models/feedback/report.rb",
+    "app/services/account_deletion.rb",
+    "app/services/feedback/retention.rb",
+    "lib/tasks/feedback.rake",
+    "db/schema.rb",
+    "docs/operations/SCHEDULED_JOBS.md"
+   ],
+   "other_campaign": "Local-first migration (ops/local-production job list) and Task 01 data_deletion (read-only; fix belongs in AccountDeletion/User, not Finance::DataDeletion)",
+   "workstream": "WS10",
+   "status": "refuted",
+   "notes": "refuted; add the regression test audit V2 D1: has_many :feedback_reports, dependent: :destroy lives in config/initializers/feedback.rb. Optional: regression test and moving the association into user.rb",
+   "head_check": "refuted by the audit; not a defect"
+  },
+  {
+   "id": "PWA-155",
+   "local_id": "A19-02",
+   "title": "Privacy policy omits feedback reports, Billie Command raw-text retention and still describes Neon/Cloud Run hosting",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "docs/legal/PRIVACY_POLICY.md",
+    "app/models/feedback/report.rb",
+    "app/models/billie_command/command_request.rb",
+    "app/services/billie_command/observability/retention.rb"
+   ],
+   "other_campaign": "Local-first Production migration (hosting claims); docs/legal is owner-owned",
+   "workstream": "WS10",
+   "status": "assigned",
+   "notes": "docs/legal is owner-owned: prepare the text as an owner decision"
+  },
+  {
+   "id": "PWA-156",
+   "local_id": "A14-01",
+   "title": "Receivable payment endpoint is not idempotent: retried POST records a duplicate partial payment",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "app/controllers/client_api/v1/receivable_invoices_controller.rb",
+    "app/models/finance/receivable_invoice.rb",
+    "app/models/finance/receivable_payment.rb"
+   ],
+   "other_campaign": "db/schema.rb is Task 01 claimed (migration needs coordination)",
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "needs an idempotency key column: Rails migration"
+  },
+  {
+   "id": "PWA-157",
+   "local_id": "A14-02",
+   "title": "Inconsistent error envelopes across client API (error, errors[], bare head, message+fields, error.message strings)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "improvement",
+   "files": [
+    "app/controllers/client_api/v1/base_controller.rb",
+    "app/controllers/client_api/v1/settlements_controller.rb",
+    "app/controllers/client_api/v1/receivable_invoices_controller.rb",
+    "app/controllers/client_api/v1/user_institutions_controller.rb",
+    "app/controllers/client_api/v1/account_tags_controller.rb",
+    "app/controllers/client_api/v1/accounts_controller.rb",
+    "app/controllers/client_api/v1/ai_controller.rb"
+   ],
+   "workstream": "out of campaign scope",
+   "out_of_scope_reason": "API-wide error envelope unification: improvement; WS03/WS05 keep their own endpoints consistent",
+   "status": "open"
+  },
+  {
+   "id": "PWA-158",
+   "local_id": "A14-03",
+   "title": "No machine-readable contract for /api/client/v1; shared-types holds no wire types; every client hand-parses responses",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "improvement",
+   "files": [
+    "redocly.yaml",
+    "test/controllers/api/open_api_controller_test.rb",
+    "packages/shared-types/src",
+    "clients/universal/src/services/cloudData.ts",
+    "config/routes.rb"
+   ],
+   "workstream": "WS05",
+   "status": "assigned",
+   "notes": "scoped to the transfer/statement-upload wire types only; an API-wide contract is out of scope"
+  },
+  {
+   "id": "PWA-159",
+   "local_id": "A14-04",
+   "title": "List endpoints unbounded; pagination style differs (after_id cursor vs before/after vs none)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "app/controllers/client_api/v1/finance_controller.rb",
+    "app/controllers/client_api/v1/settlements_controller.rb"
+   ],
+   "workstream": "WS11",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-160",
+   "local_id": "A14-05",
+   "title": "Statement upload (replay-safe) and receipt create (client_request_id) are idempotent; Billie Command uses request_id",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/controllers/client_api/v1/finance_controller.rb",
+    "app/controllers/client_api/v1/receipts_controller.rb",
+    "app/controllers/client_api/v1/commands_controller.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-161",
+   "local_id": "A14-06",
+   "title": "Receivable payment amount accepts more than 2 decimals and statement upload currency case/format is only validated indirectly",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/models/finance/receivable_invoice.rb",
+    "app/controllers/client_api/v1/finance_controller.rb"
+   ],
+   "workstream": "WS07",
+   "status": "fixed-earlier 3508705d",
+   "notes": "payments only; silent rounding of invoice/promise/imported amounts is nightly item N-FIN-1"
+  },
+  {
+   "id": "PWA-162",
+   "local_id": "A19-03",
+   "title": "Log filtering and redaction reviewed: parameter filter list is broad; Identity redacts logs",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "config/initializers/filter_parameter_logging.rb",
+    "services/identity-api/identity_api/logs.py",
+    "app/services/billie_postmark_delivery.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-163",
+   "local_id": "A19-04",
+   "title": "Account deletion table coverage verified: user-id tables are removed by FK cascade, has_many, DataDeletion or Doorkeeper revoke",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/account_deletion.rb",
+    "app/services/finance/data_deletion.rb",
+    "app/models/user.rb",
+    "db/schema.rb"
+   ],
+   "workstream": "WS10",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-164",
+   "local_id": "A19-05",
+   "title": "Demo/seed data check: no real-looking personal data found",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "db/seeds/*.rb"
+   ],
+   "other_campaign": "OCR campaign",
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-165",
+   "local_id": "A16-01",
+   "title": "No automated offsite copy of the daily backups; the Mac holds the live database and every local backup",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "ops/local-production/backup/backup.py",
+    "ops/local-production/cutover/readiness.py",
+    "docs/campaigns/local-first-production/CUTOVER.md",
+    "docs/campaigns/local-first-production/BRIEF.md",
+    "docs/campaigns/local-first-production/STATE.md (Offsite backups)"
+   ],
+   "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
+   "workstream": "WS08",
+   "status": "fixed-earlier 2e034ccd",
+   "notes": "verify from repository evidence only offsite LaunchAgent by the migration lead; lives on the Production Mac, not verifiable here",
+   "head_check": "fixed by the migration lead (2e034ccd); runs on the other Mac"
+  },
+  {
+   "id": "PWA-166",
+   "local_id": "A16-02",
+   "title": "Backup GPG secret key custody is not evidenced off the Mac; offsite ciphertext may be undecryptable after a Mac loss",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "hypothesis",
+   "files": [
+    "docs/campaigns/local-first-production/INVENTORY.md",
+    "docs/campaigns/local-first-production/BACKUP_RESTORE_VERIFY.md",
+    "docs/campaigns/local-first-production/NEW_MAC.md",
+    "ops/local-production/lib/billie_prod/backupctl.py"
+   ],
+   "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
+   "workstream": "WS08",
+   "status": "assigned",
+   "notes": "owner action: GPG key escrow"
+  },
+  {
+   "id": "PWA-167",
+   "local_id": "A16-03",
+   "title": "Mac power loss or reboot with FileVault: Production is down until the owner unlocks the Mac; Cloud stays read-only by design and there is no documented break-glass promotion",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "docs/campaigns/local-first-production/STATE.md",
+    "docs/campaigns/local-first-production/FAILOVER_PROTOCOL.md",
+    "ops/cloudflare/coordinator.mjs",
+    "docs/campaigns/local-first-production/BRIEF.md"
+   ],
+   "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
+   "workstream": "WS08",
+   "status": "partly-fixed 5258521a",
+   "notes": "break-glass promotion procedure: prepare only STATE.md D1 wording corrected; no break-glass promotion procedure exists",
+   "head_check": "open as an operations gap; doc wording fixed"
+  },
+  {
+   "id": "PWA-168",
+   "local_id": "A16-04",
+   "title": "Failures raise no off-machine alert: backup, sync, fence and disk problems only write local JSON files; owner e-mail binding is optional and commented out",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "ops/local-production/agent/billie_agent/notify.py",
+    "ops/local-production/backup/bkcommon.py",
+    "ops/cloudflare/wrangler.toml",
+    "docs/campaigns/local-first-production/MAC_AGENT.md",
+    "ops/local-production/agent/billie_agent/agent.py"
+   ],
+   "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
+   "workstream": "WS08",
+   "status": "assigned",
+   "notes": "patch only"
+  },
+  {
+   "id": "PWA-169",
+   "local_id": "A16-05",
+   "title": "Standby RPO documented as 30 minutes but the scheduler can back off to 6 hours, and the lag alert scales with the backed-off interval",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "ops/local-production/agent/billie_agent/config.py",
+    "ops/local-production/agent/billie_agent/sync_sched.py",
+    "docs/campaigns/local-first-production/STATE.md",
+    "docs/campaigns/local-first-production/NEW_MAC.md"
+   ],
+   "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
+   "workstream": "WS08",
+   "status": "assigned",
+   "notes": "patch only"
+  },
+  {
+   "id": "PWA-170",
+   "local_id": "A16-06",
+   "title": "Single points of failure are not tabulated; Cloudflare coordinator outage or a 65 s heartbeat gap kills local writes and terminates every application connection",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "hypothesis",
+   "files": [
+    "ops/local-production/agent/billie_agent/fence.py",
+    "ops/local-production/agent/billie_agent/lease.py",
+    "ops/cloudflare/coordinator.mjs",
+    "ops/local-production/agent/billie_agent/config.py"
+   ],
+   "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
+   "workstream": "WS08",
+   "status": "assigned",
+   "notes": "patch only"
+  },
+  {
+   "id": "PWA-171",
+   "local_id": "A16-07",
+   "title": "Legacy Neon-era backup system (ops/backup-daily.sh, launchd com.billieweather.prod-backup, docs/infrastructure/BACKUP_AND_RECOVERY.md) is not retired and is not loaded now",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "ops/backup-daily.sh",
+    "ops/launchd/com.billieweather.prod-backup.plist.template",
+    "docs/infrastructure/BACKUP_AND_RECOVERY.md"
+   ],
+   "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
+   "workstream": "WS08",
+   "status": "assigned",
+   "notes": "with nightly hypothesis N-H2"
+  },
+  {
+   "id": "PWA-172",
+   "local_id": "A16-08",
+   "title": "Backup tooling edge cases: globals failure is silent, orphan sets are never pruned, manifest sha is not authenticated, restore refuses non-conforming names",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "ops/local-production/backup/backup.py",
+    "ops/local-production/backup/restore.py",
+    "docs/campaigns/local-first-production/BACKUP_RESTORE_VERIFY.md (Findings)"
+   ],
+   "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
+   "workstream": "WS08",
+   "status": "assigned",
+   "notes": "patch only"
+  },
+  {
+   "id": "PWA-173",
+   "local_id": "A16-09",
+   "title": "Failback and restore design checked: no gap found",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "ops/local-production/agent/billie_agent/failback.py",
+    "ops/local-production/agent/billie_agent/lease.py",
+    "ops/local-production/agent/billie_agent/watchdog.py",
+    "ops/local-production/agent/billie_agent/fence.py",
+    "ops/local-production/sync/neon_sync.py",
+    "ops/local-production/backup/backup.py",
+    "ops/local-production/database/cluster.sh"
+   ],
+   "other_campaign": "low",
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-174",
+   "local_id": "A20-01",
+   "title": "CI never runs the tests of the safety-critical ops code (failover coordinator, Mac agent, backup, sync applier, release policy, migration safety, claims hook)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    ".github/workflows/ci-cd-pipeline-main.yml",
+    ".github/workflows/security-and-identity.yml",
+    ".github/workflows/universal-client.yml",
+    "ops/test_*.py",
+    "ops/local-production/tests/",
+    "ops/local-production/sync/test_neon_sync.py",
+    "ops/cloudflare/coordinator.test.mjs",
+    "ops/cloudflare/worker.test.mjs"
+   ],
+   "other_campaign": "migration for ops/local-production,ops/cloudflare paths (workflow itself is unowned)",
+   "workstream": "WS12",
+   "status": "assigned",
+   "notes": "workflows only; the ops/local-production tests themselves are migration-owned"
+  },
+  {
+   "id": "PWA-175",
+   "local_id": "A20-02",
+   "title": "Dev auto-update has no host-load or freeze guard and shares the 16 GB Mac with Production",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "hypothesis",
+   "files": [
+    "ops/dev-update.sh",
+    ".githooks/reference-transaction"
+   ],
+   "other_campaign": "ops/dev-update.sh (unowned) but affects migration host; coordinate with claude-582ff47d",
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-176",
+   "local_id": "A20-03",
+   "title": "Lock helpers (main-commit.sh, dev-update.sh): stale-lock reclaim races and an unquoted path expansion in commit",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "ops/main-commit.sh",
+    "ops/dev-update.sh"
+   ],
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-177",
+   "local_id": "A20-04",
+   "title": "Claims are never expired; 37 claims from an inactive session block paths, and non-main branches/worktrees exist while the hook allow-list is empty",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "ops/main-commit.sh",
+    "\\.git/billie-coordination/claims.tsv",
+    "\\.git/billie-coordination/allowed-branches",
+    ".githooks/pre-commit",
+    "ops/lib/secret-guard.sh"
+   ],
+   "workstream": "WS12",
+   "status": "assigned",
+   "notes": "claims never expire. The nightly text describes 'PWA-177' as the pre-commit secret guard being skipped when not executable: id mismatch, cover both"
+  },
+  {
+   "id": "PWA-178",
+   "local_id": "A20-05",
+   "title": "agent-run.sh classifies runs by substring: any output containing '429' or 'overloaded' marks a successful task as rate-limited; recover never fires with concurrent editors",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "ops/agent-run.sh"
+   ],
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-179",
+   "local_id": "A20-06",
+   "title": "Campaign supervisor can start a second headless auto-permission session while the lead is merely waiting on a long operation",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "hypothesis",
+   "files": [
+    "ops/local-production/campaign/supervise.sh"
+   ],
+   "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
+   "workstream": "WS08",
+   "status": "assigned",
+   "notes": "ops/local-production/campaign is migration-owned: patch only"
+  },
+  {
+   "id": "PWA-180",
+   "local_id": "A20-07",
+   "title": "Environment files are stale or contradictory: Brewfile (postgresql@14, redis, rbenv), Dockerfile base image, render.yaml, upstream Bullet Train workflows",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "Brewfile",
+    "Dockerfile",
+    "render.yaml",
+    ".github/workflows/_run_super_scaffolding_tests.yml",
+    ".github/workflows/tag-release.yml",
+    ".github/workflows/version-bump.yml",
+    ".github/workflows/_deploy_heroku.yml",
+    ".github/workflows/upgrade-bullet-train.yml"
+   ],
+   "workstream": "WS12",
+   "status": "assigned",
+   "notes": "includes owner decision O6 (workflow deletion is prepare-only)"
+  },
+  {
+   "id": "PWA-181",
+   "local_id": "A20-08",
+   "title": "CI and hook checks that came out sound",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    ".github/workflows/main-only-policy.yml",
+    ".github/workflows/secret-scan.yml",
+    ".githooks/reference-transaction",
+    ".githooks/pre-commit",
+    "ops/dev-update.sh",
+    "ops/agent-census.py"
+   ],
+   "other_campaign": "low",
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-182",
+   "local_id": "A17-01",
+   "title": "Production ActiveJob adapter is set to :sidekiq and then overridden to :inline in the same file",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "config/environments/production.rb"
+   ],
+   "other_campaign": "local-first-production campaign (Production runtime and release tooling); do not act in this campaign",
+   "workstream": "out of campaign scope",
+   "out_of_scope_reason": "config/environments/production.rb dead adapter line: handed to the migration lead, Production runtime file",
+   "status": "handed-to-migration",
+   "notes": "Director re-classified to info: the inline adapter is intentional, line 98 is dead"
+  },
+  {
+   "id": "PWA-183",
+   "local_id": "A17-02",
+   "title": "Expired temporary AI open-access window is still live code that bypasses plan and personal-limit gates when its env var is set",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/services/ai/access_policy.rb",
+    "app/services/ai/entitlements.rb",
+    "app/services/ai/limits.rb",
+    "app/services/ai/pricing_registry.rb"
+   ],
+   "workstream": "WS09",
+   "status": "assigned",
+   "notes": "expired AI open-access window in access_policy.rb"
+  },
+  {
+   "id": "PWA-184",
+   "local_id": "A17-03",
+   "title": "Doorkeeper skip_authorization is hard-wired to true with a TODO that says it should be disabled",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "config/initializers/doorkeeper.rb"
+   ],
+   "workstream": "WS04",
+   "status": "fixed-earlier 292f66f9",
+   "notes": "prepare the O1 revocation procedure existing tokens still need revocation: owner decision O1"
+  },
+  {
+   "id": "PWA-185",
+   "local_id": "A17-04",
+   "title": "System tests with disabled assertions and driver-conditional skips leave known coverage gaps",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "test/system/action_models_test.rb",
+    "test/system/animations_test.rb",
+    "test/system/resolver_system_test.rb"
+   ],
+   "workstream": "WS12",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-186",
+   "local_id": "A17-05",
+   "title": "CUSTOM_CATEGORY_MAX is a @deprecated alias with no remaining references",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "defect",
+   "files": [
+    "packages/finance-core/src/categories.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-187",
+   "local_id": "A17-06",
+   "title": "Unreferenced top-level artifacts: agent-loop-lab.html, gitpod.Dockerfile, neon.ts",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "agent-loop-lab.html",
+    "gitpod.Dockerfile",
+    "neon.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "open"
+  },
+  {
+   "id": "PWA-188",
+   "local_id": "A17-07",
+   "title": "Summary: 37 raw marker hits; 30 real markers after removing 7 lexical false positives; 19 harmless notes; 7 disabled-test or liability notes covered by A17-03/A17-04; 4 obsolete-compat notes",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "test/application_system_test_case.rb",
+    "config/environments/test.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-189",
+   "local_id": "A17-08",
+   "title": "Feature flags and env switches: none hard-wired; several default-on switches documented",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/local_ocr.rb",
+    "app/services/finance/receivables.rb",
+    "app/services/finance/reports/studio.rb",
+    "lib/billie_query_pipeline.rb",
+    "app/services/ai/credential_registry.rb",
+    "app/models/community.rb",
+    "config/environments/test.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-190",
+   "local_id": "A17-09",
+   "title": "Clean checks: hard-coded user IDs, literal cutoff dates in logic, commented-out guards, and referenced top-level artifacts",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-191",
+   "local_id": "R3a-01",
+   "title": "Device sync poison pill: a local refund linked to a web copy makes every later download abort when the website changes that expense's kind or amount",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/services/ledger.ts",
+    "clients/universal/src-tauri/migrations/0008_refund_integrity.sql",
+    "clients/universal/src/services/store.ts",
+    "clients/universal/src/hooks/useFinance.tsx"
+   ],
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "named for WS07 in the brief, but the fix is in client files (ledger.ts refund candidates, webSync download) that WS03 edits: see CONFLICT-REGISTER.md C-01",
+   "head_check": "not confirmed by grep (webSync.ts has no refund handling); audit V3 E1 confirmed it with an SQLite reproduction. Treat as open"
+  },
+  {
+   "id": "PWA-192",
+   "local_id": "R3a-02",
+   "title": "Download read-then-write race overwrites the person's concurrent edits to web copies (category, merchant, project, tags); the window is widened by one SQL round trip per transaction",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/services/store.ts",
+    "clients/universal/src/services/webSync.ts"
+   ],
+   "workstream": "WS03",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-193",
+   "local_id": "R3a-03",
+   "title": "Website deletion hard-deletes the device copy even when the person edited it, cascading device-only links, tags, notes and recurring matches, with no trash and no undo",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/services/store.ts",
+    "clients/universal/src-tauri/migrations/0007_ledger.sql",
+    "clients/universal/src-tauri/migrations/0022_recurring_match_members.sql",
+    "clients/universal/src/services/history/policy.ts"
+   ],
+   "workstream": "WS03",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-194",
+   "local_id": "R3a-04",
+   "title": "Download fingerprint misses tag assignments made with an existing tag (BillieCommand tag.apply and its undo): devices report 'up to date' and never receive them",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/controllers/client_api/v1/finance_controller.rb",
+    "app/services/billie_command/handlers/tag_apply.rb",
+    "app/models/finance/transaction_tag.rb",
+    "app/controllers/finance/categories_controller.rb",
+    "clients/universal/src/services/webSync.ts"
+   ],
+   "workstream": "WS03",
+   "status": "fixed-earlier 01640243"
+  },
+  {
+   "id": "PWA-195",
+   "local_id": "R3a-05",
+   "title": "Receipt match supersedes a receipt entry that has a confirmed settlement without reversing it: the retired bank row and the entry both leave the ledger and the purchase is counted zero times",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "high",
+   "kind": "defect",
+   "files": [
+    "app/services/finance/receipt_reconciler.rb",
+    "app/services/finance/settlements/device_review.rb",
+    "app/services/finance/settlements/reconciler.rb",
+    "app/services/finance/settlements/recorder.rb",
+    "app/services/finance/ledger.rb",
+    "app/models/finance/transaction.rb"
+   ],
+   "workstream": "WS07",
+   "status": "assigned",
+   "notes": "same file and lines as WS02's supersede-path invalidation (receipt_reconciler.rb)",
+   "head_check": "latent per audit V3 E2 (no normal path creates the state); receipt_reconciler.rb has no settlement reversal. Treat as open"
+  },
+  {
+   "id": "PWA-196",
+   "local_id": "R3a-06",
+   "title": "Local-to-cloud transfer: the server's 409 all_duplicates is reported as 'currency mismatch' and aborts the transfer at that statement on every retry",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/services/cloudUpload.ts",
+    "app/controllers/client_api/v1/finance_controller.rb",
+    "clients/universal/src/services/transfer.ts"
+   ],
+   "workstream": "WS05",
+   "status": "fixed-earlier f79ba59e",
+   "notes": "verify only"
+  },
+  {
+   "id": "PWA-197",
+   "local_id": "R3a-07",
+   "title": "A large website deletion (over 33,333 rows) exceeds MAX_STATEMENTS=100,000 in the single download batch, so the device can never sync again",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src-tauri/src/transaction.rs",
+    "clients/universal/src/services/store.ts"
+   ],
+   "workstream": "WS03",
+   "status": "assigned",
+   "notes": "transaction.rs MAX_STATEMENTS: needs cargo test (WS12 toolchain)"
+  },
+  {
+   "id": "PWA-198",
+   "local_id": "R3a-08",
+   "title": "Confirms A03-A15-09 (extended): name-adopted device dimensions are deleted on website absence, wiping project/merchant/tag assignments on device-only transactions too",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/services/webSync.ts"
+   ],
+   "workstream": "WS03",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-199",
+   "local_id": "R3a-09",
+   "title": "Settlement reversal does not restore the pre-settlement lifecycle exactly (always pending/unreconciled); a remaining 'final' allocation with unknown portion is downgraded to partially_settled",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/services/finance/settlements/recorder.rb",
+    "clients/universal/src/services/localSettlements.ts"
+   ],
+   "workstream": "WS07",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-200",
+   "local_id": "R3a-10",
+   "title": "Download fingerprint (count + max(updated_at)) can miss edits when two runtimes with skewed clocks write (local Production and Cloud Run failover)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "app/controllers/client_api/v1/finance_controller.rb"
+   ],
+   "other_campaign": "Local-first Production migration (claude-582ff47d): failover topology",
+   "workstream": "WS03",
+   "status": "assigned",
+   "notes": "fingerprint under clock skew between Mac primary and Cloud standby: coordinate with WS08"
+  },
+  {
+   "id": "PWA-201",
+   "local_id": "R3a-11",
+   "title": "Forward-compat: unknown lifecycle enum values from a newer server are coerced to 'posted'/'not_required' instead of dropped",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "clients/universal/src/services/webSync.ts"
+   ],
+   "workstream": "WS03",
+   "status": "fixed-earlier 07e93803",
+   "notes": "verify only; WS05 depends on the refused-row rule follow-up bc7e0829"
+  },
+  {
+   "id": "PWA-202",
+   "local_id": "R3a-12",
+   "title": "Checked: partial failure mid-sync, retries, ID mapping and ordering in the web-to-device download",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src-tauri/src/transaction.rs",
+    "clients/universal/src/services/store.ts",
+    "clients/universal/src/services/webSync.ts",
+    "clients/universal/src-tauri/migrations/0002_web_sync.sql",
+    "clients/universal/src/hooks/useFinance.tsx"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-203",
+   "local_id": "R3a-13",
+   "title": "Checked: account switch and sign-out isolation, plus the device outbox idempotency",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src/hooks/useFinance.tsx",
+    "clients/universal/src/services/databases.ts",
+    "clients/universal/src/services/store.ts",
+    "clients/universal/src/services/loanAllocationQueue.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-204",
+   "local_id": "R3a-14",
+   "title": "Checked: settlement money conservation, currency mixing and removal paths (Recorder, Reconciler, DeviceReview, device-local settlements)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "app/services/finance/settlements/recorder.rb",
+    "app/services/finance/settlements/device_review.rb",
+    "app/services/finance/settlements/reconciler.rb",
+    "app/models/finance/transaction.rb",
+    "clients/universal/src/services/localSettlements.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-205",
+   "local_id": "R3b-01",
+   "title": "Reports Library: late AI-generated definition overwrites outcome of a newer query",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/reports/Library.tsx"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 081aab7d"
+  },
+  {
+   "id": "PWA-206",
+   "local_id": "R3b-02",
+   "title": "Account import: credit-line save failure silently swallowed, fallback note write also unreported",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/accounts/localBackend.ts"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 1917b5f7"
+  },
+  {
+   "id": "PWA-207",
+   "local_id": "R3b-03",
+   "title": "Category expand/collapse persisted with silent catch (UI-state only)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "defect",
+   "files": [
+    "clients/universal/src/components/CategoryTree.tsx"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 1917b5f7"
+  },
+  {
+   "id": "PWA-208",
+   "local_id": "R3b-04",
+   "title": "Server-supplied source/authority URLs rendered as href without scheme check",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "clients/universal/src/components/tax/common.tsx",
+    "clients/universal/src/components/tax/BilliePanel.tsx",
+    "clients/universal/src/pages/tax/TaxPlanning.tsx",
+    "public/tax-billie.js",
+    "clients/universal/src/services/tax/api.ts"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 1917b5f7"
+  },
+  {
+   "id": "PWA-209",
+   "local_id": "R3b-05",
+   "title": "Tax workpaper CSV neutralisation is weaker than the transaction/report CSV exporters",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "app/services/tax/workpaper.rb"
+   ],
+   "workstream": "none (fixed earlier, no campaign work)",
+   "status": "fixed-earlier 081aab7d"
+  },
+  {
+   "id": "PWA-210",
+   "local_id": "R3b-06",
+   "title": "Page union / tax ids: inventory note is a false positive",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src/App.tsx"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-211",
+   "local_id": "R3b-07",
+   "title": "Client XSS sinks: none found",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src",
+    "packages/*/src",
+    "public/*.js,*.mjs (hand-written)",
+    "app/views",
+    "app/javascript"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-212",
+   "local_id": "R3b-08",
+   "title": "CSV formula injection: report, transaction, statement, fixed-asset, admin exports guarded",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "packages/reporting/src/export/csv.ts",
+    "app/services/finance/transaction_csv.rb",
+    "app/controllers/finance/transactions_controller.rb",
+    "app/controllers/finance/fixed_assets_controller.rb",
+    "app/controllers/admin/login_history_controller.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-213",
+   "local_id": "R3b-09",
+   "title": "Reports studio / Import / tax pages: loading, error and race review",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "clients/universal/src/pages/Import.tsx",
+    "clients/universal/src/reports/ReportsStudio.tsx",
+    "clients/universal/src/components/tax/useTax.ts"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-214",
+   "local_id": "R3c-01",
+   "title": "Body-size limit only checks Content-Length; chunked requests are unbounded",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "medium",
+   "kind": "defect",
+   "files": [
+    "services/identity-api/identity_api/main.py"
+   ],
+   "workstream": "WS04",
+   "status": "fixed-earlier ad2b1acb",
+   "notes": "shared identity-api main.py: verify only"
+  },
+  {
+   "id": "PWA-215",
+   "local_id": "R3c-02",
+   "title": "Production config validation does not require TRUSTED_PROXY_HOPS or the origin-guard secret; defaults are unsafe if the env var is missing",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "services/identity-api/identity_api/config.py",
+    "services/identity-api/identity_api/main.py",
+    "services/identity-api/identity_api/origin_guard.py"
+   ],
+   "other_campaign": "migration (local-first Production runtime config: ops/local-production/config/production.env.example, ops/cloud-run) - read only, do not edit those",
+   "workstream": "WS04",
+   "status": "assigned",
+   "notes": "config.py validation; the env files under ops/local-production are migration-owned"
+  },
+  {
+   "id": "PWA-216",
+   "local_id": "R3c-03",
+   "title": "google.py documents a two-factor refusal that the code does not implement (stale after 2FA removal)",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "services/identity-api/identity_api/google.py"
+   ],
+   "workstream": "WS01",
+   "status": "fixed-earlier ad2b1acb"
+  },
+  {
+   "id": "PWA-217",
+   "local_id": "R3c-04",
+   "title": "Email-verification state is a write-only side table; Rails treats every account as authenticated regardless",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "services/identity-api/identity_api/accounts.py",
+    "services/identity-api/identity_api/migrations/0002_email_verifications.sql",
+    "app/controllers/email_verifications_controller.rb"
+   ],
+   "other_campaign": "Task 01 finance materialization owns db/schema.rb claims (only if a column is added)",
+   "workstream": "WS04",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-218",
+   "local_id": "R3c-05",
+   "title": "Account-creation and lockout logic is duplicated from Rails and kept aligned by tests only",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "services/identity-api/identity_api/accounts.py",
+    "services/identity-api/identity_api/validation.py",
+    "services/identity-api/tests/test_compat.py",
+    "tests/rails/compat_check.rb"
+   ],
+   "workstream": "WS04",
+   "status": "assigned"
+  },
+  {
+   "id": "PWA-219",
+   "local_id": "R3c-06",
+   "title": "Concurrency: duplicate-account races are covered by DB unique indexes and row locks (checked, sound), with one narrow gap for legacy mixed-case emails",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "false_positive_checked",
+   "files": [
+    "services/identity-api/identity_api/registration.py",
+    "services/identity-api/identity_api/accounts.py",
+    "services/identity-api/tests/fixtures/rails_accounts_schema.sql",
+    "services/identity-api/tests/test_registration.py"
+   ],
+   "workstream": "WS04",
+   "status": "checked-clean",
+   "notes": "register says checked-safe; nightly lists it open: re-verify"
+  },
+  {
+   "id": "PWA-220",
+   "local_id": "R3c-07",
+   "title": "Rate-limit per-address key is normalized differently from the account email; targeted lock-out and mail-bombing of a victim address",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "services/identity-api/identity_api/main.py",
+    "services/identity-api/identity_api/registration.py"
+   ],
+   "workstream": "WS04",
+   "status": "uncertain",
+   "notes": "ad2b1acb claims shared email key normalization, but NIGHTLY_REVIEW.md still lists PWA-220 as open in code. WS04 must re-verify at HEAD."
+  },
+  {
+   "id": "PWA-221",
+   "local_id": "R3c-08",
+   "title": "Google callback can return a raw 500 JSON and strand the flow when the token endpoint answers 200 with non-JSON",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "defect",
+   "files": [
+    "services/identity-api/identity_api/google.py",
+    "services/identity-api/identity_api/main.py"
+   ],
+   "workstream": "WS01",
+   "status": "fixed-earlier ad2b1acb"
+  },
+  {
+   "id": "PWA-222",
+   "local_id": "R3c-09",
+   "title": "Retention job does not cover rate-limit rows, and email_verifications of deleted accounts survive until the next hourly run",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "improvement",
+   "files": [
+    "services/identity-api/identity_api/maintenance.py",
+    "services/identity-api/identity_api/registration.py",
+    "services/identity-api/identity_api/ratelimit.py"
+   ],
+   "other_campaign": "migration (identity-retention scheduling in ops/local-production) - read only",
+   "workstream": "WS04",
+   "status": "fixed-earlier ad2b1acb",
+   "notes": "rate-limit window retention; email_verifications of deleted accounts not re-checked"
+  },
+  {
+   "id": "PWA-223",
+   "local_id": "R3c-10",
+   "title": "Local-first Production: identity-api fence/standby behavior is correct for writes, but rate-limit writes bypass the Neon write fence",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "low",
+   "kind": "hypothesis",
+   "files": [
+    "services/identity-api/identity_api/ratelimit.py",
+    "services/identity-api/identity_api/db.py",
+    "services/identity-api/identity_api/standby.py"
+   ],
+   "other_campaign": "migration (local-first write fence design, docs/campaigns/local-first-production/APP_CHANGES.md)",
+   "workstream": "WS08",
+   "status": "assigned",
+   "notes": "identity-api rate-limit writes bypass the fence; ratelimit.py is shared with WS01/WS04"
+  },
+  {
+   "id": "PWA-224",
+   "local_id": "R3c-11",
+   "title": "PKCE/assertion path spot checks: token lifetimes, single use and Rails verification are consistent",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "services/identity-api/identity_api/assertions.py",
+    "app/services/client_api/google_assertion.rb",
+    "app/controllers/client_api/v1/sessions_controller.rb"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-225",
+   "local_id": "R3c-12",
+   "title": "Config defaults and secrets handling checked: missing IDENTITY_ENV in Production fails closed; logging redaction sound",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "false_positive_checked",
+   "files": [
+    "services/identity-api/identity_api/config.py",
+    "services/identity-api/identity_api/database_target.py",
+    "services/identity-api/identity_api/logs.py"
+   ],
+   "workstream": "none (info / checked clean)",
+   "status": "checked-clean"
+  },
+  {
+   "id": "PWA-226",
+   "local_id": "R3c-13",
+   "title": "Test coverage: strong on registration, rate limit, config and DB guards; thin on Google concurrency, chunked bodies and fence-mode limiter",
+   "source": "project-wide audit FINDINGS-REGISTER.json",
+   "severity": "info",
+   "kind": "improvement",
+   "files": [
+    "services/identity-api/tests/test_registration.py",
+    "services/identity-api/tests/test_google.py",
+    "services/identity-api/tests/test_standby.py",
+    "services/identity-api/tests/test_ratelimit.py"
+   ],
+   "workstream": "WS01",
+   "status": "assigned",
+   "notes": "thin Google concurrency tests: add with the F1 redesign"
+  }
+ ]
+}
