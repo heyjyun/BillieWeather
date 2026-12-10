@@ -37,13 +37,13 @@
    "checked-clean": 66,
    "disputed": 1,
    "fixed-earlier": 42,
-   "fixed-here": 32,
+   "fixed-here": 33,
    "fixed-uncommitted": 5,
    "handed-to-migration": 1,
    "index": 1,
    "open": 23,
    "partly-fixed": 2,
-   "partly-fixed-here": 12,
+   "partly-fixed-here": 11,
    "partly-fixed-uncommitted": 1,
    "refuted": 2,
    "uncertain": 1
@@ -1835,14 +1835,14 @@
     "app/services/finance/fx/providers.rb"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "partly-fixed-here 0354b973, e6f8c872",
+   "status": "fixed-here 0354b973, e6f8c872, 4463a445",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
    },
-   "notes": "The original two acceptance points are covered by the cited commits: per-currency quote quarantine keeps healthy rates, and bounded history sync proceeds when latest is cached or unavailable. The current independent FX follow-up adds propagation of active quarantine into later historical replay (uncommitted synchronizer/providers_test changes in this checkout); keep partial until that follow-up is committed and independently closed."
+   "notes": "Independent review against the original acceptance: 0354b973 quarantines only abnormal currency quotes while retaining healthy rates; e6f8c872 processes bounded pending history when latest is cached or unavailable (busy still stops); 4463a445 carries active holds into historical replay. On an isolated archive of 4463a445, providers/store/controller/integration tests passed (22 tests/200 assertions), client fxCache passed (8 Vitest tests), and TypeScript passed; providers were synthetic and Rails used temporary socket-only PostgreSQL. This closes only this finding. No claim is made about old-device archive behavior, D18, full offline FX rollout, or Production."
   },
   {
    "id": "PWA-042",
@@ -5962,5 +5962,5 @@
    }
   }
  ],
- "last_refreshed": "2026-12-10 Codex independent verification of PWA-041/102/103/104, HEAD 36154583; 271 finding IDs retained."
+ "last_refreshed": "2026-12-10 Codex final A09/A19 and independent PWA-041 verification; 271 IDs retained, PWA-041 acceptance mapped through 4463a445."
 }
