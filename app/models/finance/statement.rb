@@ -1,13 +1,6 @@
 module Finance
   class Statement < ActiveRecord::Base
     self.table_name = "finance_statements"
-    after_create_commit do
-      book = Book.find_by(user_id: user_id, default_book: true, book_type: "business", archived_at: nil)
-      StatementPostJob.perform_later(book.id, id) if book
-    rescue => error
-      Rails.logger.error("Statement #{id} requires accounting reconciliation: #{error.class}")
-    end
-
     belongs_to :user
     belongs_to :bank_account, class_name: "Finance::BankAccount", optional: true
     has_many :transactions, class_name: "Finance::Transaction", dependent: :destroy, inverse_of: :statement
@@ -18,6 +11,10 @@ module Finance
     validates :transaction_count, numericality: {only_integer: true, greater_than: 0}
     validate :bank_account_belongs_to_user
     after_update :sync_transaction_account, if: :saved_change_to_bank_account_id?
+    # The statement's currency is the denomination of its rows that carry none of their own, so the Business
+    # journal compares them again (their own rows did not change). Imported rows leave their markers themselves:
+    # Transaction.insert_all! is tracked by Finance::JournalSource.
+    after_update(if: :saved_change_to_currency?) { Accounting::Outbox.mark(Transaction, Transaction.where(user_id: user_id, statement_id: id)) }
 
     private
 

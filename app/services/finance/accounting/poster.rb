@@ -259,6 +259,12 @@ module Finance
         (outcome.status == :posted) ? result(:reversed, entries: outcome.entries) : outcome
       end
 
+      # The income, expense or equity account a counted row is posted against.
+      def counter_account(t)
+        return chart.system("opening_balance_equity") if %w[opening_balance adjustment].include?(t.kind)
+        chart.category(t.category, Domain::INCOME_KINDS.include?(t.kind) ? "income" : "expense")
+      end
+
       private
 
       def result(status, entries: [], reason: nil) = Result.new(status: status, entries: entries, reason: reason)
@@ -278,10 +284,6 @@ module Finance
         end
       end
 
-      def counter_account(t)
-        return chart.system("opening_balance_equity") if %w[opening_balance adjustment].include?(t.kind)
-        chart.category(t.category, Domain::INCOME_KINDS.include?(t.kind) ? "income" : "expense")
-      end
 
       # ---- versions and writing --------------------------------------------------------------------------------
 
@@ -306,7 +308,7 @@ module Finance
         entry = nil
         posted = false
         JournalEntry.transaction(requires_new: true) do
-          Book.where(id: book.id).lock.pick(:id)
+          Book.where(id: book.id).lock(AutomaticPosting::BOOK_LOCK).pick(:id)
           entry = JournalEntry.find_by(book_id: book.id, source_key: key)
           unless entry
             lines, absorb = yield
@@ -343,7 +345,9 @@ module Finance
 
       def insert!(key, entry_type, on, source, memo, lines, reverses)
         raise Unbalanced if lines.size < 2 || !lines.sum(0.to_d) { |l| l.functional }.zero?
-        entry = JournalEntry.new(user_id: book.user_id, book: book, functional_currency: functional, recognition_date: on,
+        # Reversals negate historical amounts in the original entry's functional currency.
+        entry_currency = reverses ? reverses.functional_currency : functional
+        entry = JournalEntry.new(user_id: book.user_id, book: book, functional_currency: entry_currency, recognition_date: on,
           posting_date: Date.current, entry_type: entry_type, source_type: source&.class&.name, source_id: source&.id,
           source_key: key, source_fingerprint: AutomaticPosting.fingerprint(source, write_off: key.start_with?("write_off:")), reverses_entry: reverses, memo: memo&.to_s&.first(300))
         lines.each do |l|

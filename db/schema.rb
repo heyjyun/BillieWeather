@@ -1711,6 +1711,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'connected'::character varying::text, 'error'::character varying::text, 'revoked'::character varying::text])", name: "finance_institution_connections_status"
   end
 
+  create_table "finance_journal_dirty_sources", force: :cascade do |t|
+    t.bigint "book_id", null: false
+    t.string "source_type", limit: 60, null: false
+    t.bigint "source_id", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "retry_at"
+    t.string "last_error", limit: 120
+    t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.index ["book_id", "id"], name: "index_finance_journal_dirty_sources_on_book_and_id"
+  end
+
   create_table "finance_journal_entries", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "book_id", null: false
@@ -1756,6 +1767,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
     t.index ["ledger_account_id"], name: "index_finance_journal_lines_on_ledger_account_id"
     t.check_constraint "accounting_exchange_rate IS NULL OR accounting_exchange_rate > 0::numeric", name: "finance_journal_lines_rate"
     t.check_constraint "functional_amount <> 0::numeric OR native_amount <> 0::numeric", name: "finance_journal_lines_nonzero"
+  end
+
+  create_table "finance_journal_states", force: :cascade do |t|
+    t.bigint "book_id", null: false
+    t.datetime "audited_at"
+    t.string "audited_revision", limit: 80
+    t.integer "audits", default: 0, null: false
+    t.integer "drift_found", default: 0, null: false
+    t.datetime "last_drift_at"
+    t.jsonb "last_drift"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book_id"], name: "index_finance_journal_states_on_book_id", unique: true
   end
 
   create_table "finance_knowledge_revisions", force: :cascade do |t|
@@ -3318,6 +3342,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
   add_foreign_key "finance_insight_events", "finance_insights", column: "insight_id", on_delete: :cascade
   add_foreign_key "finance_insight_events", "users", on_delete: :cascade
   add_foreign_key "finance_insights", "users"
+  add_foreign_key "finance_journal_dirty_sources", "finance_books", column: "book_id", on_delete: :cascade
   add_foreign_key "finance_journal_entries", "finance_books", column: "book_id"
   add_foreign_key "finance_journal_entries", "finance_journal_entries", column: ["reverses_entry_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_journal_entries_reverses_owner"
   add_foreign_key "finance_journal_entries", "users"
@@ -3325,6 +3350,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
   add_foreign_key "finance_journal_lines", "finance_journal_entries", column: ["journal_entry_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_journal_lines_entry_owner", on_delete: :cascade
   add_foreign_key "finance_journal_lines", "finance_ledger_accounts", column: ["ledger_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_journal_lines_ledger_account_owner"
   add_foreign_key "finance_journal_lines", "users"
+  add_foreign_key "finance_journal_states", "finance_books", column: "book_id", on_delete: :cascade
   add_foreign_key "finance_knowledge_revisions", "users", on_delete: :cascade
   add_foreign_key "finance_learning_events", "finance_learning_scopes", column: "learning_scope_id", on_delete: :cascade
   add_foreign_key "finance_learning_queues", "users", on_delete: :cascade

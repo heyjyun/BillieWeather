@@ -73,7 +73,7 @@ module OfficialAccountSync
     # yet": account data this transfer does not carry; the destination keeps its own (ACCOUNT_DATA_SYNC.md).
     EXCLUDED_TABLES = {
       "derived" => %w[account_period_facts flow_period_facts flow_valued_facts flow_valued_periods journal_entries journal_lines
-        ledger_accounts pending_accounting_posts materialization_epochs materialization_events materialization_states
+        journal_dirty_sources journal_states ledger_accounts pending_accounting_posts materialization_epochs materialization_events materialization_states
         report_snapshots report_signals insights insight_events forecast_snapshots forecast_outcomes budget_notifications
         budget_period_restatements receivable_prediction_snapshots fx_snapshots fx_sync_states market_prices],
       "local" => %w[account_display_preferences sidebar_orders module_preferences module_preference_mutations category_settings
