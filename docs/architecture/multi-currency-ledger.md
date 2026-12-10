@@ -217,6 +217,10 @@ Implementation: `app/services/finance/accounting/{chart_of_accounts,poster,repor
   `BOOK_ID=<id> bin/rails finance:multi_currency:reconcile_book` on the intended environment. Not yet implemented: periodic revaluation of
   open foreign positions and separate credit-note journals.
 
+### Corrections to historical carrying values
+
+The D01 design extends chronological accounting to later reductions of a non-functional position when its historical funding changes. Transfers, card repayments, receivable payments and write-offs consume the corrected basis. The current engine can retain the earlier basis. Implementing replay will produce immutable reversing and replacement entries at the affected economic dates. Sealed historical report versions retain their issued values. The design requires a fresh authorized restatement to supersede a sealed version. See the [historical carrying-value contract](journal-consistency.md#historical-carrying-values-d01-design-contract).
+
 ## 7. Presentation
 
 * **Currency Display** (per account, per viewer): `single` (default) shows one consolidated value in the global

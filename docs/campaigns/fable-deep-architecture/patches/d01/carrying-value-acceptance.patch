@@ -1,0 +1,48 @@
+--- a/test/services/finance/accounting/journal_consistency_property_test.rb
++++ b/test/services/finance/accounting/journal_consistency_property_test.rb
+@@ -23,6 +23,45 @@
+   TODAY = Date.new(2026, 11, 30)
+   CATEGORIES = %w[Shopping Groceries Health Income].freeze
+   C = Finance::Accounting::Consistency
++
++  # D01 acceptance: the expected clearing values are calculated from the source
++  # amounts and dated rate fixtures, independent of the journal or its rebuild.
++  %w[transfer repayment].each do |kind|
++    test "D01 backdated funding corrects the carrying value of a later #{kind}" do
++      user = create(:onboarded_user, usage_region: "US")
++      Finance::Profile.find_or_create_by!(user_id: user.id) { |profile| profile.currency = "USD" }
++      book = Finance::Book.default_for(user)
++      book.update!(book_type: "business", base_currency: "USD")
++      cash = user.finance_bank_accounts.create!(name: "USD cash", manual: true, account_type: "checking", currency: "USD")
++      repaying = kind == "repayment"
++      foreign = user.finance_bank_accounts.create!(name: "EUR position", manual: true,
++        account_type: repaying ? "credit_card" : "checking", currency: "EUR")
++      ledger = Finance::Ledger.new(user)
++      ledger.tree
++      day = Date.new(2026, 3, 2)
++      [0, 1, 2].zip(%w[1 0.5 0.5]).each do |offset, rate|
++        on = day + offset
++        Finance::Fx::Store.new.save(Finance::Fx::Snapshot.new(base: "USD", rates: {"USD" => "1", "EUR" => rate}, effective_on: on,
++          provider: "Fixture", fetched_at: on.to_time.utc.iso8601), synchronized_at: Time.current)
++      end
++      funding = ->(on) { ledger.create(kind: repaying ? "expense" : "income", account_id: foreign.id,
++        amount: "100", booked_on: on.iso8601, category: repaying ? "Shopping" : "Income", description: "Position funding") }
++      funding.call(day)
++      ledger.create(kind: "transfer", amount: repaying ? "200" : "100", destination_amount: repaying ? "100" : "200",
++        booked_on: (day + 2).iso8601, account_id: repaying ? cash.id : foreign.id, to_account_id: repaying ? foreign.id : cash.id)
++      link = Finance::TransactionLink.where(user_id: user.id).sole
++      carrying = lambda do
++        journal = Finance::JournalEntry.posted.where(book_id: book.id, source_type: link.class.name, source_id: link.id).where.not(entry_type: "reversal").sole
++        journal.lines.where(native_currency: "EUR").sum(:functional_amount)
++      end
++      sign = repaying ? 1 : -1
++      assert_equal 100 * sign, carrying.call
++      funding.call(day + 1)
++      # (100 EUR at 1 USD + 100 EUR at 2 USD) / 200 EUR * 100 EUR = 150 USD.
++      assert_equal 150 * sign, carrying.call
++      assert_equal C.rebuilt_projection(book), C.projection(book)
++    end
++  end
+ 
+   def build(random)
+     @user = create(:onboarded_user, usage_region: "US")
