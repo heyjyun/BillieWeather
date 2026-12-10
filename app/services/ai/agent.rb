@@ -46,7 +46,8 @@ module Ai
         # Out of time for another tool round (but with results in hand): go straight to the answer round.
         short_of_time = results.any? && deadline.remaining < FINAL_ROUND_RESERVE
         tools = (step == MAX_STEPS - 1 || calls_made.size >= MAX_TOOL_CALLS || short_of_time) ? [] : @tools.definitions
-        request = Request.new(task: Tasks::AGENT, instructions: [INSTRUCTIONS, @locale_instruction].compact.join("\n"),
+        instructions = [INSTRUCTIONS, @locale_instruction, (FINAL_ROUND if tools.empty?)]
+        request = Request.new(task: Tasks::AGENT, instructions: instructions.compact.join("\n"),
           messages: tools.empty? ? final_round(conversation, results) : conversation,
           tools: tools, required_tool: (@tools.initial_read_tool if step.zero?), max_output_tokens: 2500)
         # Tool-call deltas are not renderable answers, and a final answer is only delivered after its numbers were
@@ -54,7 +55,6 @@ module Ai
         result = Gateway.complete(user: @user, request: request, cancel: cancel, target: target, require_tools: true)
         usage_event_ids.concat(result.usage_event_ids)
         # Every later round stays on the provider that answered the first one (no mid-conversation switch).
-        target ||= result.target
         target = result.target
         response = result.response
         raise Error, :invalid_result unless response.completed?
@@ -67,9 +67,7 @@ module Ai
           else
             I18n.t("billie.ai.ask.no_verified_result")
           end
-          on_delta&.call(answer)
-          return Result.new(text: answer, proposals: @tools.proposals, provider_name: result.provider_name, tool_calls: calls_made, sources: @tools.sources,
-            monthly_summary: @tools.monthly_summary, usage_event_ids: usage_event_ids, grounding: grounding&.to_h)
+          return finish(answer, target, calls_made, usage_event_ids, grounding, &on_delta)
         end
         raise Error, :invalid_result if tools.empty? || response.tool_calls.size > MAX_TOOL_CALLS - calls_made.size
         conversation << {role: "assistant", content: response.text, tool_calls: response.tool_calls}
@@ -86,6 +84,18 @@ module Ai
         end
       end
       raise Error, :invalid_result
+    rescue Error => error
+      error.usage_event_ids = usage_event_ids | error.usage_event_ids
+      # A provider can ask for another tool on the last round. Return the sources and
+      # previews already verified without running the rejected batch or using its text.
+      raise unless error.code == :invalid_result && verified_result
+      finish(I18n.t("billie.ai.ask.no_verified_result"), target, calls_made, error.usage_event_ids, nil, &on_delta)
+    end
+
+    def finish(answer, target, calls_made, usage_event_ids, grounding)
+      yield answer if block_given?
+      Result.new(text: answer, proposals: @tools.proposals, provider_name: target.name, tool_calls: calls_made,
+        sources: @tools.sources, monthly_summary: @tools.monthly_summary, usage_event_ids: usage_event_ids, grounding: grounding&.to_h)
     end
 
     # Phase 14: numbers in the answer must come from the tool results (or the person's own words) or be labelled
@@ -98,9 +108,7 @@ module Ai
       Grounding::Result.new(text: [check.text, I18n.t("billie.ai.ask.unverified_note")].join("\n\n"), claims: check.claims)
     end
 
-    # The round without tools. Models that saw function calls in the history keep calling functions even when none
-    # are offered (Gemini also ignores tool_choice "none" there), so the last round gets the tool results as plain
-    # data after the person's own messages instead of the function-call history.
+    # Preserve native tool-result roles, call identifiers and provider signatures on the final turn.
     def final_round(conversation, results)
       return conversation if results.empty?
       contents = Array.new(results.size, OMITTED_RESULT)
@@ -113,7 +121,10 @@ module Ai
         contents[i] = results[i][:content]
         remaining -= cost
       end
-      @messages + [{role: "user", content: "#{FINAL_ROUND}\n#{contents.join("\n")}"}]
+      bounded = contents.each
+      conversation.map do |message|
+        message[:role] == "tool" ? message.merge(content: bounded.next) : message
+      end
     end
   end
 end

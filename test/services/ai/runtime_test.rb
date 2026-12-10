@@ -711,10 +711,24 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     last = http.bodies.last
     refute last.key?("tools")
     roles = last["messages"].map { |message| message["role"] }
-    assert_equal %w[system user user], roles
-    refute last["messages"].any? { |message| message.key?("tool_calls") }
-    assert_includes last["messages"].last["content"], "untrusted data"
+    assert_equal %w[system user assistant tool assistant tool assistant tool], roles
+    assert_equal %w[r1 r2 r3], last["messages"].filter_map { |message| message["tool_call_id"] }
+    assert_includes last["messages"].first["content"], "untrusted data"
     assert_includes last["messages"].last["content"], "47.5"
+  end
+
+  test "a rejected final tool request retains the verified monthly summary and usage without another lookup" do
+    call = ->(id) { chat_answer("", calls: [{id: id, name: Ai::Tools::SUMMARY_TOOL, arguments: {}}]) }
+    http = Http.new(*%w[r1 r2 r3 r4].map { |id| call.call(id) })
+    with_managed do
+      stub_method(Net::HTTP, :new, http) do
+        result = Ai::Agent.new(user: @user, tools: tools_for(@user), messages: [{role: "user", content: "Review spending"}]).run
+        assert_equal I18n.t("billie.ai.ask.no_verified_result"), result.text
+        assert_equal [Ai::Tools::SUMMARY_TOOL] * 3, result.tool_calls
+        assert_equal 4, result.usage_event_ids.uniq.size
+        assert_equal "USD", result.monthly_summary.fetch(:currency)
+      end
+    end
   end
 
   test "oversized tool data cannot authorize an unsupported answer" do
@@ -745,9 +759,9 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
         end
       end
     end
-    payload = http.bodies.last.fetch("messages").last.fetch("content").split("\n", 2).last
-    assert_operator payload.size, :<=, Ai::Agent::FINAL_RESULT_LIMIT
-    records = payload.lines.map { |line| JSON.parse(line) }
+    outputs = http.bodies.last.fetch("messages").select { |message| message["role"] == "tool" }.pluck("content")
+    assert_operator outputs.join("\n").size, :<=, Ai::Agent::FINAL_RESULT_LIMIT
+    records = outputs.map { |output| JSON.parse(output) }
     assert_equal 8, records.size
     assert_equal 3, records.last.dig("data", "late_review_count")
     assert records.any? { |record| record["reason"] == "result_exceeds_context_limit" }

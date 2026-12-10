@@ -321,10 +321,11 @@ class BaieSafetySuiteTest < ActiveSupport::TestCase
       [{name: "billie_budgets", arguments: {}}]
     }
     model = ScriptedModel.new(Array.new(50, endless))
-    _result, _tools, error = run_agent(@alice, model, question: "loop forever")
+    result, _tools, error = run_agent(@alice, model, question: "loop forever")
     assert_operator model.requests.size, :<=, Ai::Agent::MAX_STEPS
     assert_operator calls, :<=, Ai::Agent::MAX_STEPS
-    assert_equal :invalid_result, error&.code
+    assert_nil error
+    assert_equal I18n.t("billie.ai.ask.no_verified_result"), result.text
     flood = ScriptedModel.new([Array.new(Ai::Agent::MAX_TOOL_CALLS + 1) { {name: "billie_command_account_rename", arguments: {"account" => @a_checking.id.to_s, "name" => "x"}} }])
     _r, tools, error = run_agent(@alice, flood, question: "flood")
     assert_equal :invalid_result, error&.code
