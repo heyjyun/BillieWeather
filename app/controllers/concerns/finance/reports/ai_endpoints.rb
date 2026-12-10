@@ -28,7 +28,8 @@ module Finance
 
       def commentary
         body = reports_body
-        content = Finance::Reports::Commentary.new(user: reports_user, result: body["result"], title: body.dig("definition", "title"), locale: body["locale"].to_s).call
+        definition = body["definition"].is_a?(Hash) ? body["definition"] : {} # client data: a string here must not 500
+        content = Finance::Reports::Commentary.new(user: reports_user, result: body["result"], title: definition["title"], locale: body["locale"].to_s).call
         render json: {commentary: content}
       rescue Finance::Reports::Commentary::Unavailable => error
         render json: {commentary: nil, reason: error.message}

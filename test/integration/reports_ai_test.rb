@@ -37,6 +37,27 @@ class ReportsAiTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body["commentary"]
   end
 
+  test "commentary with a malformed definition or result answers the unavailable path, never a 500 (MOCKED AI)" do
+    bodies = [
+      {definition: "a string", result: {factsDigest: "a" * 64, blocks: {}}},
+      {definition: DEFINITION, result: {factsDigest: "a" * 64, blocks: "a string"}},
+      {definition: DEFINITION, result: {factsDigest: "a" * 64, blocks: {b1: {datasets: [1, 2]}, b2: "x"}}},
+      {definition: DEFINITION, result: "a string"},
+      {definition: [1], result: [1, 2]}
+    ]
+    complete = ->(**) { Struct.new(:response).new(Struct.new(:text) { def completed? = true }.new("MOCKED: steady.")) }
+    stub_method(Ai::Router, :available?, true) do
+      stub_method(Ai::Gateway, :complete, complete) do
+        bodies.each do |body|
+          post "/app/reports/commentary", params: body.merge(locale: "en"), as: :json
+          assert_response :success
+          commentary, reason = response.parsed_body.values_at("commentary", "reason")
+          assert(commentary ? commentary["text"] == "MOCKED: steady." : reason == "invalid", "#{body.inspect} => #{response.parsed_body.inspect}")
+        end
+      end
+    end
+  end
+
   test "signals are recorded for the signed-in person only, and unknown or reserved signals are refused" do
     post "/app/reports/signals", params: {signal: "report_exported", detail: {format: "pdf", templateId: "general_financial_report"}}, as: :json
     assert_response :success
