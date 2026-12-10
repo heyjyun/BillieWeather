@@ -81,6 +81,29 @@ describe("universal import into the local database", () => {
     expect(history[0].reports[0]).toMatchObject({ totalRows: 5, accepted: 2, skippedDuplicates: 3 });
   });
 
+  // PWA-030 (device half of WS07's Finance::DuplicateDetector rule): a bank row the person moved to the trash is
+  // still the stored copy, so an overlapping statement does not bring it back into the totals.
+  it("an overlapping statement does not bring back a row the person moved to the trash", async () => {
+    const { store, db } = await newStore();
+    const january = "Date,Description,Amount\n2026-01-05,Coffee,-4.00\n2026-01-20,Rent,-1000.00\n";
+    await confirmAll(store, await importDraftFile(store, enc(january), "jan.csv", "USD"));
+    const rent = Number(db.exec("SELECT id FROM transactions WHERE description = 'Rent'")[0].values[0][0]);
+    await store.ledger.deleteEntries([rent]);
+    // A typed entry in the trash is not bank evidence and is never compared.
+    const accountId = Number(db.exec("SELECT account_id FROM transactions WHERE id = ?", [rent])[0].values[0][0]);
+    const [typed] = await store.ledger.createEntry({ kind: "expense", amountCents: 1500, occurredOn: "2026-02-03", accountId, category: "Shopping", description: "Lunch" });
+    await store.ledger.deleteEntries([typed]);
+    const index = await store.dedupeIndex();
+    expect(index.find((row) => row.id === rent)).toMatchObject({ trashed: true });
+    expect(index.some((row) => row.id === typed)).toBe(false);
+    const overlap = "Date,Description,Amount\n2026-01-05,Coffee,-4.00\n2026-01-20,Rent,-1000.00\n2026-02-01,Salary,3000.00\n";
+    const draft = await importDraftFile(store, enc(overlap), "jan-feb.csv", "USD");
+    expect(draft.summary).toMatchObject({ duplicates: 2 });
+    const decided = reviseDraft(draft, { decisions: Object.fromEntries(draft.rows.filter((row) => row.status === "needs_review").map((row) => [row.id, "skip"])) }, await importContext(store));
+    expect((await confirmAll(store, decided)).transactions).toBe(1);
+    expect(db.exec("SELECT description, deleted_at IS NOT NULL FROM transactions WHERE description IN ('Rent', 'Salary') ORDER BY id")[0].values).toEqual([["Rent", 1], ["Salary", 0]]);
+  });
+
   it("leaves no trace when a write fails part-way (staging) or the row count does not match (trigger)", async () => {
     const { store: probe, db } = await newStore();
     const real = sqljsDriver(db);

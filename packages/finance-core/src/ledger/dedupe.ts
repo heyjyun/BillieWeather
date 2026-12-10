@@ -14,6 +14,13 @@ export interface DedupeRow {
 
 export interface StoredDedupeRow extends DedupeRow {
   id: number | string;
+  /**
+   * A bank row the person moved to the trash (PWA-030, the same rule as Rails' Finance::DuplicateDetector). It is
+   * still the stored copy of that statement line: an overlapping statement that repeats it is a duplicate
+   * ("previously_deleted") and does not return to the totals; the person restores it from the trash instead. Live
+   * rows explain incoming rows first, and a trashed row is never a possible duplicate (review).
+   */
+  trashed?: boolean;
 }
 
 export type DedupeVerdict =
@@ -21,6 +28,8 @@ export type DedupeVerdict =
   | { result: "duplicate"; of: StoredDedupeRow["id"]; reason: "bank_reference" }
   /** `matches`: how many stored rows of the same account have this exact date, amount and description. */
   | { result: "duplicate"; of: StoredDedupeRow["id"]; reason: "overlap"; matches: number }
+  /** The stored copy is in the trash. `matches`: as for "overlap", live and trashed rows together. */
+  | { result: "duplicate"; of: StoredDedupeRow["id"]; reason: "previously_deleted"; matches: number }
   | { result: "review"; of: StoredDedupeRow["id"]; reason: "near_match" | "unknown_account" };
 
 export const descriptionKey = (text: string) => text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
@@ -40,7 +49,9 @@ export function detectDuplicates(existing: readonly StoredDedupeRow[], incoming:
     if (list) list.push(row);
     else map.set(key, [row]);
   };
-  for (const row of existing) {
+  // Live rows first: a trashed copy explains an incoming row only after every live one has.
+  const ordered = [...existing.filter((row) => !row.trashed), ...existing.filter((row) => row.trashed)];
+  for (const row of ordered) {
     if (row.reference) push(byReference, row.reference, row);
     push(byKey, `${row.date}|${row.amountMinor}|${descriptionKey(row.description)}`, row);
     push(byDateAmount, `${row.date}|${row.amountMinor}`, row);
@@ -49,21 +60,25 @@ export function detectDuplicates(existing: readonly StoredDedupeRow[], incoming:
   return incoming.map((row): DedupeVerdict => {
     if (row.reference) {
       const match = (byReference.get(row.reference) ?? []).find((candidate) => candidate.account === row.account);
-      if (match) return { result: "duplicate", of: match.id, reason: "bank_reference" };
+      if (match) return match.trashed ? { result: "duplicate", of: match.id, reason: "previously_deleted", matches: 1 } : { result: "duplicate", of: match.id, reason: "bank_reference" };
     }
     const key = `${row.date}|${row.amountMinor}|${descriptionKey(row.description)}`;
     const scoped = `${row.account ?? ""}|${key}`;
     const seen = (occurrences.get(scoped) ?? 0) + 1;
     occurrences.set(scoped, seen);
-    const candidates = byKey.get(key) ?? [];
-    const same = candidates.filter((candidate) => candidate.account === row.account);
-    if (seen <= same.length) return { result: "duplicate", of: same[seen - 1].id, reason: "overlap", matches: same.length };
+    const stored = byKey.get(key) ?? [];
+    const same = stored.filter((candidate) => candidate.account === row.account);
+    if (seen <= same.length) {
+      const match = same[seen - 1];
+      return { result: "duplicate", of: match.id, reason: match.trashed ? "previously_deleted" : "overlap", matches: same.length };
+    }
+    const candidates = stored.filter((candidate) => !candidate.trashed);
     const unknown = candidates.filter((candidate) => candidate.account !== row.account && (candidate.account === null || row.account === null));
     if (seen - same.length <= unknown.length) return { result: "review", of: unknown[seen - same.length - 1].id, reason: "unknown_account" };
     const merchant = merchantKey(row.description);
     if (merchant !== null) {
       const near = (byDateAmount.get(`${row.date}|${row.amountMinor}`) ?? []).find((candidate) =>
-        candidate.account === row.account && descriptionKey(candidate.description) !== descriptionKey(row.description) && merchantKey(candidate.description) === merchant);
+        !candidate.trashed && candidate.account === row.account && descriptionKey(candidate.description) !== descriptionKey(row.description) && merchantKey(candidate.description) === merchant);
       if (near) return { result: "review", of: near.id, reason: "near_match" };
     }
     return { result: "new" };

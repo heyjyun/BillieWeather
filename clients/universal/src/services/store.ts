@@ -949,12 +949,20 @@ export class FinanceStore {
     return new Set(rows.flatMap((row) => [String(row.sha256), ...(row.source_sha256 ? [String(row.source_sha256)] : [])]));
   }
 
-  /** What duplicate detection compares against. */
+  /**
+   * What duplicate detection compares against. A bank row in the trash (from an imported statement) is still the
+   * stored copy of that statement line (PWA-030, as Rails' Finance::DuplicateDetector): an overlapping statement must
+   * not bring it back. A typed entry in the trash is not bank evidence and is left out.
+   */
   async dedupeIndex(): Promise<ExistingTransaction[]> {
-    const rows = await this.db.select<Row>("SELECT id, booked_on, amount_cents, COALESCE(original_description, description) AS description, account_key, bank_reference FROM transactions WHERE deleted_at IS NULL AND entry_origin <> 'manual'");
+    const rows = await this.db.select<Row>(`SELECT t.id, t.booked_on, t.amount_cents, COALESCE(t.original_description, t.description) AS description, t.account_key, t.bank_reference,
+      t.deleted_at IS NOT NULL AS trashed FROM transactions t WHERE t.entry_origin <> 'manual'
+      AND (t.deleted_at IS NULL OR EXISTS (SELECT 1 FROM statements s WHERE s.id = t.statement_id AND COALESCE(s.source_format, '') <> 'manual'))
+      ORDER BY t.deleted_at IS NOT NULL, t.id`);
     return rows.map((row) => ({
       id: Number(row.id), bookedOn: String(row.booked_on), amountCents: Number(row.amount_cents), description: String(row.description),
       accountKey: (row.account_key as string | null) ?? null, bankReference: (row.bank_reference as string | null) ?? null,
+      ...(Number(row.trashed) ? { trashed: true } : {}),
     }));
   }
 

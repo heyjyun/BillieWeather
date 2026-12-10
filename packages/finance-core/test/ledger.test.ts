@@ -69,6 +69,16 @@ describe("duplicate detection (dedupe-cases.json)", () => {
     const verdicts = detectDuplicates(c.existing, c.incoming);
     expect(verdicts.map((v) => v.result)).toEqual(c.expected);
   });
+
+  it("names a trashed stored copy as previously deleted, after every live copy (PWA-030)", () => {
+    const row = { account: "A", date: "2026-10-05", amountMinor: -350, description: "ZXQ COFFEE", reference: null };
+    const verdicts = detectDuplicates([{ ...row, id: 1, trashed: true }, { ...row, id: 2 }, { ...row, id: 3, reference: "R-9", trashed: true }], [row, row, { ...row, reference: "R-9" }]);
+    expect(verdicts).toEqual([
+      { result: "duplicate", of: 2, reason: "overlap", matches: 3 },
+      { result: "duplicate", of: 1, reason: "previously_deleted", matches: 3 },
+      { result: "duplicate", of: 3, reason: "previously_deleted", matches: 1 },
+    ]);
+  });
 });
 
 describe("ledger scenario (Appendix 2)", () => {
