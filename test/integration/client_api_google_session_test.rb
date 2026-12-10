@@ -121,6 +121,9 @@ class ClientApiGoogleSessionTest < ActionDispatch::IntegrationTest
     assert_equal %w[https://id.example.test http://identity.test], ClientApi::GoogleAssertion.expected_issuers
     google_sign_in(assertion(iss: "https://id.example.test"))
     assert_response :created
+    # Origins are case-insensitive on both sides (VL2-9): an identity PUBLIC_URL with upper-case letters still matches.
+    google_sign_in(assertion(iss: "https://ID.Example.test"))
+    assert_response :created
     assert_equal "invalid_assertion", google_sign_in(assertion(iss: IdentitySignUp.public_url))["error"]
   end
 

@@ -106,7 +106,7 @@ module ClientApi
       raise Invalid unless iat <= @now + LEEWAY
       raise Invalid, "assertion_expired" if exp + LEEWAY < @now
       raise Invalid unless claims["aud"] == AUDIENCE
-      raise Invalid unless claims["iss"].is_a?(String) && self.class.expected_issuers.include?(claims["iss"])
+      raise Invalid unless claims["iss"].is_a?(String) && self.class.expected_issuers.include?(claims["iss"].downcase)
       # How identity bound the Google flow to the device (identity_api/google.py). Absent on assertions signed by
       # an identity build from before the binding; anything else is not something identity signs.
       raise Invalid unless claims["binding"].nil? || BINDINGS.include?(claims["binding"])
