@@ -14,7 +14,16 @@ export function CloudRecurringMatches({ locale, getToken, onChange }: { locale: 
       const token = getToken(); if (!token) throw new Error("signed_out");
       setPage(await cloudRecurringMatches(token, decision, row));
       if (decision) await onChange();
-    } catch { setFailed(true); } finally { setBusy(false); }
+    } catch {
+      setFailed(true);
+      // The decision may have been applied although its reply was lost: show the website's current state.
+      if (decision) {
+        try {
+          const token = getToken();
+          if (token) { setPage(await cloudRecurringMatches(token)); await onChange(); }
+        } catch { /* still offline: the button reloads */ }
+      }
+    } finally { setBusy(false); }
   }
   return <details onToggle={event => { if (event.currentTarget.open && !page) void load(); }}>
     <summary>{c.matching.review}</summary>

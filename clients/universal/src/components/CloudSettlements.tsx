@@ -19,7 +19,18 @@ export function CloudSettlements({ locale, getToken, onChange }: { locale: strin
       const next = await cloudSettlementReview(token, body, before, after);
       setPage(prev => prev && before ? { ...prev, settlements: [...prev.settlements, ...next.settlements], next_before: next.next_before } : prev && after ? { ...prev, entries: [...prev.entries, ...next.entries], next_after: next.next_after } : next);
       if (body) await onChange();
-    } catch { setFailed(true); } finally { setBusy(false); }
+    } catch {
+      setFailed(true);
+      // A command that failed may still have been recorded (the reply was lost), or the entry changed on another
+      // device. Either way the revisions on screen are no longer trustworthy: show what the website has now, so
+      // the person never repeats a command against a stale page.
+      if (body) {
+        try {
+          const token = getToken();
+          if (token) { setPage(await cloudSettlementReview(token)); await onChange(); }
+        } catch { /* still offline: the alert's button reloads */ }
+      }
+    } finally { setBusy(false); }
   }
   return <details onToggle={event => { if (event.currentTarget.open && !page) void load(); }}>
     <summary>{c.title}</summary>
