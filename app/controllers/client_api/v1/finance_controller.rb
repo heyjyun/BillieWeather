@@ -17,35 +17,28 @@ module ClientApi
       # A fingerprint of everything the apps download. It changes when anything is
       # added, edited, or deleted, so an app only downloads again when needed.
       def show
-        statements = Finance::Statement.where(user_id: current_user.id)
-        transactions = Finance::Transaction.where(user_id: current_user.id)
-        rules = Finance::MerchantRule.where(user_id: current_user.id)
-        categories = Finance::Category.for_user(current_user)
-        dimensions = [Finance::Merchant, Finance::Project, Finance::Tag].map { |model| model.where(user_id: current_user.id) }
-        parts = [
-          statements.count, statements.maximum(:updated_at)&.utc&.iso8601(6),
-          transactions.count, transactions.maximum(:updated_at)&.utc&.iso8601(6),
-          rules.count, rules.maximum(:updated_at)&.utc&.iso8601(6),
-          profile&.currency,
-          categories.count, categories.maximum(:updated_at)&.utc&.iso8601(6),
-          *dimensions.flat_map { |scope| [scope.count, scope.maximum(:updated_at)&.utc&.iso8601(6)] },
-          current_user.finance_tag_rules.count, current_user.finance_tag_rules.maximum(:updated_at)&.utc&.iso8601(6),
-          profile&.updated_at&.utc&.iso8601(6),
-          # Tag assignments (PWA-194): the join table has no timestamps, and assigning or removing an existing tag
-          # touches neither the entry nor the tag. Count plus an order-independent hash of the pairs, so a move to
-          # another tag (same count) changes the version too.
-          *Finance::TransactionTag.where(user_id: current_user.id)
-            .pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(hashtextextended(transaction_id::text || ':' || tag_id::text, 0)::numeric), 0)::text"))
-        ]
+        statements = transfer_version_stats(Finance::Statement.where(user_id: current_user.id))
+        transactions = transfer_version_stats(Finance::Transaction.where(user_id: current_user.id))
+        rules = transfer_version_stats(Finance::MerchantRule.where(user_id: current_user.id))
+        categories = transfer_version_stats(Finance::Category.for_user(current_user))
+        dimensions = [Finance::Merchant, Finance::Project, Finance::Tag].map do |model|
+          transfer_version_stats(model.where(user_id: current_user.id))
+        end
+        tag_rules = transfer_version_stats(current_user.finance_tag_rules)
+        # Tag assignments have no timestamps. Include the pairs so moving a transaction to another tag
+        # changes the version even if the total number of assignments stays the same.
+        assignments = Finance::TransactionTag.where(user_id: current_user.id)
+          .pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(hashtextextended(transaction_id::text || ':' || tag_id::text, 0)::numeric), 0)::text"))
+        parts = [statements, transactions, rules, categories, *dimensions, tag_rules, assignments, profile&.currency, profile&.updated_at&.utc&.iso8601(6)]
         render json: {
           currency: profile&.currency,
           name: current_user.cloud_database_name,
           version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1", "multi-currency-v1", "settlement-allocations-v1", current_user.finance_knowledge_version, Finance::LearningScope.where(scope_key: "global").pick(:knowledge_version).to_i]).to_json),
-          statement_count: parts[0], transaction_count: parts[2], rule_count: parts[4],
+          statement_count: statements.first, transaction_count: transactions.first, rule_count: rules.first,
           bank_account_count: overview.bank_account_count,
           pending_import_count: overview.pending_import_count,
           insight_count: overview.insight_count,
-          last_updated_at: [parts[1], parts[3], parts[5]].compact.max,
+          last_updated_at: [statements, transactions, rules].filter_map { |stats| stats[1] }.max,
           period_start: overview.period_start&.iso8601,
           period_end: overview.period_end&.iso8601,
           storage_bytes: overview.storage_bytes,
@@ -326,6 +319,15 @@ module ClientApi
       end
 
       private
+
+      # Include every row's timestamp so an edit from a slower clock changes the version even when
+      # the newest timestamp stays the same. Read the count, latest timestamp and hash in one scan.
+      def transfer_version_stats(scope)
+        table = scope.klass.quoted_table_name
+        count, latest, revision = scope.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(#{table}.updated_at)"),
+          Arel.sql("COALESCE(SUM(hashtextextended(#{table}.id::text || ':' || #{table}.updated_at::text, 0)::numeric), 0)::text"))
+        [count, latest&.utc&.iso8601(6), revision]
+      end
 
       def profile
         @profile ||= Finance::Profile.find_by(user_id: current_user.id)
