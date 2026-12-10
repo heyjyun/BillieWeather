@@ -238,6 +238,37 @@ Verified 2026-12-04: `launchctl list com.billieweather.forecast-learning` shows 
 (`{"snapshots_reconciled":0}` — zero because no forecast snapshot was due for reconciliation yet on this
 run, not because the task failed).
 
+## Billie Credits maintenance (PREPARED, NOT SCHEDULED)
+
+Added 2026-12-10 by session `claude-b2962c5e-ws09` (Fable deep architecture campaign, WS09). **No job, trigger or
+allowlist entry exists, and none may be created while Billie Credits is off in Production**
+(`BILLIE_FEATURE_BILLIE_CREDITS` unset; see docs/operations/PRODUCTION_FEATURE_FLAGS.md). With the flag off the task
+prints `{"status":"disabled"}` and touches nothing, so scheduling it early would only add a no-op job.
+
+What it does (`BillieCredits::Maintenance`, `rake billie:credits:maintenance`, also `BillieCredits::MaintenanceJob`):
+expires credit holds past their expiry, expires grants past their expiry (inert while the ledger policy disables
+expiry), and reconciles every wallet against its ledger. It is idempotent, prints counts and public ids only, and
+exits 1 when a hold could not be closed or reconciliation is not clean. Semantics:
+docs/architecture/billie-credits-api.md §Durable accounting semantics.
+
+Why it must run once credits are on: a hold whose task died keeps its units reserved until this job releases them
+(default hold lifetime 15 minutes), and reconciliation reports a hold more than one hour overdue as a violation.
+
+Prepared step, to carry out in the same owner-authorized operation that turns the flag on:
+
+1. Add the job name `billie-prod-credits-maintenance` to the Cloud Run job allowlist in `lib/billie_database_target.rb`
+   (same change as the privacy-retention entry) and release that commit.
+2. Create the Cloud Run job from the released Rails image with the command
+   `bin/rails billie:release:check billie:credits:maintenance`, the `billie_rails_runtime` role and secret, and
+   `BILLIE_FEATURE_BILLIE_CREDITS=1`, copying the configuration of `billie-prod-privacy-retention`.
+3. Create a Cloud Scheduler trigger every 15 minutes, invoked by `billie-prod-scheduler@…` with `roles/run.invoker` on
+   this job only.
+4. Run it once by hand and confirm `"status":"ok"` and `"reconciliation":{"ok":true}` before enabling the trigger.
+5. Add the job to "Re-pointing after a release" below.
+
+On local Production (the Mac mini) the equivalent is a launchd timer that runs the same rake task under the write
+lease; that tooling belongs to the migration lead and is not prepared here.
+
 ## Re-pointing after a release
 
 Jobs run a pinned image digest. After a Rails or Identity rollout, re-render from the live service and update:

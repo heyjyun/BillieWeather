@@ -12,3 +12,14 @@ namespace :billie_credits do
     abort "Invalid credit scenario (#{error.class.name})"
   end
 end
+
+namespace :billie do
+  namespace :credits do
+    desc "Billie Credits upkeep: expire overdue holds and grants, then reconcile every wallet (BillieCredits::Maintenance)"
+    task maintenance: :environment do
+      result = BillieCredits::Maintenance.call
+      puts JSON.generate(result)
+      abort "billie_credits maintenance partial" if result[:status] == "partial"
+    end
+  end
+end
