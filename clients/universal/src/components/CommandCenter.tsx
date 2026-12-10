@@ -50,6 +50,7 @@ export function CommandCenter({ go }: { go: (page: Page, part?: string | null, f
       refresh: () => latest.current.finance.refresh(),
       navigate: (page: Page, filter?: TransactionFilter, reportsTab?: string, reportsRequest?: string) =>
         latest.current.go(page, reportsTab ?? null, filter, undefined, reportsRequest),
+      locale: () => latest.current.locale,
       setLanguage: (next: string) => { if (isLocale(next)) latest.current.setLocale(next); },
       setTheme,
       categoryLabel: (name: string) => categoryLabel(latest.current.m, name),

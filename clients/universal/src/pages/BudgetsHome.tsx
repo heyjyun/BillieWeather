@@ -284,7 +284,7 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
   const notifications = snapshot?.notifications ?? [];
   const billieSuggestions = hasBudgets ? x.billie.suggestionsActive : x.billie.suggestionsEmpty;
   const periodLabel = (value: string) => snapshot?.periods.find((option) => option.value === value)?.label ?? (x.templates.periods as Record<string, string>)[value] ?? value;
-  const money = (cents: number) => formatMoney(cents, snapshot?.currency ?? "USD");
+  const money = (cents: number) => formatMoney(cents, snapshot?.currency ?? "USD", locale);
 
   const shown = useMemo(() => {
     const needle = budgetQuery.trim().toLowerCase();

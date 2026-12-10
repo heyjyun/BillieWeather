@@ -21,11 +21,11 @@ import { useOptionalCategoryTree } from "../hooks/useFinance";
 
 const ROW_LIMIT = 300;
 
-function money(minor: number | null, exponent: number, currency: string | null): string {
+function money(minor: number | null, exponent: number, currency: string | null, locale: string): string {
   if (minor === null) return "—";
   // formatMoney works in scale-2 cents; convert exactly for display (JPY 1000 -> 100000 cents).
   const cents = exponent <= 2 ? minor * 10 ** (2 - exponent) : null;
-  return cents !== null && currency ? formatMoney(cents, currency) : `${minorToDecimalString(minor, exponent)} ${currency ?? ""}`.trim();
+  return cents !== null && currency ? formatMoney(cents, currency, locale) : `${minorToDecimalString(minor, exponent)} ${currency ?? ""}`.trim();
 }
 
 const RANK: Record<FieldStatus, number> = { ok: 0, needs_review: 1, invalid: 2 };
@@ -42,7 +42,7 @@ export function ImportPreview(props: {
   onCancel: () => void;
 }) {
   const { draft, context } = props;
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   const categoryTree = useOptionalCategoryTree() ?? context.tree ?? null;
   const u = m.universal;
   const rc = useRecognitionCopy();
@@ -244,9 +244,9 @@ export function ImportPreview(props: {
         {draft.reconciliation.map((item, index) => (
           <p key={index} className={item.differenceMinor !== null && item.differenceMinor !== 0 ? "bw-message bw-message-warn" : "bw-muted"}>
             {item.accountKey && `${t(u.account, { account: item.accountKey.split("|").slice(0, 2).filter(Boolean).join(" …") })} · `}
-            {item.closing && `${t(u.closing, { amount: money(item.closing.amountMinor, draft.rows[0]?.currencyExponent ?? 2, currency) })} · `}
+            {item.closing && `${t(u.closing, { amount: money(item.closing.amountMinor, draft.rows[0]?.currencyExponent ?? 2, currency, locale) })} · `}
             {item.differenceMinor === 0 && u.reconciled}
-            {item.differenceMinor !== null && item.differenceMinor !== 0 && t(u.difference, { amount: money(item.differenceMinor, draft.rows[0]?.currencyExponent ?? 2, currency) })}
+            {item.differenceMinor !== null && item.differenceMinor !== 0 && t(u.difference, { amount: money(item.differenceMinor, draft.rows[0]?.currencyExponent ?? 2, currency, locale) })}
             {item.runningBalanceBreaks.length > 0 && ` ${t(u.breaks, { count: item.runningBalanceBreaks.length })}`}
           </p>
         ))}
@@ -282,7 +282,7 @@ export function ImportPreview(props: {
                       <>
                         <td {...mark(checks.transactionDate.status)}>{row.transactionDate ?? "—"}{note(checks.transactionDate.status)}</td>
                         <td {...mark(checks.description.status)}>{row.originalDescription || "—"}{note(checks.description.status)}</td>
-                        <td {...mark(worst(checks.amount.status, checks.direction.status, checks.currency.status, checks.balance.status))} className={`bw-money ${row.amountMinor !== null && row.amountMinor < 0 ? "bw-negative" : "bw-positive"}`}>{money(row.amountMinor, row.currencyExponent, currency)}{note(worst(checks.amount.status, checks.direction.status, checks.currency.status, checks.balance.status))}</td>
+                        <td {...mark(worst(checks.amount.status, checks.direction.status, checks.currency.status, checks.balance.status))} className={`bw-money ${row.amountMinor !== null && row.amountMinor < 0 ? "bw-negative" : "bw-positive"}`}>{money(row.amountMinor, row.currencyExponent, currency, locale)}{note(worst(checks.amount.status, checks.direction.status, checks.currency.status, checks.balance.status))}</td>
                       </>
                     )}
                     <td>

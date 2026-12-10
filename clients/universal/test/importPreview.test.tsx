@@ -67,8 +67,12 @@ it("shows the same values in Simplified and Traditional Chinese, translated labe
     if (locale === "zh-TW") expect(screen.getByRole("button", { name: "匯入 1 筆交易" })).toBeTruthy();
     cleanup();
   }
-  expect(new Set(texts).size).toBe(1);
-  expect(texts[0]).toBe("2026-03-01|星巴克 上海|-$30.00");
+  // Deliberate expectation change (PWA-144): money now follows the interface language, and Intl writes
+  // USD in the Chinese locales as "US$" (the bare "$" is ambiguous there). Simplified and Traditional
+  // still show identical values; English keeps "$". Only the currency symbol differs, never the number.
+  expect(texts[0]).toBe("2026-03-01|星巴克 上海|-US$30.00");
+  expect(texts[1]).toBe(texts[0]);
+  expect(texts[2]).toBe("2026-03-01|星巴克 上海|-$30.00");
 });
 
 it("only on-device OCR engines can be registered (no hidden cloud OCR)", () => {

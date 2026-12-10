@@ -65,7 +65,7 @@ const COVERED = new Set(["missing", "not_positive", "currency_differs_from_book"
 const contentTypeOf = (file: { type: string }, recognized: RecognizedReceipt) => file.type || (recognized.source === "image" ? "image/jpeg" : "application/pdf");
 
 export function Receipt() {
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   const x = m.receipt;
   const { store, refresh, transactions, accounts, customCategories, categoryTree, currency: bookCurrency } = useFinance();
   const { getToken } = useAccount();
@@ -234,7 +234,7 @@ export function Receipt() {
   const describe = (id: number | string) => {
     const row = transactions.find((item) => item.id === id);
     if (!row) return null;
-    return { date: row.bookedOn, description: row.description, amount: formatMoney(row.amountCents, book ?? "USD") };
+    return { date: row.bookedOn, description: row.description, amount: formatMoney(row.amountCents, book ?? "USD", locale) };
   };
 
   /** Confirm: checks the ledger first; only a receipt with no plausible existing entry is saved straight away. */
@@ -264,7 +264,7 @@ export function Receipt() {
       if (!capture.manual) recordOcrCorrections(capture.recognized.engine, "receipt", countCorrections(initialValues(capture.extraction), values, REVIEW_FIELDS));
       await refresh();
       setGuard(null);
-      setDone({ kind: values.direction === "refund" ? "savedRefund" : "saved", description: input.description ?? category, amount: formatMoney(input.amountCents, account?.currency ?? book ?? "USD") });
+      setDone({ kind: values.direction === "refund" ? "savedRefund" : "saved", description: input.description ?? category, amount: formatMoney(input.amountCents, account?.currency ?? book ?? "USD", locale) });
     } catch (caught) {
       setError(caught instanceof LedgerError ? (caught.problems.length > 0 ? caught.problems.map((problem) => m.ledger.problems[problem]).join(" ") : m.ledger.errors[caught.code] ?? m.ledger.errors.unknown) : m.ledger.errors.unknown);
     } finally {
@@ -448,8 +448,8 @@ export function Receipt() {
           {validation?.arithmetic.checked && (
             <p className={`bw-arithmetic bw-check-note is-${validation.arithmetic.balanced ? "ok" : "needs_review"}`} role="status">
               {validation.arithmetic.balanced ? rc.arithmetic.balanced : interpolate(rc.arithmetic.mismatch, {
-                expected: formatMoney(validation.arithmetic.expectedMinor!, values.currency || book || "USD"),
-                total: formatMoney(validation.arithmetic.expectedMinor! + validation.arithmetic.differenceMinor!, values.currency || book || "USD"),
+                expected: formatMoney(validation.arithmetic.expectedMinor!, values.currency || book || "USD", locale),
+                total: formatMoney(validation.arithmetic.expectedMinor! + validation.arithmetic.differenceMinor!, values.currency || book || "USD", locale),
               })}
             </p>
           )}

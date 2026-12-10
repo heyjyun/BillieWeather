@@ -99,7 +99,7 @@ export function BudgetPlanPanel({ id, currency }: { id: number; currency: string
       {lineMethod && <>
         <h4>{x.allocations}</h4>
         <dl>{plan.allocations.map((line) => <div key={line.label}><dt>{line.label}{line.category ? ` · ${line.category}` : ""}{line.kind ? ` · ${x[`kind_${line.kind}`]}` : ""}</dt>
-          <dd>{formatMoney(line.amountCents, currency)}</dd></div>)}</dl>
+          <dd>{formatMoney(line.amountCents, currency, locale)}</dd></div>)}</dl>
         <form onSubmit={save} className="bw-form bw-form-grid">
           <input type="hidden" name="operation" value="allocate" />
           <label className="bw-field">{x.envelope}<input name="label" maxLength={100} required /></label>
@@ -125,7 +125,7 @@ export function BudgetPlanPanel({ id, currency }: { id: number; currency: string
       {parts.includes("revenue_expense") && <>
         <h4>{x.forecast_lines}</h4>
         <dl>{plan.allocations.map((line) => <div key={line.label}><dt>{line.label} · {x[`kind_${line.kind as RevenueExpenseLineKind}`]}{line.category ? ` · ${line.category}` : ""}</dt>
-          <dd>{formatMoney(line.amountCents, currency)}</dd></div>)}</dl>
+          <dd>{formatMoney(line.amountCents, currency, locale)}</dd></div>)}</dl>
         <form onSubmit={save} className="bw-form bw-form-grid">
           <input type="hidden" name="operation" value="forecast_line" />
           <label className="bw-field">{x.line_label}<input name="label" maxLength={100} required /></label>

@@ -172,7 +172,7 @@ function AdjustForm({ account, onDone, onCancel }: { account: Account; onDone: (
     try {
       await store.ledger.adjustBalance(account.id, isLiability(account.type) ? -cents : cents, date);
       await refresh();
-      onDone(m.ledger.common.save + " · " + formatMoney(cents, account.currency));
+      onDone(m.ledger.common.save + " · " + formatMoney(cents, account.currency, locale));
     } catch (err) {
       setError(err instanceof LedgerError && err.problems.includes("date_invalid") ? m.ledger.problems.date_invalid : copy[locale].failure);
     } finally { op.end(); }
@@ -182,7 +182,7 @@ function AdjustForm({ account, onDone, onCancel }: { account: Account; onDone: (
       <h2>{x.adjustTitle}: {account.name}</h2>
       <p className="bw-caption">{x.adjustHelp}</p>
       {observation && <button type="button" className="bw-link-button" onClick={() => { setDate(observation.day); setTarget((observation.cents/100).toFixed(2)); }}>
-        {copy[locale].observed} · {observation.filename} · {observation.day} · {formatMoney(observation.cents,account.currency)}</button>}
+        {copy[locale].observed} · {observation.filename} · {observation.day} · {formatMoney(observation.cents,account.currency,locale)}</button>}
       <div className="bw-form-grid">
         <label className="bw-field"><span>{isLiability(account.type) ? copy[locale].owed : x.actualBalance}</span><input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} /></label>
         <label className="bw-field"><span>{m.ledger.entry.date}</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>

@@ -12,7 +12,7 @@ import type { Page } from "../../src/App";
 
 const TENANT = "jyun@example.com#db-1";
 
-async function setup(options: { failAfter?: number } = {}) {
+async function setup(options: { failAfter?: number; locale?: () => string } = {}) {
   const { db, store } = await newStore();
   await importFile(store, fixtureBytes("basic-amount.csv"), "basic-amount.csv", "USD");
   await store.addCategory("Pets");
@@ -25,7 +25,7 @@ async function setup(options: { failAfter?: number } = {}) {
   let writes = 0;
   const target: FinanceStore = options.failAfter === undefined ? store : wrapFailing(store, () => ++writes > options.failAfter!);
   const deps: HostDeps = {
-    store: target, data: () => finance, refresh, navigate: (page, filter) => navigations.push({ page, filter }),
+    store: target, locale: options.locale, data: () => finance, refresh, navigate: (page, filter) => navigations.push({ page, filter }),
     setLanguage: (l) => preferences.push(`lang:${l}`), setTheme: (t) => preferences.push(`theme:${t}`), categoryLabel: (n) => n,
   };
   const registry = billieRegistry();
@@ -72,6 +72,16 @@ describe("BillieWeather typed commands on a real local database", () => {
     expect(food.status).toBe("succeeded");
     const income = await env.run(await env.plan("how much did I earn this year"));
     expect(income.data).toEqual({ totalCents: 500000, count: 2 });
+  });
+
+  it("formats a spending answer using the language active when it runs", async () => {
+    let locale = "en";
+    const env = await setup({ locale: () => locale });
+    const plan = await env.plan("how much did I spend in January 2026");
+    locale = "es";
+    const result = await env.run(plan);
+    const amount = new Intl.NumberFormat("es", { style: "currency", currency: "USD" }).format(1716.95);
+    expect(result.summary?.vars?.amount).toBe(amount);
   });
 
   it("finds transactions and opens the list with the same filter", async () => {

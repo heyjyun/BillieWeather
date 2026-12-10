@@ -169,3 +169,5 @@ auto-importing (PWA-105, audit's expected behaviour). To revert, drop the `pdf_n
   shown for review.
 - The completeness check does not read "Total credits/debits" lines; a statement with balances on one page and a
   dropped row is caught, one without balances goes to review.
+
+CX-B18 的导入预览、西班牙语金额基线 1 项失败、英语 1 项通过。最终单独导出覆盖 13 个客户端文件，102 项通过，TypeScript 通过。交易筛选、类别汇总和命令执行时的语言也已接入。

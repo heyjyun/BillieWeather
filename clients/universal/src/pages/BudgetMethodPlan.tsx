@@ -17,7 +17,7 @@ export function BudgetMethodPlan({ current, currency, status, onSubmit, busy }: 
   const { locale, m } = useI18n();
   const x = copy[locale] as Copy;
   const { plan } = current;
-  const money = (value: number | null | undefined) => (value === null || value === undefined ? "—" : formatMoney(value, currency));
+  const money = (value: number | null | undefined) => (value === null || value === undefined ? "—" : formatMoney(value, currency, locale));
   const text = (key: string) => (x as unknown as Record<string, string>)[key] ?? x.invalid;
   const submit = <button type="submit" className="bw-button bw-button-outline" disabled={busy}>{m.ledger.common.save}</button>;
   const level = (value: BudgetMethodLevel) => <span className={`bw-budget-level bw-budget-level-${value}`}>{x[`level_${value}`]}</span>;

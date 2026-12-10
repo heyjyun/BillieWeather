@@ -34,6 +34,7 @@ export interface HostDeps {
   refresh: () => Promise<void>;
   /** reportsTab/reportsRequest only apply when page is "reports" (Reports Studio tab and Build-with-AI request). */
   navigate: (page: Page, filter?: TransactionFilter, reportsTab?: string, reportsRequest?: string) => void;
+  locale?: () => string;
   setLanguage: (locale: string) => void;
   setTheme: (theme: "light" | "dark" | "system") => void;
   categoryLabel: (name: string) => string;
@@ -168,7 +169,7 @@ export function createHandlers(deps: HostDeps): Record<string, ActionHandler> {
   const accountOf = (id: unknown) => (deps.data().accounts ?? []).find((a) => String(a.id) === String(id) && !a.archived) ?? null;
   type EntryPayload = { inputs: Array<{ kind: "expense" | "income"; amountCents: number; occurredOn: string; accountId: number; description: string }> };
   type EntryUndo = { ids: number[]; snapshot: Array<{ id: number; amountCents: number; description: string; bookedOn: string; category: string }> };
-  const money = (cents: number, code: string) => formatMoney(cents, code);
+  const money = (cents: number, code: string) => formatMoney(cents, code, deps.locale?.());
   const refuseAccount = (account: Account | null, kind: "expense" | "income", wanted: string | null) => {
     if (!account) return msg("not_found", "That no longer exists. Choose one:");
     if (!ENTRY_ACCOUNT_TYPES[kind].includes(account.type)) return msg("account_incompatible", "That account can't be used for this. Choose another account.");
@@ -273,7 +274,7 @@ export function createHandlers(deps: HostDeps): Record<string, ActionHandler> {
       async execute(_p, args) {
         const rows = matches(args).filter((t) => counted(t) && kindOf(t) !== "income");
         const total = rows.reduce((sum, t) => sum - t.amountCents, 0);
-        return { summary: msg("spending_total", "Spent {amount} across {count} transaction(s).", { amount: formatMoney(total, currency()), count: rows.length }), data: { totalCents: total, count: rows.length } };
+        return { summary: msg("spending_total", "Spent {amount} across {count} transaction(s).", { amount: money(total, currency()), count: rows.length }), data: { totalCents: total, count: rows.length } };
       },
     },
     "finance.income": {
@@ -281,7 +282,7 @@ export function createHandlers(deps: HostDeps): Record<string, ActionHandler> {
       async execute(_p, args) {
         const rows = matches(args).filter((t) => counted(t) && kindOf(t) === "income");
         const total = rows.reduce((sum, t) => sum + t.amountCents, 0);
-        return { summary: msg("income_total", "Received {amount} across {count} transaction(s).", { amount: formatMoney(total, currency()), count: rows.length }), data: { totalCents: total, count: rows.length } };
+        return { summary: msg("income_total", "Received {amount} across {count} transaction(s).", { amount: money(total, currency()), count: rows.length }), data: { totalCents: total, count: rows.length } };
       },
     },
     "transactions.categorize": {

@@ -175,7 +175,7 @@ export function Categories({ focus = null }: { focus?: string | null } = {}) {
           <button type="button" className="bw-button bw-button-outline" onClick={() => { setSelected(null); say(""); }}>← {x.back}</button>
         </PageHeading>
         {messages}
-        <p className="bw-caption">{t("categoryPage.detailSummary", { count: detail.count, out: formatMoney(detail.outCents, cur), in: formatMoney(detail.inCents, cur) })}</p>
+        <p className="bw-caption">{t("categoryPage.detailSummary", { count: detail.count, out: formatMoney(detail.outCents, cur, locale), in: formatMoney(detail.inCents, cur, locale) })}</p>
         <section className="bw-panel bw-cat-insights-panel" aria-label={m.spending.trendTitle}>
           <CategoryInsights trend={categoryTrend(asOne, selected)} merchants={topMerchants(asOne, selected)} tone={spendingTone(palette, tree.rootOf(selected)?.name ?? selected)} spentCents={detail.outCents} currency={cur} />
         </section>

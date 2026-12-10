@@ -119,7 +119,7 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
     commandFilter.activity === "income" ? m.dashboard.income : commandFilter.activity === "spending" ? m.dashboard.spending : null,
     commandFilter.query ? `“${commandFilter.query}”` : null,
     commandFilter.period ? formatRange(commandFilter.period) : null,
-    commandFilter.amount ? `${{ eq: "=", gt: ">", gte: "≥", lt: "<", lte: "≤" }[commandFilter.amount.comparator]} ${formatMoney(commandFilter.amount.amountMinor, commandFilter.amount.currency ?? cur)}` : null,
+    commandFilter.amount ? `${{ eq: "=", gt: ">", gte: "≥", lt: "<", lte: "≤" }[commandFilter.amount.comparator]} ${formatMoney(commandFilter.amount.amountMinor, commandFilter.amount.currency ?? cur, locale)}` : null,
   ].filter(Boolean).join(" · ");
 
   async function run(action: () => Promise<unknown>, message: string) {
