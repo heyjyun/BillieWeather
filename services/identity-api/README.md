@@ -87,6 +87,13 @@ Development creates email/password accounts immediately and returns `201 created
 `unverified` in `identity.email_verifications` without generating or sending a verification link.
 The automated test environment defaults to the link flow.
 
+`identity.email_verifications` is an **audit record only** (PWA-217): Rails never reads it, and accounts created by
+the website (Devise invitations, Google on the website) have no row. It is not a gate because no unverified account
+can exist in Production: Identity refuses `EMAIL_VERIFICATION_REQUIRED=false` there and creates an account only after
+the registering client proved the mailbox (or Google asserted `email_verified`); invitations go to the mailbox.
+Development may hold unverified accounts by design. A Rails-readable `users.email_confirmed_at` would be needed only
+if that ever changes.
+
 - To test the link flow in Dev, set `EMAIL_VERIFICATION_REQUIRED=true` and use `MAIL_DELIVERY=outbox`
   (see the configured outbox directory). Tests may use the in-memory mailer. Both modes are
   local and the app reports that no email was sent. With the real provider, the app shows
