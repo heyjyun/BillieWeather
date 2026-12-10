@@ -105,3 +105,22 @@ was done only for workflows that stay.
 
 Apply the patch (recommended), or keep the ten files. Waiting costs nothing immediate while no pull request is
 merged and nobody dispatches them; the exposure is `tag-release.yml`.
+
+# 0002: the edge Worker drops header names with an underscore (VL2-4, row 14; for the migration lead)
+
+`ops/cloudflare/**` belongs to the migration lead on the Production Mac, so this is a patch, not a commit.
+
+- Finding: the Worker strips `x-request-id` by exact name. `X_Request_Id` and `x-request_id` pass, and Puma/Rack map
+  them to `HTTP_X_REQUEST_ID`, so `ActionDispatch::RequestId` adopts a client-chosen id (log tags, Login History rows).
+- Measured here (Puma 8.1.2 from Gemfile.lock, raw requests): when both spellings arrive Puma keeps the dashed one
+  (`X-Billie-Epoch: 5` + `X_Billie_Epoch: 9` → `5`, either order), so headers the Worker *sets* (epoch, writer,
+  standby in failover modes, forwarded host/proto, client IP, origin auth) cannot be overridden. Headers it only
+  *strips* can come back: `x-request-id`; `x-billie-standby` in normal mode; `x-billie-standby-age-seconds` (never
+  set); the forwarding headers (BillieOriginGuard also drops those for authenticated requests).
+- Fix: drop every incoming header whose name contains `_` (nginx's default), before the Worker adds its own.
+  Test added to `worker.test.mjs`; `node --test`: 69 pass, 1 skipped, 0 fail with the patch; the new test fails
+  without it; `patches/vl2/a/row14_worker_request_id.mjs`: 0 spellings forwarded.
+- Not verified (needs a live check): whether Cloudflare and Google's front end deliver underscore names at all.
+  The patch is correct either way.
+- Apply on the Production Mac checkout: `git apply docs/campaigns/fable-deep-architecture/patches/ws12/0002-worker-drop-underscore-headers.patch`,
+  `cd ops/cloudflare && node --test`, then deploy the Worker by the migration lead's procedure.

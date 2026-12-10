@@ -1,0 +1,42 @@
+diff --git a/ops/cloudflare/worker.mjs b/ops/cloudflare/worker.mjs
+index 3cd3495..2bfc169 100644
+--- a/ops/cloudflare/worker.mjs
++++ b/ops/cloudflare/worker.mjs
+@@ -132,7 +132,12 @@ export function upstreamHeaders(incoming, { publicHost, clientIp, secret, websoc
+   const headers = new Headers(incoming);
+   for (const name of STRIP_REQUEST) headers.delete(name);
+   if (!websocket) headers.delete("upgrade");
+-  for (const name of [...headers.keys()]) if (name.startsWith("cf-")) headers.delete(name);
++  // A header name with an underscore is dropped whatever it says (as nginx does by default): Puma and Rack map
++  // `X_Request_Id` and `x-request_id` to the same HTTP_X_REQUEST_ID as `X-Request-Id`, so every name stripped above
++  // could otherwise come back in that spelling (VL2-4). Puma prefers the dashed header when both arrive, so the
++  // headers this Worker sets itself were safe; the ones it only strips (x-request-id, x-billie-standby in normal
++  // mode, x-billie-standby-age-seconds, the forwarding headers) were not. No browser or client of ours sends one.
++  for (const name of [...headers.keys()]) if (name.startsWith("cf-") || name.includes("_")) headers.delete(name);
+   headers.set("x-forwarded-host", publicHost);
+   headers.set("x-forwarded-proto", "https");
+   headers.set(CLIENT_IP_HEADER, clientIp || "");
+diff --git a/ops/cloudflare/worker.test.mjs b/ops/cloudflare/worker.test.mjs
+index d662a74..f15fcde 100644
+--- a/ops/cloudflare/worker.test.mjs
++++ b/ops/cloudflare/worker.test.mjs
+@@ -67,6 +67,19 @@ test("forwards to the origin with auth, client IP and forwarded host; strips spo
+   assert.equal(init.cache, "no-store");
+ });
+ 
++test("drops every header name with an underscore, which Rack would read as its dashed twin (VL2-4)", async () => {
++  await worker.fetch(req("https://api.billieweather.com/api/client/v1/account", {
++    headers: {
++      X_Request_Id: "forged-underscore", "x-request_id": "forged-mixed", X_Billie_Standby: "write",
++      X_Billie_Standby_Age_Seconds: "1", X_Forwarded_For: "1.2.3.4", X_Billie_Origin_Auth: "forged", "x-ok": "kept",
++    },
++  }), env);
++  const h = calls[0].init.headers;
++  assert.deepEqual([...h.keys()].filter((name) => name.includes("_")), []);
++  assert.equal(h.get("x-ok"), "kept");
++  assert.equal(h.get(ORIGIN_AUTH_HEADER), SECRET);
++});
++
+ test("passes POST bodies through as a stream and keeps the method", async () => {
+   await worker.fetch(req("https://id.billieweather.com/v1/register", { method: "POST", body: '{"email":"x"}',
+     headers: { "content-type": "application/json" } }), env);
