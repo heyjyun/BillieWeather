@@ -1,0 +1,416 @@
+diff --git a/clients/universal/src/commands/handlers.ts b/clients/universal/src/commands/handlers.ts
+--- a/clients/universal/src/commands/handlers.ts	2026-12-10 14:30:48
++++ b/clients/universal/src/commands/handlers.ts	2026-12-10 14:29:25
+@@ -5,7 +5,7 @@
+ 
+ import type { ActionArguments, ActionHandler, Authorizer, DateRangeValue, EntityProvider, Message, MoneyValue } from "@nlae/core";
+ import type { Category, MerchantRule, Transaction } from "@billie/shared-types";
+-import { formatMoney, isCounted, isUncategorized, kindOf, merchantKey, normalizeCategoryName, subtreeMatcher, type CategoryTree } from "@billie/finance-core";
++import { basisCents, formatMoney, isCounted, isUncategorized, kindOf, merchantKey, normalizeCategoryName, subtreeMatcher, type CategoryTree } from "@billie/finance-core";
+ import type { FinanceStore, TransactionFlags } from "../services/store";
+ import type { Account } from "../services/ledger";
+ import { readQuickEntry, type QuickItem } from "./quickEntry";
+@@ -72,7 +72,7 @@
+   amount: (args.amount as MoneyValue | undefined) ?? undefined,
+ });
+ 
+-/** Spending/income exactly as the dashboard counts it: by kind; excluded rows, transfers and card payments never count. */
++/** Spending/income exactly as the dashboard counts it: by kind, at the spending basis; excluded and cancelled rows, transfers and card payments never count. */
+ const counted = (t: Transaction) => isCounted(t);
+ 
+ /**
+@@ -272,7 +272,7 @@
+       async prepare() { return readOnly("read", "spending"); },
+       async execute(_p, args) {
+         const rows = matches(args).filter((t) => counted(t) && kindOf(t) !== "income");
+-        const total = rows.reduce((sum, t) => sum - t.amountCents, 0);
++        const total = rows.reduce((sum, t) => sum - basisCents(t), 0);
+         return { summary: msg("spending_total", "Spent {amount} across {count} transaction(s).", { amount: formatMoney(total, currency()), count: rows.length }), data: { totalCents: total, count: rows.length } };
+       },
+     },
+@@ -280,7 +280,7 @@
+       async prepare() { return readOnly("read", "income"); },
+       async execute(_p, args) {
+         const rows = matches(args).filter((t) => counted(t) && kindOf(t) === "income");
+-        const total = rows.reduce((sum, t) => sum + t.amountCents, 0);
++        const total = rows.reduce((sum, t) => sum + basisCents(t), 0);
+         return { summary: msg("income_total", "Received {amount} across {count} transaction(s).", { amount: formatMoney(total, currency()), count: rows.length }), data: { totalCents: total, count: rows.length } };
+       },
+     },
+diff --git a/clients/universal/src/components/NextStep.tsx b/clients/universal/src/components/NextStep.tsx
+--- a/clients/universal/src/components/NextStep.tsx	2026-12-10 14:30:48
++++ b/clients/universal/src/components/NextStep.tsx	2026-12-10 14:29:25
+@@ -1,6 +1,6 @@
+ import { createPortal } from "react-dom";
+ import { useEffect, useLayoutEffect, useRef, useState } from "react";
+-import { organizeProposals, kindOf, localToday, resolvePeriod } from "@billie/finance-core";
++import { basisCents, isCounted, organizeProposals, kindOf, localToday, resolvePeriod } from "@billie/finance-core";
+ import { mountNext, type NextFacts, type Suggestion } from "../../../../public/next-steps.mjs";
+ import labels from "../../../../packages/shared-types/schema/assistant-copy.json";
+ import { useAccount } from "../hooks/useAccount";
+@@ -11,7 +11,7 @@
+ import type { TransactionFilter } from "../commands/handlers";
+ import { organizeRows } from "../services/organize";
+ import { statementObservations } from "../services/statementObservations";
+-import { localSources, currencyLookup } from "../overview/local";
++import { localSources, countedCurrencyLookup } from "../overview/local";
+ 
+ type Go = (page: Page, focus?: string | null, filter?: TransactionFilter, intent?: TransactionIntent) => void;
+ export function NextStep({page, focus, go}: {page: Page; focus: string | null; go: Go}) {
+@@ -51,12 +51,12 @@
+       if (!current || page === "settings") return;
+       const day = localToday();
+       const start = String(Number(day.slice(0,4)) - 1) + day.slice(4);
+-      const code = currencyLookup(accounts, statements, currency || "USD");
++      const code = countedCurrencyLookup(accounts, statements, currency || "USD");
+       const history = transactions.filter(t => code(t) === (currency || "USD") && !t.excluded && t.bookedOn >= start && t.bookedOn <= day);
+       const months: Record<string,number> = {};
+       for (const t of history) {
+         const month = t.bookedOn.slice(0,7);
+-        if (month < day.slice(0,7) && ["expense","refund"].includes(kindOf(t))) months[month] = (months[month] || 0) - t.amountCents;
++        if (month < day.slice(0,7) && isCounted(t) && ["expense","refund"].includes(kindOf(t))) months[month] = (months[month] || 0) - basisCents(t);
+       }
+       const [budgets, schedules, links] = await store.sql.snapshot<{n: number; name: string; kind: string}>([
+         {sql:"SELECT COUNT(*) AS n FROM budgets"}, {sql:"SELECT name FROM recurring_rules"},
+diff --git a/clients/universal/src/components/ai/shared.tsx b/clients/universal/src/components/ai/shared.tsx
+--- a/clients/universal/src/components/ai/shared.tsx	2026-12-10 14:30:48
++++ b/clients/universal/src/components/ai/shared.tsx	2026-12-10 14:29:25
+@@ -9,7 +9,7 @@
+ import { buildFinancialSummary, formatMinor, summaryText, type BudgetUse } from "../../services/ai/context";
+ import { PROVIDER_INFO } from "../../services/ai/registry";
+ import { readDeviceRoute, saveDeviceRoute, subscribeRoute, assignment, FEATURES, conversationTasks, isResearchTask, compatible, type Scope, type Feature, type StoredRoute } from "../../services/ai/router";
+-import { currencyLookup, localSources } from "../../overview/local";
++import { countedCurrencyLookup, localSources } from "../../overview/local";
+ import { useAccount } from "../../hooks/useAccount";
+ import { useFinance } from "../../hooks/useFinance";
+ import { categoryLabel, useI18n } from "../../i18n";
+@@ -59,7 +59,7 @@
+   }, [store, transactions]);
+   return useMemo(() => {
+     const base = currency ?? accounts.find((row) => row.currency)?.currency ?? "USD";
+-    const currencyOf = currencyLookup(accounts, statements, base);
++    const currencyOf = countedCurrencyLookup(accounts, statements, base);
+     const text = summaryText(buildFinancialSummary({ transactions, currency: base, today, currencyOf, budgets: budgets?.store === store ? budgets?.values : undefined, label: (name) => categoryLabel(m, name) }));
+     return scope === "forecast" ? text + "\n" + (projection?.store === store ? projection?.text : "Local forecast unavailable.") : text;
+   }, [scope, projection, store, transactions, accounts, statements, currency, budgets, today, m]);
+diff --git a/clients/universal/src/overview/local.ts b/clients/universal/src/overview/local.ts
+--- a/clients/universal/src/overview/local.ts	2026-12-10 14:30:48
++++ b/clients/universal/src/overview/local.ts	2026-12-10 14:29:02
+@@ -1,4 +1,4 @@
+-import { convertFx, buildSnapshot, isCounted, kindOf, newestFirst } from "@billie/finance-core";
++import { basisCents, basisCurrency, convertFx, buildSnapshot, isCounted, kindOf, newestFirst } from "@billie/finance-core";
+ import type { Transaction, Statement, Currency } from "@billie/shared-types";
+ import type { useFinance } from "../hooks/useFinance";
+ import type { Account, RecurringRule } from "../services/ledger";
+@@ -22,6 +22,15 @@
+     : tx.sourceCurrency ?? "";
+ }
+ 
++/**
++ * The currency a row counts in for income/expense totals (finance-core spendingBasis; Rails OverviewData.in_currency):
++ * the settled currency once the bank settled it, else the recorded currency (currencyLookup).
++ */
++export function countedCurrencyLookup(...args: Parameters<typeof currencyLookup>) {
++  const recorded = currencyLookup(...args);
++  return (tx: Transaction) => basisCurrency(tx, recorded(tx)) ?? "";
++}
++
+ export function localSources(
+   finance: ReturnType<typeof useFinance>,
+   scope: Scope,
+@@ -29,7 +38,8 @@
+   label: (name: string) => string,
+ ): Sources {
+   const { transactions, statements, accounts, currency, categoryTree, store } = finance;
+-  const code = currencyLookup(accounts, statements, currency ?? scope.currency);
++  const code = countedCurrencyLookup(accounts, statements, currency ?? scope.currency);
++  const recordedCode = currencyLookup(accounts, statements, currency ?? scope.currency);
+   const byId = new Map(accounts.map((a) => [a.id, a]));
+   const scoped = transactions.filter(
+     (t) => (!scope.account || String(t.accountId) === scope.account) && code(t) === scope.currency,
+@@ -48,8 +58,8 @@
+       const day = grouped.get(tx.bookedOn) ?? { date: tx.bookedOn, income: 0, expenses: 0, counted: false };
+       if (isCounted(tx)) {
+         day.counted = true;
+-        if (kindOf(tx) === "income") day.income += tx.amountCents;
+-        else day.expenses -= tx.amountCents;
++        if (kindOf(tx) === "income") day.income += basisCents(tx);
++        else day.expenses -= basisCents(tx);
+       }
+       grouped.set(tx.bookedOn, day);
+     }
+@@ -105,7 +115,7 @@
+     const mixed = new Set<number>();
+     for (const t of transactions) {
+       if (t.accountId == null) continue;
+-      if (code(t) !== (byId.get(t.accountId)?.currency ?? currency)) mixed.add(t.accountId);
++      if (recordedCode(t) !== (byId.get(t.accountId)?.currency ?? currency)) mixed.add(t.accountId);
+       if (t.bookedOn > today) future.set(t.accountId, (future.get(t.accountId) ?? 0) + t.amountCents);
+     }
+     return {
+@@ -162,7 +172,7 @@
+           name: tx.description,
+           category: label(tx.category),
+           account: byId.get(tx.accountId ?? -1)?.name ?? null,
+-          amount: tx.amountCents,
++          amount: basisCents(tx),
+         })),
+     bills: async () =>
+       (await store.ledger.recurringRules())
+diff --git a/clients/universal/src/services/ai/context.ts b/clients/universal/src/services/ai/context.ts
+--- a/clients/universal/src/services/ai/context.ts	2026-12-10 14:30:48
++++ b/clients/universal/src/services/ai/context.ts	2026-12-10 14:29:25
+@@ -4,7 +4,7 @@
+ // the top spending categories and budget use. Never account names or numbers, raw transactions,
+ // descriptions or merchants. Category names are user text, so digit runs, e-mail addresses and URLs
+ // are removed from them.
+-import { isCounted, kindOf } from "@billie/finance-core";
++import { basisCents, isCounted, kindOf } from "@billie/finance-core";
+ import type { Transaction } from "@billie/shared-types";
+ 
+ export interface BudgetUse { category: string | null; period: string; limitMinor: number; spentMinor: number }
+@@ -78,12 +78,14 @@
+     if (currencyOf(transaction) !== input.currency) { otherCurrency += 1; continue; }
+     counted += 1;
+     const row = rows.get(month)!;
+-    if (kindOf(transaction) === "income") row.incomeMinor += transaction.amountCents;
++    // Counted at the spending basis (settled amount once settled), like the dashboard and Reports.
++    const amount = basisCents(transaction);
++    if (kindOf(transaction) === "income") row.incomeMinor += amount;
+     else {
+       // Expenses are negative and refunds positive: both move spending the same way as on the dashboard.
+-      row.spendingMinor -= transaction.amountCents;
++      row.spendingMinor -= amount;
+       const name = redactLabel(label(transaction.category));
+-      categories.set(name, (categories.get(name) ?? 0) - transaction.amountCents);
++      categories.set(name, (categories.get(name) ?? 0) - amount);
+     }
+   }
+   const totalSpending = [...categories.values()].reduce((sum, value) => sum + Math.max(0, value), 0);
+diff --git a/clients/universal/src/services/ledger.ts b/clients/universal/src/services/ledger.ts
+--- a/clients/universal/src/services/ledger.ts	2026-12-10 14:30:48
++++ b/clients/universal/src/services/ledger.ts	2026-12-10 14:28:47
+@@ -19,7 +19,7 @@
+   occurrences, periodBounds, signedAmount, totals, transferKind, transferLegs, type AccountType, type BudgetPeriod, type BudgetStatus, type CategoryKind,
+   type EntryProblem, type Frequency, type LedgerAccount, type LedgerEntry, type TransactionKind, FREQUENCIES,
+   normalizeCategoryName, CategoryTree, flatDefaultCategories, rollUpGroup, rollUpName, SYSTEM_KEYS, UNCATEGORIZED, type CategoryKindName, type CategoryNode, type CategoryRow,
+-  convertFx, decimalToMinor, minorToDecimalString, centsToDecimalString, merchantKey,
++  convertFx, decimalToMinor, minorToDecimalString, centsToDecimalString, merchantKey, spendingBasis,
+ } from "@billie/finance-core";
+ import { CURRENCIES } from "@billie/shared-types";
+ import { randomId } from "./ids";
+@@ -2172,13 +2172,14 @@
+       const notRequired = (row.settlement_status ?? "not_required") === "not_required";
+       const posting = String(row.bank_posting_status ?? "posted");
+       const posts = notRequired ? posting === "posted" || posting === "reversed" : settled !== null;
+-      const currency = row.settled_amount == null ? str(row.source_currency) : str(row.settled_currency);
++      const basis = spendingBasis({ amountMinor: Number(row.amount_cents), currency: str(row.source_currency), settledMinor: settled, settledCurrency: str(row.settled_currency), postingStatus: posting });
++      const currency = basis.currency;
+       return {
+       fx: {settlement: row.settlement ? JSON.parse(String(row.settlement)) : null, confirmed: row.confirmed ? JSON.parse(String(row.confirmed)) : null},
+       currency, postingCurrency: currency, posts, postedMinor: notRequired ? (posts ? Number(row.amount_cents) : 0) : settled ?? 0,
+-      id: Number(row.id), accountId: row.account_id === null ? null : Number(row.account_id), occurredOn: String(row.booked_on), amountMinor: settled ?? Number(row.amount_cents),
++      id: Number(row.id), accountId: row.account_id === null ? null : Number(row.account_id), occurredOn: String(row.booked_on), amountMinor: basis.amountMinor,
+       kind: (isTransactionKind(row.kind) ? row.kind : "expense") as TransactionKind, category: String(row.category),
+-      excluded: Number(row.excluded) === 1 || posting === "cancelled", deleted: row.deleted_at !== null || row.settled_into_id != null,
++      excluded: Number(row.excluded) === 1 || basis.cancelled, deleted: row.deleted_at !== null || row.settled_into_id != null,
+       merchant: str(row.merchant), project: str(row.project), tags: row.tag_names ? String(row.tag_names).split("\u001f") : [],
+       recurringRuleId: row.recurring_rule_id === null ? null : Number(row.recurring_rule_id), description: str(row.description),
+       };
+diff --git a/clients/universal/src/services/store.ts b/clients/universal/src/services/store.ts
+--- a/clients/universal/src/services/store.ts	2026-12-10 14:30:48
++++ b/clients/universal/src/services/store.ts	2026-12-10 14:28:39
+@@ -17,6 +17,7 @@
+ import { randomId } from "./ids";
+ import { CLEAR_HISTORY, History, recordingDriver, type HistoryAction } from "./history/history";
+ import { LedgerError, MANUAL_CONTAINER_SHA } from "./ledger";
++import { decimalToStorageCents } from "./fxLedger";
+ import { LoanGuardedLedgerStore } from "../recurring/loanLedger";
+ 
+ export interface SqlStatement {
+@@ -94,6 +95,12 @@
+     merchant: (row.merchant_name as string | null | undefined) ?? null, project: (row.project_name as string | null | undefined) ?? null,
+     tags: row.tag_names ? String(row.tag_names).split("\u001f") : [], note: (row.note as string | null | undefined) ?? null, time: (row.occurred_at_time as string | null | undefined) ?? null,
+     lockedFields: parseList(row.user_locked_fields), categorySource: String(row.category_source ?? "legacy"),
++  } : {}),
++  // Lifecycle facts (migration 0017) for the totals' spending basis (finance-core spendingBasis), as in ledgerEntries.
++  ...("bank_posting_status" in row ? {
++    bankPostingStatus: row.bank_posting_status == null ? null : String(row.bank_posting_status),
++    settledAmountCents: row.settled_amount == null ? null : decimalToStorageCents(String(row.settled_amount)),
++    settledCurrency: row.settled_currency == null ? null : String(row.settled_currency),
+   } : {}),
+ });
+ 
+diff --git a/clients/universal/test/lifecycleTotalsParity.test.ts b/clients/universal/test/lifecycleTotalsParity.test.ts
+new file mode 100644
+--- /dev/null
++++ b/clients/universal/test/lifecycleTotalsParity.test.ts	2026-12-10 14:30:38
+@@ -0,0 +1,77 @@
++// PWA-024 / A04a-03: the device's Overview flow, Overview spending, AI context and command totals count an entry
++// the way Reports (FinanceLedger#ledgerEntries) and Rails (Finance::Transaction.included, Amounts::Sql BASIS_AMOUNT
++// and currency) do: a settled entry at its settled amount in its settled currency, a cancelled entry never, and a
++// settled_into evidence row not at all. Synthetic data only.
++import { describe, expect, it } from "vitest";
++import { countedCurrencyLookup, localSources } from "../src/overview/local";
++import { buildFinancialSummary } from "../src/services/ai/context";
++import { createHandlers } from "../src/commands/handlers";
++import { newStore } from "./helpers";
++
++const FROM = "2026-11-01", TO = "2026-11-30";
++
++// Lifecycle cases in a CNY book with one CNY card. Expected totals follow the Rails rules:
++//   CNY expense = 50.00 (plain) + 725.00 (USD entry settled into CNY) = 775.00; CNY income = 200.00
++//   cancelled 30.00 and the 725.00 evidence row merged into the settled entry never count;
++//   the pending USD entry counts at its 20.00 USD estimate, in USD only.
++async function book() {
++  const made = await newStore();
++  const { store } = made;
++  await store.ledger.setBookCurrency("CNY");
++  const card = await store.ledger.createAccount({ name: "ZXQ Card", type: "credit_card", currency: "CNY" });
++  const entry = async (kind: "expense" | "income", amountCents: number, description: string, occurredOn = "2026-11-02") =>
++    (await store.ledger.createEntry({ kind, amountCents, occurredOn, accountId: card.id, category: kind === "income" ? "Income" : "Shopping", description }))[0];
++  const set = (id: number, fields: Record<string, string | number | null>) =>
++    store.sql.execute(`UPDATE transactions SET ${Object.keys(fields).map((k) => `${k} = ?`).join(", ")} WHERE id = ?`, [...Object.values(fields), id]);
++
++  await entry("expense", 5000, "ZXQ plain");
++  const settled = await entry("expense", 10000, "ZXQ USD SHOP", "2026-11-03");
++  await set(settled, { currency: "USD", original_amount: "-100.00", original_currency: "USD", bank_posting_status: "posted", settlement_status: "settled",
++    settled_amount: "-725.00", settled_currency: "CNY", settled_on: "2026-11-04" });
++  const evidence = await entry("expense", 72500, "ZXQ USD SHOP posted", "2026-11-04");
++  await set(evidence, { settled_into_id: settled });
++  const cancelled = await entry("expense", 3000, "ZXQ cancelled", "2026-11-05");
++  await set(cancelled, { bank_posting_status: "cancelled" });
++  await entry("income", 20000, "ZXQ refund of salary", "2026-11-06");
++  const pending = await entry("expense", 2000, "ZXQ USD pending", "2026-11-07");
++  await set(pending, { currency: "USD", original_amount: "-20.00", original_currency: "USD", bank_posting_status: "pending", settlement_status: "unsettled" });
++
++  const finance = { transactions: await store.transactions(), statements: await store.statements(), accounts: await store.ledger.accounts({ includeArchived: true }),
++    currency: "CNY", categoryTree: { ancestors: () => [] }, store };
++  return { ...made, finance };
++}
++
++describe("lifecycle totals parity (PWA-024)", () => {
++  it("Overview flow and spending, AI context, commands and Reports agree on settled, cancelled and evidence rows", async () => {
++    const b = await book();
++    try {
++      const overview = (currency: string) =>
++        localSources(b.finance as never, { account: "", currency, period: { startDate: FROM, endDate: TO } } as never, "2026-12-10", (n) => n);
++
++      const days = await overview("CNY").flow();
++      const flow = days.reduce((sum, d) => ({ income: sum.income + d.income, expenses: sum.expenses + d.expenses }), { income: 0, expenses: 0 });
++      expect(flow).toEqual({ income: 20000, expenses: 77500 });
++      const spending = (await overview("CNY").spending()).reduce((sum, c) => sum + c.amount, 0);
++      expect(spending).toBe(77500);
++      const recent = await overview("CNY").recent();
++      expect(recent.find((r) => r.name === "ZXQ USD SHOP")?.amount).toBe(-72500);
++
++      // The pending foreign entry counts at its estimate in its own currency, never in CNY.
++      const usd = await overview("USD").flow();
++      expect(usd.reduce((sum, d) => sum + d.expenses, 0)).toBe(2000);
++
++      const summary = buildFinancialSummary({ transactions: b.finance.transactions, currency: "CNY", today: "2026-11-30", months: 1,
++        currencyOf: countedCurrencyLookup(b.finance.accounts, b.finance.statements, "CNY") });
++      expect(summary.months).toEqual([expect.objectContaining({ month: "2026-11", incomeMinor: 20000, spendingMinor: 77500 })]);
++
++      const handlers = createHandlers({ data: () => ({ transactions: b.finance.transactions.filter((t) => t.description !== "ZXQ USD pending"), currency: "CNY", categoryTree: null }) } as never);
++      const period = { period: { start: FROM, end: TO } } as never;
++      expect((await handlers["finance.spending"].execute(undefined as never, period, undefined as never)).data).toEqual({ totalCents: 77500, count: 2 });
++      expect((await handlers["finance.income"].execute(undefined as never, period, undefined as never)).data).toEqual({ totalCents: 20000, count: 1 });
++
++      // Reports (ledgerEntries): the same CNY totals; the pending USD estimate has no rate here, so it is reported missing.
++      const report = await b.finance.store.ledger.report("month", { from: FROM, to: TO }, null, "CNY");
++      expect(report).toMatchObject({ missing: 1, incomeMinor: flow.income, expenseMinor: flow.expenses });
++    } finally { b.db.close(); }
++  });
++});
+diff --git a/packages/finance-core/src/snapshot.ts b/packages/finance-core/src/snapshot.ts
+--- a/packages/finance-core/src/snapshot.ts	2026-12-10 14:30:48
++++ b/packages/finance-core/src/snapshot.ts	2026-12-10 14:28:24
+@@ -7,9 +7,44 @@
+ export const kindOf = (transaction: Transaction): TransactionKind =>
+   transaction.kind ?? (defaultKindOfName(transaction.category) === "transfer" ? "transfer" : transaction.amountCents > 0 ? "income" : "expense");
+ 
+-/** Counted in income/expense totals: only income, expense and refund kinds, never excluded rows. */
+-export const isCounted = (transaction: Transaction) => !transaction.excluded && ["income", "expense", "refund"].includes(kindOf(transaction));
++/**
++ * What a row contributes to income, expense and spending (docs/architecture/multi-currency-ledger.md §4; Rails
++ * Finance::Amounts::Sql BASIS_AMOUNT and currency, Finance::Transaction.included): the bank's confirmed settlement
++ * in its settled currency when there is one, else the recorded amount in the recorded currency. A cancelled row
++ * never counts. FinanceLedger#ledgerEntries and the Transaction readers below both use this one definition.
++ */
++export function spendingBasis(facts: {
++  amountMinor: number;
++  currency: string | null;
++  settledMinor?: number | null;
++  settledCurrency?: string | null;
++  postingStatus?: string | null;
++}): { amountMinor: number; currency: string | null; cancelled: boolean } {
++  const settled = facts.settledMinor ?? null;
++  return {
++    amountMinor: settled ?? facts.amountMinor,
++    currency: settled === null ? facts.currency : facts.settledCurrency ?? null,
++    cancelled: facts.postingStatus === "cancelled",
++  };
++}
+ 
++const basisOf = (transaction: Transaction, currency: string | null = null) =>
++  spendingBasis({ amountMinor: transaction.amountCents, currency, settledMinor: transaction.settledAmountCents,
++    settledCurrency: transaction.settledCurrency, postingStatus: transaction.bankPostingStatus });
++
++/** The amount a row counts at in totals (spendingBasis): the settled amount once settled, else the recorded one. */
++export const basisCents = (transaction: Transaction): number => basisOf(transaction).amountMinor;
++
++/** The currency of basisCents: the settled currency once settled, else `recorded` (the row's recorded currency). */
++export const basisCurrency = (transaction: Transaction, recorded: string | null): string | null => basisOf(transaction, recorded).currency;
++
++/** The bank cancelled the row: it never counts (Rails Finance::Transaction.included). */
++export const isCancelled = (transaction: Transaction): boolean => basisOf(transaction).cancelled;
++
++/** Counted in income/expense totals: only income, expense and refund kinds, never excluded or cancelled rows. */
++export const isCounted = (transaction: Transaction) =>
++  !transaction.excluded && !isCancelled(transaction) && ["income", "expense", "refund"].includes(kindOf(transaction));
++
+ export function inPeriod(transaction: Transaction, period: Pick<Period, "startDate" | "endDate">): boolean {
+   return (!period.startDate || transaction.bookedOn >= period.startDate) && (!period.endDate || transaction.bookedOn <= period.endDate);
+ }
+@@ -39,14 +74,15 @@
+     const month = `${transaction.bookedOn.slice(0, 7)}-01`;
+     const entry = months.get(month) ?? { month, incomeCents: 0, expensesCents: 0, netCents: 0 };
+     // Income and expense come from the kind; a refund (money in) reduces spending in its category.
++    const amountCents = basisCents(transaction);
+     if (kindOf(transaction) === "income") {
+-      incomeCents += transaction.amountCents;
+-      entry.incomeCents += transaction.amountCents;
+-      incomeCategories.set(transaction.category, (incomeCategories.get(transaction.category) ?? 0) + transaction.amountCents);
+-    } else if (transaction.amountCents !== 0) {
+-      expensesCents -= transaction.amountCents;
+-      entry.expensesCents -= transaction.amountCents;
+-      categories.set(transaction.category, (categories.get(transaction.category) ?? 0) - transaction.amountCents);
++      incomeCents += amountCents;
++      entry.incomeCents += amountCents;
++      incomeCategories.set(transaction.category, (incomeCategories.get(transaction.category) ?? 0) + amountCents);
++    } else if (amountCents !== 0) {
++      expensesCents -= amountCents;
++      entry.expensesCents -= amountCents;
++      categories.set(transaction.category, (categories.get(transaction.category) ?? 0) - amountCents);
+     }
+     entry.netCents = entry.incomeCents - entry.expensesCents;
+     months.set(month, entry);
+diff --git a/packages/shared-types/src/index.ts b/packages/shared-types/src/index.ts
+--- a/packages/shared-types/src/index.ts	2026-12-10 14:30:48
++++ b/packages/shared-types/src/index.ts	2026-12-10 14:28:24
+@@ -86,6 +86,14 @@
+   /** Fields a person set; automation never changes them. */
+   lockedFields?: string[];
+   categorySource?: string;
++  /**
++   * Multi-currency lifecycle (docs/architecture/multi-currency-ledger.md §4). Absent on rows from sources that do
++   * not carry it. A cancelled row never counts; a settled row counts at its settled amount in its settled currency
++   * (finance-core spendingBasis).
++   */
++  bankPostingStatus?: string | null;
++  settledAmountCents?: number | null;
++  settledCurrency?: string | null;
+ }
+ 
+ /** "Remember my change": same merchant + same direction gets the same category. */

@@ -1,0 +1,32 @@
+--- a/clients/universal/test/privacy.test.ts
++++ b/clients/universal/test/privacy.test.ts
+@@ -30,6 +30,9 @@
+   // cloudUpload.ts: the only code that sends statements, one per request, when the person starts a transfer to the cloud.
+   const MANAGE = join(ROOT, "src/services/cloudManage.ts");
+   const UPLOAD = join(ROOT, "src/services/cloudUpload.ts");
++  // cloudTransferRead.ts: reads the person's cloud book for a transfer they started on the Data page, and asks which
++  // transfer contract versions the server accepts (docs/architecture/financial-transfer-contract.md). GET only, no body.
++  const TRANSFER_READ = join(ROOT, "src/services/cloudTransferRead.ts");
+   // localReport.ts: one-way metadata about local databases (names, sizes, counts) for the website's cards.
+   const REPORT = join(ROOT, "src/services/localReport.ts");
+   // aiCategorize.ts: "Categorize with AI", after the consent panel: cleaned merchant text, direction and category names only.
+@@ -87,7 +90,7 @@
+   // Read-only GET of api/client/v1/credits/*, bearer token only; rewards/claims are issued and reviewed
+   // server-side, never written from here.
+   const BILLIE_CREDITS = join(ROOT, "src/services/billieCredits.ts");
+-  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, RECEIVABLES_WRITE_API, REPORTS_SYNC, INSIGHT_SUGGESTION, BILLIE_CREDITS, join(ROOT, "src/services/assistantPreferences.ts")];
++  const NETWORK_FILES = [LOAN_ALLOCATIONS, CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, TRANSFER_READ, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, OCR_ONNX_WORKER, INSIGHTS_API, RECEIVABLES_WRITE_API, REPORTS_SYNC, INSIGHT_SUGGESTION, BILLIE_CREDITS, join(ROOT, "src/services/assistantPreferences.ts")];
+ 
+   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
+   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
+@@ -219,8 +222,8 @@
+     for (const assetBase of ["https://cdn.example.com/", "//cdn.example.com/"]) expect(() => ppocrV6SmallEngineV2({ assetBase })).toThrow(/local path/);
+   });
+ 
+-  it("the website download can only read: GET requests, no body, finance endpoints only", () => {
+-    const source = readFileSync(WEB_SYNC, "utf8");
++  it.each([WEB_SYNC, TRANSFER_READ])("the website download can only read: GET requests, no body, finance endpoints only (%s)", (file) => {
++    const source = readFileSync(file, "utf8");
+     expect([...source.matchAll(/method:\s*"(\w+)"/g)].map((match) => match[1])).toEqual(["GET"]);
+     expect(source).not.toMatch(/\bbody\s*:/);
+     expect(source.replace(/sql: ["`]DELETE FROM/g, "")).not.toMatch(/\b(POST|PATCH|PUT|DELETE)\b/);
