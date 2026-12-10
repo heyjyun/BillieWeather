@@ -282,6 +282,10 @@ The entries below describe the application entry points on local main. Choose th
 
 A paused timer stops future invocations. It cannot undo previously posted journal entries, credit events, period-close revisions or snapshot deletions. Retain the first run's counts and released commit alongside the scheduler record. The forecast learning sweep described above reconciles outcomes and has a different entry point.
 
+### Local verification of the maintenance entry points
+
+On a clean archive of `9c079b70`, all four rake commands ran against a disposable local PostgreSQL database. The journal status and sweep reported no waiting, failing or drifting books. Credits maintenance returned `ok` and reconciled the empty wallet set. Budget maintenance reported zero failures. Forecast pruning reported `applied: false` and zero deletions with the default arguments. An additional 28 tests with 213 assertions covered synthetic journal, credit, budget and forecast records. This check used local task invocations. Production activation remains with CX-E07 and the relevant owner decisions.
+
 ## Re-pointing after a release
 
 Jobs run a pinned image digest. After a Rails or Identity rollout, re-render from the live service and update:
