@@ -46,7 +46,10 @@ module Admin
       member = User.find(params.require(:user_id))
       result = BillieCredits::Accounting.adjust!(user: member, units: params.require(:units), actor: current_user, reason: params.require(:reason),
         idempotency_key: params.require(:idempotency_key))
-      BillieCredits::AuditEvent.record!(action: "wallet.adjust", decision: "recorded", user: member, actor: current_user, reason: params[:reason], details: result.slice("units", "operation_id"))
+      # A replayed idempotency key returns the original result; its audit event already exists.
+      unless result["replayed"]
+        BillieCredits::AuditEvent.record!(action: "wallet.adjust", decision: "recorded", user: member, actor: current_user, reason: params[:reason], details: result.slice("units", "operation_id"))
+      end
       render json: result
     end
 

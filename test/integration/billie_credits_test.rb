@@ -111,6 +111,29 @@ class BillieCreditsIntegrationTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a replayed admin adjustment returns the original result and writes no second audit event" do
+    with_credit_env(@env) do
+      sign_in @developer
+      params = {user_id: @other.id, units: -7, reason: "synthetic correction", idempotency_key: "adjust-replay-1"}
+      audits = -> { BillieCredits::AuditEvent.where(action: "wallet.adjust", user_id: @other.id).count }
+      assert_difference(audits, 1) { post "/supportadmin/credits/adjustments", params: params, as: :json }
+      assert_response :success
+      first = response.parsed_body
+      refute first["replayed"]
+      assert_no_difference(audits) { post "/supportadmin/credits/adjustments", params: params, as: :json }
+      assert_response :success
+      assert response.parsed_body["replayed"]
+      assert_equal first["operation_id"], response.parsed_body["operation_id"]
+      assert_equal 70, balance(@other)[:available]
+      grant = params.merge(units: 5, idempotency_key: "adjust-replay-2")
+      assert_difference(audits, 1) do
+        post "/supportadmin/credits/adjustments", params: grant, as: :json
+        post "/supportadmin/credits/adjustments", params: grant, as: :json
+      end
+      assert_equal 75, balance(@other)[:available]
+    end
+  end
+
   test "Settings shows Plan & Credits with the Founding Member panel, and AI Insight shows the balance" do
     sign_in @member
     get "/app/settings/account"
