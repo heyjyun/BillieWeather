@@ -1,0 +1,155 @@
+{
+ "campaign": "fable-deep-architecture",
+ "lead_session": "claude-b2962c5e",
+ "note": "Agents are background sub-agents of the lead session; a new session cannot reattach to them (see RECOVERY.md). No Opus, Sonnet or Haiku agent is used.",
+ "agents": [
+  {
+   "label": "claude-b2962c5e",
+   "role": "Principal Architect / campaign lead",
+   "model_requested": "claude-fable-5-2",
+   "model_verified": "claude-fable-5-2 (session model, set by the owner with /model)",
+   "effort": "session default",
+   "status": "active"
+  },
+  {
+   "label": "claude-b2962c5e-ws01",
+   "role": "Identity architecture and Google OAuth security",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd01",
+   "record": "workstreams/WS01.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws02",
+   "role": "Financial journal and accounting consistency engine",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd02",
+   "record": "workstreams/WS02.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws03",
+   "role": "Universal Client synchronization and conflict resolution",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd03",
+   "record": "workstreams/WS03.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws04",
+   "role": "Registration, account security and credential lifecycle",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd04",
+   "record": "workstreams/WS04.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws05",
+   "role": "Cloud-to-local financial data transfer protocol",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd05",
+   "record": "workstreams/WS05.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws06",
+   "role": "Budget engine, historical integrity and rollover",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd06",
+   "record": "workstreams/WS06.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws07",
+   "role": "Transaction lifecycle, settlement and financial invariants",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd07",
+   "record": "workstreams/WS07.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws08",
+   "role": "Local production, cloud standby and failover consistency",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd08",
+   "record": "workstreams/WS08.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws09",
+   "role": "AI command, agent reliability and credits accounting",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd09",
+   "record": "workstreams/WS09.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws10",
+   "role": "Data ownership, privacy, backup and deletion",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd10",
+   "record": "workstreams/WS10.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws11",
+   "role": "Performance, scalability and concurrency architecture",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd11",
+   "record": "workstreams/WS11.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-ws12",
+   "role": "Release engineering, test reliability and architectural verification",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fd12",
+   "record": "workstreams/WS12.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-coord",
+   "role": "Coordination agent (campaign records, conflict register)",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": null,
+   "record": "TASK-REGISTRY.json, DEPENDENCY-GRAPH.md, CONFLICT-REGISTER.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  },
+  {
+   "label": "claude-b2962c5e-vl",
+   "role": "Independent verification lead (baseline, independent checks)",
+   "model_requested": "fable (Agent tool model override), effort medium",
+   "model_verified": "pending: each agent writes the model id it sees into the first lines of its record",
+   "test_tag": "fdv",
+   "record": "VERIFICATION-REPORT.md",
+   "launched": "2026-12-10 12:05 CST",
+   "status": "running"
+  }
+ ]
+}
