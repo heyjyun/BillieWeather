@@ -14,9 +14,6 @@ module Finance
     def initialize(user, today)
       @user = user
       @today = today
-      @ledger = Ledger.new(user)
-      @matcher = RecurringMatcher.new(user)
-      @loans = Financing::LoanPayments.new(user, today: today)
     end
 
     # Returns {posted:, failed: [[rule_name, codes]]}. `only_on` posts exactly that one date for the
@@ -38,21 +35,27 @@ module Finance
         next if only_on.nil? && rule.never_auto_post?
         dates = rule.due_dates(@today)
         dates = dates.select { |date| date == only_on } if only_on
+        stored = Transaction.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: dates)
+        # Both live and trashed occurrences stop automatic posting. Confirmation can
+        # restore a trashed occurrence, so it reads the rows for that single date.
+        handled = only_on ? [] : stored.distinct.pluck(:recurring_on)
         pending = false
         dates.each do |date|
-          stored = Transaction.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date)
-          next if stored.where(deleted_at: nil).exists?
-          if (trashed = stored.order(:id).to_a).any?
-            next unless only_on
-            trashed.each { |entry| @ledger.restore(entry) if entry.reload.deleted_at }
-            posted += 1
-            next
+          next if handled.include?(date)
+          if only_on
+            entries = stored.order(:id).to_a
+            next if entries.any? { |entry| entry.deleted_at.nil? }
+            if entries.any?
+              entries.each { |entry| ledger.restore(entry) if entry.reload.deleted_at }
+              posted += 1
+              next
+            end
           end
           if rule.recording_method == "smart_match"
-            evaluation = @matcher.evaluate(rule, date)
+            evaluation = matcher.evaluate(rule, date)
             case evaluation.outcome
             when :linked
-              if @matcher.link!(rule, date, evaluation.link_transaction)
+              if matcher.link!(rule, date, evaluation.link_transaction)
                 posted += 1
               elsif !Transaction.live.exists?(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date)
                 # Another rule consumed the candidate between evaluation and reservation.
@@ -65,12 +68,12 @@ module Finance
               break
             end
           end
-          if @loans.loan_rule?(rule)
+          if loans.loan_rule?(rule)
             # A loan repayment occurrence is allocated (principal / interest / fees / escrow) by the Financing Engine,
             # never posted as one full-principal transfer; unknown interest refuses it (Financing::LoanPayments).
-            @loans.post_occurrence!(rule, date, actor: only_on ? "user" : "recurring")
+            loans.post_occurrence!(rule, date, actor: only_on ? "user" : "recurring")
           else
-            @ledger.create(rule.template.symbolize_keys.merge(booked_on: date.iso8601), actor: "recurring", origin: "recurring", recurring: [rule, date])
+            ledger.create(rule.template.symbolize_keys.merge(booked_on: date.iso8601), actor: "recurring", origin: "recurring", recurring: [rule, date])
           end
           posted += 1
         rescue Ledger::Invalid => error
@@ -84,6 +87,20 @@ module Finance
         rule.update_columns(next_on: Domain.next_occurrence(rule.start_on, last, rule.frequency, rule.interval), updated_at: Time.current) if last && !pending && failed.none? { |name, _| name == rule.name }
       end
       {posted: posted, failed: failed}
+    end
+
+    private
+
+    def ledger
+      @ledger ||= Ledger.new(@user)
+    end
+
+    def matcher
+      @matcher ||= RecurringMatcher.new(@user)
+    end
+
+    def loans
+      @loans ||= Financing::LoanPayments.new(@user, today: @today)
     end
   end
 end
