@@ -217,8 +217,8 @@ def test_web_delivery_a_consent_given_in_another_browser_yields_nothing(service,
 
 # --- legitimate flows (MOCKED Google) ---------------------------------------------------------------
 
-def desktop_sign_in(device, provider, account, port=50200):
-    flow = Flow(device, delivery="loopback", loopback_port=port)
+def desktop_sign_in(device, provider, account, port=50200, **start):
+    flow = Flow(device, delivery="loopback", loopback_port=port, **start)
     returned = provider.consent(flow.started["authorization_url"], account)
     relay = callback(device, returned)  # the system browser on the same computer
     target, carried = location(relay)
@@ -244,6 +244,29 @@ def test_desktop_sign_in_to_a_linked_account_end_to_end(service, provider, sql):
     # The browser tab names the account.
     page = device.get(flow.started["page_url"])
     assert page.status_code == 200 and "BillieWeather account: victim@gmail.com" in page.text
+
+
+def test_desktop_confirms_financial_data_deletion_end_to_end(service, provider, sql):
+    account = {"sub": "example-finance-subject", "email": "finance-confirm@example.test"}
+    sql.execute(
+        "INSERT INTO public.users (id, email, usage_region, google_uid, created_at, updated_at) VALUES (856234, %s, 'US', %s, now(), now())",
+        (account["email"], account["sub"]),
+    )
+    device = service()
+    purpose = "financial_data_deletion"
+    config = device.get("/v1/config").json()
+    assert config["google_reauthentication"] == {"purposes": [purpose], "deliveries": ["loopback", "app"]}
+    flow, redeemed, _ = desktop_sign_in(device, provider, account, reauth_purpose=purpose)
+    assert flow.started["reauth_purpose"] == purpose
+    assert redeemed.status_code == 200
+    assert redeemed.json()["confirmation_available"] is True
+    response = flow.post("assertion")
+    assert response.status_code == 200
+    issued = response.json()
+    assert (issued["status"], issued["reauth_purpose"]) == ("confirmed", purpose)
+    claims = jwt.decode(issued["assertion"], SIGNING.public_key(), algorithms=["EdDSA"], audience="billieweather-reauth",
+                        issuer="http://identity.test")
+    assert (claims["purpose"], claims["binding"], claims["sub"], claims["google_uid"]) == (purpose, "loopback", "856234", account["sub"])
 
 
 def test_desktop_sign_up_end_to_end(service, provider, sql):

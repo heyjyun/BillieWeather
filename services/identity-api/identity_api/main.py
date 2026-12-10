@@ -24,7 +24,7 @@ from .config import Settings, get_settings
 from .db import Database
 from .assertions import AssertionSigner, load_private_key
 from .errors import ApiError
-from .google import DELIVERIES, FLOW_TTL, CallbackResult, GoogleClient, GoogleFlows, callback_page
+from .google import DELIVERIES, FLOW_TTL, REAUTH_DELIVERIES, REAUTH_PURPOSE, CallbackResult, GoogleClient, GoogleFlows, callback_page
 from .mailer import Mailer, build_mailer
 from .passwords import PwnedChecker
 from .origin_guard import OriginGuardMiddleware
@@ -171,6 +171,7 @@ class FlowStartBody(Body):
     delivery: str | None = None
     loopback_port: int | None = None
     return_to: str | None = None
+    reauth_purpose: str | None = None
 
 
 class VerifierBody(Body):
@@ -343,6 +344,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                 # can sign the assertions Rails exchanges for a session (passwordless "Sign in with Google").
                 "google": {"deliveries": list(DELIVERIES) if svc().google.client is not None else [],
                            "sign_in": svc().google.client is not None and svc().google.signer is not None},
+                "google_reauthentication": {"purposes": [REAUTH_PURPOSE], "deliveries": list(REAUTH_DELIVERIES)}
+                if svc().ready and svc().google.reauthentication_available else None,
                 "password": {"min": PASSWORD_MIN, "max": PASSWORD_MAX},
                 # Email sign-up is verified by the registering client itself: the emailed link opened in the
                 # browser that started it, or the emailed code typed into the client that started it.
@@ -431,7 +434,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     def google_start(body: FlowStartBody, request: Request):
         require_ready()
         limit(request, "google_start_ip")
-        return svc().google.start(body.code_challenge, body.code_challenge_method, body.locale, body.delivery, body.loopback_port, body.return_to)
+        return svc().google.start(body.code_challenge, body.code_challenge_method, body.locale, body.delivery,
+                                  body.loopback_port, body.return_to, reauth_purpose=body.reauth_purpose)
 
     PAGE_CSP = {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}
 

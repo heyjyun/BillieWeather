@@ -180,6 +180,10 @@ def _origin_of(url: str | None) -> str:
     return f"{parts.scheme}://{parts.netloc}".lower() if parts.scheme and parts.netloc else ""
 
 
+REAUTH_PURPOSE = "financial_data_deletion"
+REAUTH_DELIVERIES = ("loopback", "app")
+
+
 class GoogleFlows:
     def __init__(self, db: Database, settings, client: GoogleClient | None, pwned: PwnedChecker, clock=utcnow,  # noqa: ANN001
                  signer: AssertionSigner | None = None):
@@ -191,7 +195,14 @@ class GoogleFlows:
         self.signer = signer
 
     def _assertion(self, user_id: int, google_uid: str, email: str, row: dict) -> dict:
-        return self.signer.sign(user_id=user_id, google_uid=google_uid, email=email, binding=row["delivery"]) if self.signer else {}
+        if self.signer is None:
+            return {}
+        return self.signer.sign(user_id=user_id, google_uid=google_uid, email=email, binding=row["delivery"],
+                                purpose=row["reauth_purpose"])
+
+    @property
+    def reauthentication_available(self) -> bool:
+        return self.client is not None and self.signer is not None
 
     @property
     def legacy_enabled(self) -> bool:
@@ -254,8 +265,13 @@ class GoogleFlows:
     # -- start -------------------------------------------------------------------------------
 
     def start(self, code_challenge: object, method: object, locale: object, delivery: object = None,
-              loopback_port: object = None, return_to: object = None) -> dict:
+              loopback_port: object = None, return_to: object = None, reauth_purpose: str | None = None) -> dict:
         client = self._require_client()
+        if reauth_purpose is not None:
+            if reauth_purpose != REAUTH_PURPOSE or delivery not in REAUTH_DELIVERIES:
+                raise invalid({"reauth_purpose": ["invalid"]})
+            if not self.reauthentication_available:
+                raise ApiError(503, "sign_in_unavailable")
         if method != "S256" or not tokens.valid_challenge(code_challenge):
             raise invalid({"code_challenge": ["invalid"]})
         port, target = None, None
@@ -282,11 +298,14 @@ class GoogleFlows:
         with self.db.transaction() as conn:
             row = conn.execute(
                 "INSERT INTO identity.oauth_flows (id, state_digest, nonce, provider_verifier, client_challenge, locale, delivery, loopback_port, "
-                "return_to, expires_at, created_at, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id, expires_at",
+                "return_to, expires_at, created_at, updated_at, reauth_purpose) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "RETURNING id, expires_at",
                 (flow_id, self._state_digest(state), nonce, verifier, code_challenge, normalize_locale(locale), delivery, port, target,
-                 now + FLOW_TTL, now, now),
+                 now + FLOW_TTL, now, now, reauth_purpose),
             ).fetchone()
         body = {"flow_id": flow_id, "expires_at": row["expires_at"].isoformat()}
+        if reauth_purpose is not None:
+            body["reauth_purpose"] = reauth_purpose
         if delivery == LEGACY:
             return {**body, "authorization_url": client.authorization_url(state, nonce, tokens.s256(verifier))}
         url = client.authorization_url(state, nonce, code_challenge)
@@ -392,7 +411,7 @@ class GoogleFlows:
                              (failure.reason, self.clock(), row["id"]))
         else:
             with self.db.transaction() as conn:
-                outcome, failure_reason, account_email = self._outcome(conn, identity)
+                outcome, failure_reason, account_email = self._outcome(conn, identity, reauthentication=row["reauth_purpose"] is not None)
                 conn.execute(
                     "UPDATE identity.oauth_flows SET status = 'verified', outcome = %s, failure = %s, provider_uid = %s, email = %s, updated_at = %s "
                     "WHERE id = %s AND status = 'started'",
@@ -463,12 +482,14 @@ class GoogleFlows:
             )
         return "done", locale
 
-    def _outcome(self, conn, identity: GoogleIdentity) -> tuple[str, str | None, str]:  # noqa: ANN001
+    def _outcome(self, conn, identity: GoogleIdentity, *, reauthentication: bool = False) -> tuple[str, str | None, str]:  # noqa: ANN001
         """(outcome, failure, email of the BillieWeather account the app should sign in to)."""
         linked = accounts.find_by_google_uid(conn, identity.uid)
         if linked:
             blocker = self._sign_in_blocker(linked)
             return (*(blocker or ("already_linked", None)), linked["email"])
+        if reauthentication:
+            return "unavailable", "account_unavailable", identity.email
         existing = accounts.find_by_email(conn, identity.email)
         if existing is None:
             # Private beta: say so now, not after the app has asked for a nickname and region (complete() refuses too).
@@ -510,8 +531,11 @@ class GoogleFlows:
         # its own device. Until then there is no outcome and no address to reveal.
         if status in ("verified", "completed"):
             body.update(outcome=row["outcome"], email=row["email"])
+        if row["reauth_purpose"] is not None:
+            body["reauth_purpose"] = row["reauth_purpose"]
         if status == "verified" and row["outcome"] == "already_linked":
-            body["sign_in_available"] = self.signer is not None
+            capability = "confirmation_available" if row["reauth_purpose"] else "sign_in_available"
+            body[capability] = self.signer is not None
         if row["failure"] and status in ("failed", "verified", "cancelled"):
             body["failure"] = row["failure"]
         return body
@@ -621,7 +645,10 @@ class GoogleFlows:
                              (user["id"], user["email"], now, row["id"]))
         if failure:
             raise failure
-        return {"status": "signed_in", "email": user["email"], **self._assertion(user["id"], row["provider_uid"], user["email"], row)}
+        response = {"status": "signed_in", "email": user["email"], **self._assertion(user["id"], row["provider_uid"], user["email"], row)}
+        if row["reauth_purpose"] is not None:
+            response.update(status="confirmed", reauth_purpose=row["reauth_purpose"])
+        return response
 
     def cancel(self, flow_id: str, verifier: object) -> None:
         with self.db.transaction() as conn:

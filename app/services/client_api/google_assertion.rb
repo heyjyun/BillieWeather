@@ -22,6 +22,7 @@ module ClientApi
 
     AUDIENCE = "billieweather-client-session"
     REAUTH_AUDIENCE = "billieweather-reauth"
+    REAUTH_PURPOSES = %w[financial_data_deletion].freeze
     MAX_LIFETIME = 120 # seconds between iat and exp (identity signs 60)
     LEEWAY = 10 # seconds of clock difference between the two services
     MAX_BYTES = 4096
@@ -71,7 +72,7 @@ module ClientApi
     def self.verify!(token, now: Time.current) = new(token, now: now).verify!
 
     def self.verify_reauthentication!(token, purpose:, now: Time.current)
-      raise Invalid unless RecentAuthentication::PURPOSES.include?(purpose)
+      raise Invalid unless REAUTH_PURPOSES.include?(purpose)
       new(token, now: now, purpose: purpose).verify!
     end
 

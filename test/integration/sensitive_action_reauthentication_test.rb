@@ -240,7 +240,11 @@ class SensitiveActionReauthenticationTest < ActionDispatch::IntegrationTest
   test "an app accepts a dedicated Google confirmation for deleting its own cloud data" do
     google_only!
     rule!
-    delete "/api/client/v1/finance", params: {confirm: "delete", google_assertion: assertion}, headers: app_auth, as: :json
+    auth = app_auth
+    get "/api/client/v1/account", headers: auth, as: :json
+    assert_response :success
+    assert_equal({"purposes" => ["financial_data_deletion"]}, response.parsed_body.fetch("google_reauthentication"))
+    delete "/api/client/v1/finance", params: {confirm: "delete", google_assertion: assertion}, headers: auth, as: :json
     assert_response :success
     assert_equal 0, Finance::MerchantRule.where(user_id: @user.id).count
   end

@@ -63,8 +63,13 @@ creates or links an account. Any other outcome records nothing and returns to Se
 Contract for the Google sign-in owner (WS01): keep that one-line hand-over at the top of
 `complete_google_sign_in`, keep `auth["uid"]` the verified `sub`, and keep `GoogleSignIn#call` returning only the
 account whose `google_uid` equals it (or raising). For the apps, Rails verifies the dedicated confirmation with `ClientApi::GoogleAssertion.verify_reauthentication!`
-before consuming the assertion. The Identity service and installed apps still need a dedicated user flow that
-issues and submits a confirmation for the selected action.
+before consuming the assertion. Identity advertises `google_reauthentication` in `GET /v1/config` when its
+provider and signer are ready. A bound native flow can request `reauth_purpose: financial_data_deletion` at
+creation. Identity stores it for the lifetime of that flow. Only a previously linked Google identity can
+complete it, and the signed response carries the stored purpose. Existing sign-in flows retain their request
+and response fields. Rails advertises `google_reauthentication.purposes` in the authenticated account
+summary for a linked account when its verifier is configured. The installed apps still need the dedicated
+confirmation UI and must keep the website fallback unless both services advertise the purpose.
 
 Account deletion checks team, integration and platform-agent blockers before it uses the confirmation.
 A refused password attempt still updates the sign-in attempt counter.

@@ -22,6 +22,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 AUDIENCE = "billieweather-client-session"
+REAUTH_AUDIENCE = "billieweather-reauth"
 LIFETIME_SECONDS = 60
 ALGORITHM = "EdDSA"
 
@@ -59,10 +60,13 @@ class AssertionSigner:
     def __repr__(self) -> str:  # never shows the key
         return f"AssertionSigner(kid={self._kid}, env={self.environment})"
 
-    def sign(self, *, user_id: int, google_uid: str, email: str, binding: str | None = None) -> dict:
+    def sign(self, *, user_id: int, google_uid: str, email: str, binding: str | None = None,
+             purpose: str | None = None) -> dict:
         now = int(self.clock())
         claims = {"iss": self.issuer, "aud": AUDIENCE, "sub": str(user_id), "google_uid": google_uid, "email": email,
                   "env": self.environment, "iat": now, "exp": now + LIFETIME_SECONDS, "jti": secrets.token_urlsafe(24)}
+        if purpose is not None:
+            claims.update(aud=REAUTH_AUDIENCE, purpose=purpose)
         if binding:
             claims["binding"] = binding  # how the flow was bound to the device (google.py: loopback / app / browser / legacy)
         token = jwt.encode(claims, self._key, algorithm=ALGORITHM, headers={"kid": self._kid, "typ": "JWT"})

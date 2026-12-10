@@ -5,7 +5,11 @@ module ClientApi
       before_action :authenticate_client!
 
       def show
-        render json: {account: account_json(current_user)}
+        payload = {account: account_json(current_user)}
+        if current_user.google_uid.present? && GoogleAssertion.configured?
+          payload[:google_reauthentication] = {purposes: GoogleAssertion::REAUTH_PURPOSES}
+        end
+        render json: payload
       end
 
       def update
