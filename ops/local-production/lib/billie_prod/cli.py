@@ -75,6 +75,8 @@ def build_parser():
     sub.add_parser("health", parents=[common], help="probe postgres, rails and identity")
     b = sub.add_parser("backup", parents=[common], help="encrypted, restore-verified backup now")
     b.add_argument("rest", nargs=argparse.REMAINDER)
+    of = sub.add_parser("offsite", parents=[common], help="offsite copy of daily ciphertext: run [--backup] | status | install-agent | uninstall-agent")
+    of.add_argument("rest", nargs=argparse.REMAINDER)
     rs = sub.add_parser("restore", parents=[common], help="restore a backup into a NEW database")
     rs.add_argument("rest", nargs=argparse.REMAINDER)
     dv = sub.add_parser("dev-db", parents=[common], help="Dev/Test/campaign database tooling")
@@ -127,6 +129,8 @@ def main(argv=None) -> int:
         return services.health(ctx, args)
     if cmd == "backup":
         return backupctl.backup(args.rest, ctx)
+    if cmd == "offsite":
+        return subprocess.call([sys.executable, str(c.LOCAL_PROD_DIR / "offsite" / "offsite.py")] + (args.rest or ["status"]))
     if cmd == "restore":
         return backupctl.restore(args.rest, ctx)
     if cmd == "db-credentials":

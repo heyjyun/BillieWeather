@@ -226,6 +226,28 @@ def check_backups(ctx):
     return "PASS", "last restore-verified backup %.1f h ago" % age
 
 
+def check_offsite(ctx):
+    """Newest restore-verified daily backup exists offsite (md5/size equal, sidecar sha256 checked), verified within 26 h."""
+    p = Path(os.environ.get("BILLIE_OFFSITE_STATE") or str(Path.home() / "Library" / "Application Support" / "BillieWeather" / "offsite-status.json"))
+    if not p.exists():
+        return "BLOCKED", "no offsite run yet (%s); run `billie-production offsite install-agent`" % p
+    try:
+        d = json.loads(p.read_text())
+        chk = datetime.datetime.strptime(d["checked_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+        bk = datetime.datetime.strptime(d["newest_set_stamp"], "%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc)
+    except (OSError, ValueError, KeyError, TypeError):
+        return "FAIL", "offsite-status.json unreadable or incomplete"
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if d.get("last_result") != "passed" or not d.get("newest_set_offsite_ok"):
+        return "FAIL", "last offsite run result=%s error=%s" % (d.get("last_result"), str(d.get("last_error", ""))[:80])
+    if (now - chk).total_seconds() / 3600 > 26:
+        return "FAIL", "offsite verification is %.1f h old (limit 26 h)" % ((now - chk).total_seconds() / 3600)
+    age = (now - bk).total_seconds() / 3600
+    if age > 26:
+        return "FAIL", "newest offsite backup is %.1f h old (limit 26 h)" % age
+    return "PASS", "newest backup %s offsite with matching checksums, backup %.1f h old" % (d.get("newest_set"), age)
+
+
 def composite_schema_version(ctx):
     """Version line of db/schema.rb in the deployed release (or the checkout when none is deployed)."""
     target, _ = release_dir(ctx)
@@ -368,6 +390,7 @@ CHECKS = [
     ("secrets", "secrets configured (names only)", check_secrets),
     ("public_env", "non-secret production config for the Mac (production-public.env)", check_public_env),
     ("backups", "backups verified (last restore-verified run < 26 h)", check_backups),
+    ("offsite", "newest verified backup offsite (gs bucket, < 26 h)", check_offsite),
     ("schema", "schema compat (release = base schema = local DB)", check_schema),
     ("slot", "Neon sync replication slot on local primary", check_slot),
     ("tunnel", "tunnel billie-prod-local and credentials", check_tunnel),

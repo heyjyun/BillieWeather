@@ -96,6 +96,18 @@ deleted except the newest verified set. Failure writes `$BASE/state/notification
 Decrypting needs the GPG secret key (passphrase via gpg-agent): in launchd mode that is the owner's (`backupctl.restore`),
 never the cluster account's.
 
+## Offsite copy and backup schedule
+`offsite/offsite.py` (stdlib; `billie-production offsite run [--backup] | status | install-agent | uninstall-agent`). `install-agent` copies
+the script to `~/Library/Application Support/BillieWeather/offsite/` (launchd user agents cannot read `~/Documents`) and loads
+`~/Library/LaunchAgents/com.billieweather.prod.offsite.plist` (hourly, RunAtLoad). Each run: (1) with `--backup`, if the last verified
+backup is older than 22 h, runs `backup.sh` as `_billiepg` (same command as `billie-production backup`); the dump is read-only
+(REPEATABLE READ), so it runs regardless of the write lease, and the cluster account cannot run gcloud, which is why the schedule lives
+in the owner agent and not in `services.d/job`; (2) reads each complete set from `daily/` via `sudo -n -u _billiepg cat`, checks the
+dump sha256 against its sidecar and the manifest's `verified.ok`, uploads missing objects with `gcloud storage cp --no-clobber`
+(sha256 as custom metadata) and compares the object's md5/size with the local file; existing objects are never overwritten and nothing
+is deleted. State: `~/Library/Application Support/BillieWeather/offsite-status.json` plus `notifications/` there on failure. Readiness
+row `offsite` needs the newest backup offsite and verified within 26 h. The agent needs the owner logged in; missed hours catch up on wake.
+
 ## Tests
 `python3 -m unittest discover -s ops/local-production/tests -v` (about 10 s). Creates a temp base, a real PG 18 cluster on a free port and a
 throwaway GPG key in a temp `GNUPGHOME`; removes all of it afterwards. Needs Homebrew `postgresql@18` and `gpg`.
@@ -137,7 +149,7 @@ Tests: `tests/test_schema_compat.py` (unit, disposable PG 18 clusters, fake coor
 `test/integration/billie_schema_version_route_test.rb`, `services/identity-api/tests/test_schema_version.py`.
 
 ## Not done / open
-- Scheduling: no LaunchDaemon for the daily backup yet (needs a plist outside `privileged-setup.sh`'s fixed list, or the `scheduler` service hook).
+- Scheduling: done by the owner LaunchAgent `com.billieweather.prod.offsite` (hourly; see Offsite below). It needs no privileged setup.
 - `deploy` dependency/asset steps and launchd-mode `start/stop/status/backup` are written to the sudoers contract but unexercised until the owner runs the privileged setup.
 - Copying the mise ruby to `runtime/ruby` assumes a relocatable build; `deploy` verifies `ruby -e` runs and fails loudly otherwise.
 - Local DB target pinning (`BillieDatabaseTarget`), Worker origin changes, secrets import: other workstreams.
