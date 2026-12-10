@@ -1,35 +1,33 @@
 import { useEffect, useState } from "react";
 import { fxPosition, fxPositionChange, localToday, type FxHolding } from "@billie/finance-core";
-import { localPositionRows } from "../services/fxLedger";
-import { useFx } from "../hooks/useFx";
-import { useFinance } from "../hooks/useFinance";
-
-
+import { localPositionRows, type DenominatedEntry } from "../services/fxLedger";
+import type { useFx } from "../hooks/useFx";
+import type { Account } from "../services/ledger";
+import type { FinanceStore } from "../services/store";
 import { useI18n } from "../i18n";
 import translations from "../i18n/fx.json";
 
-export function FxPosition() {
+export function FxPosition({ store, accounts, entries, state }: {
+  store: FinanceStore; accounts: Account[]; entries: DenominatedEntry[] | undefined; state: ReturnType<typeof useFx>["state"];
+}) {
   const {locale} = useI18n();
   const copy = translations[locale];
-  const finance = useFinance();
-  const {state} = useFx();
-  const [balances, setBalances] = useState<{owner: typeof finance.store; rows: FxHolding[]; opening: FxHolding[]; from?: string}>();
+  const [balances, setBalances] = useState<{entries: DenominatedEntry[]; rows: FxHolding[]; opening: FxHolding[]; today: string; from?: string}>();
   const today = localToday();
   const from = state?.previous?.effective_on;
+  const ready = state !== undefined;
   useEffect(() => {
+    if (!entries || !ready) return;
     let active = true;
-    async function holdings(day: string) {
-      const accounts = await finance.store.ledger.accounts({ includeArchived: true });
-      const entries = await finance.store.ledger.ledgerEntries();
-      const names = new Map(accounts.map(account => [account.uuid, account.name]));
-      return (await localPositionRows(finance.store.sql, accounts, entries, day)).map(row => ({ ...row, account: names.get(row.account) ?? row.account }));
-    }
+    const names = new Map(accounts.map(account => [account.uuid, account.name]));
+    const holdings = async (day: string) =>
+      (await localPositionRows(store.sql, accounts, entries, day)).map(row => ({ ...row, account: names.get(row.account) ?? row.account }));
     void Promise.all([holdings(today), from ? holdings(from) : Promise.resolve([])]).then(([rows, opening]) => {
-      if (active) setBalances({owner: finance.store, rows, opening, from});
+      if (active) setBalances({entries, rows, opening, from, today});
     }).catch(() => { if (active) setBalances(undefined); });
     return () => { active = false; };
-  }, [finance, today, from]);
-  if (!state || !balances || balances.owner !== finance.store || !balances.rows.length) return null;
+  }, [accounts, store, entries, today, from, ready]);
+  if (!state || !balances || balances.entries !== entries || balances.today !== today || !balances.rows.length) return null;
   const code = state.preferences.base_currency;
   const result = fxPosition(balances.rows, code, today, state.sheet);
   const change = state.previous && state.sheet && balances.from === from &&

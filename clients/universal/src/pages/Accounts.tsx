@@ -8,10 +8,10 @@ import { FxPosition } from "../components/FxPosition";
 // balance (余额) as one adjustment entry.
 import { ACCOUNT_GROUPS, DISPLAY_TYPES, formatMoney, isLiability, localToday, splitType, type AccountGroup, type DisplayType } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useDraftState, useMode } from "../hooks/useMode";
 import { currencyOptions, SearchableSelect } from "../components/SearchableSelect";
-import { AccountsPage, type PageData } from "../accounts/AccountsPage";
+import { AccountsPage, type PageData, type PagePlatform } from "../accounts/AccountsPage";
 import type { QuickDraft } from "../accounts/QuickAdd";
 import { useFocusWhenLost } from "../hooks/useFocus";
 import { bookAccountBackend } from "../accounts/bookAccountBackend";
@@ -24,9 +24,9 @@ import { LocalAssetsAndLoans } from "../components/LocalAssetsAndLoans";
 import { accountEvidence, statementObservations, type AccountEvidence, type StatementObservation } from "../services/statementObservations";
 import type { TableActions } from "../accounts/AccountTable";
 import type { AccountRow } from "../accounts/model";
-import { localAccountSummary } from "../services/fxLedger";
+import { localAccountSummary, type DenominatedEntry } from "../services/fxLedger";
 import { parseAmount } from "../components/EntryForm";
-import { useFinance } from "../hooks/useFinance";
+import { useFinanceBook } from "../hooks/useFinance";
 import { useI18n } from "../i18n";
 import { LedgerError, type Account, type AccountInput } from "../services/ledger";
 import { CurrencyDisplayChoice } from "../accounts/CurrencyBalances";
@@ -43,7 +43,7 @@ type AccountFormProps = { account: Account | null; currency: string; onDone: (me
 function AccountForm(props: AccountFormProps) {
   const { m } = useI18n();
   const { hasDraft, clearDraft } = useMode();
-  const { activeDatabaseId } = useFinance();
+  const { activeDatabaseId } = useFinanceBook();
   const draftKey = `${activeDatabaseId}:account-${props.account?.id ?? "new"}`;
   const [generation, setGeneration] = useState(0);
   const [restored, setRestored] = useState(() => hasDraft(draftKey));
@@ -66,7 +66,7 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
   const text = copy[locale];
   const { account: owner } = useAccount();
   const x = m.ledger.accounts;
-  const { store, refresh } = useFinance();
+  const { store, refresh } = useFinanceBook();
   const [name, setName] = useDraftState(draftKey, "name", account?.name ?? "");
   const [accountCurrency, setAccountCurrency] = useDraftState(draftKey, "currency", account?.currency ?? currency);
   const [type, setType] = useDraftState<DisplayType>(draftKey, "type", account?.displayType ?? "checking");
@@ -152,7 +152,7 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
 function AdjustForm({ account, onDone, onCancel }: { account: Account; onDone: (message: string) => void; onCancel: () => void }) {
   const { m, locale } = useI18n();
   const x = m.ledger.accounts;
-  const { store, refresh } = useFinance();
+  const { store, refresh } = useFinanceBook();
   const [target, setTarget] = useState(account.openingBalanceSource === "unknown" ? "" : ((isLiability(account.type) ? -1 : 1) * account.balanceCents / 100).toFixed(2));
   const [date, setDate] = useState(today());
   const [observation, setObservation] = useState<StatementObservation>();
@@ -219,14 +219,13 @@ export type AccountsNavigate = (target: "transactions" | "entry", accountId: num
 
 type AccountsProps = { suggestion?: string; create?: boolean; onStatement?: () => void; adjustId?: number; navigate?: AccountsNavigate };
 export function Accounts(props: AccountsProps = {}) {
-  const { activeDatabaseId } = useFinance();
+  const { activeDatabaseId } = useFinanceBook();
   return <BookAccounts key={activeDatabaseId} {...props} />;
 }
 function BookAccounts({ create = false, onStatement, adjustId, suggestion, navigate }: AccountsProps) {
   const { m, locale } = useI18n();
   const x = m.ledger.accounts;
-  const finance = useFinance();
-  const { store, accounts, currency, refresh, ownerKey, activeDatabaseId } = finance;
+  const { store, accounts, currency, refresh, ownerKey, activeDatabaseId } = useFinanceBook();
   const pageDraft = `${activeDatabaseId}:accounts-page`;
   const newDraft = `${activeDatabaseId}:account-new`;
   // Which form is open is part of the draft too, so it reopens after a mode switch.
@@ -240,6 +239,15 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
   const {state: fx} = useFx();
   const [evidence, setEvidence] = useState<{ dates: Map<number, AccountEvidence>; differs: Set<number> }>({ dates: new Map(), differs: new Set() });
   const [summary, setSummary] = useState<PageData["summary"]>(null);
+  const [ledger, setLedger] = useState<{ accounts: Account[]; entries: DenominatedEntry[] }>();
+  const entries = ledger?.accounts === accounts ? ledger.entries : undefined;
+  useEffect(() => {
+    let live = true;
+    void store.ledger.ledgerEntries().then(entries => {
+      if (live) setLedger({ accounts, entries });
+    }).catch(() => { if (live) setLedger(undefined); });
+    return () => { live = false; };
+  }, [store, accounts]);
   useEffect(() => {
     let live = true;
     void Promise.all([accountEvidence(store, today), statementObservations(store, today)]).then(([dates, observed]) => {
@@ -249,11 +257,12 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
   }, [store, accounts, today]);
   useEffect(() => {
     let live = true;
+    if (!entries) return;
     const base = fx?.preferences.base_currency ?? cur;
-    void Promise.resolve().then(() => store.ledger.ledgerEntries()).then(entries => localAccountSummary(store.sql, accounts, entries, base, today, fx?.sheet ?? null))
+    void localAccountSummary(store.sql, accounts, entries, base, today, fx?.sheet ?? null)
       .then(value => { if (live) setSummary(value); }).catch(() => { if (live) setSummary(null); });
     return () => { live = false; };
-  }, [store, accounts, cur, today, fx?.preferences.base_currency, fx?.sheet]);
+  }, [store, accounts, entries, cur, today, fx?.preferences.base_currency, fx?.sheet]);
   // Currency subledgers and the Currency Display choice (multi-currency-ledger.md §7), read from this device's book.
   const [subledgers, setSubledgers] = useState<{ natives: Map<number, CurrencyBalance[]>; modes: Map<number, CurrencyDisplayMode> }>({ natives: new Map(), modes: new Map() });
   useEffect(() => {
@@ -263,23 +272,25 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
       .then(([natives, modes]) => { if (live) setSubledgers({ natives, modes }); }).catch(() => { if (live) setSubledgers({ natives: new Map(), modes: new Map() }); });
     return () => { live = false; };
   }, [store, accounts, today, editing]);
-  const rows = accounts.map((account) => {
+  const fxCurrency = fx?.preferences.base_currency;
+  const fxSheet = fx?.sheet;
+  const rows = useMemo(() => accounts.map((account) => {
     const row = toRow(account, evidence.dates.get(account.id), evidence.differs.has(account.id), today);
-    if (fx && account.currency !== fx.preferences.base_currency) {
+    if (fxCurrency && account.currency !== fxCurrency) {
       row.equivalent = convertFx(row.balance === null ? null : centsToDecimalString(row.balance), account.currency,
-        fx.preferences.base_currency, today, fx.sheet);
+        fxCurrency, today, fxSheet ?? null);
     }
     const natives = subledgers.natives.get(account.id);
     if (natives) {
       row.currencies = natives;
-      row.consolidated = fx ? consolidate(natives, fx.preferences.base_currency, today, fx.sheet) : null;
+      row.consolidated = fxCurrency ? consolidate(natives, fxCurrency, today, fxSheet ?? null) : null;
     }
     row.currency_display = subledgers.modes.get(account.id) ?? DEFAULT_CURRENCY_DISPLAY;
     return account.unassigned ? { ...row, name: x.unassigned } : row;
-  });
-  const byId = new Map(accounts.map((a) => [String(a.id), a]));
+  }), [accounts, evidence, fxCurrency, fxSheet, subledgers, today, x.unassigned]);
+  const byId = useMemo(() => new Map(accounts.map((a) => [String(a.id), a])), [accounts]);
   const done = (message: string) => { setEditing(null); setAdjusting(null); setStatus(message); };
-  async function act(action: () => Promise<unknown>, message: string) {
+  const act = useCallback(async (action: () => Promise<unknown>, message: string) => {
     try {
       await action();
       await refresh();
@@ -288,20 +299,19 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
       setStatus(caught instanceof LedgerError ? m.ledger.errors[caught.code] ?? m.ledger.errors.unknown : m.ledger.errors.unknown);
       throw caught;
     }
-  }
-  const account = (row: AccountRow) => byId.get(row.id)!;
-  const actions: TableActions = {
-    open: (row) => setEditing(account(row)),
-    edit: (row) => setEditing(account(row)),
+  }, [m.ledger.errors, refresh]);
+  const actions = useMemo<TableActions>(() => ({
+    open: (row) => setEditing(byId.get(row.id)!),
+    edit: (row) => setEditing(byId.get(row.id)!),
     transactions: (row) => navigate?.("transactions", Number(row.id)),
     addTransaction: (row) => navigate?.("entry", Number(row.id)),
-    updateBalance: (row) => setAdjusting(account(row)),
+    updateBalance: (row) => setAdjusting(byId.get(row.id)!),
     importStatement: onStatement ? () => onStatement() : undefined,
     archive: (row) => act(() => store.ledger.setAccountArchived(Number(row.id), true), x.archivedDone),
     unarchive: (row) => act(() => store.ledger.setAccountArchived(Number(row.id), false), x.restoredDone),
     remove: (row) => act(() => store.ledger.deleteAccount(Number(row.id)), x.deleted),
     reorder: (ids) => act(() => store.ledger.reorderAccounts(ids.map(Number).filter((id) => !byId.get(String(id))?.archived)), m.ledger.common.saved),
-  };
+  }), [act, byId, m.ledger.common.saved, navigate, onStatement, setEditing, store, x]);
   // The shared Accounts & Assets page (src/accounts/AccountsPage.tsx), the same one the website mounts.
   // This device's ledger is its backend: private local accounts, with reviewed amounts in each account’s native currency.
   const rowsRef = useRef(rows);
@@ -315,25 +325,32 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
   const [generation, setGeneration] = useState(0);
   const [restored, setRestored] = useState(() => hasDraft(newDraft));
   // Quick Add's fields are a draft like the other forms: kept across a switch to the other mode and back.
-  const draft: QuickDraft = {
+  const draft = useMemo<QuickDraft>(() => ({
     use: (field, initial) => useDraftState(field === "open" ? pageDraft : newDraft, field, initial),
     restored, generation, text: { restored: m.ledger.mode.draftRestored, discard: m.ledger.mode.draftDiscard },
     discard: () => { clearDraft(newDraft); setRestored(false); setGeneration((g) => g + 1); },
     clear: () => { clearDraft(newDraft); setRestored(false); },
-  };
+  }), [pageDraft, newDraft, restored, generation, m.ledger.mode.draftRestored, m.ledger.mode.draftDiscard, clearDraft]);
   const heading = useFocusWhenLost<HTMLHeadingElement>("accounts");
-  const data: PageData = {
+  const data = useMemo<PageData>(() => ({
     context: { locale, primary: cur, today, typeNames: m.ledger.accountTypes, typeOrder: DISPLAY_TYPES, storageKey: `billie.accounts.table.v1:${ownerKey ?? "preview"}:${activeDatabaseId}` },
     rows, currencies: [...CURRENCIES], groups: ACCOUNT_GROUPS,
     summary,
     command: { product: UNIVERSAL_PRODUCT, tenant: `local:${ownerKey ?? "preview"}:${activeDatabaseId}` },
     suggestion: suggestion ?? null,
-  };
-  function openPrivateRegister() {
+  }), [locale, cur, today, m.ledger.accountTypes, ownerKey, activeDatabaseId, rows, summary, suggestion]);
+  const openPrivateRegister = useCallback(() => {
     const register = document.getElementById("local-assets-and-loans");
     register?.focus();
     register?.scrollIntoView?.({ block: "start" });
-  }
+  }, []);
+  const platform = useMemo<PagePlatform>(() => ({
+    backend, table: actions, draft,
+    statement: () => onStatement?.(),
+    edit: (row) => { const account = byId.get(row.id); if (account) setEditing(account); },
+    transactions: actions.transactions,
+    openFinancing: openPrivateRegister,
+  }), [backend, actions, draft, onStatement, byId, setEditing, openPrivateRegister]);
   return (
     <>
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
@@ -350,18 +367,12 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
       )}
       {editing && editing !== "new" && <FxPockets account={editing} onSaved={() => void refresh()} />}
       {adjusting && <AdjustForm account={adjusting} onDone={done} onCancel={() => setAdjusting(null)} />}
-      <AccountsPage data={data} openQuickAdd={create} headingRef={heading} banner={status ? <p className="bw-message bw-message-ok">{status}</p> : undefined} platform={{
-        backend, table: actions, draft,
-        statement: () => onStatement?.(),
-        edit: (row) => { const a = byId.get(row.id); if (a) setEditing(a); },
-        transactions: (row) => navigate?.("transactions", Number(row.id)),
-        openFinancing: () => openPrivateRegister(),
-      }} />
+      <AccountsPage data={data} openQuickAdd={create} headingRef={heading} banner={status ? <p className="bw-message bw-message-ok">{status}</p> : undefined} platform={platform} />
       <button type="button" className="bw-link-button" onClick={openPrivateRegister}>{m.modules.names.fixed_assets}</button>
       <WebsiteBookEditor page="accounts" />
       <WebsiteBookEditor page="financing" />
       <LocalAssetsAndLoans />
-      <FxPosition />
+      <FxPosition store={store} accounts={accounts} entries={entries} state={fx} />
     </>
   );
 }

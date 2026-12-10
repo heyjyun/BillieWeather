@@ -125,9 +125,9 @@ export function AccountsPage({ data, platform, banner, openQuickAdd = false, hea
   const openQuick = () => { setQuick(true); requestAnimationFrame(() => { quickRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); quickRef.current?.querySelector<HTMLInputElement>("input")?.focus(); }); };
 
   const env = useMemo(() => ({ rows, typeNames: context.typeNames, typeOrder: context.typeOrder, currency: context.primary, locale: context.locale,
-    product: data.command.product, tenant: data.command.tenant, today: context.today }), [rows, context, data.command]);
+    product: data.command.product, tenant: data.command.tenant, today: context.today }), [rows, context.typeNames, context.typeOrder, context.primary, context.locale, data.command.product, data.command.tenant, context.today]);
   const selected = rows.find((r) => r.id === detail) ?? null;
-  const table: TableActions = { ...platform.table, open: openDetail };
+  const table = useMemo<TableActions>(() => ({ ...platform.table, open: openDetail }), [platform.table, openDetail]);
 
   return (
     <div className="aa-page">
