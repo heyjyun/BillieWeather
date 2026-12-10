@@ -24,3 +24,8 @@ module Ai
     def transient? = TRANSIENT.include?(code)
   end
 end
+
+# The provider requested otherwise allowed tools after the agent exhausted its call budget.
+class Ai::Error::ToolBudgetExceeded < Ai::Error
+  def initialize = super(:invalid_result)
+end

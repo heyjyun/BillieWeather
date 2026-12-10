@@ -47,8 +47,9 @@ module Ai
         if @api_key.present? && [result.model, result.text, result.tool_calls.to_json, result.continuation_items.to_json].any? { |field| field.to_s.include?(@api_key) }
           raise Error, :sensitive_content
         end
-        names = request.tools_disabled ? [] : request.tools.pluck(:name)
+        names = request.tools.pluck(:name)
         raise Error, :invalid_result unless result.tool_calls.all? { |call| names.include?(call[:name]) && call[:id].present? }
+        raise Error::ToolBudgetExceeded if request.tools_disabled && result.tool_calls.any?
         result
       end
 

@@ -70,7 +70,7 @@ module Ai
           end
           return finish(answer, target, calls_made, usage_event_ids, grounding, &on_delta)
         end
-        raise Error, :invalid_result if tools_disabled || response.tool_calls.size > MAX_TOOL_CALLS - calls_made.size
+        raise Error::ToolBudgetExceeded if tools_disabled || response.tool_calls.size > MAX_TOOL_CALLS - calls_made.size
         conversation << {role: "assistant", content: response.text, tool_calls: response.tool_calls, continuation_items: response.continuation_items}
         response.tool_calls.each do |call|
           deadline.check! # a tool (a database read, a command preview) is not started once the budget is spent
@@ -89,7 +89,7 @@ module Ai
       error.usage_event_ids = usage_event_ids | error.usage_event_ids
       # A provider can ask for another tool on the last round. Return the sources and
       # previews already verified without running the rejected batch or using its text.
-      raise unless error.code == :invalid_result && verified_result
+      raise unless error.is_a?(Error::ToolBudgetExceeded) && verified_result
       finish(I18n.t("billie.ai.ask.no_verified_result"), target, calls_made, error.usage_event_ids, nil, &on_delta)
     end
 

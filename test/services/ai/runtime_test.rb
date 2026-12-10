@@ -782,6 +782,22 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     end
   end
 
+  test "a reply that exceeds the remaining tool budget retains the completed read" do
+    tool = Ai::Tools::SUMMARY_TOOL
+    completed = chat_answer("", calls: [{id: "completed", name: tool, arguments: {}}])
+    extras = Array.new(Ai::Agent::MAX_TOOL_CALLS) { |index| {id: "extra_#{index}", name: tool, arguments: {}} }
+    http = Http.new(completed, chat_answer("", calls: extras))
+    with_managed do
+      stub_method(Net::HTTP, :new, http) do
+        result = Ai::Agent.new(user: @user, tools: tools_for(@user), messages: [{role: "user", content: "Review spending"}]).run
+        assert_equal [tool], result.tool_calls
+        assert_equal "USD", result.monthly_summary.fetch(:currency)
+        assert_equal 2, result.usage_event_ids.uniq.size
+        assert_equal 2, http.requests.size
+      end
+    end
+  end
+
   test "settling an already completed provider reservation keeps its original usage" do
     with_managed do
       http = Http.new(chat_answer("Reviewed.", input: 28, output: 14))
