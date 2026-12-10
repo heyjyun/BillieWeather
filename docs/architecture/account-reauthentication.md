@@ -68,8 +68,12 @@ provider and signer are ready. A bound native flow can request `reauth_purpose: 
 creation. Identity stores it for the lifetime of that flow. Only a previously linked Google identity can
 complete it, and the signed response carries the stored purpose. Existing sign-in flows retain their request
 and response fields. Rails advertises `google_reauthentication.purposes` in the authenticated account
-summary for a linked account when its verifier is configured. The installed apps still need the dedicated
-confirmation UI and must keep the website fallback unless both services advertise the purpose.
+summary for a linked account when its verifier is configured. The Data page offers the native confirmation
+when both services advertise the purpose and Identity advertises that device's callback delivery. After the
+person types the usual confirmation phrase, the app opens Google in the system browser. The return only
+prepares the proof. The final Delete permanently action obtains and immediately sends the single-use
+assertion. If the person cancels, the app stops the callback and asks Identity to cancel the flow.
+Password confirmation and the link to the website's Privacy & data settings remain available.
 
 Account deletion checks team, integration and platform-agent blockers before it uses the confirmation.
 A refused password attempt still updates the sign-in attempt counter.
@@ -79,7 +83,7 @@ A refused password attempt still updates the sign-in attempt counter.
 - Google is asked with `prompt=select_account`. It proves the browser holds a Google session for the linked
   identity, not that the Google password was typed again (Google offers no reliable `max_age`/`auth_time`).
   This stops a copied cookie or token; it does not stop someone at an unlocked computer signed in to Google.
-- Apps of Google-only accounts have no confirmation flow yet: they are told to delete on the website.
+- The app preview in a plain browser uses the website fallback. Older service versions that lack either capability also use that fallback.
 - Apps built before this change send no proof and are refused (403) until rebuilt.
 
 ## Alternatives rejected

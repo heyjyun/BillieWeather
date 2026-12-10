@@ -144,8 +144,18 @@ export async function signInWithGoogle(assertion: string): Promise<{ token: stri
   return { token: json.token, expiresAt: json.expires_at, account: toAccount(json.account) };
 }
 
+function fetchAccountSummary(token: string) {
+  return request<{ account: AccountJson; google_reauthentication?: { purposes?: unknown } }>("/account", { method: "GET", token });
+}
+
 export async function fetchAccount(token: string): Promise<Account> {
-  return toAccount((await request<{ account: AccountJson }>("/account", { method: "GET", token })).account);
+  return toAccount((await fetchAccountSummary(token)).account);
+}
+
+export async function supportsGoogleReauthentication(token: string, purpose: string): Promise<boolean> {
+  const json = await fetchAccountSummary(token);
+  const purposes = json.google_reauthentication?.purposes;
+  return Array.isArray(purposes) && purposes.includes(purpose);
 }
 
 export async function updateAccount(token: string, preferences: AccountPreferences): Promise<Account> {

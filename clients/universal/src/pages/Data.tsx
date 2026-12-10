@@ -13,7 +13,10 @@ import { PageHeading } from "../components/common";
 import { useAccount } from "../hooks/useAccount";
 import { useFinance } from "../hooks/useFinance";
 import { useI18n } from "../i18n";
-import { AccountError } from "../services/account";
+import { AccountError, websiteUrl } from "../services/account";
+import { useCloudGoogleConfirmation } from "../hooks/useCloudGoogleConfirmation";
+import { financialDeletionGoogleAssertion, RegistrationError } from "../services/registration";
+import { openExternal } from "../services/session";
 import { deleteCloudStatement, fetchCloudStatements, fetchCloudSummary, type CloudStatement, type CloudSummary } from "../services/cloudData";
 import { deleteCloudDatabase, renameCloudDatabase } from "../services/cloudManage";
 import { DATABASE_NAME_MAX, normalizeDatabaseName, StoreError, type StatementInventoryItem } from "../services/store";
@@ -62,6 +65,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
   const [pending, setPending] = useState<Pending>(null);
   const [renaming, setRenaming] = useState<{ target: Target; value: string } | null>(null);
   const [deleting, setDeleting] = useState<{ target: Target; typed: string; password?: string } | null>(null);
+  const google = useCloudGoogleConfirmation(deleting?.target === "cloud" ? getToken() ?? null : null, locale, email);
   const [creating, setCreating] = useState<string | null>(null);
   const [from, setFrom] = useState<Target | "">("");
   const [to, setTo] = useState<Target | "">("");
@@ -145,6 +149,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
         : error instanceof AccountError && error.message === "currency_mismatch" ? d.currencyMismatch
         : error instanceof AccountError && error.message === "wrong_password" ? d.cloudPasswordWrong
         : error instanceof AccountError && error.message === "locked" ? d.cloudPasswordLocked
+        : error instanceof RegistrationError ? d.cloudGoogleFailed
         : error instanceof AccountError && error.message === "reauthentication_required" ? d.cloudProofNeeded : d.actionFailed;
       setStatus({ tone: "error", text });
     } finally {
@@ -203,7 +208,13 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
     if (target === "cloud") {
       const token = getToken();
       if (!token) throw new AccountError("unauthorized");
-      await deleteCloudDatabase(token, deleting.password ?? "");
+      const flow = google.verifiedFlow;
+      try {
+        const proof = flow ? { googleAssertion: await financialDeletionGoogleAssertion(flow) } : deleting.password ?? "";
+        await deleteCloudDatabase(token, proof);
+      } finally {
+        if (flow) google.reset();
+      }
       // Copies that came from the website stay on the devices as the devices' own data.
       for (const id of databaseIds) await (await openStore(id)).detachWebCopies();
     } else {
@@ -306,8 +317,9 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
     if (deleting?.target !== target) return null;
     const name = nameOf(target);
     const password = deleting.password ?? "";
-    // The cloud asks for the account password again: a signed-in app alone cannot erase everything.
-    const ready = deleting.typed.trim().toLowerCase() === d.deletePhrase.toLowerCase() && (target !== "cloud" || password.length > 0);
+    const typed = deleting.typed.trim().toLowerCase() === d.deletePhrase.toLowerCase();
+    const waiting = target === "cloud" && (google.phase === "starting" || google.phase === "waiting");
+    const ready = typed && !waiting && (target !== "cloud" || password.length > 0 || google.verifiedFlow !== null);
     const only = target !== "cloud" && databaseIds.length === 1;
     return (
       <div className="bw-confirm" role="group" aria-label={d.deleteDb}>
@@ -315,18 +327,28 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
         {only && <p>{d.lastDbNote}</p>}
         <label className="bw-field">
           <span>{t("data.typeToConfirm", { phrase: d.deletePhrase })}</span>
-          <input value={deleting.typed} autoComplete="off" disabled={busy} onChange={(e) => setDeleting({ target, typed: e.target.value, password })} />
+          <input value={deleting.typed} autoComplete="off" disabled={busy || waiting} onChange={(e) => setDeleting({ target, typed: e.target.value, password })} />
         </label>
         {target === "cloud" && (
-          <label className="bw-field">
-            <span>{d.cloudPassword}</span>
-            <input type="password" value={password} autoComplete="current-password" disabled={busy} onChange={(e) => setDeleting({ target, typed: deleting.typed, password: e.target.value })} />
-            <small>{d.cloudPasswordHint}</small>
-          </label>
+          <>
+            {!google.verifiedFlow && <label className="bw-field">
+              <span>{d.cloudPassword}</span>
+              <input type="password" value={password} autoComplete="current-password" disabled={busy || waiting} onChange={(e) => setDeleting({ target, typed: deleting.typed, password: e.target.value })} />
+            </label>}
+            {google.available && !waiting && !google.verifiedFlow && (
+              <button type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy || !typed} onClick={() => void google.begin()}>{d.cloudGoogleConfirm}</button>
+            )}
+            {waiting && <p role="status">{d.cloudGoogleWaiting}</p>}
+            {google.verifiedFlow && <p role="status">{d.cloudGoogleVerified}</p>}
+            {google.phase === "cancelled" && <p role="status">{d.cloudGoogleCancelled}</p>}
+            {google.phase === "failed" && <p role="status">{d.cloudGoogleFailed}</p>}
+            {!google.available && <p>{d.cloudPasswordHint}</p>}
+            <button type="button" className="bw-link-button" disabled={busy} onClick={() => void openExternal(websiteUrl("/app/settings/privacy", locale) + "#settings-privacy")}>{d.cloudConfirmOnWebsite}</button>
+          </>
         )}
         <div>
           <AsyncButton type="button" className="bw-button bw-button-danger bw-button-small" disabled={busy || !ready} onClick={confirmDelete} pending={op.active === "deleteDb"} loadingLabel={d.working}>{d.confirmDeleteDb}</AsyncButton>
-          <button type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => setDeleting(null)}>{d.cancel}</button>
+          <button type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => { if (target === "cloud") google.reset(); setDeleting(null); }}>{d.cancel}</button>
         </div>
       </div>
     );

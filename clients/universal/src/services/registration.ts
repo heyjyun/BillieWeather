@@ -82,6 +82,7 @@ export interface IdentityConfig {
   registrationOpen: boolean; googleAvailable: boolean; passwordMin: number; passwordMax: number; mailDelivery: MailDelivery | null;
   /** Passwordless "Sign in with Google": the identity service signs assertions that Rails exchanges for a session. */
   googleSignIn: boolean;
+  financialDeletionGoogle?: boolean;
   /** False when the service has no mail provider (`email_verification: "unavailable"`): only Google can create accounts. */
   emailRegistrationOpen: boolean;
   /** `verification: "link_code"`: the registering client proves the mailbox by typing the emailed 8-digit code
@@ -94,11 +95,16 @@ export interface IdentityConfig {
  * list it in `google.deliveries`. The legacy keys `google_available` / `google_sign_in` describe the unbound flow
  * kept for old builds and are ignored here, so an older service simply shows no Google button. */
 export async function fetchIdentityConfig(delivery: GoogleDelivery): Promise<IdentityConfig> {
-  const json = await call<{ registration_open: boolean; google?: { deliveries?: unknown; sign_in?: unknown }; email_registration_open?: boolean; email_verification?: string; verification?: string;
+  const json = await call<{ registration_open: boolean; google_reauthentication?: { purposes?: unknown; deliveries?: unknown }; google?: { deliveries?: unknown; sign_in?: unknown }; email_registration_open?: boolean; email_verification?: string; verification?: string;
     password: { min: number; max: number }; mail_delivery?: MailDelivery }>("/config", "GET");
   const deliveries = Array.isArray(json.google?.deliveries) ? json.google.deliveries : [];
   const googleAvailable = deliveries.includes(delivery);
-  return { registrationOpen: json.registration_open, googleAvailable, passwordMin: json.password.min, passwordMax: json.password.max,
+  const reauth = json.google_reauthentication;
+  const financialDeletionGoogle = googleAvailable && delivery !== "browser" &&
+    Array.isArray(reauth?.purposes) && reauth.purposes.includes(FINANCIAL_DELETION_PURPOSE) &&
+    Array.isArray(reauth.deliveries) && reauth.deliveries.includes(delivery);
+  return { registrationOpen: json.registration_open, googleAvailable,
+    ...(financialDeletionGoogle ? { financialDeletionGoogle } : {}), passwordMin: json.password.min, passwordMax: json.password.max,
     mailDelivery: json.mail_delivery ?? null, googleSignIn: googleAvailable && json.google?.sign_in === true,
     emailRegistrationOpen: json.registration_open && json.email_registration_open !== false && json.email_verification !== "unavailable",
     codeVerification: json.verification === "link_code" };
@@ -203,6 +209,8 @@ export async function completeRegistration(pending: PendingRegistration): Promis
 // cancelGoogle; this file does not import it (test/privacy.test.ts pins its imports).
 
 /** How the authorization code returns to this client (the same values as googleFlow.ts GoogleDelivery). */
+export const FINANCIAL_DELETION_PURPOSE = "financial_data_deletion";
+
 export type GoogleDelivery = "loopback" | "app" | "browser";
 /** Where the code should return, prepared before the flow is created (googleFlow.ts prepareDelivery). */
 export interface GoogleDestination { delivery: GoogleDelivery; loopbackPort?: number; returnTo?: string }
@@ -218,6 +226,8 @@ export interface GoogleStatus {
   status: "started" | "verified" | "cancelled" | "failed" | "completed" | "expired"; outcome?: GoogleOutcome; email?: string; failure?: string;
   /** For an already linked identity: whether this service can sign a sign-in assertion. */
   sign_in_available?: boolean;
+  reauth_purpose?: string;
+  confirmation_available?: boolean;
 }
 
 /** What /complete, /link and /assertion return. `assertion` (60 s, single use) is absent when the service has no signing key. */
@@ -243,12 +253,12 @@ const serviceUrl = (value: unknown): value is string => {
 /** Starts a flow bound to this device. `where` comes from googleFlow.ts prepareDelivery(); the caller releases it
  * (abandonDelivery) when this throws. Anything but a complete device-bound answer (an older service answers without
  * `state`) is `google_unavailable`: the unbound flow is never used. */
-export async function startGoogle(locale: string, where: GoogleDestination): Promise<GoogleFlow> {
+export async function startGoogle(locale: string, where: GoogleDestination, purpose?: typeof FINANCIAL_DELETION_PURPOSE): Promise<GoogleFlow> {
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-  const json = await call<{ flow_id?: unknown; state?: unknown; delivery?: unknown; authorization_url?: unknown; page_url?: unknown; begin_url?: unknown }>("/google/flows", "POST", {
-    code_challenge: challenge, code_challenge_method: "S256", locale, delivery: where.delivery, loopback_port: where.loopbackPort, return_to: where.returnTo });
-  if (!text(json.flow_id) || !text(json.state) || json.delivery !== where.delivery) throw new RegistrationError("google_unavailable");
+  const json = await call<{ flow_id?: unknown; state?: unknown; delivery?: unknown; authorization_url?: unknown; page_url?: unknown; begin_url?: unknown; reauth_purpose?: unknown }>("/google/flows", "POST", {
+    code_challenge: challenge, code_challenge_method: "S256", locale, delivery: where.delivery, loopback_port: where.loopbackPort, return_to: where.returnTo, reauth_purpose: purpose });
+  if (!text(json.flow_id) || !text(json.state) || json.delivery !== where.delivery || (purpose && json.reauth_purpose !== purpose)) throw new RegistrationError("google_unavailable");
   const flow: GoogleFlow = { id: json.flow_id, verifier, state: json.state, delivery: where.delivery };
   if (where.delivery === "browser") {
     if (!serviceUrl(json.begin_url)) throw new RegistrationError("google_unavailable");
@@ -283,11 +293,24 @@ export async function linkGoogle(flow: GoogleFlow, password: string): Promise<Go
   return toResult(await call<{ email: string; assertion?: string }>(`/google/flows/${segment(flow.id)}/link`, "POST", { code_verifier: flow.verifier, password }));
 }
 
+function requestGoogleAssertion(flow: GoogleFlow) {
+  return call<{ email: string; status?: unknown; reauth_purpose?: unknown; assertion?: unknown }>(
+    `/google/flows/${segment(flow.id)}/assertion`, "POST", { code_verifier: flow.verifier });
+}
+
 /** The sign-in assertion for a Google identity already linked to an account (once per flow). */
 export async function googleAssertion(flow: GoogleFlow): Promise<GoogleResult & { assertion: string }> {
-  const json = toResult(await call<{ email: string; assertion?: string }>(`/google/flows/${segment(flow.id)}/assertion`, "POST", { code_verifier: flow.verifier }));
+  const json = toResult(await requestGoogleAssertion(flow));
   if (!json.assertion) throw new RegistrationError("sign_in_unavailable");
   return json as GoogleResult & { assertion: string };
+}
+
+export async function financialDeletionGoogleAssertion(flow: GoogleFlow): Promise<string> {
+  const json = await requestGoogleAssertion(flow);
+  if (json.status !== "confirmed" || json.reauth_purpose !== FINANCIAL_DELETION_PURPOSE || !text(json.assertion)) {
+    throw new RegistrationError("google_unavailable");
+  }
+  return json.assertion;
 }
 
 export async function cancelGoogle(flow: GoogleFlow): Promise<void> {

@@ -402,7 +402,7 @@ describe("data isolation", () => {
     expect(links).not.toMatch(/\bfetch\s*\(|api\/client|searchParams|URLSearchParams/);
   });
 
-  it("registration sends only sign-up details, to the identity service, and sees no financial code", () => {
+  it("registration sends only identity details to the identity service and sees no financial code", () => {
     const source = readFileSync(REGISTRATION, "utf8");
     expect(source.match(/^import .*$/gm) ?? []).toEqual(['import { DeadlineExceeded, withDeadline } from "./deadline";']);
     expect(source).not.toMatch(/@billie\/|\bFinanceStore\b|\bTransaction\b|\bStatement\b|amountCents|merchantKey|sqlite|localStorage|sessionStorage/i);
@@ -424,14 +424,20 @@ describe("data isolation", () => {
     const keys = new Set(bodies.flatMap((body) => body.split(",").map((part) => part.split(":")[0].trim()).filter(Boolean)));
     // Google (docs/architecture/google-sign-in-binding.md): where the code returns (delivery, loopback_port,
     // return_to) and the binding check (state + code with the verifier). Never a token or a Google profile field.
-    expect([...keys].sort()).toEqual(["client", "code", "code_challenge", "code_challenge_method", "code_verifier", "delivery", "email", "locale", "loopback_port", "nickname", "password", "password_confirmation", "registration_secret", "return_to", "state", "usage_region"].sort());
-    // Only the Create Account and Sign In screens use it (Sign In: "Sign in with Google").
+    expect([...keys].sort()).toEqual(["client", "code", "code_challenge", "code_challenge_method", "code_verifier", "delivery", "email", "locale", "loopback_port", "nickname", "password", "password_confirmation", "reauth_purpose", "registration_secret", "return_to", "state", "usage_region"].sort());
+    // Registration, sign-in and the explicit cloud deletion confirmation use this service.
     const callers = all.filter((file) => file !== REGISTRATION && /services\/registration"/.test(readFileSync(file, "utf8")));
-    expect(callers.sort()).toEqual([join(ROOT, "src/pages/Login.tsx"), join(ROOT, "src/pages/Register.tsx")]);
-    // How Google's code returns to this device (googleFlow.ts): no network code of its own, wired only by the same two pages.
+    expect(callers.sort()).toEqual([
+      join(ROOT, "src/hooks/useCloudGoogleConfirmation.ts"), join(ROOT, "src/pages/Data.tsx"),
+      join(ROOT, "src/pages/Login.tsx"), join(ROOT, "src/pages/Register.tsx"),
+    ]);
+    expect(source).toMatch(/export const FINANCIAL_DELETION_PURPOSE = "financial_data_deletion"/);
+    // The native callback carrier has no network code of its own.
     const GOOGLE_FLOW = join(ROOT, "src/services/googleFlow.ts");
     expect(readFileSync(GOOGLE_FLOW, "utf8")).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|api\/client\/v1|@billie\/|\bFinanceStore\b/);
-    expect(all.filter((file) => /services\/googleFlow"/.test(readFileSync(file, "utf8"))).sort()).toEqual([join(ROOT, "src/pages/Login.tsx"), join(ROOT, "src/pages/Register.tsx")]);
+    expect(all.filter((file) => /services\/googleFlow"/.test(readFileSync(file, "utf8"))).sort()).toEqual([
+      join(ROOT, "src/hooks/useCloudGoogleConfirmation.ts"), join(ROOT, "src/pages/Login.tsx"), join(ROOT, "src/pages/Register.tsx"),
+    ]);
     // No website sign-up detour remains.
     expect(all.filter((file) => /users\/sign_up/.test(readFileSync(file, "utf8")))).toEqual([]);
   });

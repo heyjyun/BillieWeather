@@ -7,13 +7,21 @@ import initSqlJs from "sql.js";
 import { emailOwnerKey, fileForSlot, saveRegistry } from "../src/services/databases";
 import { migrate, openInShell } from "./helpers";
 import { sqljsDriver } from "../src/services/sqljsDriver";
+import { IDENTITY_ORIGIN } from "../src/services/registration";
 import { API_ORIGIN } from "../src/services/account";
+
+const native = vi.hoisted(() => ({ enabled: false, invoke: vi.fn(), openExternal: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: native.invoke }));
+vi.mock("../src/services/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/services/session")>()),
+  openExternal: native.openExternal,
+}));
 
 vi.mock("../src/services/platform", async () => {
   const SQL = await initSqlJs();
   const files = new Map<string, ReturnType<typeof sqljsDriver>>();
   return {
-    isTauri: () => false,
+    isTauri: () => native.enabled,
     // One in-memory database per file name, like the app's slot files.
     openDatabase: async (file = "billieweather.db") => {
       if (!files.has(file)) {
@@ -58,15 +66,58 @@ const ownList = () => {
 };
 const platform = await import("../src/services/platform") as typeof import("../src/services/platform") & { resetDatabases: () => void };
 
-function fakeCloud(options: { transferResult?: "refuse" | "relationshipLoss" } = {}) {
+function fakeCloud(options: {
+  transferResult?: "refuse" | "relationshipLoss";
+  google?: { rails: boolean; identity: boolean };
+} = {}) {
   const cloud = { name: null as string | null, statements: [{ id: 501, filename: "web.csv", sha256: "w", rows: [["2026-03-01", "WEB ONE", "-1.0"], ["2026-03-02", "WEB TWO", "-2.0"]] }] };
   let version = 1;
+  let checked = false;
+  let cancelled = false;
+  let redeemed = false;
+  let issued = false;
+  let challenge = "";
   const requests: Array<{ method: string; path: string; body: unknown }> = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const path = String(input).replace(`${API_ORIGIN}/api/client/v1/finance`, "");
     const method = init?.method ?? "GET";
     requests.push({ method, path, body: init?.body });
     const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+    if (path === `${API_ORIGIN}/api/client/v1/account`) {
+      return ok(options.google?.rails ? { google_reauthentication: { purposes: ["financial_data_deletion"] } } : {});
+    }
+    if (path.startsWith(IDENTITY_ORIGIN)) {
+      const payload = JSON.parse(String(init?.body ?? "{}"));
+      const identityPath = new URL(path).pathname;
+      if (identityPath === "/v1/config") return ok({
+        registration_open: true, password: { min: 12, max: 72 }, google: { deliveries: ["loopback"] },
+        ...(options.google?.identity ? { google_reauthentication: { purposes: ["financial_data_deletion"], deliveries: ["loopback"] } } : {}),
+      });
+      if (identityPath === "/v1/google/flows") {
+        expect(payload).toMatchObject({ reauth_purpose: "financial_data_deletion", delivery: "loopback", loopback_port: 50123, code_challenge_method: "S256" });
+        challenge = payload.code_challenge;
+        return ok({ flow_id: "deletion-fixture", state: "fixture-state", delivery: "loopback", reauth_purpose: "financial_data_deletion",
+          authorization_url: `https://accounts.google.com/fixture?state=fixture-state&code_challenge=${challenge}`,
+          page_url: `${IDENTITY_ORIGIN}/v1/google/flows/deletion-fixture/page` }, 201);
+      }
+      if (identityPath.endsWith("/code")) {
+        expect(payload).toMatchObject({ state: "fixture-state", code: "fixture-code" });
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload.code_verifier)));
+        expect(btoa(String.fromCharCode(...digest)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")).toBe(challenge);
+        redeemed = true;
+        return ok({ status: "verified" });
+      }
+      if (identityPath.endsWith("/status")) return ok(cancelled ? { status: "cancelled" } : redeemed
+        ? { status: "verified", outcome: "already_linked", email: "jyun@example.com", reauth_purpose: "financial_data_deletion", confirmation_available: true }
+        : { status: "started" });
+      if (identityPath.endsWith("/cancel")) { cancelled = true; return new Response(null, { status: 204 }); }
+      if (identityPath.endsWith("/assertion")) {
+        if (!redeemed || cancelled || issued) return ok({ error: "google_unavailable" }, 403);
+        issued = true;
+        return ok({ status: "confirmed", reauth_purpose: "financial_data_deletion", assertion: "synthetic-deletion-proof" });
+      }
+      return ok({ error: "not_found" }, 404);
+    }
     const deleteMatch = /^\/statements\/(\d+)$/.exec(path);
     if (method === "DELETE" && deleteMatch) {
       cloud.statements = cloud.statements.filter((s) => s.id !== Number(deleteMatch[1]));
@@ -74,6 +125,11 @@ function fakeCloud(options: { transferResult?: "refuse" | "relationshipLoss" } =
       return ok({ deleted: { id: Number(deleteMatch[1]), transactions: 2 } });
     }
     if (method === "DELETE" && path === "?confirm=delete") {
+      if (options.google) {
+        const proof = JSON.parse(String(init?.body));
+        if (!issued || checked || proof.google_assertion !== "synthetic-deletion-proof") return ok({ error: "reauthentication_required" }, 403);
+        checked = true;
+      }
       cloud.statements = [];
       version += 1;
       return ok({ deleted: {} });
@@ -127,7 +183,7 @@ async function createDatabase(name: string, shown = name) {
 }
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); platform.resetDatabases(); (globalThis as { __webSyncOff?: boolean }).__webSyncOff = false; });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); native.enabled = false; native.invoke.mockReset(); native.openExternal.mockReset(); vi.restoreAllMocks(); });
 
 it("shows the cloud and each local database by name, with size, share of the total, contents and dates", async () => {
   fakeCloud();
@@ -310,6 +366,77 @@ it("deleting the cloud database asks for the typed word first, then removes it; 
   // The website copy on this device became its own data: it is still here.
   await waitFor(() => expect(fact(card("Home Mac"), "Statements")).toBe("2"));
   expect(within(list("Statements in “Home Mac”")).getByText("web.csv")).toBeTruthy();
+});
+
+async function openGoogleDeletePanel() {
+  await openData();
+  native.enabled = true;
+  const section = card("BillieWeather cloud");
+  await waitFor(() => expect(fact(section, "Statements")).toBe("1"));
+  await click(within(section).getByRole("button", { name: "Delete database" }));
+  fireEvent.change(within(section).getByLabelText(/To confirm/), { target: { value: "delete" } });
+  return within(section);
+}
+
+it("uses the device callback before offering a separate final cloud deletion", async () => {
+  const { cloud, requests } = fakeCloud({ google: { rails: true, identity: true } });
+  native.invoke.mockImplementation(async (command: string) => {
+    if (command === "google_loopback_start") return 50123;
+    if (command === "google_loopback_wait") return { code: "fixture-code", error: null };
+  });
+  const panel = await openGoogleDeletePanel();
+  await click(await panel.findByRole("button", { name: "Confirm with Google" }));
+  await panel.findByText(/Google confirmation is ready/, {}, { timeout: 4000 });
+  expect(native.invoke).toHaveBeenCalledWith("google_loopback_wait", { port: 50123, state: "fixture-state" });
+  expect(native.openExternal).toHaveBeenCalledWith(expect.stringContaining("https://accounts.google.com/"));
+  expect(requests.some((request) => request.method === "DELETE" || request.path.endsWith("/assertion"))).toBe(false);
+
+  await click(panel.getByRole("button", { name: "Delete permanently" }));
+  await screen.findByText("“BillieWeather cloud” was deleted.");
+  expect(cloud.statements).toEqual([]);
+  expect(requests.filter((request) => request.method === "DELETE")).toEqual([
+    { method: "DELETE", path: "?confirm=delete", body: JSON.stringify({ google_assertion: "synthetic-deletion-proof" }) },
+  ]);
+  expect(within(list("Statements in “Home Mac”")).getByText("web.csv")).toBeTruthy();
+});
+
+it("cancels the device listener and leaves the cloud data in place", async () => {
+  const { cloud, requests } = fakeCloud({ google: { rails: true, identity: true } });
+  native.invoke.mockImplementation(async (command: string) => {
+    if (command === "google_loopback_start") return 50123;
+    if (command === "google_loopback_wait") return new Promise(() => undefined);
+  });
+  const panel = await openGoogleDeletePanel();
+  await click(await panel.findByRole("button", { name: "Confirm with Google" }));
+  await panel.findByText(/Finish confirming in your browser/);
+  await click(panel.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(requests.some((request) => request.path.endsWith("/cancel"))).toBe(true));
+  expect(native.invoke).toHaveBeenCalledWith("google_loopback_cancel", undefined);
+  expect(requests.some((request) => request.method === "DELETE" || request.path.endsWith("/assertion"))).toBe(false);
+  expect(cloud.statements).toHaveLength(1);
+});
+
+it("keeps the cloud data when the browser returns a normal Google cancellation", async () => {
+  const { cloud, requests } = fakeCloud({ google: { rails: true, identity: true } });
+  native.invoke.mockImplementation(async (command: string) => {
+    if (command === "google_loopback_start") return 50123;
+    if (command === "google_loopback_wait") return { code: null, error: "access_denied" };
+  });
+  const panel = await openGoogleDeletePanel();
+  await click(await panel.findByRole("button", { name: "Confirm with Google" }));
+  await panel.findByText(/Google confirmation was cancelled/, {}, { timeout: 4000 });
+  expect(requests.some((request) => request.method === "DELETE" || request.path.endsWith("/assertion"))).toBe(false);
+  expect(cloud.statements).toHaveLength(1);
+});
+
+it.each([{ rails: true, identity: false }, { rails: false, identity: true }])("keeps the website fallback when one service lacks the capability (%o)", async (google) => {
+  const { requests } = fakeCloud({ google });
+  const panel = await openGoogleDeletePanel();
+  await waitFor(() => expect(requests.some((request) => request.path.endsWith("/v1/config"))).toBe(true));
+  expect(panel.queryByRole("button", { name: "Confirm with Google" })).toBeNull();
+  await click(panel.getByRole("button", { name: "Confirm on the website" }));
+  expect(native.openExternal).toHaveBeenCalledWith(expect.stringContaining("/app/settings/privacy"));
+  expect(native.invoke).not.toHaveBeenCalled();
 });
 
 it("syncs one local database into another: shows what will be added, adds only that, and a second run has nothing to add", async () => {

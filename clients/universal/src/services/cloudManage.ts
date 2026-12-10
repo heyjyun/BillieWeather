@@ -33,11 +33,8 @@ export async function renameCloudDatabase(token: string, name: string): Promise<
   return (json.name as string | null | undefined) ?? null;
 }
 
-/**
- * Permanently deletes everything in the cloud database. Call only after the typed confirmation.
- * A session token alone is not enough for this: the server asks for the account password the person just
- * typed (sent in the request body, never in the address) and answers 403 without a valid proof.
- */
-export async function deleteCloudDatabase(token: string, currentPassword: string): Promise<void> {
-  await call("?confirm=delete", "DELETE", token, { current_password: currentPassword });
+/** Deletes only after the caller obtained a fresh password or a purpose-bound Google assertion. */
+export async function deleteCloudDatabase(token: string, proof: string | { googleAssertion: string }): Promise<void> {
+  await call("?confirm=delete", "DELETE", token,
+    typeof proof === "string" ? { current_password: proof } : { google_assertion: proof.googleAssertion });
 }
