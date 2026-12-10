@@ -220,6 +220,24 @@
       "expect": { "kind": "same_receipt", "of": 8 }
     },
     {
+      "name": "February 30 does not prove a duplicate of a March receipt",
+      "incoming": { "id": "new", "amountMinor": 575, "date": "2026-02-30", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" },
+      "existing": [{ "id": 7, "amountMinor": 575, "date": "2026-03-02", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" }],
+      "expect": { "kind": "possible", "of": 7 }
+    },
+    {
+      "name": "a stored non-leap February 29 does not prove a duplicate",
+      "incoming": { "id": "new", "amountMinor": 575, "date": "2026-03-01", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" },
+      "existing": [{ "id": 7, "amountMinor": 575, "date": "2026-02-29", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" }],
+      "expect": { "kind": "possible", "of": 7 }
+    },
+    {
+      "name": "February 29 in a leap year is one day from March 1",
+      "incoming": { "id": "new", "amountMinor": 575, "date": "2028-02-29", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" },
+      "existing": [{ "id": 7, "amountMinor": 575, "date": "2028-03-01", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" }],
+      "expect": { "kind": "same_receipt", "of": 7 }
+    },
+    {
       "name": "different receipt numbers prove two receipts",
       "incoming": { "id": "new", "amountMinor": 450, "date": "2026-11-16", "merchant": "Starbucks", "receiptNumber": "1001" },
       "existing": [{ "id": 7, "amountMinor": 450, "date": "2026-11-16", "merchant": "Starbucks", "receiptNumber": "1002" }],

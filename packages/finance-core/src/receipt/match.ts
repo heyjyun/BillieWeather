@@ -210,6 +210,8 @@ function sameReceiptDay(a: string | null | undefined, b: string | null | undefin
   const first = Date.parse(`${a}T00:00:00Z`);
   const second = Date.parse(`${b}T00:00:00Z`);
   if (Number.isNaN(first) || Number.isNaN(second)) return false;
+  // Date.parse normalizes e.g. February 30 into March. Only compare dates that round-trip.
+  if (new Date(first).toISOString().slice(0, 10) !== a || new Date(second).toISOString().slice(0, 10) !== b) return false;
   return Math.abs(first - second) <= SAME_RECEIPT_DAYS * 86_400_000;
 }
 
