@@ -82,24 +82,38 @@ again() {  # main moved while this run held the lock (its trigger was skipped): 
   [[ "${MODE:-}" == run && -n "${SHA:-}" ]] || return 0
   local now; now="$(git -C "$REPO" rev-parse --verify refs/heads/main 2>/dev/null || true)"
   [[ -n "$now" && "$now" != "$SHA" ]] || return 0
-  rm -rf "$BASE/lock.d"; say "main moved to ${now:0:12} during this run; updating again"
+  # Hand the lock over: release it AND forget it. It used to stay listed in LOCKS, so this run's exit trap removed
+  # lock.d a second time, after the new run might already have taken it; a third run could then build alongside.
+  drop_lock "$BASE/lock.d"; say "main moved to ${now:0:12} during this run; updating again"
   (cd / && nohup nice -n 10 "$REPO/ops/dev-update.sh" run >/dev/null 2>&1 &)
 }
 
 LOCKS=()
-release_locks() { local l; for l in ${LOCKS[@]+"${LOCKS[@]}"}; do rm -rf "$l"; done; }
+mine() { [[ "$(cat "$1/pid" 2>/dev/null || true)" == "$$" ]]; }   # a lock is only ever removed by the run that holds it
+release_locks() { local l; for l in ${LOCKS[@]+"${LOCKS[@]}"}; do if mine "$l"; then rm -rf "$l"; fi; done; }
 trap release_locks EXIT
+reclaim() {  # $1 lock dir, $2 the dead holder's pid ("" when it never wrote one). The rename is atomic, so of several
+  # waiters that judged the same lock stale only one removes it, and none removes a lock taken since (PWA-176).
+  local aside="$1.stale.$$"
+  mv "$1" "$aside" 2>/dev/null || return 0
+  if [[ "$(cat "$aside/pid" 2>/dev/null || true)" == "$2" ]]; then rm -rf "$aside"; return 0; fi
+  # Not the lock that was judged stale: a new holder took it in between. Give it back.
+  if [[ ! -e "$1" ]]; then mv "$aside" "$1" 2>/dev/null || rm -rf "$aside"; else rm -rf "$aside"; fi
+}
 take_lock() {  # $1 lock dir, $2 wait|try — mkdir is atomic; a lock whose holder process is gone is reclaimed
   local lock="$1" pid waited=0
   while ! mkdir "$lock" 2>/dev/null; do
     pid="$(cat "$lock/pid" 2>/dev/null || true)"
-    if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then rm -rf "$lock"; continue; fi
+    if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then reclaim "$lock" "$pid"; continue; fi
+    # A holder that died between mkdir and writing its pid left a lock nobody could ever reclaim. The pid is written
+    # in the same instant, so a lock still without one after a minute has no holder.
+    if [[ -z "$pid" ]] && [[ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]]; then reclaim "$lock" ""; continue; fi
     [[ "$2" == wait ]] || return 1
     (( waited++ > 600 )) && { say "lock wait timed out ($lock)"; exit 1; }; sleep 1
   done
   echo $$ >"$lock/pid"; LOCKS+=("$lock")
 }
-drop_lock() { rm -rf "$1"; local kept=() l; for l in ${LOCKS[@]+"${LOCKS[@]}"}; do [[ "$l" == "$1" ]] || kept+=("$l"); done; LOCKS=("${kept[@]+"${kept[@]}"}"); }
+drop_lock() { if mine "$1"; then rm -rf "$1"; fi; local kept=() l; for l in ${LOCKS[@]+"${LOCKS[@]}"}; do [[ "$l" == "$1" ]] || kept+=("$l"); done; LOCKS=("${kept[@]+"${kept[@]}"}"); }
 # Two locks: builds hold lock.d for minutes; starting/stopping services takes services.lock.d for seconds,
 # so tick can still bring a crashed service back while a build is running.
 acquire() { take_lock "$BASE/lock.d" try || { say "another update is running (pid $(cat "$BASE/lock.d/pid" 2>/dev/null)); skipping"; exit 0; }; }
@@ -180,7 +194,23 @@ verify_dev_db() {  # $1 snapshot; prints nothing, fails unless .env.local target
   [[ -z "$env_marker" || "$env_marker" == development ]] || fail migrate "database marker says '$env_marker', not development"
 }
 
-migrate() {  # $1 snapshot
+judge() {  # $1 snapshot, $2 the deployed snapshot's classifier ("" when there is none), rest: migration files
+  # relative to the snapshot → prints the verdicts; status 0 only when every migration is additive.
+  # The commit's own classifier is not enough: the commit that adds a destructive migration could also loosen the
+  # classifier that judges it. So the classifier of the snapshot that is deployed now (already accepted) must
+  # agree whenever the two differ. A classifier change therefore takes effect for migrations of later updates;
+  # a migration that needs the new rules at once stops for review like any non-additive one.
+  local rt="$1" baseline="$2" verdict rc=0; shift 2
+  [[ -f "$rt/ops/migration_safety.rb" ]] || { echo "ops/migration_safety.rb is missing from the snapshot"; return 1; }
+  verdict="$(cd "$rt" && ruby ops/migration_safety.rb "$@" 2>&1)" || rc=1
+  printf '%s\n' "$verdict"
+  if [[ -n "$baseline" && -f "$baseline" ]] && ! cmp -s "$baseline" "$rt/ops/migration_safety.rb"; then
+    verdict="$(cd "$rt" && ruby "$baseline" "$@" 2>&1)" || { rc=1; printf 'by the deployed classifier (ops/migration_safety.rb changed in this update): %s\n' "$verdict"; }
+  fi
+  return $rc
+}
+
+migrate() {  # $1 snapshot, $2 the snapshot deployed before this run ("" when there is none)
   local rt="$1" pending f files=() bad="" verdict
   verify_dev_db "$rt"
   pending="$(cd "$rt" && bin/billie-dev-db db:migrate:status 2>&1)" || fail migrate "cannot read migration status: $(echo "$pending" | tail -2 | tr '\n' ' ')"
@@ -196,7 +226,7 @@ migrate() {  # $1 snapshot
   # operation; removals, relaxed constraints/indexes, defaults, raw SQL, data changes and anything
   # unrecognized stop the run. A missing classifier stops it too.
   [[ -f "$rt/ops/migration_safety.rb" ]] || fail migrate "ops/migration_safety.rb is missing from the snapshot; refusing to migrate"
-  if ! verdict="$(cd "$rt" && ruby ops/migration_safety.rb "${files[@]#"$rt/"}" 2>&1)"; then
+  if ! verdict="$(judge "$rt" "${2:+$2/ops/migration_safety.rb}" "${files[@]#"$rt/"}")"; then
     fail migrate "pending migrations are not purely additive and need review: $(echo "$verdict" | grep -v ': additive$' | tr '\n' ' ' | cut -c1-900)"
   fi
   say "applying $(echo "$pending" | wc -w | tr -d ' ') migration(s) to the local development database: $(echo $pending)"
@@ -350,7 +380,7 @@ run() {
   (cd "$rt" && RAILS_ENV=development bin/rails zeitwerk:check >/dev/null) || fail validate "Rails eager-load check failed"
 
   # 3. migrate
-  migrate "$rt"
+  migrate "$rt" "$prev"
 
   # 4. build
   local built; built="$(build_app "$rt" "$SHA" "$BUILD")"
@@ -448,6 +478,7 @@ case "${1:-status}" in
   tick) tick ;;
   status) status ;;
   supervise) supervise "$2" "$3" ;;
+  judge) shift; judge "$@" ;;   # (internal) the migration verdict `run` uses; no database, no side effects
   install-agent) install_agent ;;
   remove-agent) launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/$LABEL.plist"; echo removed ;;
   *) sed -n 2,7p "$0"; exit 2 ;;

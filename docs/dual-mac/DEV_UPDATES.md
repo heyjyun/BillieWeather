@@ -81,7 +81,10 @@ Web snapshot stays in `runtime/` until the next successful update.
 `ops/migration_safety.rb` (Ruby's own parser, Prism) judges every statement `db:migrate` would run in each pending
 migration. It is an allowlist and fails closed: a migration is applied automatically only if every statement is
 known to be additive; anything else stops the run with the file, line and reason in `failed-reason`. Migrations
-that are already applied are never judged again. Before, a denylist `grep` missed `remove_index`,
+that are already applied are never judged again. Since 2026-12-10 the classifier of the snapshot that is
+deployed now must agree whenever the commit being deployed changes `ops/migration_safety.rb`: a commit cannot loosen
+the classifier that judges its own migration (`ops/dev-update.sh judge`, tests in `ops/test_dev_update.py`). A
+classifier change therefore applies to the migrations of later updates. Before, a denylist `grep` missed `remove_index`,
 `remove_check_constraint`, `remove_foreign_key`, `change_column_null`, `change_column_default`, partial unique
 indexes, raw SQL and helpers, so `docs/handoff/budget-engine/migrations/20261204010100_relax_budget_period_and_scope_constraints.rb`
 would have been applied to Neon `development` without review.
