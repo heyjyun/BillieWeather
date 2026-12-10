@@ -20,19 +20,20 @@ module Finance
     # The snapshot for this forecast, or nil when the day's DAILY_LIMIT is reached and this shape is new.
     def capture!(user:, forecast:, balance_age_days: nil)
       attrs = attributes_for(user: user, forecast: forecast, balance_age_days: balance_age_days)
-      existing = ForecastSnapshot.for_user(user).find_by(
-        generated_on: attrs[:generated_on], days: attrs[:days], requested_engine: attrs[:requested_engine],
-        income_adjustment: attrs[:income_adjustment], expense_adjustment: attrs[:expense_adjustment]
-      )
-      return if existing.nil? && ForecastSnapshot.for_user(user).where(generated_on: attrs[:generated_on]).count >= DAILY_LIMIT
-      snapshot = existing || ForecastSnapshot.create!(attrs)
-      ForecastAssumptionBuilder.build!(user: user, snapshot: snapshot, forecast: forecast)
-      snapshot
-    rescue ActiveRecord::RecordNotUnique
-      snapshot = ForecastSnapshot.for_user(user).find_by!(
-        generated_on: attrs[:generated_on], days: attrs[:days], requested_engine: attrs[:requested_engine],
-        income_adjustment: attrs[:income_adjustment], expense_adjustment: attrs[:expense_adjustment]
-      )
+      day = ForecastSnapshot.for_user(user).where(generated_on: attrs.fetch(:generated_on))
+      shape = attrs.slice(:days, :requested_engine, :income_adjustment, :expense_adjustment)
+      snapshot = day.find_by(shape)
+      unless snapshot
+        # Serialize new shapes for one owner. Recheck after the lock, outside the request query cache:
+        # another capture may have created this shape or occupied the last place while we waited.
+        snapshot = ForecastSnapshot.transaction do
+          User.lock("FOR NO KEY UPDATE").select(:id).find(user.id)
+          ForecastSnapshot.uncached do
+            day.find_by(shape) || (ForecastSnapshot.create!(attrs) if day.count < DAILY_LIMIT)
+          end
+        end
+      end
+      return unless snapshot
       ForecastAssumptionBuilder.build!(user: user, snapshot: snapshot, forecast: forecast)
       snapshot
     end
