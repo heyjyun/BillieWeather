@@ -79,7 +79,9 @@ Mac mini, Apple M6, 16 GB RAM, macOS 27.2.1, 228 GB disk (66 GB free), FileVault
 ## Architecture decisions
 - **D1 Runtime**: native launchd LaunchDaemons `com.billieweather.prod.<svc>` running as `_billieprod`, base
   `/Library/BillieWeather/production` (releases + runtime owner-writable/service read-only; pgdata 0700).
-  FileVault: after power loss the Mac waits for unlock; cloud failover covers the gap.
+  FileVault: after power loss the Mac waits for unlock. During that gap the edge fails over to Cloud Run, but Cloud gets write ownership
+  only if Neon has applied everything up to the last local commit position reported before the lease expired (FAILOVER_PROTOCOL.md);
+  otherwise Cloud serves read-only with a stale-data notice until the owner unlocks the Mac (corrected 2026-12-09 after the audit finding).
 - **D2 Neon standby sync**: Neon cannot subscribe to a NAT'd local publisher. Push model: local logical-decoding
   slot (pgoutput/wal2json) consumed by a local applier that connects outbound to Neon and applies whole
   transactions in batches, storing the applied LSN in Neon inside the same transaction (idempotent restart).
