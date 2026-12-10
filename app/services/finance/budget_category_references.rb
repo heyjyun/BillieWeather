@@ -9,10 +9,12 @@ module Finance
   #   rename A → B            every reference to A becomes B
   #   merge A into B          every reference to A becomes B
   #   remove A (entries → T)  every reference to A becomes T (T may be "Uncategorized")
-  # A scope's EXCLUDE list is the one difference: after a merge or a remove the entries of A cannot be told from
+  # A scope's EXCLUDE list follows a different rule: after a merge or a remove the entries of A cannot be told from
   # the destination's, so A is dropped from the exclude list (excluding the whole destination would empty a
   # budget that includes it). A rename replaces the name there too.
-  # No budget, line or history row is deleted. Two things cannot simply follow:
+  # A budget with an included category that moves into Uncategorized or a category it excludes is archived
+  # under its original scope. Its allocation links are removed when the destination is Uncategorized.
+  # The budget, its lines and its history remain available.
   # - a plan line whose new category another line of the same budget already counts is unlinked (category nil,
   #   label and amount kept), so one budget never counts a category twice;
   # - a single-category budget whose destination already has a budget for the same period cannot share its slot
@@ -62,6 +64,16 @@ module Finance
         part = scope[key]
         part.is_a?(Hash) && part.any? { |dimension, values| dimension.to_s == "categories" && values.is_a?(Array) && values.any? { |value| same?(value, name) } }
       end
+    end
+
+    # The source spending can't be recovered when those entries move into an explicitly excluded
+    # category or the shared Uncategorized bucket. Keep the affected budget's original scope with its history.
+    def self.archive_scope?(scope, from, to, rename:)
+      return false if rename || !scope.is_a?(Hash)
+      included = scope["include"]
+      return false unless included.is_a?(Hash) && Array(included["categories"]).any? { |name| same?(name, from) }
+      excluded = scope["exclude"]
+      same?(to, Category::UNCATEGORIZED) || (excluded.is_a?(Hash) && Array(excluded["categories"]).any? { |name| same?(name, to) })
     end
 
     def self.drop_from_list(categories, from)
@@ -166,12 +178,9 @@ module Finance
       return unless same?(budget.category, @from)
       taken = Budget.where(user_id: @user_id, period: budget.period, project_id: budget.project_id)
         .where("LOWER(category) = ?", @to.downcase).where.not(id: budget.id).exists?
-      if taken
-        # The destination already has this period's budget: this one keeps its name and history, and stops.
-        @archived << budget.id
-        return if budget.status == "archived"
-        note(budget, "status", budget.status, "archived")
-        budget.update_columns(status: "archived", updated_at: @now)
+      scope = {"include" => {"categories" => [budget.category]}}
+      if taken || self.class.archive_scope?(scope, @from, @to, rename: rename?)
+        archive(budget)
       else
         note(budget, "category", budget.category, @to)
         budget.update_columns(category: @to, updated_at: @now)
@@ -181,10 +190,25 @@ module Finance
     def move_scope_rules(budget)
       stored = budget.has_attribute?(:scope_rules) ? budget[:scope_rules] : nil
       return if stored.blank?
+      if self.class.archive_scope?(stored, @from, @to, rename: rename?)
+        archive(budget)
+        return
+      end
       rewritten = self.class.rewrite_scope(stored, @from, @to, rename: rename?)
       return if rewritten == stored
       note(budget, "scope_rules", stored, rewritten)
       budget.update_columns(scope_rules: rewritten, updated_at: @now)
+    end
+
+    def archive(budget)
+      @archived |= [budget.id]
+      return if budget.status == "archived"
+      note(budget, "status", budget.status, "archived")
+      budget.update_columns(status: "archived", updated_at: @now)
+    end
+
+    def line_destination
+      !rename? && same?(@to, Category::UNCATEGORIZED) ? nil : @to
     end
 
     # Percentage shares (§6.3) link to a category through method_inputs["percentage_meta"][label]["category"].
@@ -192,7 +216,7 @@ module Finance
       meta = budget.method_inputs["percentage_meta"]
       return unless meta.is_a?(Hash) && meta.values.any? { |entry| entry.is_a?(Hash) && same?(entry["category"], @from) }
       labels = meta.keys.sort_by { |label| [meta[label].is_a?(Hash) ? (meta[label]["position"] || Float::INFINITY) : Float::INFINITY, label] }
-      lines = self.class.rewrite_lines(labels.map { |label| {"label" => label, "category" => meta[label].is_a?(Hash) ? meta[label]["category"] : nil} }, @from, @to)
+      lines = self.class.rewrite_lines(labels.map { |label| {"label" => label, "category" => meta[label].is_a?(Hash) ? meta[label]["category"] : nil} }, @from, line_destination)
       rewritten = meta.merge(lines.to_h { |line|
         entry = meta[line["label"]]
         [line["label"], entry.is_a?(Hash) ? entry.merge("category" => line["category"]).compact : entry]
@@ -205,7 +229,7 @@ module Finance
       affected = BudgetAllocation.where(budget_id: budget_ids).where("LOWER(category) = ?", @from.downcase).distinct.pluck(:budget_id)
       affected.each do |budget_id|
         rows = BudgetAllocation.where(budget_id: budget_id).order(:position, :id).to_a
-        lines = self.class.rewrite_lines(rows.map { |row| {"category" => row.category} }, @from, @to)
+        lines = self.class.rewrite_lines(rows.map { |row| {"category" => row.category} }, @from, line_destination)
         before, after = {}, {}
         rows.zip(lines).each do |row, line|
           next if row.category == line["category"]

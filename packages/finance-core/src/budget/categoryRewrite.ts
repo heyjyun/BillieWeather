@@ -10,6 +10,7 @@
 // Names compare ignoring letter case, as scope matching does (scopes.ts). Pure and deterministic; the Ruby twin
 // is Finance::BudgetCategoryReferences, and both replay packages/finance-core/fixtures/budget-category-rewrite.json.
 
+import { UNCATEGORIZED } from "../taxonomy";
 import type { BudgetScope, ScopeFilter } from "./scopes";
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -48,6 +49,12 @@ export function rewriteScopeCategory<T extends BudgetScope>(scope: T, from: stri
   return { ...scope, ...(scope.include === undefined ? {} : { include }), ...(scope.exclude === undefined ? {} : { exclude }) };
 }
 
+/** Keep the budget's original scope when the destination mixes in other spending. */
+export function archiveBudgetScope(scope: BudgetScope, from: string, to: string, rename: boolean): boolean {
+  return !rename && !!scope.include?.categories?.some((name) => same(name, from)) &&
+    (same(to, UNCATEGORIZED) || !!scope.exclude?.categories?.some((name) => same(name, to)));
+}
+
 export interface CategoryLinkedLine {
   category?: string | null;
 }
@@ -57,9 +64,9 @@ export interface CategoryLinkedLine {
  * `from` links to `to`; when another line of the same budget already counts `to`, the moved line is unlinked
  * (category null) and keeps its label and amount, so nothing is deleted and no spending is counted twice.
  */
-export function rewriteLineCategories<T extends CategoryLinkedLine>(lines: readonly T[], from: string, to: string): T[] {
+export function rewriteLineCategories<T extends CategoryLinkedLine>(lines: readonly T[], from: string, to: string | null): T[] {
   if (!lines.some((line) => typeof line.category === "string" && same(line.category, from))) return lines as T[];
-  let taken = lines.some((line) => typeof line.category === "string" && same(line.category, to) && !same(line.category, from));
+  let taken = to === null || lines.some((line) => typeof line.category === "string" && same(line.category, to) && !same(line.category, from));
   return lines.map((line) => {
     if (typeof line.category !== "string" || !same(line.category, from)) return line;
     if (taken) return { ...line, category: null };
@@ -69,7 +76,7 @@ export function rewriteLineCategories<T extends CategoryLinkedLine>(lines: reado
 }
 
 /** A device plan document (clients/universal budget_plans.document): allocation lines and percentage shares. */
-export function rewritePlanCategory<T extends { allocations?: CategoryLinkedLine[]; percentages?: CategoryLinkedLine[] }>(plan: T, from: string, to: string): T {
+export function rewritePlanCategory<T extends { allocations?: CategoryLinkedLine[]; percentages?: CategoryLinkedLine[] }>(plan: T, from: string, to: string | null): T {
   const allocations = plan.allocations && rewriteLineCategories(plan.allocations, from, to);
   const percentages = plan.percentages && rewriteLineCategories(plan.percentages, from, to);
   if (allocations === plan.allocations && percentages === plan.percentages) return plan;

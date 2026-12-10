@@ -4,13 +4,15 @@
 // counted, and no budget is deleted.
 //
 // - budgets.category moves to the destination. When the destination already has a budget for the same period
-//   (index_budgets_on_scope), this one keeps its name and its plan and is archived instead.
-// - budget_plans.document: allocation lines and percentage shares follow (rewritePlanCategory in finance-core);
-//   a line the destination would duplicate is unlinked, not deleted. Recorded revisions stay as history.
+//   (index_budgets_on_scope) or the destination is Uncategorized, keep the plan and archive the budget.
+// - budget_plans.document: allocation lines and percentage shares follow (rewritePlanCategory in finance-core).
+//   A line that would duplicate another line or move into Uncategorized loses its category link. Recorded
+//   revisions stay as history.
 //
 // The statements run inside the caller's transaction (FinanceStore.renameCategory / deleteCategory), so the
 // category, its entries and every budget reference change together, and device undo restores them together.
-import { rewritePlanCategory } from "../../../../packages/finance-core/src/budget/categoryRewrite";
+import { UNCATEGORIZED } from "@billie/finance-core";
+import { archiveBudgetScope, rewritePlanCategory } from "../../../../packages/finance-core/src/budget/categoryRewrite";
 import { initialBudgetPlan, type BudgetPlan } from "./budgetPlanning";
 import type { SqlStatement } from "./store";
 
@@ -34,8 +36,7 @@ export async function budgetCategoryMoveStatements(db: Reader, from: string, to:
     let plan: BudgetPlan | null = row.document ? (JSON.parse(row.document) as BudgetPlan) : null;
     let planChanged = false;
     if (same(row.category, from)) {
-      if (taken.has(slot(row))) {
-        // The destination already has this period's budget: this one keeps its name, plan and history, and stops.
+      if (taken.has(slot(row)) || archiveBudgetScope({ include: { categories: [from] } }, from, to, move === "rename")) {
         const current = plan ?? initialBudgetPlan();
         if (current.status !== "archived") {
           plan = { ...current, status: "archived", revisions: [...current.revisions, { at: stamp, edit: { operation: "transition", status: "archived", reason: `category_${move === "rename" ? "renamed" : move === "merge" ? "merged" : "removed"}` } }] };
@@ -48,7 +49,8 @@ export async function budgetCategoryMoveStatements(db: Reader, from: string, to:
       }
     }
     if (plan) {
-      const rewritten = rewritePlanCategory(plan, from, to);
+      const destination = move !== "rename" && same(to, UNCATEGORIZED) ? null : to;
+      const rewritten = rewritePlanCategory(plan, from, destination);
       if (rewritten !== plan) { plan = rewritten; planChanged = true; }
     }
     if (!plan || !planChanged) continue;

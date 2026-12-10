@@ -252,6 +252,28 @@
       }
     }
   ],
+  "archives": [
+    {
+      "name": "included source merges into excluded destination",
+      "scope": {"include": {"categories": ["Shopping"]}, "exclude": {"categories": ["Clothes"]}},
+      "from": "Shopping", "to": "Clothes", "rename": false, "expected": true
+    },
+    {
+      "name": "included source is removed into Uncategorized",
+      "scope": {"include": {"categories": ["Travel"]}},
+      "from": "Travel", "to": "Uncategorized", "rename": false, "expected": true
+    },
+    {
+      "name": "excluded source merges into included destination",
+      "scope": {"include": {"categories": ["Food"]}, "exclude": {"categories": ["Snacks"]}},
+      "from": "Snacks", "to": "Food", "rename": false, "expected": false
+    },
+    {
+      "name": "a rename preserves the budget",
+      "scope": {"include": {"categories": ["Dining"]}, "exclude": {"categories": ["Cafe"]}},
+      "from": "Dining", "to": "Cafe", "rename": true, "expected": false
+    }
+  ],
   "lines": [
     {
       "name": "a linked line follows the rename",

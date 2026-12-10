@@ -1,5 +1,5 @@
 import fixture from "../fixtures/budget-category-rewrite.json";
-import { rewriteCategoryList, rewriteLineCategories, rewritePlanCategory, rewriteScopeCategory } from "../src/budget/categoryRewrite";
+import { archiveBudgetScope, rewriteCategoryList, rewriteLineCategories, rewritePlanCategory, rewriteScopeCategory } from "../src/budget/categoryRewrite";
 import { isWholeBudgetScope, scopeSpending, type BudgetScope, type ScopeTransaction } from "../src/budget/scopes";
 
 describe("budget category references follow rename, merge and remove (F4) — shared fixture", () => {
@@ -8,6 +8,11 @@ describe("budget category references follow rename, merge and remove (F4) — sh
       const before = JSON.stringify(c.scope);
       expect(rewriteScopeCategory(c.scope as BudgetScope, c.from, c.to, { rename: c.rename })).toEqual(c.expected);
       expect(JSON.stringify(c.scope)).toBe(before);
+    });
+  }
+  for (const c of fixture.archives) {
+    it(`archive: ${c.name}`, () => {
+      expect(archiveBudgetScope(c.scope, c.from, c.to, c.rename)).toBe(c.expected);
     });
   }
   for (const c of fixture.lines) {

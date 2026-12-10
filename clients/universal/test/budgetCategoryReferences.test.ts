@@ -106,11 +106,18 @@ it("remove never deletes a budget: it follows the entries, or is archived with i
   expect(plan.revisions.at(-1)!.edit).toEqual({ operation: "transition", status: "archived", reason: "category_removed" });
 });
 
-it("remove of a top-level category: its budget follows the entries to Uncategorized and keeps counting them", async () => {
-  const { store } = await book();
-  await store.ledger.saveBudget({ period: "month", category: "Fd06 Travel", amountCents: 40000 });
+it("removing a top-level category archives its scope and disconnects its allocation lines", async () => {
+  const { store, budgetId, spend } = await book();
+  await spend("Uncategorized", 7000);
+  await store.ledger.saveBudget({ period: "month", category: "Fd06 Travel", amountCents: 40000, planningMethod: "category" });
+  const id = await budgetId("month", "Fd06 Travel");
+  await editBudgetPlan(store, id, await loadBudgetPlan(store, id),
+    { operation: "allocate", allocation: { label: "Holiday", category: "Fd06 Travel", amountCents: 20000 } });
+
   await store.deleteCategory("Fd06 Travel");
-  const [budget] = await store.ledger.budgets("2026-11-15");
-  expect(budget.category).toBe("Uncategorized");
-  expect(budget.status.spentMinor).toBe(20000);
+
+  expect(await store.sql.select("SELECT category, status FROM budgets WHERE id = ?", [id])).toEqual([{ category: "Fd06 Travel", status: "archived" }]);
+  const { plan } = await loadBudgetPlan(store, id);
+  expect(plan.allocations).toEqual([{ label: "Holiday", category: null, amountCents: 20000 }]);
+  expect(plan.revisions.at(-1)?.edit).toEqual({ operation: "transition", status: "archived", reason: "category_removed" });
 });

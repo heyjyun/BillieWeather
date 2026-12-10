@@ -34,6 +34,9 @@ class Finance::BudgetCategoryReferencesTest < ActiveSupport::TestCase
     FIXTURE.fetch("scopes").each do |c|
       assert_equal c.fetch("expected"), R.rewrite_scope(c.fetch("scope"), c.fetch("from"), c["to"], rename: c.fetch("rename")), c.fetch("name")
     end
+    FIXTURE.fetch("archives").each do |c|
+      assert_equal c.fetch("expected"), R.archive_scope?(c.fetch("scope"), c.fetch("from"), c.fetch("to"), rename: c.fetch("rename")), c.fetch("name")
+    end
     FIXTURE.fetch("lines").each do |c|
       assert_equal c.fetch("expected"), R.rewrite_lines(c.fetch("lines"), c.fetch("from"), c["to"]), c.fetch("name")
     end
@@ -94,13 +97,33 @@ class Finance::BudgetCategoryReferencesTest < ActiveSupport::TestCase
     assert_equal 50.to_d, a.planned_amount
   end
 
-  test "remove to Uncategorized: the scope follows the entries and never widens to everything" do
-    budget = @user.finance_budgets.create!(period: "month", amount: 500, scope_rules: {"include" => {"categories" => ["Fd06 Travel"]}})
+  test "removing a category to Uncategorized archives its budget and disconnects its lines" do
+    budget = @user.finance_budgets.create!(period: "month", amount: 500,
+      scope_rules: {"include" => {"categories" => ["Fd06 Travel"]}})
+    legacy = @user.finance_budgets.create!(period: "year", category: "Fd06 Travel", amount: 2000)
+    line = budget.allocations.create!(label: "Holiday", category: "Fd06 Travel", planned_amount: 200)
+    spend("Uncategorized", -70)
     assert_equal 200.to_d, spent(budget)
+    before = budget.scope_rules.deep_dup
+
     @travel.remove!
-    budget.reload
-    assert_equal ["Uncategorized"], budget.scope_rules.dig("include", "categories")
-    assert_equal 200.to_d, spent(budget)
+
+    assert_equal "archived", budget.reload.status
+    assert_equal before, budget.scope_rules
+    assert_equal ["archived", "Fd06 Travel"], [legacy.reload.status, legacy.category]
+    assert_equal [nil, 200.to_d], [line.reload.category, line.planned_amount]
+    assert_equal "category_removed", budget.revisions.first.operation
+  end
+
+  test "a merge into a category the budget excludes archives the original scope" do
+    scope = {"include" => {"categories" => ["Fd06 Coffee"]}, "exclude" => {"categories" => ["Fd06 Travel"]}}
+    budget = @user.finance_budgets.create!(period: "month", amount: 300, scope_rules: scope)
+    assert_equal 15.to_d, spent(budget)
+
+    @coffee.merge_into!(@travel)
+
+    assert_equal ["archived", scope], [budget.reload.status, budget.scope_rules]
+    assert_equal "category_merged", budget.revisions.first.operation
   end
 
   test "removing an excluded subcategory keeps the parent's budget counting, and a rename that must archive says why" do
@@ -152,8 +175,8 @@ class Finance::BudgetCategoryReferencesTest < ActiveSupport::TestCase
       @travel.remove!
     end
     assert_equal 1, Finance::BudgetPeriod.where(budget_id: budget.id).count
-    assert_equal "Uncategorized", budget.reload.category
-    assert_equal 200.to_d, spent(budget)
+    assert_equal ["archived", "Fd06 Travel"], [budget.reload.status, budget.category]
+    assert_equal 100.to_d, Finance::BudgetPeriod.find_by!(budget_id: budget.id).spent
   end
 
   test "closed period history is never rewritten by a rename, but its restatement basis follows" do
