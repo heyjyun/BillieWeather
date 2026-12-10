@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -322,6 +322,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_060000) do
     t.boolean "undone", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "origin", limit: 16
+    t.jsonb "interpretation"
+    t.datetime "interpretation_expires_at"
     t.index ["created_at"], name: "index_billie_command_requests_on_created_at"
     t.index ["raw_expires_at"], name: "index_billie_command_requests_on_raw_expires_at", where: "(raw_expires_at IS NOT NULL)"
     t.index ["user_id", "created_at"], name: "index_billie_command_requests_on_user_id_and_created_at"
