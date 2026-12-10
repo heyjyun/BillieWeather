@@ -134,10 +134,12 @@ case "$cmd" in
     [[ "${1:-}" == -m && -n "${2:-}" ]] || die "usage: commit <owner> -m <message> <path>..."
     msg="$2"; shift 2; (( $# )) || die "name the exact paths to commit; whole-tree commits are refused"
     acquire "$owner"; on_main
-    set -- $(for p in "$@"; do norm "$p"; done)
+    # Normalise once (quoted, so paths with spaces survive). The paths are repo-relative from here on and the
+    # shell already runs at the repository root, so PREFIX is cleared: holder/holds/norm must not re-apply it.
+    paths=(); for p in "$@"; do paths+=("$(norm "$p")"); done; set -- "${paths[@]}"; PREFIX=""
     for p in "$@"; do
       h="$(holder "$p" "$owner")"; [[ -z "$h" ]] || die "$p is claimed by $h — not committing another session's work"
-      case "$(norm "$p")" in
+      case "$p" in
         db/migrate/*|db/schema.rb)
           holds db/schema.rb "$owner" || die "Rails migrations need a claim on db/schema.rb first (ops/main-commit.sh claim $owner db/schema.rb)" ;;
         clients/universal/src-tauri/migrations/*)

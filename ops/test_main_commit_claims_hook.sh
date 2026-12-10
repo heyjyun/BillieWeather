@@ -58,4 +58,24 @@ if ops/main-commit.sh commit someone-else -m "collision attempt" one.txt 2>/dev/
   fail "wrapper allowed a different session to commit a path claimed by codex-example"
 fi
 
+# 5. Run from a subdirectory, the wrapper itself (hooks off, so only its own checks count) must still see
+#    another session's claim and the migration-claim rule. Paths used to be normalised twice (sub/sub/x).
+git config core.hooksPath /nonexistent-hooks
+mkdir -p sub db/migrate
+echo x >sub/x.txt; echo m >db/migrate/1_m.rb
+git add sub/x.txt db/migrate/1_m.rb; git commit -q -m "subdir files"
+ops/main-commit.sh claim codex-example sub/x.txt >/dev/null
+echo changed >sub/x.txt
+if (cd sub && ../ops/main-commit.sh commit someone-else -m "subdir collision" x.txt 2>/dev/null); then
+  fail "wrapper run from a subdirectory committed a path claimed by another session"
+fi
+echo changed >db/migrate/1_m.rb
+if (cd db && ../ops/main-commit.sh commit someone-else -m "migration without schema claim" migrate/1_m.rb 2>/dev/null); then
+  fail "wrapper run from db/ committed a migration without a db/schema.rb claim"
+fi
+ops/main-commit.sh claim someone-else db/schema.rb >/dev/null
+(cd db && ../ops/main-commit.sh commit someone-else -m "migration with schema claim" migrate/1_m.rb >/dev/null) ||
+  fail "wrapper run from db/ refused a migration whose author holds the db/schema.rb claim"
+git config core.hooksPath .githooks
+
 echo "ok: claims hook test passed"
