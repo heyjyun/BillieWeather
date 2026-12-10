@@ -2056,7 +2056,10 @@ export class LedgerStore {
     const params: unknown[] = [];
     let where = "t.deleted_at IS NULL AND t.kind = 'expense' AND t.amount_cents < 0";
     if (options.accountId) { where += " AND t.account_id = ?"; params.push(options.accountId); }
-    if (options.query) { where += " AND t.description LIKE ?"; params.push(`%${options.query}%`); }
+    if (options.query) {
+      where += " AND t.description LIKE ? ESCAPE '!'";
+      params.push(`%${options.query.replace(/[!%_]/g, "!$&")}%`);
+    }
     if (options.currency) {
       where += " AND (CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END)=?";
       params.push(options.currency);

@@ -77,6 +77,20 @@ describe("manual entry workflows", () => {
     expect((await L.refundCandidates()).some((c) => c.id === expense)).toBe(false);
   });
 
+  it("treats SQLite wildcard characters as literal refund search text", async () => {
+    const { store, db, ids } = await book();
+    try {
+      const ledger = store.ledger;
+      const input = { kind: "expense" as const, amountCents: 8000, occurredOn: "2026-10-09", accountId: ids.CARD };
+      const [withPunctuation] = await ledger.createEntry({ ...input, description: "Box%_! cable" });
+      await ledger.createEntry({ ...input, description: "BoxXY! cable" });
+      const results = await ledger.refundCandidates({ accountId: ids.CARD, query: "box%_!" });
+      expect(results.map(({ id }) => id)).toEqual([withPunctuation]);
+    } finally {
+      db.close();
+    }
+  });
+
   it("edits, copies, deletes to the trash, restores and purges (a transfer's legs always move together)", async () => {
     const { store, ids } = await book();
     const L = store.ledger;
