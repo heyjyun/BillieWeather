@@ -28,7 +28,7 @@ module Finance
     # still current and two complete months continue to support its predicate.
     def restorable?(user, row)
       return false unless KEYS.include?(row.match_key) && row.evidence.uniq.size >= 2 && row.expires_at.future?
-      first = Date.current.beginning_of_month
+      first = user.finance_today.beginning_of_month
       snapshot = Snapshot.new(user: user, start_date: first - 2.months, end_date: first.yesterday).to_h
       return false unless snapshot[:missing_valuations].zero?
       months = [first - 2.months, first.prev_month].map do |date|
@@ -39,7 +39,7 @@ module Finance
 
     def observe(user, snapshot, proposal:, tier:, usage_event_id: nil)
       return [] unless snapshot[:missing_valuations].to_i.zero?
-      latest = Date.current.beginning_of_month.prev_month
+      latest = user.finance_today.beginning_of_month.prev_month
       # Future-dated imports must not enter the discovery or evaluation sample.
       left, right = [latest.prev_month, latest].map do |date|
         snapshot.fetch(:monthly).find { |row| row.fetch(:month).to_date == date }

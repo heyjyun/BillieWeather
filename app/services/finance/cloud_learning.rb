@@ -55,7 +55,7 @@ module Finance
       # Prioritize deterministic evaluation. Existing merchant evidence and known
       # observations never need a new paid nomination.
       return if Knowledge.heads(user).where(state: "validated").exists?
-      first = Date.current.beginning_of_month
+      first = user.finance_today(now).beginning_of_month
       snapshot = Snapshot.new(user: user, start_date: first - 2.months, end_date: first.yesterday).to_h
       months = snapshot[:monthly]
       return unless snapshot[:missing_valuations].zero? && months.length == 2

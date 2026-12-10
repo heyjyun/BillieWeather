@@ -83,7 +83,7 @@ module Finance
       item = @user.finance_insights.general.managed.latest_first.first
       return unless item && item.content["summary"].present?
       return if @user.finance_statements.where.not(currency: @currency).exists?
-      {text: item.content["summary"].truncate(450), date: item.generated_at.in_time_zone(@user.time_zone).to_date}
+      {text: item.content["summary"].truncate(450), date: @user.finance_today(item.generated_at)}
     end
 
     # Movements from a zero baseline; the client adds the same scoped available funds shown on its

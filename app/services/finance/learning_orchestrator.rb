@@ -211,7 +211,7 @@ module Finance
       Knowledge.heads(user).where.not(state: "expired").where(expires_at: ..now).limit(LIMIT).each { |r| Knowledge.expire(user, r) }
       pattern = proposal["pattern"]
       return unless pattern || Knowledge.heads(user).where(category_id: nil, state: %w[shadow active]).exists?
-      first = Date.current.beginning_of_month
+      first = user.finance_today.beginning_of_month
       snapshot = Snapshot.new(user: user, start_date: first - 2.months, end_date: first.yesterday).to_h
       InsightPatterns.observe(user, snapshot, proposal: pattern, tier: pattern ? "local_review" : nil)
     end

@@ -507,7 +507,7 @@ module Finance
     # ---- impact preview (numbers from BudgetEngine / Budget#status_on only) ---------------------------
 
     def preview(plan)
-      today = Date.current
+      today = user.finance_today
       tree = CategoryTree.new(user)
       attrs = actions.resolve_scope(plan["scope"])
       amount = BigDecimal(plan["amount"])
