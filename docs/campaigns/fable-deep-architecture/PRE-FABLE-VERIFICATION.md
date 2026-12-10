@@ -209,6 +209,28 @@ Ops suite at HEAD `2ccb1937` (helper a): pytest 252 passed / 3 failed (the env-f
 | `03f9ba9e` `Finance::IsoDate` (PWA-005) | **REGRESSED (new defect VL2-1)** | Clean export of `03f9ba9e`, DB `untitled_application_testfdv2`, load 35-52 (`fdv2/logs/r03f9ba9e.log`). Own + adjacent (`iso_date_test`, `finance_budgets_controller_test`, `finance_tax_department_test`, `client_api_tax_test`, `categories_controller_test`): 50 tests, 0 failures. Own test at the parent: 2 errors (module absent), so it does fail before the fix. **But** `patches/vl2/iso_date_long_input_test.rb`: 3/3 ERROR at `03f9ba9e` (`ArgumentError: string length (210) exceeds the limit 128`), including `GET /finance/budgets?on=<long>` raising instead of falling back to today and `Finance::Domain.entry_problems` raising instead of reporting `date_invalid`; at the parent `03f9ba9e~1` the same two behaviours pass. Still at HEAD. |
 | `5e72e57b` folded search, guarded page reads, Recurring aria-labels (PWA-070/149/150) | **CONFIRMED** for search folding and labels; **INCOMPLETE evidence** for the stale-read guards | Clean export, load 53-57 (`fdv2/logs/c5e72e57b.log`): own + `test/accounts`, `test/recurring`, `budgets`, `budgetsWeb`, `transactionsList`: 19 files, 113/113; tsc clean. The two new test files fail against the parent's `src` (`recurringA11y` label assertion; `searchFold` module absent). The `live` guards in `Transactions.tsx`/`Accounts.tsx` have no test that reproduces an out-of-order or failing read; code reading finds them correct. Observation (LOW, hypothesis): on a failed read `Accounts.tsx` now replaces the FX subledgers with empty maps, so a transient read error shows balances without their native-currency detail instead of the previous values. |
 
+### 4.4 Server commits (identity, finance, forecast), verified by helper `claude-b2962c5e-vl2-c` (Opus, `claude-opus-5-5`)
+
+Exports `fdv2/c/01fb7026` (ancestor of all the original commits) and `fdv2/c/66285ae4`. Probes in `patches/vl2/c/`.
+Rails at `01fb7026` (17 files: receipts, recurring, forecast client, replay, email verification, locales, migration
+rollback): 220 tests, 0 failures. Identity at `66285ae4`: 373 passed, 1 skipped. Google/email/sign-up Rails at
+`66285ae4`: 24 tests, 0 failures. billieforecast at `03be4dcc`: 63 passed, 3 skipped.
+
+| Commit | Verdict | Evidence |
+| --- | --- | --- |
+| `e6dd964e` sign-up code page (WS04) | **CONFIRMED** | page/locale suites pass; old identity compatible (`extra="ignore"`, falls back to link). |
+| `42806550` code sign-up, client half (WS04) | **CONFIRMED** | code held in memory only and normalised; identity enforces. |
+| `66285ae4` identity sign-up code (WS04) | **CONFIRMED** | `test_registration_code_probe.py`: right code after lockout → 410/429, no account; forged-secret guesses never consume the owner's attempts; after success a link opened elsewhere → 409 without the code. `FOR UPDATE` row locks, constant-time HMAC, 5 wrong codes per registration not reset by resend (~25 guesses/hour/address vs 10^8). Migration 0009 additive. Release note: Stable builds before `42806550` cannot finish email sign-up once this identity is deployed; ship the app first or accept it. |
+| `37ab112d` Rails pins assertion `iss` (WS04) | **PROBLEM** | VL2-9. |
+| `e681a454` migration (WS04) | **CONFIRMED** | additive; down/up clean. |
+| `94830659` receivable payment idempotency (WS07) | **CONFIRMED** (operational note) | down/up clean. `ops/migration_safety.rb` classifies it **review** (unique partial index on existing table), so it stops the automatic Dev update until reviewed; safe in substance (new all-NULL column); not mentioned in WS07's record. |
+| `c0ebef3c` (WS09), `6eef3936` (WS06) migrations | **CONFIRMED** | additive; after all four down/up cycles `db:schema:dump` equals the committed `schema.rb`. |
+| `bbb441dc` receipts (WS07) | **CONFIRMED**, but PWA-101 not closed | VL2-10. |
+| `aec92d62` receipt duplicates (WS07) | **CONFIRMED** (LOW parity defect) | VL2-11. |
+| `01fb7026` (WS07) | **CONFIRMED** | read-only, not yet called by the forecast. |
+| `03be4dcc` forecast cache/deadline (WS11) | **CONFIRMED** | `test_gate_probe.py`: cache key covers every model input, so a cross-user hit returns only what the user's own input computes; expired deadline → 503. Minor: a non-finite prediction is cached (identical requests keep failing until eviction); `/health` exposes hit/miss counters unauthenticated. |
+| `11fa2dfc` classification replay (N-H3) | **CONFIRMED** | `classification_replay_cross_user_probe_test.rb`: another user's uuid is not replayed, no row created for the attacker. |
+
 ## 5. Final HEAD comparison
 
 Pending.
@@ -281,6 +303,28 @@ takes them the other way. A re-clicked verification link during completion, or t
 address completed together, deadlock; PostgreSQL aborts one (`DeadlockDetected`, a 500 for that user). Reproduction:
 `patches/vl2/b/test_vl2b_identity_races.py` (widens the window with a 1 s sleep in `_load`; a timing race, not
 observed in the wild). Repair: take the advisory lock before `_load`'s `FOR UPDATE` in `complete()`.
+
+### VL2-9 (HIGH if the precondition fails, otherwise latent) Rails compares the Google assertion issuer case-sensitively: owner WS04
+
+`37ab112d` says the issuer is "compared case-insensitively", but `GoogleAssertion.expected_issuers` downcases only the
+expected values; `claims["iss"]` (identity's `PUBLIC_URL`, trailing `/` stripped, case kept) is compared as received.
+Any upper-case letter in the identity origin refuses every Google sign-in (401 `invalid_assertion`). Reproduction:
+`patches/vl2/c/google_assertion_issuer_case_probe_test.rb` (2 failures at `66285ae4`). Repair: compare
+`claims["iss"].to_s.downcase`. Production precondition (not live-verified): Rails sets no `BILLIE_IDENTITY_PUBLIC_URL`
+on Cloud Run, so it expects `https://id.billieweather.com`; identity's `PUBLIC_URL` must be exactly that. The registered
+Google redirect URI `https://id.billieweather.com/v1/google/callback` (`ops/google-oauth-store.sh`) is derived from the
+same origin, which makes a match likely. Check before deploying `37ab112d`.
+
+### VL2-10 (MEDIUM) PWA-101 auto-link currency gate still not applied: owner WS07
+
+At `01fb7026` and HEAD, `receipt_reconciler.rb` still auto-links a "$" receipt in a CNY book to a bank entry
+(`decided_by: "auto"`). Reproduction: `patches/vl2/c/receipt_autolink_currency_probe_test.rb` (WS07's own test). The fix
+exists unapplied as `patches/ws07/PWA-101-receipt-reconciler-currency-gate.patch`.
+
+### VL2-11 (LOW) finance-core `sameReceiptDay` accepts impossible dates: owner WS07
+
+V8 `Date.parse("2026-02-30T00:00:00Z")` rolls over to 2 March; Ruby `Date.iso8601` rejects it, so the client calls
+`same_receipt` where Rails says `possible`. Reproduction: `patches/vl2/c/receiptDuplicateDateProbe.test.ts`.
 
 ## 7. Resources left for cleanup
 
