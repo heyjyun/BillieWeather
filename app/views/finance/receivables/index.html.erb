@@ -128,6 +128,7 @@
               <% unless %w[paid bad_debt].include?(inv[:classification]) %>
                 <details class="bw-balance-edit"><summary class="bw-text-link"><%= t("billie.receivables.invoices.record_payment") %></summary>
                   <%= form_with url: payment_finance_receivable_invoice_path(inv[:id]), scope: :payment, method: :post, data: {turbo: false}, class: "bw-form" do |form| %>
+                    <%= form.hidden_field :client_request_id, value: SecureRandom.uuid, id: nil %>
                     <div class="bw-field"><%= form.label :amount, t("billie.receivables.form.amount") %><%= form.text_field :amount, value: inv[:amount_due], inputmode: "decimal", required: true %></div>
                     <div class="bw-field"><%= form.label :received_on, t("billie.receivables.form.received_on") %><%= form.date_field :received_on, value: finance_today %></div>
                     <% if (entries = @ledger_entries.fetch(inv[:currency], [])).any? %>

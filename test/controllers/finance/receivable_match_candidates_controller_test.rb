@@ -67,4 +67,13 @@ class Finance::ReceivableMatchCandidatesControllerTest < ActionDispatch::Integra
     assert_response :not_found
     assert_equal "suggested", @candidate.reload.status
   end
+
+  test "a match whose ledger transaction is no longer income is refused with a message, and nothing is recorded" do
+    @transaction.update_columns(excluded: true)
+    post confirm_finance_receivable_match_candidate_path(@candidate)
+    assert_redirected_to finance_receivables_path
+    assert_equal I18n.t("billie.receivables.errors.invalid_transaction"), flash[:alert]
+    assert_equal "suggested", @candidate.reload.status
+    assert_empty @invoice.payments.reload
+  end
 end

@@ -16,9 +16,14 @@ module ClientApi
         render json: {error: error.message}, status: :unprocessable_entity
       end
 
+      # `client_request_id` (optional; 8 to 64 characters of A-Z a-z 0-9 . _ : -, generated once per user action)
+      # makes a retry safe (PWA-156): the same id returns the same payment_id and the invoice as it stands, with
+      # the response header `Idempotent-Replayed: true`, and records nothing. The same id with another amount,
+      # date or ledger transaction is 422 `client_request_id_reused`. Without an id every request is a new payment.
       def payment
         payment = @invoice.record_payment!(amount: params[:amount], received_on: params[:received_on].presence || current_user.finance_today,
-          note: params[:note], ledger_transaction_id: params[:ledger_transaction_id].presence)
+          note: params[:note], ledger_transaction_id: params[:ledger_transaction_id].presence, client_request_id: params[:client_request_id].presence)
+        response.set_header("Idempotent-Replayed", "true") if payment.replayed?
         render json: {invoice: invoice_json, payment_id: payment.id}
       rescue ActiveRecord::RecordNotUnique, ActiveRecord::InvalidForeignKey, ActiveRecord::RecordInvalid
         render json: {error: "invalid_transaction"}, status: :unprocessable_entity

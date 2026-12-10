@@ -9,10 +9,12 @@ class FinanceReceivableCollectionEventTest < ActiveSupport::TestCase
   end
 
   test "record! stamps user, customer and effective_on from the invoice and occurred_at by default" do
-    event = Finance::ReceivableCollectionEvent.record!(@invoice, "recommendation_viewed", occurred_at: Time.utc(2026, 11, 10, 8, 0))
+    # effective_on is the person's own day at occurred_at (PWA-039), not the UTC date.
+    @user.update!(time_zone: "Central Time (US & Canada)")
+    event = Finance::ReceivableCollectionEvent.record!(@invoice.reload, "recommendation_viewed", occurred_at: Time.utc(2026, 11, 10, 3, 0))
     assert_equal @user.id, event.user_id
     assert_equal @customer.id, event.customer_id
-    assert_equal Date.new(2026, 11, 10), event.effective_on
+    assert_equal Date.new(2026, 11, 9), event.effective_on
     assert_equal "user", event.source
   end
 

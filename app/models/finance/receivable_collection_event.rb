@@ -51,8 +51,11 @@ module Finance
     LEARNING_CORRECTIONS = %w[payment_match_rejected payment_promise_missed invoice_disputed recommendation_rated_not_helpful
       outcome_corrected customer_information_corrected payment_reversed].freeze
 
-    def self.record!(invoice, kind, metadata: {}, occurred_at: Time.current, effective_on: occurred_at.to_date,
+    # effective_on defaults to the person's own date at occurred_at, not the UTC date (PWA-039): a match confirmed
+    # at 19:30 in Chicago belongs to that day.
+    def self.record!(invoice, kind, metadata: {}, occurred_at: Time.current, effective_on: nil,
       source: "user", idempotency_key: nil, prediction_snapshot: nil)
+      effective_on ||= invoice.user.finance_today(occurred_at)
       event = create!(user_id: invoice.user_id, invoice: invoice, customer_id: invoice.customer_id, kind: kind, metadata: metadata,
         occurred_at: occurred_at, effective_on: effective_on, source: source, idempotency_key: idempotency_key,
         prediction_snapshot: prediction_snapshot)

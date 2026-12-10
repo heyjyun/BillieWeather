@@ -35,4 +35,21 @@ class ClientApi::V1::ReceivableMatchCandidatesControllerTest < ActionDispatch::I
       headers: {"Authorization" => "Bearer #{ClientApi::SessionToken.issue(@other).first}"}
     assert_response :not_found
   end
+
+  test "confirming twice records one payment; the second answer is an error code, not a crash" do
+    2.times { post "/api/client/v1/finance/receivable_match_candidates/#{@candidate.id}/confirm", headers: @auth }
+    assert_response :unprocessable_entity
+    assert_equal "not_suggested", response.parsed_body["error"]
+    assert_equal 1, @invoice.payments.reload.size
+    assert_equal 1, @invoice.collection_events.where(kind: "payment_match_confirmed").count
+  end
+
+  test "a match whose ledger transaction is no longer income cannot be confirmed" do
+    @transaction.update_columns(excluded: true)
+    post "/api/client/v1/finance/receivable_match_candidates/#{@candidate.id}/confirm", headers: @auth
+    assert_response :unprocessable_entity
+    assert_equal "invalid_transaction", response.parsed_body["error"]
+    assert_equal "suggested", @candidate.reload.status
+    assert_empty @invoice.payments.reload
+  end
 end

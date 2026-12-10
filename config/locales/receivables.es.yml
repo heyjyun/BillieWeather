@@ -265,6 +265,8 @@ es:
       errors:
         not_open: Esta factura ya está pagada o dada de baja.
         invalid_amount: Introduce un importe mayor que cero y que no supere lo que aún se debe.
+        amount_precision: "Introduce el importe como un número simple, sin más decimales de los que tiene la moneda (dos como máximo)."
+        client_request_id_reused: "Esta solicitud ya se usó para un pago distinto. Revisa la factura antes de volver a intentarlo."
         invalid_transaction: "Elige un ingreso sin vincular con el mismo importe y moneda."
         before_issue: La fecha no puede ser anterior a la de la factura.
         nothing_owed: No queda nada que dar de baja.

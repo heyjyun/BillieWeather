@@ -13,6 +13,9 @@ module Finance
       redirect_to finance_receivables_path, notice: t("billie.receivables.flash.match_confirmed")
     rescue ReceivableMatchCandidate::InvalidOperation, ReceivableInvoice::InvalidOperation
       redirect_to finance_receivables_path, alert: t("billie.receivables.errors.generic")
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+      # The ledger transaction is no longer usable (trashed, excluded, or linked elsewhere since the suggestion).
+      redirect_to finance_receivables_path, alert: t("billie.receivables.errors.invalid_transaction")
     end
 
     def reject

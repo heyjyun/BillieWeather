@@ -86,4 +86,60 @@ class Finance::ReceivableInvoicesControllerTest < ActionDispatch::IntegrationTes
       assert_response :not_found
     end
   end
+
+  # PWA-156: a double click on "Save payment" (or a browser re-submit) posted the form twice and recorded two
+  # payments. The form now carries a client_request_id generated when the page is rendered.
+  test "the payment form carries a client request id, and submitting it twice records one payment and one audit event" do
+    get finance_receivables_path
+    ids = css_select("form[action='#{payment_finance_receivable_invoice_path(@invoice)}'] input[name='payment[client_request_id]']").map { |input| input["value"] }
+    assert_equal 1, ids.size
+    assert_match Finance::ReceivableInvoice::CLIENT_REQUEST_ID, ids.first
+    payment = {amount: "100.00", received_on: Date.current.iso8601, client_request_id: ids.first}
+    assert_difference -> { Finance::ReceivablePayment.count } => 1, -> { Finance::AuditEvent.where(user: @user, subject_type: "ReceivablePayment").count } => 1 do
+      2.times do
+        post payment_finance_receivable_invoice_path(@invoice), params: {payment: payment}
+        assert_redirected_to finance_receivables_path
+        assert_equal I18n.t("billie.receivables.flash.payment_recorded"), flash[:notice]
+      end
+    end
+    assert_equal BigDecimal(400), @invoice.reload.outstanding
+    get finance_receivables_path
+    refute_includes css_select("input[name='payment[client_request_id]']").map { |input| input["value"] }, ids.first, "the next form is a new action"
+
+    post payment_finance_receivable_invoice_path(@invoice), params: {payment: payment.merge(amount: "50.00")}
+    assert_equal I18n.t("billie.receivables.errors.client_request_id_reused"), flash[:alert]
+    assert_equal BigDecimal(400), @invoice.reload.outstanding
+  end
+
+  # PWA-161 follow-up: "100.005" was saved as 100.01 and a promise for "10.005" as 10.01.
+  test "invoice and promise amounts with too many decimals are refused with a message, never rounded" do
+    assert_no_difference -> { Finance::ReceivableInvoice.count } do
+      post finance_receivable_invoices_path, params: {receivable_invoice: {customer_name: "Acme Synthetic", currency: "USD", amount: "100.005",
+        issued_on: Date.current.iso8601, due_on: (Date.current + 30).iso8601}}
+    end
+    assert_response :unprocessable_entity
+    assert_includes response.body, I18n.t("billie.receivables.errors.amount_precision")
+
+    patch finance_receivable_invoice_path(@invoice), params: {receivable_invoice: {amount: "500.005"}}
+    assert_response :unprocessable_entity
+    assert_equal BigDecimal(500), @invoice.reload.amount
+
+    post promise_finance_receivable_invoice_path(@invoice), params: {promise: {on: (Date.current + 5).iso8601, amount: "10.005"}}
+    assert_equal I18n.t("billie.receivables.errors.invalid_amount"), flash[:alert]
+    assert_nil @invoice.reload.promised_payment_on
+  end
+
+  # At 8948051d lowering the amount of a written-off invoice below its write-off was a database check violation.
+  test "the amount of a written-off invoice cannot be edited" do
+    post payment_finance_receivable_invoice_path(@invoice), params: {payment: {amount: "100.00", received_on: Date.current.iso8601}}
+    post write_off_finance_receivable_invoice_path(@invoice), params: {confirm: "1"}
+    assert_equal "written_off", @invoice.reload.status
+    ["300.00", "900.00"].each do |amount|
+      patch finance_receivable_invoice_path(@invoice), params: {receivable_invoice: {amount: amount}}
+      assert_response :unprocessable_entity
+    end
+    @invoice.reload
+    assert_equal BigDecimal(500), @invoice.amount
+    assert_equal BigDecimal(400), @invoice.written_off_amount
+  end
 end

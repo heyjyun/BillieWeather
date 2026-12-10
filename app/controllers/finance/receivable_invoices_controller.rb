@@ -30,10 +30,15 @@ module Finance
     end
 
     def update
-      before = audit_values(@invoice, FIELDS)
-      @invoice.assign_attributes(invoice_params)
-      @invoice.customer = customer_from_params if params.dig(:receivable_invoice, :customer_name).present?
+      before = nil
+      customer = customer_from_params if params.dig(:receivable_invoice, :customer_name).present?
       saved = ReceivableInvoice.transaction do
+        # Under the row lock, as record_payment! is: amount_covers_payments compares the new amount with the payments
+        # as they stand, not with a copy a concurrent payment has already outdated.
+        @invoice.lock!
+        before = audit_values(@invoice, FIELDS)
+        @invoice.assign_attributes(invoice_params)
+        @invoice.customer = customer if customer
         (@invoice.customer&.valid? && @invoice.save && (@invoice.refresh_status! || true)) || raise(ActiveRecord::Rollback)
       end
       if saved
@@ -45,10 +50,14 @@ module Finance
     end
 
     def payment
-      values = params.require(:payment).permit(:amount, :received_on, :note, :ledger_transaction_id)
+      # The form carries a client_request_id generated when the page was rendered, so a double click or a browser
+      # re-submit of the same form records one payment (and one audit event), not two (PWA-156).
+      values = params.require(:payment).permit(:amount, :received_on, :note, :ledger_transaction_id, :client_request_id)
       payment = @invoice.record_payment!(amount: values[:amount], received_on: values[:received_on].presence || finance_today, note: values[:note],
-        ledger_transaction_id: values[:ledger_transaction_id].presence)
-      audit!("create", payment, {}, audit_values(payment, %w[invoice_id amount received_on ledger_transaction_id]), summary: @invoice.display_name)
+        ledger_transaction_id: values[:ledger_transaction_id].presence, client_request_id: values[:client_request_id].presence)
+      unless payment.replayed?
+        audit!("create", payment, {}, audit_values(payment, %w[invoice_id amount received_on ledger_transaction_id]), summary: @invoice.display_name)
+      end
       redirect_to finance_receivables_path, notice: t("billie.receivables.flash.payment_recorded")
     rescue ActiveRecord::RecordNotUnique, ActiveRecord::InvalidForeignKey
       redirect_to finance_receivables_path, alert: t("billie.receivables.errors.invalid_transaction")

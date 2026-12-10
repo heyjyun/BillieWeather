@@ -3,13 +3,13 @@
 // deferring a suggested payment match, and prediction feedback tied to the exact snapshot shown.
 // Every action here is a deliberate, explicitly confirmed step (never automatic) and never contacts
 // the customer — see ./writeApi.ts for the network layer and its privacy note.
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { interpolate, useI18n } from "../../i18n";
 import messages from "../../i18n/receivables.json";
 import type { ReceivableInvoice, ReceivablesPendingMatch } from "./api";
 import {
   ReceivablesWriteError, confirmMatchCandidate, deferMatchCandidate, markPromiseMissed, placeCollectionHold,
-  recordPayment, recordPaymentPromise, rejectMatchCandidate, releaseCollectionHold, submitPredictionFeedback,
+  newPaymentRequestId, recordPayment, recordPaymentPromise, rejectMatchCandidate, releaseCollectionHold, submitPredictionFeedback,
 } from "./writeApi";
 
 type Labels = (typeof messages)["en"];
@@ -73,6 +73,15 @@ export function InvoiceActions({ invoice, token, onChanged }: { invoice: Receiva
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentDate, setPaymentDate] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
+  // One request id per payment the person is trying to record: a retry of the same amount and date (after a
+  // network error, or a second tap) sends the id of the first attempt, so the server records it once. Changing
+  // the amount or the date makes it a different payment, with a new id.
+  const paymentRequest = useRef<{ id: string; payment: string } | null>(null);
+  const paymentRequestId = () => {
+    const payment = `${invoice.id}|${paymentAmount.trim()}|${paymentDate}`;
+    if (paymentRequest.current?.payment !== payment) paymentRequest.current = { id: newPaymentRequestId(), payment };
+    return paymentRequest.current.id;
+  };
   const [promiseDate, setPromiseDate] = useState("");
   const [promiseAmount, setPromiseAmount] = useState("");
   const [promiseNote, setPromiseNote] = useState("");
@@ -106,7 +115,10 @@ export function InvoiceActions({ invoice, token, onChanged }: { invoice: Receiva
           <label>{a.paymentDateLabel}<input type="date" value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} /></label>
           <label>{a.paymentNoteLabel}<input type="text" value={paymentNote} onChange={(event) => setPaymentNote(event.target.value)} /></label>
           <button type="button" className="bw-button" disabled={pending || !paymentAmount} onClick={() => run(
-            () => recordPayment(token, invoice.id, { amount: paymentAmount, receivedOn: paymentDate || undefined, note: paymentNote || undefined }),
+            async () => {
+              await recordPayment(token, invoice.id, { amount: paymentAmount, receivedOn: paymentDate || undefined, note: paymentNote || undefined, clientRequestId: paymentRequestId() });
+              paymentRequest.current = null; // recorded: an equal payment entered later is a new one
+            },
             a.paymentSuccess,
           )}>{a.paymentSubmit}</button>
           <button type="button" className="bw-link-button" disabled={pending} onClick={() => setOpen(null)}>{a.cancel}</button>

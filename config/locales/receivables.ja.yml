@@ -265,6 +265,8 @@ ja:
       errors:
         not_open: この請求書はすでに支払済みか貸倒処理済みです。
         invalid_amount: 0より大きく、未回収額以下の金額を入力してください。
+        amount_precision: "金額は通常の数値で、その通貨の小数桁数（最大2桁）以内で入力してください。"
+        client_request_id_reused: "このリクエストは別の入金にすでに使用されています。再試行する前に請求書を確認してください。"
         invalid_transaction: "金額と通貨が一致する未使用の入金取引を選択してください。"
         before_issue: 日付は請求書の発行日より前にできません。
         nothing_owed: 貸倒処理する残額はありません。

@@ -50,6 +50,62 @@ other finance table; `Finance::Book` is not yet a scoping key anywhere.
 | `bad_debt` | **only** an explicit write-off by the person (`write_off!`). Nothing is written off automatically. |
 | `paid` | payments cover the amount |
 
+### Invoice lifecycle
+
+`Finance::ReceivableInvoice` has three statuses. Every operation either succeeds and keeps the invariants of the
+resulting status, or is refused with a stable code and changes nothing
+(`test/models/finance/receivable_lifecycle_test.rb` runs every operation from every state).
+
+| Status | Invariant |
+| --- | --- |
+| `open` | amount = payments + outstanding, outstanding > 0, no `paid_on`, no write-off |
+| `paid` | amount = payments, `paid_on` = the latest payment date, no hold, no promise |
+| `written_off` | amount = payments + `written_off_amount`, no hold, no promise; amount and currency are final |
+
+| Operation | open | paid | written_off |
+| --- | --- | --- | --- |
+| payment (`record_payment!`) | stays open, or paid when it covers the rest; more than owed: `invalid_amount`; before the issue date: `before_issue` | `not_open` | `not_open` |
+| write-off (`write_off!`) | written_off (the outstanding amount) | `not_open` | `not_open` |
+| promise / hold | open | `not_open` | `not_open` |
+| promise missed / release hold without one | `no_active_promise` / `no_active_hold` | same | same |
+| edit amount | raise: open; lower to what was paid: paid; below what was paid: invalid | raise: reopens; lower below paid: invalid | invalid |
+| edit currency | only while no payment exists | invalid | invalid |
+| reverse a confirmed match | the payment is deleted; owes that much more | reopens (`paid_on` cleared) | the amount joins `written_off_amount` |
+
+A completing payment resolves an active promise (`payment_promise_fulfilled`), whatever its date. Reversing a
+match does not restore a promise the payment fulfilled; both events stay on the timeline. Every mutator of an
+invoice or a match candidate takes the row lock and checks the status **under** the lock, so a second request that
+read a stale copy is refused (`not_open`, `not_suggested`, `no_active_promise`) instead of acting twice.
+Collection events without an explicit date use the person's own day (`User#finance_today`, PWA-039).
+
+### Money is exact (PWA-161, N-FIN-1)
+
+The receivable money columns are `numeric(15,2)`; PostgreSQL and the Active Record decimal type would round a
+third decimal silently. `Finance::Receivables::ExactAmount` is the one rule for every receivable amount (invoice,
+payment, promise, credit note, imported history): a plain decimal (no exponent, separators, NaN or Infinity) with
+no more decimals than the currency has (`Finance::MoneyUnits`), capped at the column's two. Anything else is
+refused, never rounded: `invalid_amount` from the operations, the validation error `amount_precision` on an
+invoice or payment record. Stored rows are re-checked only when their amount or currency changes.
+
+### Recording a payment is idempotent (PWA-156)
+
+`record_payment!(…, client_request_id:)` takes an optional id (8 to 64 characters of `A-Z a-z 0-9 . _ : -`,
+chosen once per user action; anything else is `invalid_client_request_id`). Under the invoice row lock:
+
+- an id already stored on this invoice with the same amount, date and ledger transaction returns the stored
+  payment (`replayed?` true) and writes nothing: no payment, collection event, promise change, audit event or
+  journal post. This check comes before the open check, so the retry of a completing payment is a replay, not
+  `not_open`;
+- the same id with another amount, date or ledger transaction is `client_request_id_reused`;
+- a partial unique index on `(user_id, invoice_id, client_request_id) WHERE client_request_id IS NOT NULL`
+  (migration `20261210070100`) backs the lock; a conflicting insert is retried once and becomes the replay;
+- without an id every call is a new payment (historical behaviour). A reversed payment frees its id.
+
+Callers: the Web form carries an id generated when the page is rendered (a double submit records one payment and
+one audit event); the client API answers a replay with the same body and the header `Idempotent-Replayed: true`;
+the desktop client (`src/components/receivables/actions.tsx`) keeps one id while the amount and date are
+unchanged and uses a new one after a success.
+
 ## Interface contract
 
 ```ruby

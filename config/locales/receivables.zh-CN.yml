@@ -265,6 +265,8 @@ zh-CN:
       errors:
         not_open: 这张发票已付清或已核销。
         invalid_amount: 请输入大于零且不超过剩余应收的金额。
+        amount_precision: "请以普通数字输入金额，小数位数不能超过该币种的位数（最多两位）。"
+        client_request_id_reused: "此请求已用于另一笔收款。重试前请先查看该发票。"
         invalid_transaction: "请选择金额和币种相同、尚未关联的收入交易。"
         before_issue: 日期不能早于开票日期。
         nothing_owed: 没有可核销的剩余金额。

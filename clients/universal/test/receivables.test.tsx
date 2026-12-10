@@ -138,6 +138,37 @@ describe("write actions (Desktop parity with the website)", () => {
     expect(await screen.findByText("Payment recorded.")).toBeTruthy();
   });
 
+  // PWA-156: the answer to a recorded payment can be lost. The retry must carry the first attempt's id, so the
+  // server records the payment once; a different payment, or an equal one entered after a success, gets a new id.
+  it("retries a payment with the same client request id, and uses a new id for a different or a later payment", async () => {
+    const ok = () => new Response(JSON.stringify({ invoice: { id: 1, promised_payment_on: null, promised_payment_amount: null, collection_hold_until: null, hold_reason: null } }), { status: 200 });
+    const spy = vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new TypeError("network")).mockRejectedValueOnce(new TypeError("network"))
+      .mockImplementation(async () => ok());
+    render(<I18nProvider initial="en"><Receivables data={withActionableState} token="synthetic-token" onChanged={() => {}} /></I18nProvider>);
+    const sentId = (call: number) => (JSON.parse((spy.mock.calls[call][1] as RequestInit).body as string) as { client_request_id: string }).client_request_id;
+    const submit = async (calls: number) => {
+      fireEvent.click(screen.getByText("Record payment", { selector: "button.bw-button" }));
+      await waitFor(() => expect(spy).toHaveBeenCalledTimes(calls));
+      await waitFor(() => expect((screen.queryByText("Record payment", { selector: "button.bw-button" }) as HTMLButtonElement | null)?.disabled).not.toBe(true));
+    };
+
+    fireEvent.click(screen.getAllByText("Record payment")[0]);
+    fireEvent.change(screen.getByLabelText("Amount received"), { target: { value: "200.00" } });
+    await submit(1); // lost
+    await submit(2); // lost again
+    expect(sentId(0)).toMatch(/^[A-Za-z0-9][A-Za-z0-9._:-]{7,63}$/);
+    expect(sentId(1)).toBe(sentId(0));
+
+    fireEvent.change(screen.getByLabelText("Amount received"), { target: { value: "150.00" } });
+    await submit(3); // a different payment, recorded
+    expect(sentId(2)).not.toBe(sentId(0));
+    expect(await screen.findByText("Payment recorded.")).toBeTruthy();
+
+    fireEvent.click(screen.getAllByText("Record payment")[0]);
+    await submit(4); // the same amount again, entered after the success: a second instalment, not a retry
+    expect(sentId(3)).not.toBe(sentId(2));
+  });
+
   it("sends prediction feedback tied to the exact snapshot id shown for that invoice, never a stale or guessed one", async () => {
     const spy = respond(201, { id: 7 });
     render(<I18nProvider initial="en"><Receivables data={withActionableState} token="synthetic-token" onChanged={() => {}} /></I18nProvider>);

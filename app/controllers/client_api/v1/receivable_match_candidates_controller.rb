@@ -14,6 +14,10 @@ module ClientApi
       def confirm
         payment = @candidate.confirm!(decided_by: current_user)
         render json: {status: @candidate.status, payment_id: payment.id}
+      rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+        # The ledger transaction is no longer usable (trashed, excluded, re-categorised, amount edited, or
+        # already linked to another payment since the suggestion was made).
+        render json: {error: "invalid_transaction"}, status: :unprocessable_entity
       end
 
       def reject

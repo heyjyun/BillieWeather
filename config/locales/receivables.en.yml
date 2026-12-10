@@ -266,6 +266,8 @@ en:
       errors:
         not_open: This invoice is already paid or written off.
         invalid_amount: Enter an amount greater than zero and no more than what is still owed.
+        amount_precision: "Enter the amount with no more decimal places than the currency has (two at most), as a plain number."
+        client_request_id_reused: "This request was already used for a different payment. Check the invoice before trying again."
         invalid_transaction: "Choose an unused income transaction for the same amount and currency."
         before_issue: The date cannot be before the invoice date.
         nothing_owed: Nothing is left to write off.

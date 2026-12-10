@@ -265,6 +265,8 @@ zh-TW:
       errors:
         not_open: 這張發票已付清或已沖銷。
         invalid_amount: 請輸入大於零且不超過剩餘應收的金額。
+        amount_precision: "請以一般數字輸入金額，小數位數不可超過該幣別的位數（最多兩位）。"
+        client_request_id_reused: "此請求已用於另一筆收款。重試前請先查看該發票。"
         invalid_transaction: "請選擇金額與幣別相同、尚未連結的收入交易。"
         before_issue: 日期不能早於開立日期。
         nothing_owed: 沒有可沖銷的剩餘金額。

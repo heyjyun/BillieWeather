@@ -56,11 +56,29 @@ const invoiceCall = async (token: string, invoiceId: number, path: string, init:
   return (await response.json()) as ReceivableInvoiceWriteResult;
 };
 
-/** Records a payment actually received against this invoice. A partial payment leaves the invoice open for the remainder — the server decides fulfillment, this never assumes full settlement. */
-export function recordPayment(token: string, invoiceId: number, payment: {amount: string; receivedOn?: string; note?: string; ledgerTransactionId?: number}): Promise<ReceivableInvoiceWriteResult> {
+/**
+ * A new id for one "record payment" action (8 to 64 characters of A-Z a-z 0-9 . _ : -, as the server requires).
+ * The caller keeps it for as long as it is sending the same payment, so a retry after a timeout or a second tap
+ * reaches the server with the id of the first attempt.
+ */
+export function newPaymentRequestId(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") return globalThis.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Records a payment actually received against this invoice. A partial payment leaves the invoice open for the remainder — the server decides fulfillment, this never assumes full settlement.
+ *
+ * `clientRequestId` makes the call safe to repeat: the server records one payment per id and answers a repeat
+ * with the payment it already stored. Without it, a request that reached the server but whose answer was lost
+ * would be recorded again on retry (PWA-156).
+ */
+export function recordPayment(token: string, invoiceId: number, payment: {amount: string; receivedOn?: string; note?: string; ledgerTransactionId?: number; clientRequestId: string}): Promise<ReceivableInvoiceWriteResult> {
   return invoiceCall(token, invoiceId, "/payment", {
     method: "POST",
-    body: JSON.stringify({amount: payment.amount, received_on: payment.receivedOn, note: payment.note, ledger_transaction_id: payment.ledgerTransactionId}),
+    body: JSON.stringify({amount: payment.amount, received_on: payment.receivedOn, note: payment.note, ledger_transaction_id: payment.ledgerTransactionId, client_request_id: payment.clientRequestId}),
   });
 }
 

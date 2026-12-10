@@ -30,10 +30,13 @@ module Finance
 
     def suggested? = status == "suggested"
 
+    # Every mutator checks the status again under the row lock: a second request that loaded the candidate before
+    # the first one finished used to act on the stale status (a second payment_reversed event and learning
+    # correction, or an unhandled RecordInvalid on confirm).
     def confirm!(decided_by:, received_on: ledger_transaction.booked_on, amount: nil, note: nil)
-      raise InvalidOperation, "not_suggested" unless suggested? || status == "reviewed_later"
       transaction do
         lock!
+        raise InvalidOperation, "not_suggested" unless pending_decision?
         payment = invoice.record_payment!(amount: amount || ledger_transaction.amount, received_on: received_on, note: note,
           ledger_transaction_id: transaction_id)
         update!(status: "confirmed", decided_by: decided_by, decided_at: Time.current, resulting_payment: payment)
@@ -44,9 +47,9 @@ module Finance
     end
 
     def reject!(decided_by:)
-      raise InvalidOperation, "not_suggested" unless suggested? || status == "reviewed_later"
       transaction do
         lock!
+        raise InvalidOperation, "not_suggested" unless pending_decision?
         update!(status: "rejected", decided_by: decided_by, decided_at: Time.current)
         Finance::ReceivableCollectionEvent.record!(invoice, "payment_match_rejected",
           metadata: {transaction_id: transaction_id, match_candidate_id: id}, source: "user")
@@ -54,29 +57,42 @@ module Finance
     end
 
     def defer!
-      raise InvalidOperation, "not_suggested" unless suggested?
-      update!(status: "reviewed_later")
+      transaction do
+        lock!
+        raise InvalidOperation, "not_suggested" unless suggested?
+        update!(status: "reviewed_later")
+      end
     end
 
     # Undoes a confirmed match: reverses the payment it created and returns the candidate to the
     # review queue so it (or another candidate for the same transaction) can be reconsidered.
+    #
+    # What it does to the invoice: the payment row is deleted; a paid invoice reopens (paid_on cleared), an open
+    # one owes that much more, and a written-off one adds the amount to its write-off
+    # (Finance::ReceivableInvoice#payment_removed!). A promise that the payment fulfilled is not restored: its
+    # payment_promise_fulfilled event stays on the timeline next to this payment_reversed event.
     def reverse!(decided_by:)
-      raise InvalidOperation, "not_confirmed" unless status == "confirmed"
-      payment = resulting_payment
       transaction do
         lock!
+        raise InvalidOperation, "not_confirmed" unless status == "confirmed"
+        payment = resulting_payment
+        invoice.lock!
         # Update this row (clearing resulting_payment_id ourselves) before destroying the payment:
         # the FK's on_delete: :nullify would otherwise null that column via its own UPDATE while
         # status here still reads 'confirmed', tripping the confirmed-must-have-a-payment check.
         update!(status: "reversed", resulting_payment: nil, decided_by: decided_by, decided_at: Time.current)
-        invoice.payments.destroy(payment) if payment
-        invoice.refresh_status!
+        if payment
+          payment.destroy!
+          invoice.payment_removed!(payment.amount)
+        end
         Finance::ReceivableCollectionEvent.record!(invoice, "payment_reversed",
           metadata: {transaction_id: transaction_id, match_candidate_id: id}, source: "user")
       end
     end
 
     private
+
+    def pending_decision? = suggested? || status == "reviewed_later"
 
     def same_owner
       errors.add(:ledger_transaction, :invalid) if ledger_transaction && ledger_transaction.user_id != user_id
