@@ -1,6 +1,6 @@
 {
  "campaign": "fable-deep-architecture",
- "maintained_by": "claude-b2962c5e-coord2 (coordination agent, Sonnet); earlier passes claude-b2962c5e-coord",
+ "maintained_by": "claude-b2962c5e-coord3 (pre-Fable coordination, Sonnet); earlier passes coord, coord2",
  "generated": "2026-12-10",
  "base_commit": "468f69e1",
  "how_to_read": {
@@ -62,6 +62,15 @@
    "out of campaign scope": 8,
    "see each id": 1,
    "unassigned (low severity backlog)": 17
+  },
+  "pre_fable_class_counts": {
+   "needs-investigation": 107,
+   "requires-Fable": 27,
+   "fixed-here": 10,
+   "blocked-by-other-campaign": 7,
+   "fixed-earlier": 42,
+   "superseded": 74,
+   "requires-owner": 3
   }
  },
  "tasks": [
@@ -77,7 +86,13 @@
     "app/services/client_api/google_assertion.rb",
     "clients/universal/src-tauri"
    ],
-   "notes": "Head check: google.py contains no loopback/binding code at 468f69e1: open. Owner decision O3. | pass2: WS01.md says F1 variants 1 and 2 fixed, nothing committed yet; owner decisions O3 (no change needed) and release"
+   "notes": "Head check: google.py contains no loopback/binding code at 468f69e1: open. Owner decision O3. | pass2: WS01.md says F1 variants 1 and 2 fixed, nothing committed yet; owner decisions O3 (no change needed) and release",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "WIP in tree under WS01 claim, uncommitted; pre-Fable triage agent to verify and commit",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "F2",
@@ -94,7 +109,13 @@
     "app/services/finance/categorizer.rb",
     "app/models/finance/statement.rb"
    ],
-   "notes": "Head check: ledger.rb:146/167 still use update_columns with no invalidation call: open. Related PWA-011, PWA-012."
+   "notes": "Head check: ledger.rb:146/167 still use update_columns with no invalidation call: open. Related PWA-011, PWA-012.",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS02 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "F3",
@@ -108,7 +129,13 @@
     "app/controllers (verify-email pages)",
     "clients/universal sign-up UI"
    ],
-   "notes": "Related PWA-220 (anti-enumeration). | pass2: app and website both prove mailbox ownership; WS04 record missing"
+   "notes": "Related PWA-220 (anti-enumeration). | pass2: app and website both prove mailbox ownership; WS04 record missing",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "partly fixed: partly-fixed-here 42806550, e6dd964e ; later commits 42806550,e6dd964e",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "F4",
@@ -123,7 +150,13 @@
     "app/services/finance/budget_history.rb",
     "clients/universal/src/budget/scopes.ts"
    ],
-   "notes": "category.rb is shared with WS02 (invalidation calls). Owner decision O4. Related PWA-048, PWA-049. | pass2: migration for restatements committed; services uncommitted (WS06.md says fixed, uncommitted)"
+   "notes": "category.rb is shared with WS02 (invalidation calls). Owner decision O4. Related PWA-048, PWA-049. | pass2: migration for restatements committed; services uncommitted (WS06.md says fixed, uncommitted)",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "partly fixed: partly-fixed-here 6eef3936 ; later commits 6d2c30c5,6eef3936",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "F5",
@@ -138,7 +171,13 @@
     "clients/universal/src/services/cloudUpload.ts",
     "app/controllers/client_api/v1/finance_controller.rb"
    ],
-   "notes": "Owner decision O5. store.ts shared with WS03 and WS10. Related PWA-201, PWA-196, PWA-024, PWA-025."
+   "notes": "Owner decision O5. store.ts shared with WS03 and WS10. Related PWA-201, PWA-196, PWA-024, PWA-025.",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS05 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "O1",
@@ -150,7 +189,13 @@
    "files": [
     "config/initializers/doorkeeper.rb"
    ],
-   "notes": "Production data operation: prepare the exact procedure only."
+   "notes": "Production data operation: prepare the exact procedure only.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "O2",
@@ -162,7 +207,13 @@
    "files": [
     "ops/git-sync.sh"
    ],
-   "notes": "The reconciliation procedure is prepared in CONFLICT-REGISTER.md part B. WS12 owns the tooling; nobody pushes."
+   "notes": "The reconciliation procedure is prepared in CONFLICT-REGISTER.md part B. WS12 owns the tooling; nobody pushes.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "O3",
@@ -173,7 +224,13 @@
    "status": "assigned",
    "files": [
     "docs/infrastructure/GOOGLE_SIGN_IN.md"
-   ]
+   ],
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS01 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "O4",
@@ -184,7 +241,13 @@
    "status": "assigned",
    "files": [
     "app/services/finance/budget_history.rb"
-   ]
+   ],
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS06 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "O5",
@@ -195,7 +258,13 @@
    "status": "assigned",
    "files": [
     "clients/universal/src/services/transfer.ts"
-   ]
+   ],
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS05 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "O6",
@@ -207,7 +276,13 @@
    "files": [
     ".github/workflows"
    ],
-   "notes": "Deleting CI workflows is prepare-only (brief rule 8). Related PWA-180."
+   "notes": "Deleting CI workflows is prepare-only (brief rule 8). Related PWA-180.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "O7",
@@ -220,7 +295,13 @@
     "config/initializers/devise.rb",
     "app/models/user_session.rb"
    ],
-   "notes": "No engineering work; carry into the campaign's OWNER-DECISIONS.md."
+   "notes": "No engineering work; carry into the campaign's OWNER-DECISIONS.md.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "O8",
@@ -234,7 +315,13 @@
     "app/services/account_deletion.rb",
     "services/identity-api/identity_api/accounts.py"
    ],
-   "notes": "Additive Rails migration 2026121004xxxx plus backfill; identity-api create_account must set it (identity contract with WS01's Google complete path). The data side of deletion is WS10's."
+   "notes": "Additive Rails migration 2026121004xxxx plus backfill; identity-api create_account must set it (identity contract with WS01's Google complete path). The data side of deletion is WS10's.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "partial: commit(s) e681a454 add groundwork only; the fix itself is open",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-ACCTDEL",
@@ -246,7 +333,13 @@
    "files": [
     "app/services/account_deletion.rb"
    ],
-   "notes": "Same work as O8."
+   "notes": "Same work as O8.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-TAGLEN",
@@ -258,7 +351,13 @@
    "files": [
     "clients/universal/src-tauri/migrations"
    ],
-   "notes": "Needs a forward SQLite migration: claim the directory, next free number after 0037. | pass2: SQLite 0038 + parity test"
+   "notes": "Needs a forward SQLite migration: claim the directory, next free number after 0037. | pass2: SQLite 0038 + parity test",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here 65318669",
+    "evidence": "commit subject names N-TAGLEN",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-OPS-1",
@@ -270,7 +369,13 @@
    "files": [
     "ops/dev-update.sh",
     "ops/migration_safety.rb"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-OPS-2",
@@ -281,7 +386,13 @@
    "status": "assigned",
    "files": [
     "ops/release_db.py"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-OPS-3",
@@ -292,7 +403,13 @@
    "status": "assigned",
    "files": [
     "ops/release.sh"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-OPS-4",
@@ -305,7 +422,13 @@
     ".githooks/pre-commit",
     "ops/lib/secret-guard.sh"
    ],
-   "notes": "Id mismatch with the register, where PWA-177 is 'claims never expire'."
+   "notes": "Id mismatch with the register, where PWA-177 is 'claims never expire'.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-CRED-1",
@@ -317,7 +440,13 @@
    "files": [
     "app/services/billie_credits"
    ],
-   "notes": "Feature is off in Production."
+   "notes": "Feature is off in Production.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-CRED-2",
@@ -329,7 +458,13 @@
    "files": [
     "app/jobs/billie_credits"
    ],
-   "notes": "The Production schedule file is migration-owned: WS09 hands a patch to WS08's patches/ folder (see PWA-016)."
+   "notes": "The Production schedule file is migration-owned: WS09 hands a patch to WS08's patches/ folder (see PWA-016).",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-AI-1",
@@ -341,7 +476,13 @@
    "files": [
     "app/services/billie_command",
     "app/services/ai"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-AI-2",
@@ -352,7 +493,13 @@
    "status": "assigned",
    "files": [
     "app/services/billie_command"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-AI-3",
@@ -363,7 +510,13 @@
    "status": "assigned",
    "files": [
     "app/services/ai/agent.rb"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-AI-4",
@@ -375,7 +528,13 @@
    "files": [
     "config/puma.rb"
    ],
-   "notes": "Interacts with WS08's streamed-body fence fix (63e770e6) and WS09's round budget: agree the numbers in the WS files."
+   "notes": "Interacts with WS08's streamed-body fence fix (63e770e6) and WS09's round budget: agree the numbers in the WS files.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-PERF-1",
@@ -386,7 +545,13 @@
    "status": "assigned",
    "files": [
     "app/services/finance/report.rb"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-PERF-2",
@@ -398,7 +563,13 @@
    "files": [
     "app/services/finance/cash_flow_forecast.rb"
    ],
-   "notes": "Same file as WS07's PWA-046/047."
+   "notes": "Same file as WS07's PWA-046/047.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-PERF-3",
@@ -410,7 +581,13 @@
    "files": [
     "app/models/finance/forecast_snapshot.rb"
    ],
-   "notes": "Retention policy touches WS10's privacy-retention manifest."
+   "notes": "Retention policy touches WS10's privacy-retention manifest.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-PERF-4",
@@ -421,7 +598,13 @@
    "status": "assigned",
    "files": [
     "app/controllers/finance/receipts_controller.rb"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-FIN-1",
@@ -432,7 +615,13 @@
    "status": "assigned",
    "files": [
     "app/models/finance/receivable_invoice.rb"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS07, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-FIN-2",
@@ -444,7 +633,13 @@
    "files": [
     "app/models/finance/recurring_rule.rb"
    ],
-   "notes": "pass2: WS07.md"
+   "notes": "pass2: WS07.md",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "WIP in tree under WS07 claim, uncommitted; pre-Fable triage agent to verify and commit",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-SEC-1",
@@ -455,7 +650,13 @@
    "status": "assigned",
    "files": [
     "app/services/client_api/google_assertion.rb"
-   ]
+   ],
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS01 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-SEC-2",
@@ -467,7 +668,13 @@
    "files": [
     "app/controllers/api"
    ],
-   "notes": "Mitigated by SameSite=Lax and the OAuth gate."
+   "notes": "Mitigated by SameSite=Lax and the OAuth gate.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-SEC-3",
@@ -479,7 +686,13 @@
    "files": [
     "config/initializers/content_security_policy.rb"
    ],
-   "notes": "Duplicate of PWA-059."
+   "notes": "Duplicate of PWA-059.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-TEST-1",
@@ -491,7 +704,13 @@
    "files": [
     "clients/universal/test/dashboardOverview.test.tsx"
    ],
-   "notes": "pass2: dashboardOverview.test clock pinned"
+   "notes": "pass2: dashboardOverview.test clock pinned",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here 40a2b4b3",
+    "evidence": "commit subject names N-TEST-1",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-TEST-2",
@@ -502,7 +721,13 @@
    "status": "assigned",
    "files": [
     "test/services/finance"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-TEST-3",
@@ -513,7 +738,13 @@
    "status": "assigned",
    "files": [
     "app/controllers/tax_preparation_controller.rb"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-GAP-1",
@@ -525,7 +756,13 @@
    "files": [
     "clients/universal/src-tauri"
    ],
-   "notes": "WS12 installed an isolated 1.94.0 toolchain (see workstreams/WS12.md)."
+   "notes": "WS12 installed an isolated 1.94.0 toolchain (see workstreams/WS12.md).",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-GAP-2",
@@ -536,7 +773,13 @@
    "status": "assigned",
    "files": [
     "ops/lib/secret-guard.sh"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-H1",
@@ -548,7 +791,13 @@
    "files": [
     "ops/dev-update.sh"
    ],
-   "notes": "Related PWA-176."
+   "notes": "Related PWA-176.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-H2",
@@ -561,7 +810,13 @@
     "ops/backup-daily.sh",
     "ops/release_db.py"
    ],
-   "notes": "Related PWA-171. ops/*.sh is WS12 territory: WS08 investigates, WS12 holds the file."
+   "notes": "Related PWA-171. ops/*.sh is WS12 territory: WS08 investigates, WS12 holds the file.",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS08 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-H3",
@@ -573,7 +828,13 @@
    "files": [
     "clients/universal/src/services"
    ],
-   "notes": "pass2: device outbox and replay tests; WS03 record not committed"
+   "notes": "pass2: device outbox and replay tests; WS03 record not committed",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "partly fixed: partly-fixed-here 8eddaf10, 11fa2dfc ; later commits 11fa2dfc,8eddaf10",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-H4",
@@ -584,7 +845,13 @@
    "status": "assigned",
    "files": [
     "app/services/reports/commentary.rb"
-   ]
+   ],
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-H5",
@@ -596,7 +863,13 @@
    "files": [
     "app/services/finance/cash_flow_forecast.rb"
    ],
-   "notes": "Same as N-PERF-2."
+   "notes": "Same as N-PERF-2.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "N-STILL-OPEN",
@@ -627,7 +900,13 @@
    ],
    "workstream": "WS07",
    "status": "assigned",
-   "notes": "audit FT-2 valuation contract. app/services/finance/fx/ledger_values.rb belongs to Task 01 on the other Mac: do not edit it"
+   "notes": "audit FT-2 valuation contract. app/services/finance/fx/ledger_values.rb belongs to Task 01 on the other Mac: do not edit it",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS07, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-002",
@@ -648,7 +927,13 @@
    "other_campaign": "Task 01 finance materialization (app/services/finance/fx/ledger_values.rb)",
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "refactor of seven conversion call sites around Fx::Valuation; fx/ledger_values.rb is owned by Task 01 (other Mac). High merge risk, no single defect. Revisit after Task 01 is reconciled",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "blocked-by-other-campaign",
+    "detail": "blocked-by-other-campaign",
+    "evidence": "Task 01 finance materialization (app/services/finance/fx/ledger_values.rb)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-003",
@@ -664,7 +949,13 @@
    ],
    "workstream": "WS06",
    "status": "assigned",
-   "notes": "Rails/TS budget engine twin, float arithmetic hypothesis"
+   "notes": "Rails/TS budget engine twin, float arithmetic hypothesis",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS06, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-004",
@@ -683,7 +974,13 @@
    ],
    "other_campaign": "Task 01 (ledger-adjacent) for any finance/ledger.rb changes",
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-005",
@@ -703,7 +1000,13 @@
     "app/services/finance/budget_periods.rb"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-006",
@@ -721,7 +1024,13 @@
    ],
    "workstream": "none (fixed earlier, no campaign work)",
    "status": "fixed-earlier bf351894",
-   "notes": "partial: ai_available? logging and narrow JSON rescue only"
+   "notes": "partial: ai_available? logging and narrow JSON rescue only",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-007",
@@ -735,7 +1044,13 @@
    ],
    "other_campaign": "FIE V2 / BAIE campaigns (possible)",
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-008",
@@ -755,7 +1070,13 @@
     "clients/universal/src/pages/tax/TaxComingSoon.tsx"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-009",
@@ -766,7 +1087,13 @@
    "kind": "false_positive_checked",
    "files": [],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-010",
@@ -784,7 +1111,13 @@
     "clients/universal/src/hooks/useAccount.tsx"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "info item; no action",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-011",
@@ -802,7 +1135,13 @@
    "workstream": "WS02",
    "status": "fixed-earlier 82243f10",
    "notes": "verify at HEAD, then build the durable marker (PWA-012 / audit FT-5) inline retry no longer escapes after_commit; RetentionJob part in fedd528b. Durable repair marker is PWA-012",
-   "head_check": "fixed: journal_source.rb rescues NotImplementedError (82243f10)"
+   "head_check": "fixed: journal_source.rb rescues NotImplementedError (82243f10)",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-012",
@@ -822,7 +1161,13 @@
    "other_campaign": "partial: run-service and jobs.py are owned by local-first-production (claude-582ff47d); app side is unowned",
    "workstream": "WS02",
    "status": "assigned",
-   "notes": "F2 safety net: scheduled reconcile or durable repair marker. The job schedule file ops/local-production/agent/billie_agent/jobs.py is migration-owned: prepare a patch under patches/ only"
+   "notes": "F2 safety net: scheduled reconcile or durable repair marker. The job schedule file ops/local-production/agent/billie_agent/jobs.py is migration-owned: prepare a patch under patches/ only",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS02 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-013",
@@ -841,7 +1186,13 @@
    "other_campaign": "Task 01 finance materialization (claude-eeacfe1b) owns db/schema.rb; coordinate the migration claim",
    "workstream": "WS07",
    "status": "partly-fixed-uncommitted",
-   "notes": "needs a Rails migration (FK SET NULL (col)): claim db/schema.rb; Task 01 may hold schema changes on the other Mac | pass2: application side; FK constraint change is a patch (owner decision); WS10 deletion paths needed"
+   "notes": "needs a Rails migration (FK SET NULL (col)): claim db/schema.rb; Task 01 may hold schema changes on the other Mac | pass2: application side; FK constraint change is a patch (owner decision); WS10 deletion paths needed",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "partly fixed: partly-fixed-uncommitted",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-014",
@@ -860,7 +1211,13 @@
    "other_campaign": "local-first-production (claude-582ff47d): lib/billie_job_guard.rb is the campaign's APP_CHANGES §4 app change; ops/cloud-run/**",
    "workstream": "WS08",
    "status": "fixed-earlier cdb4af9f",
-   "notes": "verify the fix covers autocommit writes; lib/billie_job_guard.rb is WS08's job guard fails closed outside guarded transactions (migration lead); not re-verified here"
+   "notes": "verify the fix covers autocommit writes; lib/billie_job_guard.rb is WS08's job guard fails closed outside guarded transactions (migration lead); not re-verified here",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-015",
@@ -877,7 +1234,13 @@
    ],
    "other_campaign": "local-first-production (fence semantics); code paths themselves are unowned",
    "workstream": "WS08",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS08 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-016",
@@ -897,7 +1260,13 @@
    "other_campaign": "local-first-production (claude-582ff47d): ops/local-production/agent/billie_agent/jobs.py",
    "workstream": "WS08",
    "status": "assigned",
-   "notes": "job schedules live in ops/local-production: patch only. WS06 (BudgetMaintenanceJob) and WS09 (credit reaper) depend on it"
+   "notes": "job schedules live in ops/local-production: patch only. WS06 (BudgetMaintenanceJob) and WS09 (credit reaper) depend on it",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS08 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-017",
@@ -913,7 +1282,13 @@
    ],
    "workstream": "WS04",
    "status": "assigned",
-   "notes": "AccountSecurityDeliveryJob on the in-process :async queue"
+   "notes": "AccountSecurityDeliveryJob on the in-process :async queue",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-018",
@@ -928,7 +1303,13 @@
    "other_campaign": "Task 01 (claude-eeacfe1b) owns db/schema.rb",
    "workstream": "WS11",
    "status": "assigned",
-   "notes": "index migration: claim db/schema.rb"
+   "notes": "index migration: claim db/schema.rb",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-019",
@@ -942,7 +1323,13 @@
    ],
    "workstream": "WS03",
    "status": "assigned",
-   "notes": "subsumed by PWA-198"
+   "notes": "subsumed by PWA-198",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS03, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-020",
@@ -959,7 +1346,13 @@
     "clients/universal/src-tauri/src/transaction.rs"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-021",
@@ -979,7 +1372,13 @@
     "ops/local-production/agent/billie_agent/lease.py"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-022",
@@ -998,7 +1397,13 @@
    "workstream": "WS07",
    "status": "assigned",
    "notes": "confirmed by audit V1 (medium after review). Still present at HEAD by reading fx/portfolio.rb: no subledger read",
-   "head_check": "still present: fx/portfolio.rb has no AccountCurrencyLedger/subledger read (native_balances.rb has one)"
+   "head_check": "still present: fx/portfolio.rb has no AccountCurrencyLedger/subledger read (native_balances.rb has one)",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS07, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-023",
@@ -1016,7 +1421,13 @@
    "workstream": "WS05",
    "status": "assigned",
    "notes": "Moved from WS07: WS05 claimed app/services/official_account_sync at 12:05. OfficialAccountSync drops lifecycle. catalog.rb at HEAD lists superseded_by_id/source_currency/settlement_fx/confirmed_fx: partially addressed or always present, not verified. Owner decision OD-A2 (do not run the sync) stands",
-   "head_check": "uncertain: catalog.rb carries lifecycle columns; behaviour not re-run"
+   "head_check": "uncertain: catalog.rb carries lifecycle columns; behaviour not re-run",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS05 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-024",
@@ -1037,7 +1448,13 @@
    ],
    "workstream": "WS05",
    "status": "assigned",
-   "notes": "device Overview/NextStep/AI context count cancelled entries: required once the transfer carries lifecycle (audit FT-7). Files overlap WS03 (store.ts) and WS11 (Overview reads)"
+   "notes": "device Overview/NextStep/AI context count cancelled entries: required once the transfer carries lifecycle (audit FT-7). Files overlap WS03 (store.ts) and WS11 (Overview reads)",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS05 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-025",
@@ -1052,7 +1469,13 @@
    ],
    "workstream": "WS05",
    "status": "assigned",
-   "notes": "import dedupe set differs between Rails and device: decides what a transfer treats as duplicate"
+   "notes": "import dedupe set differs between Rails and device: decides what a transfer treats as duplicate",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS05 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-026",
@@ -1068,7 +1491,13 @@
    ],
    "workstream": "none (fixed earlier, no campaign work)",
    "status": "fixed-earlier 434fb879",
-   "notes": "Rails side; device side 0e619d0c"
+   "notes": "Rails side; device side 0e619d0c",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-027",
@@ -1085,7 +1514,13 @@
    ],
    "workstream": "WS07",
    "status": "disputed",
-   "notes": "fix 95f94df0 was reverted by f4c1eff5: the premise did not hold for this path (unknown-balance accounts are excluded, not counted as 0). WS07 decides whether any defect remains."
+   "notes": "fix 95f94df0 was reverted by f4c1eff5: the premise did not hold for this path (unknown-balance accounts are excluded, not counted as 0). WS07 decides whether any defect remains.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "fix 95f94df0 was reverted by f4c1eff5: the premise did not hold for this path (unknown-balance accounts are excluded, no",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-028",
@@ -1101,7 +1536,13 @@
    ],
    "workstream": "WS07",
    "status": "fixed-uncommitted",
-   "notes": "pass2: WS07.md"
+   "notes": "pass2: WS07.md",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "WIP in tree under WS07 claim, uncommitted; pre-Fable triage agent to verify and commit",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-029",
@@ -1114,7 +1555,13 @@
     "app/services/finance/account_table_data.rb"
    ],
    "workstream": "WS07",
-   "status": "fixed-earlier 7e841fdd"
+   "status": "fixed-earlier 7e841fdd",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-030",
@@ -1129,7 +1576,13 @@
    ],
    "workstream": "WS07",
    "status": "fixed-uncommitted (Rails half)",
-   "notes": "pass2: device half owned by WS03 (lead decision)"
+   "notes": "pass2: device half owned by WS03 (lead decision)",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS07, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-031",
@@ -1145,7 +1598,13 @@
     "packages/finance-core/src/ledger/domain.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-032",
@@ -1160,7 +1619,13 @@
     "clients/universal/src/overview/model.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-033",
@@ -1176,7 +1641,13 @@
     "docs/architecture/multi-currency-ledger.md"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-034",
@@ -1192,7 +1663,13 @@
     "app/services/finance/transfer_review.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-035",
@@ -1210,7 +1687,13 @@
    ],
    "workstream": "WS03",
    "status": "assigned",
-   "notes": "client FX archive of 32 sheets; touches fxCache.ts and the client_api FX endpoint"
+   "notes": "client FX archive of 32 sheets; touches fxCache.ts and the client_api FX endpoint",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS03 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-036",
@@ -1232,7 +1715,13 @@
    "other_campaign": "Task 01 (claude-eeacfe1b) owns app/services/finance/fx/ledger_values.rb (reference only; it is the correct side). The proposed changes are in unowned files.",
    "workstream": "WS07",
    "status": "assigned",
-   "notes": "with PWA-022; verified low. Do not edit fx/ledger_values.rb (Task 01)"
+   "notes": "with PWA-022; verified low. Do not edit fx/ledger_values.rb (Task 01)",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS07, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-037",
@@ -1247,7 +1736,13 @@
     "clients/universal/web/budgetsBackend.ts"
    ],
    "workstream": "WS06",
-   "status": "fixed-earlier 081aab7d"
+   "status": "fixed-earlier 081aab7d",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-038",
@@ -1265,7 +1760,13 @@
     "clients/universal/src/pages/FinancialDataHub.tsx"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 50aece65"
+   "status": "fixed-earlier 50aece65",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-039",
@@ -1286,7 +1787,13 @@
    ],
    "workstream": "WS07",
    "status": "fixed-earlier eaa2bb98",
-   "notes": "receivables part in effbc407; WS07 confirms no UTC Date.current remains"
+   "notes": "receivables part in effbc407; WS07 confirms no UTC Date.current remains",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-040",
@@ -1304,7 +1811,13 @@
    "other_campaign": "overlaps the Task 01 currency-precision plan (docs/campaigns/task-01/CURRENCY-PRECISION.md, stage 1, F6); the files themselves are not claimed",
    "workstream": "WS07",
    "status": "assigned",
-   "notes": "overlaps Task 01 CURRENCY-PRECISION plan: record, do not pre-empt"
+   "notes": "overlaps Task 01 CURRENCY-PRECISION plan: record, do not pre-empt",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS07, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-041",
@@ -1318,7 +1831,13 @@
     "app/services/finance/fx/providers.rb"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-042",
@@ -1333,7 +1852,13 @@
     "packages/finance-core/src/fx.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-043",
@@ -1348,7 +1873,13 @@
     "clients/universal/src/services/fxLedger.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-044",
@@ -1366,7 +1897,13 @@
     "packages/reporting/src/studio/period.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-045",
@@ -1382,7 +1919,13 @@
     "app/services/finance/excel_report.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-046",
@@ -1401,7 +1944,13 @@
    "workstream": "WS07",
    "status": "assigned",
    "notes": "recurring occurrence identity in the forecast (audit FT-3). cash_flow_forecast.rb is also a WS11 hot path: short claims",
-   "head_check": "probably still present: occurrence_dates adds rule.due_dates(today) (overdue, unposted) to the window; only already-posted dates are filtered"
+   "head_check": "probably still present: occurrence_dates adds rule.due_dates(today) (overdue, unposted) to the window; only already-posted dates are filtered",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here 01fb7026 (part 1 only; later parts open)",
+    "evidence": "commit subject \"PWA-046, part 1\"",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-047",
@@ -1418,7 +1967,13 @@
    "other_campaign": "FIE V2 may replace this forecast path (fie-v2-forecast); check its extractor for the same seam",
    "workstream": "WS07",
    "status": "assigned",
-   "notes": "same file as PWA-046"
+   "notes": "same file as PWA-046",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS07, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-048",
@@ -1436,7 +1991,13 @@
     "app/services/finance/reports/fact_provider.rb"
    ],
    "workstream": "WS06",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS06 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-049",
@@ -1451,7 +2012,13 @@
     "app/services/finance/budget_methods.rb"
    ],
    "workstream": "WS06",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS06 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-050",
@@ -1466,7 +2033,13 @@
    ],
    "workstream": "WS07",
    "status": "fixed-earlier d718ecda",
-   "notes": "follow-up 50b76b1d"
+   "notes": "follow-up 50b76b1d",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-051",
@@ -1480,7 +2053,13 @@
     "app/services/finance/financing/loan_recurring_sync.rb"
    ],
    "workstream": "WS07",
-   "status": "fixed-earlier c9ff6993"
+   "status": "fixed-earlier c9ff6993",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-052",
@@ -1496,7 +2075,13 @@
    ],
    "workstream": "WS06",
    "status": "fixed-earlier 1525e3ad",
-   "notes": "follow-up 6cccec71"
+   "notes": "follow-up 6cccec71",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-053",
@@ -1514,7 +2099,13 @@
     "clients/universal/src/services/ledger.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-054",
@@ -1532,7 +2123,13 @@
     "app/controllers/finance/recurring_rules_controller.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-055",
@@ -1551,7 +2148,13 @@
     "app/services/finance/account_table_data.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-056",
@@ -1568,7 +2171,13 @@
     "app/services/finance/financing/amortization.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-057",
@@ -1587,7 +2196,13 @@
    ],
    "workstream": "WS04",
    "status": "fixed-earlier 362cc248",
-   "notes": "verify only Rails rate limit only; the edge rule is migration-owned (ops/cloudflare)"
+   "notes": "verify only Rails rate limit only; the edge rule is migration-owned (ops/cloudflare)",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-058",
@@ -1602,7 +2217,13 @@
    ],
    "workstream": "WS04",
    "status": "refuted",
-   "notes": "audit V2 D6: documented token scope; optional hardening only"
+   "notes": "audit V2 D6: documented token scope; optional hardening only",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "refuted by the audit: audit V2 D6: documented token scope; optional hardening only",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-059",
@@ -1616,7 +2237,13 @@
    ],
    "workstream": "WS04",
    "status": "assigned",
-   "notes": "website CSP (nightly: still minimal)"
+   "notes": "website CSP (nightly: still minimal)",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-060",
@@ -1629,7 +2256,13 @@
     "config/initializers/cors.rb"
    ],
    "workstream": "WS04",
-   "status": "fixed-earlier 362cc248"
+   "status": "fixed-earlier 362cc248",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-061",
@@ -1649,7 +2282,13 @@
     "app/models/finance/tag_rule.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-062",
@@ -1666,7 +2305,13 @@
     "app/models/device_accounts.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-063",
@@ -1686,7 +2331,13 @@
     "services/identity-api/identity_api/origin_guard.py"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-064",
@@ -1706,7 +2357,13 @@
     "app/models/ai/connection.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-065",
@@ -1727,7 +2384,13 @@
    ],
    "other_campaign": "ops/cloudflare/** and ops/local-production/** owned by local-first Production migration (claude-582ff47d); reviewed read-only",
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-066",
@@ -1742,7 +2405,13 @@
    ],
    "workstream": "WS04",
    "status": "fixed-earlier 362cc248",
-   "notes": "plus f6f9450a (paranoid sign-in)"
+   "notes": "plus f6f9450a (paranoid sign-in)",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-067",
@@ -1756,7 +2425,13 @@
     "clients/universal/src/insights/InsightCard.tsx"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 081aab7d"
+   "status": "fixed-earlier 081aab7d",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-068",
@@ -1770,7 +2445,13 @@
     "clients/universal/src/services/ledger.ts"
    ],
    "workstream": "WS06",
-   "status": "fixed-earlier 1917b5f7"
+   "status": "fixed-earlier 1917b5f7",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-069",
@@ -1784,7 +2465,13 @@
     "clients/universal/src/recurring/RecurringCharts.tsx"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 081aab7d"
+   "status": "fixed-earlier 081aab7d",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-070",
@@ -1801,7 +2488,13 @@
     "clients/universal/src/pages/Accounts.tsx"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-071",
@@ -1814,7 +2507,13 @@
     "clients/universal/src/App.tsx"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "info item; no action",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-072",
@@ -1828,7 +2527,13 @@
     "clients/universal/src/services/ledger.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-073",
@@ -1842,7 +2547,13 @@
     "clients/universal/src/App.tsx"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-074",
@@ -1861,7 +2572,13 @@
    "workstream": "WS11",
    "status": "assigned",
    "notes": "not measured by the audit; measure first",
-   "head_check": "not checked (needs measurement)"
+   "head_check": "not checked (needs measurement)",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-075",
@@ -1877,7 +2594,13 @@
    ],
    "workstream": "WS11",
    "status": "assigned",
-   "notes": "useFinance.tsx/store.ts shared with WS03/WS05"
+   "notes": "useFinance.tsx/store.ts shared with WS03/WS05",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-076",
@@ -1891,7 +2614,13 @@
     "clients/universal/src/accounts/AccountsPage.tsx"
    ],
    "workstream": "WS11",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-077",
@@ -1908,7 +2637,13 @@
    "other_campaign": "Local-first Production migration (schema/db replacement): do not implement before that campaign decides the schema; db/schema.rb is also Task 01 owned.",
    "workstream": "WS03",
    "status": "assigned",
-   "notes": "delta sync / change feed (audit FT-6). Design only unless cheap: needs a schema decision; record the contract"
+   "notes": "delta sync / change feed (audit FT-6). Design only unless cheap: needs a schema decision; record the contract",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS03 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-078",
@@ -1923,7 +2658,13 @@
    ],
    "workstream": "WS11",
    "status": "assigned",
-   "notes": "posts recurring rules on GET: coordinate with WS07 (occurrence identity)"
+   "notes": "posts recurring rules on GET: coordinate with WS07 (occurrence identity)",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-079",
@@ -1936,7 +2677,13 @@
     "app/controllers/finance/categories_controller.rb"
    ],
    "workstream": "WS11",
-   "status": "fixed-earlier bf351894"
+   "status": "fixed-earlier bf351894",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-080",
@@ -1951,7 +2698,13 @@
    ],
    "other_campaign": "db/schema.rb is claimed by Task 01 (index addition would need coordination)",
    "workstream": "WS11",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-081",
@@ -1966,7 +2719,13 @@
    ],
    "workstream": "WS11",
    "status": "assigned",
-   "notes": "localBusinessJournal.ts: coordinate with WS02"
+   "notes": "localBusinessJournal.ts: coordinate with WS02",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-082",
@@ -1984,7 +2743,13 @@
    "other_campaign": "Task 01 (account_facts.rb, flows.rb) and local-first migration (schema)",
    "workstream": "WS11",
    "status": "assigned",
-   "notes": "account_facts.rb/flows.rb are Task 01's on the other Mac: do not edit"
+   "notes": "account_facts.rb/flows.rb are Task 01's on the other Mac: do not edit",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-083",
@@ -1998,7 +2763,13 @@
    ],
    "other_campaign": "Local-first Production migration (active)",
    "workstream": "none (info / checked clean)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "blocked-by-other-campaign",
+    "detail": "blocked-by-other-campaign",
+    "evidence": "Local-first Production migration (active)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-084",
@@ -2016,7 +2787,13 @@
     "app/controllers/finance/fixed_assets_controller.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-085",
@@ -2035,7 +2812,13 @@
     "clients/universal/src-tauri/src/snapshot.rs"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-086",
@@ -2054,7 +2837,13 @@
     "app/services/ai/financial_reads.rb"
    ],
    "workstream": "WS09",
-   "status": "fixed-earlier 081aab7d"
+   "status": "fixed-earlier 081aab7d",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-087",
@@ -2072,7 +2861,13 @@
     "app/controllers/client_api/v1/ai_controller.rb"
    ],
    "workstream": "WS09",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-088",
@@ -2088,7 +2883,13 @@
    "other_campaign": "FIE V2 (branch fie-v2-baie): app/services/ai/numeric_guard.rb, evidence.rb, verification.rb, agent.rb",
    "workstream": "WS09",
    "status": "assigned",
-   "notes": "FIE V2 branch fie-v2-baie (other Mac, dormant) rewrites grounding: merge risk"
+   "notes": "FIE V2 branch fie-v2-baie (other Mac, dormant) rewrites grounding: merge risk",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-089",
@@ -2105,7 +2906,13 @@
    "other_campaign": "FIE V2 (branch fie-v2-baie): insight_generator.rb, ask_billie_global.rb, system_two/interpreter.rb",
    "workstream": "WS09",
    "status": "assigned",
-   "notes": "same merge risk"
+   "notes": "same merge risk",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-090",
@@ -2121,7 +2928,13 @@
    ],
    "other_campaign": "FIE V2 touches interpreter.rb (parse signature) on fie-v2-baie; coordinate the merge",
    "workstream": "WS09",
-   "status": "fixed-earlier 081aab7d"
+   "status": "fixed-earlier 081aab7d",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-091",
@@ -2137,7 +2950,13 @@
    ],
    "other_campaign": "FIE V2 modifies agent.rb on fie-v2-baie (grounding only); coordinate",
    "workstream": "WS09",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-092",
@@ -2151,7 +2970,13 @@
     "app/services/ai/financial_reads.rb"
    ],
    "workstream": "WS09",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-093",
@@ -2169,7 +2994,13 @@
     "app/models/billie_command/command_execution.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-094",
@@ -2188,7 +3019,13 @@
     "app/services/ai/layer_config.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-095",
@@ -2208,7 +3045,13 @@
     "config/ai/capabilities.v1.json (tasks, policies)"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-096",
@@ -2227,7 +3070,13 @@
     "public/ask-billie-widget.js"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-097",
@@ -2245,7 +3094,13 @@
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "none (fixed earlier, no campaign work)",
    "status": "fixed-earlier 081aab7d",
-   "head_check": "fixed (081aab7d)"
+   "head_check": "fixed (081aab7d)",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-098",
@@ -2263,7 +3118,13 @@
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "PDF statement extraction (OCR/import campaign area); verified PARTIAL, low: documented month-first limitation",
    "status": "open",
-   "head_check": "still present: pdf_statement_extractor.rb:255 strptime %m/%d/%Y; verified low by the audit"
+   "head_check": "still present: pdf_statement_extractor.rb:255 strptime %m/%d/%Y; verified low by the audit",
+   "pre_fable": {
+    "class": "blocked-by-other-campaign",
+    "detail": "blocked-by-other-campaign",
+    "evidence": "OCR campaign (statement path) / A07 import audit overlap: app/services/finance/pdf_statement_extract",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-099",
@@ -2280,7 +3141,13 @@
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "WS07",
    "status": "fixed-here aec92d62",
-   "notes": "receipt_matcher.rb same_receipt rule; receipt_reconciler.rb is shared with WS02 | pass2: committed; WS07 record"
+   "notes": "receipt_matcher.rb same_receipt rule; receipt_reconciler.rb is shared with WS02 | pass2: committed; WS07 record",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here aec92d62",
+    "evidence": "commit subject names PWA-099",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-100",
@@ -2298,7 +3165,13 @@
    "other_campaign": "NLP V2 campaign (BW-F12) - app/models/finance/merchant_rule.rb, app/services/finance/nlp",
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "merchant-rule identity (NLP V2 area, audit FT-10); verified low",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "blocked-by-other-campaign",
+    "detail": "blocked-by-other-campaign",
+    "evidence": "NLP V2 campaign (BW-F12) - app/models/finance/merchant_rule.rb, app/services/finance/nlp",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-101",
@@ -2314,7 +3187,13 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "WS07",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here bbb441dc",
+    "evidence": "commit subject names PWA-101",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-102",
@@ -2329,7 +3208,13 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-103",
@@ -2344,7 +3229,13 @@
    ],
    "other_campaign": "NLP V2 campaign (ADR-004 follow-ups: counterparty/entity-keyed rules)",
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-104",
@@ -2359,7 +3250,13 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-105",
@@ -2375,7 +3272,13 @@
    "other_campaign": "OCR campaign (statement path) / A07 import audit",
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "PDF statement completeness check (OCR/import area); hypothesis",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "blocked-by-other-campaign",
+    "detail": "blocked-by-other-campaign",
+    "evidence": "OCR campaign (statement path) / A07 import audit",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-106",
@@ -2391,7 +3294,13 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-107",
@@ -2407,7 +3316,13 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-108",
@@ -2423,7 +3338,13 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-109",
@@ -2441,7 +3362,13 @@
    ],
    "other_campaign": "NLP V2 campaign",
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-110",
@@ -2455,7 +3382,13 @@
    ],
    "other_campaign": "OCR campaign",
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-111",
@@ -2471,7 +3404,13 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "none (info / checked clean)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "blocked-by-other-campaign",
+    "detail": "blocked-by-other-campaign",
+    "evidence": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-112",
@@ -2489,7 +3428,13 @@
    "other_campaign": "Local-first Production migration (release tooling is read-only for this campaign); only the workflow file would change",
    "workstream": "WS12",
    "status": "fixed-here adafea7e",
-   "notes": "pass2"
+   "notes": "pass2",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here adafea7e",
+    "evidence": "commit subject names PWA-112",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-113",
@@ -2503,7 +3448,13 @@
    ],
    "workstream": "WS12",
    "status": "fixed-here f888d8ad",
-   "notes": "pass2: new Brakeman warnings fail CI; 40 baselined"
+   "notes": "pass2: new Brakeman warnings fail CI; 40 baselined",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here f888d8ad",
+    "evidence": "commit subject names PWA-113",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-114",
@@ -2520,7 +3471,13 @@
    "other_campaign": "S2/S6 files app/controllers/finance/budgets_controller.rb and app/services/ai/command_tools.rb: check claims.tsv before editing (test comment says command_tools",
    "workstream": "WS12",
    "status": "partly-fixed 081aab7d, 9628fb3b",
-   "notes": "S2 fixed; several self-skips turned into assertions; budget_lifecycle custom_range skip and BAIE/ability skips remain"
+   "notes": "S2 fixed; several self-skips turned into assertions; budget_lifecycle custom_range skip and BAIE/ability skips remain",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "partly fixed: partly-fixed 081aab7d, 9628fb3b",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-115",
@@ -2535,7 +3492,13 @@
    "other_campaign": "Task 01 finance materialization (currency precision doc)",
    "workstream": "WS12",
    "status": "assigned",
-   "notes": "characterization only; currency precision itself is Task 01's plan"
+   "notes": "characterization only; currency precision itself is Task 01's plan",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-116",
@@ -2553,7 +3516,13 @@
    ],
    "workstream": "WS12",
    "status": "assigned",
-   "notes": "generic cross-tenant sweep test"
+   "notes": "generic cross-tenant sweep test",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-117",
@@ -2573,7 +3542,13 @@
    ],
    "other_campaign": "OCR campaign (packages/finance-core/src/docintel, clients/universal/src/services/ocr)",
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-118",
@@ -2588,7 +3563,13 @@
     "test/support/managed_ai_helpers.rb"
    ],
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-119",
@@ -2603,7 +3584,13 @@
     "test/services/finance/fx/ledger_values_fast_path_test.rb"
    ],
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-120",
@@ -2616,7 +3603,13 @@
     "test/integration/public_registration_closed_test.rb"
    ],
    "workstream": "WS12",
-   "status": "fixed-earlier bf351894"
+   "status": "fixed-earlier bf351894",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-121",
@@ -2631,7 +3624,13 @@
     "test/models/finance/schema_integrity_test.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-122",
@@ -2646,7 +3645,13 @@
     ".github/workflows/_run_tests.yml"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-123",
@@ -2663,7 +3668,13 @@
     ".github/workflows/_run_tests.yml"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-124",
@@ -2677,7 +3688,13 @@
     "esbuild.config.js"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-125",
@@ -2692,7 +3709,13 @@
     "postcss_mailer_config/postcss.config.js"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-126",
@@ -2706,7 +3729,13 @@
     "neon.ts"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-127",
@@ -2720,7 +3749,13 @@
     "tailwind.config.js"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "info item; no action",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-128",
@@ -2734,7 +3769,13 @@
     "package.json"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-129",
@@ -2750,7 +3791,13 @@
     "zapier/yarn.lock"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "info item; no action",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-130",
@@ -2764,7 +3811,13 @@
     "clients/universal/src-tauri/vendor/tauri-plugin-sql/README.md"
    ],
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-131",
@@ -2779,7 +3832,13 @@
     "docs/audits/claude-fable-5-2-follow-up-2026-11-16.md"
    ],
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-132",
@@ -2797,7 +3856,13 @@
     "billieforecast/pyproject.toml"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "info item; no action",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-133",
@@ -2812,7 +3877,13 @@
     "clients/universal/package.json"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-134",
@@ -2826,7 +3897,13 @@
     "package.json"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-135",
@@ -2840,7 +3917,13 @@
     "Gemfile.lock"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-136",
@@ -2854,7 +3937,13 @@
     "package.json"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-137",
@@ -2869,7 +3958,13 @@
     "zapier/package.json"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-138",
@@ -2882,7 +3977,13 @@
     "zapier/package.json"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-139",
@@ -2895,7 +3996,13 @@
     "clients/universal/src-tauri/Cargo.lock"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-140",
@@ -2912,7 +4019,13 @@
     "tools/ocr-bench/requirements.lock.txt"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-141",
@@ -2932,7 +4045,13 @@
     "config/locales/billie_multi_account.zh-TW.yml"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 081aab7d"
+   "status": "fixed-earlier 081aab7d",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-142",
@@ -2949,7 +4068,13 @@
     "app/services/finance/insight_patterns.rb"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier bf351894"
+   "status": "fixed-earlier bf351894",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-143",
@@ -2967,7 +4092,13 @@
    ],
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "quick-entry localisation: product/i18n work, not an integrity or security defect",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "requires-owner",
+    "detail": "requires-owner",
+    "evidence": "out of campaign scope: quick-entry localisation: product/i18n work, not an integrity or security defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-144",
@@ -2988,7 +4119,13 @@
    ],
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "formatMoney locale and minor units: belongs to the Task 01 currency-precision plan (docs/campaigns/task-01/CURRENCY-PRECISION.md)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "requires-owner",
+    "detail": "requires-owner",
+    "evidence": "out of campaign scope: formatMoney locale and minor units: belongs to the Task 01 currency-precision plan (docs/campaigns/t",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-145",
@@ -3003,7 +4140,13 @@
     "config/locales (no number.* keys in any locale)"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-146",
@@ -3017,7 +4160,13 @@
     "app/views/finance/settings/sections/_database.html.erb"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier bf351894"
+   "status": "fixed-earlier bf351894",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-147",
@@ -3032,7 +4181,13 @@
     "clients/universal/src/hooks/useFinance.tsx"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 60580a5f"
+   "status": "fixed-earlier 60580a5f",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-148",
@@ -3049,7 +4204,13 @@
     "clients/universal/src/i18n/en.ts"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-149",
@@ -3069,7 +4230,13 @@
     "clients/universal/src/settings/AboutSection.tsx"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-150",
@@ -3088,7 +4255,13 @@
     "clients/universal/src/services/ledger.ts"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "low severity backlog, unassigned, not verified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-151",
@@ -3103,7 +4276,13 @@
    ],
    "workstream": "none (fixed earlier, no campaign work)",
    "status": "fixed-earlier bf351894",
-   "notes": "Rails tag filter; the SQLite refund-candidate LIKE was not re-checked"
+   "notes": "Rails tag filter; the SQLite refund-candidate LIKE was not re-checked",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-152",
@@ -3118,7 +4297,13 @@
     "config/application.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-153",
@@ -3134,7 +4319,13 @@
     "clients/universal/src/reports/i18n"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-154",
@@ -3156,7 +4347,13 @@
    "workstream": "WS10",
    "status": "refuted",
    "notes": "refuted; add the regression test audit V2 D1: has_many :feedback_reports, dependent: :destroy lives in config/initializers/feedback.rb. Optional: regression test and moving the association into user.rb",
-   "head_check": "refuted by the audit; not a defect"
+   "head_check": "refuted by the audit; not a defect",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "refuted by the audit: refuted; add the regression test audit V2 D1: has_many :feedback_reports, dependent: :destroy lives ",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-155",
@@ -3174,7 +4371,13 @@
    "other_campaign": "Local-first Production migration (hosting claims); docs/legal is owner-owned",
    "workstream": "WS10",
    "status": "assigned",
-   "notes": "docs/legal is owner-owned: prepare the text as an owner decision"
+   "notes": "docs/legal is owner-owned: prepare the text as an owner decision",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS10, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-156",
@@ -3191,7 +4394,13 @@
    "other_campaign": "db/schema.rb is Task 01 claimed (migration needs coordination)",
    "workstream": "WS07",
    "status": "partly-fixed-here 94830659",
-   "notes": "needs an idempotency key column: Rails migration | pass2: additive migration committed (client request id per invoice); controller/model use per WS07.md"
+   "notes": "needs an idempotency key column: Rails migration | pass2: additive migration committed (client request id per invoice); controller/model use per WS07.md",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "partly fixed: partly-fixed-here 94830659 ; later commits 94830659",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-157",
@@ -3211,7 +4420,13 @@
    ],
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "API-wide error envelope unification: improvement; WS03/WS05 keep their own endpoints consistent",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "requires-owner",
+    "detail": "requires-owner",
+    "evidence": "out of campaign scope: API-wide error envelope unification: improvement; WS03/WS05 keep their own endpoints consistent",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-158",
@@ -3229,7 +4444,13 @@
    ],
    "workstream": "WS05",
    "status": "assigned",
-   "notes": "scoped to the transfer/statement-upload wire types only; an API-wide contract is out of scope"
+   "notes": "scoped to the transfer/statement-upload wire types only; an API-wide contract is out of scope",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS05 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-159",
@@ -3243,7 +4464,13 @@
     "app/controllers/client_api/v1/settlements_controller.rb"
    ],
    "workstream": "WS11",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-160",
@@ -3258,7 +4485,13 @@
     "app/controllers/client_api/v1/commands_controller.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-161",
@@ -3273,7 +4506,13 @@
    ],
    "workstream": "WS07",
    "status": "fixed-earlier 3508705d",
-   "notes": "payments only; silent rounding of invoice/promise/imported amounts is nightly item N-FIN-1"
+   "notes": "payments only; silent rounding of invoice/promise/imported amounts is nightly item N-FIN-1",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-162",
@@ -3288,7 +4527,13 @@
     "app/services/billie_postmark_delivery.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-163",
@@ -3304,7 +4549,13 @@
     "db/schema.rb"
    ],
    "workstream": "WS10",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-164",
@@ -3318,7 +4569,13 @@
    ],
    "other_campaign": "OCR campaign",
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-165",
@@ -3338,7 +4595,13 @@
    "workstream": "WS08",
    "status": "fixed-earlier 2e034ccd",
    "notes": "verify from repository evidence only offsite LaunchAgent by the migration lead; lives on the Production Mac, not verifiable here",
-   "head_check": "fixed by the migration lead (2e034ccd); runs on the other Mac"
+   "head_check": "fixed by the migration lead (2e034ccd); runs on the other Mac",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-166",
@@ -3356,7 +4619,13 @@
    "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
    "workstream": "WS08",
    "status": "assigned",
-   "notes": "owner action: GPG key escrow"
+   "notes": "owner action: GPG key escrow",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS08, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-167",
@@ -3375,7 +4644,13 @@
    "workstream": "WS08",
    "status": "partly-fixed 5258521a",
    "notes": "break-glass promotion procedure: prepare only STATE.md D1 wording corrected; no break-glass promotion procedure exists",
-   "head_check": "open as an operations gap; doc wording fixed"
+   "head_check": "open as an operations gap; doc wording fixed",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "partly fixed: partly-fixed 5258521a",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-168",
@@ -3394,7 +4669,13 @@
    "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
    "workstream": "WS08",
    "status": "assigned",
-   "notes": "patch only"
+   "notes": "patch only",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS08 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-169",
@@ -3412,7 +4693,13 @@
    "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
    "workstream": "WS08",
    "status": "assigned",
-   "notes": "patch only"
+   "notes": "patch only",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS08 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-170",
@@ -3430,7 +4717,13 @@
    "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
    "workstream": "WS08",
    "status": "assigned",
-   "notes": "patch only"
+   "notes": "patch only",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS08, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-171",
@@ -3447,7 +4740,13 @@
    "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
    "workstream": "WS08",
    "status": "assigned",
-   "notes": "with nightly hypothesis N-H2"
+   "notes": "with nightly hypothesis N-H2",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS08 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-172",
@@ -3464,7 +4763,13 @@
    "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
    "workstream": "WS08",
    "status": "assigned",
-   "notes": "patch only"
+   "notes": "patch only",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS08 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-173",
@@ -3484,7 +4789,13 @@
    ],
    "other_campaign": "low",
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-174",
@@ -3506,7 +4817,13 @@
    "other_campaign": "migration for ops/local-production,ops/cloudflare paths (workflow itself is unowned)",
    "workstream": "WS12",
    "status": "fixed-here adafea7e",
-   "notes": "workflows only; the ops/local-production tests themselves are migration-owned | pass2"
+   "notes": "workflows only; the ops/local-production tests themselves are migration-owned | pass2",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here adafea7e",
+    "evidence": "commit subject names PWA-174",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-175",
@@ -3521,7 +4838,13 @@
    ],
    "other_campaign": "ops/dev-update.sh (unowned) but affects migration host; coordinate with claude-582ff47d",
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-176",
@@ -3535,7 +4858,13 @@
     "ops/dev-update.sh"
    ],
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here 6118abb6,fe2b88b8",
+    "evidence": "commit subject names PWA-176",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-177",
@@ -3553,7 +4882,13 @@
    ],
    "workstream": "WS12",
    "status": "assigned",
-   "notes": "claims never expire. The nightly text describes 'PWA-177' as the pre-commit secret guard being skipped when not executable: id mismatch, cover both"
+   "notes": "claims never expire. The nightly text describes 'PWA-177' as the pre-commit secret guard being skipped when not executable: id mismatch, cover both",
+   "pre_fable": {
+    "class": "fixed-here",
+    "detail": "fixed-here b7f12f57",
+    "evidence": "commit subject names PWA-177",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-178",
@@ -3566,7 +4901,13 @@
     "ops/agent-run.sh"
    ],
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-179",
@@ -3581,7 +4922,13 @@
    "other_campaign": "migration: docs/campaigns/local-first-production + ops/local-production (claude-582ff47d); report to that campaign, audit will not fix",
    "workstream": "WS08",
    "status": "assigned",
-   "notes": "ops/local-production/campaign is migration-owned: patch only"
+   "notes": "ops/local-production/campaign is migration-owned: patch only",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS08, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-180",
@@ -3602,7 +4949,13 @@
    ],
    "workstream": "WS12",
    "status": "partly-fixed-here 32626c1c, 3177d9e4",
-   "notes": "includes owner decision O6 (workflow deletion is prepare-only) | pass2: actions pinned, tokens read-only; workflow deletion is a patch only (O6)"
+   "notes": "includes owner decision O6 (workflow deletion is prepare-only) | pass2: actions pinned, tokens read-only; workflow deletion is a patch only (O6)",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "partly fixed: partly-fixed-here 32626c1c, 3177d9e4 ; later commits 32626c1c",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-181",
@@ -3621,7 +4974,13 @@
    ],
    "other_campaign": "low",
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-182",
@@ -3637,7 +4996,13 @@
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "config/environments/production.rb dead adapter line: handed to the migration lead, Production runtime file",
    "status": "handed-to-migration",
-   "notes": "Director re-classified to info: the inline adapter is intentional, line 98 is dead"
+   "notes": "Director re-classified to info: the inline adapter is intentional, line 98 is dead",
+   "pre_fable": {
+    "class": "blocked-by-other-campaign",
+    "detail": "blocked-by-other-campaign",
+    "evidence": "handed to the local-first migration campaign",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-183",
@@ -3654,7 +5019,13 @@
    ],
    "workstream": "WS09",
    "status": "assigned",
-   "notes": "expired AI open-access window in access_policy.rb"
+   "notes": "expired AI open-access window in access_policy.rb",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS09, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-184",
@@ -3668,7 +5039,13 @@
    ],
    "workstream": "WS04",
    "status": "fixed-earlier 292f66f9",
-   "notes": "prepare the O1 revocation procedure existing tokens still need revocation: owner decision O1"
+   "notes": "prepare the O1 revocation procedure existing tokens still need revocation: owner decision O1",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-185",
@@ -3683,7 +5060,13 @@
     "test/system/resolver_system_test.rb"
    ],
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS12, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-186",
@@ -3696,7 +5079,13 @@
     "packages/finance-core/src/categories.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "info item; no action",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-187",
@@ -3711,7 +5100,13 @@
     "neon.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "open"
+   "status": "open",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "info item; no action",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-188",
@@ -3725,7 +5120,13 @@
     "config/environments/test.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-189",
@@ -3744,7 +5145,13 @@
     "config/environments/test.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-190",
@@ -3755,7 +5162,13 @@
    "kind": "false_positive_checked",
    "files": [],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-191",
@@ -3773,7 +5186,13 @@
    "workstream": "WS07",
    "status": "assigned",
    "notes": "named for WS07 in the brief, but the fix is in client files (ledger.ts refund candidates, webSync download) that WS03 edits: see CONFLICT-REGISTER.md C-01",
-   "head_check": "not confirmed by grep (webSync.ts has no refund handling); audit V3 E1 confirmed it with an SQLite reproduction. Treat as open"
+   "head_check": "not confirmed by grep (webSync.ts has no refund handling); audit V3 E1 confirmed it with an SQLite reproduction. Treat as open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS07, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-192",
@@ -3787,7 +5206,13 @@
     "clients/universal/src/services/webSync.ts"
    ],
    "workstream": "WS03",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS03 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-193",
@@ -3803,7 +5228,13 @@
     "clients/universal/src/services/history/policy.ts"
    ],
    "workstream": "WS03",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS03 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-194",
@@ -3820,7 +5251,13 @@
     "clients/universal/src/services/webSync.ts"
    ],
    "workstream": "WS03",
-   "status": "fixed-earlier 01640243"
+   "status": "fixed-earlier 01640243",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-195",
@@ -3840,7 +5277,13 @@
    "workstream": "WS07",
    "status": "fixed-uncommitted",
    "notes": "same file and lines as WS02's supersede-path invalidation (receipt_reconciler.rb) | pass2: WS07.md says fixed here (Rails), not committed",
-   "head_check": "latent per audit V3 E2 (no normal path creates the state); receipt_reconciler.rb has no settlement reversal. Treat as open"
+   "head_check": "latent per audit V3 E2 (no normal path creates the state); receipt_reconciler.rb has no settlement reversal. Treat as open",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "WIP in tree under WS07 claim, uncommitted; pre-Fable triage agent to verify and commit",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-196",
@@ -3856,7 +5299,13 @@
    ],
    "workstream": "WS05",
    "status": "fixed-earlier f79ba59e",
-   "notes": "verify only"
+   "notes": "verify only",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-197",
@@ -3871,7 +5320,13 @@
    ],
    "workstream": "WS03",
    "status": "assigned",
-   "notes": "transaction.rs MAX_STATEMENTS: needs cargo test (WS12 toolchain)"
+   "notes": "transaction.rs MAX_STATEMENTS: needs cargo test (WS12 toolchain)",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS03 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-198",
@@ -3884,7 +5339,13 @@
     "clients/universal/src/services/webSync.ts"
    ],
    "workstream": "WS03",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS03 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-199",
@@ -3899,7 +5360,13 @@
    ],
    "workstream": "WS07",
    "status": "fixed-uncommitted (Rails half)",
-   "notes": "pass2: device half owned by WS03 (lead decision), WS07 need listed"
+   "notes": "pass2: device half owned by WS03 (lead decision), WS07 need listed",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS07, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-200",
@@ -3914,7 +5381,13 @@
    "other_campaign": "Local-first Production migration (claude-582ff47d): failover topology",
    "workstream": "WS03",
    "status": "assigned",
-   "notes": "fingerprint under clock skew between Mac primary and Cloud standby: coordinate with WS08"
+   "notes": "fingerprint under clock skew between Mac primary and Cloud standby: coordinate with WS08",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS03, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-201",
@@ -3928,7 +5401,13 @@
    ],
    "workstream": "WS03",
    "status": "fixed-earlier 07e93803",
-   "notes": "verify only; WS05 depends on the refused-row rule follow-up bc7e0829"
+   "notes": "verify only; WS05 depends on the refused-row rule follow-up bc7e0829",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-202",
@@ -3945,7 +5424,13 @@
     "clients/universal/src/hooks/useFinance.tsx"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-203",
@@ -3961,7 +5446,13 @@
     "clients/universal/src/services/loanAllocationQueue.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-204",
@@ -3978,7 +5469,13 @@
     "clients/universal/src/services/localSettlements.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-205",
@@ -3991,7 +5488,13 @@
     "clients/universal/src/reports/Library.tsx"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 081aab7d"
+   "status": "fixed-earlier 081aab7d",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-206",
@@ -4004,7 +5507,13 @@
     "clients/universal/src/accounts/localBackend.ts"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 1917b5f7"
+   "status": "fixed-earlier 1917b5f7",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-207",
@@ -4017,7 +5526,13 @@
     "clients/universal/src/components/CategoryTree.tsx"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 1917b5f7"
+   "status": "fixed-earlier 1917b5f7",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-208",
@@ -4034,7 +5549,13 @@
     "clients/universal/src/services/tax/api.ts"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 1917b5f7"
+   "status": "fixed-earlier 1917b5f7",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-209",
@@ -4047,7 +5568,13 @@
     "app/services/tax/workpaper.rb"
    ],
    "workstream": "none (fixed earlier, no campaign work)",
-   "status": "fixed-earlier 081aab7d"
+   "status": "fixed-earlier 081aab7d",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-210",
@@ -4060,7 +5587,13 @@
     "clients/universal/src/App.tsx"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-211",
@@ -4077,7 +5610,13 @@
     "app/javascript"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-212",
@@ -4094,7 +5633,13 @@
     "app/controllers/admin/login_history_controller.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-213",
@@ -4109,7 +5654,13 @@
     "clients/universal/src/components/tax/useTax.ts"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-214",
@@ -4123,7 +5674,13 @@
    ],
    "workstream": "WS04",
    "status": "fixed-earlier ad2b1acb",
-   "notes": "shared identity-api main.py: verify only"
+   "notes": "shared identity-api main.py: verify only",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-215",
@@ -4140,7 +5697,13 @@
    "other_campaign": "migration (local-first Production runtime config: ops/local-production/config/production.env.example, ops/cloud-run) - read only, do not edit those",
    "workstream": "WS04",
    "status": "assigned",
-   "notes": "config.py validation; the env files under ops/local-production are migration-owned"
+   "notes": "config.py validation; the env files under ops/local-production are migration-owned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-216",
@@ -4153,7 +5716,13 @@
     "services/identity-api/identity_api/google.py"
    ],
    "workstream": "WS01",
-   "status": "fixed-earlier ad2b1acb"
+   "status": "fixed-earlier ad2b1acb",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-217",
@@ -4169,7 +5738,13 @@
    ],
    "other_campaign": "Task 01 finance materialization owns db/schema.rb claims (only if a column is added)",
    "workstream": "WS04",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-218",
@@ -4185,7 +5760,13 @@
     "tests/rails/compat_check.rb"
    ],
    "workstream": "WS04",
-   "status": "assigned"
+   "status": "assigned",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS04, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-219",
@@ -4202,7 +5783,13 @@
    ],
    "workstream": "WS04",
    "status": "checked-clean",
-   "notes": "register says checked-safe; nightly lists it open: re-verify"
+   "notes": "register says checked-safe; nightly lists it open: re-verify",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-220",
@@ -4217,7 +5804,13 @@
    ],
    "workstream": "WS04",
    "status": "uncertain",
-   "notes": "ad2b1acb claims shared email key normalization, but NIGHTLY_REVIEW.md still lists PWA-220 as open in code. WS04 must re-verify at HEAD."
+   "notes": "ad2b1acb claims shared email key normalization, but NIGHTLY_REVIEW.md still lists PWA-220 as open in code. WS04 must re-verify at HEAD.",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "ad2b1acb claims shared email key normalization, but NIGHTLY_REVIEW.md still lists PWA-220 as open in code. WS04 must re-",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-221",
@@ -4231,7 +5824,13 @@
     "services/identity-api/identity_api/main.py"
    ],
    "workstream": "WS01",
-   "status": "fixed-earlier ad2b1acb"
+   "status": "fixed-earlier ad2b1acb",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-222",
@@ -4248,7 +5847,13 @@
    "other_campaign": "migration (identity-retention scheduling in ops/local-production) - read only",
    "workstream": "WS04",
    "status": "fixed-earlier ad2b1acb",
-   "notes": "rate-limit window retention; email_verifications of deleted accounts not re-checked"
+   "notes": "rate-limit window retention; email_verifications of deleted accounts not re-checked",
+   "pre_fable": {
+    "class": "fixed-earlier",
+    "detail": "fixed-earlier",
+    "evidence": "status fixed-earlier in registry (FIXES-CHANGELOG / commit before 468f69e1)",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-223",
@@ -4265,7 +5870,13 @@
    "other_campaign": "migration (local-first write fence design, docs/campaigns/local-first-production/APP_CHANGES.md)",
    "workstream": "WS08",
    "status": "assigned",
-   "notes": "identity-api rate-limit writes bypass the fence; ratelimit.py is shared with WS01/WS04"
+   "notes": "identity-api rate-limit writes bypass the fence; ratelimit.py is shared with WS01/WS04",
+   "pre_fable": {
+    "class": "needs-investigation",
+    "detail": "needs-investigation",
+    "evidence": "assigned to WS08, not reported fixed; unverified at HEAD",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-224",
@@ -4280,7 +5891,13 @@
     "app/controllers/client_api/v1/sessions_controller.rb"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-225",
@@ -4295,7 +5912,13 @@
     "services/identity-api/identity_api/logs.py"
    ],
    "workstream": "none (info / checked clean)",
-   "status": "checked-clean"
+   "status": "checked-clean",
+   "pre_fable": {
+    "class": "superseded",
+    "detail": "superseded",
+    "evidence": "audit clean check: not a defect",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   },
   {
    "id": "PWA-226",
@@ -4312,8 +5935,14 @@
    ],
    "workstream": "WS01",
    "status": "assigned",
-   "notes": "thin Google concurrency tests: add with the F1 redesign"
+   "notes": "thin Google concurrency tests: add with the F1 redesign",
+   "pre_fable": {
+    "class": "requires-Fable",
+    "detail": "requires-Fable",
+    "evidence": "design-level workstream WS01 (AGENT-BRIEF pre-Fable phase): not verified fixed",
+    "as_of": "2026-12-10 13:10 CST, HEAD 7ca7b6fd"
+   }
   }
  ],
- "last_refreshed": "2026-12-10 pass 2, HEAD 80f71fd9"
+ "last_refreshed": "2026-12-10 pre-Fable pass 1, HEAD 7ca7b6fd"
 }

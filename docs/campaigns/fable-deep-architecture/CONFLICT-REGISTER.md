@@ -304,3 +304,21 @@ Proposed resolutions are in pass 2.
   `lib/billie_finance_signal.rb`.
 - **L-2 (C-01):** WS03 owns the device half of PWA-191 / PWA-199 / PWA-030.
 - **L-3 (C-12):** WS12 and `ops/cloud-run/**`: patches only, or direct edits accepted as a known merge point.
+
+## Reconciliation status 2026-12-10 (pre-Fable Workstream A, `claude-b2962c5e-coord3`, 13:05 CST)
+
+Verified, read-only:
+
+- `git fetch origin` succeeded. `git rev-list --left-right --count origin/main...HEAD` gives `0 96`: 0 behind, 96 ahead, HEAD `7ca7b6fd`. `origin/main` is still `99df36c3`-based; nothing in this clone has been pushed.
+- The previous campaign's range `6cccec71..468f69e1` (27 commits; 28 with `6cccec71` itself): every one is an ancestor of HEAD (`git merge-base --is-ancestor`, checked per commit). The 24 audit follow-ups up to `6cccec71`, the 27 nightly commits and the campaign commits since `468f69e1` (46) make up the 96 (some overlap in counting with the 51 at campaign start).
+- `~/Documents/Develop/BillieWeather` does not exist on this machine. The Production Mac mini (`/Users/helloworld/Documents/Develop/BillieWeather`) is another host; its checkout, branches, worktrees and unpushed commits cannot be inspected from here. Whether it holds unpushed commits is unknown.
+
+What must be compared or transferred when the owner reconciles (nothing here is authorized; do not push):
+
+1. Commit ranges: `99df36c3..HEAD` here (96 commits, of which `468f69e1..HEAD` are 46 campaign commits) against whatever the Production Mac has on `main` beyond `99df36c3`. Whoever pushes second merges. Expected overlap areas: `docs/campaigns/local-first-production/**`, `ops/local-production/**`, `ops/cloudflare/**`, `ops/cloud-run/**`, `lib/billie_*.rb`.
+2. Rails migrations, `db/migrate` (committed today: `20261210040000` password provenance and reauthentication, `20261210060000` budget restatements, `20261210070100` receivable payment client request id, `20261210090000` Billie Command origin; untracked, uncommitted: `20261210020000` finance journal outbox (WS02), `20261210070000` settlement lifecycle memory (WS07)). Task 01 (`claude-eeacfe1b`) may have added migrations on the other Mac after `20261208170000_create_finance_flow_valued_facts`: compare `ls db/migrate` and `db/schema.rb` version on both sides; two `20261210...` timestamps there would need a rename of the unpushed one before anything is applied.
+3. Identity-api migrations `services/identity-api/identity_api/migrations`: last committed `0007`; `0008_google_flow_binding.sql` (WS01) and `0009_registration_client_proof.sql` (WS04) are untracked. Compare numbers with the Production Mac (it deployed identity-api from the same tree; a different `0008` or `0009` there is a collision).
+4. Universal Client SQLite `clients/universal/src-tauri/migrations`: `0038_tag_name_length.sql` committed today; `0039_settlement_reversal_memory.sql` untracked (WS03-a). Installed apps verify checksums: a differing file with the same number on the Production Mac side must never be edited, the later one is renumbered.
+5. Task 01 files edited today: `lib/billie_finance_signal.rb` (modified, +2/-1, the `EXCLUDED` addition; decision L-1), `app/models/finance/*`, `app/services/finance/fx/portfolio.rb`, `app/services/finance/materialization*`; Task 01 owns them, so every edit must be merged with its latest version from the Production Mac.
+6. `ops/cloud-run/**` edits (WS12, L-3) and `ops/release_db.py` (modified, uncommitted): compare against the Production Mac's `ops/` which the migration lead edits routinely; the Cloud Run, Cloudflare and release tooling there is live.
+7. Uncommitted WIP: about 304 modified or untracked paths under Fable claims; the snapshot is `~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/`. Only committed work travels with a push.
