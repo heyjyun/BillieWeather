@@ -8,7 +8,6 @@ import aliases from "../../schema/merchant-aliases.json";
 
 const PREFIXES = [...aliases.prefixes].sort((a, b) => b.length - a.length);
 const NOISE = new Set(aliases.noise);
-const GENERIC = new Set(aliases.generic);
 const ALIASES: Array<[string, string]> = Object.entries(aliases.aliases)
   .flatMap(([canonical, phrases]) => phrases.map((phrase) => [phrase, canonical] as [string, string]))
   .sort((a, b) => b[0].length - a[0].length || a[0].localeCompare(b[0]));
@@ -117,9 +116,6 @@ export function merchantSimilarity(a: string | null | undefined, b: string | nul
   const [shorter, longer] = compactLeft.length <= compactRight.length ? [compactLeft, compactRight] : [compactRight, compactLeft];
   let score = round2(dice(compactLeft, compactRight) * 0.9);
   if (shorter.length >= 5 && longer.startsWith(shorter)) score = Math.max(score, 0.85);
-  const firstLeft = left.split(" ")[0];
-  const firstRight = right.split(" ")[0];
-  if (firstLeft === firstRight && firstLeft.length >= 4 && !GENERIC.has(firstLeft)) score = Math.max(score, 0.85);
   const outlineLeft = skeleton(compactLeft);
   const outlineRight = skeleton(compactRight);
   if (outlineLeft.length >= 4 && outlineLeft === outlineRight) score = Math.max(score, 0.8);

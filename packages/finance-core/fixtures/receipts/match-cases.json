@@ -19,6 +19,7 @@
       ["Chipotle 1234", "CHIPOTLE ONLINE", 1, 1],
       ["Golden Dragon", "GOLDEN DRAGON RESTAURANT 22", 0.8, 0.95],
       ["Starbucks", "SHELL OIL 5744", 0, 0.29],
+      ["Harbor Dental", "Harbor Bakery", 0, 0.79],
       ["Corner Market", "Main Street Market", 0, 0.79],
       [null, "WHOLEFDS", null, null]
     ]

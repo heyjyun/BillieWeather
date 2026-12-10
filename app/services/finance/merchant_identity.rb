@@ -6,7 +6,6 @@ module Finance
     DATA = JSON.parse(File.read(Rails.root.join("packages/finance-core/schema/merchant-aliases.json"))).freeze
     PREFIXES = DATA.fetch("prefixes").sort_by { |prefix| -prefix.length }.freeze
     NOISE = DATA.fetch("noise").to_set.freeze
-    GENERIC = DATA.fetch("generic").to_set.freeze
     ALIASES = DATA.fetch("aliases").flat_map { |canonical, phrases| phrases.map { |phrase| [phrase, canonical] } }
       .sort { |a, b| [-a[0].length, a[0]] <=> [-b[0].length, b[0]] }.freeze
 
@@ -83,9 +82,6 @@ module Finance
       shorter, longer = (compact_left.length <= compact_right.length) ? [compact_left, compact_right] : [compact_right, compact_left]
       score = round2(dice(compact_left, compact_right) * 0.9)
       score = [score, 0.85].max if shorter.length >= 5 && longer.start_with?(shorter)
-      first_left = left.split(" ").first
-      first_right = right.split(" ").first
-      score = [score, 0.85].max if first_left == first_right && first_left.length >= 4 && !GENERIC.include?(first_left)
       outline_left = skeleton(compact_left)
       score = [score, 0.8].max if outline_left.length >= 4 && outline_left == skeleton(compact_right)
       round2([score, 0.95].min)
