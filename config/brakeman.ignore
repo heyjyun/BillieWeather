@@ -1,0 +1,925 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Command Injection",
+      "warning_code": 14,
+      "fingerprint": "08d2de6f0b733c5bc5f3c4296b02b50828658029d3ab7681c33d73b935ddec5a",
+      "check_name": "Execute",
+      "message": "Possible command injection",
+      "file": "app/services/finance/accounting/chart_of_accounts.rb",
+      "line": 76,
+      "link": "https://brakemanscanner.org/docs/warning_types/command_injection/",
+      "code": "system(\"uncategorized_#{side}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Accounting::ChartOfAccounts",
+        "method": "category"
+      },
+      "user_input": "side",
+      "confidence": "Medium",
+      "cwe_id": [
+        77
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. `system` here is ChartOfAccounts#system, a lookup in the frozen SYSTEM table of ledger accounts (KeyError on an unknown key), not Kernel#system. No shell is involved; `side` is \"income\" or \"expense\" from the transaction kind."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "0ba8126e6ff7297365abf805669e4fb5959129cfb5a51e955be2de6c2fe5ea71",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/demo_studio/personal_seed.rb",
+      "line": 387,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.select_rows(\"SELECT id::text, md5((to_jsonb(r)#{lambda do\n { \"finance_profiles\" => ([\"current_balance\", \"balance_source\", \"balance_as_of\", \"updated_at\"]), \"users\" => ([\"finance_categories_seeded_at\"]) }.fetch(table, []).map do\n \" - #{connection.quote(column)}\"\n end.join\n end.call(\"users\")})::text) FROM users r WHERE id = #{uid}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "DemoStudio::PersonalSeed",
+        "method": "digests"
+      },
+      "user_input": "lambda do\n { \"finance_profiles\" => ([\"current_balance\", \"balance_source\", \"balance_as_of\", \"updated_at\"]), \"users\" => ([\"finance_categories_seeded_at\"]) }.fetch(table, []).map do\n \" - #{connection.quote(column)}\"\n end.join\n end.call(\"users\")",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Operator-only demo seeding tool. Table and column names come from information_schema / pg_constraint and pass through quote_table_name / quote_column_name; `uid` is Integer(@user.id); ids pass through Integer(id, 10) or connection.quote (id_list); DERIVED_COLUMNS and MARKER are constants."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "0d3a123b42e7fb7beafbc0e8118ce742722fe698f353d65bd17731bbb36be1db",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/demo_studio/personal_seed.rb",
+      "line": 384,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.select_rows(\"SELECT id::text, md5((to_jsonb(r)#{lambda do\n { \"finance_profiles\" => ([\"current_balance\", \"balance_source\", \"balance_as_of\", \"updated_at\"]), \"users\" => ([\"finance_categories_seeded_at\"]) }.fetch(table, []).map do\n \" - #{connection.quote(column)}\"\n end.join\n end.call(table)})::text) FROM #{connection.quote_table_name(table)} r WHERE user_id = #{uid}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "DemoStudio::PersonalSeed",
+        "method": "digests"
+      },
+      "user_input": "lambda do\n { \"finance_profiles\" => ([\"current_balance\", \"balance_source\", \"balance_as_of\", \"updated_at\"]), \"users\" => ([\"finance_categories_seeded_at\"]) }.fetch(table, []).map do\n \" - #{connection.quote(column)}\"\n end.join\n end.call(table)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Operator-only demo seeding tool. Table and column names come from information_schema / pg_constraint and pass through quote_table_name / quote_column_name; `uid` is Integer(@user.id); ids pass through Integer(id, 10) or connection.quote (id_list); DERIVED_COLUMNS and MARKER are constants."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "0d9c8346b2f7e7cfeca181d374d7470b36a24d4f794a1ed2c9806bd08d4e7d41",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/refresher.rb",
+      "line": 93,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"#{with} INSERT INTO #{table} (#{columns.join(\", \")}) #{select}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Refresher",
+        "method": "insert"
+      },
+      "user_input": "with",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (@user_id is Integer(user_id) from the constructor), Facts.keyed_source (Integer account keys, quoted ISO dates) and the constant Facts column lists and SELECT text; table names are literals at the two call sites."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "0f6084690f972fd4d20388b5a3154680e03644d8e1b42cb41d873612259647d5",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/amounts/migration.rb",
+      "line": 70,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Transaction.where(:bank_account_id => a.id, :deleted_at => nil, :superseded_by_id => nil).left_outer_joins(:statement, :bank_account).where(\"booked_on > ?\", a.opening_balance_on).where(:settled_into_id => nil).where(\"#{Sql.currency} = ?\", a.currency)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Amounts::Migration",
+        "method": "verify"
+      },
+      "user_input": "Sql.currency",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Finance::Amounts::Sql.currency is a constant COALESCE over fixed column names (its only argument anywhere is the literal placeholder \"?\"); every value in the condition is a bind parameter or a column."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "1616f7f9b5ff4f675a0532f65cdf107e0b48954ba0fa13d2abb4c4fb956e4dc6",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/controllers/client_api/v1/insight_cards_controller.rb",
+      "line": 32,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params[:metadata].permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "ClientApi::V1::InsightCardsController",
+        "method": "create_event"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Not attribute mass assignment: the hash becomes the JSON `metadata` column of one Finance::InsightEvent on the signed-in user's own insight, after the event-kind allowlist and the METADATA_MAX_BYTES cap. Free-form client telemetry by design."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "1bbfe1b9881541a879b31b7921160a54adcdee0c6b3789d25c162d0cd880eb28",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/amounts/native_balances.rb",
+      "line": 112,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "base.where(:bank_account_id => account_id).where(\"#{Sql.currency} = ?\", code)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Amounts::NativeBalances",
+        "method": "pocket_tail_sums"
+      },
+      "user_input": "Sql.currency",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Finance::Amounts::Sql.currency is a constant COALESCE over fixed column names (its only argument anywhere is the literal placeholder \"?\"); every value in the condition is a bind parameter or a column."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "1dba28f4aff0b1dec962c9529dceb71c13747bdf478ccff35a0a2771cc1f32a3",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/fx/ledger_values.rb",
+      "line": 33,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "scope.left_outer_joins(:statement, :bank_account).where(\"NOT COALESCE(#{direct_condition}, FALSE)\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Fx::LedgerValues",
+        "method": "grouped"
+      },
+      "user_input": "direct_condition",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. direct_condition is built from the constant SOURCE/AMOUNT column expressions, connection.quote(@currency) and Integer(Registry::UNITS.fetch(@currency))."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "1ee1209a5abc838e13a275bca05775fc63eeec5e2c1562cea8b444e14036afc4",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/demo_studio/personal_seed.rb",
+      "line": 443,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.select_value((\"SELECT count(*) FROM #{connection.quote_table_name(child)} WHERE #{connection.quote_column_name(column)} IN (#{id_list(parent, slice)})\" << \" AND id NOT IN (#{id_list(child, (Array(present[child]) or []))})\"))",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "DemoStudio::PersonalSeed",
+        "method": "reference_blockers"
+      },
+      "user_input": "id_list(child, (Array(present[child]) or []))",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Operator-only demo seeding tool. Table and column names come from information_schema / pg_constraint and pass through quote_table_name / quote_column_name; `uid` is Integer(@user.id); ids pass through Integer(id, 10) or connection.quote (id_list); DERIVED_COLUMNS and MARKER are constants."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "22469c000feb2a0746d30f923328df0056ea2f6bfc89056e1ddb3a7bbec5a7eb",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/balance_sync.rb",
+      "line": 139,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Transaction.live.left_outer_joins(:statement, :bank_account).where(:bank_account_id => (pairs.map do\n account.id\n end)).where(\"NOT finance_bank_accounts.balance_snapshot OR booked_on > finance_bank_accounts.opening_balance_on\").where(\"finance_bank_accounts.currency IS NULL OR #{Amounts::Sql.currency} = finance_bank_accounts.currency\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::BalanceSync",
+        "method": "self.ledger_balances"
+      },
+      "user_input": "Amounts::Sql.currency",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Finance::Amounts::Sql.currency is a constant COALESCE over fixed column names (its only argument anywhere is the literal placeholder \"?\"); every value in the condition is a bind parameter or a column."
+    },
+    {
+      "warning_type": "HTTP Verb Confusion",
+      "warning_code": 118,
+      "fingerprint": "24713305bb7f5f869a77dc5b42d065ba74afc9a82e014815b2c20e7eddc78010",
+      "check_name": "VerbConfusion",
+      "message": "Potential HTTP verb confusion. `HEAD` is routed like `GET` but `request.get?` will return `false`",
+      "file": "app/helpers/application_helper.rb",
+      "line": 46,
+      "link": "https://brakemanscanner.org/docs/warning_types/http_verb_confusion/",
+      "code": "request.get? ? (request.query_parameters) : ({})",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "ApplicationHelper",
+        "method": "billie_language_path"
+      },
+      "user_input": "request.get?",
+      "confidence": "Weak",
+      "cwe_id": [
+        352
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. For HEAD the language link is built without the current query string. The branch authorizes nothing and changes nothing."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "28a197675aab62d5068a953f573e2de87accacaddff8e89010f17b2bae3ad5a2",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/flows.rb",
+      "line": 233,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "scope.relation.left_outer_joins(:statement, :bank_account).where(\"#{\"booked_on < #{connection.quote(first.iso8601)}\"} OR #{\"booked_on >= #{connection.quote(last.iso8601)}\"} OR #{\"(#{\"#{\"(#{\"#{\"finance_transactions.bank_account_id IN (#{(residual_accounts - [0]).join(\", \")})\"} OR finance_transactions.bank_account_id IS NULL\"})\"} AND #{\"NOT COALESCE(#{values.direct_condition}, FALSE)\"} AND #{\"booked_on >= #{connection.quote(first.iso8601)}\"} AND #{\"booked_on < #{connection.quote(last.iso8601)}\"}\"})\"}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Flows",
+        "method": "remainder"
+      },
+      "user_input": "(residual_accounts - [0]).join(\", \")",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Interpolations are Materialization.fresh_sql (Integer user id, quoted engine version), Scope#user_id (Integer() in Scope#initialize), Integer account ids (parse_list(...).map(&:to_i), Integer(scope.account_id)), ISO dates and kind/category lists through connection.quote, and LedgerValues#direct_condition (quoted currency, Integer decimal places)."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "2a29331728aa461498d19cd8ec7649faee0fb510c63edb85e0970e2d1d3aa82c",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization.rb",
+      "line": 158,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.select_values(\"SELECT user_id FROM finance_change_log GROUP BY user_id ORDER BY MIN(id) LIMIT #{Integer(limit)}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization",
+        "method": "self.pending_user_ids"
+      },
+      "user_input": "Integer(limit)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (user_id, limit) and connection.quote(engine_version) in fresh_sql."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "31be2ad2d66f7d30baff60a51546c762489eedc1a4dd272324b5d0e357d83a12",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/valued.rb",
+      "line": 114,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"SELECT pg_try_advisory_xact_lock(hashtextextended('finance_mz:owner:#{@user_id}', 0))\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Valued",
+        "method": "lock"
+      },
+      "user_input": "@user_id",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. @user_id is Integer(user_id) from the constructor; month bounds are ISO dates through connection.quote; LedgerValues#direct_condition quotes the currency and uses Integer decimal places."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "3c18f8ea84b2a0ec339cf6eac807c86774392c81a9bcd46fa243672620b25b6b",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/refresher.rb",
+      "line": 86,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"#{Facts.keyed_source(Integer(user_id), keys)} DELETE FROM finance_account_period_facts f USING k WHERE f.user_id = #{Integer(user_id)} AND f.bank_account_id = k.account_key AND f.period = k.period\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Refresher",
+        "method": "recompute"
+      },
+      "user_input": "Facts.keyed_source(Integer(user_id), keys)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (@user_id is Integer(user_id) from the constructor), Facts.keyed_source (Integer account keys, quoted ISO dates) and the constant Facts column lists and SELECT text; table names are literals at the two call sites."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "3cceea884466c84e16117a32df604eab1be9e237d58d19cf3197096045534b17",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/amounts/native_balances.rb",
+      "line": 92,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "base.where(\"(finance_transactions.settlement_status = 'not_required' AND finance_transactions.bank_posting_status IN ('posted','reversed')) OR finance_transactions.settled_amount IS NOT NULL\").where(\"NOT finance_bank_accounts.balance_snapshot OR finance_transactions.booked_on > finance_bank_accounts.opening_balance_on OR #{Sql.currency} <> finance_bank_accounts.currency\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Amounts::NativeBalances",
+        "method": "posted_sums"
+      },
+      "user_input": "Sql.currency",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Finance::Amounts::Sql.currency is a constant COALESCE over fixed column names (its only argument anywhere is the literal placeholder \"?\"); every value in the condition is a bind parameter or a column."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "43da1464125016214603e8136b938ed3a5932c15011f2e21fa76187b3f3e6a9e",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/refresher.rb",
+      "line": 49,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"DELETE FROM finance_change_log WHERE user_id = #{Integer(user_id)} RETURNING domain, effect, account_key, period\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Refresher",
+        "method": "claim"
+      },
+      "user_input": "Integer(user_id)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (@user_id is Integer(user_id) from the constructor), Facts.keyed_source (Integer account keys, quoted ISO dates) and the constant Facts column lists and SELECT text; table names are literals at the two call sites."
+    },
+    {
+      "warning_type": "Dangerous Send",
+      "warning_code": 23,
+      "fingerprint": "4c044e016f00d9c7b42c0ccce1a85f6bde8934d04ac140e74fb5d0e9010048d7",
+      "check_name": "Send",
+      "message": "User controlled method execution",
+      "file": "app/controllers/finance/dashboard_controller.rb",
+      "line": 26,
+      "link": "https://brakemanscanner.org/docs/warning_types/dangerous_send/",
+      "code": "OverviewData.new(:user => current_user, :profile => (@profile), :accounts => current_user.finance_bank_accounts.ordered.to_a, :account => (current_user.finance_bank_accounts.ordered.to_a.find do\n (a.id.to_s == params[:account_id])\n end), :currency => ((params[:currency] or (current_user.finance_bank_accounts.ordered.to_a.find do\n (a.id.to_s == params[:account_id])\n end.currency or @profile.currency))), :period => , :today => finance_today).public_send(params[:section])",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::DashboardController",
+        "method": "index"
+      },
+      "user_input": "params[:section]",
+      "confidence": "High",
+      "cwe_id": [
+        77
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. `section` is checked against the frozen allowlist Finance::OverviewData::SECTIONS on the line before; any other value returns 404 and never reaches public_send."
+    },
+    {
+      "warning_type": "Remote Code Execution",
+      "warning_code": 25,
+      "fingerprint": "505c3cfaa917913ad5a2c39e1961102a2f3d337301d119b8dadbae78f9aa12f2",
+      "check_name": "Deserialize",
+      "message": "Use of `Marshal.load` may be dangerous",
+      "file": "app/services/finance/statement_document.rb",
+      "line": 176,
+      "link": "https://brakemanscanner.org/docs/warning_types/unsafe_deserialization",
+      "code": "Marshal.load(Marshal.dump(\"schema\" => ((self.class.deep_freeze(data)[\"schema\"] or { :name => \"billie_command_plan\", :schema => ({ :type => \"object\", :additionalProperties => false, :required => ([\"kind\", \"steps\", \"question\", \"reason\"]), :properties => ({ :kind => ({ :type => \"string\", :enum => (Protocol::KINDS) }), :question => ({ :type => \"string\" }), :reason => ({ :type => \"string\" }), :steps => ({ :type => \"array\", :maxItems => (Protocol::MAX_STEPS), :items => ({ :type => \"object\", :additionalProperties => false, :required => ([\"intent\", \"parameters\", \"items\", \"missing_fields\", \"ambiguities\"]), :properties => ({ :intent => ({ :type => \"string\" }), :parameters => ({ :type => \"array\", :items => (PARAM) }), :items => ({ :type => \"array\", :items => ({ :type => \"array\", :items => (PARAM) }) }), :missing_fields => ({ :type => \"array\", :items => ({ :type => \"string\" }) }), :ambiguities => ({ :type => \"array\", :items => ({ :type => \"string\" }) }) }) }) }) }) }) })), \"statement\" => ordered_statement, \"rows\" => (if self.class.deep_freeze(data)[\"rows\"].is_a?(Array) then\n  self.class.deep_freeze(data)[\"rows\"].map do\n   ordered_row(row)\n   end\nelse\n  self.class.deep_freeze(data)[\"rows\"]\nend), \"extensions\" => self.class.deep_freeze(data).fetch(\"extensions\", {}), key => value))",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::StatementDocument",
+        "method": "to_h"
+      },
+      "user_input": null,
+      "confidence": "Weak",
+      "cwe_id": [
+        502
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Deep copy: Marshal.load(Marshal.dump(out)) of a hash this method has just built, in one expression. No bytes from outside the process are deserialized."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "52e80864305d482137615faf2bb175bef8e232fd1901657921d669f55b487813",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/demo_studio/personal_seed.rb",
+      "line": 460,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.exec_delete(\"DELETE FROM #{connection.quote_table_name(table)} WHERE user_id = #{uid} AND id IN (#{id_list(table, slice)})\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "DemoStudio::PersonalSeed",
+        "method": "delete_in_order"
+      },
+      "user_input": "uid",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Operator-only demo seeding tool. Table and column names come from information_schema / pg_constraint and pass through quote_table_name / quote_column_name; `uid` is Integer(@user.id); ids pass through Integer(id, 10) or connection.quote (id_list); DERIVED_COLUMNS and MARKER are constants."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "5ecaba21dc7e9307431a530b97f2a9bd2da911e45fa8651f8325721255772ef2",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/finance/bank_account.rb",
+      "line": 183,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "transactions.live.left_outer_joins(:statement, :bank_account).where(\"booked_on > ?\", opening_balance_on).where(\"booked_on <= ?\", as_of).where(\"#{Amounts::Sql.currency} = ?\", currency)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::BankAccount",
+        "method": "balance"
+      },
+      "user_input": "Amounts::Sql.currency",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Finance::Amounts::Sql.currency is a constant COALESCE over fixed column names (its only argument anywhere is the literal placeholder \"?\"); every value in the condition is a bind parameter or a column."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "6c00d9e138d3b559d37be952145897d4af3f03528d3f893977219c9394f0b441",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/overview_data.rb",
+      "line": 17,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "rows.left_outer_joins(:statement, :bank_account).where(\"#{Amounts::Sql.currency(\"?\")} = ?\", base_currency, currency)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::OverviewData",
+        "method": "self.in_currency"
+      },
+      "user_input": "Amounts::Sql.currency(\"?\")",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Finance::Amounts::Sql.currency is a constant COALESCE over fixed column names (its only argument anywhere is the literal placeholder \"?\"); every value in the condition is a bind parameter or a column. The base currency is passed as a bind parameter through the \"?\" fallback."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "73489f1b9a8b69563f3935cf0689e43063d4f837d56273a07b1158a6ae82016a",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/finance/bank_account.rb",
+      "line": 195,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Transaction.live.left_outer_joins(:statement, :bank_account).where(:user_id => user.id).where.not(:bank_account_id => nil).where(\"NOT finance_bank_accounts.balance_snapshot OR booked_on > finance_bank_accounts.opening_balance_on\").where(\"finance_bank_accounts.currency IS NULL OR #{Amounts::Sql.currency} = finance_bank_accounts.currency\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::BankAccount",
+        "method": "Finance::BankAccount.balances_for"
+      },
+      "user_input": "Amounts::Sql.currency",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Finance::Amounts::Sql.currency is a constant COALESCE over fixed column names (its only argument anywhere is the literal placeholder \"?\"); every value in the condition is a bind parameter or a column."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "82e61214707bf7eb55c4edb11248c24ff32e795d5d8981b1ea0a7ddf6b6f739a",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/refresher.rb",
+      "line": 53,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"DELETE FROM finance_account_period_facts WHERE user_id = #{Integer(user_id)}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Refresher",
+        "method": "build"
+      },
+      "user_input": "Integer(user_id)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (@user_id is Integer(user_id) from the constructor), Facts.keyed_source (Integer account keys, quoted ISO dates) and the constant Facts column lists and SELECT text; table names are literals at the two call sites."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "87dc6564dd9f33a2462cba36335d050164ed8c208ad07d92da8066cbd2c0c9f6",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization.rb",
+      "line": 179,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"DELETE FROM finance_change_log WHERE user_id = #{Integer(user_id)}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization",
+        "method": "self.forget"
+      },
+      "user_input": "Integer(user_id)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (user_id, limit) and connection.quote(engine_version) in fresh_sql."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "8cc658b17db5d3750dc682488b08932405f05671883422c180fd9e1e27a5cb4c",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/demo_studio/personal_seed.rb",
+      "line": 412,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.select_values(\"SELECT id::text FROM #{connection.quote_table_name(table)} WHERE user_id = #{uid} AND id IN (#{id_list(table, slice)})\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "DemoStudio::PersonalSeed",
+        "method": "existing_ids"
+      },
+      "user_input": "uid",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Operator-only demo seeding tool. Table and column names come from information_schema / pg_constraint and pass through quote_table_name / quote_column_name; `uid` is Integer(@user.id); ids pass through Integer(id, 10) or connection.quote (id_list); DERIVED_COLUMNS and MARKER are constants."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "91329ade3702554ab2e13d83dea28d0b9c35246864e6b61d19bfc03a2573d1f8",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/valued.rb",
+      "line": 128,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Transaction.live.where(:user_id => (@user_id)).where(months.map do\n \"(finance_transactions.booked_on >= #{connection.quote(month.iso8601)} AND finance_transactions.booked_on < #{connection.quote(month.next_month.iso8601)})\"\n end.join(\" OR \")).where(\"NOT COALESCE(#{Fx::LedgerValues.new(:currency => (@currency)).direct_condition}, FALSE)\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Valued",
+        "method": "compute"
+      },
+      "user_input": "Fx::LedgerValues.new(:currency => (@currency)).direct_condition",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. @user_id is Integer(user_id) from the constructor; month bounds are ISO dates through connection.quote; LedgerValues#direct_condition quotes the currency and uses Integer decimal places."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "9d65577f7c635c80011676b8f14041975eb7cfd80ab1f6ab562cc9a49cfa2f54",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/database_overview.rb",
+      "line": 44,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "ActiveRecord::Base.connection.select_value(\"SELECT COALESCE(SUM(bytes), 0) FROM (#{STORAGE_TABLES.map do\n ActiveRecord::Base.sanitize_sql_array([\"SELECT COALESCE(SUM(pg_column_size(t.*)), 0) AS bytes FROM #{ActiveRecord::Base.connection.quote_table_name(table)} t WHERE t.user_id = ?\", user.id])\n end.join(\" UNION ALL \")}) sizes\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::DatabaseOverview",
+        "method": "storage_bytes"
+      },
+      "user_input": "STORAGE_TABLES.map do\n ActiveRecord::Base.sanitize_sql_array([\"SELECT COALESCE(SUM(pg_column_size(t.*)), 0) AS bytes FROM #{ActiveRecord::Base.connection.quote_table_name(table)} t WHERE t.user_id = ?\", user.id])\n end.join(\" UNION ALL \")",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Each part is built by sanitize_sql_array with the user id as a bind parameter; table names are DataDeletion::MODELS table names through quote_table_name."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "a1fb398d86f070f8a3a1fc3e7a2a5023dd48df8b2f2731aba51e319d74ca7395",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/refresher.rb",
+      "line": 87,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"#{Facts.keyed_source(Integer(user_id), keys)} DELETE FROM finance_flow_period_facts f USING k WHERE f.user_id = #{Integer(user_id)} AND f.account_key = k.account_key AND f.period = k.period\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Refresher",
+        "method": "recompute"
+      },
+      "user_input": "Facts.keyed_source(Integer(user_id), keys)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (@user_id is Integer(user_id) from the constructor), Facts.keyed_source (Integer account keys, quoted ISO dates) and the constant Facts column lists and SELECT text; table names are literals at the two call sites."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "a2263660d53a2a663a41e79afb46f04ad5878869268cf2a23c75130be5c7f130",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/billie_command/rule.rb",
+      "line": 29,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"SELECT pg_advisory_xact_lock(#{Digest::SHA256.digest(\"billie-command-rule:#{key}\").unpack1(\"q>\")})\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "BillieCommand::Rule",
+        "method": "BillieCommand::Rule.with_version_lock"
+      },
+      "user_input": "Digest::SHA256.digest(\"billie-command-rule:#{key}\").unpack1(\"q>\")",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. lock_id is a 64-bit integer from Digest::SHA256(...).unpack1(\"q>\"); the key itself never reaches the SQL text."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "aa0a237c29bb81d2c3b31765dffbd99f6958a96fa83dc883f9b830c52a21e9c0",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/refresher.rb",
+      "line": 44,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"SELECT pg_try_advisory_xact_lock(hashtextextended('finance_mz:owner:#{Integer(user_id)}', 0))\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Refresher",
+        "method": "lock"
+      },
+      "user_input": "Integer(user_id)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (@user_id is Integer(user_id) from the constructor), Facts.keyed_source (Integer account keys, quoted ISO dates) and the constant Facts column lists and SELECT text; table names are literals at the two call sites."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "afe87c6e76e115c89e7f7100ec5173e2a309b6f81a86f27373bef43a175776d7",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/demo_studio/personal_seed.rb",
+      "line": 428,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.select_rows(\"SELECT cl.relname, ca.attname, pl.relname\\nFROM pg_constraint c\\nJOIN pg_class cl ON cl.oid = c.conrelid JOIN pg_namespace n ON n.oid = cl.relnamespace AND n.nspname = 'public'\\nJOIN pg_class pl ON pl.oid = c.confrelid\\nCROSS JOIN LATERAL unnest(c.conkey, c.confkey) AS k(child_attnum, parent_attnum)\\nJOIN pg_attribute ca ON ca.attrelid = c.conrelid AND ca.attnum = k.child_attnum\\nJOIN pg_attribute pa ON pa.attrelid = c.confrelid AND pa.attnum = k.parent_attnum\\nWHERE c.contype = 'f' AND pa.attname = 'id' AND pl.relname IN (#{tables.map do\n connection.quote(table)\n end.join(\",\")})\\n\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "DemoStudio::PersonalSeed",
+        "method": "foreign_keys"
+      },
+      "user_input": "tables.map do\n connection.quote(table)\n end.join(\",\")",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Operator-only demo seeding tool. Table and column names come from information_schema / pg_constraint and pass through quote_table_name / quote_column_name; `uid` is Integer(@user.id); ids pass through Integer(id, 10) or connection.quote (id_list); DERIVED_COLUMNS and MARKER are constants."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "b17daa920e9e4881ee876dea6b5bf9463ec3ee2642cf896c7a561d113f803707",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/fx/ledger_values.rb",
+      "line": 96,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "relation.where(\"COALESCE(#{direct_condition}, FALSE)\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Fx::LedgerValues",
+        "method": "direct_sums"
+      },
+      "user_input": "direct_condition",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. direct_condition is built from the constant SOURCE/AMOUNT column expressions, connection.quote(@currency) and Integer(Registry::UNITS.fetch(@currency))."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "b1c143084772e3b463d2d7cf5a555f03a032b7b14bb9f9797cbe3a8663437c9c",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization.rb",
+      "line": 93,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.select_value(\"SELECT #{fresh_sql(user_id)}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization",
+        "method": "self.fresh?"
+      },
+      "user_input": "fresh_sql(user_id)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (user_id, limit) and connection.quote(engine_version) in fresh_sql."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "ca5b54ff9e639afcfa78fdf66f8810ffaa30540f269bdc7b743d70d90c691142",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/flows.rb",
+      "line": 86,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "ActiveRecord::Base.connection.select_all(\"SELECT #{Materialization.fresh_sql(scope.user_id)} AS fresh,\\n  COALESCE(SUM(f.entries), 0)::bigint AS transaction_count,\\n  COALESCE(SUM(f.entries) FILTER (WHERE #{\"NOT f.excluded AND NOT f.cancelled AND f.kind IN (#{Domain::COUNTED_KINDS.map do\n ActiveRecord::Base.connection.quote(kind)\n end.join(\", \")})\"} AND f.category = 'Uncategorized'), 0)::bigint AS uncategorized_count,\\n  COALESCE(SUM(f.tax_review_entries) FILTER (WHERE NOT f.excluded), 0)::bigint AS tax_review_count,\\n  COALESCE(SUM(f.entries) FILTER (WHERE f.excluded), 0)::bigint AS excluded_count,\\n  COALESCE(SUM(f.entries) FILTER (WHERE f.kind IN ('transfer', 'card_payment') AND NOT f.excluded), 0)::bigint AS transfer_count,\\n  MIN(f.first_on) FILTER (WHERE #{\"NOT f.excluded AND NOT f.cancelled AND f.kind IN (#{Domain::COUNTED_KINDS.map do\n ActiveRecord::Base.connection.quote(kind)\n end.join(\", \")})\"}) AS period_start, MAX(f.last_on) FILTER (WHERE #{\"NOT f.excluded AND NOT f.cancelled AND f.kind IN (#{Domain::COUNTED_KINDS.map do\n ActiveRecord::Base.connection.quote(kind)\n end.join(\", \")})\"}) AS period_end\\nFROM (SELECT 1) AS one\\nLEFT JOIN finance_flow_period_facts f ON #{new(:values => nil).facts_where(scope, *months)}\\n\".squish, \"Finance::Flows stats\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Flows",
+        "method": "self.stats_from_facts"
+      },
+      "user_input": "Materialization.fresh_sql(scope.user_id)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Interpolations are Materialization.fresh_sql (Integer user id, quoted engine version), Scope#user_id (Integer() in Scope#initialize), Integer account ids (parse_list(...).map(&:to_i), Integer(scope.account_id)), ISO dates and kind/category lists through connection.quote, and LedgerValues#direct_condition (quoted currency, Integer decimal places)."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "cbc0a5caa0c1ce5c88443f6b843e7eda1e329b7305d4c5f398f034c4f581bd72",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/verifier.rb",
+      "line": 85,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.select_rows(\"WITH diff AS (#{[[\"account\", \"finance_account_period_facts\", [\"user_id\", \"bank_account_id\", \"currency\", \"period\", \"entries\", \"posted_sum\", \"confirmed_rows\", \"last_on\", \"last_adjustment_on\", \"statement_currencies\"], Facts.account_select(\"finance_transactions\", :where => (\"t.user_id = #{Integer(user_id)}\")), \"bank_account_id\"], [\"flow\", \"finance_flow_period_facts\", [\"user_id\", \"account_key\", \"period\", \"currency\", \"kind\", \"category\", \"excluded\", \"cancelled\", \"entries\", \"basis_sum\", \"exact_entries\", \"exact_basis_sum\", \"tax_review_entries\", \"first_on\", \"last_on\", \"first_id\", \"exact_first_id\"], Facts.flow_select(\"finance_transactions\", :where => (\"t.user_id = #{Integer(user_id)}\")), \"account_key\"]].map do\n stored = \"SELECT #{columns.join(\", \")} FROM #{table} WHERE user_id = #{Integer(user_id)}\"\n\"SELECT '#{label}:' || #{account} || ':' || period AS bucket FROM ((#{\"SELECT #{columns.join(\", \")} FROM #{table} WHERE user_id = #{Integer(user_id)}\"} EXCEPT #{select}) UNION ALL (#{select} EXCEPT #{\"SELECT #{columns.join(\", \")} FROM #{table} WHERE user_id = #{Integer(user_id)}\"})) d_#{label}\"\n end.join(\" UNION ALL \")})\\nSELECT #{Materialization.fresh_sql(Integer(user_id))}, (SELECT COUNT(*) FROM diff),\\n  (SELECT COALESCE(array_agg(bucket), '{}') FROM (SELECT DISTINCT bucket FROM diff ORDER BY bucket LIMIT #{20}) sample)\\n\".squish)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Verifier",
+        "method": "compare"
+      },
+      "user_input": "[[\"account\", \"finance_account_period_facts\", [\"user_id\", \"bank_account_id\", \"currency\", \"period\", \"entries\", \"posted_sum\", \"confirmed_rows\", \"last_on\", \"last_adjustment_on\", \"statement_currencies\"], Facts.account_select(\"finance_transactions\", :where => (\"t.user_id = #{Integer(user_id)}\")), \"bank_account_id\"], [\"flow\", \"finance_flow_period_facts\", [\"user_id\", \"account_key\", \"period\", \"currency\", \"kind\", \"category\", \"excluded\", \"cancelled\", \"entries\", \"basis_sum\", \"exact_entries\", \"exact_basis_sum\", \"tax_review_entries\", \"first_on\", \"last_on\", \"first_id\", \"exact_first_id\"], Facts.flow_select(\"finance_transactions\", :where => (\"t.user_id = #{Integer(user_id)}\")), \"account_key\"]].map do\n stored = \"SELECT #{columns.join(\", \")} FROM #{table} WHERE user_id = #{Integer(user_id)}\"\n\"SELECT '#{label}:' || #{account} || ':' || period AS bucket FROM ((#{\"SELECT #{columns.join(\", \")} FROM #{table} WHERE user_id = #{Integer(user_id)}\"} EXCEPT #{select}) UNION ALL (#{select} EXCEPT #{\"SELECT #{columns.join(\", \")} FROM #{table} WHERE user_id = #{Integer(user_id)}\"})) d_#{label}\"\n end.join(\" UNION ALL \")",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. @user_id is Integer(user_id) from the constructor; labels, table names, Facts column lists, Facts.*_select text and SAMPLE are constants; fresh_sql takes the Integer id and a quoted engine version."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "cdfb96c5c82d30df7802e3877e904db013d8a8560eafbcb0f8d78c5bf8ce3e41",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/materialization/refresher.rb",
+      "line": 54,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"DELETE FROM finance_flow_period_facts WHERE user_id = #{Integer(user_id)}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Materialization::Refresher",
+        "method": "build"
+      },
+      "user_input": "Integer(user_id)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. The only interpolated values are Integer()-coerced ids (@user_id is Integer(user_id) from the constructor), Facts.keyed_source (Integer account keys, quoted ISO dates) and the constant Facts column lists and SELECT text; table names are literals at the two call sites."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "db7e822bbdebd3f2d93fc598cfc2f0ddb48fc710b5aa8066f259462cb7247054",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/finance/amounts/migration.rb",
+      "line": 69,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Transaction.where(:bank_account_id => a.id, :deleted_at => nil, :superseded_by_id => nil).left_outer_joins(:statement, :bank_account).where(\"booked_on > ?\", a.opening_balance_on).where(:settled_into_id => nil).where(\"#{Sql.currency} <> ?\", a.currency)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::Amounts::Migration",
+        "method": "verify"
+      },
+      "user_input": "Sql.currency",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Finance::Amounts::Sql.currency is a constant COALESCE over fixed column names (its only argument anywhere is the literal placeholder \"?\"); every value in the condition is a bind parameter or a column."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "ec332f58ffb2d2eaddfe855abfc2a02c2a9733ff19760873c397a98995016de7",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/controllers/finance/insight_cards_controller.rb",
+      "line": 31,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params[:metadata].permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Finance::InsightCardsController",
+        "method": "create_event"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Not attribute mass assignment: the hash becomes the JSON `metadata` column of one Finance::InsightEvent on the signed-in user's own insight, after the event-kind allowlist and the METADATA_MAX_BYTES cap. Free-form client telemetry by design."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "fa2e0dce614cc4e86949fa1d2c35255b68075e94561b0324bfd91a8d75a17856",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/demo_studio/personal_seed.rb",
+      "line": 367,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "connection.execute(\"SELECT pg_advisory_xact_lock(#{((Zlib.crc32(\"baie_registry_v1\") << 20) + uid)})\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "DemoStudio::PersonalSeed",
+        "method": "lock!"
+      },
+      "user_input": "((Zlib.crc32(\"baie_registry_v1\") << 20) + uid)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Reviewed 2026-12-10 (PWA-113), false positive. Operator-only demo seeding tool. Table and column names come from information_schema / pg_constraint and pass through quote_table_name / quote_column_name; `uid` is Integer(@user.id); ids pass through Integer(id, 10) or connection.quote (id_list); DERIVED_COLUMNS and MARKER are constants."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}

@@ -37,12 +37,12 @@ jobs:
       IDENTITY_RAILS_COMPAT: "1"
       RAILS_ENV: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # tests/test_compat.py finds Ruby with `mise which ruby`, so Ruby comes from mise.toml here.
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
       - name: Install gems
         run: mise exec -- bundle install --jobs 4
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: Load the full Rails schema into the compatibility database
         run: mise exec -- bin/rails db:create db:schema:load
         env:
@@ -55,31 +55,41 @@ jobs:
     name: Dependency and static security audits
     runs-on: ubuntu-24.04 # Ruby (.ruby-version) has no prebuilt for ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           bundler-cache: true
       - name: bundler-audit (Gemfile.lock)
         run: |
           gem install bundler-audit --no-document
           bundle-audit check --update
+      # PWA-113: a new warning fails the job (exit 3). The 40 warnings reviewed on 2026-12-10 are baselined in
+      # config/brakeman.ignore, each with a note saying why it is a false positive; an entry without a note
+      # (exit 8) or one that no longer matches any code (exit 9) fails too, so the baseline cannot rot.
+      # The version is pinned because fingerprints and checks change between Brakeman releases: when raising
+      # it, re-run locally and review the difference.
       - name: brakeman
         run: |
-          gem install brakeman --no-document
-          brakeman --no-pager --quiet --no-exit-on-warn --format text
-      - uses: actions/setup-node@v4
+          gem install brakeman -v 8.1.1 --no-document
+          brakeman --no-pager --quiet --format text \
+            -i config/brakeman.ignore --ensure-ignore-notes --ensure-no-obsolete-ignore-entries
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - name: npm audit (clients/universal)
         working-directory: clients/universal
         run: npm audit --audit-level=high
-      - uses: dtolnay/rust-toolchain@stable
+      # Only compiles cargo-audit (no project code), so it follows stable: the tool's own minimum Rust version
+      # may be newer than the project's 1.94.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-12-09; toolchain is passed explicitly
+        with:
+          toolchain: stable
       - name: cargo audit (src-tauri)
         working-directory: clients/universal/src-tauri
         run: |
           cargo install cargo-audit --locked
           cargo audit
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: pip-audit (identity-api, locked dependencies)
         working-directory: services/identity-api
         run: |
