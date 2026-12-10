@@ -15,8 +15,22 @@ rel="$(cd "$BASE/current" && pwd -P)"
 if [[ -z "${BILLIE_JOB_LEASE_KEY:-}" && -f "$BASE/secrets/job-lease-key" ]]; then
   export BILLIE_JOB_LEASE_KEY_FILE="${BILLIE_JOB_LEASE_KEY_FILE:-$BASE/secrets/job-lease-key}"
 fi
-[[ -f "$BASE/state/pgpass" ]] && export PGPASSFILE="${PGPASSFILE:-$BASE/state/pgpass}"
+# Database password: the per-role file written by `billie-production db-credentials` (secrets/db/<role>.pgpass, 0640 group
+# _billieprod). libpq only accepts a 0600 file owned by the reader, so it is copied into a private directory of the account
+# running the job (the agent's), exactly like run-service's use_pgpass. Found at cutover 2026-12-10: the old
+# $BASE/state/pgpass no longer exists, so jobs connected without a password and failed.
+unset PGPASSFILE
+job_pgpass() {  # job_pgpass rails|identity
+  local f="$BASE/secrets/db/$1.pgpass" d="${BILLIE_JOB_PGPASS_DIR:-$BASE/state/job-pgpass}" t
+  [[ -r "$f" ]] || { echo "job: $f missing or unreadable (run billie-production db-credentials)" >&2; exit 1; }
+  ( umask 077; mkdir -p "$d" ) && chmod 0700 "$d"
+  [[ -O "$d" && ! -L "$d" ]] || { echo "job: refusing $d: not a private directory of $(id -un)" >&2; exit 1; }
+  t="$(umask 077; mktemp "$d/.$1.XXXXXX")"
+  cat "$f" >"$t" && mv -f "$t" "$d/$1.pgpass"
+  export PGPASSFILE="$d/$1.pgpass"
+}
 rails_env() {
+  job_pgpass rails
   export DATABASE_URL="${RAILS_DATABASE_URL:-${DATABASE_URL:-postgresql://billie_rails_runtime@127.0.0.1:$PG_PORT/$DB_NAME}}"
   local rb="${BILLIE_PROD_RUBY_BIN:-$BASE/runtime/ruby/bin}"
   [[ -x "$rb/ruby" ]] || { echo "job: ruby not found" >&2; exit 1; }
@@ -31,6 +45,7 @@ case "$job" in
   insight-outcomes) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:insight_outcomes_sweep ;;
   receivables-sweep) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:receivables_sweep ;;
   identity-retention)
+    job_pgpass identity
     export DATABASE_URL="${IDENTITY_DATABASE_URL:-postgresql://billie_identity_runtime@127.0.0.1:$PG_PORT/$DB_NAME}"
     export IDENTITY_ENV="${IDENTITY_ENV:-production}" BILLIE_RELEASE_APPROVAL="scheduled-identity-retention"
     cd "$rel/services/identity-api"
