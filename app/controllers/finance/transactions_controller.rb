@@ -108,7 +108,8 @@ module Finance
       return notice if category_before == @transaction.category
 
       source = @transaction.original_description.presence || @transaction.description
-      similar = MerchantRule.remember!(user: current_user, description: source, amount: @transaction.amount, category: @transaction.category)
+      similar = MerchantRule.remember!(user: current_user, description: source, amount: @transaction.amount, category: @transaction.category,
+        account_type: @transaction.bank_account&.account_type)
       return notice if similar.nil?
 
       merchant = Categorizer.merchant_key(source).titleize
