@@ -63,6 +63,11 @@ alternately, alone, at ambient load (~72 on 12 cores, other agents) and with 24 
 | unmodified file, `--hookTimeout=60000`, +24 | 142-127 | | | **13/13, file passed** |
 | timing copy, +12 busy loops | 114 | **30 018 ms** | 2 ms | 13/13 |
 | context closed first, then browser, +12 (2 runs) | 117-123 | `context.close()` 9 / 11 ms, then `browser.close()` **30 026 / 10 510 ms** | 2-3 ms | 13/13 |
+| launch option `__testHookBrowserCloseTimeout: 150000`, +12 (2 runs) | 122 | **30 019 / 10 390 ms** | 2 ms | 13/13 (the internal option is not passed through the client API, so the 30 s cap still applied: whether Chrome would ever exit on its own is not determined) |
+| timing copy, burners stopped | 93 | 121 ms | 4 ms | 13/13 |
+
+Over nine instrumented closes: 121 and 291 ms when the burners were off; under added load 10.4, 10.5 and 12.1 s, or the
+30.0 s cap (four times). Any value above 10 s fails the unmodified file.
 
 - 30 021 ms is Playwright's cap, not a coincidence: `browser.close()` races a graceful exit against
   `DEFAULT_PLAYWRIGHT_TIMEOUT = 3e4` and then SIGKILLs the browser (`playwright-core` 1.65.0,
@@ -74,8 +79,13 @@ alternately, alone, at ambient load (~72 on 12 cores, other agents) and with 24 
   tests themselves have 120-240 s limits and never came close. No isolation problem: the failure needs no other test.
 - Phase-1's separate `scanned-statement.pdf` failure ("Invalid workerSrc type") is unrelated: it comes from a
   symlinked `node_modules` (VL-5).
-- WS12 reached the same diagnosis independently: its uncommitted WIP in the live tree raises the hook limit to
-  120 s. This report's measurements add the reason the bound is safe (Playwright's 30 s kill).
+- WS12 reached the same diagnosis independently and committed **`3975e550`** at 13:40 (this file's `afterAll` gets
+  120 s; every hook in the client suite gets a 30 s default). Verdict on that part of `3975e550`: **CONFIRMED** for
+  this file (120 s > the 30 s cap + kill). **Residual (LOW, WS12):** the new global `hookTimeout: 30_000` equals
+  Playwright's own 30 s cap, so any other hook that closes a browser still fails when the cap is hit (measured
+  30 018-30 026 ms > 30 000 ms). The one such hook today is `test/ocr/railsBrowser.real.test.ts:78`
+  (`afterAll(async () => { await browser?.close(); })`, opt-in: it runs only when a Rails origin is configured).
+  Give it 90-120 s, or set the global hook limit to 60 s.
 
 **Recommended fix** (WS12; not applied by this agent): `patches/vl2/ocr-browser-afterall.patch` (applies to
 `468f69e1`): explicit `afterAll` limit of 90 s with the reason, and close the Vite server in a `finally` so a failing browser
