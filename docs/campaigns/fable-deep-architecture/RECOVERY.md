@@ -1,36 +1,73 @@
-# Recovery: Fable deep architecture campaign
+# Recovery and resume procedure (provider independent)
 
-Automatic recovery after a usage limit or crash is **not** configured. No supervisor or launchd job exists for
-this campaign. A new authorized Claude Code session (model Fable 5.2) resumes by hand:
+Applies to Codex, Claude and Fable alike. Automatic recovery is not configured: no supervisor or scheduled job restarts an
+agent. A person (or a lead session) starts a new session with the prompt at the end. Everything an agent needs is in the repo;
+no conversation is a source of truth.
 
-1. `cd /Users/jyunzhou/Documents/Developing/BillieWeather` and read `AGENT-BRIEF.md`, then `CAMPAIGN-STATUS.md`,
-   `AGENT-REGISTRY.json` and every `workstreams/WSNN.md` (each has Status and "Remaining risks and next steps").
-2. `git status --short`, `git log --oneline 468f69e1..HEAD`, `ops/main-commit.sh claims`.
-   - Claims under `claude-b2962c5e*` belong to this campaign. If no agent of the dead session is alive (a new
-     session cannot reach the old session's agents), its uncommitted edits are orphaned work in progress: inspect
-     the diff per claimed path, finish and test it, or leave it and record it. Do not discard it blindly.
-   - Claims and uncommitted changes under any other label are not this campaign's: leave them alone.
-3. For each workstream whose status is not DONE, start one Fable agent with the workstream's scope (section 5-16
-   of the owner's campaign prompt, summarized in `TASK-REGISTRY.json`) and tell it to resume from its WS file.
-4. Test databases use `TEST_ENV_NUMBER=fdNN` (`untitled_application_test_BillieWeatherfdNN`) and
-   `bw_identity_fdNN_test`. Drop leftovers when the campaign ends:
-   `psql -l | grep -E 'fd[0-9v]+'`.
-5. Scratch data lived in the old session's scratchpad and can be gone. Nothing durable is kept there.
+## 1. Source of truth, in order
 
-## Pre-Fable phase (from 2026-12-10 13:00 CST)
+1. **Git** (`main`, `git log 468f69e1..HEAD`, `git status --porcelain`) and `ops/main-commit.sh claims`.
+2. `CODEX-TASK-REGISTRY.json` (task states, owners, last test results) and `CODEX-TRANSFER-STATUS.md` (board, resources).
+3. `CLAUDE-CHECKPOINT.md` (agents, classification of uncommitted paths) and the "Claude checkpoint" or "Codex checkpoint" section at the top of
+   `workstreams/WSnn.md`, `OOS.md`, `LOW.md`.
+4. `PRE-FABLE-VERIFICATION.md` (verdicts, defects VL2-n, test recipe in section 8), `OWNER-DECISIONS.md`,
+   `REMAINING-FABLE-QUEUE.md`, `CONFLICT-REGISTER.md`, `AGENT-BRIEF.md` (rules), `AGENTS.md` and `CLAUDE.md`.
+5. Older records (`FABLE-HANDOFF.md`, `TASK-REGISTRY.json`, `MID-CAMPAIGN-STATUS.zh.md`) are history; where they disagree with
+   Git or the registry, Git and the registry win.
 
-- The twelve Fable workstream agents stopped at ~12:55 on the usage limit. Their uncommitted work was copied to
-  `~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/` (`HEAD`, `status.txt`, `claims.txt`,
-  `tracked.diff` to `git apply` on that HEAD, `untracked.tgz`). Restore only paths that are missing from the
-  tree, and only after checking they were not committed since.
-- The lead continues on Opus 5.5 with six workstream sub-leads, a verification lead, a coordinator, a handoff
-  agent and two backlog agents (registry: `AGENT-REGISTRY.json`, dashboard: `PRE-FABLE-STATUS.md`).
-- To start Fable: paste `FABLE-MASTER-PROMPT.md` into a new session.
-- Heavy test runs go through `/private/tmp/claude-501/s/392641121415/scratchpad/bin/test-slot` (4 slots). The
-  scratchpad can vanish on reboot; recreate the script from the brief if needed.
+## 2. Verify state before acting
 
-Restart prompt for a new session:
+```
+cd /Users/jyunzhou/Documents/Developing/BillieWeather
+git rev-parse --short HEAD; git log --oneline -5; git status --porcelain | wc -l
+ops/main-commit.sh claims
+```
 
-> Resume the Fable deep architecture campaign in /Users/jyunzhou/Documents/Developing/BillieWeather. Read
-> docs/campaigns/fable-deep-architecture/RECOVERY.md and follow it. Use Fable (medium effort) for every agent.
-> Do not repeat workstreams marked DONE. Finish with FINAL-REPORT.zh.md.
+At the transfer: HEAD `80fee4a0` (docs commits may sit on top), 150 uncommitted entries, no claims. Compare with
+`CODEX-TRANSFER-STATUS.md` section 2. Claims under a label whose session is dead are orphaned: inspect the diff per claimed
+path, finish or record it; do not discard it. Claims and uncommitted changes under another label are not yours (Task 01 and the
+owner included): leave them alone. `git status` paths that match `CLAUDE-CHECKPOINT.md` section 4 belong to the campaign;
+UNATTRIBUTED rows do not.
+
+## 3. Restore from backup
+
+Backups are outside Git: `~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1435/` (and `wip-20261210T1302/`), each with
+`HEAD`, `status.txt`, `claims.txt`, `tracked.diff` (`git diff --binary HEAD`), `untracked.tgz`. Only if work is lost: in a
+scratch clone at the file `HEAD`, `git apply --binary tracked.diff`, `tar -xzf untracked.tgz`; then copy back only the paths that are
+missing or unchanged in the real tree. Never overwrite newer work. Take a new snapshot (same four files) before any risky step.
+
+## 4. Test slot, tags, labels
+
+- Heavy commands: `~/.billieweather-dev/campaigns/claude-b2962c5e/bin/test-slot <cmd...>` (3 slots, `BW_TEST_SLOTS`, state in
+  `~/.billieweather-dev/campaigns/test-slots`). If the script is gone, recreate a counting lock with the same behaviour; the
+  machine is shared and swaps under load.
+- Test isolation: Rails `TEST_ENV_NUMBER=<tag>` (database `untitled_application_test<tag>`); identity-api `bw_identity_<tag>_test`;
+  never share a tag between agents. Test an `git archive HEAD | tar -x` export plus an overlay of your paths, never the dirty tree.
+  Recipe, Node 24, mise Ruby 4.0.10, `uv run --python 3.13`, isolated Rust toolchain: `PRE-FABLE-VERIFICATION.md` section 8 and
+  `WS12.md`.
+- Labels: Claude `claude-<session>-<role>`, Codex `codex-<short-id>` (one per agent), Fable as its Claude session label. The label is
+  the claim owner and the `ops/main-commit.sh` session label. Release all claims when you stop.
+- Task states: CLAUDE_ACTIVE, CHECKPOINTING, READY_FOR_CODEX, CODEX_OWNED, BLOCKED, COMPLETED, VERIFIED. Write a checkpoint section
+  (state, paths, test commands and results, next step) at the top of the WS file **before** you stop or hit a limit.
+- Leftover databases: `psql -h /tmp -lqt | cut -d'|' -f1 | grep fd`; the reuse and drop list is in `CODEX-TRANSFER-STATUS.md` section 6.
+
+## 5. Hard limits (every provider)
+
+No branches or worktrees, no push, no deploy, no Production or Neon access, no credential changes, no failover, no unclaimed edits, no
+`git add -A`. Commit only your paths through `ops/main-commit.sh commit`. Owner operations are prepared as patches and tasks.
+
+## 6. Restart prompts
+
+**Codex** (full takeover): paste `CODEX-MASTER-PROMPT.md`.
+
+**Claude (Opus or Sonnet) or Fable (resume or take a returned item):**
+
+> Resume the BillieWeather deep architecture campaign in /Users/jyunzhou/Documents/Developing/BillieWeather. Do not start over.
+> Read AGENTS.md, CLAUDE.md, then docs/campaigns/fable-deep-architecture/RECOVERY.md and follow it, then CODEX-TRANSFER-STATUS.md,
+> CODEX-TASK-REGISTRY.json, CLAUDE-CHECKPOINT.md, AGENT-BRIEF.md and the workstream files you will touch. Take only the tasks I
+> name (or, for Fable, the items under "Returned to Fable" in REMAINING-FABLE-QUEUE.md). Verify HEAD and `git status` against
+> CODEX-TRANSFER-STATUS.md, claim your files with ops/main-commit.sh under your own label, test through test-slot in `git archive`
+> exports, commit only your paths, update the registry and WS files, write a checkpoint section before stopping, and release your
+> claims. Never push, deploy or touch Production. Use Fable at medium effort for design items; report in Chinese.
+
+**Fable only (original first-pass launch):** `FABLE-MASTER-PROMPT.md` (read its header: it predates the Codex transfer).

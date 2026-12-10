@@ -334,7 +334,7 @@ only), `:393-425` (`remove!`, `budget.destroy!` at `:414`); `budget_scopes.rb:31
 **Done today (design decided, WS06, Fable).** `docs/architecture/budget-engine.md` §9 (D1: name-keyed references,
 one transactional rewrite, "a reference follows the entries it counted", nothing destroyed, schema guard) and §10
 (D2: immutable closed rows + versioned restatements; grace period kept as alternative behind
-`BILLIE_BUDGET_CLOSED_PERIOD_POLICY`, default `restatement`). Committed: `6eef3936` (migration `060000`),
+`BILLIE_BUDGET_CLOSED_PERIOD_POLICY`; **default changed at `123d1f14` to `grace_period` with 0 days: closed history is frozen and late differences are only recorded; this text originally said `restatement`**). Committed: `6eef3936` (migration `060000`),
 `6d2c30c5` (device side). WIP (label `claude-b2962c5e-ws06`): `budget_category_references.rb`, `budget_close_policy.rb`,
 `budget_restatements.rb`, `budget_period_restatement.rb`, `budget_history.rb`, `budget_scopes.rb`, `category.rb`,
 `budget_period.rb`, `budget_maintenance_job.rb`, finance-core `src/budget`, fixtures and tests.
@@ -348,8 +348,7 @@ audit's own routing).
 **Fable part.** None required. FT-8 rollover unification is rated Opus by the audit; escalate only if the Rails and
 TS engines disagree in ways a contract cannot settle.
 
-**Owner decisions.** O4: the implementation defaults to `restatement`, the nightly review recommended a grace period,
-and spec §7 said closed history is immutable. Owner confirms the default (both are implemented). Scheduling
+**Owner decisions.** O4 (D5): the code default is `grace_period` with 0 days (changed from `restatement` at `123d1f14` because `restatement` changes figures people have already seen); the nightly review recommended a 30-day grace period, and spec §7 said closed history is immutable. Owner confirms the default (both are implemented). Scheduling
 `BudgetMaintenanceJob` (patch to migration lead).
 
 ---

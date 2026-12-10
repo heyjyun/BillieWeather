@@ -1,5 +1,13 @@
 # Owner decisions: Fable deep architecture and pre-Fable campaigns
 
+> **Codex transfer (2026-12-10 ~14:50 CST).** The owner transferred the whole campaign to Codex. All decisions below are
+> kept unchanged. **None of them blocks starting Codex**: each waits only for its own operation (push, release,
+> Production operation, product choice), and Codex continues independent work meanwhile and collects new questions into this list
+> (one batch, no interruptions). D3 is closed. D13 now reads: Codex owns the former Fable design tasks (`CX-D01..D07`); a return to
+> Fable follows `REMAINING-FABLE-QUEUE.md` section 3. Facts at the transfer: HEAD `80fee4a0`, 197 commits unpushed
+> (so D1 is "197 ahead", not ~100), nothing deployed. D5: the code default is `grace_period` with 0 days (`123d1f14`).
+> Task ids that depend on a decision are in `CODEX-TASK-REGISTRY.json` (`owner_decision` field).
+
 One list for the owner. Each entry: the decision, the recommendation, and what waits on it. Engineering choices
 are not listed here; they are recorded in the workstream files. Workstream files may hold more detail; this list
 is refreshed by the lead.
@@ -22,3 +30,4 @@ is refreshed by the lead.
 | D15 | PDF statement auto-import now requires the opening balance plus the rows to equal the ending balance (PWA-105, `24bb221f`), and a statement whose day/month order cannot be proven goes to review instead of importing (PWA-098). Consequence: PDFs without printed balances no longer auto-import; the person reviews them. | Keep: a silently incomplete or misdated statement is worse than one review step. Reversible in code. | Nothing; it is already on `main` (not deployed). |
 | D16 | Identity release consequences (WS01/WS04, `75fd0e8d`, `66285ae4`, `b40cd4a7`, `edf50896`, `d20bbdb2`): (a) once the new identity service is released, installed Stable apps hide the Google button until a new Stable build ships (password sign-in unaffected); (b) Production needs identity migrations 0008 and 0009 plus the Rails migration `e681a454`; (c) confirm Production identity `PUBLIC_URL` is `https://id.billieweather.com` before deploying the Rails issuer check; (d) the strict CSP ships report-only, to be enforced one directive at a time; (e) PWA-017 needs a durable job backend choice for security mail. | Release identity and a new Stable build together; enforce CSP after a week of clean reports; pick the job backend with the F8 failover work. | Production identity hardening, the Google device binding and the registration takeover fix. |
 | D14 | Schedule the jobs that were implemented but are not scheduled anywhere (journal reconciliation, credit hold reaper and grant expiry, budget maintenance). Prepared steps: `docs/operations/SCHEDULED_JOBS.md`. | Schedule on the Production Mac after release. | Self-healing of missed journal posts and stranded credit holds. |
+| D17 | Smaller product and infrastructure choices raised by the workstreams: (a) delete the AI open-access feature or keep it capped at 14 days (PWA-183, `f1e44cc2`); (b) enable the `pg_trgm` extension for the transactions search index (migration prepared in `patches/ws11-wip/`); (c) PWA-155 privacy policy text (`patches/ws10/`); (d) PWA-166 key escrow, PWA-171 retire legacy backup; (e) PWA-013 foreign-key change (`patches/ws07/PWA-013-set-null-column-list.md`); (f) schedule `finance:forecast_snapshots:prune APPLY=1` (KEEP_DAYS 400); (g) the `-ws08` Neon role read-only default (patch 01b) after the write-path enumeration (`CX-A16`). | Decide in one sitting; none is urgent. | Each item waits only for its own change. |
