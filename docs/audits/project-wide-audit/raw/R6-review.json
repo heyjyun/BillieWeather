@@ -1,0 +1,280 @@
+{
+ "verdict_per_file": [
+  {
+   "file": "app/services/ai/error.rb",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "app/services/ai/gateway.rb",
+   "verdict": "approve",
+   "issues": [
+    "nit: error.usage_event_ids shares the gateway's live array (not a copy); harmless since the Interpreter concats it."
+   ]
+  },
+  {
+   "file": "app/services/finance/receipt_fields.rb",
+   "verdict": "approve",
+   "issues": [
+    "non-blocking behaviour change: '1,23,456' (Indian grouping) and '1,234.' were accepted before (all commas deleted) and are now amount_invalid; '12,50'/'1,5' now 12.50/1.5 instead of 1250/15 (intended, matches client). Verified via runner: ' 12.50 ', '1234.5', '-12.00', floats, integers, BigDecimal, '$1,234.5', '+1,234.5', '12.5e1' all still parse. Callers: ReceiptIngestion#apply_fields!, ReceiptReconciler#update_fields only (user-typed fields)."
+   ]
+  },
+  {
+   "file": "app/services/finance/provider_privacy.rb",
+   "verdict": "approve",
+   "issues": [
+    "non-blocking: a bare 64-char [0-9a-f] token (word-bounded) is blanked before the card check, so e.g. four 16-digit card numbers pasted with no separators (64 digits) would no longer be flagged (they were not flagged before either, since NUMBER caps at 19 digits). Optionally require at least one a-f letter in DIGEST. Real spaced/dashed card numbers next to a digest are still caught (tested)."
+   ]
+  },
+  {
+   "file": "app/services/tax/workpaper.rb",
+   "verdict": "approve",
+   "issues": [
+    "Reuses Finance::TransactionCsv.safe_text; also covers leading whitespace and full-width forms; non-strings untouched."
+   ]
+  },
+  {
+   "file": "app/views/finance/budgets/_method_plan.html.erb",
+   "verdict": "approve",
+   "issues": [
+    "Version field is fine: HTML update always redirects to finance_budgets_path(plan:), so each following form is re-rendered with a fresh version; stale only on genuine double-submit/other-tab edit, which is the intent."
+   ]
+  },
+  {
+   "file": "app/views/finance/budgets/_method_status.html.erb",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "app/views/finance/budgets/_plan.html.erb",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "config/locales/ask_billie_global.ja.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/ask_billie_global.ko.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/ask_billie_global.zh-CN.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/ask_billie_global.zh-TW.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/billie_multi_account.ja.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/billie_multi_account.ko.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/billie_multi_account.zh-CN.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/billie_multi_account.zh-TW.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/financing_links.ja.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/financing_links.ko.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/financing_links.zh-CN.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "config/locales/financing_links.zh-TW.yml",
+   "verdict": "approve",
+   "issues": [
+    "other-only plural hash flattened to plain string; correct since count==1 would raise InvalidPluralizationData. Text unchanged."
+   ]
+  },
+  {
+   "file": "clients/universal/src/categories/CategoriesCharts.tsx",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "clients/universal/src/categories/categories.css",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "clients/universal/src/i18n/insights.ts",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "clients/universal/src/insights/FeedbackControls.tsx",
+   "verdict": "approve",
+   "issues": [
+    "nit: failed flag is not cleared when the user cancels/switches rating; error text can linger."
+   ]
+  },
+  {
+   "file": "clients/universal/src/insights/InsightCard.tsx",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "clients/universal/src/pages/BudgetsHome.tsx",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "clients/universal/src/recurring/RecurringCharts.tsx",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "clients/universal/src/recurring/recurring.css",
+   "verdict": "approve",
+   "issues": [
+    "nit: .rb-donut-legend li still has cursor:pointer/flex; harmless."
+   ]
+  },
+  {
+   "file": "clients/universal/src/reports/Library.tsx",
+   "verdict": "approve",
+   "issues": [
+    "nit: the generateFailed status is only cleared on the next submit, not when the query changes (the [query] effect resets outcome only), so the message can linger after typing a new query."
+   ]
+  },
+  {
+   "file": "clients/universal/src/reports/i18n/reports.json",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "clients/universal/test/r5bUiFixes.test.tsx",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "test/i18n/plural_forms_test.rb",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "test/integration/budget_replay_test.rb",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "test/services/ai/gateway_error_usage_test.rb",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "test/services/finance/provider_privacy_test.rb",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "test/services/finance/receipt_fields_test.rb",
+   "verdict": "approve",
+   "issues": []
+  },
+  {
+   "file": "test/services/tax/workpaper_csv_test.rb",
+   "verdict": "approve",
+   "issues": []
+  }
+ ],
+ "tests_run": [
+  {
+   "command": "RAILS_ENV=test bin/rails test test/i18n/plural_forms_test.rb (2 tests)",
+   "result": "pass"
+  },
+  {
+   "command": "... test/integration/budget_replay_test.rb (2 tests)",
+   "result": "pass"
+  },
+  {
+   "command": "... test/services/ai/gateway_error_usage_test.rb (2)",
+   "result": "pass"
+  },
+  {
+   "command": "... test/services/finance/provider_privacy_test.rb (3)",
+   "result": "pass"
+  },
+  {
+   "command": "... test/services/finance/receipt_fields_test.rb (15)",
+   "result": "pass"
+  },
+  {
+   "command": "... test/services/tax/workpaper_csv_test.rb (9)",
+   "result": "pass"
+  },
+  {
+   "command": "... test/integration/budget_security_test.rb (26)",
+   "result": "pass"
+  },
+  {
+   "command": "... test/services/finance/receipt_reconciliation_test.rb (24)",
+   "result": "pass"
+  },
+  {
+   "command": "... test/integration/finance_budgets_controller_test.rb (12)",
+   "result": "pass"
+  },
+  {
+   "command": "... test/integration/finance_budget_planning_test.rb (3)",
+   "result": "pass"
+  },
+  {
+   "command": "cd clients/universal && npx tsc --noEmit (Node 24.15, clean)",
+   "result": "pass"
+  },
+  {
+   "command": "npx vitest run test/r5bUiFixes.test.tsx (9 tests)",
+   "result": "pass"
+  }
+ ],
+ "blocking_issues": []
+}

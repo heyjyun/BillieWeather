@@ -1,0 +1,106 @@
+{
+  "campaign": "BillieWeather project-wide audit",
+  "director_session": "claude-3413dc26",
+  "director_session_name": "BillieWeather project-wide audit campaign",
+  "started_at": "2026-12-09T17:56:00-06:00",
+  "snapshot": "5c532227",
+  "status": "COMPLETE_PENDING_OWNER_DECISIONS",
+  "claims": [
+    "docs/audits/project-wide-audit"
+  ],
+  "task_register_row": "2026-12-09 17:59:07 claude-3413dc26 (tasks.tsv)",
+  "commit_policy": {
+    "branches_worktrees": "none (AGENTS.md main-only; hooks refuse branches; allowed-branches is empty and the audit may not edit it). The prompt's request for audit branches is overridden by project rules; recorded in OWNER-DECISIONS.md",
+    "fixes": "L1 only, unclaimed paths only, via ops/main-commit.sh commit claude-3413dc26, batched into few commits",
+    "freeze": "NO commits to main while the migration cutover window C0-C9 is open (migration lead request 2026-12-09 ~18:05)"
+  },
+  "migration_protocol": {
+    "lead": "claude-582ff47d (session name 'BillieWeather local production migration takeover')",
+    "ack_received": "2026-12-09 ~18:05: boundaries accepted; lead will message before C0-C9 starts and when it closes; findings for its area go into MIGRATION-COORDINATION.md, read before G12",
+    "cutover_window_open": false,
+    "path_holds": [],
+    "window_opened_at": "2026-12-09 ~19:35 CST (lead message); FREEZE: no commits to main, no tests, nothing against api/id.billieweather.com until lead says \"window closed\"",
+    "window_closed_at": "2026-12-10 00:48 UTC"
+  },
+  "forbidden_runtime": [
+    ":5433 local Production PG",
+    "Neon",
+    "Cloud Run",
+    "Cloudflare",
+    "Secret Manager",
+    "/Library/BillieWeather",
+    ":3000",
+    ":8100",
+    ":5434",
+    "Dev.app",
+    "Stable app",
+    "owner SQLite",
+    ":3100 LIVE Production Rails",
+    ":8200 LIVE Production identity"
+  ],
+  "rounds": {
+    "R1_discovery": "done (raw/inventory.json, raw/ownership.json)",
+    "R2_specialized_inspection": "done 2026-12-09 ~18:50 (16 workstreams, raw/A*.json; register PWA-001..)",
+    "R3_deep_investigation": "done: raw/R3a.json (sync/settlements), R3b.json (XSS/pages), R3c.json (identity-api)",
+    "R4_cross_audit": "done: V1, V2, V3",
+    "R5_remediation": "done: commit 081aab7d (deployed to Dev; not in Production)",
+    "R6_regression": "done: R6 approve, no blockers",
+    "R7_fable": "done: FABLE-TASK-BACKLOG.md, FABLE-PROMPTS/ (FT-1,2,4,6)",
+    "R8_residual": "done: AUDIT-COVERAGE.md, MASTER-AUDIT-REPORT.zh.md \u00a72/\u00a713/\u00a715"
+  },
+  "wave1_outputs_expected": [
+    "raw/ownership.json",
+    "raw/inventory.json",
+    "raw/A04a.json",
+    "raw/A04b.json",
+    "raw/A04c.json",
+    "raw/A05.json",
+    "raw/A03-A15.json",
+    "raw/A08.json",
+    "raw/A01-A02.json",
+    "raw/A06-A18.json",
+    "raw/A07.json",
+    "raw/A09-A10.json",
+    "raw/A11.json",
+    "raw/A14-A19.json",
+    "raw/A16-A20.json",
+    "raw/A13.json",
+    "raw/A12.json",
+    "raw/A17.json"
+  ],
+  "resume_procedure": "See HANDOFF.md",
+  "wave2_outputs_expected": [
+    "raw/V1-verification.json",
+    "raw/V2-verification.json",
+    "raw/R3a.json",
+    "raw/R3b.json",
+    "raw/R3c.json"
+  ],
+  "director_verified": [
+    "A09-A10-01 receipt comma strip (code read)",
+    "A16-01 no offsite upload (grep)",
+    "A03-A15-01 inline enqueue_at NotImplementedError (activejob source)",
+    "A17-01 inline adapter override (downgraded to L2)",
+    "A04a-02 OfficialAccountSync not used by migration (grep)"
+  ],
+  "remediation_queue_l1_candidates": [
+    "A09-A10-01",
+    "A04b-03",
+    "A03-A15-01 (journal_source rescue)",
+    "A13-01",
+    "A13-02",
+    "A06-01",
+    "A06-03",
+    "A12-01..03",
+    "A17-05",
+    "A08-01 (pending V2)"
+  ],
+  "uncommitted_audit_paths_note": "Use `grep claude-3413dc26 .git/billie-coordination/claims.tsv` for exact list; foreign uncommitted files (lib/billie_job_guard.rb, config/initializers/zz_billie_job_guard.rb, app/services/login_events/retention.rb, test/lib/billie_job_guard_test.rb) belong to the migration lead: never stage them.",
+  "pending_after_window": [
+    "DONE: window closed 2026-12-10 00:48 UTC",
+    "DONE: F8 journal_source fix + docs committed (see FIXES-CHANGELOG.md)",
+    "OPTIONAL L1 batch 2: A05-01 web sign-in/password rate_limit; R3a-06 409 all_duplicates mapping; R6 nits",
+    "OWNER: OD-A2..OD-A8; ask migration lead to include 081aab7d + F8 in a later release overlay",
+    "FABLE: start FT-1 after C11 stability"
+  ]
+}

@@ -1,0 +1,236 @@
+{
+ "workstream": "A06-A18",
+ "agent_model": "sonnet",
+ "snapshot": "b2f4a7e9",
+ "scope_covered": [
+  "clients/universal/src/App.tsx",
+  "pages/{Budgets,BudgetsHome,Insights,Transactions,Accounts,Import,Manual,FinancialDataHub}.tsx",
+  "components/EntryForm.tsx",
+  "categories/CategoriesCharts.tsx",
+  "recurring/*",
+  "accounts/AccountsPage.tsx",
+  "insights/InsightCard.tsx",
+  "services/ledger.ts (budget/month start validators)",
+  "app/views ERB grep for a11y patterns"
+ ],
+ "scope_not_covered": [
+  "Full per-file read of 440 client files; reports studio, tax pages, settings sections, AI connection UIs, Rails Stimulus controllers (only grepped)",
+  "End-to-end journey tracing (sign up to AI ask) and native offline/sync conflict UX: only SyncStatus read; no conflict-resolution UI found in SyncStatus.tsx (states: checking/synced/offline/failed/currencyMismatch), unverified deeper",
+  "docs/progress done-but-unwired cross-check not completed",
+  "services/ocr (OCR campaign, read-only, not audited)"
+ ],
+ "findings": [
+  {
+   "local_id": "A06-01",
+   "domain": "A06",
+   "title": "AI Insight card actions (dismiss/later/rate/withdraw) fail silently when the API call rejects",
+   "kind": "defect",
+   "severity": "medium",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/pages/Insights.tsx:87",
+    "clients/universal/src/pages/Insights.tsx:93",
+    "clients/universal/src/insights/InsightCard.tsx:118",
+    "clients/universal/src/insights/InsightCard.tsx:119"
+   ],
+   "symbols": [
+    "Insights#handleEvent",
+    "Insights#handleRate",
+    "InsightCard"
+   ],
+   "description": "handleEvent/handleRate/handleWithdraw await resolvedClient.* with no try/catch; InsightCard calls them as `void onEvent(...)`. When the request rejects (offline, 5xx) the card stays, no message is shown, and an unhandled promise rejection is raised. Contrast refresh() in the same file, which catches.",
+   "evidence": "InsightCard.tsx:118 `onClick={() => void onEvent(\"deferred\")}`; Insights.tsx:87-91 `await resolvedClient.recordEvent(card.id, kind); if (kind === ...) setCards(...)` no catch.",
+   "reproduction": "Static read; not executed. Go offline on the Insights page and click Dismiss.",
+   "expected": "Visible error and retry; no unhandled rejection.",
+   "actual": "Click appears to do nothing.",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Wrap in try/catch and surface an InlineFeedback error per card (or page-level status).",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A06-02",
+   "domain": "A06",
+   "title": "Budget 'month start day' input: invalid value is shown as current and the failed save is swallowed",
+   "kind": "defect",
+   "severity": "low",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/pages/Budgets.tsx:100",
+    "clients/universal/src/pages/Budgets.tsx:101",
+    "clients/universal/src/services/ledger.ts:611"
+   ],
+   "symbols": [
+    "Budgets createExtras monthStart input",
+    "Ledger#setMonthStartDay"
+   ],
+   "description": "onChange stores Number(e.target.value) (empty string -> 0, non-integer such as 1.5 -> 1.5); onBlur calls setMonthStartDay(Math.min(28,Math.max(1,monthStart))). Ledger throws LedgerError for non-integers (e.g. 1.5), and the call is `void ...then(refresh)` with no catch, so the setting is not saved yet the field keeps showing the typed value. Empty input is clamped to 1 and saved, but the field still shows 0/blank until reload.",
+   "evidence": "Budgets.tsx:100-101; ledger.ts:611-613 `if (!Number.isInteger(day) || day < 1 || day > 28) throw new LedgerError(...)`.",
+   "reproduction": "Static; type 1.5 into the field in the budget create form and blur. Not executed.",
+   "expected": "Field reflects the saved (clamped, integer) value or shows the error.",
+   "actual": "UI shows unsaved value as if applied; unhandled rejection.",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Round/clamp into state on blur, catch errors and show feedback.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A06-03",
+   "domain": "A06",
+   "title": "Donut-chart legends in Categories and Recurring are click-only list items (not keyboard or screen-reader operable)",
+   "kind": "defect",
+   "severity": "low",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/categories/CategoriesCharts.tsx:64",
+    "clients/universal/src/recurring/RecurringCharts.tsx:120"
+   ],
+   "symbols": [
+    "CategoriesDonut legend",
+    "RecurringCharts donut legend"
+   ],
+   "description": "<li onClick> with pointer cursor and no role/tabIndex/key handler; the only way to drill into a category from the chart legend is the mouse. (The SVG arcs have aria-label but their activation state was not verified for keyboard.) Recurring legend items also have no text alternative for the colour swatch beyond the name, which is acceptable.",
+   "evidence": "CategoriesCharts.tsx:64 `<li key=... onClick={() => ... onSelect(arc.category)} style={{cursor:'pointer'}}>`; RecurringCharts.tsx:120 same pattern.",
+   "reproduction": "Static; Tab through the Categories page and try to activate a legend entry.",
+   "expected": "Legend entries are buttons (or the list offers an equivalent keyboard path).",
+   "actual": "Mouse-only.",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Render a <button> inside each <li>.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A06-04",
+   "domain": "A06",
+   "title": "Several page-level data reads have no error handling or stale-response guard (silent failure, out-of-order results shown as current)",
+   "kind": "defect",
+   "severity": "low",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "clients/universal/src/pages/Transactions.tsx:73",
+    "clients/universal/src/pages/Transactions.tsx:76",
+    "clients/universal/src/pages/Transactions.tsx:77",
+    "clients/universal/src/pages/Import.tsx:97",
+    "clients/universal/src/pages/FinancialDataHub.tsx:98",
+    "clients/universal/src/pages/Manual.tsx:26",
+    "clients/universal/src/pages/Accounts.tsx:263"
+   ],
+   "symbols": [
+    "Transactions effects",
+    "Accounts subledger effect"
+   ],
+   "description": "Local-SQLite reads are fired with `void x.then(set)` and no catch (Transactions 73/76/77 also lack a cancellation flag, so an older slower query can overwrite a newer one after rapid edits; Trash view can show stale rows). Accounts.tsx:247/263 swallow errors with .catch(() => {}) leaving the previous maps shown as current. Failures produce unhandled rejections and no UI state.",
+   "evidence": "Transactions.tsx:73 `useEffect(() => { void store.ledger.suspectIncome().then(setSuspects); }, [store, transactions]);` (no live flag). Accounts.tsx:263 `.catch(() => {})` retains prior value.",
+   "reproduction": "Static; hypothesis for the race (not reproduced).",
+   "expected": "Cancelled/guarded effects and an error state.",
+   "actual": "Silent failure / possible stale overwrite.",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Add live flag + catch (set empty/error state) as already done in Accounts.tsx:253.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A06-05",
+   "domain": "A06",
+   "title": "Page-level client navigation is state-based; there is no router, only #/settings/<tab> is deep-linkable",
+   "kind": "improvement",
+   "severity": "info",
+   "complexity": "L2",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/App.tsx:277",
+    "clients/universal/src/App.tsx:282"
+   ],
+   "symbols": [
+    "App Shell"
+   ],
+   "description": "Only Settings writes a hash; all other pages (Transactions, Reports, Budgets, etc.) are not reflected in the URL, so browser reload in the web build returns to Dashboard, and links to a page cannot be shared. Back/forward is handled by custom HistoryControls. No dead links or unreachable pages found: every Page value in App.tsx is rendered, and the sidebar plus Feature Library plus Settings cover the modules.",
+   "evidence": "App.tsx:278-283 hash handling is Settings-only.",
+   "reproduction": "Static.",
+   "expected": "",
+   "actual": "",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Document as known limitation; not a defect.",
+   "regression_risk": "",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A06-06",
+   "domain": "A06",
+   "title": "Checked clean: amount/date entry validation and transfer form",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/components/EntryForm.tsx:18",
+    "clients/universal/src/components/EntryForm.tsx:129",
+    "clients/universal/src/services/ledger.ts:2296"
+   ],
+   "symbols": [
+    "parseAmount",
+    "Ledger#saveBudget"
+   ],
+   "description": "parseAmount rejects non-numeric text, >2 decimals, negatives (except adjustments), and the ledger re-validates (budget amount/alert bounds are enforced in the ledger, not just by input min/max). Transfers support destination amount and fee. Errors are focused on submit.",
+   "evidence": "Read EntryForm.tsx:18-30,120-140 and ledger.ts:2296-2302.",
+   "reproduction": "Static.",
+   "expected": "",
+   "actual": "",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A06-07",
+   "domain": "A06",
+   "title": "Checked clean: modals and nav accessibility",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "clients/universal/src/accounts/AccountsPage.tsx:291",
+    "clients/universal/src/App.tsx:316"
+   ],
+   "symbols": [
+    "AccountsPage drawer",
+    "Shell nav"
+   ],
+   "description": "Accounts drawer traps Tab, restores focus and closes on Escape; nav buttons use aria-current and aria-labels; skip link exists; budget progress bars have role=progressbar plus text amounts (status not colour-only). No <img> without alt and no div/span onClick handlers in Rails ERB views. Inline confirm dialogs (receivables/actions.tsx:40, categories/Dialog.tsx) are non-modal by design.",
+   "evidence": "grep over app/views for onclick on div/span/tr and <img> without alt returned nothing.",
+   "reproduction": "Static.",
+   "expected": "",
+   "actual": "",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  }
+ ]
+}

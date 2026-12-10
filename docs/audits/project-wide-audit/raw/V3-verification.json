@@ -1,0 +1,53 @@
+{
+  "verifier": "V3",
+  "model": "opus",
+  "snapshot": "b06c3baed3b80609ba93dd0669ab80a83ccce392",
+  "results": [
+    {
+      "claim": "E1",
+      "source_finding": "R3a-01",
+      "verdict": "CONFIRMED",
+      "severity_after_review": "high",
+      "complexity_after_review": "L3",
+      "evidence": "Static: ledger.ts refundCandidates where = \"t.deleted_at IS NULL AND t.kind = 'expense' AND t.amount_cents < 0\" (no remote_id filter); linkRefund updates only the refund row (locally_modified=1 on the refund, not the expense). store.ts applyWebData: next.amount_cents = transaction.amountCents ALWAYS (even when keepLocal), kind from web unless the expense is locally_modified; everything goes into one this.db.transaction(statements); 0008_refund_integrity.sql transactions_refund_expense_guard BEFORE UPDATE OF amount_cents, kind raises refund_too_large when NEW.kind<>'expense' or -NEW.amount < linked refunds (not redefined by any later migration; 0009 only replaces transactions_refund_update_guard). src-tauri/src/transaction.rs execute_all: BEGIN IMMEDIATE ... commit, error returns before commit (rollback). webSync.ts syncFromWeb: markWebChecked(data.version) only after applyWebData succeeds, so the version check never short-circuits. useFinance.tsx runSync maps any non-unauthorized/non-currency_mismatch error to status 'failed'. Executed Vitest probe /private/tmp/claude-502/s/611616858746/scratchpad/v3/sync.test.ts (config /private/tmp/claude-502/s/611616858746/scratchpad/v3/vitest.v3.config.ts, real migrations via test/helpers newStore, sql.js): download web expense remote 77 (-5000); local income +3000 on a new checking account; refundCandidates included the web copy (true); linkRefund(R,W) -> link refund_of confirmed, W.locally_modified=0. Then applyWebData with W kind='transfer' plus a new row 78: 'Error: refund_too_large', row78 present 0, identical on retry; with W amount -2000 plus row 78: 'Error: refund_too_large', row78 present 0, identical on retry.",
+      "notes": "Reachable through normal UI (refund form offers web copies). Note that even marking the expense locally_modified would not help for amount changes, because amount_cents is always taken from the web. Not L4 by itself: no data is corrupted, but the device stops receiving every website change until the person unlinks the refund, with only a generic 'failed' status. Tauri path verified statically, the batch rollback via sql.js."
+    },
+    {
+      "claim": "E2",
+      "source_finding": "R3a-05",
+      "verdict": "PARTIAL",
+      "severity_after_review": "medium",
+      "complexity_after_review": "L2",
+      "evidence": "Mechanism CONFIRMED by Rails probe /private/tmp/claude-502/s/611616858746/scratchpad/v3/e2_test.rb (RAILS_ENV=test nice -n 15 mise exec -- bin/rails test <file>, local test DB :5432): USD card 4821; imported S 'SYNTH FX POSTING' -50.00 and B 'SYNTH OTHER SHOP' -12.00; Whole Foods receipt recorded via ReceiptReconciler#record! -> entry E. With E FORCED (update_columns) to bank_posting_status=pending/settlement_status=unsettled it appears in DeviceReview#pending; DeviceReview#apply!(decision record, source S) -> S.settled_into_id=E, E settled, spending 110.6 -> 60.6; then link_manually(receipt, B) -> E.superseded_by_id=B, S still settled_into E, live E=false, live S=false, live B=true, settlement still 'confirmed', spending=12.0 (the purchase counted zero times). receipt_reconciler.rb link! indeed has no settlement check, unlike Ledger#delete (release_for_removal!). REACHABILITY REFUTED for normal flows: the same probe shows a receipt entry recorded by record! has source_currency=USD, posted/not_required and is NOT in DeviceReview#pending; a receipt on an EUR card also got source_currency=EUR, not_required. Reason: transaction.rb:42 before_validation(on: :create) sets source_currency ||= statement&.currency || bank_account&.currency, and default_lifecycle (transaction.rb:176-188, also on: :create) only makes an entry pending when source_currency != account currency; Ledger#create (ledger.rb:446) never passes source_currency, Ledger#update raises invalid_entry if source_currency != new account currency (ledger.rb:545), and source_currency is attr_readonly. The only other way into pending_settlement is partially_settled, but the web decide_settlement 'record' calls Recorder.attach! with final: true default (no source row), and ClientApi settlements use the same DeviceReview#pending scope.",
+      "notes": "Latent defect / missing invariant, not a live financial misstatement at this snapshot: no normal path creates a pending receipt entry, so DeviceReview cannot retire a bank row into one. It becomes live the moment receipt entries can carry a foreign source currency (or via legacy/imported data with explicit pending status). The fix (release_for_removal! or refuse 'entry_settled' in link!, and exclude entry_origin 'receipt' in DeviceReview#pending for parity with Reconciler) is cheap and low-risk; downgrade from L4 to L2 defensive hardening."
+    },
+    {
+      "claim": "E3",
+      "source_finding": "R3a-03",
+      "verdict": "CONFIRMED",
+      "severity_after_review": "medium",
+      "complexity_after_review": "L3",
+      "evidence": "store.ts applyWebData: for every existingTx not in seen -> DELETE FROM transaction_links (from OR to), DELETE FROM transaction_tags, DELETE FROM transactions WHERE id, with no locally_modified / relation check and no deleted_at soft delete. Executed Vitest probe /private/tmp/claude-502/s/611616858746/scratchpad/v3/sync.test.ts: web copies 90 (+5000 income) and 91 (-700); local expense L -5000 on a checking account; ledger.linkTransfer(L, W90) -> both kind 'transfer', W90.locally_modified=1, one transfer link; setTags([W91],['mytag']) -> W91.locally_modified=1. Download without 90/91 -> transactionsRemoved 2; both rows gone entirely (not even soft-deleted), links 0, tags 0, and L remains kind='transfer', deleted_at null, with no partner link.",
+      "notes": "The orphaned device-only leg L is a real -50.00 outflow now classified as an unpaired transfer, so device spending/income reports drop it. The removal bypasses the history recorder, so there is no trash entry or undo. Severity medium (device-local misstatement and loss of annotations; the website remains the source of truth for its own rows). Not L4: needs a merge-policy decision (soft delete + notice, revert orphaned partner kind), hence L3."
+    },
+    {
+      "claim": "E4",
+      "source_finding": "R3a-02",
+      "verdict": "CONFIRMED",
+      "severity_after_review": "low",
+      "complexity_after_review": "L2",
+      "evidence": "Executed Vitest probe /private/tmp/claude-502/s/611616858746/scratchpad/v3/sync.test.ts with a wrapping SqlDriver that performs a real device edit during an awaited SELECT inside the download. (a) applyWebData: snapshot read (SELECT * ... remote_id IS NOT NULL) then, during the later storedHere SELECT, store.setCategory(W,'Groceries') commits (category Groceries, locally_modified=1); the download, whose web row also changed description, then wrote category back: after = ['Shopping', 1, 'SYNTH A renamed']. (b) applyWebTransactionDimensions (webSync.ts:329-357): locally_modified read once at the start, per-row SELECT tag_id each awaited; ledger.setTags([W61],['mine']) committed during that SELECT (1 tag, locally_modified=1); the pass then saw live tags != web tags, issued UPDATE + DELETE FROM transaction_tags with no locally_modified predicate: changed=1, tags after = 0.",
+      "notes": "Nuance limiting severity: in applyWebData the stale snapshot is compared with the web value (`changed` check), so a concurrent edit is only reverted when the website also changed that row in the same download; the tags pass reverts a concurrent tag edit even with no website change because it compares the LIVE tags to the web while trusting the STALE locally_modified. The window is local IPC only (network fetches finish before the snapshot), but the tags pass does one awaited SELECT per web copy, so on a large ledger it spans seconds. Loses classification edits only, never amounts; fix is adding 'AND locally_modified = 0' to the download writes. Downgraded from L4 to L2, severity low (medium if tag/category edits feed tax review in practice)."
+    },
+    {
+      "claim": "E5",
+      "source_finding": "R3a-06",
+      "verdict": "CONFIRMED",
+      "severity_after_review": "medium",
+      "complexity_after_review": "L1",
+      "evidence": "finance_controller.rb create_statement: `next {error: \"all_duplicates\", skipped: plan.skipped, status: :conflict} if plan.empty?` (plan.empty? = every row an automatic duplicate per ImportPlan/DuplicateDetector), and no Statement is created, so the sha256 short-circuit never applies on retry. cloudUpload.ts:44 `if (response.status === 409) throw new AccountError(\"invalid\", \"currency_mismatch\")` regardless of json.error. transfer.ts sendToCloud loops statements sequentially without try/catch (only rows.length===0 is skipped), used for target cloud and for keepInCloud. Data.tsx:144-145 shows d.currencyMismatch for AccountError message 'currency_mismatch'. Executed Vitest probe /private/tmp/claude-502/s/611616858746/scratchpad/v3/e5.test.ts: fetch stubbed to 409 {error:'all_duplicates'} -> uploadStatement throws AccountError code 'invalid' message 'currency_mismatch'.",
+      "notes": "Realistic trigger: the cloud already holds the same rows from a different file (website CSV vs device PDF of the same month, overlapping exports). Statements after the first fully duplicate one are never uploaded, every retry stops at the same place, and the person sees a false currency error. No device data loss. One-line fix in cloudUpload (branch on json.error, treat all_duplicates as created:false/skipped)."
+    }
+  ],
+  "method_notes": "All probes were scratch files outside the repo under /private/tmp/claude-502/s/611616858746/scratchpad/v3/: Vitest (Node 24.15.0 via PATH, nice -n 15, a scratch config that spreads clients/universal/vite.config.ts and only includes the scratch tests; in-memory sql.js databases migrated with the real src-tauri/migrations SQL through test/helpers) and one Rails test against the local test DB :5432. No repo files edited except this result; the only repo-side side effect is the gitignored coverage/ output of the Rails test runner."
+}

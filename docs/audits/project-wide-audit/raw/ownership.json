@@ -1,0 +1,38 @@
+{
+  "generated_at": "2026-12-09T18:05:00-06:00",
+  "snapshot": "main b2f4a7e9a273d91bb8b69d635fbee850b84265ed (origin/main 9e11366d; deployed Dev 5c532227)",
+  "campaigns": [
+    {"name": "local-first-production (Production migration)", "label": "claude-582ff47d", "status": "active-priority", "checkout": "/Users/helloworld/Documents/Develop/BillieWeather (main)", "branch": "main",
+     "owned_paths": ["ops/local-production/**", "ops/cloudflare/**", "ops/cloud-run/**", "ops/release*.sh", "docs/campaigns/local-first-production/**"],
+     "evidence": "census 18:01 live busy since 16:50; claims.tsv 4 paths newest 18:00:57; state.json RUNNING; gates G10,G11 running, G12 pending"},
+    {"name": "Task 01 finance materialization", "label": "claude-eeacfe1b", "status": "stale-but-owned", "checkout": "/Users/helloworld/Documents/Develop/BillieWeather (main)", "branch": "main",
+     "owned_paths": ["db/schema.rb", "db/migrate/20261208160000_create_finance_materialization.rb", "db/migrate/20261208170000_create_finance_flow_valued_facts.rb", "app/services/finance/materialization*", "app/services/finance/account_facts.rb", "app/services/finance/data_deletion.rb", "app/services/finance/flows.rb", "app/services/finance/snapshot.rb", "app/services/finance/spending_breakdown.rb", "app/services/finance/insight_chat.rb", "app/services/finance/fx/ledger_values.rb", "lib/billie_finance_signal.rb", "lib/tasks/finance_materialization.rake", "config/initializers/finance_materialization.rb", "test/services/finance/materialization/**", "test/services/finance/flows_test.rb", "test/lib/billie_finance_signal_test.rb", "test/performance/materialization_benchmark.rb", "test/performance/query_budget_test.rb", "test/services/demo_studio/personal_seed_test.rb", "docs/campaigns/task-01/**", "docs/handoff/CROSS_CAMPAIGN_COORDINATION.md"],
+     "evidence": "37 claims 12-08 15:57-16:41, live=no; last commit 0536a5eb 12-08 16:40; migrations on main but excluded from Production release; engine default off; owner decisions D1-D9 pending"},
+    {"name": "sidebar test claim", "label": "claude-2a86b28e-sidebar", "status": "stale-but-owned", "checkout": "main", "branch": "main",
+     "owned_paths": ["test/system/sidebar_appearance_test.rb"], "evidence": "claim 12-08 15:58:36, live=no"},
+    {"name": "Project-wide audit", "label": "claude-3413dc26", "status": "active", "checkout": "main", "branch": "main",
+     "owned_paths": ["docs/audits/project-wide-audit/**"], "evidence": "claims.tsv 17:59:07; untracked in git status"},
+    {"name": "FIE V2 (BAIE V2, forecasting, AI eval)", "label": "claude-b7d5a10d", "status": "dormant-unmerged", "checkout": "/Users/helloworld/Documents/Develop/BillieWeather-fie-v2{,-baie,-eval,-forecast}", "branch": "fie-v2, fie-v2-baie, fie-v2-eval, fie-v2-forecast",
+     "owned_paths": ["app/services/finance/calc*", "app/services/finance/forecasting/**", "app/services/ai/evidence.rb", "app/services/baie/eval/**", "test/fixtures/files/fie_eval/**", "tools/fie-eval/**", "docs/architecture/fie-v2/**", "docs/progress/FIE_V2_*"],
+     "evidence": "branches ahead of main 18/69/108/42, behind 272; worktrees clean; last commit 12-08 05:21; never merged; owner decisions pending"},
+    {"name": "OCR H1-H10 and product integration", "label": "claude-852f5f73 (successor chain fc3986bc, fccdda19)", "status": "closed-merged", "checkout": "/Users/helloworld/Documents/Develop/BillieWeather-ocr-h1", "branch": "ocr-h3-h10 (also ocr-stage-h1, ocr-stage-h2 without worktree)",
+     "owned_paths": ["packages/finance-core/src/docintel/**", "packages/finance-core/src/receipt/**", "clients/universal/src/services/ocr/**", "tools/ocr-bench/**", "docs/progress/OCR_*", "docs/architecture/ocr/**", "docs/handoff/ocr/**", "docs/qa/ocr/**"],
+     "evidence": "ocr-h3-h10 is 0 ahead / 197 behind main (merged cbb8d101); worktree clean; session 852f5f73 closed 12-08 23:28 with no claims; push/Dev deploy still owner-gated"},
+    {"name": "NLP V2 (BW-F12) phases I-III", "label": "claude-f4e13327 / claude-fccdda19 / claude-852f5f73", "status": "closed-on-main", "checkout": "main", "branch": "main",
+     "owned_paths": ["packages/finance-core/src/nlp/**", "packages/finance-core/{schema,test,fixtures}/nlp/**", "app/services/finance/nlp/**", "tools/nlp-bench/**", "docs/architecture/nlp-v2/**", "docs/progress/NLP_V2_*", "docs/handoff/nlp-v2/**"],
+     "evidence": "tasks.tsv; no claims; Phase III closed 12-08 23:28; held-out corpus tools/nlp-bench/corpus/heldout.jsonl must not be read"},
+    {"name": "Dev update pipeline (shared infra)", "label": "none (launchd com.billieweather.dev-update every 60s)", "status": "active", "checkout": "main", "branch": "main",
+     "owned_paths": ["ops/dev-update.sh", "ops/main-commit.sh", "ops/git-sync.sh", ".githooks/**", "docs/dual-mac/**"], "evidence": "AGENTS.md; census"}
+  ],
+  "uncommitted_foreign_paths": [],
+  "uncommitted_own_paths": ["docs/audits/project-wide-audit/"],
+  "idle_sessions_unknown_ownership": ["claude-74f9e6e7 (billieweather-bf, idle since 03:27)", "claude-5e2f4a78 (billieweather-0c, idle since 03:28)"],
+  "forbidden_runtime": [
+    "PostgreSQL :5433 (production cluster)", "ports 3100, 8200 (scratch rehearsal / tunnel targets)", "ports 3000, 8100, 5434 (Dev services and devdb)", "port 1420 Vite preview",
+    "/Library/BillieWeather/**", "~/billie-releases", "~/BillieWeather-Backups/**", "~/.billieweather-dev/**",
+    "Neon (all branches)", "Cloud Run billie-prod-*", "Cloudflare Worker billie-prod-edge / tunnel billie-prod-local", "Google Secret Manager", "GCS offsite bucket",
+    "launchd com.billieweather.*", "tmux billie-lfp-supervisor",
+    "ops/local-production/**, ops/cloudflare/**, ops/release*.sh, ops/dev-update.sh run, ops/install-dev.sh (executing)",
+    "worktrees ../BillieWeather-fie-v2*, ../BillieWeather-ocr-h1", "owner SQLite files, Dev.app, Stable app"
+  ]
+}

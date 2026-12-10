@@ -1,0 +1,485 @@
+{
+ "workstream": "A09-A10",
+ "agent_model": "sonnet",
+ "snapshot": "b2f4a7e9",
+ "scope_covered": [
+  "app/services/finance/{receipt_parser,receipt_reconciler,receipt_matcher,receipt_ingestion,receipt_fields,local_ocr,pdf_statement_extractor,account_capture,draft_import,batch_statement_import}.rb",
+  "app/models/finance/{receipt,merchant_rule,statement_draft}.rb",
+  "app/services/finance/{categorizer,knowledge,reviewed_knowledge,merchant_identity}.rb",
+  "app/services/finance/nlp/{classify,escalation,merchant,l4_adapter(head)}.rb",
+  "packages/finance-core/src/receipt/{match,reconcile}.ts (partial), docintel/{conventions,analyze} (partial)",
+  "clients/universal/src/services/ocr/{receiptSuggestions,orchestrator/gate}.ts",
+  "ADR-004 feedback scope; git state of ocr-h3-h10"
+ ],
+ "scope_not_covered": [
+  "Campaign reports (OCR_H3_H10_FINAL_REPORT_zh etc.) were not read in full; findings focus on code boundaries",
+  "clients/universal/src/services/ocr/onnx, orchestrator.ts, tesseractEngine, nativeEngines (model/engine internals, accuracy)",
+  "packages/finance-core/src/docintel/{fusion,learning,matching,safety} and statement.ts internals",
+  "app/services/finance/nlp/{lexicon,normalize,fold,language}.rb and TS nlp parity",
+  "tools/nlp-bench held-out set (deliberately never read)",
+  "No tests were run"
+ ],
+ "findings": [
+  {
+   "local_id": "A09-A10-01",
+   "domain": "A09",
+   "title": "Typed/confirmed receipt amounts strip commas, so a comma-decimal '12,50' is stored as 1250.00",
+   "kind": "defect",
+   "severity": "high",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "app/services/finance/receipt_fields.rb:33",
+    "app/views/finance/receipts/show.html.erb:14",
+    "app/views/finance/receipts/index.html.erb:49",
+    "app/controllers/finance/receipts_controller.rb:54",
+    "app/controllers/finance/receipts_controller.rb:77"
+   ],
+   "symbols": [
+    "Finance::ReceiptFields.clean"
+   ],
+   "description": "ReceiptFields.clean treats every comma in a money field as a thousands separator. Web receipt forms are plain text fields with inputmode=decimal (mobile keyboards in DE/FR/ES/IT locales show a comma) and params are passed straight through, so '12,50' becomes 1250.00 (100x), '1,5' becomes 15, and '1.234,56' becomes '1.23456' which is rejected only because of precision. A confirmed field is marked reviewed (confirmed_fields) which makes it count as confident, and record! then creates the ledger expense with that amount.",
+   "evidence": "receipt_fields.rb:33: amount = BigDecimal(value.to_s.delete(\",\").delete_prefix(\"$\"), exception: false). Controller: receipt.permit(*Receipt::EDITABLE).to_h with no normalisation (receipts_controller.rb:54,77). Form: form.text_field :total, inputmode: \"decimal\".",
+   "reproduction": "Not executed. Submit fields: {total: '12,50'} via the web manual receipt form or PATCH update; observe receipt.total == 1250.0. Pure-Ruby check: '12,50'.delete(',') => '1250'.",
+   "expected": "12,50 in a comma-decimal locale is 12.50 (or the form rejects an ambiguous value and asks).",
+   "actual": "total stored as 1250.00, marked reviewed/confident, recordable as an expense 100x too large.",
+   "financial_impact": "Overstated expense (100x) when the person confirms the receipt; also a possible false auto-link only if a bank row has the same inflated amount (unlikely). Person sees the number on the review page, so risk is on non-attentive confirmation.",
+   "security_impact": "none",
+   "proposed_remediation": "Parse money with a locale-aware helper: accept either separator as the decimal mark only when the last separator is followed by 1-2 digits (or 3 digits with the other separator present); reject ambiguous '1,234' unless the currency exponent decides it. Share the helper with ReceiptParser and the client.",
+   "regression_risk": "low",
+   "conflict": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-02",
+   "domain": "A09",
+   "title": "PDF statement dates are always read as MM/DD/YYYY; DD/MM statements with day<=12 are silently swapped and can auto-import",
+   "kind": "defect",
+   "severity": "high",
+   "complexity": "L2",
+   "confidence": "high",
+   "files": [
+    "app/services/finance/pdf_statement_extractor.rb:36",
+    "app/services/finance/pdf_statement_extractor.rb:244",
+    "app/models/finance/statement_draft.rb:33",
+    "app/services/finance/batch_statement_import.rb:84"
+   ],
+   "symbols": [
+    "Finance::PdfStatementExtractor#parse_date",
+    "Finance::StatementDraft#auto_importable?",
+    "Finance::BatchStatementImport#import_pdf"
+   ],
+   "description": "parse_date uses Date.strptime(value, '%m/%d/%Y') for every slash date and the partial form 'M/D' likewise. Profile currencies include GBP/EUR/etc. (currency check is only Profile::CURRENCIES), so a UK/EU statement printed '03/04/2025' (3 April) is stored as 4 March with no warning and no date_ambiguous signal. Only when day>12 does strptime raise (whole upload fails with pdf_invalid_row_date). Because no actionable warning is produced, auto_importable? is true and BatchStatementImport#import_pdf imports the statement without a person reviewing it (message pdf_auto_imported). The TypeScript docintel side already models dmy/mdy/ymd (conventions.ts, statement.ts) and refuses to guess; the Rails PDF path does not.",
+   "evidence": "pdf_statement_extractor.rb: date_text matched by DATE_TOKEN '\\d{1,2}/\\d{1,2}(?:/\\d{4})?'; parse_date: Date.strptime(value, \"%m/%d/%Y\"). statement_draft.rb auto_importable?: actionable_warnings.empty? && rows.present? && rows.all?{amount.present?}. batch_statement_import.rb: 'unless draft.auto_importable? return review' else DraftImport.call.",
+   "reproduction": "Not executed. Build a text-layer PDF with lines like '03/04/2025 TESCO STORES -12.50 DR' and currency GBP; import through BatchStatementImport; observe booked_on 2025-03-04 and status imported.",
+   "expected": "Slash dates with both parts <=12 and no proof of order raise an ambiguity warning (forcing review) or use the account/locale date order.",
+   "actual": "Day and month swapped silently; wrong period (budgets, balance snapshots, duplicate detection windows) and the draft auto-imports.",
+   "financial_impact": "Wrong booked_on dates for imported statements: misstated period totals, balance reconciliation windows and duplicate matching; no amount is wrong.",
+   "security_impact": "none",
+   "proposed_remediation": "Detect order from the statement (any day>12 in the file proves dmy/mdy; sibling rows as in docintel statement.ts), otherwise add an actionable warning date_order_assumed so the draft is reviewed; carry the person's locale only as a hint.",
+   "regression_risk": "low",
+   "conflict": "OCR campaign (statement path) / A07 import audit overlap: app/services/finance/pdf_statement_extractor.rb is not in the OCR claim list but is named in the OCR scope",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-03",
+   "domain": "A09",
+   "title": "Receipt 'same_receipt' duplicate rule ignores date: recurring order/ticket numbers silently mark a new receipt as duplicate and skip matching",
+   "kind": "defect",
+   "severity": "medium",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/receipt_matcher.rb:155",
+    "app/services/finance/receipt_ingestion.rb:127",
+    "packages/finance-core/src/receipt/match.ts:225"
+   ],
+   "symbols": [
+    "Finance::ReceiptMatcher.duplicate",
+    "Finance::ReceiptIngestion#duplicate_of"
+   ],
+   "description": "duplicate_of widens the candidate scope with .or(scope.where(receipt_number: ...)) to any date, and ReceiptMatcher.duplicate returns kind 'same_receipt' when normalized number >=4 chars matches, merchant similarity >=0.8 (or nil) and amounts are equal or either is nil. The date is never compared. Counter-service numbers that restart daily (cafes, kiosks, 'Order #1042', terminal sequence numbers) plus a repeat identical purchase at the same merchant therefore yield status 'duplicate' (not 'possible_duplicate'), and ReceiptIngestion then skips ReceiptReconciler.process for it. A nil amount on either side also counts as equal. The person can recover with not_duplicate, but nothing prompts it for kind same_receipt.",
+   "evidence": "receipt_matcher.rb: 'if number == other && (similarity.nil? || similarity >= 0.8) && (incoming[:amount_minor].nil? || receipt[:amount_minor].nil? || incoming[:amount_minor] == receipt[:amount_minor]) return {kind: \"same_receipt\"...}'. receipt_ingestion.rb: receipt.status = (duplicate[:kind]==\"possible\") ? \"possible_duplicate\" : \"duplicate\"; process is skipped when duplicate_of_id is set. Mirrors match.ts:225 (TS has the same rule).",
+   "reproduction": "Not executed. Ingest two receipts: merchant 'Blue Bottle', Order #1042, 5.75, dates a week apart; second becomes status duplicate and is never matched to its bank row.",
+   "expected": "A matching number should only prove a duplicate when date (or time) also agrees, otherwise be possible_duplicate for a person to decide.",
+   "actual": "Second genuine purchase hidden as a duplicate and excluded from reconciliation until the person finds it.",
+   "financial_impact": "A real purchase is not reconciled/recorded (understated spending in the receipt-based view; bank row unaffected).",
+   "security_impact": "none",
+   "proposed_remediation": "Require same date within +/-1 day (or same time) for same_receipt, else downgrade to possible; mirror in match.ts and the shared fixture (match-cases.json).",
+   "regression_risk": "medium",
+   "conflict": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-04",
+   "domain": "A10",
+   "title": "MerchantRule.line_only? classifies without the account type, so credit-card payment lines are not treated as transaction-scope and a correction saves a rule that outranks transfers",
+   "kind": "defect",
+   "severity": "medium",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "app/models/finance/merchant_rule.rb:52",
+    "app/services/finance/categorizer.rb:108",
+    "app/controllers/finance/transactions_controller.rb:111",
+    "packages/finance-core/schema/nlp/semantics.json:17"
+   ],
+   "symbols": [
+    "Finance::MerchantRule.line_only?",
+    "Finance::MerchantRule.remember_batch!",
+    "Finance::Categorizer#categorize"
+   ],
+   "description": "ADR-004 says corrections of accounting movements (card_payment, transfer, p2p, check, cash, investment) must stay with the one transaction. line_only? calls Nlp::Classify.classify(description:, amount_minor: +/-1) with no account_type. The card_payment semantic rule has account: 'liability' (semantics.json:17), which only fires when account_type is a liability, so for a 'PAYMENT THANK YOU' row on a credit card the scope comes back 'merchant', not 'transaction'. remember_batch! then saves a MerchantRule (key from the first two non-noise words, e.g. 'thank you', income: true). In Categorizer#categorize the learned rule is step 1, above movement and structural recognition, so every later card-payment row is filed under the person's chosen category instead of Transfers, and the sweep applies it to existing Uncategorized rows. The reverse (rule saved on an asset account line that would be a card payment on a liability) has the same shape. Only reachable when a person recategorizes such a row.",
+   "evidence": "merchant_rule.rb:52-55: reading = Nlp::Classify.shared.classify(description: description.to_s, amount_minor: amount.to_d.positive? ? 1 : -1); reading['correctionScope']=='transaction'. classify.rb semantic_rule: next if rule.account=='liability' && !liability. categorizer.rb:112-114 learned rule returns before movement?/structural_key. transactions_controller.rb:111 passes no account type.",
+   "reproduction": "Not executed (static). With a credit-card account, recategorize a positive 'PAYMENT THANK YOU' row to a spending category; check finance_merchant_rules for a new row and re-run categorize on another payment.",
+   "expected": "Correction scope computed with the same account context the categorizer uses; transfer-like lines never create rules.",
+   "actual": "A rule is created and re-files card payments as spending/income (double counting with the card's own purchases).",
+   "financial_impact": "Card payments counted as spending or income in category totals (misstatement) for people who correct such a line.",
+   "security_impact": "none",
+   "proposed_remediation": "Pass the transaction's account_type (and ideally AccountContext) into line_only?/preview/remember; add a test with a liability account. Longer-term: counterparty-keyed rules as listed in ADR-004 follow-ups.",
+   "regression_risk": "low",
+   "conflict": "NLP V2 campaign (BW-F12) - app/models/finance/merchant_rule.rb, app/services/finance/nlp",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-05",
+   "domain": "A09",
+   "title": "Assumed currency does not block automatic receipt-to-bank linking; '$' with a non-dollar book currency is read as the book currency",
+   "kind": "hypothesis",
+   "severity": "low",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/receipt_parser.rb:195",
+    "app/services/finance/receipt_parser.rb:408",
+    "app/models/finance/receipt.rb:77",
+    "app/services/finance/receipt_reconciler.rb:265"
+   ],
+   "symbols": [
+    "Finance::ReceiptParser.parse",
+    "Finance::ReceiptParser.confident?",
+    "Finance::Receipt#confident?",
+    "Finance::ReceiptReconciler#auto_link_allowed?"
+   ],
+   "description": "When no ISO code or unambiguous symbol is found, the parser adopts default_currency (the book currency) with confidence 0.8 if the text contains '$' (whatever the book currency is, e.g. CNY, JPY, EUR) else 0.6, and adds issue currency_assumed. currency_assumed is not in BLOCKING_ISSUES and Receipt#confident? only checks merchant/date/total, ReceiptValidator is not given the issues, so an assumed currency passes auto_link_allowed? (book_currency? is then trivially true). A foreign-trip '$' receipt in a non-USD book can therefore auto-link to a bank row of the same numeric amount in the book currency, within 0-3 days and strong merchant match. The matcher's own amount+merchant+date requirement makes a false link unlikely; the exposure is the carry_original step which copies the receipt amount/currency onto the bank row as its 'original' and marks it reconciled.",
+   "evidence": "receipt_parser.rb: currency = field(default_currency.to_s.upcase, all_text.include?('$') ? 0.8 : 0.6, nil); issues << 'currency_assumed'. BLOCKING_ISSUES = %w[multiple_totals totals_inconsistent date_ambiguous future_date total_inferred] (no currency_assumed). receipt.rb confident?: reconciles? && merchant/date/total only.",
+   "reproduction": "Not executed. Parse a receipt with a bare '$' and Profile currency CNY; observe currency CNY at 0.8 and no blocking issue.",
+   "expected": "An assumed currency should require person confirmation before an automatic link (or at least not be offered as exact).",
+   "actual": "Receipt currency may be wrong and still auto-link when the numeric amount happens to match.",
+   "financial_impact": "Wrong 'original currency' annotation on a bank row, mis-stated FX original; low probability.",
+   "security_impact": "none",
+   "proposed_remediation": "Add currency_assumed to the auto-link gate (not to BLOCKING_ISSUES if that would hide the receipt) and only assume the book currency when it is itself a '$' currency.",
+   "regression_risk": "low",
+   "conflict": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-06",
+   "domain": "A09",
+   "title": "Text supplied without per-line confidence (Shortcuts/pasted text, PDF text layer) is treated as high confidence",
+   "kind": "improvement",
+   "severity": "low",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/receipt_ingestion.rb:111",
+    "app/services/finance/receipt_parser.rb:169",
+    "app/services/finance/receipt_ingestion.rb:117"
+   ],
+   "symbols": [
+    "Finance::ReceiptParser.parse",
+    "Finance::ReceiptIngestion#extract"
+   ],
+   "description": "parse defaults text_confidence to 0.9 and ingestion uses 0.98 for a PDF text layer. Merchant confidence is 0.9*0.9=0.81, so a receipt from device text with no recognition scores clears CONFIDENT=0.8 for merchant, date and total, and becomes eligible for the automatic exact link. The merchant is a first-lines heuristic, not a measurement. Mitigated by the matcher needing equal amount, strong merchant similarity and a 0-3 day window, and by never creating entries automatically.",
+   "evidence": "receipt_parser.rb: def parse(input, ..., text_confidence: 0.9); merchant = field(name, confidence_of.call(index) * 0.9, index) => 0.81 >= CONFIDENT 0.8.",
+   "reproduction": "Not executed.",
+   "expected": "Unscored text should cap merchant/date confidence below the auto-link bar unless a person confirmed them.",
+   "actual": "Unscored text can reach 'confident'.",
+   "financial_impact": "Minor: auto-links rely on the bank amount match as the real safeguard.",
+   "security_impact": "none",
+   "proposed_remediation": "Lower text_confidence default below 0.8/0.9 for merchant (e.g. 0.75) or require reviewed? merchant for auto link.",
+   "regression_risk": "low",
+   "conflict": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-07",
+   "domain": "A10",
+   "title": "Learned MerchantRule key is the first two non-noise words, so distinct billing descriptors share one rule",
+   "kind": "improvement",
+   "severity": "low",
+   "complexity": "L3",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/categorizer.rb:118",
+    "app/models/finance/merchant_rule.rb:23"
+   ],
+   "symbols": [
+    "Finance::Categorizer.merchant_key",
+    "Finance::MerchantRule.remember_batch!"
+   ],
+   "description": "merchant_key lowercases, strips non-letters, removes a small NOISE_WORDS list (including 'card','payment','web','com','sq') and keeps the first two tokens. Descriptors such as 'APPLE.COM/BILL' (iCloud, Apple Music, App Store) or 'AMAZON PRIME ...' (Prime Video vs Prime membership vs Prime shopping) collapse to one key, so recategorizing one line re-files every other Uncategorized line of that descriptor and applies to all future ones. Only Uncategorized, unlocked rows are swept, rule scope is per user (checked), and the undo batch exists (PCI rule undo flag), which limits damage to rows the person has not yet decided.",
+   "evidence": "categorizer.rb:118-123 merchant_key; rule table unique on (user_id, merchant_key, income).",
+   "reproduction": "Not executed.",
+   "expected": "Rules keyed by the merchant identity the NLP engine resolved (entity id) plus a descriptor discriminator when one entity has several categories.",
+   "actual": "Descriptor-level collisions possible.",
+   "financial_impact": "Occasional mis-filed subscriptions until corrected.",
+   "security_impact": "none",
+   "proposed_remediation": "Key rules by NLP merchant entity when known; fall back to the two-word key. Needs a migration for a rule key column: design decision.",
+   "regression_risk": "medium",
+   "conflict": "NLP V2 campaign (ADR-004 follow-ups: counterparty/entity-keyed rules)",
+   "fable_candidate": true,
+   "fable_rationale": "Design of rule identity (entity vs descriptor vs counterparty), migration compatibility with existing rules, and interplay with precedence layers is a hard multi-constraint design problem."
+  },
+  {
+   "local_id": "A09-A10-08",
+   "domain": "A09",
+   "title": "Merchant similarity of 0.85 for any shared first word (>=4 chars, non-generic) makes unrelated merchants 'strong' matches",
+   "kind": "hypothesis",
+   "severity": "low",
+   "complexity": "L2",
+   "confidence": "low",
+   "files": [
+    "app/services/finance/merchant_identity.rb:88",
+    "app/services/finance/receipt_matcher.rb:104"
+   ],
+   "symbols": [
+    "Finance::MerchantIdentity.similarity",
+    "Finance::ReceiptMatcher.match"
+   ],
+   "description": "similarity returns at least 0.85 when the first word is equal and >=4 characters and not in the GENERIC list. ReceiptMatcher treats >=0.8 as 'strong', so 'Blue Bottle Coffee' vs a bank row 'BLUE CROSS 1234' with an identical amount posted 0-3 days later is a strong exact candidate and, if it is the only one, can be linked automatically. Requires an identical amount to the cent, so probability is low; the effect of a wrong link is the superseded receipt entry and an original-amount annotation, reversible with Undo.",
+   "evidence": "merchant_identity.rb:88: score = [score, 0.85].max if first_left == first_right && first_left.length >= 4 && !GENERIC.include?(first_left). receipt_matcher.rb: strong = similarity >= 0.8; level exact when amount_equal && strong && offset 0..3 && receipt[:confident].",
+   "reproduction": "Not executed.",
+   "expected": "Shared first word should add to, not replace, whole-name evidence for auto-link.",
+   "actual": "Automatic link possible on first-word coincidence.",
+   "financial_impact": "Low; wrong link is reversible.",
+   "security_impact": "none",
+   "proposed_remediation": "Keep 0.85 for suggestions but require similarity >=0.9 (or card last4 / receipt number) for the automatic exact level.",
+   "regression_risk": "low",
+   "conflict": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-09",
+   "domain": "A09",
+   "title": "PDF statement auto-import has no completeness check; rows on continuation lines are silently omitted",
+   "kind": "hypothesis",
+   "severity": "medium",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/pdf_statement_extractor.rb:20",
+    "app/services/finance/pdf_statement_extractor.rb:182",
+    "app/models/finance/statement_draft.rb:33"
+   ],
+   "symbols": [
+    "Finance::PdfStatementExtractor#extract_rows",
+    "Finance::StatementDraft#auto_importable?"
+   ],
+   "description": "Only lines that start with a date token are extracted; GENERIC_NOTICES state wrapped descriptions and other layouts 'may be omitted', but those notices are excluded from actionable_warnings, so a draft with all rows signed and no other warning auto-imports. The closing balance detected from the text is stored but is not reconciled against opening balance + extracted rows before auto-import. A statement whose amount sits on a wrapped second line produces a row_no_amount warning (review), but a transaction whose whole line lacks a date prefix (e.g. a date in a separate column line) is dropped with no signal.",
+   "evidence": "statement_draft.rb:33 auto_importable? = actionable_warnings.empty? && rows.present? && rows.all?{amount.present?}; extractor loops each_line with DATE_PREFIX.match only.",
+   "reproduction": "Not executed.",
+   "expected": "Auto-import only when extracted rows reconcile to the statement's own totals/balances; otherwise review.",
+   "actual": "Possible silent omission.",
+   "financial_impact": "Understated activity for a statement imported without review; balance snapshot would still be set from closing balance, so a mismatch would be hidden.",
+   "security_impact": "none",
+   "proposed_remediation": "Require opening+sum(rows)=closing (when both are present) or at least a row-count/total check for auto-import; otherwise route to review.",
+   "regression_risk": "low",
+   "conflict": "OCR campaign (statement path) / A07 import audit",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-10",
+   "domain": "A09",
+   "title": "Low-confidence OCR amounts are never auto-committed as transactions",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "app/services/finance/receipt_reconciler.rb:45",
+    "app/services/finance/receipt_reconciler.rb:121",
+    "clients/universal/src/services/ocr/receiptSuggestions.ts:26",
+    "packages/finance-core/src/receipt/reconcile.ts:36"
+   ],
+   "symbols": [
+    "ReceiptReconciler#process",
+    "ReceiptReconciler#record!",
+    "suggestReceiptFields",
+    "rankReceiptCandidates"
+   ],
+   "description": "Checked the whole receipt path: process only links (never creates) and only for an exact, single, confident, book-currency, arithmetic-reconciling match; everything else becomes a suggestion. record! is reachable only from person actions (controller/API), never from ingestion. Client suggestions copy values into a form the person saves; TS reconcile has autoActionAuthorized:false and suggestedPick null on ambiguity. Receipt#confident? also requires ReceiptValidator reconciles?. The docintel analyze 'accept' flag is not consumed by any client code today (only ReviewPanel text), and acceptRepairs defaults off.",
+   "evidence": "See files. grep of callers: record! has no caller outside the controllers.",
+   "reproduction": "n/a",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Keep the acceptRepairs default off when docintel accept is wired to a commit path.",
+   "regression_risk": "low",
+   "conflict": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-11",
+   "domain": "A09",
+   "title": "Re-importing the same receipt or statement does not create a second record",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "app/services/finance/receipt_ingestion.rb:56",
+    "app/services/finance/receipt_ingestion.rb:79",
+    "app/services/finance/pdf_statement_extractor.rb:49",
+    "app/services/finance/import_plan.rb:29"
+   ],
+   "symbols": [
+    "ReceiptIngestion#call",
+    "PdfStatementExtractor#call",
+    "ImportPlan"
+   ],
+   "description": "Receipts: find_existing by client_request_id or SHA-256 before and again inside the user row lock, plus RecordNotUnique rescue for races; re-photographed copies go through ReceiptMatcher.duplicate. PDF statements: Statement sha256 existence check before and inside the lock; rows go through DuplicateDetector in ImportPlan, with receipt-origin entries superseded when the bank row arrives. Minor: a re-upload of a dismissed receipt returns the dismissed record silently (created: false).",
+   "evidence": "Code read; not executed.",
+   "reproduction": "n/a",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Optional: surface 'already dismissed' to the caller on same-file re-upload.",
+   "regression_risk": "low",
+   "conflict": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-12",
+   "domain": "A09",
+   "title": "OCR failure recovery keeps the document and asks the person to type",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/local_ocr.rb:32",
+    "app/services/finance/receipt_ingestion.rb:141",
+    "app/services/finance/pdf_statement_extractor.rb:117"
+   ],
+   "symbols": [
+    "LocalOcr.recognize",
+    "ReceiptIngestion#extract",
+    "PdfStatementExtractor#read_document"
+   ],
+   "description": "LocalOcr has a 20s timeout, process-group kill, output cap, and returns nil on failure; ingestion then stores the receipt with issue text_unavailable and no guessed fields. PDF text extraction is bounded by PdfInflateGuard, 8s/12s timeouts and page/text limits; failures map to localized ImportError without parser internals. Client orchestrator has gates/breakers (not exercised here). Not read in depth: onnx/, orchestrator.ts, tesseractEngine.ts.",
+   "evidence": "Static reading.",
+   "reproduction": "n/a",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "none",
+   "regression_risk": "low",
+   "conflict": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-13",
+   "domain": "A10",
+   "title": "Corrections and learned rules are per-user; the only shared knowledge is a repository-reviewed catalog; L4 cache is user-keyed",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "app/models/finance/merchant_rule.rb:4",
+    "app/services/finance/reviewed_knowledge.rb:8",
+    "app/services/finance/knowledge.rb:30",
+    "app/services/finance/nlp/l4_adapter.rb:155",
+    "docs/architecture/nlp-v2/ADR-004-feedback-scope.md"
+   ],
+   "symbols": [
+    "MerchantRule",
+    "ReviewedKnowledge",
+    "Knowledge",
+    "L4Adapter.cache_key"
+   ],
+   "description": "MerchantRule and Knowledge revisions are keyed by user_id; Nlp::Classify user overrides are not stored (engine-only). Global publication draws from ReviewedKnowledge::CATALOG (3 hard-coded merchants) validated against aliases, not from user corrections; Knowledge.merchant rejects non-ASCII/sensitive strings. L4 sends only cleaned merchant text and direction through Ai::Gateway, off by default, extra Production flag, cache key includes user.id. Personal rules outrank engine layers (L0 / learned step 1), as ADR-004 states, with the gap in finding 04.",
+   "evidence": "Code read; not executed.",
+   "reproduction": "n/a",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "none",
+   "regression_risk": "low",
+   "conflict": "NLP V2 campaign",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-14",
+   "domain": "A09",
+   "title": "Branch ocr-h3-h10 holds no unmerged work",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "../BillieWeather-ocr-h1"
+   ],
+   "symbols": [],
+   "description": "git log main..ocr-h3-h10 is empty and git merge-base --is-ancestor ocr-h3-h10 main is true; git diff --stat main...ocr-h3-h10 is empty; the worktree ../BillieWeather-ocr-h1 has a clean status. No OCR/NLP rows in .git/billie-coordination/claims.tsv at read time. Branches ocr-stage-h1 and ocr-stage-h2 also exist locally (not inspected).",
+   "evidence": "git commands run read-only.",
+   "reproduction": "n/a",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Retire the worktree/branches when the owner authorizes.",
+   "regression_risk": "low",
+   "conflict": "OCR campaign",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A09-A10-15",
+   "domain": "A09",
+   "title": "Rails ReceiptParser and TS parse.ts are duplicate implementations kept in step only by shared fixtures",
+   "kind": "improvement",
+   "severity": "info",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/receipt_parser.rb:1",
+    "packages/finance-core/src/receipt/parse.ts",
+    "packages/finance-core/src/receipt/match.ts"
+   ],
+   "symbols": [
+    "ReceiptParser",
+    "parseReceiptText"
+   ],
+   "description": "Defects 03 and 05 exist in both implementations (same_receipt rule, currency assumption); fixes must land in both plus parse-cases.json/match-cases.json or the contract tests diverge. Server ingestion never passes date_order (nil), so numeric ambiguous dates yield date_ambiguous (blocking) at 0.5: safe, but the device can never supply the person's locale order to the server path.",
+   "evidence": "receipt_ingestion.rb:64 options = {default_currency:, today:} only.",
+   "reproduction": "n/a",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Consider passing a locale date order hint from the client/profile into ReceiptParser.parse (still marking ambiguous when unproven).",
+   "regression_risk": "low",
+   "conflict": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  }
+ ]
+}

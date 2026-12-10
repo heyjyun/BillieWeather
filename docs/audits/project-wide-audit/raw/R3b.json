@@ -1,0 +1,274 @@
+{
+ "workstream": "R3b",
+ "agent_model": "sonnet",
+ "snapshot": "2e034ccd",
+ "scope_covered": [
+  "XSS sinks grep across clients/universal/src, packages/*/src, public hand-written JS, app/views, app/javascript",
+  "CSV exporters (TS + Rails)",
+  "App.tsx Page union",
+  "silent catch inventory in clients/universal/src",
+  "Reports Library/Studio, Import, useTax"
+ ],
+ "scope_not_covered": [
+  "Line-by-line read of every tax page, settings sections and ReportsStudio sub-builders; OCR/NLP paths (other campaigns); bundled public/*.js (generated)"
+ ],
+ "findings": [
+  {
+   "local_id": "R3b-01",
+   "domain": "A06",
+   "title": "Reports Library: late AI-generated definition overwrites outcome of a newer query",
+   "kind": "defect",
+   "severity": "low",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "clients/universal/src/reports/Library.tsx:84",
+    "clients/universal/src/reports/Library.tsx:101-105"
+   ],
+   "symbols": [
+    "Library#describe"
+   ],
+   "description": "describe() starts backend.generateDefinition(...).then(setOutcome) and has no staleness guard. The effect at line 84 clears outcome when query changes, but the pending promise still resolves and calls setOutcome(generated) for the OLD request text, so the ordered list/composed definition shown belongs to a query no longer in the box. The .catch(() => undefined) also hides generation failure (user sees only the level-2 fallback, no message).",
+   "evidence": "line 84: useEffect(() => { setOutcome(null); }, [query]); lines 101-105: backend.generateDefinition({...}).then((generated) => { if (generated) setOutcome(generated); }).catch(() => undefined);",
+   "reproduction": "Static review; not executed.",
+   "expected": "A response is applied only if it belongs to the latest submitted request.",
+   "actual": "Stale response applied after the query changed.",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Add const request = useRef(0); in describe(): const mine = ++request.current; in .then: if (mine !== request.current) return; and in the query effect do request.current++. Optionally set a status message in .catch.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "R3b-02",
+   "domain": "A06",
+   "title": "Account import: credit-line save failure silently swallowed, fallback note write also unreported",
+   "kind": "defect",
+   "severity": "low",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "clients/universal/src/accounts/localBackend.ts:224-231"
+   ],
+   "symbols": [
+    "localBackend create batch"
+   ],
+   "description": "When options.credit.save fails (bare catch{}), the code falls back to storing row.note and then swallows a failure of that write as well (.catch(() => undefined)). The batch returns ids as success, so the user is never told the credit-line facts (available credit, shared limit, cards, settlement) were not stored.",
+   "evidence": "catch { if (row.note) await options.ledger.updateAccount(account.id, { note: row.note }).catch(() => undefined); } return { ids: ... }",
+   "reproduction": "Static review; not executed.",
+   "expected": "A failed credit-line save is surfaced (warning count in the result) so the user can re-enter it.",
+   "actual": "Account shows as created with no credit-line data and no message.",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Collect failed account ids in an array in the catch block and return { ids, creditLineFailed } (or throw a typed partial-failure warning the UI renders); keep the note fallback.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "R3b-03",
+   "domain": "A06",
+   "title": "Category expand/collapse persisted with silent catch (UI-state only)",
+   "kind": "defect",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/components/CategoryTree.tsx:51"
+   ],
+   "symbols": [
+    "CategoryTree#toggle"
+   ],
+   "description": "void store.ledger.setCategoryExpanded(...).catch(() => undefined): optimistic local state is kept, persistence failure is invisible; the tree re-expands after reload. Preference only, no financial data, so severity info.",
+   "evidence": "toggle(): setExpanded(...); void store.ledger.setCategoryExpanded(node.name, next).catch(() => undefined);",
+   "reproduction": "Static review; not executed.",
+   "expected": "Failure logged or state reverted.",
+   "actual": "Silent.",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Revert setExpanded in the catch (one line) or accept as documented best-effort.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "R3b-04",
+   "domain": "A06",
+   "title": "Server-supplied source/authority URLs rendered as href without scheme check",
+   "kind": "hypothesis",
+   "severity": "low",
+   "complexity": "L1",
+   "confidence": "low",
+   "files": [
+    "clients/universal/src/components/tax/common.tsx:49",
+    "clients/universal/src/components/tax/BilliePanel.tsx:132",
+    "clients/universal/src/pages/tax/TaxPlanning.tsx:79",
+    "public/tax-billie.js:67",
+    "clients/universal/src/services/tax/api.ts:121"
+   ],
+   "symbols": [
+    "AssessmentStatus",
+    "BilliePanel",
+    "TaxPlanning"
+   ],
+   "description": "Tax sources (source.url, authority.authority_url, row.url) go straight into <a href> with no https:/http: check; services/tax/api.ts:121 casts answer.sources without validation. Today the URLs originate from the checked-in rule packs (Tax::Knowledge, app/services/tax/*.rb source_for), so it is not exploitable now; a rule-pack typo or a future AI/user-supplied source would permit javascript: hrefs. All links have target=_blank rel=noopener noreferrer, which limits impact. Tauri opener is restricted to https://* (capabilities/default.json), openExternal callers elsewhere pass site-built URLs.",
+   "evidence": "common.tsx:49 href={a.authority.authority_url}; BilliePanel.tsx:132 href={source.url}; tax-billie.js:67 el('a',{href: row.url,...})",
+   "reproduction": "Static review; not executed.",
+   "expected": "Only http(s) URLs become links.",
+   "actual": "Any string becomes an href.",
+   "financial_impact": "none",
+   "security_impact": "Latent XSS-class link injection only if a non-static source ever reaches these fields.",
+   "proposed_remediation": "Add a shared safeHttpUrl(u): string|null (new URL(u).protocol in https:/http:) in services/tax and use it at the four render sites (and a matching check in public/tax-billie.js); render plain text when null. Add a Vitest case with 'javascript:alert(1)'.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "R3b-05",
+   "domain": "A06",
+   "title": "Tax workpaper CSV neutralisation is weaker than the transaction/report CSV exporters",
+   "kind": "defect",
+   "severity": "low",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "app/services/tax/workpaper.rb:56"
+   ],
+   "symbols": [
+    "Tax::Workpaper.csv"
+   ],
+   "description": "Formula guard is /\\A[=+\\-@\\t\\r]/ and only checked on String values. Finance::TransactionCsv and packages/reporting transactionCsv use /\\A[\\s\u3000]*[=+\\-@\\t\\r\uff1d\uff0b\uff0d\uff20]/ (leading whitespace and full-width forms). Transaction description/category in a tax workpaper come from imported bank text, so leading-space or full-width payloads pass here but are blocked in the other exporters. Excel generally does not evaluate leading-space or full-width cells, so impact is small, but the three exporters should share one rule.",
+   "evidence": "workpaper.rb:56 .map { |value| (value.is_a?(String) && value.match?(/\\A[=+\\-@\\t\\r]/)) ? \"'#{value}\" : value } vs transaction_csv.rb:13 FORMULA_START",
+   "reproduction": "Static review; not executed.",
+   "expected": "One shared formula guard.",
+   "actual": "Divergent guards.",
+   "financial_impact": "none",
+   "security_impact": "CSV injection residual (low).",
+   "proposed_remediation": "Replace the inline regex with TransactionCsv.safe_text(value) (app/services/finance/transaction_csv.rb) for string values; add a test row with a leading-space '=1+1' and '\uff1d1+1'.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "R3b-06",
+   "domain": "A06",
+   "title": "Page union / tax ids: inventory note is a false positive",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/App.tsx:78-79",
+    "clients/universal/src/App.tsx:91",
+    "clients/universal/src/App.tsx:439-444"
+   ],
+   "symbols": [
+    "Page",
+    "PAGE_MODULES"
+   ],
+   "description": "Page union line 79 includes taxOverview|taxProfile|taxPlanning|taxPreparation|taxAdvisor|taxFiling; PAGE_MODULES is Record<Page,...> and includes all six, and render branches exist at 439-444. No type hole.",
+   "evidence": "App.tsx:78-79",
+   "reproduction": "Static review; not executed.",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "none",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "R3b-07",
+   "domain": "A06",
+   "title": "Client XSS sinks: none found",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src",
+    "packages/*/src",
+    "public/*.js,*.mjs (hand-written)",
+    "app/views",
+    "app/javascript"
+   ],
+   "symbols": [],
+   "description": "grep for dangerouslySetInnerHTML/innerHTML/insertAdjacentHTML/outerHTML/document.write/srcDoc across clients/universal/src and packages: zero production hits (only window.open in session.ts:98 with noopener; Tauri opener allows https://* only). Hand-written public JS (billie-response.mjs, finance-assistant-web.mjs, tax-billie.js, next-steps.mjs, etc.) builds DOM with element()/textContent; billie-response sources links pass isPath (/^\\/[^/\\\\]/, no whitespace/quotes), AI sources in aiConversation.ts:30-35 are restricted to same-origin /app/transactions. Rails: only html_safe uses are a static data attribute (feature_library/_sidebar_customization:25) and Rails timezone MAPPING constants (user_details/edit:56); safe_join callers escape string parts. No markdown library in any package.json. Bundled public/*.js hits are React/vendor code.",
+   "evidence": "greps listed above",
+   "reproduction": "Static review; not executed.",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "none",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "R3b-08",
+   "domain": "A06",
+   "title": "CSV formula injection: report, transaction, statement, fixed-asset, admin exports guarded",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "packages/reporting/src/export/csv.ts",
+    "app/services/finance/transaction_csv.rb",
+    "app/controllers/finance/transactions_controller.rb:143",
+    "app/controllers/finance/fixed_assets_controller.rb:149",
+    "app/controllers/admin/login_history_controller.rb:106"
+   ],
+   "symbols": [],
+   "description": "Report CSV applies safeText to headers and text cells; numeric cells are exact decimals; Transactions export uses TransactionCsv.safe_text on description and category; fixed-asset and admin login-history exports document and apply neutralisation. Only the tax workpaper guard is weaker (R3b-05). statements#sample is static.",
+   "evidence": "code read",
+   "reproduction": "Static review; not executed.",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "none",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "R3b-09",
+   "domain": "A06",
+   "title": "Reports studio / Import / tax pages: loading, error and race review",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "clients/universal/src/pages/Import.tsx",
+    "clients/universal/src/reports/ReportsStudio.tsx",
+    "clients/universal/src/components/tax/useTax.ts"
+   ],
+   "symbols": [],
+   "description": "Import.tsx wraps every write in try/catch with user-visible errors (reviewError/message) and disables controls via busy. useTax effect has an active flag; reload()/write() after accept() lack one but only replace the snapshot with a newer server revision, so the race is cosmetic. Remaining silent catches inspected and judged acceptable best-effort or cleanup: handlers.ts:135/249 (compensation, original error rethrown), useAccount.tsx remember/clear chain, reports download.ts:91 and integrations.tsx:94 (export-history record only, the file save outcome is reported separately), ReportsStudio.tsx:80 (feature list; fails closed to no business templates), NextStep.tsx, Accounts.tsx:161/247/263 (read-only decorations), BudgetsHome.tsx:367 reload. Full list of user-data-write silent catches: CategoryTree.tsx:51, accounts/localBackend.ts:230.",
+   "evidence": "code read",
+   "reproduction": "Static review; not executed.",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "none",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  }
+ ]
+}

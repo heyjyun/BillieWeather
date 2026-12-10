@@ -1,0 +1,6817 @@
+{
+  "snapshot": "b2f4a7e9a273d91bb8b69d635fbee850b84265ed",
+  "generated_by": "static inventory: git ls-files + read-only file reads; no tests run",
+  "working_tree_dirty_entries_at_read": [
+    "?? docs/audits/project-wide-audit/"
+  ],
+  "rails_models": [
+    {
+      "path": "app/models/ability.rb",
+      "class": "Ability",
+      "lines": 43,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/address.rb",
+      "class": "Address",
+      "lines": 24,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/addresses/continent.rb",
+      "class": "Addresses::Continent",
+      "lines": 22,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": false
+    },
+    {
+      "path": "app/models/addresses/country.rb",
+      "class": "Addresses::Country",
+      "lines": 22,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/addresses/region.rb",
+      "class": "Addresses::Region",
+      "lines": 22,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/addresses/subcontinent.rb",
+      "class": "Addresses::Subcontinent",
+      "lines": 22,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": false
+    },
+    {
+      "path": "app/models/ai/connection.rb",
+      "class": "Ai",
+      "lines": 85,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/current.rb",
+      "class": "Ai",
+      "lines": 8,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/model_price.rb",
+      "class": "Ai",
+      "lines": 38,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/plan.rb",
+      "class": "Ai",
+      "lines": 48,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/preference.rb",
+      "class": "Ai",
+      "lines": 34,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/subscription.rb",
+      "class": "Ai",
+      "lines": 53,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/usage_event.rb",
+      "class": "Ai",
+      "lines": 33,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/application_hash.rb",
+      "class": "ApplicationHash",
+      "lines": 3,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": false
+    },
+    {
+      "path": "app/models/application_record.rb",
+      "class": "ApplicationRecord",
+      "lines": 7,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": false
+    },
+    {
+      "path": "app/models/billie_command/command_execution.rb",
+      "class": "BillieCommand",
+      "lines": 20,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/command_request.rb",
+      "class": "BillieCommand",
+      "lines": 21,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/eval_run.rb",
+      "class": "BillieCommand",
+      "lines": 7,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/preference.rb",
+      "class": "BillieCommand",
+      "lines": 25,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/retention_run.rb",
+      "class": "BillieCommand",
+      "lines": 8,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/rule.rb",
+      "class": "BillieCommand",
+      "lines": 36,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/rule_event.rb",
+      "class": "BillieCommand",
+      "lines": 10,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/sample.rb",
+      "class": "BillieCommand",
+      "lines": 21,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/shadow_result.rb",
+      "class": "BillieCommand",
+      "lines": 10,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/turn.rb",
+      "class": "BillieCommand",
+      "lines": 40,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/audit_event.rb",
+      "class": "BillieCredits",
+      "lines": 22,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/entry.rb",
+      "class": "BillieCredits",
+      "lines": 32,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/grant.rb",
+      "class": "BillieCredits",
+      "lines": 19,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/operation.rb",
+      "class": "BillieCredits",
+      "lines": 10,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/policy_version.rb",
+      "class": "BillieCredits",
+      "lines": 15,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/reservation.rb",
+      "class": "BillieCredits",
+      "lines": 18,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/reward_claim.rb",
+      "class": "BillieCredits",
+      "lines": 23,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/wallet.rb",
+      "class": "BillieCredits",
+      "lines": 23,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/client_api/session_token.rb",
+      "class": "ClientApi",
+      "lines": 27,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/community.rb",
+      "class": "Community",
+      "lines": 37,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/community/honor.rb",
+      "class": "Community",
+      "lines": 81,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/community/payment_method.rb",
+      "class": "Community",
+      "lines": 129,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/community/support_access.rb",
+      "class": "Community",
+      "lines": 28,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/concerns/finance/journal_source.rb",
+      "class": "Finance",
+      "lines": 31,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/concerns/users/security_notifications.rb",
+      "class": "Users::SecurityNotifications",
+      "lines": 29,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/current.rb",
+      "class": "Current",
+      "lines": 4,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/demo_studio/operator.rb",
+      "class": "DemoStudio",
+      "lines": 13,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/demo_studio/workspace.rb",
+      "class": "DemoStudio",
+      "lines": 41,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/device_accounts.rb",
+      "class": "DeviceAccounts",
+      "lines": 177,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/feedback/learning_signal.rb",
+      "class": "Feedback",
+      "lines": 28,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/feedback/report.rb",
+      "class": "Feedback",
+      "lines": 85,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/feedback/report_event.rb",
+      "class": "Feedback",
+      "lines": 11,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/feedback/tombstone.rb",
+      "class": "Feedback",
+      "lines": 8,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/account_category.rb",
+      "class": "Finance",
+      "lines": 91,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/account_currency_ledger.rb",
+      "class": "Finance",
+      "lines": 29,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/account_display_preference.rb",
+      "class": "Finance",
+      "lines": 29,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/account_tag.rb",
+      "class": "Finance",
+      "lines": 13,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/assistant_message.rb",
+      "class": "Finance",
+      "lines": 48,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/audit_event.rb",
+      "class": "Finance",
+      "lines": 26,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/bank_account.rb",
+      "class": "Finance",
+      "lines": 222,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/book.rb",
+      "class": "Finance",
+      "lines": 28,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget.rb",
+      "class": "Finance",
+      "lines": 512,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_allocation.rb",
+      "class": "Finance",
+      "lines": 15,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_goal.rb",
+      "class": "Finance",
+      "lines": 11,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_notification.rb",
+      "class": "Finance",
+      "lines": 25,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_period.rb",
+      "class": "Finance",
+      "lines": 37,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_revision.rb",
+      "class": "Finance",
+      "lines": 38,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_template.rb",
+      "class": "Finance",
+      "lines": 249,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/capture_token.rb",
+      "class": "Finance",
+      "lines": 51,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/category.rb",
+      "class": "Finance",
+      "lines": 510,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/category_proposal.rb",
+      "class": "Finance",
+      "lines": 46,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/category_setting.rb",
+      "class": "Finance",
+      "lines": 10,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/classification_outcome.rb",
+      "class": "Finance",
+      "lines": 15,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/command_execution.rb",
+      "class": "Finance",
+      "lines": 18,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/connected_account.rb",
+      "class": "Finance",
+      "lines": 46,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/connection_event.rb",
+      "class": "Finance",
+      "lines": 33,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/credit_facility_instrument.rb",
+      "class": "Finance",
+      "lines": 22,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/credit_facility_profile.rb",
+      "class": "Finance",
+      "lines": 54,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/crypto_asset.rb",
+      "class": "Finance",
+      "lines": 17,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/crypto_holding.rb",
+      "class": "Finance",
+      "lines": 26,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/custom_category.rb",
+      "class": "Finance",
+      "lines": 10,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/default_categories.rb",
+      "class": "Finance",
+      "lines": 68,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/dimension.rb",
+      "class": "Finance",
+      "lines": 30,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/domain.rb",
+      "class": "Finance",
+      "lines": 268,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/financing_scenario.rb",
+      "class": "Finance",
+      "lines": 21,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset.rb",
+      "class": "Finance",
+      "lines": 149,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_cash_flow.rb",
+      "class": "Finance",
+      "lines": 40,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_category.rb",
+      "class": "Finance",
+      "lines": 27,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_liability.rb",
+      "class": "Finance",
+      "lines": 37,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_preference.rb",
+      "class": "Finance",
+      "lines": 18,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_transaction.rb",
+      "class": "Finance",
+      "lines": 24,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_valuation.rb",
+      "class": "Finance",
+      "lines": 62,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/forecast_assumption.rb",
+      "class": "Finance",
+      "lines": 67,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/forecast_feedback.rb",
+      "class": "Finance",
+      "lines": 50,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/forecast_outcome.rb",
+      "class": "Finance",
+      "lines": 49,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/forecast_snapshot.rb",
+      "class": "Finance",
+      "lines": 40,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/insight.rb",
+      "class": "Finance",
+      "lines": 69,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/insight_card_presentation.rb",
+      "class": "Finance",
+      "lines": 75,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/insight_event.rb",
+      "class": "Finance",
+      "lines": 24,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/institution_connection.rb",
+      "class": "Finance",
+      "lines": 134,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/journal_entry.rb",
+      "class": "Finance",
+      "lines": 34,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/journal_line.rb",
+      "class": "Finance",
+      "lines": 16,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/knowledge_revision.rb",
+      "class": "Finance",
+      "lines": 19,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/learning_event.rb",
+      "class": "Finance",
+      "lines": 10,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/learning_queue.rb",
+      "class": "Finance",
+      "lines": 17,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/learning_run.rb",
+      "class": "Finance",
+      "lines": 16,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/learning_scope.rb",
+      "class": "Finance",
+      "lines": 34,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/ledger_account.rb",
+      "class": "Finance",
+      "lines": 19,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/loan_rate_period.rb",
+      "class": "Finance",
+      "lines": 7,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/loan_servicing_profile.rb",
+      "class": "Finance",
+      "lines": 8,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/loan_terms.rb",
+      "class": "Finance",
+      "lines": 44,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/local_database_audit.rb",
+      "class": "Finance",
+      "lines": 23,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/local_database_report.rb",
+      "class": "Finance",
+      "lines": 227,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/local_device.rb",
+      "class": "Finance",
+      "lines": 32,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/market_price.rb",
+      "class": "Finance",
+      "lines": 26,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/merchant.rb",
+      "class": "Finance",
+      "lines": 8,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/merchant_rule.rb",
+      "class": "Finance",
+      "lines": 65,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/module_catalog.rb",
+      "class": "Finance",
+      "lines": 345,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/module_preference.rb",
+      "class": "Finance",
+      "lines": 113,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/module_preference_mutation.rb",
+      "class": "Finance",
+      "lines": 7,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/organize_run.rb",
+      "class": "Finance",
+      "lines": 9,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/payment_instrument.rb",
+      "class": "Finance",
+      "lines": 18,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/pending_accounting_post.rb",
+      "class": "Finance",
+      "lines": 15,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/profile.rb",
+      "class": "Finance",
+      "lines": 61,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/project.rb",
+      "class": "Finance",
+      "lines": 9,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receipt.rb",
+      "class": "Finance",
+      "lines": 167,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receipt_match.rb",
+      "class": "Finance",
+      "lines": 39,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_collection_event.rb",
+      "class": "Finance",
+      "lines": 83,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_customer.rb",
+      "class": "Finance",
+      "lines": 34,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_invoice.rb",
+      "class": "Finance",
+      "lines": 325,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_match_candidate.rb",
+      "class": "Finance",
+      "lines": 90,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_payment.rb",
+      "class": "Finance",
+      "lines": 50,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_prediction_feedback.rb",
+      "class": "Finance",
+      "lines": 52,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_prediction_snapshot.rb",
+      "class": "Finance",
+      "lines": 55,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/recurring_match_member.rb",
+      "class": "Finance",
+      "lines": 5,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/recurring_rule.rb",
+      "class": "Finance",
+      "lines": 83,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/report_definition.rb",
+      "class": "Finance",
+      "lines": 43,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/report_export.rb",
+      "class": "Finance",
+      "lines": 41,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/report_signal.rb",
+      "class": "Finance",
+      "lines": 26,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/report_snapshot.rb",
+      "class": "Finance",
+      "lines": 40,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/settings_registry.rb",
+      "class": "Finance",
+      "lines": 59,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/settings_sections.rb",
+      "class": "Finance",
+      "lines": 21,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/settlement.rb",
+      "class": "Finance",
+      "lines": 39,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/settlement_allocation.rb",
+      "class": "Finance",
+      "lines": 14,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/sidebar_order.rb",
+      "class": "Finance",
+      "lines": 65,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/statement.rb",
+      "class": "Finance",
+      "lines": 36,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/statement_draft.rb",
+      "class": "Finance",
+      "lines": 75,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/tag.rb",
+      "class": "Finance",
+      "lines": 51,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/tag_rule.rb",
+      "class": "Finance",
+      "lines": 86,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/tag_rule_suppression.rb",
+      "class": "Finance",
+      "lines": 19,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/transaction.rb",
+      "class": "Finance",
+      "lines": 290,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/transaction_link.rb",
+      "class": "Finance",
+      "lines": 47,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/transaction_tag.rb",
+      "class": "Finance",
+      "lines": 13,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/user_institution.rb",
+      "class": "Finance",
+      "lines": 39,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/invitation.rb",
+      "class": "Invitation",
+      "lines": 33,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/login_event.rb",
+      "class": "LoginEvent",
+      "lines": 33,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/login_history_access_event.rb",
+      "class": "LoginHistoryAccessEvent",
+      "lines": 9,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/membership.rb",
+      "class": "Membership",
+      "lines": 22,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/official_account_sync_run.rb",
+      "class": "OfficialAccountSyncRun",
+      "lines": 24,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/personalization.rb",
+      "class": "Personalization",
+      "lines": 64,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/private_storage_file.rb",
+      "class": "PrivateStorageFile",
+      "lines": 4,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/tax/workspace.rb",
+      "class": "Tax",
+      "lines": 102,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/tax/workspace_record.rb",
+      "class": "Tax",
+      "lines": 39,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/tax/workspace_revision.rb",
+      "class": "Tax",
+      "lines": 34,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/team.rb",
+      "class": "Team",
+      "lines": 24,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/usage_region.rb",
+      "class": "UsageRegion",
+      "lines": 19,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/user.rb",
+      "class": "User",
+      "lines": 247,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/user_session.rb",
+      "class": "UserSession",
+      "lines": 118,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/user_web_session.rb",
+      "class": "UserWebSession",
+      "lines": 16,
+      "test_file_under_test_models": false,
+      "referenced_in_any_test": false
+    }
+  ],
+  "controllers": [
+    {
+      "path": "app/controllers/account/application_controller.rb",
+      "class": "Account::ApplicationController",
+      "controller_path": "account/application",
+      "lines": 16,
+      "is_concern": false,
+      "public_actions": [
+        "ensure_onboarding_is_complete"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/account/dashboard_controller.rb",
+      "class": "Account::DashboardController",
+      "controller_path": "account/dashboard",
+      "lines": 5,
+      "is_concern": false,
+      "public_actions": [
+        "index"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/account/invitations_controller.rb",
+      "class": "Account::InvitationsController",
+      "controller_path": "account/invitations",
+      "lines": 30,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/account/memberships_controller.rb",
+      "class": "Account::MembershipsController",
+      "controller_path": "account/memberships",
+      "lines": 22,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/account/oauth/google_one_tap_controller.rb",
+      "class": "Account::Oauth::GoogleOneTapController",
+      "controller_path": "account/oauth/google_one_tap",
+      "lines": 52,
+      "is_concern": false,
+      "public_actions": [
+        "create"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/account/oauth/omniauth_callbacks_controller.rb",
+      "class": "Account::Oauth::OmniauthCallbacksController",
+      "controller_path": "account/oauth/omniauth_callbacks",
+      "lines": 25,
+      "is_concern": false,
+      "public_actions": [
+        "stripe_connect",
+        "google_oauth2",
+        "failure"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/account/teams_controller.rb",
+      "class": "Account::TeamsController",
+      "controller_path": "account/teams",
+      "lines": 22,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/account/teams_controller_test.rb",
+        "test/integration/privacy_data_deletion_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/account/two_factors_controller.rb",
+      "class": "Account::TwoFactorsController",
+      "controller_path": "account/two_factors",
+      "lines": 16,
+      "is_concern": false,
+      "public_actions": [
+        "verify",
+        "create",
+        "destroy"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/account/users_controller.rb",
+      "class": "Account::UsersController",
+      "controller_path": "account/users",
+      "lines": 23,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": true,
+      "test_refs": [
+        "test/integration/privacy_data_deletion_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/admin/account_sync_controller.rb",
+      "class": "AccountSyncController",
+      "controller_path": "admin/account_sync",
+      "lines": 58,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "export",
+        "preview",
+        "inspect_run",
+        "apply",
+        "rollback",
+        "workflow",
+        "set_environment",
+        "refused"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/ai_catalog_controller.rb",
+      "class": "AiCatalogController",
+      "controller_path": "admin/ai_catalog",
+      "lines": 67,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "update_plan",
+        "upsert_price",
+        "grant_plan",
+        "back"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/base_controller.rb",
+      "class": "BaseController",
+      "controller_path": "admin/base",
+      "lines": 29,
+      "is_concern": false,
+      "public_actions": [
+        "require_admin",
+        "find_member",
+        "parse_admin_time"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/admin/billie_credits_controller.rb",
+      "class": "BillieCreditsController",
+      "controller_path": "admin/billie_credits",
+      "lines": 96,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "validate",
+        "reject",
+        "reverse",
+        "adjust",
+        "reconcile",
+        "analytics",
+        "policies",
+        "save_policy",
+        "load_claim",
+        "respond"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/command_intelligence_controller.rb",
+      "class": "CommandIntelligenceController",
+      "controller_path": "admin/command_intelligence",
+      "lines": 74,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "rule",
+        "transition",
+        "rollback",
+        "evaluate",
+        "learn",
+        "audit"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/community_controller.rb",
+      "class": "CommunityController",
+      "controller_path": "admin/community",
+      "lines": 14,
+      "is_concern": false,
+      "public_actions": [
+        "index"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/community_honors_controller.rb",
+      "class": "CommunityHonorsController",
+      "controller_path": "admin/community_honors",
+      "lines": 31,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "revoke"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/community_support_accesses_controller.rb",
+      "class": "CommunitySupportAccessesController",
+      "controller_path": "admin/community_support_accesses",
+      "lines": 16,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "destroy"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/community_users_controller.rb",
+      "class": "CommunityUsersController",
+      "controller_path": "admin/community_users",
+      "lines": 11,
+      "is_concern": false,
+      "public_actions": [
+        "show"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/feedback_triage_controller.rb",
+      "class": "FeedbackTriageController",
+      "controller_path": "admin/feedback_triage",
+      "lines": 69,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "triage",
+        "validate",
+        "reject",
+        "resolve",
+        "find_report",
+        "act",
+        "triage_json",
+        "audit"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/home_controller.rb",
+      "class": "HomeController",
+      "controller_path": "admin/home",
+      "lines": 12,
+      "is_concern": false,
+      "public_actions": [
+        "index"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/insight_metrics_controller.rb",
+      "class": "InsightMetricsController",
+      "controller_path": "admin/insight_metrics",
+      "lines": 22,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "audit"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/admin/login_history_controller.rb",
+      "class": "LoginHistoryController",
+      "controller_path": "admin/login_history",
+      "lines": 112,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "search",
+        "recent",
+        "export",
+        "summary",
+        "audit",
+        "safe_cell"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/admin_login_history_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/admin/payment_methods_controller.rb",
+      "class": "PaymentMethodsController",
+      "controller_path": "admin/payment_methods",
+      "lines": 40,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "update",
+        "remove_qr",
+        "find_payment_method",
+        "back"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/api/v1/application_controller.rb",
+      "class": "Api::V1::ApplicationController",
+      "controller_path": "api/v1/application",
+      "lines": 3,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/api/v1/invitations_controller.rb",
+      "class": "Api::V1::InvitationsController",
+      "controller_path": "api/v1/invitations",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/api/v1/memberships_controller.rb",
+      "class": "Api::V1::MembershipsController",
+      "controller_path": "api/v1/memberships",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/api/v1/teams_controller.rb",
+      "class": "Api::V1::TeamsController",
+      "controller_path": "api/v1/teams",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/api/v1/teams_controller_test.rb",
+        "test/integration/client_api_cors_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/api/v1/users_controller.rb",
+      "class": "Api::V1::UsersController",
+      "controller_path": "api/v1/users",
+      "lines": 22,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/api/v1/users_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/application_controller.rb",
+      "class": "ApplicationController",
+      "controller_path": "application",
+      "lines": 97,
+      "is_concern": false,
+      "public_actions": [
+        "after_sign_in_path_for",
+        "after_sign_up_path_for"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/application/localization_test.rb",
+        "test/controllers/client_api_commands_test.rb",
+        "test/integration/admin_account_sync_test.rb",
+        "test/integration/billie_command_test.rb",
+        "test/integration/budget_security_test.rb",
+        "test/integration/client_api_receipt_limits_test.rb",
+        "test/integration/finance_account_balances_test.rb",
+        "test/integration/finance_batch_upload_test.rb",
+        "test/integration/finance_fixed_assets_test.rb",
+        "test/integration/finance_localized_workflow_test.rb",
+        "test/integration/finance_reviewed_ingestion_test.rb",
+        "test/integration/finance_smart_command_test.rb",
+        "test/integration/finance_workflow_test.rb",
+        "test/integration/settings_database_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/avo/invitations_controller.rb",
+      "class": "Avo::InvitationsController",
+      "controller_path": "avo/invitations",
+      "lines": 4,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/avo/memberships_controller.rb",
+      "class": "Avo::MembershipsController",
+      "controller_path": "avo/memberships",
+      "lines": 4,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/avo/teams_controller.rb",
+      "class": "Avo::TeamsController",
+      "controller_path": "avo/teams",
+      "lines": 4,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/avo/users_controller.rb",
+      "class": "Avo::UsersController",
+      "controller_path": "avo/users",
+      "lines": 4,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/about_controller.rb",
+      "class": "AboutController",
+      "controller_path": "client_api/v1/about",
+      "lines": 17,
+      "is_concern": false,
+      "public_actions": [
+        "show"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/about_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/account_categories_controller.rb",
+      "class": "AccountCategoriesController",
+      "controller_path": "client_api/v1/account_categories",
+      "lines": 70,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "update",
+        "destroy",
+        "move",
+        "restore_defaults",
+        "load_category",
+        "category_params",
+        "category_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/account_categories_controller_test.rb",
+        "test/controllers/finance/account_categories_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/account_tags_controller.rb",
+      "class": "AccountTagsController",
+      "controller_path": "client_api/v1/account_tags",
+      "lines": 58,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "update",
+        "destroy",
+        "merge",
+        "load_tag",
+        "tag_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/account_tags_controller_test.rb",
+        "test/controllers/finance/account_tags_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/accounts_controller.rb",
+      "class": "AccountsController",
+      "controller_path": "client_api/v1/accounts",
+      "lines": 38,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "update"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/ai_controller.rb",
+      "class": "AiController",
+      "controller_path": "client_api/v1/ai",
+      "lines": 162,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "update_ask_billie_permission",
+        "update_language",
+        "ask",
+        "stream_answer",
+        "answer_for",
+        "app_response",
+        "user_locale",
+        "scoped",
+        "ask_billie_target",
+        "ask_billie_consented?",
+        "ask_billie_state",
+        "app_suggestions"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/assistant_preferences_controller.rb",
+      "class": "AssistantPreferencesController",
+      "controller_path": "client_api/v1/assistant_preferences",
+      "lines": 30,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "update",
+        "profile",
+        "portable"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/base_controller.rb",
+      "class": "BaseController",
+      "controller_path": "client_api/v1/base",
+      "lines": 40,
+      "is_concern": false,
+      "public_actions": [
+        "authenticate_client!",
+        "bearer_token",
+        "account_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/billie_credits_controller.rb",
+      "class": "BillieCreditsController",
+      "controller_path": "client_api/v1/billie_credits",
+      "lines": 23,
+      "is_concern": false,
+      "public_actions": [
+        "summary",
+        "grants",
+        "entries",
+        "rewards",
+        "reservations"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/commands_controller.rb",
+      "class": "CommandsController",
+      "controller_path": "client_api/v1/commands",
+      "lines": 140,
+      "is_concern": false,
+      "public_actions": [
+        "registry",
+        "interpret",
+        "interpret_text",
+        "fail_with",
+        "client_context",
+        "parse_body",
+        "elapsed",
+        "initialize",
+        "account_aliases",
+        "category_aliases",
+        "touch_used!"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api_commands_test.rb",
+        "test/integration/billie_command_test.rb",
+        "test/integration/finance_smart_command_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/credential_registry_controller.rb",
+      "class": "CredentialRegistryController",
+      "controller_path": "client_api/v1/credential_registry",
+      "lines": 37,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "assign",
+        "destroy"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/credential_registry_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/feedback_reports_controller.rb",
+      "class": "FeedbackReportsController",
+      "controller_path": "client_api/v1/feedback_reports",
+      "lines": 19,
+      "is_concern": false,
+      "public_actions": [
+        "feedback_user",
+        "feedback_client"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/finance_controller.rb",
+      "class": "FinanceController",
+      "controller_path": "client_api/v1/finance",
+      "lines": 369,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "rename",
+        "destroy_all",
+        "create_statement",
+        "destroy_statement",
+        "statements",
+        "transactions",
+        "rules",
+        "categories",
+        "categorize",
+        "profile",
+        "overview",
+        "parse_date",
+        "parse_row",
+        "valid_category_reference?",
+        "parse_upload_categories",
+        "ensure_upload_category",
+        "lifecycle_payload",
+        "dimension_wire",
+        "decimal"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/fx_controller.rb",
+      "class": "FxController",
+      "controller_path": "client_api/v1/fx",
+      "lines": 24,
+      "is_concern": false,
+      "public_actions": [
+        "show"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/insight_cards_controller.rb",
+      "class": "InsightCardsController",
+      "controller_path": "client_api/v1/insight_cards",
+      "lines": 123,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "show",
+        "create_event",
+        "update_rating",
+        "destroy_rating",
+        "propose_action",
+        "confirm_action",
+        "profile",
+        "insight",
+        "rating_key",
+        "last_execution_id",
+        "url_builder",
+        "filtered_insights",
+        "feedback_filter",
+        "parsed_time",
+        "feedback_for",
+        "card_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api_insight_cards_test.rb",
+        "test/controllers/finance/insight_cards_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/insight_learning_controller.rb",
+      "class": "InsightLearningController",
+      "controller_path": "client_api/v1/insight_learning",
+      "lines": 20,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "reject_candidate"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api_insight_learning_test.rb",
+        "test/controllers/finance/insight_learning_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/insight_suggestion_controller.rb",
+      "class": "InsightSuggestionController",
+      "controller_path": "client_api/v1/insight_suggestion",
+      "lines": 15,
+      "is_concern": false,
+      "public_actions": [
+        "show"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/institutions_controller.rb",
+      "class": "InstitutionsController",
+      "controller_path": "client_api/v1/institutions",
+      "lines": 15,
+      "is_concern": false,
+      "public_actions": [
+        "search"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/institutions_controller_test.rb",
+        "test/controllers/client_api/v1/user_institutions_controller_test.rb",
+        "test/controllers/finance/institutions_controller_test.rb",
+        "test/controllers/finance/user_institutions_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/intelligence_controller.rb",
+      "class": "IntelligenceController",
+      "controller_path": "client_api/v1/intelligence",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [
+        "evaluate",
+        "show"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/learning_controller.rb",
+      "class": "LearningController",
+      "controller_path": "client_api/v1/learning",
+      "lines": 63,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "start",
+        "heartbeat",
+        "complete",
+        "cancel",
+        "configure",
+        "rollback",
+        "scope",
+        "service"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/learning_controller_test.rb",
+        "test/controllers/client_api_insight_learning_test.rb",
+        "test/controllers/finance/insight_learning_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/loan_allocations_controller.rb",
+      "class": "LoanAllocationsController",
+      "controller_path": "client_api/v1/loan_allocations",
+      "lines": 24,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "create",
+        "allocations"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/local_databases_controller.rb",
+      "class": "LocalDatabasesController",
+      "controller_path": "client_api/v1/local_databases",
+      "lines": 107,
+      "is_concern": false,
+      "public_actions": [
+        "upsert",
+        "destroy",
+        "purge",
+        "require_valid_ids",
+        "parse_sequence",
+        "parse",
+        "clean_text",
+        "parse_date",
+        "parse_time"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/market_data_controller.rb",
+      "class": "MarketDataController",
+      "controller_path": "client_api/v1/market_data",
+      "lines": 20,
+      "is_concern": false,
+      "public_actions": [
+        "prices"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/market_data_controller_test.rb",
+        "test/controllers/finance/market_data_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/module_preferences_controller.rb",
+      "class": "ModulePreferencesController",
+      "controller_path": "client_api/v1/module_preferences",
+      "lines": 29,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "update",
+        "require_sync"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/receipts_controller.rb",
+      "class": "ReceiptsController",
+      "controller_path": "client_api/v1/receipts",
+      "lines": 123,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "show",
+        "refuse_large_body",
+        "authenticate_capture!",
+        "source",
+        "file_from",
+        "lines_from",
+        "fields_from",
+        "api_name",
+        "receipt_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb",
+        "test/integration/client_api_receipt_limits_test.rb",
+        "test/integration/finance_receipt_decisions_test.rb",
+        "test/integration/ocr_privacy_controls_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/receivable_invoices_controller.rb",
+      "class": "ReceivableInvoicesController",
+      "controller_path": "client_api/v1/receivable_invoices",
+      "lines": 70,
+      "is_concern": false,
+      "public_actions": [
+        "payment",
+        "write_off",
+        "promise",
+        "promise_missed",
+        "hold",
+        "release_hold",
+        "load_invoice",
+        "invoice_json",
+        "money"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/receivable_invoices_controller_test.rb",
+        "test/controllers/finance/receivable_invoices_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/receivable_match_candidates_controller.rb",
+      "class": "ReceivableMatchCandidatesController",
+      "controller_path": "client_api/v1/receivable_match_candidates",
+      "lines": 41,
+      "is_concern": false,
+      "public_actions": [
+        "confirm",
+        "reject",
+        "defer",
+        "reverse",
+        "load_candidate"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/receivable_match_candidates_controller_test.rb",
+        "test/controllers/finance/receivable_match_candidates_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/receivable_prediction_feedbacks_controller.rb",
+      "class": "ReceivablePredictionFeedbacksController",
+      "controller_path": "client_api/v1/receivable_prediction_feedbacks",
+      "lines": 22,
+      "is_concern": false,
+      "public_actions": [
+        "create"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/receivable_prediction_feedbacks_controller_test.rb",
+        "test/controllers/finance/receivable_prediction_feedbacks_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/receivables_controller.rb",
+      "class": "ReceivablesController",
+      "controller_path": "client_api/v1/receivables",
+      "lines": 19,
+      "is_concern": false,
+      "public_actions": [
+        "show"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/receivables_controller_test.rb",
+        "test/controllers/finance/receivables_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/recurring_matches_controller.rb",
+      "class": "RecurringMatchesController",
+      "controller_path": "client_api/v1/recurring_matches",
+      "lines": 51,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "create"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/reports_controller.rb",
+      "class": "ReportsController",
+      "controller_path": "client_api/v1/reports",
+      "lines": 32,
+      "is_concern": false,
+      "public_actions": [
+        "sync_index",
+        "sync_push",
+        "reports_user",
+        "reports_platform"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/finance_report_export_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/sessions_controller.rb",
+      "class": "SessionsController",
+      "controller_path": "client_api/v1/sessions",
+      "lines": 105,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "google",
+        "destroy",
+        "revoke_by_digest",
+        "destroy_others"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb",
+        "test/integration/quick_login_removal_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/settlements_controller.rb",
+      "class": "SettlementsController",
+      "controller_path": "client_api/v1/settlements",
+      "lines": 25,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "create",
+        "review"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/client_api/v1/tag_rules_controller.rb",
+      "class": "TagRulesController",
+      "controller_path": "client_api/v1/tag_rules",
+      "lines": 11,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/tag_rules_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/tax_assistant_controller.rb",
+      "class": "TaxAssistantController",
+      "controller_path": "client_api/v1/tax_assistant",
+      "lines": 66,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "confirm",
+        "store",
+        "today",
+        "assistant",
+        "use_locale"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/tax_controller.rb",
+      "class": "TaxController",
+      "controller_path": "client_api/v1/tax",
+      "lines": 384,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "update_facts",
+        "map",
+        "create_scenario",
+        "destroy_scenario",
+        "with_tax_locale",
+        "today",
+        "tax_years",
+        "tax_year",
+        "tax_store",
+        "workspace",
+        "tax_subject",
+        "profile",
+        "rule_pack",
+        "tax_currency",
+        "summary",
+        "assessment",
+        "tax_update",
+        "tt",
+        "fact_label",
+        "status_label",
+        "source_label",
+        "value_label",
+        "subject_label",
+        "options_for",
+        "snapshot",
+        "subject_json",
+        "profile_json",
+        "assessment_json",
+        "engine_json",
+        "ledger_json",
+        "review_json",
+        "scenarios_json",
+        "opportunity_json",
+        "obligations_json",
+        "payment_json",
+        "readiness_json",
+        "coverage_json",
+        "labels_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/client_api_tax_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/client_api/v1/user_institutions_controller.rb",
+      "class": "UserInstitutionsController",
+      "controller_path": "client_api/v1/user_institutions",
+      "lines": 66,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "update",
+        "merge",
+        "destroy",
+        "load_institution",
+        "institution_params",
+        "institution_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/user_institutions_controller_test.rb",
+        "test/controllers/finance/user_institutions_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/community/payment_qr_codes_controller.rb",
+      "class": "PaymentQrCodesController",
+      "controller_path": "community/payment_qr_codes",
+      "lines": 29,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "allowed?"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/billie_credits_responses.rb",
+      "class": null,
+      "controller_path": "concerns/billie_credits_responses",
+      "lines": 34,
+      "is_concern": true,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/client_account_classification.rb",
+      "class": null,
+      "controller_path": "concerns/client_account_classification",
+      "lines": 46,
+      "is_concern": true,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/demo_studio/data_context.rb",
+      "class": null,
+      "controller_path": "concerns/demo_studio/data_context",
+      "lines": 102,
+      "is_concern": true,
+      "public_actions": [
+        "current_user",
+        "authenticated_user",
+        "demo_data_context",
+        "demo_data_owner",
+        "demo_data_scoped_request?",
+        "demo_data_identity_request?",
+        "demo_data_refused_request?",
+        "demo_data_read_request?",
+        "keep_concurrent_workspace_switch",
+        "refuse_in_demo_data_context"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/feedback_endpoints.rb",
+      "class": null,
+      "controller_path": "concerns/feedback_endpoints",
+      "lines": 69,
+      "is_concern": true,
+      "public_actions": [
+        "preview",
+        "index",
+        "create",
+        "withdraw",
+        "destroy"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/finance/manual_workspace.rb",
+      "class": null,
+      "controller_path": "concerns/finance/manual_workspace",
+      "lines": 7,
+      "is_concern": true,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/finance/reports/ai_endpoints.rb",
+      "class": null,
+      "controller_path": "concerns/finance/reports/ai_endpoints",
+      "lines": 66,
+      "is_concern": true,
+      "public_actions": [
+        "resolve",
+        "commentary",
+        "signals",
+        "reports_body"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/finance/tax_workspace_context.rb",
+      "class": null,
+      "controller_path": "concerns/finance/tax_workspace_context",
+      "lines": 107,
+      "is_concern": true,
+      "public_actions": [
+        "tax_store",
+        "tax_workspace",
+        "tax_year",
+        "tax_subject",
+        "tax_profile",
+        "tax_years",
+        "tax_tabs",
+        "tax_tab",
+        "tax_currency",
+        "tax_summary",
+        "tax_assessment",
+        "tax_assistant",
+        "select_tax_context",
+        "tax_update",
+        "tax_redirect",
+        "rescue_tax_errors"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/google_sign_in_completion.rb",
+      "class": null,
+      "controller_path": "concerns/google_sign_in_completion",
+      "lines": 51,
+      "is_concern": true,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/settings_paths.rb",
+      "class": null,
+      "controller_path": "concerns/settings_paths",
+      "lines": 18,
+      "is_concern": true,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/concerns/standing_tag_rule_actions.rb",
+      "class": null,
+      "controller_path": "concerns/standing_tag_rule_actions",
+      "lines": 62,
+      "is_concern": true,
+      "public_actions": [
+        "index",
+        "create",
+        "update",
+        "destroy",
+        "undo"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/demo_controller.rb",
+      "class": "DemoController",
+      "controller_path": "demo",
+      "lines": 18,
+      "is_concern": false,
+      "public_actions": [
+        "create"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/demo_mode_test.rb",
+        "test/integration/multi_account_web_test.rb",
+        "test/integration/quick_login_removal_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/demo_studio/base_controller.rb",
+      "class": "BaseController",
+      "controller_path": "demo_studio/base",
+      "lines": 25,
+      "is_concern": false,
+      "public_actions": [
+        "require_operator",
+        "not_found",
+        "workspace"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/demo_studio/contexts_controller.rb",
+      "class": "ContextsController",
+      "controller_path": "demo_studio/contexts",
+      "lines": 40,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "personal",
+        "switch_destination"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/demo_studio/sessions_controller.rb",
+      "class": "SessionsController",
+      "controller_path": "demo_studio/sessions",
+      "lines": 31,
+      "is_concern": false,
+      "public_actions": [
+        "return_to_studio",
+        "self"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb",
+        "test/integration/quick_login_removal_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/demo_studio/verifications_controller.rb",
+      "class": "VerificationsController",
+      "controller_path": "demo_studio/verifications",
+      "lines": 35,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "show",
+        "confirm",
+        "require_eligible"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/demo_studio/workspaces_controller.rb",
+      "class": "WorkspacesController",
+      "controller_path": "demo_studio/workspaces",
+      "lines": 152,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "show",
+        "create",
+        "reset",
+        "activate",
+        "evaluate",
+        "open",
+        "import",
+        "work",
+        "cancel_import",
+        "retry_import",
+        "ground_truth",
+        "destroy",
+        "workspace_params",
+        "import_busy",
+        "run_generation"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/demo_studio_import_run_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/dev_runtime_controller.rb",
+      "class": "DevRuntimeController",
+      "controller_path": "dev_runtime",
+      "lines": 27,
+      "is_concern": false,
+      "public_actions": [
+        "show"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/email_verifications_controller.rb",
+      "class": "EmailVerificationsController",
+      "controller_path": "email_verifications",
+      "lines": 16,
+      "is_concern": false,
+      "public_actions": [
+        "show"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/account_captures_controller.rb",
+      "class": "AccountCapturesController",
+      "controller_path": "finance/account_captures",
+      "lines": 36,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "undo",
+        "screenshot"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/account_categories_controller.rb",
+      "class": "AccountCategoriesController",
+      "controller_path": "finance/account_categories",
+      "lines": 67,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "update",
+        "destroy",
+        "move",
+        "restore_defaults",
+        "load_category",
+        "category_params",
+        "category_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/account_categories_controller_test.rb",
+        "test/controllers/finance/account_categories_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/account_tags_controller.rb",
+      "class": "AccountTagsController",
+      "controller_path": "finance/account_tags",
+      "lines": 52,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "update",
+        "destroy",
+        "merge",
+        "load_tag",
+        "tag_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/account_tags_controller_test.rb",
+        "test/controllers/finance/account_tags_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/accounts_controller.rb",
+      "class": "AccountsController",
+      "controller_path": "finance/accounts",
+      "lines": 302,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "page_queries",
+        "new",
+        "create",
+        "edit",
+        "update",
+        "currency_display",
+        "archive",
+        "unarchive",
+        "move",
+        "reorder",
+        "adjust",
+        "destroy",
+        "ai_available?",
+        "save_currency_display",
+        "load_account",
+        "load_form_options",
+        "resolve_custom_institution",
+        "resolve_category",
+        "sync_tags",
+        "sync_crypto_holdings",
+        "account_params"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/add_sync_controller.rb",
+      "class": "AddSyncController",
+      "controller_path": "finance/add_sync",
+      "lines": 13,
+      "is_concern": false,
+      "public_actions": [
+        "show"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/ai_settings_controller.rb",
+      "class": "AiSettingsController",
+      "controller_path": "finance/ai_settings",
+      "lines": 112,
+      "is_concern": false,
+      "public_actions": [
+        "update_language",
+        "update_preferences",
+        "subscribe",
+        "cancel_subscription",
+        "resume_subscription",
+        "back",
+        "apply_privacy",
+        "apply_official"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/ai_settings_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/assistant_controller.rb",
+      "class": "AssistantController",
+      "controller_path": "finance/assistant",
+      "lines": 104,
+      "is_concern": false,
+      "public_actions": [
+        "rate",
+        "show",
+        "create",
+        "update_permission",
+        "destroy",
+        "ask",
+        "require_feature",
+        "refuse_demo",
+        "error_body",
+        "error_status"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/assistant_history_controller.rb",
+      "class": "AssistantHistoryController",
+      "controller_path": "finance/assistant_history",
+      "lines": 27,
+      "is_concern": false,
+      "public_actions": [
+        "export",
+        "destroy_message",
+        "destroy_all"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/finance_assistant_history_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/assistant_streams_controller.rb",
+      "class": "AssistantStreamsController",
+      "controller_path": "finance/assistant_streams",
+      "lines": 35,
+      "is_concern": false,
+      "public_actions": [
+        "create"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/audit_events_controller.rb",
+      "class": "AuditEventsController",
+      "controller_path": "finance/audit_events",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "undo"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/bank_accounts_controller.rb",
+      "class": "BankAccountsController",
+      "controller_path": "finance/bank_accounts",
+      "lines": 16,
+      "is_concern": false,
+      "public_actions": [
+        "update"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/base_controller.rb",
+      "class": "BaseController",
+      "controller_path": "finance/base",
+      "lines": 222,
+      "is_concern": false,
+      "public_actions": [
+        "refuse_in_demo",
+        "manual_mode?",
+        "module_choices",
+        "module_enabled?",
+        "module_in_sidebar?",
+        "module_revision",
+        "sidebar_order_row",
+        "sidebar_order",
+        "sidebar_order_revision",
+        "sidebar_layout",
+        "category_name",
+        "custom_category?",
+        "customizable_categories",
+        "sidebar_modules",
+        "sidebar_categories",
+        "library_categories",
+        "hidden_modules",
+        "current_module_id",
+        "require_available_module",
+        "ledger",
+        "imported_notice",
+        "ledger_errors",
+        "audit!",
+        "audit_values",
+        "ledger_review_counts",
+        "finance_today",
+        "warm_page_queries",
+        "shell_queries",
+        "page_queries",
+        "load_finance_profile",
+        "load_account_balances",
+        "sweep_expired_statement_drafts",
+        "finance_data_changed_at",
+        "insight_stale?",
+        "prevent_financial_page_caching",
+        "preserve_flash_for_turbo_reload"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/billie_command_preferences_controller.rb",
+      "class": "BillieCommandPreferencesController",
+      "controller_path": "finance/billie_command_preferences",
+      "lines": 76,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "confirm",
+        "destroy",
+        "reset",
+        "scope",
+        "save_shortcut",
+        "active_account?",
+        "valid?",
+        "back"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/billie_commands_controller.rb",
+      "class": "BillieCommandsController",
+      "controller_path": "finance/billie_commands",
+      "lines": 135,
+      "is_concern": false,
+      "public_actions": [
+        "interpret",
+        "contribution_quote",
+        "feedback_preview",
+        "clarify",
+        "confirm",
+        "cancel",
+        "undo",
+        "show",
+        "reset_conversation",
+        "registry",
+        "run",
+        "stream_interpret",
+        "url_builder",
+        "parse_body"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/billie_command_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/billie_credits_controller.rb",
+      "class": "BillieCreditsController",
+      "controller_path": "finance/billie_credits",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [
+        "summary",
+        "grants",
+        "entries",
+        "rewards",
+        "reservations"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/budget_drafts_controller.rb",
+      "class": "BudgetDraftsController",
+      "controller_path": "finance/budget_drafts",
+      "lines": 55,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "show",
+        "proposal",
+        "revise",
+        "reject",
+        "cancel",
+        "undo",
+        "destroy",
+        "confirm",
+        "activate",
+        "drafts",
+        "plan_param",
+        "respond",
+        "budget_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/budget_drafts_controller_test.rb",
+        "test/integration/budget_security_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/budget_notifications_controller.rb",
+      "class": "BudgetNotificationsController",
+      "controller_path": "finance/budget_notifications",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [
+        "update"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/budget_templates_controller.rb",
+      "class": "BudgetTemplatesController",
+      "controller_path": "finance/budget_templates",
+      "lines": 135,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "library",
+        "system_draft",
+        "show",
+        "draft",
+        "create",
+        "update",
+        "duplicate",
+        "destroy",
+        "templates",
+        "load_template",
+        "template_params",
+        "draft_param",
+        "draft_context",
+        "reuse",
+        "representation",
+        "persist"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/budget_templates_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/budgets_controller.rb",
+      "class": "BudgetsController",
+      "controller_path": "finance/budgets",
+      "lines": 257,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "update",
+        "destroy",
+        "self",
+        "apply_operation",
+        "with_expected_version",
+        "budget_actions",
+        "respond_with_result",
+        "status_for",
+        "scope_options",
+        "scope_label",
+        "cents",
+        "budget_json",
+        "template_json",
+        "recent_history",
+        "history_json",
+        "recent_notifications",
+        "notification_json",
+        "page_payload"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/budget_security_test.rb",
+        "test/integration/finance_budgets_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/capture_tokens_controller.rb",
+      "class": "CaptureTokensController",
+      "controller_path": "finance/capture_tokens",
+      "lines": 26,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "destroy"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/categories_controller.rb",
+      "class": "CategoriesController",
+      "controller_path": "finance/categories",
+      "lines": 649,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "update",
+        "destroy",
+        "merge",
+        "move",
+        "reorder",
+        "expand",
+        "arrange",
+        "add_suggested",
+        "ai_categorize",
+        "transactions",
+        "review_queue",
+        "accept_review",
+        "review_feedback",
+        "ai_preview",
+        "ai_apply",
+        "l4_preview",
+        "l4_apply",
+        "tags_index",
+        "create_tag",
+        "rename_tag",
+        "destroy_tag",
+        "apply_tag",
+        "load_category",
+        "filtered_transactions",
+        "scope_for_accounts",
+        "effective_account",
+        "transaction_json",
+        "review_row_json",
+        "review_state",
+        "review_hidden?",
+        "review_queue_ids",
+        "reject_suggestion!",
+        "category_tree_json",
+        "category_row_json",
+        "proposal_json",
+        "categories_endpoints",
+        "page_json",
+        "arrangement_of",
+        "category_error",
+        "fail_with",
+        "error_message",
+        "load_page"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/tag_rules_test.rb",
+        "test/controllers/client_api/v1/account_categories_controller_test.rb",
+        "test/controllers/finance/account_categories_controller_test.rb",
+        "test/controllers/finance/categories_controller_test.rb",
+        "test/integration/client_api_finance_test.rb",
+        "test/integration/finance_categories_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/category_proposals_controller.rb",
+      "class": "CategoryProposalsController",
+      "controller_path": "finance/category_proposals",
+      "lines": 36,
+      "is_concern": false,
+      "public_actions": [
+        "approve",
+        "dismiss",
+        "load_proposal"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/commands_controller.rb",
+      "class": "CommandsController",
+      "controller_path": "finance/commands",
+      "lines": 96,
+      "is_concern": false,
+      "public_actions": [
+        "context",
+        "preview",
+        "execute",
+        "undo",
+        "executor",
+        "page_paths",
+        "page_labels",
+        "category_label",
+        "finance_today",
+        "parse_body"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api_commands_test.rb",
+        "test/integration/billie_command_test.rb",
+        "test/integration/finance_smart_command_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/connections_controller.rb",
+      "class": "ConnectionsController",
+      "controller_path": "finance/connections",
+      "lines": 122,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "search",
+        "create",
+        "callback",
+        "disconnect",
+        "reauthorize",
+        "find_connection",
+        "idempotency_key_param",
+        "render_not_available"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/connections_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/dashboard_controller.rb",
+      "class": "DashboardController",
+      "controller_path": "finance/dashboard",
+      "lines": 56,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "page_queries",
+        "load_finance_profile"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/data_hub_controller.rb",
+      "class": "DataHubController",
+      "controller_path": "finance/data_hub",
+      "lines": 9,
+      "is_concern": false,
+      "public_actions": [
+        "index"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/data_hub_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/dimensions_controller.rb",
+      "class": "DimensionsController",
+      "controller_path": "finance/dimensions",
+      "lines": 94,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "update",
+        "merge",
+        "destroy",
+        "load_model",
+        "load_record",
+        "usage_counts"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/client_api_finance_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/entries_controller.rb",
+      "class": "EntriesController",
+      "controller_path": "finance/entries",
+      "lines": 150,
+      "is_concern": false,
+      "public_actions": [
+        "new",
+        "preview_quick",
+        "create",
+        "edit",
+        "update",
+        "destroy",
+        "trash",
+        "restore",
+        "purge",
+        "create_loan_payment",
+        "loan_amount",
+        "entry_params",
+        "after_save_path",
+        "load_form_data",
+        "form_for_entry",
+        "copy_form"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/feature_library_controller.rb",
+      "class": "FeatureLibraryController",
+      "controller_path": "finance/feature_library",
+      "lines": 251,
+      "is_concern": false,
+      "public_actions": [
+        "reset",
+        "reorder",
+        "update",
+        "library_path",
+        "requested_visibility",
+        "render_choice",
+        "requested_structure",
+        "layout_change",
+        "dragged_category_order",
+        "new_category_id",
+        "arranged_here",
+        "moved",
+        "moved_category",
+        "update_category",
+        "render_order",
+        "read_sidebar_snapshot",
+        "sidebar_fragments",
+        "return_path",
+        "module_name",
+        "refuse"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/feedback_reports_controller.rb",
+      "class": "FeedbackReportsController",
+      "controller_path": "finance/feedback_reports",
+      "lines": 17,
+      "is_concern": false,
+      "public_actions": [
+        "feedback_user",
+        "feedback_client"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/financial_data_controller.rb",
+      "class": "FinancialDataController",
+      "controller_path": "finance/financial_data",
+      "lines": 19,
+      "is_concern": false,
+      "public_actions": [
+        "destroy"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/financing_controller.rb",
+      "class": "FinancingController",
+      "controller_path": "finance/financing",
+      "lines": 626,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "calculate",
+        "create_scenario",
+        "destroy_scenario",
+        "update_terms",
+        "create_repayment",
+        "split_repayment",
+        "undo_repayment",
+        "allocate_pending",
+        "confirm_repayment",
+        "reconcile_repayment",
+        "create_recurring",
+        "update_servicing",
+        "update_rate",
+        "undo_servicing",
+        "servicing_error",
+        "prepare_loan_action",
+        "repayment_inputs",
+        "repayment_error",
+        "repayment_form",
+        "amount_param",
+        "date_or_nil",
+        "money_or_nil",
+        "paying_accounts",
+        "framed?",
+        "loan_payments",
+        "financing_field_kind",
+        "render_engine",
+        "engine_params",
+        "current_user_scenarios",
+        "loan_account!",
+        "load_context",
+        "input_keys",
+        "default_inputs",
+        "deep_stringify",
+        "remaining_periods",
+        "submitted_inputs",
+        "parse",
+        "parsed",
+        "run",
+        "load_loans",
+        "repayment_context",
+        "term_attributes"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/finance_financing_test.rb",
+        "test/integration/financing_entry_points_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/fixed_asset_records_controller.rb",
+      "class": "FixedAssetRecordsController",
+      "controller_path": "finance/fixed_asset_records",
+      "lines": 261,
+      "is_concern": false,
+      "public_actions": [
+        "create_valuation",
+        "destroy_valuation",
+        "use_valuation",
+        "dismiss_valuation",
+        "correct_valuation",
+        "update_valuation_settings",
+        "mark_reviewed",
+        "preview_usage",
+        "record_usage",
+        "undo_usage",
+        "create_liability",
+        "update_liability",
+        "destroy_liability",
+        "create_cash_flow",
+        "update_cash_flow",
+        "destroy_cash_flow",
+        "schedule_cash_flow",
+        "complete_cash_flow",
+        "create_transaction_link",
+        "destroy_transaction_link",
+        "create_category",
+        "destroy_category",
+        "load_asset",
+        "back",
+        "save_flow"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/fixed_assets_controller.rb",
+      "class": "FixedAssetsController",
+      "controller_path": "finance/fixed_assets",
+      "lines": 539,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "billie",
+        "execute",
+        "undo_billie",
+        "estimate",
+        "estimate_asset",
+        "financing",
+        "display_options",
+        "display",
+        "register",
+        "show",
+        "new",
+        "draft",
+        "create",
+        "edit",
+        "update",
+        "destroy",
+        "archive",
+        "unarchive",
+        "dispose",
+        "reinstate",
+        "insight",
+        "portfolio_insight",
+        "attach",
+        "document",
+        "detach",
+        "current_user_assets",
+        "current_user_categories",
+        "load_asset",
+        "lifecycle!",
+        "asset_params",
+        "financing_params",
+        "financing_error",
+        "comparables_param",
+        "run_command",
+        "first_submission?",
+        "prepare_quick_add",
+        "apply_draft_params",
+        "assign",
+        "initial_params",
+        "initial_flow_params",
+        "initial_valid?",
+        "load_record_choices",
+        "filtered"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/forecast_assumptions_controller.rb",
+      "class": "ForecastAssumptionsController",
+      "controller_path": "finance/forecast_assumptions",
+      "lines": 44,
+      "is_concern": false,
+      "public_actions": [
+        "update",
+        "destroy",
+        "load_assumption",
+        "confirmation_params"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/forecast_assumptions_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/forecast_controller.rb",
+      "class": "ForecastController",
+      "controller_path": "finance/forecast",
+      "lines": 59,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "receivables_analysis",
+        "capture_snapshot",
+        "load_receivables_layer"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/forecast_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/forecast_feedbacks_controller.rb",
+      "class": "ForecastFeedbacksController",
+      "controller_path": "finance/forecast_feedbacks",
+      "lines": 59,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "update",
+        "destroy",
+        "load_snapshot",
+        "load_feedback",
+        "feedback_params"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/forecast_feedbacks_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/forecast_performance_controller.rb",
+      "class": "ForecastPerformanceController",
+      "controller_path": "finance/forecast_performance",
+      "lines": 26,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "reject_pattern"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/forecast_performance_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/forecast_scenarios_controller.rb",
+      "class": "ForecastScenariosController",
+      "controller_path": "finance/forecast_scenarios",
+      "lines": 38,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "scenario_forecast",
+        "load_scenarios"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/fx_controller.rb",
+      "class": "FxController",
+      "controller_path": "finance/fx",
+      "lines": 60,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "update",
+        "refresh",
+        "evidence",
+        "pocket",
+        "preferences",
+        "portfolio",
+        "load_finance_profile"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/insight_cards_controller.rb",
+      "class": "InsightCardsController",
+      "controller_path": "finance/insight_cards",
+      "lines": 137,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "show",
+        "create_event",
+        "update_rating",
+        "destroy_rating",
+        "propose_action",
+        "confirm_action",
+        "insight",
+        "rating_key",
+        "last_execution_id",
+        "url_builder",
+        "filtered_insights",
+        "feedback_filter",
+        "parsed_time",
+        "feedback_for",
+        "card_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api_insight_cards_test.rb",
+        "test/controllers/finance/insight_cards_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/insight_learning_controller.rb",
+      "class": "InsightLearningController",
+      "controller_path": "finance/insight_learning",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "reject_candidate"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api_insight_learning_test.rb",
+        "test/controllers/finance/insight_learning_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/insights_controller.rb",
+      "class": "InsightsController",
+      "controller_path": "finance/insights",
+      "lines": 73,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "generate",
+        "chat",
+        "agent",
+        "load_insights"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/insights_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/institutions_controller.rb",
+      "class": "InstitutionsController",
+      "controller_path": "finance/institutions",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [
+        "search",
+        "create_custom"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/institutions_controller_test.rb",
+        "test/controllers/client_api/v1/user_institutions_controller_test.rb",
+        "test/controllers/finance/institutions_controller_test.rb",
+        "test/controllers/finance/user_institutions_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/ledger_reports_controller.rb",
+      "class": "LedgerReportsController",
+      "controller_path": "finance/ledger_reports",
+      "lines": 91,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "load_studio_payload",
+        "studio_features",
+        "load_accounting_report",
+        "retry_render"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/local_devices_controller.rb",
+      "class": "LocalDevicesController",
+      "controller_path": "finance/local_devices",
+      "lines": 51,
+      "is_concern": false,
+      "public_actions": [
+        "remove",
+        "update",
+        "review"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/manual_controller.rb",
+      "class": "ManualController",
+      "controller_path": "finance/manual",
+      "lines": 28,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "update_book"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/market_data_controller.rb",
+      "class": "MarketDataController",
+      "controller_path": "finance/market_data",
+      "lines": 23,
+      "is_concern": false,
+      "public_actions": [
+        "assets",
+        "prices"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/market_data_controller_test.rb",
+        "test/controllers/finance/market_data_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/modes_controller.rb",
+      "class": "ModesController",
+      "controller_path": "finance/modes",
+      "lines": 21,
+      "is_concern": false,
+      "public_actions": [
+        "update",
+        "destination_for"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/next_steps_controller.rb",
+      "class": "NextStepsController",
+      "controller_path": "finance/next_steps",
+      "lines": 18,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "update"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/profiles_controller.rb",
+      "class": "ProfilesController",
+      "controller_path": "finance/profiles",
+      "lines": 48,
+      "is_concern": false,
+      "public_actions": [
+        "update",
+        "use_statement_balance",
+        "return_path"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/receipts_controller.rb",
+      "class": "ReceiptsController",
+      "controller_path": "finance/receipts",
+      "lines": 153,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "create",
+        "show",
+        "update",
+        "file",
+        "record",
+        "dismiss",
+        "reopen",
+        "not_duplicate",
+        "mark_duplicate",
+        "link",
+        "decide",
+        "find_receipt",
+        "reconciler",
+        "ingest",
+        "act",
+        "link_candidates"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb",
+        "test/integration/client_api_cors_test.rb",
+        "test/integration/client_api_receipt_limits_test.rb",
+        "test/integration/client_api_upload_validation_test.rb",
+        "test/integration/finance_browser_ocr_test.rb",
+        "test/integration/finance_receipt_decisions_test.rb",
+        "test/integration/ocr_privacy_controls_test.rb",
+        "test/integration/receipt_isolation_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/receivable_invoices_controller.rb",
+      "class": "ReceivableInvoicesController",
+      "controller_path": "finance/receivable_invoices",
+      "lines": 164,
+      "is_concern": false,
+      "public_actions": [
+        "new",
+        "create",
+        "edit",
+        "update",
+        "payment",
+        "write_off",
+        "promise",
+        "promise_missed",
+        "hold",
+        "recommendation",
+        "release_hold",
+        "destroy",
+        "load_invoice",
+        "invoice_params",
+        "customer_from_params"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/receivable_invoices_controller_test.rb",
+        "test/controllers/finance/receivable_invoices_controller_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/receivable_match_candidates_controller.rb",
+      "class": "ReceivableMatchCandidatesController",
+      "controller_path": "finance/receivable_match_candidates",
+      "lines": 51,
+      "is_concern": false,
+      "public_actions": [
+        "confirm",
+        "reject",
+        "defer",
+        "reverse",
+        "load_candidate"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/receivable_match_candidates_controller_test.rb",
+        "test/controllers/finance/receivable_match_candidates_controller_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/receivable_prediction_feedbacks_controller.rb",
+      "class": "ReceivablePredictionFeedbacksController",
+      "controller_path": "finance/receivable_prediction_feedbacks",
+      "lines": 24,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "feedback_params"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/receivable_prediction_feedbacks_controller_test.rb",
+        "test/controllers/finance/receivable_prediction_feedbacks_controller_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/receivables_controller.rb",
+      "class": "ReceivablesController",
+      "controller_path": "finance/receivables",
+      "lines": 48,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "explain",
+        "ensure_todays_snapshots!",
+        "load_ledger_entries"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/receivables_controller_test.rb",
+        "test/controllers/finance/receivables_controller_test.rb",
+        "test/integration/finance_receivables_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/reconciliation_controller.rb",
+      "class": "ReconciliationController",
+      "controller_path": "finance/reconciliation",
+      "lines": 81,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "decide",
+        "decide_review",
+        "decide_settlement"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/recurring_rules_controller.rb",
+      "class": "RecurringRulesController",
+      "controller_path": "finance/recurring_rules",
+      "lines": 335,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "new",
+        "create",
+        "edit",
+        "update",
+        "toggle",
+        "destroy",
+        "post_due",
+        "skip_occurrence",
+        "confirm_occurrence",
+        "confirm_match",
+        "unlink_match",
+        "load_rule",
+        "load_form_data",
+        "filtered_rules",
+        "decimal_param",
+        "rule_params",
+        "valid_template?",
+        "rule_json",
+        "loan_payment_json",
+        "suggestion_json",
+        "match_suggestion_json"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/reports_ai_controller.rb",
+      "class": "ReportsAiController",
+      "controller_path": "finance/reports_ai",
+      "lines": 15,
+      "is_concern": false,
+      "public_actions": [
+        "reports_user",
+        "reports_platform"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/reports_controller.rb",
+      "class": "ReportsController",
+      "controller_path": "finance/reports",
+      "lines": 63,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "download",
+        "period_params",
+        "build_period",
+        "export_format",
+        "selected_sheets",
+        "redirect_back_to_options"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/finance_report_export_test.rb",
+        "test/integration/reports_security_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/reports_studio_controller.rb",
+      "class": "ReportsStudioController",
+      "controller_path": "finance/reports_studio",
+      "lines": 296,
+      "is_concern": false,
+      "public_actions": [
+        "facts",
+        "preferences",
+        "update_preferences",
+        "saved_index",
+        "saved_create",
+        "saved_update",
+        "saved_destroy",
+        "snapshots_index",
+        "snapshots_show",
+        "snapshots_create",
+        "snapshots_destroy",
+        "exports_index",
+        "exports_create",
+        "load_finance_profile",
+        "refuse_oversized_body",
+        "definitions",
+        "snapshots",
+        "body",
+        "parse_date!",
+        "parse_time!",
+        "text!",
+        "clean_preferences",
+        "saved_attributes",
+        "definition_param!",
+        "definition_validator",
+        "minimal_definition?",
+        "saved_json",
+        "snapshot_summary",
+        "export_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/reports_security_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/reviews_controller.rb",
+      "class": "ReviewsController",
+      "controller_path": "finance/reviews",
+      "lines": 99,
+      "is_concern": false,
+      "public_actions": [
+        "income",
+        "reclassify",
+        "duplicates",
+        "resolve_duplicate",
+        "semantic",
+        "link_reimbursement",
+        "reject_reimbursement",
+        "unlink_reimbursement",
+        "loan_for_preview",
+        "linked_reimbursements",
+        "suspect_income"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/settings_controller.rb",
+      "class": "SettingsController",
+      "controller_path": "finance/settings",
+      "lines": 221,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "data",
+        "update",
+        "nickname",
+        "dismiss_nickname_prompt",
+        "database_name",
+        "supporter_recognition",
+        "password",
+        "sessions",
+        "password_reset",
+        "update_rule",
+        "remove_rule",
+        "rename_user_institution",
+        "merge_user_institution",
+        "remove_user_institution",
+        "rename_account_category",
+        "remove_account_category",
+        "restore_account_category_defaults",
+        "rename_account_tag",
+        "remove_account_tag",
+        "settings_category",
+        "current_module_id",
+        "load_user"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/ai_settings_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/statement_drafts_controller.rb",
+      "class": "StatementDraftsController",
+      "controller_path": "finance/statement_drafts",
+      "lines": 48,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "destroy",
+        "confirm",
+        "load_draft",
+        "review_error"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/statements_controller.rb",
+      "class": "StatementsController",
+      "controller_path": "finance/statements",
+      "lines": 192,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "preview",
+        "create",
+        "destroy",
+        "update",
+        "sample",
+        "load_statement_lists",
+        "paginate_statements",
+        "statements_page_path",
+        "reviewed_import",
+        "import_batch",
+        "import_pdf_automatically"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/client_api_cors_test.rb",
+        "test/integration/client_api_finance_test.rb",
+        "test/integration/client_api_upload_validation_test.rb",
+        "test/integration/finance_categories_test.rb",
+        "test/integration/ocr_privacy_controls_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/tag_rules_controller.rb",
+      "class": "TagRulesController",
+      "controller_path": "finance/tag_rules",
+      "lines": 5,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/tag_rules_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/tax_advisor_controller.rb",
+      "class": "TaxAdvisorController",
+      "controller_path": "finance/tax_advisor",
+      "lines": 32,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "create_contact",
+        "destroy_contact"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/tax_assistant_controller.rb",
+      "class": "TaxAssistantController",
+      "controller_path": "finance/tax_assistant",
+      "lines": 80,
+      "is_concern": false,
+      "public_actions": [
+        "create",
+        "confirm",
+        "dismiss",
+        "edits_param",
+        "back_path",
+        "refuse_rate_limited"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/tax_filing_controller.rb",
+      "class": "TaxFilingController",
+      "controller_path": "finance/tax_filing",
+      "lines": 28,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "record"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/tax_overview_controller.rb",
+      "class": "TaxOverviewController",
+      "controller_path": "finance/tax_overview",
+      "lines": 79,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "create_payment",
+        "destroy_payment",
+        "create_obligation",
+        "update_obligation"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/tax_planning_controller.rb",
+      "class": "TaxPlanningController",
+      "controller_path": "finance/tax_planning",
+      "lines": 36,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "create_scenario",
+        "destroy_scenario"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/tax_preparation_controller.rb",
+      "class": "TaxPreparationController",
+      "controller_path": "finance/tax_preparation",
+      "lines": 135,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "generate",
+        "map",
+        "unmap",
+        "update_document",
+        "export",
+        "prepare_show",
+        "download_evidence",
+        "load_tax_preparation"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/tax_profile_controller.rb",
+      "class": "TaxProfileController",
+      "controller_path": "finance/tax_profile",
+      "lines": 65,
+      "is_concern": false,
+      "public_actions": [
+        "show",
+        "update_facts",
+        "apply_proposal",
+        "dismiss_proposal",
+        "create_subject"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/finance/transactions_controller.rb",
+      "class": "TransactionsController",
+      "controller_path": "finance/transactions",
+      "lines": 153,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "edit",
+        "update",
+        "batch",
+        "update_notice",
+        "load_transaction",
+        "page_queries",
+        "post_auto_recurring",
+        "export_csv"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/finance/transactions_controller_test.rb",
+        "test/integration/client_api_cors_test.rb",
+        "test/integration/client_api_finance_test.rb",
+        "test/integration/client_api_multi_currency_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/finance/user_institutions_controller.rb",
+      "class": "UserInstitutionsController",
+      "controller_path": "finance/user_institutions",
+      "lines": 49,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "update",
+        "merge",
+        "destroy",
+        "load_institution",
+        "institution_params",
+        "institution_json"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/user_institutions_controller_test.rb",
+        "test/controllers/finance/user_institutions_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/google_regions_controller.rb",
+      "class": "GoogleRegionsController",
+      "controller_path": "google_regions",
+      "lines": 77,
+      "is_concern": false,
+      "public_actions": [
+        "new",
+        "create"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/multi_accounts_controller.rb",
+      "class": "MultiAccountsController",
+      "controller_path": "multi_accounts",
+      "lines": 125,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "switch",
+        "add",
+        "destroy",
+        "destroy_all"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/passwords_controller.rb",
+      "class": "PasswordsController",
+      "controller_path": "passwords",
+      "lines": 20,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/passwords_controller_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/public/application_controller.rb",
+      "class": "Public::ApplicationController",
+      "controller_path": "public/application",
+      "lines": 3,
+      "is_concern": false,
+      "public_actions": [],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/public/home_controller.rb",
+      "class": "Public::HomeController",
+      "controller_path": "public/home",
+      "lines": 42,
+      "is_concern": false,
+      "public_actions": [
+        "index",
+        "about",
+        "download",
+        "features",
+        "policy"
+      ],
+      "tested": false,
+      "test_refs": []
+    },
+    {
+      "path": "app/controllers/registrations_controller.rb",
+      "class": "RegistrationsController",
+      "controller_path": "registrations",
+      "lines": 87,
+      "is_concern": false,
+      "public_actions": [
+        "self",
+        "create"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/integration/web_sign_up_verification_test.rb"
+      ]
+    },
+    {
+      "path": "app/controllers/sessions_controller.rb",
+      "class": "SessionsController",
+      "controller_path": "sessions",
+      "lines": 102,
+      "is_concern": false,
+      "public_actions": [
+        "status",
+        "new",
+        "create"
+      ],
+      "tested": true,
+      "test_refs": [
+        "test/controllers/client_api/v1/rate_limits_test.rb",
+        "test/integration/quick_login_removal_test.rb",
+        "test/integration/session_revocation_test.rb"
+      ]
+    }
+  ],
+  "routes_count": {
+    "approx_route_lines": 213,
+    "total_file_lines": 391,
+    "method_breakdown": {
+      "get": 52,
+      "post": 59,
+      "resource": 16,
+      "resources": 24,
+      "patch": 37,
+      "delete": 17,
+      "put": 3,
+      "draw": 5
+    }
+  },
+  "jobs": {
+    "app_jobs": [
+      "app/jobs/account_security_delivery_job.rb",
+      "app/jobs/application_job.rb",
+      "app/jobs/billie_command/learning_job.rb",
+      "app/jobs/billie_command/retention_job.rb",
+      "app/jobs/demo_studio_generate_job.rb",
+      "app/jobs/finance/accounting_post_job.rb",
+      "app/jobs/finance/budget_maintenance_job.rb",
+      "app/jobs/finance/fixed_asset_valuation_refresh_job.rb",
+      "app/jobs/finance/reconcile_book_job.rb",
+      "app/jobs/finance/statement_post_job.rb",
+      "app/jobs/finance_knowledge_job.rb"
+    ],
+    "rake_tasks_files": [
+      "lib/tasks/action_text_install_override.rake",
+      "lib/tasks/ai_credential_cleanup.rake",
+      "lib/tasks/ai_managed_probe.rake",
+      "lib/tasks/ai_usage.rake",
+      "lib/tasks/auto_generate_diagram.rake",
+      "lib/tasks/aws.rake",
+      "lib/tasks/baie_entity_evaluation.rake",
+      "lib/tasks/baie_evaluation.rake",
+      "lib/tasks/baie_prices.rake",
+      "lib/tasks/baie_tool_contracts.rake",
+      "lib/tasks/billie_ai.rake",
+      "lib/tasks/billie_command.rake",
+      "lib/tasks/billie_command_capabilities.rake",
+      "lib/tasks/billie_credits.rake",
+      "lib/tasks/billie_demo.rake",
+      "lib/tasks/billie_job_guard.rake",
+      "lib/tasks/billie_local_databases.rake",
+      "lib/tasks/billie_official_accounts.rake",
+      "lib/tasks/coverage_report.rake",
+      "lib/tasks/demo_studio_imports.rake",
+      "lib/tasks/demo_studio_library.rake",
+      "lib/tasks/demo_studio_personal_seed.rake",
+      "lib/tasks/feedback.rake",
+      "lib/tasks/finance_budget_maintenance.rake",
+      "lib/tasks/finance_forecast_outcomes.rake",
+      "lib/tasks/finance_fx.rake",
+      "lib/tasks/finance_insights.rake",
+      "lib/tasks/finance_knowledge.rake",
+      "lib/tasks/finance_materialization.rake",
+      "lib/tasks/finance_multi_currency.rake",
+      "lib/tasks/finance_nlp.rake",
+      "lib/tasks/finance_receivables_sweep.rake",
+      "lib/tasks/finance_scheduled_reviews.rake",
+      "lib/tasks/fixed_assets.rake",
+      "lib/tasks/login_history.rake",
+      "lib/tasks/neon.rake",
+      "lib/tasks/privacy_retention.rake",
+      "lib/tasks/receivables.rake",
+      "lib/tasks/stimulus_manifest_update_override.rake",
+      "lib/tasks/tax.rake"
+    ],
+    "rake_tasks": [
+      {
+        "file": "lib/tasks/action_text_install_override.rake",
+        "task": "action_text:install"
+      },
+      {
+        "file": "lib/tasks/ai_credential_cleanup.rake",
+        "task": "ai:legacy_credential_inventory"
+      },
+      {
+        "file": "lib/tasks/ai_credential_cleanup.rake",
+        "task": "ai:cleanup_development_credentials"
+      },
+      {
+        "file": "lib/tasks/ai_managed_probe.rake",
+        "task": "ai:test_managed_provider"
+      },
+      {
+        "file": "lib/tasks/ai_usage.rake",
+        "task": "ai:usage:report"
+      },
+      {
+        "file": "lib/tasks/auto_generate_diagram.rake",
+        "task": "erd:load_models"
+      },
+      {
+        "file": "lib/tasks/aws.rake",
+        "task": "aws:set_cors"
+      },
+      {
+        "file": "lib/tasks/baie_entity_evaluation.rake",
+        "task": "baie:evaluate_entities"
+      },
+      {
+        "file": "lib/tasks/baie_entity_evaluation.rake",
+        "task": "baie:entity_inventory"
+      },
+      {
+        "file": "lib/tasks/baie_entity_evaluation.rake",
+        "task": "baie:evaluate_account_mentions"
+      },
+      {
+        "file": "lib/tasks/baie_entity_evaluation.rake",
+        "task": "baie:acceptance_report"
+      },
+      {
+        "file": "lib/tasks/baie_entity_evaluation.rake",
+        "task": "baie:check_acceptance"
+      },
+      {
+        "file": "lib/tasks/baie_evaluation.rake",
+        "task": "baie:evaluate_model"
+      },
+      {
+        "file": "lib/tasks/baie_evaluation.rake",
+        "task": "baie:compare_models"
+      },
+      {
+        "file": "lib/tasks/baie_prices.rake",
+        "task": "ai:prices:sync"
+      },
+      {
+        "file": "lib/tasks/baie_prices.rake",
+        "task": "ai:development_baie_prices"
+      },
+      {
+        "file": "lib/tasks/baie_tool_contracts.rake",
+        "task": "baie:tool_contracts"
+      },
+      {
+        "file": "lib/tasks/billie_ai.rake",
+        "task": "billie:ai:skill"
+      },
+      {
+        "file": "lib/tasks/billie_command.rake",
+        "task": "billie:command:retention"
+      },
+      {
+        "file": "lib/tasks/billie_command.rake",
+        "task": "billie:command:registry"
+      },
+      {
+        "file": "lib/tasks/billie_command.rake",
+        "task": "billie:command:eval"
+      },
+      {
+        "file": "lib/tasks/billie_command.rake",
+        "task": "billie:command:learn"
+      },
+      {
+        "file": "lib/tasks/billie_command.rake",
+        "task": "billie:command:seed_samples"
+      },
+      {
+        "file": "lib/tasks/billie_command.rake",
+        "task": "billie:command:sync_rules"
+      },
+      {
+        "file": "lib/tasks/billie_command_capabilities.rake",
+        "task": "billie_command:capabilities"
+      },
+      {
+        "file": "lib/tasks/billie_credits.rake",
+        "task": "billie_credits:simulate"
+      },
+      {
+        "file": "lib/tasks/billie_demo.rake",
+        "task": "billie:demo:cleanup"
+      },
+      {
+        "file": "lib/tasks/billie_job_guard.rake",
+        "task": "billie:job:guard"
+      },
+      {
+        "file": "lib/tasks/billie_local_databases.rake",
+        "task": "billie:local_databases:consolidate"
+      },
+      {
+        "file": "lib/tasks/billie_official_accounts.rake",
+        "task": "billie:official_accounts:provision"
+      },
+      {
+        "file": "lib/tasks/billie_official_accounts.rake",
+        "task": "billie:official_accounts:single_factor"
+      },
+      {
+        "file": "lib/tasks/billie_official_accounts.rake",
+        "task": "billie:accounts:provision"
+      },
+      {
+        "file": "lib/tasks/billie_official_accounts.rake",
+        "task": "billie:accounts:invitation_link"
+      },
+      {
+        "file": "lib/tasks/billie_official_accounts.rake",
+        "task": "billie:accounts:revoke"
+      },
+      {
+        "file": "lib/tasks/coverage_report.rake",
+        "task": "coverage:report"
+      },
+      {
+        "file": "lib/tasks/coverage_report.rake",
+        "task": "coverage:report_with_groups"
+      },
+      {
+        "file": "lib/tasks/coverage_report.rake",
+        "task": "coverage:report_with_gem_groups"
+      },
+      {
+        "file": "lib/tasks/demo_studio_imports.rake",
+        "task": "demo_studio:imports:status"
+      },
+      {
+        "file": "lib/tasks/demo_studio_imports.rake",
+        "task": "demo_studio:imports:work"
+      },
+      {
+        "file": "lib/tasks/demo_studio_library.rake",
+        "task": "demo_studio:library:import"
+      },
+      {
+        "file": "lib/tasks/demo_studio_personal_seed.rake",
+        "task": "demo_studio:personal_seed:plan"
+      },
+      {
+        "file": "lib/tasks/demo_studio_personal_seed.rake",
+        "task": "demo_studio:personal_seed:apply"
+      },
+      {
+        "file": "lib/tasks/demo_studio_personal_seed.rake",
+        "task": "demo_studio:personal_seed:verify"
+      },
+      {
+        "file": "lib/tasks/demo_studio_personal_seed.rake",
+        "task": "demo_studio:personal_seed:remove"
+      },
+      {
+        "file": "lib/tasks/feedback.rake",
+        "task": "feedback:purge_expired_attachments"
+      },
+      {
+        "file": "lib/tasks/finance_budget_maintenance.rake",
+        "task": "finance:budget_maintenance"
+      },
+      {
+        "file": "lib/tasks/finance_forecast_outcomes.rake",
+        "task": "finance:forecast_outcomes_sweep"
+      },
+      {
+        "file": "lib/tasks/finance_fx.rake",
+        "task": "finance:fx_sync_batch"
+      },
+      {
+        "file": "lib/tasks/finance_fx.rake",
+        "task": "finance:fx_sync"
+      },
+      {
+        "file": "lib/tasks/finance_insights.rake",
+        "task": "finance:insight_outcomes_sweep"
+      },
+      {
+        "file": "lib/tasks/finance_knowledge.rake",
+        "task": "finance:knowledge_maintenance"
+      },
+      {
+        "file": "lib/tasks/finance_knowledge.rake",
+        "task": "finance:knowledge_research"
+      },
+      {
+        "file": "lib/tasks/finance_materialization.rake",
+        "task": "finance:materialization:install"
+      },
+      {
+        "file": "lib/tasks/finance_materialization.rake",
+        "task": "finance:materialization:uninstall"
+      },
+      {
+        "file": "lib/tasks/finance_materialization.rake",
+        "task": "finance:materialization:status"
+      },
+      {
+        "file": "lib/tasks/finance_materialization.rake",
+        "task": "finance:materialization:refresh"
+      },
+      {
+        "file": "lib/tasks/finance_materialization.rake",
+        "task": "finance:materialization:verify"
+      },
+      {
+        "file": "lib/tasks/finance_materialization.rake",
+        "task": "finance:materialization:rebuild"
+      },
+      {
+        "file": "lib/tasks/finance_multi_currency.rake",
+        "task": "finance:multi_currency:backfill"
+      },
+      {
+        "file": "lib/tasks/finance_multi_currency.rake",
+        "task": "finance:multi_currency:verify"
+      },
+      {
+        "file": "lib/tasks/finance_multi_currency.rake",
+        "task": "finance:multi_currency:reconcile_book"
+      },
+      {
+        "file": "lib/tasks/finance_nlp.rake",
+        "task": "finance:nlp:preview"
+      },
+      {
+        "file": "lib/tasks/finance_nlp.rake",
+        "task": "finance:nlp:validate"
+      },
+      {
+        "file": "lib/tasks/finance_receivables_sweep.rake",
+        "task": "finance:receivables_sweep"
+      },
+      {
+        "file": "lib/tasks/finance_scheduled_reviews.rake",
+        "task": "finance:scheduled_reviews"
+      },
+      {
+        "file": "lib/tasks/fixed_assets.rake",
+        "task": "fixed_assets:valuation_reviews"
+      },
+      {
+        "file": "lib/tasks/login_history.rake",
+        "task": "billie:login_history:recover"
+      },
+      {
+        "file": "lib/tasks/login_history.rake",
+        "task": "billie:login_history:windows"
+      },
+      {
+        "file": "lib/tasks/neon.rake",
+        "task": "billie:release:check"
+      },
+      {
+        "file": "lib/tasks/neon.rake",
+        "task": "billie:release:migrate"
+      },
+      {
+        "file": "lib/tasks/neon.rake",
+        "task": "protect_production_database"
+      },
+      {
+        "file": "lib/tasks/privacy_retention.rake",
+        "task": "billie:privacy:cleanup"
+      },
+      {
+        "file": "lib/tasks/receivables.rake",
+        "task": "finance:receivables:backtest"
+      },
+      {
+        "file": "lib/tasks/stimulus_manifest_update_override.rake",
+        "task": "stimulus:manifest:update"
+      },
+      {
+        "file": "lib/tasks/tax.rake",
+        "task": "tax:storage:reconcile"
+      },
+      {
+        "file": "lib/tasks/tax.rake",
+        "task": "tax:storage:verify"
+      }
+    ]
+  },
+  "services_by_dir": {
+    "finance": 255,
+    "billie_command": 125,
+    "ai": 37,
+    "tax": 19,
+    "demo_studio": 16,
+    "feedback": 15,
+    "billie_credits": 14,
+    "(root)": 10,
+    "login_events": 6,
+    "official_account_sync": 5,
+    "baie": 1,
+    "client_api": 1,
+    "community": 1
+  },
+  "client_pages": {
+    "meta": {
+      "router": "no react-router; App.tsx keeps a Page string state (type Page, line ~78) and renders {page === \"<id>\" && <Component/>} (App.tsx ~414-445); setPage via go(). Deep links via services/deepLink.",
+      "page_type_ids_not_in_direct_switch": [],
+      "dashboard_render": "Dashboard (static import) under page === \"dashboard\"",
+      "rendered_ids_missing_from_Page_type": [
+        "taxAdvisor",
+        "taxFiling",
+        "taxOverview",
+        "taxPlanning",
+        "taxPreparation",
+        "taxProfile"
+      ],
+      "note": "Page type union (App.tsx line ~78) omits taxOverview/taxProfile/taxPlanning/taxPreparation/taxAdvisor/taxFiling, yet they are rendered; type drift, not verified as a bug"
+    },
+    "routes": [
+      {
+        "route_id": "manual",
+        "component": "Manual",
+        "file": "clients/universal/src/pages/Manual.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "transactions",
+        "component": "Transactions",
+        "file": "clients/universal/src/pages/Transactions.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "accounts",
+        "component": "Accounts",
+        "file": "clients/universal/src/pages/Accounts.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "categories",
+        "component": "Categories",
+        "file": "clients/universal/src/pages/Categories.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "recurring",
+        "component": "Recurring",
+        "file": "clients/universal/src/pages/Recurring.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "budgets",
+        "component": "Budgets",
+        "file": "clients/universal/src/pages/Budgets.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "lists",
+        "component": "Lists",
+        "file": "clients/universal/src/pages/Lists.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "import",
+        "component": "Import",
+        "file": "clients/universal/src/pages/Import.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "receipt",
+        "component": "Receipt",
+        "file": "clients/universal/src/pages/Receipt.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "dataHub",
+        "component": "FinancialDataHub",
+        "file": "clients/universal/src/pages/FinancialDataHub.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "reports",
+        "component": "Reports",
+        "file": "clients/universal/src/pages/Reports.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "receivables",
+        "component": "Receivables",
+        "file": "clients/universal/src/pages/Receivables.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "data",
+        "component": "Data",
+        "file": "clients/universal/src/pages/Data.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "settings",
+        "component": "Settings",
+        "file": "clients/universal/src/pages/Settings.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "features",
+        "component": "FeatureLibrary",
+        "file": "clients/universal/src/pages/FeatureLibrary.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "addSync",
+        "component": "AddSync",
+        "file": "clients/universal/src/pages/AddSync.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "assistant",
+        "component": "Assistant",
+        "file": "clients/universal/src/pages/Assistant.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "insights",
+        "component": "Insights",
+        "file": "clients/universal/src/pages/Insights.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "taxOverview",
+        "component": "TaxOverview",
+        "file": "clients/universal/src/pages/tax/TaxOverview.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "taxProfile",
+        "component": "TaxProfile",
+        "file": "clients/universal/src/pages/tax/TaxProfile.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "taxPlanning",
+        "component": "TaxPlanning",
+        "file": "clients/universal/src/pages/tax/TaxPlanning.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "taxPreparation",
+        "component": "TaxPreparation",
+        "file": "clients/universal/src/pages/tax/TaxPreparation.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "taxAdvisor",
+        "component": "TaxComingSoon",
+        "file": "clients/universal/src/pages/tax/TaxComingSoon.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "taxFiling",
+        "component": "TaxComingSoon",
+        "file": "clients/universal/src/pages/tax/TaxComingSoon.tsx",
+        "lazy": true
+      },
+      {
+        "route_id": "dashboard",
+        "component": "Dashboard",
+        "file": "clients/universal/src/pages/Dashboard.tsx",
+        "lazy": false,
+        "note": "fragment render; Dashboard plus Welcome when welcome flag"
+      },
+      {
+        "route_id": "fixedAssets",
+        "component": "LocalAssetsAndLoans + WebsiteBookEditor",
+        "file": "clients/universal/src/components/LocalAssetsAndLoans.tsx",
+        "lazy": false,
+        "note": "fragment render; also WebsiteBookEditor (components/WebsiteBookEditor)"
+      },
+      {
+        "route_id": "ai-connections",
+        "component": "AiConnections",
+        "file": null,
+        "lazy": true,
+        "note": "only when DEVELOPER_AI build flag is on (Mac Dev app)"
+      }
+    ]
+  },
+  "tauri_commands": {
+    "count": 46,
+    "names": [
+      "about_build",
+      "baie_layer_keychain_status",
+      "baie_layer_keychain_save",
+      "baie_layer_keychain_remove",
+      "chatgpt_status",
+      "chatgpt_begin_login",
+      "chatgpt_cancel_login",
+      "chatgpt_list_models",
+      "chatgpt_select_model",
+      "chatgpt_test",
+      "chatgpt_stream",
+      "chatgpt_cancel_stream",
+      "chatgpt_switch_account",
+      "chatgpt_disconnect",
+      "cloud_api_list",
+      "cloud_api_save_key",
+      "cloud_api_remove_key",
+      "cloud_api_list_models",
+      "cloud_api_test",
+      "cloud_api_stream",
+      "cloud_api_cancel_stream",
+      "developer_ai_set_enabled",
+      "device_name",
+      "device_identity",
+      "snapshot_list",
+      "snapshot_restore",
+      "db_transaction",
+      "db_snapshot",
+      "local_ai_detect",
+      "local_ai_list_models",
+      "local_ai_test",
+      "local_ai_stream",
+      "local_ai_cancel_stream",
+      "local_ai_save_token",
+      "local_ai_remove_token",
+      "ocr_capabilities",
+      "ocr_recognize_image",
+      "ocr_prepare",
+      "ocr_status",
+      "ocr_cancel_image",
+      "session_load",
+      "session_save",
+      "session_clear",
+      "session_accounts_load",
+      "session_accounts_save",
+      "session_accounts_clear"
+    ],
+    "details": [
+      {
+        "name": "about_build",
+        "file": "clients/universal/src-tauri/src/about.rs",
+        "line": 26
+      },
+      {
+        "name": "baie_layer_keychain_status",
+        "file": "clients/universal/src-tauri/src/baie_keychain.rs",
+        "line": 54
+      },
+      {
+        "name": "baie_layer_keychain_save",
+        "file": "clients/universal/src-tauri/src/baie_keychain.rs",
+        "line": 60
+      },
+      {
+        "name": "baie_layer_keychain_remove",
+        "file": "clients/universal/src-tauri/src/baie_keychain.rs",
+        "line": 65
+      },
+      {
+        "name": "chatgpt_status",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 114
+      },
+      {
+        "name": "chatgpt_begin_login",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 127
+      },
+      {
+        "name": "chatgpt_cancel_login",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 143
+      },
+      {
+        "name": "chatgpt_list_models",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 156
+      },
+      {
+        "name": "chatgpt_select_model",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 172
+      },
+      {
+        "name": "chatgpt_test",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 187
+      },
+      {
+        "name": "chatgpt_stream",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 204
+      },
+      {
+        "name": "chatgpt_cancel_stream",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 228
+      },
+      {
+        "name": "chatgpt_switch_account",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 243
+      },
+      {
+        "name": "chatgpt_disconnect",
+        "file": "clients/universal/src-tauri/src/chatgpt/mod.rs",
+        "line": 258
+      },
+      {
+        "name": "cloud_api_list",
+        "file": "clients/universal/src-tauri/src/cloud_api.rs",
+        "line": 23
+      },
+      {
+        "name": "cloud_api_save_key",
+        "file": "clients/universal/src-tauri/src/cloud_api.rs",
+        "line": 34
+      },
+      {
+        "name": "cloud_api_remove_key",
+        "file": "clients/universal/src-tauri/src/cloud_api.rs",
+        "line": 45
+      },
+      {
+        "name": "cloud_api_list_models",
+        "file": "clients/universal/src-tauri/src/cloud_api.rs",
+        "line": 56
+      },
+      {
+        "name": "cloud_api_test",
+        "file": "clients/universal/src-tauri/src/cloud_api.rs",
+        "line": 67
+      },
+      {
+        "name": "cloud_api_stream",
+        "file": "clients/universal/src-tauri/src/cloud_api.rs",
+        "line": 79
+      },
+      {
+        "name": "cloud_api_cancel_stream",
+        "file": "clients/universal/src-tauri/src/cloud_api.rs",
+        "line": 90
+      },
+      {
+        "name": "developer_ai_set_enabled",
+        "file": "clients/universal/src-tauri/src/developer_switch.rs",
+        "line": 87
+      },
+      {
+        "name": "device_name",
+        "file": "clients/universal/src-tauri/src/device.rs",
+        "line": 55
+      },
+      {
+        "name": "device_identity",
+        "file": "clients/universal/src-tauri/src/identity.rs",
+        "line": 73
+      },
+      {
+        "name": "snapshot_list",
+        "file": "clients/universal/src-tauri/src/lib.rs",
+        "line": 199
+      },
+      {
+        "name": "snapshot_restore",
+        "file": "clients/universal/src-tauri/src/lib.rs",
+        "line": 209
+      },
+      {
+        "name": "db_transaction",
+        "file": "clients/universal/src-tauri/src/lib.rs",
+        "line": 235
+      },
+      {
+        "name": "db_snapshot",
+        "file": "clients/universal/src-tauri/src/lib.rs",
+        "line": 242
+      },
+      {
+        "name": "local_ai_detect",
+        "file": "clients/universal/src-tauri/src/local_ai.rs",
+        "line": 44
+      },
+      {
+        "name": "local_ai_list_models",
+        "file": "clients/universal/src-tauri/src/local_ai.rs",
+        "line": 55
+      },
+      {
+        "name": "local_ai_test",
+        "file": "clients/universal/src-tauri/src/local_ai.rs",
+        "line": 66
+      },
+      {
+        "name": "local_ai_stream",
+        "file": "clients/universal/src-tauri/src/local_ai.rs",
+        "line": 78
+      },
+      {
+        "name": "local_ai_cancel_stream",
+        "file": "clients/universal/src-tauri/src/local_ai.rs",
+        "line": 89
+      },
+      {
+        "name": "local_ai_save_token",
+        "file": "clients/universal/src-tauri/src/local_ai.rs",
+        "line": 100
+      },
+      {
+        "name": "local_ai_remove_token",
+        "file": "clients/universal/src-tauri/src/local_ai.rs",
+        "line": 112
+      },
+      {
+        "name": "ocr_capabilities",
+        "file": "clients/universal/src-tauri/src/ocr.rs",
+        "line": 25
+      },
+      {
+        "name": "ocr_recognize_image",
+        "file": "clients/universal/src-tauri/src/ocr.rs",
+        "line": 35
+      },
+      {
+        "name": "ocr_prepare",
+        "file": "clients/universal/src-tauri/src/ocr.rs",
+        "line": 63
+      },
+      {
+        "name": "ocr_status",
+        "file": "clients/universal/src-tauri/src/ocr.rs",
+        "line": 75
+      },
+      {
+        "name": "ocr_cancel_image",
+        "file": "clients/universal/src-tauri/src/ocr.rs",
+        "line": 89
+      },
+      {
+        "name": "session_load",
+        "file": "clients/universal/src-tauri/src/session.rs",
+        "line": 131
+      },
+      {
+        "name": "session_save",
+        "file": "clients/universal/src-tauri/src/session.rs",
+        "line": 136
+      },
+      {
+        "name": "session_clear",
+        "file": "clients/universal/src-tauri/src/session.rs",
+        "line": 144
+      },
+      {
+        "name": "session_accounts_load",
+        "file": "clients/universal/src-tauri/src/session.rs",
+        "line": 184
+      },
+      {
+        "name": "session_accounts_save",
+        "file": "clients/universal/src-tauri/src/session.rs",
+        "line": 189
+      },
+      {
+        "name": "session_accounts_clear",
+        "file": "clients/universal/src-tauri/src/session.rs",
+        "line": 199
+      }
+    ]
+  },
+  "sqlite_migrations": {
+    "count": 37,
+    "files": [
+      "0001_initial.sql",
+      "0002_web_sync.sql",
+      "0003_custom_categories.sql",
+      "0004_universal_import.sql",
+      "0005_statement_region.sql",
+      "0006_statement_region_detection.sql",
+      "0007_ledger.sql",
+      "0008_refund_integrity.sql",
+      "0009_refund_guard_and_link_hygiene.sql",
+      "0010_editing_history.sql",
+      "0011_category_hierarchy.sql",
+      "0012_balance_snapshots.sql",
+      "0013_account_subtypes.sql",
+      "0014_fx_cache.sql",
+      "0015_fx_balances.sql",
+      "0016_fx_transaction_evidence.sql",
+      "0017_multi_currency_ledger.sql",
+      "0018_account_classification.sql",
+      "0019_credit_facility_profiles.sql",
+      "0020_transfer_fx_legs.sql",
+      "0021_dimension_sync_identity.sql",
+      "0022_recurring_match_members.sql",
+      "0023_budget_plans.sql",
+      "0024_loan_repayment_history.sql",
+      "0025_budget_template_history.sql",
+      "0026_settings_history.sql",
+      "0027_local_settlement_history.sql",
+      "0028_downloaded_settlement_allocations.sql",
+      "0029_transfer_fee_evidence.sql",
+      "0030_standing_tag_rules.sql",
+      "0031_local_business_journal.sql",
+      "0032_recurring_occurrence_limits.sql",
+      "0033_local_assets_and_loans.sql",
+      "0034_account_classification_history.sql",
+      "0035_report_studio.sql",
+      "0036_budget_status.sql",
+      "0037_budget_view.sql"
+    ]
+  },
+  "rails_migrations_latest": [
+    "20261204010000_budget_periods_scopes_rollover_notifications.rb",
+    "20261204020000_create_finance_connect_tables.rb",
+    "20261204030000_add_book_key_to_finance_assistant_messages.rb",
+    "20261204040000_create_finance_forecast_assumptions.rb",
+    "20261204040500_expand_forecast_pattern_knowledge_capability.rb",
+    "20261204050000_create_report_signals.rb",
+    "20261204100000_create_billie_credits_tables.rb",
+    "20261206010000_create_feedback_tables.rb",
+    "20261208160000_create_finance_materialization.rb",
+    "20261208170000_create_finance_flow_valued_facts.rb"
+  ],
+  "rails_migrations_total": 237,
+  "packages": {
+    "billie-commands": {
+      "file_count": 31,
+      "test_file_count": 7
+    },
+    "design-tokens": {
+      "file_count": 7,
+      "test_file_count": 1
+    },
+    "finance-core": {
+      "file_count": 323,
+      "test_file_count": 128
+    },
+    "nl-action-engine": {
+      "file_count": 19,
+      "test_file_count": 3
+    },
+    "nl-action-react": {
+      "file_count": 6,
+      "test_file_count": 0
+    },
+    "reporting": {
+      "file_count": 67,
+      "test_file_count": 18
+    },
+    "shared-types": {
+      "file_count": 9,
+      "test_file_count": 0
+    },
+    "tax-knowledge": {
+      "file_count": 12,
+      "test_file_count": 1
+    }
+  },
+  "untested_controllers": [
+    {
+      "path": "app/controllers/account/application_controller.rb",
+      "class": "Account::ApplicationController",
+      "lines": 16
+    },
+    {
+      "path": "app/controllers/account/dashboard_controller.rb",
+      "class": "Account::DashboardController",
+      "lines": 5
+    },
+    {
+      "path": "app/controllers/account/invitations_controller.rb",
+      "class": "Account::InvitationsController",
+      "lines": 30
+    },
+    {
+      "path": "app/controllers/account/memberships_controller.rb",
+      "class": "Account::MembershipsController",
+      "lines": 22
+    },
+    {
+      "path": "app/controllers/account/oauth/google_one_tap_controller.rb",
+      "class": "Account::Oauth::GoogleOneTapController",
+      "lines": 52
+    },
+    {
+      "path": "app/controllers/account/oauth/omniauth_callbacks_controller.rb",
+      "class": "Account::Oauth::OmniauthCallbacksController",
+      "lines": 25
+    },
+    {
+      "path": "app/controllers/account/two_factors_controller.rb",
+      "class": "Account::TwoFactorsController",
+      "lines": 16
+    },
+    {
+      "path": "app/controllers/admin/account_sync_controller.rb",
+      "class": "AccountSyncController",
+      "lines": 58
+    },
+    {
+      "path": "app/controllers/admin/ai_catalog_controller.rb",
+      "class": "AiCatalogController",
+      "lines": 67
+    },
+    {
+      "path": "app/controllers/admin/billie_credits_controller.rb",
+      "class": "BillieCreditsController",
+      "lines": 96
+    },
+    {
+      "path": "app/controllers/admin/command_intelligence_controller.rb",
+      "class": "CommandIntelligenceController",
+      "lines": 74
+    },
+    {
+      "path": "app/controllers/admin/community_controller.rb",
+      "class": "CommunityController",
+      "lines": 14
+    },
+    {
+      "path": "app/controllers/admin/community_honors_controller.rb",
+      "class": "CommunityHonorsController",
+      "lines": 31
+    },
+    {
+      "path": "app/controllers/admin/community_support_accesses_controller.rb",
+      "class": "CommunitySupportAccessesController",
+      "lines": 16
+    },
+    {
+      "path": "app/controllers/admin/community_users_controller.rb",
+      "class": "CommunityUsersController",
+      "lines": 11
+    },
+    {
+      "path": "app/controllers/admin/feedback_triage_controller.rb",
+      "class": "FeedbackTriageController",
+      "lines": 69
+    },
+    {
+      "path": "app/controllers/admin/home_controller.rb",
+      "class": "HomeController",
+      "lines": 12
+    },
+    {
+      "path": "app/controllers/admin/insight_metrics_controller.rb",
+      "class": "InsightMetricsController",
+      "lines": 22
+    },
+    {
+      "path": "app/controllers/admin/payment_methods_controller.rb",
+      "class": "PaymentMethodsController",
+      "lines": 40
+    },
+    {
+      "path": "app/controllers/api/v1/application_controller.rb",
+      "class": "Api::V1::ApplicationController",
+      "lines": 3
+    },
+    {
+      "path": "app/controllers/api/v1/invitations_controller.rb",
+      "class": "Api::V1::InvitationsController",
+      "lines": 21
+    },
+    {
+      "path": "app/controllers/api/v1/memberships_controller.rb",
+      "class": "Api::V1::MembershipsController",
+      "lines": 21
+    },
+    {
+      "path": "app/controllers/avo/invitations_controller.rb",
+      "class": "Avo::InvitationsController",
+      "lines": 4
+    },
+    {
+      "path": "app/controllers/avo/memberships_controller.rb",
+      "class": "Avo::MembershipsController",
+      "lines": 4
+    },
+    {
+      "path": "app/controllers/avo/teams_controller.rb",
+      "class": "Avo::TeamsController",
+      "lines": 4
+    },
+    {
+      "path": "app/controllers/avo/users_controller.rb",
+      "class": "Avo::UsersController",
+      "lines": 4
+    },
+    {
+      "path": "app/controllers/client_api/v1/accounts_controller.rb",
+      "class": "AccountsController",
+      "lines": 38
+    },
+    {
+      "path": "app/controllers/client_api/v1/ai_controller.rb",
+      "class": "AiController",
+      "lines": 162
+    },
+    {
+      "path": "app/controllers/client_api/v1/assistant_preferences_controller.rb",
+      "class": "AssistantPreferencesController",
+      "lines": 30
+    },
+    {
+      "path": "app/controllers/client_api/v1/billie_credits_controller.rb",
+      "class": "BillieCreditsController",
+      "lines": 23
+    },
+    {
+      "path": "app/controllers/client_api/v1/fx_controller.rb",
+      "class": "FxController",
+      "lines": 24
+    },
+    {
+      "path": "app/controllers/client_api/v1/intelligence_controller.rb",
+      "class": "IntelligenceController",
+      "lines": 21
+    },
+    {
+      "path": "app/controllers/client_api/v1/loan_allocations_controller.rb",
+      "class": "LoanAllocationsController",
+      "lines": 24
+    },
+    {
+      "path": "app/controllers/client_api/v1/local_databases_controller.rb",
+      "class": "LocalDatabasesController",
+      "lines": 107
+    },
+    {
+      "path": "app/controllers/client_api/v1/module_preferences_controller.rb",
+      "class": "ModulePreferencesController",
+      "lines": 29
+    },
+    {
+      "path": "app/controllers/client_api/v1/recurring_matches_controller.rb",
+      "class": "RecurringMatchesController",
+      "lines": 51
+    },
+    {
+      "path": "app/controllers/client_api/v1/settlements_controller.rb",
+      "class": "SettlementsController",
+      "lines": 25
+    },
+    {
+      "path": "app/controllers/community/payment_qr_codes_controller.rb",
+      "class": "PaymentQrCodesController",
+      "lines": 29
+    },
+    {
+      "path": "app/controllers/demo_studio/contexts_controller.rb",
+      "class": "ContextsController",
+      "lines": 40
+    },
+    {
+      "path": "app/controllers/demo_studio/verifications_controller.rb",
+      "class": "VerificationsController",
+      "lines": 35
+    },
+    {
+      "path": "app/controllers/dev_runtime_controller.rb",
+      "class": "DevRuntimeController",
+      "lines": 27
+    },
+    {
+      "path": "app/controllers/email_verifications_controller.rb",
+      "class": "EmailVerificationsController",
+      "lines": 16
+    },
+    {
+      "path": "app/controllers/finance/account_captures_controller.rb",
+      "class": "AccountCapturesController",
+      "lines": 36
+    },
+    {
+      "path": "app/controllers/finance/accounts_controller.rb",
+      "class": "AccountsController",
+      "lines": 302
+    },
+    {
+      "path": "app/controllers/finance/add_sync_controller.rb",
+      "class": "AddSyncController",
+      "lines": 13
+    },
+    {
+      "path": "app/controllers/finance/assistant_streams_controller.rb",
+      "class": "AssistantStreamsController",
+      "lines": 35
+    },
+    {
+      "path": "app/controllers/finance/audit_events_controller.rb",
+      "class": "AuditEventsController",
+      "lines": 21
+    },
+    {
+      "path": "app/controllers/finance/bank_accounts_controller.rb",
+      "class": "BankAccountsController",
+      "lines": 16
+    },
+    {
+      "path": "app/controllers/finance/billie_command_preferences_controller.rb",
+      "class": "BillieCommandPreferencesController",
+      "lines": 76
+    },
+    {
+      "path": "app/controllers/finance/billie_credits_controller.rb",
+      "class": "BillieCreditsController",
+      "lines": 21
+    },
+    {
+      "path": "app/controllers/finance/budget_notifications_controller.rb",
+      "class": "BudgetNotificationsController",
+      "lines": 21
+    },
+    {
+      "path": "app/controllers/finance/capture_tokens_controller.rb",
+      "class": "CaptureTokensController",
+      "lines": 26
+    },
+    {
+      "path": "app/controllers/finance/category_proposals_controller.rb",
+      "class": "CategoryProposalsController",
+      "lines": 36
+    },
+    {
+      "path": "app/controllers/finance/dashboard_controller.rb",
+      "class": "DashboardController",
+      "lines": 56
+    },
+    {
+      "path": "app/controllers/finance/entries_controller.rb",
+      "class": "EntriesController",
+      "lines": 150
+    },
+    {
+      "path": "app/controllers/finance/feature_library_controller.rb",
+      "class": "FeatureLibraryController",
+      "lines": 251
+    },
+    {
+      "path": "app/controllers/finance/financial_data_controller.rb",
+      "class": "FinancialDataController",
+      "lines": 19
+    },
+    {
+      "path": "app/controllers/finance/fixed_asset_records_controller.rb",
+      "class": "FixedAssetRecordsController",
+      "lines": 261
+    },
+    {
+      "path": "app/controllers/finance/fixed_assets_controller.rb",
+      "class": "FixedAssetsController",
+      "lines": 539
+    },
+    {
+      "path": "app/controllers/finance/forecast_scenarios_controller.rb",
+      "class": "ForecastScenariosController",
+      "lines": 38
+    },
+    {
+      "path": "app/controllers/finance/ledger_reports_controller.rb",
+      "class": "LedgerReportsController",
+      "lines": 91
+    },
+    {
+      "path": "app/controllers/finance/local_devices_controller.rb",
+      "class": "LocalDevicesController",
+      "lines": 51
+    },
+    {
+      "path": "app/controllers/finance/manual_controller.rb",
+      "class": "ManualController",
+      "lines": 28
+    },
+    {
+      "path": "app/controllers/finance/modes_controller.rb",
+      "class": "ModesController",
+      "lines": 21
+    },
+    {
+      "path": "app/controllers/finance/next_steps_controller.rb",
+      "class": "NextStepsController",
+      "lines": 18
+    },
+    {
+      "path": "app/controllers/finance/profiles_controller.rb",
+      "class": "ProfilesController",
+      "lines": 48
+    },
+    {
+      "path": "app/controllers/finance/reconciliation_controller.rb",
+      "class": "ReconciliationController",
+      "lines": 81
+    },
+    {
+      "path": "app/controllers/finance/recurring_rules_controller.rb",
+      "class": "RecurringRulesController",
+      "lines": 335
+    },
+    {
+      "path": "app/controllers/finance/reports_ai_controller.rb",
+      "class": "ReportsAiController",
+      "lines": 15
+    },
+    {
+      "path": "app/controllers/finance/reviews_controller.rb",
+      "class": "ReviewsController",
+      "lines": 99
+    },
+    {
+      "path": "app/controllers/finance/statement_drafts_controller.rb",
+      "class": "StatementDraftsController",
+      "lines": 48
+    },
+    {
+      "path": "app/controllers/finance/tax_advisor_controller.rb",
+      "class": "TaxAdvisorController",
+      "lines": 32
+    },
+    {
+      "path": "app/controllers/finance/tax_filing_controller.rb",
+      "class": "TaxFilingController",
+      "lines": 28
+    },
+    {
+      "path": "app/controllers/finance/tax_overview_controller.rb",
+      "class": "TaxOverviewController",
+      "lines": 79
+    },
+    {
+      "path": "app/controllers/finance/tax_planning_controller.rb",
+      "class": "TaxPlanningController",
+      "lines": 36
+    },
+    {
+      "path": "app/controllers/finance/tax_preparation_controller.rb",
+      "class": "TaxPreparationController",
+      "lines": 135
+    },
+    {
+      "path": "app/controllers/finance/tax_profile_controller.rb",
+      "class": "TaxProfileController",
+      "lines": 65
+    },
+    {
+      "path": "app/controllers/google_regions_controller.rb",
+      "class": "GoogleRegionsController",
+      "lines": 77
+    },
+    {
+      "path": "app/controllers/multi_accounts_controller.rb",
+      "class": "MultiAccountsController",
+      "lines": 125
+    },
+    {
+      "path": "app/controllers/public/application_controller.rb",
+      "class": "Public::ApplicationController",
+      "lines": 3
+    },
+    {
+      "path": "app/controllers/public/home_controller.rb",
+      "class": "Public::HomeController",
+      "lines": 42
+    }
+  ],
+  "untested_models": [
+    {
+      "path": "app/models/ability.rb",
+      "class": "Ability",
+      "lines": 43,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/address.rb",
+      "class": "Address",
+      "lines": 24,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/addresses/continent.rb",
+      "class": "Addresses::Continent",
+      "lines": 22,
+      "referenced_in_any_test": false
+    },
+    {
+      "path": "app/models/addresses/country.rb",
+      "class": "Addresses::Country",
+      "lines": 22,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/addresses/region.rb",
+      "class": "Addresses::Region",
+      "lines": 22,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/addresses/subcontinent.rb",
+      "class": "Addresses::Subcontinent",
+      "lines": 22,
+      "referenced_in_any_test": false
+    },
+    {
+      "path": "app/models/ai/connection.rb",
+      "class": "Ai",
+      "lines": 85,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/current.rb",
+      "class": "Ai",
+      "lines": 8,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/model_price.rb",
+      "class": "Ai",
+      "lines": 38,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/plan.rb",
+      "class": "Ai",
+      "lines": 48,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/preference.rb",
+      "class": "Ai",
+      "lines": 34,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/subscription.rb",
+      "class": "Ai",
+      "lines": 53,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/ai/usage_event.rb",
+      "class": "Ai",
+      "lines": 33,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/application_hash.rb",
+      "class": "ApplicationHash",
+      "lines": 3,
+      "referenced_in_any_test": false
+    },
+    {
+      "path": "app/models/application_record.rb",
+      "class": "ApplicationRecord",
+      "lines": 7,
+      "referenced_in_any_test": false
+    },
+    {
+      "path": "app/models/billie_command/command_execution.rb",
+      "class": "BillieCommand",
+      "lines": 20,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/command_request.rb",
+      "class": "BillieCommand",
+      "lines": 21,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/eval_run.rb",
+      "class": "BillieCommand",
+      "lines": 7,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/preference.rb",
+      "class": "BillieCommand",
+      "lines": 25,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/retention_run.rb",
+      "class": "BillieCommand",
+      "lines": 8,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/rule.rb",
+      "class": "BillieCommand",
+      "lines": 36,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/rule_event.rb",
+      "class": "BillieCommand",
+      "lines": 10,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/sample.rb",
+      "class": "BillieCommand",
+      "lines": 21,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/shadow_result.rb",
+      "class": "BillieCommand",
+      "lines": 10,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_command/turn.rb",
+      "class": "BillieCommand",
+      "lines": 40,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/audit_event.rb",
+      "class": "BillieCredits",
+      "lines": 22,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/entry.rb",
+      "class": "BillieCredits",
+      "lines": 32,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/grant.rb",
+      "class": "BillieCredits",
+      "lines": 19,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/operation.rb",
+      "class": "BillieCredits",
+      "lines": 10,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/policy_version.rb",
+      "class": "BillieCredits",
+      "lines": 15,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/reservation.rb",
+      "class": "BillieCredits",
+      "lines": 18,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/reward_claim.rb",
+      "class": "BillieCredits",
+      "lines": 23,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/billie_credits/wallet.rb",
+      "class": "BillieCredits",
+      "lines": 23,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/client_api/session_token.rb",
+      "class": "ClientApi",
+      "lines": 27,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/community.rb",
+      "class": "Community",
+      "lines": 37,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/community/honor.rb",
+      "class": "Community",
+      "lines": 81,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/community/payment_method.rb",
+      "class": "Community",
+      "lines": 129,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/community/support_access.rb",
+      "class": "Community",
+      "lines": 28,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/concerns/finance/journal_source.rb",
+      "class": "Finance",
+      "lines": 31,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/concerns/users/security_notifications.rb",
+      "class": "Users::SecurityNotifications",
+      "lines": 29,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/current.rb",
+      "class": "Current",
+      "lines": 4,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/demo_studio/operator.rb",
+      "class": "DemoStudio",
+      "lines": 13,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/demo_studio/workspace.rb",
+      "class": "DemoStudio",
+      "lines": 41,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/device_accounts.rb",
+      "class": "DeviceAccounts",
+      "lines": 177,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/feedback/learning_signal.rb",
+      "class": "Feedback",
+      "lines": 28,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/feedback/report.rb",
+      "class": "Feedback",
+      "lines": 85,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/feedback/report_event.rb",
+      "class": "Feedback",
+      "lines": 11,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/feedback/tombstone.rb",
+      "class": "Feedback",
+      "lines": 8,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/account_category.rb",
+      "class": "Finance",
+      "lines": 91,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/account_currency_ledger.rb",
+      "class": "Finance",
+      "lines": 29,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/account_display_preference.rb",
+      "class": "Finance",
+      "lines": 29,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/account_tag.rb",
+      "class": "Finance",
+      "lines": 13,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/assistant_message.rb",
+      "class": "Finance",
+      "lines": 48,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/audit_event.rb",
+      "class": "Finance",
+      "lines": 26,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/bank_account.rb",
+      "class": "Finance",
+      "lines": 222,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/book.rb",
+      "class": "Finance",
+      "lines": 28,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget.rb",
+      "class": "Finance",
+      "lines": 512,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_allocation.rb",
+      "class": "Finance",
+      "lines": 15,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_goal.rb",
+      "class": "Finance",
+      "lines": 11,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_notification.rb",
+      "class": "Finance",
+      "lines": 25,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_period.rb",
+      "class": "Finance",
+      "lines": 37,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_revision.rb",
+      "class": "Finance",
+      "lines": 38,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/budget_template.rb",
+      "class": "Finance",
+      "lines": 249,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/capture_token.rb",
+      "class": "Finance",
+      "lines": 51,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/category.rb",
+      "class": "Finance",
+      "lines": 510,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/category_proposal.rb",
+      "class": "Finance",
+      "lines": 46,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/category_setting.rb",
+      "class": "Finance",
+      "lines": 10,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/classification_outcome.rb",
+      "class": "Finance",
+      "lines": 15,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/command_execution.rb",
+      "class": "Finance",
+      "lines": 18,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/connected_account.rb",
+      "class": "Finance",
+      "lines": 46,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/connection_event.rb",
+      "class": "Finance",
+      "lines": 33,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/credit_facility_instrument.rb",
+      "class": "Finance",
+      "lines": 22,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/credit_facility_profile.rb",
+      "class": "Finance",
+      "lines": 54,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/crypto_asset.rb",
+      "class": "Finance",
+      "lines": 17,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/crypto_holding.rb",
+      "class": "Finance",
+      "lines": 26,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/custom_category.rb",
+      "class": "Finance",
+      "lines": 10,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/default_categories.rb",
+      "class": "Finance",
+      "lines": 68,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/dimension.rb",
+      "class": "Finance",
+      "lines": 30,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/domain.rb",
+      "class": "Finance",
+      "lines": 268,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/financing_scenario.rb",
+      "class": "Finance",
+      "lines": 21,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset.rb",
+      "class": "Finance",
+      "lines": 149,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_cash_flow.rb",
+      "class": "Finance",
+      "lines": 40,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_category.rb",
+      "class": "Finance",
+      "lines": 27,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_liability.rb",
+      "class": "Finance",
+      "lines": 37,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_preference.rb",
+      "class": "Finance",
+      "lines": 18,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_transaction.rb",
+      "class": "Finance",
+      "lines": 24,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/fixed_asset_valuation.rb",
+      "class": "Finance",
+      "lines": 62,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/forecast_assumption.rb",
+      "class": "Finance",
+      "lines": 67,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/forecast_feedback.rb",
+      "class": "Finance",
+      "lines": 50,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/forecast_outcome.rb",
+      "class": "Finance",
+      "lines": 49,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/forecast_snapshot.rb",
+      "class": "Finance",
+      "lines": 40,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/insight.rb",
+      "class": "Finance",
+      "lines": 69,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/insight_card_presentation.rb",
+      "class": "Finance",
+      "lines": 75,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/insight_event.rb",
+      "class": "Finance",
+      "lines": 24,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/institution_connection.rb",
+      "class": "Finance",
+      "lines": 134,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/journal_entry.rb",
+      "class": "Finance",
+      "lines": 34,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/journal_line.rb",
+      "class": "Finance",
+      "lines": 16,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/knowledge_revision.rb",
+      "class": "Finance",
+      "lines": 19,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/learning_event.rb",
+      "class": "Finance",
+      "lines": 10,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/learning_queue.rb",
+      "class": "Finance",
+      "lines": 17,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/learning_run.rb",
+      "class": "Finance",
+      "lines": 16,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/learning_scope.rb",
+      "class": "Finance",
+      "lines": 34,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/ledger_account.rb",
+      "class": "Finance",
+      "lines": 19,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/loan_rate_period.rb",
+      "class": "Finance",
+      "lines": 7,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/loan_servicing_profile.rb",
+      "class": "Finance",
+      "lines": 8,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/loan_terms.rb",
+      "class": "Finance",
+      "lines": 44,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/local_database_audit.rb",
+      "class": "Finance",
+      "lines": 23,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/local_database_report.rb",
+      "class": "Finance",
+      "lines": 227,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/local_device.rb",
+      "class": "Finance",
+      "lines": 32,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/market_price.rb",
+      "class": "Finance",
+      "lines": 26,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/merchant.rb",
+      "class": "Finance",
+      "lines": 8,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/merchant_rule.rb",
+      "class": "Finance",
+      "lines": 65,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/module_catalog.rb",
+      "class": "Finance",
+      "lines": 345,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/module_preference.rb",
+      "class": "Finance",
+      "lines": 113,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/module_preference_mutation.rb",
+      "class": "Finance",
+      "lines": 7,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/organize_run.rb",
+      "class": "Finance",
+      "lines": 9,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/payment_instrument.rb",
+      "class": "Finance",
+      "lines": 18,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/pending_accounting_post.rb",
+      "class": "Finance",
+      "lines": 15,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/profile.rb",
+      "class": "Finance",
+      "lines": 61,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/project.rb",
+      "class": "Finance",
+      "lines": 9,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receipt.rb",
+      "class": "Finance",
+      "lines": 167,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receipt_match.rb",
+      "class": "Finance",
+      "lines": 39,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_collection_event.rb",
+      "class": "Finance",
+      "lines": 83,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_customer.rb",
+      "class": "Finance",
+      "lines": 34,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_invoice.rb",
+      "class": "Finance",
+      "lines": 325,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_match_candidate.rb",
+      "class": "Finance",
+      "lines": 90,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_payment.rb",
+      "class": "Finance",
+      "lines": 50,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_prediction_feedback.rb",
+      "class": "Finance",
+      "lines": 52,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/receivable_prediction_snapshot.rb",
+      "class": "Finance",
+      "lines": 55,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/recurring_match_member.rb",
+      "class": "Finance",
+      "lines": 5,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/recurring_rule.rb",
+      "class": "Finance",
+      "lines": 83,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/report_definition.rb",
+      "class": "Finance",
+      "lines": 43,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/report_export.rb",
+      "class": "Finance",
+      "lines": 41,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/report_signal.rb",
+      "class": "Finance",
+      "lines": 26,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/report_snapshot.rb",
+      "class": "Finance",
+      "lines": 40,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/settings_registry.rb",
+      "class": "Finance",
+      "lines": 59,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/settings_sections.rb",
+      "class": "Finance",
+      "lines": 21,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/settlement.rb",
+      "class": "Finance",
+      "lines": 39,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/settlement_allocation.rb",
+      "class": "Finance",
+      "lines": 14,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/sidebar_order.rb",
+      "class": "Finance",
+      "lines": 65,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/statement.rb",
+      "class": "Finance",
+      "lines": 36,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/statement_draft.rb",
+      "class": "Finance",
+      "lines": 75,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/tag.rb",
+      "class": "Finance",
+      "lines": 51,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/tag_rule.rb",
+      "class": "Finance",
+      "lines": 86,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/tag_rule_suppression.rb",
+      "class": "Finance",
+      "lines": 19,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/transaction.rb",
+      "class": "Finance",
+      "lines": 290,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/transaction_link.rb",
+      "class": "Finance",
+      "lines": 47,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/transaction_tag.rb",
+      "class": "Finance",
+      "lines": 13,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/finance/user_institution.rb",
+      "class": "Finance",
+      "lines": 39,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/invitation.rb",
+      "class": "Invitation",
+      "lines": 33,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/login_event.rb",
+      "class": "LoginEvent",
+      "lines": 33,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/login_history_access_event.rb",
+      "class": "LoginHistoryAccessEvent",
+      "lines": 9,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/membership.rb",
+      "class": "Membership",
+      "lines": 22,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/official_account_sync_run.rb",
+      "class": "OfficialAccountSyncRun",
+      "lines": 24,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/personalization.rb",
+      "class": "Personalization",
+      "lines": 64,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/private_storage_file.rb",
+      "class": "PrivateStorageFile",
+      "lines": 4,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/tax/workspace.rb",
+      "class": "Tax",
+      "lines": 102,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/tax/workspace_record.rb",
+      "class": "Tax",
+      "lines": 39,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/tax/workspace_revision.rb",
+      "class": "Tax",
+      "lines": 34,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/team.rb",
+      "class": "Team",
+      "lines": 24,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/usage_region.rb",
+      "class": "UsageRegion",
+      "lines": 19,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/user.rb",
+      "class": "User",
+      "lines": 247,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/user_session.rb",
+      "class": "UserSession",
+      "lines": 118,
+      "referenced_in_any_test": true
+    },
+    {
+      "path": "app/models/user_web_session.rb",
+      "class": "UserWebSession",
+      "lines": 16,
+      "referenced_in_any_test": false
+    }
+  ],
+  "summary": {
+    "models": 164,
+    "models_with_test_under_test_models": 0,
+    "models_untested_strict": 164,
+    "models_untested_but_class_referenced_in_some_test": 159,
+    "controllers": 170,
+    "controllers_concerns": 10,
+    "controllers_tested_by_controller_or_integration_test": 79,
+    "controllers_untested": 81,
+    "public_actions_total": 1081,
+    "rake_tasks": 76,
+    "app_jobs": 11,
+    "tauri_commands": 46,
+    "sqlite_migrations": 37,
+    "rails_migrations": 237
+  },
+  "top15_untested_controllers_by_lines": [
+    {
+      "path": "app/controllers/finance/fixed_assets_controller.rb",
+      "lines": 539
+    },
+    {
+      "path": "app/controllers/finance/recurring_rules_controller.rb",
+      "lines": 335
+    },
+    {
+      "path": "app/controllers/finance/accounts_controller.rb",
+      "lines": 302
+    },
+    {
+      "path": "app/controllers/finance/fixed_asset_records_controller.rb",
+      "lines": 261
+    },
+    {
+      "path": "app/controllers/finance/feature_library_controller.rb",
+      "lines": 251
+    },
+    {
+      "path": "app/controllers/client_api/v1/ai_controller.rb",
+      "lines": 162
+    },
+    {
+      "path": "app/controllers/finance/entries_controller.rb",
+      "lines": 150
+    },
+    {
+      "path": "app/controllers/finance/tax_preparation_controller.rb",
+      "lines": 135
+    },
+    {
+      "path": "app/controllers/multi_accounts_controller.rb",
+      "lines": 125
+    },
+    {
+      "path": "app/controllers/client_api/v1/local_databases_controller.rb",
+      "lines": 107
+    },
+    {
+      "path": "app/controllers/finance/reviews_controller.rb",
+      "lines": 99
+    },
+    {
+      "path": "app/controllers/admin/billie_credits_controller.rb",
+      "lines": 96
+    },
+    {
+      "path": "app/controllers/finance/ledger_reports_controller.rb",
+      "lines": 91
+    },
+    {
+      "path": "app/controllers/finance/reconciliation_controller.rb",
+      "lines": 81
+    },
+    {
+      "path": "app/controllers/finance/tax_overview_controller.rb",
+      "lines": 79
+    }
+  ],
+  "top15_untested_models_by_lines": [
+    {
+      "path": "app/models/finance/budget.rb",
+      "lines": 512
+    },
+    {
+      "path": "app/models/finance/category.rb",
+      "lines": 510
+    },
+    {
+      "path": "app/models/finance/module_catalog.rb",
+      "lines": 345
+    },
+    {
+      "path": "app/models/finance/receivable_invoice.rb",
+      "lines": 325
+    },
+    {
+      "path": "app/models/finance/transaction.rb",
+      "lines": 290
+    },
+    {
+      "path": "app/models/finance/domain.rb",
+      "lines": 268
+    },
+    {
+      "path": "app/models/finance/budget_template.rb",
+      "lines": 249
+    },
+    {
+      "path": "app/models/user.rb",
+      "lines": 247
+    },
+    {
+      "path": "app/models/finance/local_database_report.rb",
+      "lines": 227
+    },
+    {
+      "path": "app/models/finance/bank_account.rb",
+      "lines": 222
+    },
+    {
+      "path": "app/models/device_accounts.rb",
+      "lines": 177
+    },
+    {
+      "path": "app/models/finance/receipt.rb",
+      "lines": 167
+    },
+    {
+      "path": "app/models/finance/fixed_asset.rb",
+      "lines": 149
+    },
+    {
+      "path": "app/models/finance/institution_connection.rb",
+      "lines": 134
+    },
+    {
+      "path": "app/models/community/payment_method.rb",
+      "lines": 129
+    }
+  ]
+}

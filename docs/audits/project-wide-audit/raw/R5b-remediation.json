@@ -1,0 +1,62 @@
+{
+ "fixes": [
+  {
+   "id": "C1",
+   "finding": "A04b-03/D8",
+   "files": [
+    "clients/universal/src/pages/BudgetsHome.tsx"
+   ],
+   "tests": [
+    "clients/universal/test/r5bUiFixes.test.tsx"
+   ],
+   "before": "TZ=America/Chicago: new Date('2026-12-01').toLocaleDateString('en') -> 11/30/2026 (node run)",
+   "after": "formatDateOnly('2026-12-01','en') -> 12/1/2026 (local y/m/d parse); no existing helper found. InsightCard as_of is an ISO timestamp (2026-12-01T00:00:00Z fixture, not date-only), left unchanged.",
+   "status": "fixed"
+  },
+  {
+   "id": "C2",
+   "finding": "A06-01/D9",
+   "files": [
+    "clients/universal/src/insights/InsightCard.tsx",
+    "clients/universal/src/insights/FeedbackControls.tsx",
+    "clients/universal/src/i18n/insights.ts"
+   ],
+   "tests": [
+    "clients/universal/test/r5bUiFixes.test.tsx"
+   ],
+   "before": "rejections from dismiss/later/rate/withdraw were unhandled/swallowed; no UI",
+   "after": "role=alert 'actionFailed' (fic-action-failed, existing class) shown; card stays (Insights.tsx only removes after await succeeds, so no rollback needed); opened/evidence_reviewed telemetry catches silently. actionFailed added in all 6 insights locales (optional in type since Web copy comes from Rails; code falls back to English).",
+   "status": "fixed"
+  },
+  {
+   "id": "C3",
+   "finding": "A06-03",
+   "files": [
+    "clients/universal/src/categories/CategoriesCharts.tsx",
+    "clients/universal/src/recurring/RecurringCharts.tsx",
+    "clients/universal/src/categories/categories.css",
+    "clients/universal/src/recurring/recurring.css"
+   ],
+   "tests": [
+    "clients/universal/test/r5bUiFixes.test.tsx"
+   ],
+   "before": "li onClick, not focusable",
+   "after": "button type=button inside li, CSS reset keeps look; __other disabled",
+   "status": "fixed"
+  },
+  {
+   "id": "C4",
+   "finding": "R3b-01",
+   "files": [
+    "clients/universal/src/reports/Library.tsx",
+    "clients/universal/src/reports/i18n/reports.json"
+   ],
+   "tests": [
+    "clients/universal/test/r5bUiFixes.test.tsx"
+   ],
+   "before": "with the sequence guard removed the stale-result test fails (1 failed | 8 passed)",
+   "after": "requestSeq ref ignores stale results (also invalidated on query change/unmount); failure sets existing status text library.generateFailed (added to all 6 locales); 9 passed",
+   "status": "fixed"
+  }
+ ]
+}

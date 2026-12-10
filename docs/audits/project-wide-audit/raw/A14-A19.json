@@ -1,0 +1,365 @@
+{
+ "workstream": "A14-A19",
+ "agent_model": "sonnet",
+ "snapshot": "b2f4a7e9",
+ "scope_covered": [
+  "config/routes.rb (client API scope) and route files list",
+  "app/controllers/client_api/v1/{base,finance,receipts,settlements,receivable_invoices}_controller.rb and error-render greps over all client_api",
+  "Bullet Train api/v1 routes and user jbuilder",
+  "redocly.yaml + OpenAPI test",
+  "packages/shared-types file list; clients/universal cloudData.ts/cloudUpload.ts",
+  "services/identity-api logging",
+  "config/initializers/filter_parameter_logging.rb",
+  "app/services/{account_deletion,privacy_retention}.rb, Finance::DataDeletion (read only), User associations, db/schema.rb user_id tables vs FKs",
+  "Feedback::Report and Retention, BillieCommand retention",
+  "docs/legal/PRIVACY_POLICY.md, OPEN_QUESTIONS.md, SCHEDULED_JOBS.md"
+ ],
+ "scope_not_covered": [
+  "field-by-field client vs server drift for the ~25 client services",
+  "services/identity-api endpoint contracts and the TS client for it",
+  "/api/v1 Bullet Train jbuilder field exposure beyond users (A05 owns authz)",
+  "clients/universal sync (it is a pull of /finance plus statement upload; no bidirectional sync protocol found)",
+  "Rails request logging of SQL binds in production; Sentry/telemetry search beyond greps",
+  "DemoStudio seeds, OCR fixtures, other non-feedback ActiveStorage uses",
+  "all remaining client_api controllers' individual param validation (insights, tax, reports, credits)",
+  "no tests executed"
+ ],
+ "findings": [
+  {
+   "local_id": "A19-01",
+   "domain": "A19",
+   "title": "Account deletion leaves feedback-report screenshots/attachments (and blobs) orphaned; the attachment retention job is not scheduled",
+   "kind": "defect",
+   "severity": "high",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "app/models/user.rb",
+    "app/models/feedback/report.rb:32",
+    "app/models/feedback/report.rb:~52",
+    "app/services/account_deletion.rb:49",
+    "app/services/feedback/retention.rb",
+    "lib/tasks/feedback.rake:3",
+    "db/schema.rb:3209",
+    "docs/operations/SCHEDULED_JOBS.md"
+   ],
+   "symbols": [
+    "AccountDeletion#call",
+    "Feedback::Report#erase_attachments!",
+    "Feedback::Retention.purge_expired!"
+   ],
+   "description": "User has no has_many :feedback_reports. AccountDeletion calls @user.destroy!, which relies on the DB FK feedback_reports.user_id ON DELETE CASCADE. That removes report rows without running Feedback::Report before_destroy :erase_attachments! (which is what purges the private_database ActiveStorage blobs, declared dependent: false). Finance::DataDeletion MODELS has no Feedback entry either. Result: user-uploaded screenshots/PDF/text files (up to 3 x 5 MB per report) can remain in active_storage_blobs/attachments after account deletion, pointing at a record_id that no longer exists. The 30-day expiry job (rake feedback:purge_expired_attachments) cannot reach them once the report row is gone, and no reference to that rake task exists in ops/ or docs/operations/SCHEDULED_JOBS.md, so it does not appear to be scheduled at all (also affects live accounts: attachments_expire_at is never enforced).",
+   "evidence": "grep: 'feedback' absent from app/models/user.rb and app/services/account_deletion.rb; schema.rb:3209 add_foreign_key feedback_reports -> users on_delete: :cascade; has_many_attached :attachments ... dependent: false; grep -rn purge_expired_attachments ops docs lib => only lib/tasks/feedback.rake. No orphan-attachment sweeper found (grep unattached/purge_unattached in app lib config ops => none). Not executed against a database.",
+   "reproduction": "On a test DB: create user + Feedback::Report with an attached file, run AccountDeletion#call, then count ActiveStorage::Attachment/Blob rows for record_type 'Feedback::Report'. Not executed.",
+   "expected": "Deleting an account erases all of the person's data including uploaded feedback files; expired attachments purged after 30 days.",
+   "actual": "Files likely persist after account deletion; retention job unscheduled.",
+   "financial_impact": "none (but screenshots may show financial data)",
+   "security_impact": "Privacy: screenshots of the app can contain balances/merchants; policy says account deletion removes all data. Retains personal data after deletion.",
+   "proposed_remediation": "Add has_many :feedback_reports, dependent: :destroy (or purge attachments before destroy in AccountDeletion) ; add a periodic ActiveStorage orphan sweep for private_database; schedule feedback:purge_expired_attachments in both Cloud Run and local-production job lists; add a test asserting zero blobs after deletion.",
+   "regression_risk": "low",
+   "conflict": "Local-first migration (ops/local-production job list) and Task 01 data_deletion (read-only; fix belongs in AccountDeletion/User, not Finance::DataDeletion)",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A19-02",
+   "domain": "A19",
+   "title": "Privacy policy omits feedback reports, Billie Command raw-text retention and still describes Neon/Cloud Run hosting",
+   "kind": "defect",
+   "severity": "medium",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "docs/legal/PRIVACY_POLICY.md:81",
+    "docs/legal/PRIVACY_POLICY.md:143-166",
+    "docs/legal/PRIVACY_POLICY.md:203-222",
+    "app/models/feedback/report.rb",
+    "app/models/billie_command/command_request.rb:4",
+    "app/services/billie_command/observability/retention.rb:8"
+   ],
+   "symbols": [
+    "PRIVACY_POLICY.md sections 1.8, 4, 5, 8"
+   ],
+   "description": "The policy has no mention of in-app feedback reports (free text, expected behavior, corrections, optional diagnostics with consent flags, up to 3 attachments of 5 MB, 30-day provisional attachment retention) nor of Billie Command typed-input storage (encrypted normalized_input erased within <=30 days, rows deleted after 180 days; billie_command_turns, samples). Section 1.8 only describes support email. Section 4/5/8 describe Neon, Google Cloud Run, Render and Cloudflare as the production hosts and a 30-day Neon/MacBook backup scheme, while the active local-first Production migration moves the database and services to a Mac mini; those statements will be inaccurate at cutover (tagged conflict, report only). Section 8 'AI usage metadata ... 90 days' is now enforced by PrivacyRetention, but the table still says 'until the retention job is deployed and verified'.",
+   "evidence": "grep -n -i 'feedback|screenshot|command' docs/legal/PRIVACY_POLICY.md returned no feedback/command-storage lines; schema columns feedback_reports.description/expected_behavior/diagnostics/consent flags, billie_command_requests.normalized_input.",
+   "reproduction": "Read-only doc comparison; no execution.",
+   "expected": "Policy lists every category of personal data collected and every storage location/provider.",
+   "actual": "Two collected data categories undisclosed; infrastructure section will drift at cutover.",
+   "financial_impact": "none",
+   "security_impact": "Transparency/compliance gap (privacy policy accuracy; owner-authored legal text).",
+   "proposed_remediation": "Owner/legal drafts a new policy version: add feedback reports + attachments, Billie Command input retention, update hosting/provider/backup/log-retention rows after cutover, update AI usage metadata row.",
+   "regression_risk": "low",
+   "conflict": "Local-first Production migration (hosting claims); docs/legal is owner-owned",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A14-01",
+   "domain": "A14",
+   "title": "Receivable payment endpoint is not idempotent: retried POST records a duplicate partial payment",
+   "kind": "defect",
+   "severity": "medium",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "app/controllers/client_api/v1/receivable_invoices_controller.rb:21",
+    "app/models/finance/receivable_invoice.rb:81-113",
+    "app/models/finance/receivable_payment.rb:15"
+   ],
+   "symbols": [
+    "ReceivableInvoicesController#payment",
+    "ReceivableInvoice#record_payment!"
+   ],
+   "description": "POST /api/client/v1/finance/receivable_invoices/:id/payment takes no client request id / idempotency key. record_payment! only checks open? and 0 < amount <= outstanding, then creates a payment. The only uniqueness guard is ledger_transaction_id, and only when the client sends one (allow_nil). A client timeout/retry (or double tap) of a partial payment succeeds twice, halving outstanding twice, and also records two collection events and may fulfil a promise. Retrying the full payment is harmless only because status turns paid (not_open => 422).",
+   "evidence": "record_payment!: raise InvalidOperation 'not_open' unless open?; value <= outstanding; payments.create!(... ledger_transaction_id: ledger_transaction_id); receivable_payment.rb:15 validates :ledger_transaction_id, uniqueness: true, allow_nil: true. No client_request_id anywhere in client_api controllers except receipts/commands (grep).",
+   "reproduction": "Test: invoice outstanding 100, POST payment amount 10 twice; expect 2 payments, outstanding 80. Not executed.",
+   "expected": "Same request retried yields one payment (idempotent) or an explicit duplicate error.",
+   "actual": "Duplicate payment rows.",
+   "financial_impact": "Receivables outstanding/aging and collection-performance learning data become wrong (user-visible receivable balance understated).",
+   "security_impact": "none",
+   "proposed_remediation": "Accept optional client_request_id (unique per invoice/user) stored on receivable_payments with a unique index (additive migration; claim db/schema.rb) and return the stored payment on replay; make apps send it. Same for write_off/promise are naturally idempotent.",
+   "regression_risk": "low",
+   "conflict": "db/schema.rb is Task 01 claimed (migration needs coordination)",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A14-02",
+   "domain": "A14",
+   "title": "Inconsistent error envelopes across client API (error, errors[], bare head, message+fields, error.message strings)",
+   "kind": "improvement",
+   "severity": "medium",
+   "complexity": "L2",
+   "confidence": "high",
+   "files": [
+    "app/controllers/client_api/v1/base_controller.rb:9",
+    "app/controllers/client_api/v1/settlements_controller.rb:5-9",
+    "app/controllers/client_api/v1/receivable_invoices_controller.rb:13-16",
+    "app/controllers/client_api/v1/user_institutions_controller.rb:23",
+    "app/controllers/client_api/v1/account_tags_controller.rb:21",
+    "app/controllers/client_api/v1/accounts_controller.rb:19-31",
+    "app/controllers/client_api/v1/ai_controller.rb:79"
+   ],
+   "symbols": [
+    "ClientApi::V1::*"
+   ],
+   "description": "At least five shapes: {error: code}; {error: code, message}; {error:'invalid', message, fields} (accounts); {errors:[full_messages]} (user_institutions, account_tags, account_categories, tag rules); {error: exception.message} (receivable invoices, ai, insight_cards: leaks raw internal exception text as the code); and body-less head :4xx (settlements, recurring_matches, rate limits in some controllers use head, others render JSON). rate_limited is JSON in finance/receipts but head in settlements/receivable_invoices. HTTP 422 uses both :unprocessable_entity and :unprocessable_content. Clients (e.g. cloudData.ts) therefore branch on status only and map everything else to 'unknown'.",
+   "evidence": "grep -rhn 'render json: {error' app/controllers/client_api | sort | uniq -c (50+ distinct literals); settlements_controller rescue_from ... head :conflict/:unprocessable_entity; clients/universal/src/services/cloudData.ts call(): if (!response.ok) throw new AccountError('unknown').",
+   "reproduction": "Static; compare responses of each controller.",
+   "expected": "One documented envelope {error: stable_code, message?, fields?} for every 4xx/5xx.",
+   "actual": "Mixed shapes; some responses expose exception messages as error codes.",
+   "financial_impact": "none",
+   "security_impact": "error.message strings may leak internal detail (low).",
+   "proposed_remediation": "Define ClientApi::V1::BaseController#render_error(code, status, fields:) and rescue_from in the base; migrate controllers incrementally; publish the error-code list; keep old keys for shipped apps (versioned compatibility).",
+   "regression_risk": "medium (shipped apps parse current bodies)",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A14-03",
+   "domain": "A14",
+   "title": "No machine-readable contract for /api/client/v1; shared-types holds no wire types; every client hand-parses responses",
+   "kind": "improvement",
+   "severity": "medium",
+   "complexity": "L3",
+   "confidence": "high",
+   "files": [
+    "redocly.yaml",
+    "test/controllers/api/open_api_controller_test.rb",
+    "packages/shared-types/src",
+    "clients/universal/src/services/cloudData.ts:5-45",
+    "config/routes.rb:296"
+   ],
+   "symbols": [
+    "packages/shared-types",
+    "ClientApi::V1"
+   ],
+   "description": "OpenAPI (tmp/openapi.yaml, redocly lint) is generated only for the Bullet Train /api/v1 (users, teams, memberships, invitations). The app-facing /api/client/v1 (about 100 routes across config/routes.rb and 15 route files) has no spec, and packages/shared-types contains only module catalog, settings registry and assistant copy, not response shapes. Each client service re-declares fields and snake_case-to-camelCase mapping by hand (e.g. cloudData.ts reads statement_count via Number(json[key] ?? 0), silently turning a renamed/missing field into 0). Contract drift (rename on server) fails silently at runtime. I did not enumerate field-by-field drift for each of the ~25 client services (not covered).",
+   "evidence": "find packages/shared-types -type f => schema/*.json, src/{modules,settings,index}.ts only; openapi test only calls api_path(version: 'v1'); cloudData.ts n('statement_count') default 0.",
+   "reproduction": "Rename transaction_count in FinanceController#show and observe client shows 0 with no error. Not executed.",
+   "expected": "Typed, tested contract (JSON schema or OpenAPI) shared by Rails request specs and client parsers.",
+   "actual": "Hand-maintained duplicates; silent defaulting.",
+   "financial_impact": "Silent mis-display of counts/balances on drift.",
+   "security_impact": "none",
+   "proposed_remediation": "Generate JSON Schema/OpenAPI for client API from one source (shared-types), add Rails contract tests asserting response keys, and strict client parsing that fails loudly on missing required fields.",
+   "regression_risk": "medium",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A14-04",
+   "domain": "A14",
+   "title": "List endpoints unbounded; pagination style differs (after_id cursor vs before/after vs none)",
+   "kind": "improvement",
+   "severity": "low",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "app/controllers/client_api/v1/finance_controller.rb:158-173,189-203",
+    "app/controllers/client_api/v1/settlements_controller.rb:12"
+   ],
+   "symbols": [
+    "FinanceController#statements",
+    "#rules",
+    "#categories",
+    "#transactions"
+   ],
+   "description": "Only #transactions is paged (after_id, limit clamp 1..2000, next_after_id). #statements, #rules, #categories (tree + merchants + projects + tags + tag_rule_book) return every row. Settlements use a different before/after page(). Transactions cursor skips deleted/superseded rows with no tombstones, so incremental sync depends on the version fingerprint triggering a full re-download. Bounded per user in practice (categories MAX_PER_USER), so impact is low.",
+   "evidence": "transactions: where(...).where('id > ?', after_id).order(:id).limit(limit); statements: overview.statements(order: :id).map (no limit).",
+   "reproduction": "Static.",
+   "expected": "Consistent cursor pagination on all collections.",
+   "actual": "Mixed.",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "Add limit/cursor to statements/rules; document cursor conventions; consider change feed with tombstones.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A14-05",
+   "domain": "A14",
+   "title": "Statement upload (replay-safe) and receipt create (client_request_id) are idempotent; Billie Command uses request_id",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "app/controllers/client_api/v1/finance_controller.rb:60-100",
+    "app/controllers/client_api/v1/receipts_controller.rb:11-14",
+    "app/controllers/client_api/v1/commands_controller.rb:32"
+   ],
+   "symbols": [
+    "FinanceController#create_statement",
+    "ReceiptsController#create"
+   ],
+   "description": "create_statement dedupes by SHA-256 under current_user.with_lock and returns {created:false}; amounts validated as BigDecimal with <=2 decimals and abs<1e13, dates via Date.iso8601, kind checked against whitelist, last4 must be 4 digits, currency validated by Profile inclusion (RecordInvalid => 422), row count capped 50,000. Receipts: body size cap before parse, client_request_id or file hash replay returns stored receipt. Settlements use Stale => 409.",
+   "evidence": "Read code; not executed.",
+   "reproduction": "",
+   "expected": "",
+   "actual": "",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A14-06",
+   "domain": "A14",
+   "title": "Receivable payment amount accepts more than 2 decimals and statement upload currency case/format is only validated indirectly",
+   "kind": "hypothesis",
+   "severity": "low",
+   "complexity": "L1",
+   "confidence": "low",
+   "files": [
+    "app/models/finance/receivable_invoice.rb:85-86",
+    "app/controllers/client_api/v1/finance_controller.rb:48"
+   ],
+   "symbols": [
+    "ReceivableInvoice#record_payment!"
+   ],
+   "description": "record_payment! uses BigDecimal(amount.to_s) with no scale check (statement uploads enforce <=2 decimals); whether the payments.amount column scale rounds or rejects was not verified. A value such as 0.001 passes positive? and may be stored or rounded to 0.00 depending on column precision.",
+   "evidence": "record_payment! has no round/scale check; payment model validates only greater_than: 0 and less_than: 1e13. Column definition not inspected.",
+   "reproduction": "Test posting amount '0.001'. Not executed.",
+   "expected": "Reject amounts with more than 2 decimals, as upload does.",
+   "actual": "Unknown.",
+   "financial_impact": "Possible zero-value payment rows.",
+   "security_impact": "none",
+   "proposed_remediation": "Add the same exact-amount check.",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A19-03",
+   "domain": "A19",
+   "title": "Log filtering and redaction reviewed: parameter filter list is broad; Identity redacts logs",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "config/initializers/filter_parameter_logging.rb",
+    "services/identity-api/identity_api/logs.py",
+    "app/services/billie_postmark_delivery.rb:80"
+   ],
+   "symbols": [
+    "Rails.application.config.filter_parameters"
+   ],
+   "description": "Rails filter list covers email, passw, token, description, amount, merchant, note, question, input, OCR text/lines/text, etc. Greps for logger calls containing params/body/prompt/email found only class-name-only warnings (invitation, welcome email, password reset). Identity API installs RedactingFilter/Formatter and silences httpx. Postmark tracking disabled (TrackOpens false, TrackLinks None) matching policy. AI categorize strips emails/digits and refuses card-like numbers, 80 chars, matching policy section 2.2. Not checked: Active Storage/SQL bind logging in production level, Cloud Run request logs, front-end console logs.",
+   "evidence": "",
+   "reproduction": "",
+   "expected": "",
+   "actual": "",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A19-04",
+   "domain": "A19",
+   "title": "Account deletion table coverage verified: user-id tables are removed by FK cascade, has_many, DataDeletion or Doorkeeper revoke",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "app/services/account_deletion.rb",
+    "app/services/finance/data_deletion.rb",
+    "app/models/user.rb:32-86",
+    "db/schema.rb"
+   ],
+   "symbols": [
+    "AccountDeletion#call"
+   ],
+   "description": "Compared the 117 tables carrying user_id with FKs: most have ON DELETE CASCADE; non-cascade FKs (finance_*, ai_*) are covered by User has_many dependent or Finance::DataDeletion::MODELS; Receipt and FixedAsset blobs are purged first; oauth tokens deleted by id; forecasts cache cleared; ai_usage_events deleted; login_events, legacy_authentication_states cascade; Identity records are erased by the scheduled retention keyed on user id. Exceptions: feedback attachments (A19-01). Also unverified: backups/recovery copies retain deleted records (policy discloses this). Retention: PrivacyRetention removes AI usage metadata after 90 days and login data after five years; BillieCommand retention erases raw text <=30 days. Retention schedulers exist for Cloud Run and in ops/local-production/services.d/job (mentions the tasks); I did not verify the local job is configured.",
+   "evidence": "",
+   "reproduction": "",
+   "expected": "",
+   "actual": "",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "",
+   "regression_risk": "low",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  },
+  {
+   "local_id": "A19-05",
+   "domain": "A19",
+   "title": "Demo/seed data check: no real-looking personal data found",
+   "kind": "false_positive_checked",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "low",
+   "files": [
+    "db/seeds/*.rb"
+   ],
+   "symbols": [],
+   "description": "db/seeds contain only test@test.com; OCR fixtures in clients/universal/test/ocr-fixtures are images/PDF not opened (cannot judge real vs synthetic content), owned by OCR campaign. DemoStudio personal seed not inspected.",
+   "evidence": "",
+   "reproduction": "",
+   "expected": "",
+   "actual": "",
+   "financial_impact": "none",
+   "security_impact": "none",
+   "proposed_remediation": "",
+   "regression_risk": "low",
+   "conflict": "OCR campaign",
+   "fable_candidate": false,
+   "fable_rationale": ""
+  }
+ ]
+}

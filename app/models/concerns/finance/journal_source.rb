@@ -22,9 +22,11 @@ module Finance
         allocations.pluck(:transaction_id).each { |transaction_id| targets << ["Finance::Transaction", transaction_id] } unless destroyed?
       end
       Finance::AccountingPostJob.perform_later(book.id, targets.uniq)
-    rescue => error
+    rescue StandardError, NotImplementedError => error
       # Some deployments run jobs inline. The source write is already committed and retrying it
       # could duplicate a payment. A book-scoped reconciliation can replay this journal work.
+      # NotImplementedError (a ScriptError) is what the :inline adapter raises when the job's
+      # `retry_on ... wait:` tries to schedule a delayed retry, e.g. after a deadlock.
       Rails.logger.error("Accounting post requires reconciliation for #{self.class.name} #{id}: #{error.class}")
     end
   end

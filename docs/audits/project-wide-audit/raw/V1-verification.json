@@ -1,0 +1,89 @@
+{
+  "verifier": "V1",
+  "model": "opus",
+  "snapshot": "5258521aee8d7390a5e21f3f09cdfdfcdecfa151",
+  "results": [
+    {
+      "claim": "C1",
+      "source_finding": "A04a-01",
+      "verdict": "CONFIRMED",
+      "severity_after_review": "medium",
+      "complexity_after_review": "L3",
+      "evidence": "Code: portfolio.rb:32-43 takes per-account amounts from OverviewData#balances (account currency only; AccountFacts#movement filters g.currency == account currency) and appends the latest Pocket row per (account,currency) as-is, with no posted tail. native_balances.rb:43-52 adds pocket + pocket_tail_sums (posted after observed_on) and, with no pocket, sums(posted foreign rows). Repro /private/tmp/claude-502/s/611616858746/scratchpad/v1/c1_test.rb (RAILS_ENV=test nice -n 15 mise exec -- bin/rails test <file>): USD accounts A (opening 100, CNY pocket 800 on day-10, posted CNY -80 on day-5) and B (opening 0, posted CNY +160, no pocket), sheet USD=1 CNY=8. Output: NATIVE A [[USD,100.0],[CNY,720.0]], NATIVE B [[USD,0.0],[CNY,160.0]] (=> 100+90+0+20 = 210 USD) vs PORTFOLIO rows A-USD 100, B-USD 0, A-CNY 800 -> net_worth 200.00 complete=true. B's CNY 160 is absent entirely and A's CNY ignores the -80.",
+      "notes": "Repro forced bank_posting_status=posted/settlement_status=not_required via update_columns (manual foreign entries are created pending/unsettled). Real paths creating posted non-primary rows: statement imports in a currency different from the account (Sql.currency falls back to finance_statements.currency; those accounts are 'mixed' and OverviewData then returns nil primary), settled rows with settled_currency foreign. Documented intent contradicts the behaviour: docs/architecture/multi-currency-ledger.md §9 says subledger rows 'appear converted in net worth' and §4 net worth = native balances at market rates (Fx::Portfolio). Accounts page per-row 'consolidated' (AccountTableData#consolidate, NativeBalances) and header total (AccountTableData#consolidated -> Portfolio) therefore disagree. fx/portfolio.rb is not in the Task-01 claim list but account_facts.rb is (conflict: Task 01 materialization). Silent financial misstatement of net worth, but only for multi-currency users with posted foreign rows; not L4 by itself."
+    },
+    {
+      "claim": "C2",
+      "source_finding": "A04a-02",
+      "verdict": "CONFIRMED",
+      "severity_after_review": "medium",
+      "complexity_after_review": "L2",
+      "evidence": "catalog.rb:25 transactions fields omit bank_posting_status, settlement_status, settled_amount, settled_currency, settled_on, settled_into_id, original_amount, original_currency, payment_instrument_id; no settlements/settlement_allocations/account_currency_ledgers datasets. dataset.rb:86 insert_all! on create, so schema defaults apply (db/schema.rb finance_transactions: bank_posting_status default 'posted', settlement_status default 'not_required'). Repro /private/tmp/claude-502/s/611616858746/scratchpad/v1/c2_test.rb: source rows BANK ROW (posted), ESTIMATE (settled_into_id=bank row, settled), PENDING (bank_posting_status pending); Dataset#snapshot -> export keys matching /status|settled|original_amount|payment/ = []; source rows deleted (uuids are globally unique), then Dataset#write! into another user. Output: DST rows all ['posted','not_required',nil]; DST live count=3 live sum=-120.0 vs SRC live sum=-70.0.",
+      "notes": "Scope limited: Workflow is developer-only and restricted to the four official accounts (archive.rb:8 EMAILS admin/support/hello/noreply@billieweather.com) between the two release environments. The workflow's post-apply verification (workflow.rb:154-155) compares only catalog fields, so it reports success. On update of an existing row update_columns leaves the destination's status columns as they were (no reset, but also no sync). No doc says the omission is deliberate; catalog comment only says the list is explicit to keep identity/secret fields out."
+    },
+    {
+      "claim": "C3",
+      "source_finding": "A04c-01",
+      "verdict": "CONFIRMED",
+      "severity_after_review": "medium",
+      "complexity_after_review": "L2",
+      "evidence": "recurring_poster.rb:33 `next if only_on.nil? && rule.never_auto_post?` skips the rule before the next_on update at :71-72; recurring_rule.rb:49-55 due_dates runs from next_on||start_on to today (up to 120); cash_flow_forecast.rb occurrence_dates = due_dates + upcoming minus posted (recurring_rule_id, recurring_on) pairs, and recurring_projection applies each to max(date, today). loan_recurring_sync.rb RECORDING_METHOD='forecast_only', start_on = terms.next_payment_on. Repro /private/tmp/claude-502/s/611616858746/scratchpad/v1/c3_test.rb: profile balance 1000, three monthly rules started today-95 (forecast_only liquid->loan transfer 100, confirm_before_recording expense 10, forecast_only expense 1). RecurringPoster.call -> {posted: 0}; next_on stays 2026-09-05 for all; due_dates = [09-05,10-05,11-05,12-05]. Forecast first point (today 2026-12-09) balance = 556.0 = 1000 - 4*(100+10+1).",
+      "notes": "For forecast_only (incl. every loan rule) the occurrences can never be posted automatically, so past payments that already left the real balance are subtracted again on today and the overhang grows by one payment per period (capped at 120). For confirm_before_recording it is arguably intended (code comment: 'overdue-but-unposted') until the person confirms, but there is no aging cut-off. A real bank-imported loan payment not linked via recurring_rule_id/recurring_on does not suppress it. Forecast-only misstatement; no ledger data changed."
+    },
+    {
+      "claim": "C4",
+      "source_finding": "A04c-02",
+      "verdict": "CONFIRMED",
+      "severity_after_review": "medium",
+      "complexity_after_review": "L2",
+      "evidence": "forecast_controller.rb:4-6 and CashFlowForecast.canonical (cash_flow_forecast.rb ~44) build with fold_expected_collections: true and excluded_income_ids default [] ; the baseline income scope (cash_flow_forecast.rb:264 `scope.income_kind.where.not(id: @excluded_income_ids)`) therefore includes ledger income linked to ReceivablePayment, while fold_expected_collections adds ExpectedCollectionsProvider amounts and only skips entries flagged already_counted_as_recurring_income. load_receivables_layer (:46-51) recomputes the baseline with ReceivablePayment.forecast_exclusions, and forecast_layer.rb:13 documents 'The caller supplies a forecast built without linked receivable income.' Static verification only (no probe run).",
+      "notes": "Gated by Finance::Receivables.enabled? (Rails.env.local? or BILLIE_FEATURE_RECEIVABLES=1). The canonical forecast is also what Ask Billie/BillieCommand/Next Step quote. Documented intent (ForecastLayer comment and the layer path) is to exclude linked income, so the canonical path is inconsistent with it."
+    },
+    {
+      "claim": "C5",
+      "source_finding": "A04c-03",
+      "verdict": "CONFIRMED",
+      "severity_after_review": "medium",
+      "complexity_after_review": "L2",
+      "evidence": "budget.rb:190-203 status_on -> Domain.budget_status(spent, amount, alert_percent); method_status uses amount; neither reads BudgetPeriod/rollover_policy. budget_history.rb:94-102 current adds last closed period carry_out via BudgetRollover.available_with_carry; budget_notifications.rb:95 uses it. Repro /private/tmp/claude-502/s/611616858746/scratchpad/v1/c5_test.rb: month budget 500, rollover_policy surplus, closed previous period carry_out 100, spending 550 this month. Output: status_on {spent 550, remaining -50, level 'over'}; method_status {level 'overspent', limit 500, remaining -50}; BudgetHistory#current available=600 carried_in=100; BudgetNotifications.due -> ['approaching_limit'] (no over_limit).",
+      "notes": "Budgets page, JSON, BudgetActions#query (Billie) use status_on/method_status; only notifications use carry. No document says the page should ignore the carry (BudgetRollover header cites spec §7/§6.2)."
+    },
+    {
+      "claim": "C6",
+      "source_finding": "A04b-02",
+      "verdict": "PARTIAL",
+      "severity_after_review": "low",
+      "complexity_after_review": "L2",
+      "evidence": "valuation.rb:91-97 uses any sheet with effective_on <= on, only adding 'stale_reference' (>3 days) and freshness 'stale'; ledger_values.rb:68 drops sheets >7 days old. Repro /private/tmp/claude-502/s/611616858746/scratchpad/v1/c6_test.rb: CNY account 800, only sheet 400 days old: Portfolio net=100.00 complete=true freshness=stale warnings=['prior_reference_date','stale_reference'].",
+      "notes": "Behaviour confirmed, but the difference is documented: multi-currency-ledger.md §4 table gives net worth 'current market rates (Fx::Portfolio)' and reserves the '≤ 7 days carry-forward' rule for spending/budgets (LedgerValues). Per-row stale warnings exist; what is missing is that totals stay complete=true and AccountTableData#consolidated only exposes ratesAsOf. Improvement/hypothesis rather than defect."
+    },
+    {
+      "claim": "C7",
+      "source_finding": "A09-A10-02",
+      "verdict": "PARTIAL",
+      "severity_after_review": "low",
+      "complexity_after_review": "L2",
+      "evidence": "pdf_statement_extractor.rb:244-256 parse_date: slash dates always '%m/%d/%Y' (partial 'a/b' -> month=a, day=b); no ambiguity warning. statement_draft.rb:34-36 auto_importable? = actionable_warnings.empty? && amounts present; batch_statement_import.rb:81 and statements_controller.rb:53 auto-import then. Static only.",
+      "notes": "A DD/MM statement is silently misread only when every slash date has day <= 12; any day > 12 makes Date.strptime raise and the whole PDF fails with pdf_invalid_row_date (no silent import). Month-first-only is a documented limitation (docs/handoff/task-01/STATEMENT-DATA-INVENTORY.md:177,493,556-558, locale strings 'MM/DD/YYYY (month first)'). Remaining real gap: no warning/currency-or-locale heuristic blocks auto-import of all-ambiguous dates."
+    },
+    {
+      "claim": "C8",
+      "source_finding": "A09-A10-04",
+      "verdict": "PARTIAL",
+      "severity_after_review": "low",
+      "complexity_after_review": "L2",
+      "evidence": "merchant_rule.rb:52-55 line_only? calls Nlp::Classify with description and sign only (no account type); categorizer.rb:173-174 learned rule returns before movement?/structural_key. Repro /private/tmp/claude-502/s/611616858746/scratchpad/v1/c8_test.rb: merchant_key('PAYMENT THANK YOU')='thank you'. amount +500: line_only?=true (correctionScope transaction, key transfers.card_payment) -> remember! returns nil, no rule, credit_card categorize stays 'Credit card payment'. amount -500 on credit_card: before='Transfers', remember!(Shopping) saves rule ['thank you', income=false, 'Shopping'], after='Shopping'.",
+      "notes": "The claimed scenario is refuted for a correctly signed card payment (positive on the card account, the ledger convention): no learned rule is saved. It reproduces only for a negative 'PAYMENT THANK YOU' line, i.e. a card file imported with inverted signs (StatementImporter has no credit-card sign normalisation) or the same text on another account. The generic key 'thank you' would then also capture other negative lines starting with those words. ADR-004 (nlp-v2) documents transaction-scope feedback for transfers; app/services/finance/nlp is NLP-V2 campaign territory (conflict)."
+    },
+    {
+      "claim": "C9",
+      "source_finding": "A11-03 S2",
+      "verdict": "PARTIAL",
+      "severity_after_review": "medium",
+      "complexity_after_review": "L1",
+      "evidence": "Ran `RAILS_ENV=test nice -n 15 mise exec -- bin/rails test test/integration/budget_security_test.rb -v`: 26 tests, 187 assertions, 0 failures, 0 errors, 0 skips; test_replaying_the_same_Web_transfer_form_moves_the_amount_only_once PASS. But the test posts `version: budget.updated_at.iso8601(6)`, and budgets_controller.rb:114-115 `return yield if version.blank?` makes the check opt-in; app/views/finance/budgets/_plan.html.erb:20-26 (the Web transfer form) renders no version field. Repro /private/tmp/claude-502/s/611616858746/scratchpad/v1/c9_test.rb: same form without version, PATCHed twice -> 302, 302, allocations {A: 30.0, B: 20.0} (moved twice).",
+      "notes": "The skip no longer fires (defect absent when a version is sent), but the actual Rails Web form still double-moves on replay; the security test proves only the API-style path. Fix: add hidden version field to the _plan.html.erb forms (or require it for operation forms) and make the test post exactly the rendered form. Not L4 (owner's own budget plan amounts only, no ledger money)."
+    }
+  ],
+  "method_notes": "All probes were scratch tests outside the repo under /private/tmp/claude-502/s/611616858746/scratchpad/v1/, run one at a time with nice -n 15 against the local Rails test DB (5432) via mise's Ruby 4.0.10. The only repo-side side effects are the gitignored coverage/ and log/ outputs of the test runner."
+}

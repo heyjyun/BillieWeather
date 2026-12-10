@@ -1,0 +1,464 @@
+{
+ "workstream": "R3a",
+ "agent_model": "opus",
+ "snapshot": "2e034ccd",
+ "scope_covered": [
+  "clients/universal/src/services/webSync.ts (all)",
+  "clients/universal/src/services/store.ts applyWebData/detachWebCopies/hasContent/web sync settings",
+  "clients/universal/src/services/{cloudUpload,cloudData,cloudManage,cloudSettlements,cloudLoanAllocations,loanAllocationQueue,transfer,localSettlements}.ts",
+  "clients/universal/src/services/ledger.ts edit/refund/transfer paths (partial)",
+  "clients/universal/src/hooks/useFinance.tsx sync/ownership",
+  "clients/universal/src-tauri/src/transaction.rs; src-tauri/src listing (no Rust sync engine exists: sync lives in TS)",
+  "clients/universal/src-tauri/migrations 0002,0007(FKs),0008,0009,0017,0020,0021,0022,0027,0028",
+  "app/controllers/client_api/v1/{finance,settlements,loan_allocations}_controller.rb",
+  "app/services/finance/settlements/{recorder,reconciler,device_review}.rb",
+  "app/services/finance/receipt_reconciler.rb",
+  "app/services/finance/ledger.rb delete/restore/apply_common/touch",
+  "app/services/finance/tag_rule_applier.rb, billie_command/handlers/tag_apply.rb, finance/dimensions_controller.rb merge"
+ ],
+ "scope_not_covered": [
+  "Finance::Amounts::Resolver/Facts internals (trusted for 'covered' semantics in R3a-09)",
+  "Finance::Financing::DeviceAllocations server side (only the client outbox was read)",
+  "Device mergeData (local-to-local/cloud-to-local transfer) lifecycle handling: not fully read; the cloud-to-local transfer drops lifecycle fields (readCloud), and whether statement rows can be pending/settled_into on the server was not established",
+  "End-to-end Vitest/Rails reproductions (only a trigger-level SQLite reproduction was run, for R3a-01)",
+  "Web reconciliation UI controller paths beyond DeviceReview"
+ ],
+ "findings": [
+  {
+   "kind": "defect",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": true,
+   "fable_rationale": "Needs a merge policy for device-only relations that hang off web-owned rows (refund links, transfer pairs, local tags), not a point fix.",
+   "regression_risk": "medium",
+   "local_id": "R3a-01",
+   "domain": "A04",
+   "title": "Device sync poison pill: a local refund linked to a web copy makes every later download abort when the website changes that expense's kind or amount",
+   "severity": "high",
+   "complexity": "L3",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/services/ledger.ts:2061",
+    "clients/universal/src/services/ledger.ts:2080-2092",
+    "clients/universal/src-tauri/migrations/0008_refund_integrity.sql:3-12",
+    "clients/universal/src/services/store.ts:1653-1668",
+    "clients/universal/src/services/store.ts:1753",
+    "clients/universal/src/hooks/useFinance.tsx:207-219"
+   ],
+   "symbols": [
+    "LedgerStore#linkRefund",
+    "LedgerStore#refundCandidates",
+    "FinanceStore#applyWebData",
+    "trigger transactions_refund_expense_guard"
+   ],
+   "description": "Refund targets offered on the device include web copies (no remote_id filter), and linkRefund marks only the refund row locally_modified. The expense web copy W stays unprotected. applyWebData then overwrites W's kind (and always its amount_cents) from the website in the single all-or-nothing download transaction. If the website reclassifies W (expense to transfer, for example) or lowers its amount below the linked refunds, trigger transactions_refund_expense_guard raises refund_too_large. The whole download rolls back, markWebChecked never runs, and every later sync fails the same way. runSync shows only a generic 'failed'. Until the person happens to unlink that refund, the device gets no new website transactions, deletions, settlements or edits.",
+   "evidence": "ledger.ts:2061 where = \"t.deleted_at IS NULL AND t.kind = 'expense' AND t.amount_cents < 0\" (web copies included); linkRefund updates only refundId. store.ts:1666-1668 UPDATE ... amount_cents = $4, kind = $8 (kind from web unless W.locally_modified). Proved the trigger in isolation: python3 -I with the 0008 trigger DDL on an in-memory SQLite, W(id 1, remote_id 77, expense -5000) + R(refund 3000) + confirmed refund_of link. 'UPDATE transactions SET kind=transfer WHERE remote_id=77' -> ABORT refund_too_large; 'SET amount_cents=-2000' -> ABORT refund_too_large.",
+   "reproduction": "Executed: the trigger-only reproduction above (scratch SQLite, synthetic rows). Not executed end-to-end: Vitest with the store test driver: download W, linkRefund(local R, W), then download with W.kind='transfer' and expect syncFromWeb to reject with refund_too_large on every retry.",
+   "expected": "A website change to a web copy applies (or that one row is set aside and reported), and the rest of the download still lands. A local link to a web copy is dropped or flagged when the website invalidates it.",
+   "actual": "The entire download aborts permanently, the device ledger freezes at its last good state, and the UI shows no cause.",
+   "financial_impact": "The device silently stops reflecting website data (new transactions, deletions, settlement status). Totals on the device diverge from the website indefinitely.",
+   "proposed_remediation": "Before the UPDATE, in the same transaction, delete or mark 'needs review' any refund_of link whose target expense the incoming row makes invalid. Alternatively mark the expense side locally_modified on linkRefund and never change kind/amount of a refund target from the web. Also surface StoreError refusals by row instead of 'failed'. Add a Vitest regression."
+  },
+  {
+   "kind": "defect",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-02",
+   "domain": "A04",
+   "title": "Download read-then-write race overwrites the person's concurrent edits to web copies (category, merchant, project, tags); the window is widened by one SQL round trip per transaction",
+   "severity": "medium",
+   "complexity": "L4",
+   "confidence": "medium",
+   "files": [
+    "clients/universal/src/services/store.ts:1610",
+    "clients/universal/src/services/store.ts:1653-1670",
+    "clients/universal/src/services/store.ts:1753",
+    "clients/universal/src/services/webSync.ts:329-357"
+   ],
+   "symbols": [
+    "FinanceStore#applyWebData",
+    "applyWebTransactionDimensions"
+   ],
+   "description": "applyWebData snapshots all web copies (SELECT *) and decides 'keepLocal' from locally_modified at read time. It then awaits several more IPC queries before sending the batch. applyWebTransactionDimensions is worse: it reads locally_modified once, then runs one awaited SELECT per transaction for transaction_tags inside the loop (thousands of IPC round trips), and only then writes. Neither the UPDATE nor the DELETE/INSERT of tags is guarded with 'AND locally_modified = 0' or by an updated_at/revision check inside the write. Interleaving: (1) sync reads row W locally_modified=0; (2) the person sets W's project/tags or category on the device (locally_modified=1, committed); (3) the sync transaction writes merchant_id/project_id and replaces W's tags (or category/excluded/kind) with the website values. The person's edit is gone, and no history entry exists to undo it (writes go through this.db, not the recording driver).",
+   "evidence": "webSync.ts:341 `if (!existing || Number(existing.locally_modified) === 1) continue;` decided on the earlier read; :345 per-row `await sql.select(... transaction_tags ...)`; :348 `UPDATE transactions SET merchant_id = $1, project_id = $2 ... WHERE id = $4` (no locally_modified predicate). store.ts:1666 UPDATE ... WHERE id = $10 (same).",
+   "reproduction": "Not executed. Vitest: stub sql.select for transaction_tags to await a promise; during the pause call ledger.update on the same web copy; release and assert the local edit survives (it will not).",
+   "expected": "The person's own edit always wins over a website download (the documented rule).",
+   "actual": "An edit made while a download is in flight is silently reverted.",
+   "financial_impact": "Loss of user classification edits (category, project, tags, exclusion), which feed budgets, reports and tax review on the device.",
+   "proposed_remediation": "Add 'AND locally_modified = 0' (and for the description, a user_locked_fields check) to every download UPDATE/DELETE of transactions and transaction_tags. Fetch the existing tags in one query before the loop. Optionally compare updated_at captured at read time inside the write."
+  },
+  {
+   "kind": "defect",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "medium",
+   "local_id": "R3a-03",
+   "domain": "A04",
+   "title": "Website deletion hard-deletes the device copy even when the person edited it, cascading device-only links, tags, notes and recurring matches, with no trash and no undo",
+   "severity": "medium",
+   "complexity": "L4",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/services/store.ts:1709-1717",
+    "clients/universal/src-tauri/migrations/0007_ledger.sql:96-107",
+    "clients/universal/src-tauri/migrations/0022_recurring_match_members.sql:3-4",
+    "clients/universal/src/services/history/policy.ts:46"
+   ],
+   "symbols": [
+    "FinanceStore#applyWebData"
+   ],
+   "description": "Tombstone-by-absence deletes each missing web copy with 'DELETE FROM transaction_links ... ; DELETE FROM transaction_tags ...; DELETE FROM transactions WHERE id = $1'. It ignores locally_modified, user notes, local merchant/project and tag assignments, and confirmed device-only relations. A device transfer pairing (ledger.ts:2118 sets both legs kind='transfer') or refund link (R kind='refund') to that copy is removed. The surviving device-only partner keeps kind transfer/refund with a dangling link_target_id: an unpaired transfer leg that is excluded from income and expense, or a refund attached to nothing. The delete runs outside the recording driver ('the website's change'), so it cannot be undone or found in history. Unlike the device's own deletions, nothing goes to the trash.",
+   "evidence": "store.ts:1709-1716 loop over existingTx not in `seen`; no locally_modified test. history/policy.ts:46 applyWebData: \"the website's change, not the person's\".",
+   "reproduction": "Not executed. Vitest: download W, ledger.linkTransfer(local L, W) or add a note/tag to W, then download without W. Assert L ends as kind='transfer' with no link, and W's note/tags are unrecoverable.",
+   "expected": "A website deletion of a row the person edited on the device is moved to the trash or reported for review. Device-only partners are unlinked and returned to their previous kind.",
+   "actual": "Silent hard delete. The partner stays half-linked and misclassified.",
+   "financial_impact": "Device reports can drop a real money movement (an orphaned transfer leg is excluded from spending/income) and lose user annotations.",
+   "proposed_remediation": "For locally_modified copies or copies with device-only relations, soft-delete (deleted_at) and record a sync notice instead of DELETE. In the same transaction, revert orphaned partners' kind/link_hint (or flag them). Write the removal through a history group labelled as the website's change so it can be undone."
+  },
+  {
+   "kind": "defect",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-04",
+   "domain": "A04",
+   "title": "Download fingerprint misses tag assignments made with an existing tag (BillieCommand tag.apply and its undo): devices report 'up to date' and never receive them",
+   "severity": "low",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "app/controllers/client_api/v1/finance_controller.rb:19-37",
+    "app/services/billie_command/handlers/tag_apply.rb:52-62",
+    "app/models/finance/transaction_tag.rb:1-12",
+    "app/controllers/finance/categories_controller.rb:356-362",
+    "clients/universal/src/services/webSync.ts:362-366"
+   ],
+   "symbols": [
+    "ClientApi::V1::FinanceController#show",
+    "BillieCommand::Handlers::TagApply#execute",
+    "BillieCommand::Handlers::TagApply#undo"
+   ],
+   "description": "The version digest hashes counts and max(updated_at) of statements, transactions, rules, categories, merchants/projects/tags, tag_rules and the Profile. It does not include finance_transaction_tags. TagApply#execute creates TransactionTag rows with find_or_create_by! when the tag already exists, and #undo uses delete_all. Neither touches the transaction, the tag or the Profile. Ledger edits and TagRuleApplier do touch Profile, which is why they are fine. syncFromWeb returns 'upToDate' when the version matches, so these assignments never reach the device until something unrelated changes. Finance::CategoriesController#apply_tag has the same gap but is not routed in config/routes.rb (dead code).",
+   "evidence": "finance_controller.rb parts list has no TransactionTag term. tag_apply.rb:54 `Finance::TransactionTag.find_or_create_by!(...)`; :62 `.delete_all`. No touch in the handler or gateway (grep 'touch' in app/services/billie_command returns nothing relevant).",
+   "reproduction": "Not executed. Rails test: GET /api/client/v1/finance -> version v1; run TagApply with an existing tag on one transaction; GET again -> version still v1.",
+   "expected": "Any change a device downloads changes the version.",
+   "actual": "The version does not change.",
+   "financial_impact": "Tag-scoped budgets and reports on the device miss assignments.",
+   "proposed_remediation": "Add TransactionTag count and max(created_at) per user to the digest, or touch Profile in TagApply execute/undo (as Ledger#touch does). Delete or route categories#apply_tag."
+  },
+  {
+   "kind": "defect",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "medium",
+   "local_id": "R3a-05",
+   "domain": "A04",
+   "title": "Receipt match supersedes a receipt entry that has a confirmed settlement without reversing it: the retired bank row and the entry both leave the ledger and the purchase is counted zero times",
+   "severity": "high",
+   "complexity": "L4",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/receipt_reconciler.rb:316-335",
+    "app/services/finance/settlements/device_review.rb:85-87",
+    "app/services/finance/settlements/reconciler.rb:19-20",
+    "app/services/finance/settlements/recorder.rb:209-215",
+    "app/services/finance/ledger.rb:149",
+    "app/models/finance/transaction.rb:54,176-188"
+   ],
+   "symbols": [
+    "Finance::ReceiptReconciler#link!",
+    "Finance::Settlements::DeviceReview#pending",
+    "Finance::Settlements::Recorder.retire!"
+   ],
+   "description": "A receipt entry E (entry_origin 'receipt', manual? true) recorded on a bank account whose currency differs from the receipt currency gets pending/unsettled from default_lifecycle. The automatic Reconciler excludes receipt entries. DeviceReview#pending does not, so the device settlement review (and record! with a source row) can attach a settlement to E and retire bank row S (S.settled_into_id = E). If the receipt is later matched to a live bank row B (matcher or link_manually), link! sets E.superseded_by_id = B with update_columns. It does not release E's confirmed settlement, which Ledger#delete does via release_for_removal!. Afterwards E is not live (superseded), S is not live (settled_into E) and the settlement stays confirmed, so S's posting disappears from every live/included scope. If B is a different purchase, that money is lost from totals. Undoing the match restores E, but nothing ever revives S unless the settlement is reversed by hand.",
+   "evidence": "receipt_reconciler.rb:329-331: `if own && own.deleted_at.nil? && !own.superseded? && ... own.update_columns(superseded_by_id: bank.id, ...)`, with no settlement check. reconciler.rb:20 `.where.not(entry_origin: \"receipt\")` vs device_review.rb:86 pending without that filter. transaction.rb:54 `scope :live, -> { where(deleted_at: nil, superseded_by_id: nil, settled_into_id: nil) }`.",
+   "reproduction": "Not executed. Rails test: profile CNY, USD card account; record receipt entry E (CNY) on it; DeviceReview.apply!(decision: 'record', id: E, source: S, ...); then ReceiptReconciler#link_manually(receipt, B). Assert Transaction.live excludes both E and S while the settlement stays confirmed.",
+   "expected": "Superseding an entry releases (reverses) its settlements first, or the match is refused while the entry is settled. Settlement review should exclude receipt entries the same way the Reconciler does.",
+   "actual": "Both purchase records leave the ledger.",
+   "financial_impact": "Spending and balances understate by the settled bank posting. This is a financial misstatement.",
+   "proposed_remediation": "In link!, call Settlements::Recorder.release_for_removal!(own, detach_evidence: false) before superseding (as Ledger#delete does), or raise Invalid 'entry_settled'. Add `.where.not(entry_origin: 'receipt')` to DeviceReview#pending (and the web reconciliation equivalent). Add a regression test."
+  },
+  {
+   "kind": "defect",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-06",
+   "domain": "A04",
+   "title": "Local-to-cloud transfer: the server's 409 all_duplicates is reported as 'currency mismatch' and aborts the transfer at that statement on every retry",
+   "severity": "medium",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/services/cloudUpload.ts:44",
+    "app/controllers/client_api/v1/finance_controller.rb:88-105",
+    "clients/universal/src/services/transfer.ts:59-70"
+   ],
+   "symbols": [
+    "uploadStatement",
+    "sendToCloud",
+    "ClientApi::V1::FinanceController#create_statement"
+   ],
+   "description": "create_statement answers 409 for both currency_mismatch and all_duplicates (every row is already in the cloud from another file, e.g. overlapping exports). cloudUpload maps every 409 to AccountError('invalid','currency_mismatch'). sendToCloud uploads statements sequentially without catching it, so the first fully overlapping statement stops the transfer. Statements after it are never sent. The retry hits the same statement first and fails identically, and the person sees a false currency error.",
+   "evidence": "cloudUpload.ts:44 `if (response.status === 409) throw new AccountError(\"invalid\", \"currency_mismatch\");`; finance_controller.rb:105 `next {error: \"all_duplicates\", ..., status: :conflict} if plan.empty?`.",
+   "reproduction": "Not executed. Vitest with mocked fetch returning 409 {error:'all_duplicates'} for statement 1 of 3; assert runTransfer rejects with currency_mismatch and statements 2-3 are not sent.",
+   "expected": "all_duplicates is treated as 'already in the cloud' (skipped) and the transfer continues.",
+   "actual": "The transfer aborts with the wrong error and is permanently blocked.",
+   "financial_impact": "Later statements never reach the cloud backup; there is no data loss on the device.",
+   "proposed_remediation": "Read json.error: currency_mismatch -> current error; all_duplicates -> return {created:false}. Count it as skipped."
+  },
+  {
+   "kind": "defect",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-07",
+   "domain": "A07",
+   "title": "A large website deletion (over 33,333 rows) exceeds MAX_STATEMENTS=100,000 in the single download batch, so the device can never sync again",
+   "severity": "low",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "clients/universal/src-tauri/src/transaction.rs:23,60-63",
+    "clients/universal/src/services/store.ts:1709-1717",
+    "clients/universal/src/services/store.ts:1661-1669"
+   ],
+   "symbols": [
+    "execute_all",
+    "FinanceStore#applyWebData"
+   ],
+   "description": "applyWebData emits 3 statements per removed web copy and 1 per updated row (inserts are batched by 100), all in one execute_all batch. execute_all refuses batches over 100,000 statements. Deleting the cloud database or a few large statements on the website (more than ~33.3k copied rows), or a website change touching more than 100k rows, produces a batch that always fails. The device then never converges. This is distinct from A07-04 (performance): here the outcome is a permanent functional failure, not slowness.",
+   "evidence": "transaction.rs:23 `pub const MAX_STATEMENTS: usize = 100_000;` and :61 refusal. store.ts:1711-1714 three statements per removed row.",
+   "reproduction": "Not executed (arithmetic from the code).",
+   "expected": "Removals are batched (DELETE ... WHERE id IN (...) or a remote_id temp-table join) so the statement count does not grow per row.",
+   "actual": "The statement count grows linearly in removed rows.",
+   "financial_impact": "The device keeps showing deleted website data indefinitely.",
+   "proposed_remediation": "Batch removals and updates with VALUES/IN lists, as inserts already are."
+  },
+  {
+   "kind": "defect",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-08",
+   "domain": "A03",
+   "title": "Confirms A03-A15-09 (extended): name-adopted device dimensions are deleted on website absence, wiping project/merchant/tag assignments on device-only transactions too",
+   "severity": "medium",
+   "complexity": "L4",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/services/webSync.ts:236-265"
+   ],
+   "symbols": [
+    "dimensionMergeStatements"
+   ],
+   "description": "Confirmed by reading. byName adopts a device-created row (remote_id NULL) for a website row of the same name, case-insensitively, and writes remote_id. From then on, website renames overwrite the device name. If the website row disappears, the removal path runs for all transactions, not only web copies: 'UPDATE transactions SET project_id/merchant_id = NULL WHERE ..._id = $2', 'DELETE FROM transaction_tags WHERE tag_id = $1', and for projects 'DELETE FROM budgets WHERE project_id = $1'. So device-only entries lose their classification as well as the budgets A03-A15-09 named. Also, byName is not consumed after a match: two website rows differing only in letter case both target the same local row, and the last UPDATE wins. remote_id then flips on every sync, and the other website row's transactions map to null.",
+   "evidence": "webSync.ts:240 `byRemote.get(row.remoteId) ?? byName.get(row.name.toLowerCase())`; :257-264 removal statements with no remote_id IS NOT NULL filter on transactions.",
+   "reproduction": "Not executed. Same Vitest idea as A03-A15-09, plus a device-only transaction tagged with the adopted tag.",
+   "expected": "Unlink (remote_id = NULL) instead of deleting a row that existed on the device before adoption. Never clear assignments of device-only transactions.",
+   "actual": "Silent deletion of the row, its budgets and its device-only assignments.",
+   "financial_impact": "Loss of device-only budgets and classification.",
+   "proposed_remediation": "As in A03-A15-09. In addition, restrict clearing to remote_id IS NOT NULL transactions, and remove adopted entries from byName after the first match."
+  },
+  {
+   "kind": "hypothesis",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-09",
+   "domain": "A04",
+   "title": "Settlement reversal does not restore the pre-settlement lifecycle exactly (always pending/unreconciled); a remaining 'final' allocation with unknown portion is downgraded to partially_settled",
+   "severity": "low",
+   "complexity": "L2",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/settlements/recorder.rb:68-87",
+    "app/services/finance/settlements/recorder.rb:247-264",
+    "clients/universal/src/services/localSettlements.ts:305-318"
+   ],
+   "symbols": [
+    "Finance::Settlements::Recorder#refresh!",
+    "reverseLocalSettlement"
+   ],
+   "description": "reverse! calls refresh! with final: nil. With no allocations left it writes bank_posting_status='pending' and reconciliation_status='unreconciled' regardless of the earlier values (DeviceReview#pending accepts 'posted' entries too). With allocations left it marks the entry 'settled' only if the Resolver shows the original covered. A remaining allocation recorded with final: true but portion nil (original outstanding unknown) is downgraded to partially_settled after an unrelated earlier allocation is reversed, which reopens the entry for a second settlement. Money totals are conserved (sum(allocations) == settled_amount; Settlement.settled_amount == allocation sum for attach!/attach_many!), but the status after undo is not the status before.",
+   "evidence": "recorder.rb:251-252 fixed 'pending'/'unreconciled'; :258 `complete = final == true || covered`. localSettlements.ts:314-316 same pattern on the device.",
+   "reproduction": "Not executed.",
+   "expected": "Reversal restores the statuses captured when the settlement was recorded, or persists 'final' per allocation.",
+   "actual": "Statuses are recomputed heuristically.",
+   "financial_impact": "Possible reopened entry and later double settlement in an edge case. Totals stay conserved.",
+   "proposed_remediation": "Store the prior lifecycle (or an allocation 'final' flag) on the settlement/allocation and restore from it."
+  },
+  {
+   "kind": "hypothesis",
+   "security_impact": "none",
+   "conflict": "Local-first Production migration (claude-582ff47d): failover topology",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-10",
+   "domain": "A04",
+   "title": "Download fingerprint (count + max(updated_at)) can miss edits when two runtimes with skewed clocks write (local Production and Cloud Run failover)",
+   "severity": "low",
+   "complexity": "L3",
+   "confidence": "low",
+   "files": [
+    "app/controllers/client_api/v1/finance_controller.rb:19-37"
+   ],
+   "symbols": [
+    "ClientApi::V1::FinanceController#show"
+   ],
+   "description": "The version only changes when a count changes or a newer max(updated_at) appears. Suppose a writer whose clock is behind the last writer's edits a row: the edit does not change the max and the count stays the same, so the digest is unchanged. Devices report up to date and keep the old values until a later-timestamped change. This needs two writers with different clocks, which the local-first plus Cloud Run topology provides during failover/failback. Single-writer operation is unaffected.",
+   "evidence": "Static: the digest has no per-row change counter or sequence.",
+   "reproduction": "Not executed.",
+   "expected": "A monotonic change counter (DB sequence or xid-based) per user.",
+   "actual": "A wall-clock-based max.",
+   "financial_impact": "Stale device data after failover edits.",
+   "proposed_remediation": "Bump a per-user change sequence in the same transaction as every finance write (or use Profile lock_version), and include it in the digest."
+  },
+  {
+   "kind": "improvement",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-11",
+   "domain": "A04",
+   "title": "Forward-compat: unknown lifecycle enum values from a newer server are coerced to 'posted'/'not_required' instead of dropped",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src/services/webSync.ts:87-99"
+   ],
+   "symbols": [
+    "webLifecycle"
+   ],
+   "description": "The comment says a value this build does not know is dropped, not guessed. oneOf() falls back to 'posted', 'not_required' and 'unreconciled'. A future status (e.g. 'voided') would make the device count the row as posted spending. The server and device enums match today (Amounts::Resolver statuses vs SQLite CHECK), so this is latent only.",
+   "evidence": "webSync.ts `bankPostingStatus: oneOf(row.bank_posting_status, [...], \"posted\")`.",
+   "reproduction": "n/a",
+   "expected": "An unknown value fails the download (AccountError unknown) or keeps the stored value.",
+   "actual": "Coerced to counted.",
+   "financial_impact": "none today",
+   "proposed_remediation": "Throw AccountError('unknown') on unknown enum values, as is already done for malformed allocations."
+  },
+  {
+   "kind": "false_positive_checked",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-12",
+   "domain": "A04",
+   "title": "Checked: partial failure mid-sync, retries, ID mapping and ordering in the web-to-device download",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "high",
+   "files": [
+    "clients/universal/src-tauri/src/transaction.rs:57-73",
+    "clients/universal/src/services/store.ts:1564-1754",
+    "clients/universal/src/services/webSync.ts:116-132,360-392",
+    "clients/universal/src-tauri/migrations/0002_web_sync.sql:5,11",
+    "clients/universal/src/hooks/useFinance.tsx:196-225"
+   ],
+   "symbols": [
+    "execute_all",
+    "FinanceStore#applyWebData",
+    "syncFromWeb"
+   ],
+   "description": "The download is one BEGIN IMMEDIATE batch: any failure rolls everything back. Dimensions and transaction dimensions run as separate transactions afterwards, and markWebChecked(version) runs only after all three, so a crash between phases re-runs an idempotent merge keyed by unique remote_id indexes. Pagination refuses truncated/looping sequences before tombstoning. A summary version read before the download is conservative (changes during the download force another pass). The local id is never sent to the server; remote ids are only lookup keys. Per-store re-entrancy guard; concurrent duplicate inserts would hit the unique remote_id index. The download sets no timestamp comparisons, so device clock skew is irrelevant. Settlement/lifecycle facts apply only to remote rows, and local settlements are restricted to remote_id IS NULL rows (localSettlements.ts facts), so a download cannot clobber them.",
+   "evidence": "Source reads as listed.",
+   "reproduction": "n/a",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "proposed_remediation": "none"
+  },
+  {
+   "kind": "false_positive_checked",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-13",
+   "domain": "A04",
+   "title": "Checked: account switch and sign-out isolation, plus the device outbox idempotency",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "clients/universal/src/hooks/useFinance.tsx:196-286",
+    "clients/universal/src/services/databases.ts:174-179",
+    "clients/universal/src/services/store.ts:1244-1252,1738-1748",
+    "clients/universal/src/services/loanAllocationQueue.ts:20-120"
+   ],
+   "symbols": [
+    "ownership",
+    "runSync",
+    "enqueueCloudLoan"
+   ],
+   "description": "Each local database records owner_account_id. runSync refuses a store whose owner is not the signed-in account, and website data is written to the store the sync started on even if the person switches. Another account's database with content is 'foreign' and dropped from the list, untouched. hasContent counts pending cloud writes, so an outbox is never claimed by another account. The knowledge cache and loan outbox writes re-check owner_account_id inside the SQL. Loan allocations carry a client_key and the server reports 'replayed'. Settlement review commands are protected by revision (updated_at digest), so a retried POST after a lost response gets 409 rather than a second settlement. Sign-out does not delete local unsynced edits (the sync is download-only; device edits are never uploaded automatically, by design), so no loss or leakage was found. Note: device-side edits to web copies never reach the website. That is by design, but it means the cloud is not a backup of device edits.",
+   "evidence": "Source reads as listed.",
+   "reproduction": "n/a",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "proposed_remediation": "none"
+  },
+  {
+   "kind": "false_positive_checked",
+   "security_impact": "none",
+   "conflict": "none",
+   "fable_candidate": false,
+   "fable_rationale": "",
+   "regression_risk": "low",
+   "local_id": "R3a-14",
+   "domain": "A04",
+   "title": "Checked: settlement money conservation, currency mixing and removal paths (Recorder, Reconciler, DeviceReview, device-local settlements)",
+   "severity": "info",
+   "complexity": "L1",
+   "confidence": "medium",
+   "files": [
+    "app/services/finance/settlements/recorder.rb:30-61,133-179,221-264",
+    "app/services/finance/settlements/device_review.rb:102-156",
+    "app/services/finance/settlements/reconciler.rb:17-46",
+    "app/models/finance/transaction.rb:65",
+    "clients/universal/src/services/localSettlements.ts:200-296"
+   ],
+   "symbols": [
+    "Recorder.attach!",
+    "Recorder.attach_many!",
+    "Recorder.reverse!",
+    "Recorder.release_for_removal!",
+    "DeviceReview#record!",
+    "confirmLocalSettlement"
+   ],
+   "description": "attach!: Settlement.settled_amount == the single allocation. attach_many!: settled_amount = sum(parts) and allocations equal the parts. With a source row, DeviceReview and the device require source.amount == sum(parts), same account, date and currency. check_settleable! refuses a currency/account mix with earlier allocations. A partial portion must be non-zero, same sign and strictly below the outstanding original. Source rows are locked and refused once settled_into, and the fingerprint plus generation counter make concurrent duplicates collide. Transaction before_destroy and Ledger#delete release settlements, so statement deletion revives retired rows, and reversal keeps the audit trail without deleting. Receipt supersession rows (statement_id nil) are never sent to devices. The one gap found is R3a-05.",
+   "evidence": "Source reads as listed.",
+   "reproduction": "n/a",
+   "expected": "n/a",
+   "actual": "n/a",
+   "financial_impact": "none",
+   "proposed_remediation": "none"
+  }
+ ]
+}

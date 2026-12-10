@@ -1,0 +1,416 @@
+{
+  "workstream": "R3c",
+  "agent_model": "sonnet",
+  "snapshot": "b148a7c3",
+  "scope_covered": [
+    "services/identity-api/identity_api/*.py (main, config, accounts, registration, google, assertions, ratelimit, db, standby, origin_guard, job_guard, maintenance, schema, validation, passwords, logs, tokens, database_target, errors)",
+    "services/identity-api/identity_api/migrations/0001-0007",
+    "services/identity-api/render.yaml, .env.example",
+    "tests layout, test names and conftest; compat_check.rb header",
+    "Rails counterparts: app/services/client_api/google_assertion.rb, sessions_controller#google, google_sign_in.rb verify_login_allowed!, config/initializers/devise.rb, user.rb callbacks",
+    "local-first RUNTIME.md identity lines (grep only)"
+  ],
+  "scope_not_covered": [
+    "mailer.py, email_templates.py, google.py HTML page content, schema_version.py, regions.py (skimmed or not read: low risk)",
+    "No tests executed (resource rule); all findings are static unless marked",
+    "job_guard lease verification beyond the first 140 lines",
+    "ops/local-production/** and ops/cloud-run/** only referenced via grep",
+    "Rails-side sign-in/session revocation internals (SessionToken) not re-audited"
+  ],
+  "findings": [
+    {
+      "local_id": "R3c-01",
+      "domain": "R3",
+      "title": "Body-size limit only checks Content-Length; chunked requests are unbounded",
+      "kind": "defect",
+      "severity": "medium",
+      "complexity": "L1",
+      "confidence": "medium",
+      "files": [
+        "services/identity-api/identity_api/main.py:184-187"
+      ],
+      "symbols": [
+        "create_app.guard"
+      ],
+      "description": "The 16 KiB limit (MAX_BODY_BYTES) is enforced only when a Content-Length header is present. A request sent with Transfer-Encoding: chunked (or HTTP/2 without content-length) skips the check and FastAPI/Starlette buffers and parses the whole JSON body before pydantic runs. The only test sends a Content-Length body.",
+      "evidence": "main.py: `length = request.headers.get('content-length'); if length is not None and (...int(length) > MAX_BODY_BYTES)` else `await call_next(request)`; grep shows MAX_BODY_BYTES is used nowhere else. tests/test_registration.py:503 test_oversized_bodies_are_refused posts a bytes body (httpx sets Content-Length).",
+      "reproduction": "Not executed. Send a chunked POST to /v1/registrations with a multi-MB JSON body against a scratch instance; expect 413, observe 422/processing.",
+      "expected": "Bodies over 16 KiB are refused regardless of framing.",
+      "actual": "Only Content-Length requests are bounded; unauthenticated endpoints accept arbitrarily large chunked bodies (memory pressure on a 3-connection, small instance).",
+      "financial_impact": "none",
+      "security_impact": "Unauthenticated memory/CPU exhaustion vector; the Cloudflare edge and Cloud Run limits (not verified here) may cap it upstream.",
+      "proposed_remediation": "Wrap receive() in a pure-ASGI size-counting middleware (like origin_guard.py) that returns 413 once cumulative bytes exceed the limit; add a chunked-body test.",
+      "regression_risk": "low",
+      "conflict": "none",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-02",
+      "domain": "R3",
+      "title": "Production config validation does not require TRUSTED_PROXY_HOPS or the origin-guard secret; defaults are unsafe if the env var is missing",
+      "kind": "hypothesis",
+      "severity": "low",
+      "complexity": "L1",
+      "confidence": "medium",
+      "files": [
+        "services/identity-api/identity_api/config.py:96",
+        "services/identity-api/identity_api/main.py:104-108",
+        "services/identity-api/identity_api/config.py:189-228",
+        "services/identity-api/identity_api/origin_guard.py:38-60"
+      ],
+      "symbols": [
+        "Settings.trusted_proxy_hops",
+        "Settings.validate_for_runtime",
+        "client_ip",
+        "OriginGuardMiddleware"
+      ],
+      "description": "trusted_proxy_hops defaults to 0 and validate_for_runtime (production) never checks it. Behind any proxy (Cloud Run, Cloudflare tunnel on the local Production Mac) a missing TRUSTED_PROXY_HOPS makes client_ip() return the proxy's address for every request, so all users share one bucket: register_ip allows 10 per 10 minutes and google_finish_ip 20 per 10 minutes globally, i.e. a self-inflicted outage of sign-up. Likewise, if hops exceeds the entries in X-Forwarded-For, client_ip silently falls back to the peer address. OriginGuardMiddleware is a no-op unless BILLIE_ORIGIN_AUTH_SECRET is set and validate_for_runtime does not require it in production, so a missing secret leaves the origin directly reachable (rate-limit bucketing still correct only if the platform appends XFF).",
+      "evidence": "config.py: `trusted_proxy_hops: int = 0`; validate_for_runtime production branch lists public_url, hmac key, CORS, web origin, mail, bcrypt, verification, google key, rate store only. origin_guard.py: `if not self.enabled: return await self.app(...)`. Values are set correctly today in ops/cloud-run/service.py:67, ops/release_identity.py:111 and ops/local-production/config/production.env.example:14 (only reads of those files).",
+      "reproduction": "Not executed. Instantiate Settings(identity_env='production', ...) without TRUSTED_PROXY_HOPS and call validate_for_runtime: expect no problem listed.",
+      "expected": "Production start refuses (or loudly warns) when TRUSTED_PROXY_HOPS < 1 or when neither the origin secret nor an explicit opt-out is set.",
+      "actual": "Starts silently.",
+      "financial_impact": "none",
+      "security_impact": "Availability (shared rate bucket); weakened origin lock if the secret is dropped.",
+      "proposed_remediation": "Add production checks: trusted_proxy_hops >= 1 (or explicit BILLIE_ALLOW_NO_PROXY=1), and warn/refuse when BILLIE_ORIGIN_AUTH_SECRET is unset on Cloud Run (K_SERVICE) / local-production. Log a warning when XFF has fewer entries than hops.",
+      "regression_risk": "medium",
+      "conflict": "migration (local-first Production runtime config: ops/local-production/config/production.env.example, ops/cloud-run) - read only, do not edit those",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-03",
+      "domain": "R3",
+      "title": "google.py documents a two-factor refusal that the code does not implement (stale after 2FA removal)",
+      "kind": "improvement",
+      "severity": "info",
+      "complexity": "L1",
+      "confidence": "high",
+      "files": [
+        "services/identity-api/identity_api/google.py:13-16",
+        "services/identity-api/identity_api/google.py:215-231"
+      ],
+      "symbols": [
+        "GoogleFlows._sign_in_blocker",
+        "GoogleFlows._link_blocker"
+      ],
+      "description": "Module docstring says already-linked and link flows are 'refused for two-factor ... accounts'. Neither blocker checks OTP state; Identity cannot read it (users.otp_required_for_login moved to legacy_authentication_states, runtime grant removed in d73108f0) and Rails 2FA was removed (docs/handoff/2026-12-02-2fa-removal-final-report.md). Rails sessions#google only checks active_for_authentication/access_locked?.",
+      "evidence": "grep -rn 'otp|two.factor' identity_api shows hits only in the google.py docstring. Rails GoogleSignIn#verify_login_allowed! (app/services/google_sign_in.rb:133) checks only active_for_authentication? and google_uid.",
+      "reproduction": "Static read.",
+      "expected": "Docs match behavior.",
+      "actual": "Docs claim a guard that does not exist; future reader may think 2FA is enforced.",
+      "financial_impact": "none",
+      "security_impact": "none",
+      "proposed_remediation": "Edit the docstring (and README if it repeats it) to drop the two-factor clause.",
+      "regression_risk": "low",
+      "conflict": "none",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-04",
+      "domain": "R3",
+      "title": "Email-verification state is a write-only side table; Rails treats every account as authenticated regardless",
+      "kind": "hypothesis",
+      "severity": "low",
+      "complexity": "L2",
+      "confidence": "medium",
+      "files": [
+        "services/identity-api/identity_api/accounts.py:117-135",
+        "services/identity-api/identity_api/migrations/0002_email_verifications.sql:1-21",
+        "app/controllers/email_verifications_controller.rb"
+      ],
+      "symbols": [
+        "accounts.record_email_unverified",
+        "accounts.record_email_verified"
+      ],
+      "description": "identity.email_verifications records verified/unverified, but nothing in Rails reads it (grep outside identity-api finds only a rake task test and docs). Accounts created via the website (Rails) get no row at all, so the table cannot answer 'is this address proven' for the whole user base: there are two partial sources of truth. In Production, verification is mandatory (validate_for_runtime refuses EMAIL_VERIFICATION_REQUIRED=false, requires_email_verification returns True) so the unverified path cannot occur there; the exposure is Development data and any future feature that trusts the table.",
+      "evidence": "Search of *.rb/*.py/*.sql outside services/identity-api for email_verifications: app/services/login_events/recorder.rb (controller action name only), test/lib/billie_official_accounts_task_test.rb:59 (to_regclass check). Rails has no :confirmable (migration comment).",
+      "reproduction": "Static read.",
+      "expected": "One authoritative verified-email fact readable by Rails, or documented as audit-only.",
+      "actual": "Python-only audit table, no consumer.",
+      "financial_impact": "none",
+      "security_impact": "none",
+      "proposed_remediation": "Decide and document: either mark the table audit-only in README/architecture doc, or add users.email_confirmed_at in a Rails migration (owner decision; touches db/schema.rb, owned by another campaign).",
+      "regression_risk": "medium",
+      "conflict": "Task 01 finance materialization owns db/schema.rb claims (only if a column is added)",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-05",
+      "domain": "R3",
+      "title": "Account-creation and lockout logic is duplicated from Rails and kept aligned by tests only",
+      "kind": "improvement",
+      "severity": "low",
+      "complexity": "L2",
+      "confidence": "medium",
+      "files": [
+        "services/identity-api/identity_api/accounts.py:1-30",
+        "services/identity-api/identity_api/accounts.py:62-100",
+        "services/identity-api/identity_api/validation.py:1-20",
+        "services/identity-api/tests/test_compat.py",
+        "tests/rails/compat_check.rb"
+      ],
+      "symbols": [
+        "accounts.create_account",
+        "accounts.DEFAULT_TEAM_NAME",
+        "accounts.MAXIMUM_ATTEMPTS",
+        "validation.*"
+      ],
+      "description": "Python re-implements User.create!, create_default_team, Devise lockout constants (20 attempts, 3600 s; verified equal to config/initializers/devise.rb:219-222), bcrypt cost 11 (matches stretches), password length 8..128 (matches), nickname rules, 'Your Team' i18n string and the 'admin' role id. Today they match, and tests/test_compat.py plus compat_check.rb drive a real Rails runner against Python-created accounts. Risk is drift: a new Rails after_create hook, a new NOT NULL column, a changed i18n team name or role id only fails in compat tests that need a local Rails test DB and are not part of the Rails CI. Python also never sets locked_at (Rails does on the next attempt).",
+      "evidence": "User model callbacks (app/models/user.rb:88-96) currently only normalise fields and revoke sessions on password change, so nothing is missed today. schema.REQUIRED_COLUMNS guards column presence/type at startup.",
+      "reproduction": "Not executed (compat test needs Rails + test DB).",
+      "expected": "A single source for account creation, or CI that runs the compat suite on every Rails model/migration change.",
+      "actual": "Two implementations.",
+      "financial_impact": "none",
+      "security_impact": "none",
+      "proposed_remediation": "Add the identity compat test to the Rails-side CI trigger set when app/models/user.rb, team.rb, membership.rb or devise.rb change; optionally have Rails expose a verified-constants endpoint test.",
+      "regression_risk": "low",
+      "conflict": "none",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-06",
+      "domain": "R3",
+      "title": "Concurrency: duplicate-account races are covered by DB unique indexes and row locks (checked, sound), with one narrow gap for legacy mixed-case emails",
+      "kind": "false_positive_checked",
+      "severity": "low",
+      "complexity": "L1",
+      "confidence": "medium",
+      "files": [
+        "services/identity-api/identity_api/registration.py:215-262",
+        "services/identity-api/identity_api/accounts.py:62-100",
+        "services/identity-api/tests/fixtures/rails_accounts_schema.sql:107-109",
+        "services/identity-api/tests/test_registration.py:115-135"
+      ],
+      "symbols": [
+        "RegistrationService.complete",
+        "accounts.create_account",
+        "GoogleFlows.complete"
+      ],
+      "description": "Two simultaneous sign-ups for one new address: pending rows serialize on pg_advisory_xact_lock(hashtext('identity-signup:'||email)); complete() locks the pending row FOR UPDATE then takes the same advisory lock; the users INSERT is protected by unique index_users_on_email and index_users_on_google_uid, and UniqueViolation is mapped to EmailTaken/GoogleIdentityTaken inside a savepoint. Google complete/link/assertion lock the flow row FOR UPDATE and re-check status, so a double submit yields 409. Registration races have threaded tests (verify once, complete once); Google flows have none. Gap: index_users_on_email is a case-sensitive btree and Python always lower-cases, while lookups use lower(email); a legacy mixed-case Rails row would not collide in complete() (no email_exists pre-check there) so a lower-case twin could be created. Also create_account maps any non-google UniqueViolation (e.g. finance_owner_uid) to EmailTaken.",
+      "evidence": "Read of the code and fixture schema; no tests executed.",
+      "reproduction": "Not executed. Add a threaded test for two Google flows with the same provider_uid, and a mixed-case legacy-row test.",
+      "expected": "Exactly one user per normalized email.",
+      "actual": "Holds except the legacy mixed-case edge.",
+      "financial_impact": "none",
+      "security_impact": "none",
+      "proposed_remediation": "Call email_exists (lower(email)) inside the locked section of complete() and Google complete(); check constraint_name for index_users_on_email explicitly; add concurrent Google tests.",
+      "regression_risk": "low",
+      "conflict": "none",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-07",
+      "domain": "R3",
+      "title": "Rate-limit per-address key is normalized differently from the account email; targeted lock-out and mail-bombing of a victim address",
+      "kind": "defect",
+      "severity": "low",
+      "complexity": "L1",
+      "confidence": "medium",
+      "files": [
+        "services/identity-api/identity_api/main.py:222-224",
+        "services/identity-api/identity_api/registration.py:55-60,163-172"
+      ],
+      "symbols": [
+        "register",
+        "RegistrationService.register"
+      ],
+      "description": "limit(request,'register_email', body.email.strip().lower()) uses Python str.strip (Unicode whitespace) whereas validation uses Ruby-style strip including NUL, so variants such as 'a@x.com\\0' hit a different limiter bucket (the DB cap MAX_PENDING_PER_EMAIL_PER_HOUR=5 on the normalized address still holds). That DB cap is per address, not per requester: anyone can burn a victim's 5 registrations per hour (victim then gets 429 rate_limited on their own sign-up) and each attempt sends the victim a verification or existing-account notice email (5/hour, more via many IPs).",
+      "evidence": "main.py: `limit(request, 'register_email', body.email.strip().lower())`; registration.py: `if recent >= MAX_PENDING_PER_EMAIL_PER_HOUR: raise ApiError(429, ...)` evaluated before any proof of ownership.",
+      "reproduction": "Not executed. POST /v1/registrations 5 times for a target address from one IP, then sign up as the owner.",
+      "expected": "Per-address cap should not be exhaustible by a third party for long, and keys should share normalization.",
+      "actual": "Third party can block an address for up to an hour and cause up to 5 emails/hour.",
+      "financial_impact": "none",
+      "security_impact": "Low: nuisance DoS and email abuse against a known address; no account takeover.",
+      "proposed_remediation": "Use accounts normalize_email for the limiter key; count only rows the same client secret/IP created for the lock-out, or make the cap soft for the existing-account notice path.",
+      "regression_risk": "low",
+      "conflict": "none",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-08",
+      "domain": "R3",
+      "title": "Google callback can return a raw 500 JSON and strand the flow when the token endpoint answers 200 with non-JSON",
+      "kind": "defect",
+      "severity": "low",
+      "complexity": "L1",
+      "confidence": "medium",
+      "files": [
+        "services/identity-api/identity_api/google.py:93,107",
+        "services/identity-api/identity_api/main.py:253-262"
+      ],
+      "symbols": [
+        "GoogleClient.exchange",
+        "GoogleClient._keys",
+        "GoogleFlows.callback"
+      ],
+      "description": "response.json() in exchange() (line 107) and _keys() (line 93) is outside the try/except that converts errors to ProviderError; a ValueError from a malformed 200 body or a JWKS fetch raising httpx.HTTPError in _keys is caught only inside verify_id_token for the latter. For the former, callback() has already consumed provider_verifier ('' written before calling Google) and the flow stays 'started' until expiry; the browser receives the generic JSON {error: server_error} instead of the localized HTML page, and the app polls 'started' for 10 minutes.",
+      "evidence": "google.py:104-107: `if response.status_code != 200: raise ProviderError(...); id_token = response.json().get('id_token')` with no JSON guard. callback(): verifier cleared in its own committed transaction before the exchange.",
+      "reproduction": "Not executed. Mock the token endpoint to return 200 with body 'x' in test_google.py's fake client.",
+      "expected": "Provider error page and flow marked failed.",
+      "actual": "500 JSON, flow left 'started'.",
+      "financial_impact": "none",
+      "security_impact": "none",
+      "proposed_remediation": "Wrap response.json() in the same try (ValueError -> ProviderError('token_exchange_failed')); in callback() catch any Exception around the exchange and mark the flow failed.",
+      "regression_risk": "low",
+      "conflict": "none",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-09",
+      "domain": "R3",
+      "title": "Retention job does not cover rate-limit rows, and email_verifications of deleted accounts survive until the next hourly run",
+      "kind": "improvement",
+      "severity": "low",
+      "complexity": "L1",
+      "confidence": "medium",
+      "files": [
+        "services/identity-api/identity_api/maintenance.py",
+        "services/identity-api/identity_api/registration.py:48-70",
+        "services/identity-api/identity_api/ratelimit.py:160-190"
+      ],
+      "symbols": [
+        "purge_registrations",
+        "PostgresRateLimiter.cleanup"
+      ],
+      "description": "purge_registrations clears expired password hashes, deletes pending registrations 7 days after expiry, oauth_flows 1 day after expiry, and email_verifications whose users row is gone (verified correct, tests at test_registration.py:523-558). Gaps: (1) identity.rate_limit_windows is cleaned only probabilistically (1/200 accepted hits), so on a low-traffic instance stale HMAC-digest rows persist indefinitely (digests only, low sensitivity); (2) there is no FK, so a Rails account deletion leaves the user's email in identity.email_verifications (and confirmed pending_registrations) until the hourly identity-retention run, and indefinitely if the job is fenced or fails; (3) the job's requirement of BILLIE_RELEASE_APPROVAL in production is a hard gate while project policy calls it an optional label (services.d/job sets a constant, so it works).",
+      "evidence": "maintenance.py production branch raises when BILLIE_RELEASE_APPROVAL is empty; ops/local-production/services.d/job:35 exports BILLIE_RELEASE_APPROVAL='scheduled-identity-retention'.",
+      "reproduction": "Static read.",
+      "expected": "Retention covers every identity table within a bounded time.",
+      "actual": "rate_limit_windows excluded; deletion lag bounded only by job success.",
+      "financial_impact": "none",
+      "security_impact": "Privacy: deleted-user email retained until the next job run.",
+      "proposed_remediation": "Call PostgresRateLimiter.cleanup in the job; surface a 'last successful run' age in the readiness report.",
+      "regression_risk": "low",
+      "conflict": "migration (identity-retention scheduling in ops/local-production) - read only",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-10",
+      "domain": "R3",
+      "title": "Local-first Production: identity-api fence/standby behavior is correct for writes, but rate-limit writes bypass the Neon write fence",
+      "kind": "hypothesis",
+      "severity": "low",
+      "complexity": "L2",
+      "confidence": "low",
+      "files": [
+        "services/identity-api/identity_api/ratelimit.py:158-175",
+        "services/identity-api/identity_api/db.py:60-78",
+        "services/identity-api/identity_api/standby.py:92-138"
+      ],
+      "symbols": [
+        "PostgresRateLimiter.hit",
+        "Database.transaction",
+        "check_fence"
+      ],
+      "description": "check_fence and READ ONLY are applied only inside Database.transaction. PostgresRateLimiter.hit uses self._db.pool.connection() directly (autocommit upsert), so in Cloud Run 'write' mode a request still writes to identity.rate_limit_windows before any fenced transaction runs, and a fenced-out Cloud Run instance would keep writing limiter rows to the Neon DB after the Mac took over (and StandbyMiddleware blocks non-GET before limit() in readonly mode, so readonly itself is safe). Impact is limited to throwaway limiter counters, but it contradicts 'no writes once fenced'. Not verified against a live fence. Other local-first checks came out clean: all state-changing routes and the Google callback are refused in readonly (WRITING_GETS); edge headers are stripped unless the origin secret matched; job_guard re-checks the lease before commit; db.py refuses the local Production port outside production and K_SERVICE mismatches.",
+      "evidence": "ratelimit.py hit(): `with self._db.pool.connection() as conn: accepted = conn.execute(_HIT, params)`; no check_fence call.",
+      "reproduction": "Not executed. Unit test: set FENCE_EPOCH to a stale epoch and call limiter.hit; expect no write.",
+      "expected": "Fence or readonly refuses every write, including limiter rows.",
+      "actual": "Limiter writes unfenced.",
+      "financial_impact": "none",
+      "security_impact": "none",
+      "proposed_remediation": "Route limiter hits through a fenced transaction when FENCE_EPOCH is set, or document the exemption in APP_CHANGES.md.",
+      "regression_risk": "medium",
+      "conflict": "migration (local-first write fence design, docs/campaigns/local-first-production/APP_CHANGES.md)",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-11",
+      "domain": "R3",
+      "title": "PKCE/assertion path spot checks: token lifetimes, single use and Rails verification are consistent",
+      "kind": "false_positive_checked",
+      "severity": "info",
+      "complexity": "L1",
+      "confidence": "high",
+      "files": [
+        "services/identity-api/identity_api/assertions.py:55-66",
+        "app/services/client_api/google_assertion.rb:28-100",
+        "app/controllers/client_api/v1/sessions_controller.rb:31-60"
+      ],
+      "symbols": [
+        "AssertionSigner.sign",
+        "ClientApi::GoogleAssertion"
+      ],
+      "description": "Ed25519 assertion lives 60 s (Rails allows max 120 s plus 10 s leeway), alg pinned EdDSA, aud/env/sub/email/jti validated, jti consumed with unless_exist for 5 minutes in the shared cache, Rails re-checks that users.google_uid and email still match and that the account is active, so revocation (unlink/lock/email change) takes effect at exchange. Registration link TTL 24 h, Google flow TTL 10 min, HMAC-only storage of secrets/state/links, constant-time compares. Design from A05 not redone. Caveat: replay protection depends on Rails.cache being shared (comment says postgres/Redis in production).",
+      "evidence": "Static read of both sides.",
+      "reproduction": "Static.",
+      "expected": "-",
+      "actual": "-",
+      "financial_impact": "none",
+      "security_impact": "none",
+      "proposed_remediation": "none",
+      "regression_risk": "low",
+      "conflict": "none",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-12",
+      "domain": "R3",
+      "title": "Config defaults and secrets handling checked: missing IDENTITY_ENV in Production fails closed; logging redaction sound",
+      "kind": "false_positive_checked",
+      "severity": "info",
+      "complexity": "L1",
+      "confidence": "high",
+      "files": [
+        "services/identity-api/identity_api/config.py:21-27,167-226",
+        "services/identity-api/identity_api/database_target.py:63-80",
+        "services/identity-api/identity_api/logs.py"
+      ],
+      "symbols": [
+        "Settings",
+        "local_target",
+        "RedactingFilter"
+      ],
+      "description": "IDENTITY_ENV defaults to development (bypass-friendly: verification off, fixed dev HMAC key, pwned off), but local_target refuses any non-local host or a database not named *_development, refuses the production Neon endpoints and the 5433 port, and Cloud Run requires K_SERVICE to match environment, so a missing IDENTITY_ENV cannot reach Production data. Production validation refuses http public URL, short HMAC key, localhost CORS, bcrypt<11, EMAIL_VERIFICATION_REQUIRED=false, non-postgres limiter. Logs: redaction filter and formatter cover emails, bearer tokens, password/token/code=, bcrypt hashes and 32+ char strings; request log has route template only; 422 handler does not echo input; unhandled errors log the exception type only. Minor: the 32+ char redaction also masks UUID registration_ids in logs, reducing debuggability; and 500s from the outermost Exception handler bypass the security-header middleware.",
+      "evidence": "Static read.",
+      "reproduction": "-",
+      "expected": "-",
+      "actual": "-",
+      "financial_impact": "none",
+      "security_impact": "none",
+      "proposed_remediation": "none",
+      "regression_risk": "low",
+      "conflict": "none",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    },
+    {
+      "local_id": "R3c-13",
+      "domain": "R3",
+      "title": "Test coverage: strong on registration, rate limit, config and DB guards; thin on Google concurrency, chunked bodies and fence-mode limiter",
+      "kind": "improvement",
+      "severity": "info",
+      "complexity": "L1",
+      "confidence": "medium",
+      "files": [
+        "services/identity-api/tests/test_registration.py",
+        "services/identity-api/tests/test_google.py",
+        "services/identity-api/tests/test_standby.py",
+        "services/identity-api/tests/test_ratelimit.py"
+      ],
+      "symbols": [],
+      "description": "45 registration tests (including threaded verify/complete and log-redaction assertions), 20+ Google flow tests with a fake provider, standby/job-guard/origin-guard/rate-limit unit tests, and a Rails compat harness (test_compat.py). Assertions check concrete DB rows and status codes (not just 200s). Missing: concurrent Google complete/link, chunked-body limit, limiter under fence, non-JSON provider response, mixed-case legacy email row. conftest requires IDENTITY_TEST_DATABASE_URL to be a local *_test/*_compat database (safe). Tests were not run in this audit (needs a local test DB; resource rule).",
+      "evidence": "grep for Thread/concurrent in tests/test_google.py and test_verification_bypass.py returned none; test_registration.py:115,126 use ThreadPoolExecutor.",
+      "reproduction": "Not executed.",
+      "expected": "-",
+      "actual": "-",
+      "financial_impact": "none",
+      "security_impact": "none",
+      "proposed_remediation": "Add the missing cases listed in findings 1, 6, 8, 10.",
+      "regression_risk": "low",
+      "conflict": "none",
+      "fable_candidate": false,
+      "fable_rationale": ""
+    }
+  ]
+}
