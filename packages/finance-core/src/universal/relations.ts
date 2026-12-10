@@ -18,6 +18,8 @@ export interface ExistingTransaction {
   bankReference: string | null;
   /** A bank row in the trash: still the stored copy for duplicate detection (PWA-030), nothing else. */
   trashed?: boolean;
+  /** Typed entries may suggest a duplicate for review. */
+  reviewOnly?: boolean;
 }
 
 function cents(row: CanonicalTransaction): number | null {
@@ -46,7 +48,7 @@ export function markDuplicates(rows: CanonicalTransaction[], existing: readonly 
     seenReferences.add(key);
   }
   const verdicts = detectDuplicates(
-    existing.map((row) => ({ id: row.id, account: row.accountKey, date: row.bookedOn, amountMinor: row.amountCents, description: row.description, reference: row.bankReference, trashed: row.trashed === true })),
+    existing.map((row) => ({ id: row.id, account: row.accountKey, date: row.bookedOn, amountMinor: row.amountCents, description: row.description, reference: row.bankReference, trashed: row.trashed === true, reviewOnly: row.reviewOnly === true })),
     comparable.map((row) => ({ account: row.account.key, date: row.transactionDate!, amountMinor: cents(row)!, description: row.originalDescription, reference: row.bankReference })),
   );
   verdicts.forEach((verdict, index) => {
@@ -57,7 +59,11 @@ export function markDuplicates(rows: CanonicalTransaction[], existing: readonly 
         // A copy in the trash (PWA-030) is still stored: skipped like any overlap; the person restores it from the trash.
         : issue("duplicate_overlap", "review", undefined, verdict.reason === "previously_deleted" ? { count: verdict.matches, previouslyDeleted: 1 } : { count: verdict.matches }));
     } else if (verdict.result === "review") {
-      addIssue(row, issue("possible_duplicate", "review", undefined, verdict.reason === "unknown_account" ? { id: Number(verdict.of), unknownAccount: 1 } : { id: Number(verdict.of) }));
+      addIssue(row, issue("possible_duplicate", "review", undefined, {
+        id: Number(verdict.of),
+        ...(verdict.reason === "unknown_account" ? { unknownAccount: 1 } : {}),
+        ...(verdict.reason === "manual_match" ? { manualMatch: 1 } : {}),
+      }));
     }
   });
 }
@@ -71,7 +77,7 @@ const dayDistance = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00
 export function markTransfers(rows: CanonicalTransaction[], existing: readonly ExistingTransaction[]): void {
   const pool = [
     ...rows.map((row) => ({ row, account: row.account.key, date: row.transactionDate, cents: cents(row) })),
-    ...existing.filter((transaction) => !transaction.trashed).map((transaction) => ({ row: null, account: transaction.accountKey, date: transaction.bookedOn, cents: transaction.amountCents })),
+    ...existing.filter((transaction) => !transaction.trashed && !transaction.reviewOnly).map((transaction) => ({ row: null, account: transaction.accountKey, date: transaction.bookedOn, cents: transaction.amountCents })),
   ];
   // Indexed by amount so large files stay linear.
   const byAmount = new Map<number, typeof pool>();

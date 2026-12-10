@@ -7,7 +7,7 @@ module Finance
   #     match with occurrence counting (an overlapping statement's rows are recognized; two genuine
   #     identical purchases are both kept);
   #   - review: a match only against a row whose account is unknown, or the same merchant written
-  #     differently on the same day and amount (a person decides);
+  #     differently on the same day and amount, or an exact match with an entry the person typed;
   #   - new.
   # Rows are hashes: {id:, account:, date:, amount:, description:, reference:}. Amounts compare exactly.
   #
@@ -40,9 +40,11 @@ module Finance
       scope = scope.where(booked_on: dates) if dates
       # An unknown account must remain a review candidate; a different known account cannot match.
       scope = scope.where(bank_account_id: [account_id, nil]) if account_id
-      scope.pluck(:id, :bank_account_id, :booked_on, :amount, :original_description, :deleted_at).map do |id, account, date, amount, description, deleted_at|
+      scope.order(:id).pluck(:id, :bank_account_id, :booked_on, :amount, :original_description, :deleted_at, :entry_origin).map do |id, account, date, amount, description, deleted_at, origin|
         row = {id: id, account: account, date: date, amount: amount, description: description, reference: nil}
-        deleted_at ? row.merge(trashed: true) : row
+        row[:trashed] = true if deleted_at
+        row[:review_only] = true if origin == "manual"
+        row
       end
     end
 
@@ -50,8 +52,9 @@ module Finance
       @by_reference = Hash.new { |hash, key| hash[key] = [] }
       @by_key = Hash.new { |hash, key| hash[key] = [] }
       @by_date_amount = Hash.new { |hash, key| hash[key] = [] }
-      existing.each do |row|
-        @by_reference[row[:reference]] << row if row[:reference].present?
+      live, trashed = existing.partition { |row| !row[:trashed] }
+      (live + trashed).each do |row|
+        @by_reference[row[:reference]] << row if row[:reference].present? && !row[:review_only]
         @by_key[key_for(row)] << row
         @by_date_amount[[row[:date].to_s, amount(row)]] << row
       end
@@ -62,19 +65,25 @@ module Finance
       incoming.map do |row|
         if row[:reference].present?
           match = @by_reference[row[:reference]].find { |candidate| candidate[:account] == row[:account] }
-          next Verdict.new(result: "duplicate", of: match[:id], reason: "bank_reference") if match
+          next Verdict.new(result: "duplicate", of: match[:id], reason: match[:trashed] ? "previously_deleted" : "bank_reference") if match
         end
         key = key_for(row)
         seen = (occurrences[[row[:account], key]] += 1)
-        trashed, candidates = @by_key.fetch(key, []).partition { |candidate| candidate[:trashed] }
-        same = candidates.select { |candidate| candidate[:account] == row[:account] } + trashed.select { |candidate| candidate[:account] == row[:account] }
+        matching = @by_key.fetch(key, [])
+        same = matching.select { |candidate| !candidate[:review_only] && candidate[:account] == row[:account] }
         if seen <= same.length
           match = same[seen - 1]
           next Verdict.new(result: "duplicate", of: match[:id], reason: match[:trashed] ? "previously_deleted" : "overlap")
         end
+        excess = seen - same.length
+        candidates = matching.reject { |candidate| candidate[:trashed] }
+        typed = candidates.select { |candidate| candidate[:review_only] && candidate[:account] == row[:account] }
+        if excess <= typed.length
+          next Verdict.new(result: "review", of: typed[excess - 1][:id], reason: "manual_match")
+        end
         unknown = candidates.select { |candidate| candidate[:account] != row[:account] && (candidate[:account].nil? || row[:account].nil?) }
-        if seen - same.length <= unknown.length
-          next Verdict.new(result: "review", of: unknown[seen - same.length - 1][:id], reason: "unknown_account")
+        if excess - typed.length <= unknown.length
+          next Verdict.new(result: "review", of: unknown[excess - typed.length - 1][:id], reason: "unknown_account")
         end
         merchant = Categorizer.merchant_key(row[:description])
         if merchant

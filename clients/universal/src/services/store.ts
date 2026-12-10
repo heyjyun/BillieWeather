@@ -17,7 +17,7 @@ import { budgetCategoryMoveStatements } from "./budgetCategoryReferences";
 import { randomId } from "./ids";
 import { exportStatementRows, mergeFactsStatements, statementRefusal, type MergeStatement, type TransferLink, type TransferRefusal, type TransferRefusalReason, type TransferRow } from "./financialTransfer";
 import { CLEAR_HISTORY, History, recordingDriver, type HistoryAction } from "./history/history";
-import { LedgerError, MANUAL_CONTAINER_SHA } from "./ledger";
+import { LedgerError, MANUAL_CONTAINER_SHA, UNASSIGNED_ACCOUNT_KEY } from "./ledger";
 import { decimalToStorageCents } from "./fxLedger";
 import { LoanGuardedLedgerStore } from "../recurring/loanLedger";
 // A cycle (webSyncApply imports this module); safe because neither module uses the other at load time.
@@ -981,19 +981,24 @@ export class FinanceStore {
   }
 
   /**
-   * What duplicate detection compares against. A bank row in the trash (from an imported statement) is still the
-   * stored copy of that statement line (PWA-030, as Rails' Finance::DuplicateDetector): an overlapping statement must
-   * not bring it back. A typed entry in the trash is not bank evidence and is left out.
+   * Stored rows eligible for the same overlap checks as Rails. Bank rows in the trash and
+   * bank rows set aside as settlement evidence still explain repeated statement lines.
+   * Live typed entries can suggest a match for review.
    */
   async dedupeIndex(): Promise<ExistingTransaction[]> {
-    const rows = await this.db.select<Row>(`SELECT t.id, t.booked_on, t.amount_cents, COALESCE(t.original_description, t.description) AS description, t.account_key, t.bank_reference,
-      t.deleted_at IS NOT NULL AS trashed FROM transactions t WHERE t.entry_origin <> 'manual'
-      AND (t.deleted_at IS NULL OR EXISTS (SELECT 1 FROM statements s WHERE s.id = t.statement_id AND COALESCE(s.source_format, '') <> 'manual'))
-      ORDER BY t.deleted_at IS NOT NULL, t.id`);
+    const rows = await this.db.select<Row>(`SELECT t.id, t.booked_on, t.amount_cents, COALESCE(t.original_description, t.description) AS description,
+      NULLIF(COALESCE(t.account_key, a.account_key), ?) AS account_key, t.bank_reference,
+      t.deleted_at IS NOT NULL AS trashed, t.entry_origin = 'manual' AS review_only
+      FROM transactions t LEFT JOIN accounts a ON a.id = t.account_id
+      WHERE t.entry_origin <> 'receipt' AND t.settlement_status = 'not_required' AND t.bank_posting_status <> 'pending'
+      AND (t.deleted_at IS NULL OR (t.entry_origin <> 'manual'
+        AND EXISTS (SELECT 1 FROM statements s WHERE s.id = t.statement_id AND COALESCE(s.source_format, '') <> 'manual')))
+      ORDER BY t.deleted_at IS NOT NULL, t.id`, [UNASSIGNED_ACCOUNT_KEY]);
     return rows.map((row) => ({
       id: Number(row.id), bookedOn: String(row.booked_on), amountCents: Number(row.amount_cents), description: String(row.description),
       accountKey: (row.account_key as string | null) ?? null, bankReference: (row.bank_reference as string | null) ?? null,
       ...(Number(row.trashed) ? { trashed: true } : {}),
+      ...(Number(row.review_only) ? { reviewOnly: true } : {}),
     }));
   }
 

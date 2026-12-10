@@ -592,8 +592,9 @@ export function decisionFor(draft: Pick<ImportDraft, "decisions">, row: Canonica
 /** What the preview recommends for a row that needs review (applied only when the person asks). */
 export function suggestedDecision(row: CanonicalTransaction): RowDecision {
   const skipCodes = new Set(["duplicate_overlap", "duplicate_bank_reference", "possible_duplicate", "repeated_bank_reference_in_file", "pending"]);
-  // A match only against a legacy row with no account is kept unless the person says otherwise.
-  return row.issues.some((item) => skipCodes.has(item.code) && !(item.code === "possible_duplicate" && item.vars?.unknownAccount)) ? "skip" : "include";
+  // The preview recommends keeping bank evidence when the match is a typed entry or the account is unclear.
+  return row.issues.some((item) => skipCodes.has(item.code) &&
+    !(item.code === "possible_duplicate" && (item.vars?.unknownAccount || item.vars?.manualMatch))) ? "skip" : "include";
 }
 
 const DUPLICATE_CODES = new Set(["duplicate_overlap", "duplicate_bank_reference", "possible_duplicate", "repeated_bank_reference_in_file"]);

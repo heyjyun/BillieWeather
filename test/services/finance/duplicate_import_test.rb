@@ -46,6 +46,28 @@ class Finance::DuplicateImportTest < ActiveSupport::TestCase
     assert_equal %w[duplicate_of suggested auto], [link.link_type, link.status, link.decided_by]
   end
 
+  test "a typed entry flags a bank row for review while pending and unsettled rows do not explain overlaps" do
+    account = Finance::BankAccount.create!(user: @user, manual: true, name: "Checking", account_type: "checking", currency: "USD")
+    add = ->(description, **facts) do
+      Finance::Transaction.create!(user: @user, bank_account: account, booked_on: "2026-10-05", amount: -3.5,
+        description: description, category: "Shopping", kind: "expense", entry_origin: "manual", **facts)
+    end
+    typed = add.call("ZXQ COFFEE")
+    pending = add.call("ZXQ PENDING", bank_posting_status: "pending")
+    unsettled = add.call("ZXQ UNSETTLED", settlement_status: "unsettled")
+    ids = Finance::DuplicateDetector.stored_rows(@user).map { |row| row.fetch(:id) }
+    assert_includes ids, typed.id
+    refute_includes ids, pending.id
+    refute_includes ids, unsettled.id
+
+    statement, importer = import("bank.csv", "Date,Description,Amount\n2026-10-05,ZXQ COFFEE,-3.50\n", account: account)
+    assert_equal 0, importer.duplicates_skipped
+    assert_equal 1, importer.duplicates_flagged
+    bank = statement.transactions.sole
+    link = Finance::TransactionLink.find_by!(link_type: "duplicate_of", from_transaction: bank)
+    assert_equal [typed.id, "suggested"], [link.to_transaction_id, link.status]
+  end
+
   test "the same purchase on another account is not a duplicate" do
     a = Finance::BankAccount.create!(user: @user, manual: true, name: "A", account_type: "checking")
     b = Finance::BankAccount.create!(user: @user, manual: true, name: "B", account_type: "checking")

@@ -43,7 +43,7 @@ class Finance::DomainContractTest < ActiveSupport::TestCase
 
   test "duplicate detection cases (dedupe-cases.json)" do
     fixture("dedupe-cases.json")["cases"].each do |c|
-      row = ->(item) { {id: item["id"], account: item["account"], date: item["date"], amount: BigDecimal(item["amountMinor"]) / 100, description: item["description"], reference: item["reference"]}.merge(item["trashed"] ? {trashed: true} : {}) }
+      row = ->(item) { {id: item["id"], account: item["account"], date: item["date"], amount: BigDecimal(item["amountMinor"]) / 100, description: item["description"], reference: item["reference"], trashed: item["trashed"], review_only: item["reviewOnly"]} }
       verdicts = Finance::DuplicateDetector.call(c["existing"].map(&row), c["incoming"].map(&row))
       assert_equal c["expected"], verdicts.map(&:result), c["name"]
     end

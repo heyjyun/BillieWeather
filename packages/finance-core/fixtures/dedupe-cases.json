@@ -2,6 +2,19 @@
   "$comment": "Row-level duplicate detection contract (financial-schema.json dedupe). existing = rows already stored; incoming = rows of a new file in file order. expected[i] is the result for incoming[i]: new | duplicate (automatic: bank reference or exact overlap in the same account) | review (possible duplicate a person must decide). Replayed by packages/finance-core/test/ledger.test.ts and test/services/finance/duplicate_detector_test.rb.",
   "cases": [
     {
+      "name": "stored bank rows explain an overlap before a matching typed entry is offered for review",
+      "existing": [
+        { "id": 1, "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "reviewOnly": true },
+        { "id": 2, "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "trashed": true }
+      ],
+      "incoming": [
+        { "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE" },
+        { "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE" },
+        { "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE" }
+      ],
+      "expected": ["duplicate", "review", "new"]
+    },
+    {
       "name": "overlapping statement of the same account",
       "existing": [
         { "id": 1, "account": "A", "date": "2026-10-03", "amountMinor": -12000, "description": "ZXQ GROCERY #12", "reference": null },

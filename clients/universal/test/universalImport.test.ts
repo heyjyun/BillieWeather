@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Universal import against the real SQLite migrations (sql.js). Synthetic data only.
 import initSqlJs from "sql.js";
-import { buildSnapshot, commitPlan, reviseDraft, statementHashes, templateFrom, type ImportDraft } from "@billie/finance-core";
+import { buildSnapshot, commitPlan, reviseDraft, statementHashes, suggestedDecision, templateFrom, type ImportDraft } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
 import { fixtureBytes, migrate, newStore } from "./helpers";
 import { sqljsDriver } from "../src/services/sqljsDriver";
@@ -102,6 +102,28 @@ describe("universal import into the local database", () => {
     const decided = reviseDraft(draft, { decisions: Object.fromEntries(draft.rows.filter((row) => row.status === "needs_review").map((row) => [row.id, "skip"])) }, await importContext(store));
     expect((await confirmAll(store, decided)).transactions).toBe(1);
     expect(db.exec("SELECT description, deleted_at IS NOT NULL FROM transactions WHERE description IN ('Rent', 'Salary') ORDER BY id")[0].values).toEqual([["Rent", 1], ["Salary", 0]]);
+  });
+
+  it("offers a typed overlap for review and ignores pending or unsettled entries", async () => {
+    const { store, db } = await newStore();
+    try {
+      const account = await store.ledger.createAccount({ name: "Checking", currency: "USD", type: "checking" });
+      const add = async (description: string) => (await store.ledger.createEntry({
+        kind: "expense", amountCents: 350, occurredOn: "2026-10-05", accountId: account.id, category: "Shopping", description,
+      }))[0];
+      const typed = await add("ZXQ COFFEE");
+      const pending = await add("ZXQ PENDING");
+      const unsettled = await add("ZXQ UNSETTLED");
+      await store.sql.execute("UPDATE transactions SET bank_posting_status = 'pending' WHERE id = ?", [pending]);
+      await store.sql.execute("UPDATE transactions SET settlement_status = 'unsettled' WHERE id = ?", [unsettled]);
+      expect(await store.dedupeIndex()).toEqual([expect.objectContaining({ id: typed, reviewOnly: true })]);
+
+      const csv = "Date,Description,Amount\n2026-10-05,ZXQ COFFEE,-3.50\n";
+      const draft = await importDraftFile(store, enc(csv), "bank.csv", "USD");
+      expect(draft.summary).toMatchObject({ duplicates: 1, undecided: 1, skipped: 0 });
+      expect(draft.rows[0].issues).toContainEqual(expect.objectContaining({ code: "possible_duplicate", vars: { id: typed, manualMatch: 1 } }));
+      expect(suggestedDecision(draft.rows[0])).toBe("include");
+    } finally { db.close(); }
   });
 
   it("leaves no trace when a write fails part-way (staging) or the row count does not match (trigger)", async () => {

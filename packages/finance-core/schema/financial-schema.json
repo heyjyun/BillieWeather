@@ -444,9 +444,11 @@
     "steps": [
       "bank_reference within the same account",
       "date + amount + normalized description with occurrence counting (an overlapping file's rows match; two genuine identical purchases are both kept)",
+      "an exact match with a typed entry goes to review, with keep suggested for the bank row",
       "near match: same date + amount + same merchant key, different description -> review"
     ],
     "null_account": "A match that exists only because one side has no account (legacy rows) is never an automatic duplicate: it becomes possible_duplicate with vars.unknownAccount=1, and the suggested decision is 'include'. Two rows with the same known account, or both without an account, follow the normal steps.",
+    "stored_rows": "Pending and settlement-dependent rows are left to the settlement matcher. Superseded and receipt rows use receipt matching where supported. Bank rows in the trash or already retired as settlement evidence still explain overlaps. Trashed typed entries are ignored.",
     "description_key": "NFKC, lower case, whitespace collapsed, trimmed"
   }
 }

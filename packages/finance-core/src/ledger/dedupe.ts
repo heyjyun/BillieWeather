@@ -21,6 +21,8 @@ export interface StoredDedupeRow extends DedupeRow {
    * rows explain incoming rows first, and a trashed row is never a possible duplicate (review).
    */
   trashed?: boolean;
+  /** A typed entry is evidence for review only. */
+  reviewOnly?: boolean;
 }
 
 export type DedupeVerdict =
@@ -30,7 +32,7 @@ export type DedupeVerdict =
   | { result: "duplicate"; of: StoredDedupeRow["id"]; reason: "overlap"; matches: number }
   /** The stored copy is in the trash. `matches`: as for "overlap", live and trashed rows together. */
   | { result: "duplicate"; of: StoredDedupeRow["id"]; reason: "previously_deleted"; matches: number }
-  | { result: "review"; of: StoredDedupeRow["id"]; reason: "near_match" | "unknown_account" };
+  | { result: "review"; of: StoredDedupeRow["id"]; reason: "near_match" | "unknown_account" | "manual_match" };
 
 export const descriptionKey = (text: string) => text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -52,7 +54,7 @@ export function detectDuplicates(existing: readonly StoredDedupeRow[], incoming:
   // Live rows first: a trashed copy explains an incoming row only after every live one has.
   const ordered = [...existing.filter((row) => !row.trashed), ...existing.filter((row) => row.trashed)];
   for (const row of ordered) {
-    if (row.reference) push(byReference, row.reference, row);
+    if (row.reference && !row.reviewOnly) push(byReference, row.reference, row);
     push(byKey, `${row.date}|${row.amountMinor}|${descriptionKey(row.description)}`, row);
     push(byDateAmount, `${row.date}|${row.amountMinor}`, row);
   }
@@ -67,14 +69,17 @@ export function detectDuplicates(existing: readonly StoredDedupeRow[], incoming:
     const seen = (occurrences.get(scoped) ?? 0) + 1;
     occurrences.set(scoped, seen);
     const stored = byKey.get(key) ?? [];
-    const same = stored.filter((candidate) => candidate.account === row.account);
+    const same = stored.filter((candidate) => !candidate.reviewOnly && candidate.account === row.account);
     if (seen <= same.length) {
       const match = same[seen - 1];
       return { result: "duplicate", of: match.id, reason: match.trashed ? "previously_deleted" : "overlap", matches: same.length };
     }
+    const excess = seen - same.length;
     const candidates = stored.filter((candidate) => !candidate.trashed);
+    const typed = candidates.filter((candidate) => candidate.reviewOnly && candidate.account === row.account);
+    if (excess <= typed.length) return { result: "review", of: typed[excess - 1].id, reason: "manual_match" };
     const unknown = candidates.filter((candidate) => candidate.account !== row.account && (candidate.account === null || row.account === null));
-    if (seen - same.length <= unknown.length) return { result: "review", of: unknown[seen - same.length - 1].id, reason: "unknown_account" };
+    if (excess - typed.length <= unknown.length) return { result: "review", of: unknown[excess - typed.length - 1].id, reason: "unknown_account" };
     const merchant = merchantKey(row.description);
     if (merchant !== null) {
       const near = (byDateAmount.get(`${row.date}|${row.amountMinor}`) ?? []).find((candidate) =>

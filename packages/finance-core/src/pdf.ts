@@ -451,7 +451,7 @@ export function markPdfDuplicates(draft: PdfDraft, existing: readonly ExistingTr
   const account = draft.account?.key ?? null;
   const readable = draft.rows.map((row, index) => ({ row, index })).filter(({ row }) => /^[+-]?\d+\.\d{2}$/.test(row.amount));
   const verdicts = detectDuplicates(
-    existing.map((row) => ({ id: row.id, account: row.accountKey, date: row.bookedOn, amountMinor: row.amountCents, description: row.description, reference: row.bankReference, trashed: row.trashed === true })),
+    existing.map((row) => ({ id: row.id, account: row.accountKey, date: row.bookedOn, amountMinor: row.amountCents, description: row.description, reference: row.bankReference, trashed: row.trashed === true, reviewOnly: row.reviewOnly === true })),
     readable.map(({ row }) => ({ account, date: row.bookedOn, amountMinor: decimalToCents(row.amount), description: row.description })),
   );
   const marks = new Map<number, "duplicate" | "review">();
