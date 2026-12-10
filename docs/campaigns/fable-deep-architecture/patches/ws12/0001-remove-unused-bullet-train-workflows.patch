@@ -1,0 +1,852 @@
+diff --git a/.github/workflows/_build_docker_image.yml b/.github/workflows/_build_docker_image.yml
+deleted file mode 100644
+index d3d2c92..0000000
+--- a/.github/workflows/_build_docker_image.yml
++++ /dev/null
+@@ -1,103 +0,0 @@
+-# This workflow builds a Docker image based on some input parameters
+-#
+-# This workflow is meant to be called by other workflows.
+-name: "Build & Push"
+-on:
+-  workflow_call:
+-    inputs:
+-      image-name:
+-        description: 'The target name of the image to build'
+-        required: true
+-        type: string
+-      dockerfile:
+-        description: 'The Dockerfile to use to build the image'
+-        required: true
+-        type: string
+-      runs-on:
+-        description: 'The type of runner to use. Usually ubuntu-latest or ubuntu-24.04-arm'
+-        required: true
+-        type: string
+-      platform:
+-        description: 'The platform to build for.'
+-        required: true
+-        type: string
+-      bullet-train-version:
+-        description: 'The version of Bullet Train.'
+-        required: true
+-        type: string
+-
+-env:
+-  REGISTRY: ghcr.io
+-
+-jobs:
+-  build_image:
+-    name: "Build & Push"
+-    runs-on: ${{ inputs.runs-on }}
+-
+-    steps:
+-      - name: Checkout repository
+-        uses: actions/checkout@v6
+-
+-      - name: Prepare
+-        run: |
+-          platform=${{ inputs.platform }}
+-          echo "PLATFORM_PAIR=${platform//\//-}" >> $GITHUB_ENV
+-
+-      # Uses the `docker/login-action` action to log in to the Container registry registry using the account and password that will publish the packages. Once published, the packages are scoped to the account defined here.
+-      - name: Log in to the Container registry
+-        uses: docker/login-action@v3
+-        with:
+-          registry: ${{ env.REGISTRY }}
+-          username: ${{ github.actor }}
+-          password: ${{ secrets.GITHUB_TOKEN }}
+-
+-      # This step uses [docker/metadata-action](https://github.com/docker/metadata-action#about) to extract tags and labels that will be applied to the specified image. The `id` "meta" allows the output of this step to be referenced in a subsequent step. The `images` value provides the base name for the tags and labels.
+-      - name: Extract metadata (tags, labels) for Docker
+-        id: meta
+-        uses: docker/metadata-action@v5
+-        with:
+-          images: ${{ env.REGISTRY }}/${{ inputs.image-name }}
+-
+-      - name: Set up QEMU
+-        uses: docker/setup-qemu-action@v3
+-
+-      - name: Set up Docker Buildx
+-        uses: docker/setup-buildx-action@v3
+-
+-      # This step uses the `docker/build-push-action` action to build the image, based on your repository's `Dockerfile`. If the build succeeds, it pushes the image to GitHub Packages.
+-      # It uses the `context` parameter to define the build's context as the set of files located in the specified path. For more information, see [Usage](https://github.com/docker/build-push-action#usage) in the README of the `docker/build-push-action` repository.
+-      # It uses the `tags` and `labels` parameters to tag and label the image with the output from the "meta" step.
+-      - name: Build and push Docker image
+-        id: push
+-        uses: docker/build-push-action@f2a1d5e99d037542a71f64918e516c093c6f3fc4
+-        with:
+-          context: .
+-          file: ${{ inputs.dockerfile }}
+-          tags: ${{ env.REGISTRY }}/${{ inputs.image-name }}
+-          labels: ${{ steps.meta.outputs.labels }}
+-          platforms: ${{ inputs.platform }}
+-          outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+-          build-args: |
+-            BULLET_TRAIN_VERSION=${{ inputs.bullet-train-version }}
+-
+-      # This step generates an artifact attestation for the image, which is an unforgeable statement about where and how it was built. It increases supply chain security for people who consume the image. For more information, see [Using artifact attestations to establish provenance for builds](/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds).
+-      - name: Generate artifact attestation
+-        uses: actions/attest-build-provenance@v2
+-        with:
+-          subject-name: ${{ env.REGISTRY }}/${{ inputs.image-name }}
+-          subject-digest: ${{ steps.push.outputs.digest }}
+-          push-to-registry: true
+-
+-      - name: Export digest
+-        run: |
+-          mkdir -p ${{ runner.temp }}/digests
+-          digest="${{ steps.push.outputs.digest }}"
+-          touch "${{ runner.temp }}/digests/${digest#sha256:}"
+-
+-      - name: Upload digest
+-        uses: actions/upload-artifact@v7
+-        with:
+-          name: digests-${{ env.PLATFORM_PAIR }}
+-          path: ${{ runner.temp }}/digests/*
+-          if-no-files-found: error
+-          retention-days: 1
+diff --git a/.github/workflows/_deploy_heroku.yml b/.github/workflows/_deploy_heroku.yml
+deleted file mode 100644
+index 57d7088..0000000
+--- a/.github/workflows/_deploy_heroku.yml
++++ /dev/null
+@@ -1,40 +0,0 @@
+-# This workflow will deploy an app to heroku.
+-#
+-# The name of the app to deploy must be passed in.
+-# HEROKU_API_KEY & HEROKU_EMAIL should be added to your repo secrets to provide deployment credentials.
+-#
+-# This workflow is pimarily meant to be called by other workflows, but it can be run manually.
+-name: 🚢 ~ Deploy to Heroku
+-
+-on:
+-  workflow_call:
+-    inputs:
+-      heroku-app-name:
+-        required: true
+-        type: string
+-  workflow_dispatch:
+-    inputs:
+-      heroku-app-name:
+-        required: true
+-        type: string
+-
+-# Bullet Train leftover, kept until owner decision O6 (see docs/campaigns/fable-deep-architecture/patches/ws12).
+-# Least privilege meanwhile (PWA-180): the token only reads the repository.
+-permissions:
+-  contents: read
+-
+-jobs:
+-  heroku:
+-    runs-on: ubuntu-latest
+-    steps:
+-      # TODO: Will the heroku-deploy action eventually handle this for us?
+-      # https://github.com/AkhileshNS/heroku-deploy/issues/188
+-      - name: Install Heroku CLI
+-        run: |
+-          curl https://cli-assets.heroku.com/install.sh | sh
+-      - uses: actions/checkout@v6
+-      - uses: akhileshns/heroku-deploy@v3.14.15 # This is the action
+-        with:
+-          heroku_api_key: ${{secrets.HEROKU_API_KEY}}
+-          heroku_app_name: ${{ inputs.heroku-app-name }} #Must be unique in Heroku
+-          heroku_email: ${{secrets.HEROKU_EMAIL}}
+diff --git a/.github/workflows/_reusable_workflows.yml b/.github/workflows/_reusable_workflows.yml
+deleted file mode 100644
+index b40dc9f..0000000
+--- a/.github/workflows/_reusable_workflows.yml
++++ /dev/null
+@@ -1,16 +0,0 @@
+-# This is a dummy workflow that's just here to add a bit of organization to the workflow list.
+-# Too bad they don't allow you to hide workflows or something.
+-name: " 🚫 |----- Reusable Worfklows Below"
+-on:
+-  workflow_call:
+-
+-# Bullet Train leftover, kept until owner decision O6 (see docs/campaigns/fable-deep-architecture/patches/ws12).
+-# Least privilege meanwhile (PWA-180): the token only reads the repository.
+-permissions:
+-  contents: read
+-
+-jobs:
+-  nothing:
+-    runs-on: ubuntu-latest
+-    steps:
+-      - run: echo "Nothing to see here. Move along. 🎇"
+diff --git a/.github/workflows/_run_super_scaffolding_tests.yml b/.github/workflows/_run_super_scaffolding_tests.yml
+deleted file mode 100644
+index cc6ab05..0000000
+--- a/.github/workflows/_run_super_scaffolding_tests.yml
++++ /dev/null
+@@ -1,181 +0,0 @@
+-# This workflow will run a few super scaffolding commands and then run tests against the generated code.
+-#
+-# This workflow is pimarily meant to be called by other workflows, but it can be run manually.
+-name: 🏗️ ~ Run super scaffolding tests
+-on:
+-  workflow_call:
+-    inputs:
+-      use-core-repo:
+-        required: false
+-        type: boolean
+-        default: false
+-  workflow_dispatch:
+-    inputs:
+-      use-core-repo:
+-        required: false
+-        type: boolean
+-        default: false
+-
+-# Bullet Train leftover, kept until owner decision O6 (see docs/campaigns/fable-deep-architecture/patches/ws12).
+-# Least privilege meanwhile (PWA-180): the token only reads the repository.
+-permissions:
+-  contents: read
+-
+-jobs:
+-  calculate_matrix:
+-    name: 🏗️ Generate Test List
+-    runs-on: ubuntu-latest
+-    outputs:
+-      tests: ${{ steps.generate-test-list.outputs.result }}
+-    steps:
+-      - name: Checkout Repo
+-        uses: "actions/checkout@v6"
+-
+-      - uses: actions/github-script@v9
+-        id: generate-test-list
+-        name: Generate Test List
+-        with:
+-          script: |
+-            const globber = await glob.create('test/system/super_scaffolding/**/setup.rb')
+-            const tests = []
+-            for await (const file of globber.globGenerator()) {
+-              console.log(file)
+-              var fileParts = file.split("/")
+-              var test_dir_name = fileParts[fileParts.length - 2];
+-              console.log("test_dir_name =", test_dir_name)
+-              tests.push(test_dir_name)
+-            }
+-            return tests
+-  test:
+-    name: "🏗️"
+-    runs-on: ubuntu-24.04 # Ruby (.ruby-version) has no prebuilt for ubuntu-26.04
+-    needs: calculate_matrix
+-    strategy:
+-      fail-fast: false
+-      matrix:
+-        test: ${{ fromJson(needs.calculate_matrix.outputs.tests) }}
+-    services:
+-      postgres:
+-        image: postgres:11-alpine
+-        ports:
+-          - "5432:5432"
+-        env:
+-          POSTGRES_DB: rails_test
+-          POSTGRES_USER: rails
+-          POSTGRES_PASSWORD: password
+-        # Set health checks to wait until postgres has started
+-        options: >-
+-          --health-cmd pg_isready
+-          --health-interval 10s
+-          --health-timeout 5s
+-          --health-retries 5
+-      redis:
+-        image: redis
+-        ports:
+-          - "6379:6379"
+-        # Set health checks to wait until redis has started
+-        options: >-
+-          --health-cmd "redis-cli ping"
+-          --health-interval 10s
+-          --health-timeout 5s
+-          --health-retries 5
+-    env:
+-      RAILS_ENV: test
+-      # Manually export your local RAILS_MASTER_KEY if using the credentials system.
+-      # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+-      DATABASE_URL: "postgres://rails:password@localhost:5432/rails_test"
+-      BUNDLE_JOBS: 2
+-      BUNDLE_RETRY: 3
+-    steps:
+-      - name: Checkout code
+-        uses: actions/checkout@v6
+-        with:
+-          path: tmp/starter
+-
+-      - name: Checkout Core Repo
+-        uses: bullet-train-co/checkout-repo-with-matching-branch@v1
+-        if: ${{ inputs.use-core-repo == true }}
+-        with:
+-          target_dir: tmp/core
+-          repository: bullet-train-co/bullet_train-core
+-
+-      - name: Install Ruby and gems
+-        uses: ruby/setup-ruby@v1
+-        with:
+-          working-directory: tmp/starter
+-          bundler-cache: true
+-
+-      - name: Enable corepack
+-        run: corepack enable
+-
+-      - uses: actions/setup-node@v6
+-        with:
+-          node-version-file: tmp/starter/.nvmrc
+-          cache: 'yarn'
+-          cache-dependency-path: tmp/starter/yarn.lock
+-
+-      - name: Link Core Repo
+-        uses: bullet-train-co/link-core-gems@v1
+-        if: ${{ inputs.use-core-repo == true }}
+-        with:
+-          application_dir: tmp/starter
+-          core_dir: tmp/core
+-
+-      - name: asset cache
+-        uses: actions/cache@v5
+-        with:
+-          path: |
+-            tmp/starter/public/assets
+-            tmp/starter/tmp/cache/assets/sprockets
+-          key: asset-cache-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+-          restore-keys: |
+-            asset-cache-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+-            asset-cache-${{ runner.os }}-${{ github.ref }}-
+-            asset-cache-${{ runner.os }}-
+-
+-      - name: Set up database schema
+-        run: bin/rails db:schema:load
+-        working-directory: tmp/starter
+-
+-      - run: yarn install
+-        working-directory: tmp/starter
+-      - run: yarn build
+-        working-directory: tmp/starter
+-      - run: yarn build:css
+-        working-directory: tmp/starter
+-
+-      - name: 'Setup Super Scaffolding System Test'
+-        run: bundle exec test/system/super_scaffolding/${{ matrix.test }}/setup.rb --allow-dirty-workspace
+-        working-directory: tmp/starter
+-
+-      - name: 'Run Super Scaffolding Test'
+-        run: bin/rails test test/system/super_scaffolding/${{ matrix.test }}/ test/system/super_scaffolding/open_api_test.rb
+-        working-directory: tmp/starter
+-
+-      - name: 'Run Super Scaffolding Webhook Test'
+-        run: bin/rails test test/controllers/webhooks/incoming/some_provider_webhooks_controller_test.rb
+-        if: ${{ matrix.test == 'webhook' }}
+-        working-directory: tmp/starter
+-
+-      - name: Upload Test Summary Logs
+-        uses: actions/upload-artifact@v7
+-        if: always()
+-        with:
+-          name: test_summary_super_scaffolding_${{ matrix.test }}_${{ inputs.use-core-repo }}.log
+-          path: tmp/starter/test/reports/**/TEST-*.xml
+-
+-      - name: Upload Test Coverage Data
+-        uses: actions/upload-artifact@v7
+-        if: always()
+-        with:
+-          name: test_coverage_${{ matrix.test }}_${{ inputs.use-core-repo }}.log
+-          path: tmp/starter/coverage/.resultset.json
+-          include-hidden-files: true
+-
+-      - name: Upload Error Screenshots
+-        uses: actions/upload-artifact@v7
+-        if: always()
+-        with:
+-          name: error_screenshots_${{ matrix.test }}.zip
+-          path: tmp/starter/tmp/screenshots/*.png
+-          if-no-files-found: ignore
+diff --git a/.github/workflows/_run_tests.yml b/.github/workflows/_run_tests.yml
+index 565eca0..6688f83 100644
+--- a/.github/workflows/_run_tests.yml
++++ b/.github/workflows/_run_tests.yml
+@@ -4,17 +4,7 @@
+ name: "🧪 ~ Run tests"
+ on:
+   workflow_call:
+-    inputs:
+-      use-core-repo:
+-        required: false
+-        type: boolean
+-        default: false
+   workflow_dispatch:
+-    inputs:
+-      use-core-repo:
+-        required: false
+-        type: boolean
+-        default: false
+ 
+ # Least privilege (PWA-180): the token only reads the repository.
+ permissions:
+@@ -86,13 +76,6 @@ jobs:
+         with:
+           path: tmp/starter
+ 
+-      - name: Checkout Core Repo
+-        uses: bullet-train-co/checkout-repo-with-matching-branch@d42136a34b4427663a9bbbe78248cb8cf2afb29e # v1
+-        if: ${{ inputs.use-core-repo == true }}
+-        with:
+-          target_dir: tmp/core
+-          repository: bullet-train-co/bullet_train-core
+-
+       - name: Install Ruby and gems
+         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+         with:
+@@ -108,13 +91,6 @@ jobs:
+           cache: 'yarn'
+           cache-dependency-path: tmp/starter/yarn.lock
+ 
+-      - name: Link Core Repo
+-        uses: bullet-train-co/link-core-gems@aaf646da41ce19b32e7c0e40271dc31d742c1e02 # v1
+-        if: ${{ inputs.use-core-repo == true }}
+-        with:
+-          application_dir: tmp/starter
+-          core_dir: tmp/core
+-
+       - name: asset cache
+         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+         with:
+diff --git a/.github/workflows/ci-cd-pipeline-bt-internal.yml b/.github/workflows/ci-cd-pipeline-bt-internal.yml
+deleted file mode 100644
+index 048c1de..0000000
+--- a/.github/workflows/ci-cd-pipeline-bt-internal.yml
++++ /dev/null
+@@ -1,75 +0,0 @@
+-# This workflow will run whenever a PR is opened or changed.
+-#
+-# It will run tests and a few safety checks.
+-#
+-# If everything passes it can be set to auto-deploy to your staging app on Heroku.
+-#
+-# This workflow is primarily meant to be triggered automatically, but it can be run manually.
+-name: " 🚅 _ BT - Internal CI"
+-on:
+-  workflow_dispatch:
+-  pull_request:
+-    types: [opened, synchronize, reopened]
+-  push:
+-    branches: [ "main" ]
+-
+-# Bullet Train leftover, kept until owner decision O6 (see docs/campaigns/fable-deep-architecture/patches/ws12).
+-# Least privilege meanwhile (PWA-180): the token only reads the repository.
+-permissions:
+-  contents: read
+-
+-jobs:
+-  super_scaffolding:
+-    # This makes it so that this job only runs in the starter repo itself, and not in
+-    # applications started from the starter repo. If you want to run super scaffolding
+-    # test for your own app you can remove or comment out this next line.
+-    if: github.repository == 'bullet-train-co/bullet_train'
+-    name: 🏗️ Super Scaffolding Tests
+-    uses: ./.github/workflows/_run_super_scaffolding_tests.yml
+-    secrets: inherit
+-  core_minitest:
+-    # This makes it so that this job only runs in the starter repo itself, and not in
+-    # applications started from the starter repo. If you want to run super scaffolding
+-    # test for your own app you can remove or comment out this next line.
+-    if: github.repository == 'bullet-train-co/bullet_train'
+-    name: "🧪 Core: Minitest"
+-    uses: ./.github/workflows/_run_tests.yml
+-    secrets: inherit
+-    with:
+-      use-core-repo: true
+-  core_super_scaffolding:
+-    # This makes it so that this job only runs in the starter repo itself, and not in
+-    # applications started from the starter repo. If you want to run super scaffolding
+-    # test for your own app you can remove or comment out this next line.
+-    if: github.repository == 'bullet-train-co/bullet_train'
+-    name: "🏗️ Core: Super Scaffolding Tests"
+-    uses: ./.github/workflows/_run_super_scaffolding_tests.yml
+-    secrets: inherit
+-    with:
+-      use-core-repo: true
+-
+-  combine_summary_logs:
+-    # This makes it so that this job only runs in the starter repo itself, and not in
+-    # applications started from the starter repo. If you want to run super scaffolding
+-    # test for your own app you can remove or comment out this next line.
+-    if: always() && github.repository == 'bullet-train-co/bullet_train'
+-    name: 📊 Test Results
+-    uses: ./.github/workflows/_combine_summary_logs.yml
+-    permissions:
+-      contents: read
+-      actions: write # what the called workflow declares for deleting its input artifacts
+-    secrets: inherit
+-    needs: [super_scaffolding, core_minitest, core_super_scaffolding]
+-
+-  combine_coverage_data:
+-    # This makes it so that this job only runs in the starter repo itself, and not in
+-    # applications started from the starter repo. If you want to run super scaffolding
+-    # test for your own app you can remove or comment out this next line.
+-    if: always() && github.repository == 'bullet-train-co/bullet_train'
+-    name: ♻️  SimpleCov
+-    uses: ./.github/workflows/_combine_coverage_data.yml
+-    permissions:
+-      contents: read
+-      actions: write # what the called workflow declares for deleting its input artifacts
+-    secrets: inherit
+-    needs: [super_scaffolding, core_minitest, core_super_scaffolding]
+diff --git a/.github/workflows/ci-cd-pipeline-main.yml b/.github/workflows/ci-cd-pipeline-main.yml
+index d9be4fc..62aadf4 100644
+--- a/.github/workflows/ci-cd-pipeline-main.yml
++++ b/.github/workflows/ci-cd-pipeline-main.yml
+@@ -2,7 +2,7 @@
+ #
+ # It will run tests and a few safety checks.
+ #
+-# If everything passes it can be set to auto-deploy to your production app on Heroku.
++# It never deploys: Production releases are owner-run (ops/release.sh), a push to main deploys nothing.
+ #
+ # This workflow is primarily meant to be triggered automatically, but it can be run manually.
+ name: " 🎥 Main CI (prod)"
+@@ -73,13 +73,3 @@ jobs:
+       actions: write # deletes the per-node artifacts it combined
+     needs: [minitest]
+     if: ${{ always() }}
+-  # If you'd like to auto-deploy to your production environment you can uncomment this next block.
+-  # You'll need to set HEROKU_EMAIL and HEROKU_API_KEY in your repo secrets.
+-  # Be sure to set the app name correctly below.
+-  # deploy:
+-  #   name: 🚢 Deploy to Heroku
+-  #   uses: ./.github/workflows/_deploy_heroku.yml
+-  #   needs: [minitest, standardrb, db_schema]
+-  #   secrets: inherit
+-  #   with:
+-  #     heroku-app-name: ""
+diff --git a/.github/workflows/ci-cd-pipeline.yml b/.github/workflows/ci-cd-pipeline.yml
+index 4f230d1..4fd5b8b 100644
+--- a/.github/workflows/ci-cd-pipeline.yml
++++ b/.github/workflows/ci-cd-pipeline.yml
+@@ -2,7 +2,7 @@
+ #
+ # It will run tests and a few safety checks.
+ #
+-# If everything passes it can be set to auto-deploy to your staging app on Heroku.
++# It never deploys: Production releases are owner-run (ops/release.sh), a push to main deploys nothing.
+ #
+ # This workflow is primarily meant to be triggered automatically, but it can be run manually.
+ name: " 💻 PR CI (staging)"
+@@ -73,13 +73,3 @@ jobs:
+       actions: write # deletes the per-node artifacts it combined
+     needs: [minitest]
+     if: ${{ always() }}
+-  # If you'd like to auto-deploy to your staging environment you can uncomment this next block.
+-  # You'll need to set HEROKU_EMAIL and HEROKU_API_KEY in your repo secrets.
+-  # Be sure to set the app name correctly below.
+-  # deploy:
+-  #   name: 🚢 Deploy to Heroku
+-  #   uses: ./.github/workflows/_deploy_heroku.yml
+-  #   needs: [minitest, standardrb, db_schema]
+-  #   secrets: inherit
+-  #   with:
+-  #     heroku-app-name: ""
+diff --git a/.github/workflows/docker-bt-internal.yml b/.github/workflows/docker-bt-internal.yml
+deleted file mode 100644
+index bb69749..0000000
+--- a/.github/workflows/docker-bt-internal.yml
++++ /dev/null
+@@ -1,113 +0,0 @@
+-# This workflow is for building the official bullet-train-co/bullet_train Docker image.
+-name: "🚢 ~ Docker"
+-
+-on:
+-  workflow_dispatch:
+-  workflow_call:
+-
+-# Defines custom environment variables for the workflow. These are used for the Container registry domain, and a name for the Docker image that this workflow builds.
+-env:
+-  REGISTRY: ghcr.io
+-  PREVIEW_IMAGE_NAME: bullet-train-co/bullet_train
+-
+-# Sets the permissions granted to the `GITHUB_TOKEN` for the actions in these jobs.
+-permissions:
+-  contents: read
+-  packages: write
+-  attestations: write
+-  id-token: write
+-
+-jobs:
+-  extract-bullet-train-version:
+-    name: "Extract Bullet Train Version"
+-    runs-on: ubuntu-latest
+-    outputs:
+-      version: ${{ steps.extract-version.outputs.result }}
+-    steps:
+-      - name: Checkout Repo
+-        uses: "actions/checkout@v6"
+-
+-      - name: Extract Bullet Train Version
+-        id: extract-version
+-        uses: actions/github-script@v9
+-        with:
+-          result-encoding: string
+-          script: |
+-            const fs = require('fs')
+-            const gemString = fs.readFileSync('Gemfile').toString()
+-            const lines = gemString.split('\n')
+-            const versionToken = "BULLET_TRAIN_VERSION = ";
+-            const equalToken = " = "
+-            for await (const line of lines) {
+-              if (line.includes(versionToken)) {
+-                return line.split(equalToken)[1].trim().replaceAll('"','')
+-              }
+-            }
+-
+-  build-arm:
+-    name: "arm"
+-    needs: extract-bullet-train-version
+-    uses: ./.github/workflows/_build_docker_image.yml
+-    secrets: inherit
+-    with:
+-      image-name: bullet-train-co/bullet_train
+-      dockerfile: Dockerfile
+-      runs-on: ubuntu-24.04-arm
+-      platform: linux/arm64
+-      bullet-train-version: ${{ needs.extract-bullet-train-version.outputs.version }}
+-  build-amd:
+-    name: "amd"
+-    needs: extract-bullet-train-version
+-    uses: ./.github/workflows/_build_docker_image.yml
+-    secrets: inherit
+-    with:
+-      image-name: bullet-train-co/bullet_train
+-      dockerfile: Dockerfile
+-      runs-on: ubuntu-latest
+-      platform: linux/amd64
+-      bullet-train-version: ${{ needs.extract-bullet-train-version.outputs.version }}
+-
+-  merge:
+-    runs-on: ubuntu-latest
+-    needs:
+-      - extract-bullet-train-version
+-      - build-arm
+-      - build-amd
+-    steps:
+-      - name: Checkout repository
+-        uses: actions/checkout@v6
+-
+-      - name: Download digests
+-        uses: actions/download-artifact@v8
+-        with:
+-          path: ${{ runner.temp }}/digests
+-          pattern: digests-*
+-          merge-multiple: true
+-
+-      - name: Login Container Registry
+-        uses: docker/login-action@v3
+-        with:
+-          registry: ${{ env.REGISTRY }}
+-          username: ${{ github.actor }}
+-          password: ${{ secrets.GITHUB_TOKEN }}
+-
+-      - name: Set up Docker Buildx
+-        uses: docker/setup-buildx-action@v3
+-
+-      - name: Docker meta
+-        id: meta
+-        uses: docker/metadata-action@v5
+-        with:
+-          images: ${{ env.REGISTRY }}/${{ env.PREVIEW_IMAGE_NAME }}
+-          tags: |
+-            type=semver,pattern={{version}},value=${{ needs.extract-bullet-train-version.outputs.version }}
+-
+-      - name: Create manifest list and push
+-        working-directory: ${{ runner.temp }}/digests
+-        run: |
+-          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+-            $(printf '${{ env.REGISTRY }}/${{ env.PREVIEW_IMAGE_NAME }}@sha256:%s ' *)
+-
+-      - name: Inspect image
+-        run: |
+-          docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.PREVIEW_IMAGE_NAME }}:${{ steps.meta.outputs.version }}
+diff --git a/.github/workflows/docker.yml b/.github/workflows/docker.yml
+deleted file mode 100644
+index a80fc63..0000000
+--- a/.github/workflows/docker.yml
++++ /dev/null
+@@ -1,18 +0,0 @@
+-#
+-name: "🚢 ~ Docker"
+-
+-on:
+-  workflow_dispatch:
+-
+-# Bullet Train leftover, kept until owner decision O6 (see docs/campaigns/fable-deep-architecture/patches/ws12).
+-# Least privilege meanwhile (PWA-180): the token only reads the repository.
+-permissions:
+-  contents: read
+-
+-jobs:
+-  placeholder-job:
+-    runs-on: ubuntu-latest
+-
+-    steps:
+-      - name: Checkout repository
+-        uses: actions/checkout@v6
+diff --git a/.github/workflows/tag-release.yml b/.github/workflows/tag-release.yml
+deleted file mode 100644
+index 5014e0d..0000000
+--- a/.github/workflows/tag-release.yml
++++ /dev/null
+@@ -1,54 +0,0 @@
+-name: "🚅 _ BT - Tag & Release"
+-on:
+-  # Should trigger only when a Pull Request is Merged
+-  # (the action will not create the Tag if the Pull Request is discarded - closed without merge)
+-  pull_request:
+-    types:
+-      - closed
+-    branches:
+-      - main
+-
+-jobs:
+-  tag:
+-    name: Tag
+-    runs-on: ubuntu-latest
+-    outputs:
+-      tag: ${{ steps.tag-on-pr-merge.outputs.tag }}
+-    # This 'if' condition is important for ensuring the workflow only runs for merged PRs
+-    #  (avoid running when a PR is discarded - closed without merging)
+-    if: github.event.pull_request.merged == true
+-    steps:
+-      - name: Tag on PR merge
+-        id: tag-on-pr-merge
+-        # TODO: Switch this back to David-Lor/action-tag-on-pr-merge@main after this PR is merged:
+-        # https://github.com/David-Lor/action-tag-on-pr-merge/pull/30
+-        # uses: David-Lor/action-tag-on-pr-merge@main
+-        uses: jagthedrummer/action-tag-on-pr-merge@jeremy/replace-set-output-bug-fix
+-        with:
+-          push-tag: true
+-      - name: Print fetched tag
+-        run: echo "${{ steps.tag-on-pr-merge.outputs.tag }}"
+-  release:
+-    name: Release
+-    runs-on: ubuntu-latest
+-    needs: tag
+-    # If we created a `v*` tag then we checkout the repo and tag a release.
+-    if: ${{ startsWith(needs.tag.outputs.tag, 'v') }}
+-    steps:
+-      - name: Checkout
+-        uses: actions/checkout@v6
+-      - name: Create GitHub Release
+-        uses: softprops/action-gh-release@v1
+-        with:
+-          tag_name: ${{ needs.tag.outputs.tag }}
+-          generate_release_notes: true
+-          body: |
+-            ## What's changed in `bullet_train-core`
+-            Also check the corresponding release for the `bullet_train-core` repo:
+-            https://github.com/bullet-train-co/bullet_train-core/releases
+-  docker:
+-    name: Docker
+-    needs: tag
+-    if: ${{ startsWith(needs.tag.outputs.tag, 'v') }}
+-    uses: ./.github/workflows/docker-bt-internal.yml
+-    secrets: inherit
+diff --git a/.github/workflows/upgrade-bullet-train.yml b/.github/workflows/upgrade-bullet-train.yml
+deleted file mode 100644
+index 18dcbb7..0000000
+--- a/.github/workflows/upgrade-bullet-train.yml
++++ /dev/null
+@@ -1,22 +0,0 @@
+-# This workflow will create a pull request in your repo that will update
+-# your app to whatever version of Bullet Train that you specify.
+-name: " ↗️  Create Bullet Train Upgrade PR"
+-on:
+-  workflow_dispatch:
+-    inputs:
+-      versionNumber:
+-        description: 'Version Number (latest if blank)'
+-        type: string
+-
+-jobs:
+-  update:
+-    runs-on: ubuntu-latest
+-    steps:
+-      - name: Create update PR
+-        uses: bullet-train-co/create-upgrade-pr@v1
+-        with:
+-          versionNumber: ${{ inputs.versionNumber }}
+-          # If you don't have additional workflows that need to be triggered by the PR that we create
+-          # then you can comment out this next line. Otherwise, be sure to setup a token as described here:
+-          # https://github.com/bullet-train-co/create-upgrade-pr#creating-a-pat
+-          token: ${{ secrets.PAT }}
+diff --git a/.github/workflows/version-bump.yml b/.github/workflows/version-bump.yml
+deleted file mode 100644
+index ba7ef8f..0000000
+--- a/.github/workflows/version-bump.yml
++++ /dev/null
+@@ -1,66 +0,0 @@
+-name: " 🚅 _ BT - Create Version Bump PR For Core Gems & NPM Packages"
+-
+-on:
+-  workflow_dispatch:
+-    inputs:
+-      versionNumber:
+-        description: 'Version Number'
+-        required: true
+-        type: string
+-
+-permissions:
+-  contents: write
+-  pull-requests: write
+-
+-jobs:
+-  bump:
+-    runs-on: ubuntu-24.04 # Ruby (.ruby-version) has no prebuilt for ubuntu-26.04
+-
+-    steps:
+-    - uses: "actions/checkout@v6"
+-
+-    - uses: "ruby/setup-ruby@v1"
+-      with:
+-        bundler-cache: true
+-
+-    - name: Enable corepack
+-      run: corepack enable
+-
+-    - uses: "actions/setup-node@v6"
+-      with:
+-        node-version: '20.x'
+-        registry-url: 'https://registry.npmjs.org'
+-
+-    - name: "Configure bundler"
+-      run: bundle config unset deployment
+-
+-    - name: "Install thor"
+-      run: gem install thor
+-
+-    - name: "Bump core"
+-      id: bump-core
+-      run: ./bin/bump-core ${{ inputs.versionNumber }}
+-
+-    - name: "Create Pull Request"
+-      id: cpr
+-      uses: peter-evans/create-pull-request@v8
+-      with:
+-        author: "${{ github.actor }} <${{ github.actor }}@users.noreply.github.com>"
+-        committer: "${{ github.actor }} <${{ github.actor }}@users.noreply.github.com>"
+-        commit-message: "BT-Core version bump: ${{ inputs.versionBump }} - ${{ steps.bump-core.outputs.NEW_VERSION_NUMBER }}"
+-        branch: "core-version-bump/${{ steps.bump-core.outputs.NEW_VERSION_NUMBER }}"
+-        delete-branch: true
+-        title: "BT-Core version bump: ${{ inputs.versionBump }} - ${{ steps.bump-core.outputs.NEW_VERSION_NUMBER }}"
+-        add-paths: "Gemfile, Gemfile.lock, package.json, yarn.lock"
+-        token: ${{ secrets.UPGRADE_PR_PAT }}
+-        body: |
+-          Version bump of the `core` ruby gems and npm packages to version `${{ steps.bump-core.outputs.NEW_VERSION_NUMBER }}`
+-
+-          Tag v${{ steps.bump-core.outputs.NEW_VERSION_NUMBER }}
+-
+-          - Auto-generated by [create-pull-request][1]
+-
+-          [1]: https://github.com/peter-evans/create-pull-request
+-        labels: |
+-          core bump
+-        #reviewers: andreculver,jagthedrummer,pascallaliberte
