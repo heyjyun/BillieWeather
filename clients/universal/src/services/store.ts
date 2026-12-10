@@ -11,13 +11,15 @@ import { parseKnowledge } from "./knowledge";
 import type { Category, Currency, MerchantRule, ParsedStatement, Statement, Transaction } from "@billie/shared-types";
 import { CURRENCIES } from "@billie/shared-types";
 import { accountKey, accountTypeFromLegacy, isAccountType, kindForCategorized, legacyKind, isTransactionKind, type AccountKind, type AccountRef, type AccountType } from "@billie/finance-core";
-import { detectDuplicates, type FxEvidence } from "@billie/finance-core";
+import type { FxEvidence } from "@billie/finance-core";
 import { aiGroups, buildAccountContext, Categorizer, type AccountContext, type AccountInfo, CATEGORY_MAX, categoryNameProblem, CategoryTree, defaultCategory, flatDefaultCategories, isUncategorized, matchAiCategory, SYSTEM_KEYS, UNCATEGORIZED, type AiProposal, type CategoryKindName, type CategoryRow, merchantKey, normalizeCategoryName, normalizeRegion, normalizeRegionSource, parseDetection, recategorizeUncategorized, serializeDetection, type RegionDetection, type RegionSource, ruleFor, titleizeMerchant, transactionsMatchingRule, type AiGroup, type CategoryNameProblem, type ExistingTransaction, type ImportReport, type ImportTemplate, type PlannedRow, type PlannedStatement } from "@billie/finance-core";
 import { budgetCategoryMoveStatements } from "./budgetCategoryReferences";
 import { randomId } from "./ids";
 import { CLEAR_HISTORY, History, recordingDriver, type HistoryAction } from "./history/history";
 import { LedgerError, MANUAL_CONTAINER_SHA } from "./ledger";
 import { LoanGuardedLedgerStore } from "../recurring/loanLedger";
+// A cycle (webSyncApply imports this module); safe because neither module uses the other at load time.
+import { applyWebDownload } from "./webSyncApply";
 
 export interface SqlStatement {
   sql: string;
@@ -1575,205 +1577,11 @@ export class FinanceStore {
   }
 
   /**
-   * Merges a download from the website into this device's database:
-   * - a statement already imported on this device (same file hash) is not added twice;
-   * - website edits update the copies, except categories/exclusions changed on this device;
-   * - statements and transactions deleted on the website are removed here too;
-   * - remembered rules from the website are added unless this device has its own rule.
-   * Statements imported on this device are never touched.
+   * Merges a download from the website into this device's database. The rules (docs/architecture/sync-contract.md)
+   * live in one place, `applyWebDownload` (webSyncApply.ts): nothing else writes website copies.
    */
   async applyWebData(web: WebData): Promise<WebSyncResult> {
-    const deviceCurrency = await this.currency();
-    if (deviceCurrency && web.currency && deviceCurrency !== web.currency && web.statements.length > 0) {
-      throw new StoreError("currency_mismatch", `Website data is in ${web.currency}; this device uses ${deviceCurrency}.`, { currency: deviceCurrency, web: web.currency });
-    }
-    const result: WebSyncResult = { statementsAdded: 0, statementsRemoved: 0, transactionsAdded: 0, transactionsUpdated: 0, transactionsRemoved: 0, skippedDuplicates: 0, duplicateTransactionsSkipped: 0, refused: 0 };
-    const stamp = now();
-
-    // The whole download is ONE transaction: categories, the account, statements, rows, removals and rules
-    // arrive together, or the book is left exactly as it was (audit A-05).
-    const statements: SqlStatement[] = [];
-    const categories = await this.categoryImportStatements({ tree: web.tree, names: [...(web.categories ?? []), ...web.transactions.map((transaction) => transaction.category), ...web.rules.map((rule) => rule.category)] });
-    statements.push(...categories.statements);
-    const custom = categories.known;
-
-    // Statements.
-    const localRows = await this.db.select<Row>("SELECT id, sha256, source, remote_id FROM statements");
-    const localHashes = new Set(localRows.filter((row) => row.source !== "web").map((row) => String(row.sha256)));
-    const skipped = await this.skippedHashes();
-    const copies = new Map(localRows.filter((row) => row.source === "web").map((row) => [Number(row.remote_id), Number(row.id)]));
-    /** Website statement id -> this device's id, or null for one added by this transaction. */
-    const statementIdFor = new Map<number, number | null>();
-    // A file deleted and uploaded again on the website keeps its hash, which two statements may not share:
-    // copies that are about to leave give theirs up first.
-    const kept = new Set(web.statements.filter((statement) => !skipped.has(statement.sha256) && !localHashes.has(statement.sha256)).map((statement) => statement.remoteId));
-    const leaving = [...copies].filter(([remoteId]) => !kept.has(remoteId)).map(([, localId]) => localId);
-    for (const localId of leaving) statements.push({ sql: "UPDATE statements SET sha256 = 'leaving:' || id WHERE id = $1", params: [localId] });
-    for (const statement of web.statements) {
-      if (skipped.has(statement.sha256)) continue; // the person removed it from this device
-      if (localHashes.has(statement.sha256)) {
-        result.skippedDuplicates += 1;
-        continue;
-      }
-      const existing = copies.get(statement.remoteId);
-      const values = [statement.filename, statement.currency, statement.sha256, statement.transactionCount, statement.closingBalanceCents, statement.closingBalanceOn];
-      statements.push(existing
-        ? { sql: "UPDATE statements SET filename = $1, currency = $2, sha256 = $3, transaction_count = $4, closing_balance_cents = $5, closing_balance_on = $6 WHERE id = $7", params: [...values, existing] }
-        : { sql: "INSERT INTO statements (filename, currency, sha256, transaction_count, closing_balance_cents, closing_balance_on, imported_at, source, remote_id) VALUES ($1, $2, $3, $4, $5, $6, $7, 'web', $8)",
-          params: [...values, statement.importedAt || stamp, statement.remoteId] });
-      statementIdFor.set(statement.remoteId, existing ?? null);
-      if (!existing) result.statementsAdded += 1;
-    }
-
-    // Transactions belonging to the website copies (kept in the "no account" account until web accounts travel too).
-    const webAccount = web.transactions.length > 0 ? await this.ledger.accountStatementsForImport({ key: null, currency: web.currency ?? deviceCurrency ?? "USD" }) : null;
-    if (webAccount) statements.push(...webAccount.statements);
-    const existingTx = new Map((await this.db.select<Row>("SELECT * FROM transactions WHERE remote_id IS NOT NULL")).map((row) => [Number(row.remote_id), row]));
-    const incoming = web.transactions.filter((transaction) => statementIdFor.has(transaction.remoteStatementId));
-    // New website rows that are already stored from a file imported on this device (another file of the
-    // same statement, an overlapping export) are not added a second time (audit A-04). The decision is
-    // finance-core's detectDuplicates, the rule every import path and Rails share: only automatic
-    // duplicates are left out; possible duplicates and genuine identical purchases are kept.
-    const fresh = incoming.filter((transaction) => !transaction.refused && !existingTx.has(transaction.remoteId));
-    const storedHere = fresh.length > 0
-      ? await this.db.select<Row>("SELECT id, booked_on, amount_cents, COALESCE(original_description, description) AS description, account_key, bank_reference FROM transactions WHERE remote_id IS NULL AND deleted_at IS NULL AND entry_origin <> 'manual'")
-      : [];
-    const verdicts = detectDuplicates(
-      storedHere.map((row) => ({ id: Number(row.id), account: (row.account_key as string | null) ?? null, date: String(row.booked_on), amountMinor: Number(row.amount_cents), description: String(row.description), reference: (row.bank_reference as string | null) ?? null })),
-      fresh.map((transaction) => ({ account: null, date: transaction.bookedOn, amountMinor: transaction.amountCents, description: transaction.originalDescription ?? transaction.description, reference: null })),
-    );
-    const alreadyStored = new Set(fresh.filter((_, index) => verdicts[index].result === "duplicate").map((transaction) => transaction.remoteId));
-    const seen = new Set<number>();
-    const inserts: unknown[][] = [];
-    const evidence: unknown[][] = [];
-    const lifecycles: unknown[][] = [];
-    const retired: unknown[][] = [];
-    for (const transaction of incoming) {
-      seen.add(transaction.remoteId);
-      if (transaction.refused) { result.refused += 1; continue; } // seen, so a stored copy is not deleted as absent; nothing is guessed
-      const row = existingTx.get(transaction.remoteId);
-      if (!row && alreadyStored.has(transaction.remoteId)) {
-        result.duplicateTransactionsSkipped += 1;
-        continue;
-      }
-      const l = transaction.lifecycle;
-      if (l?.settledIntoRemoteId !== undefined) retired.push([transaction.remoteId,l.settledIntoRemoteId]);
-      if (l) lifecycles.push([transaction.remoteId, l.originalAmount, l.originalCurrency, l.bankPostingStatus, l.settlementStatus, l.reconciliationStatus, l.settledAmount, l.settledCurrency, l.settledOn]);
-      if (transaction.sourceCurrency !== undefined) {
-        evidence.push([transaction.remoteId, transaction.sourceCurrency,
-          transaction.fx?.settlement ? JSON.stringify(transaction.fx.settlement) : null,
-          transaction.fx?.confirmed ? JSON.stringify(transaction.fx.confirmed) : null,
-          l?.allocations ? JSON.stringify(l.allocations) : null]);
-      }
-      if (!row) {
-        const category = FinanceStore.knownCategory(transaction.category, custom);
-        const kind = transaction.kind && isTransactionKind(transaction.kind) ? transaction.kind : legacyKind({ amountMinor: transaction.amountCents, category });
-        inserts.push([transaction.remoteStatementId, transaction.bookedOn, transaction.description, transaction.amountCents, category, transaction.taxReview ? 1 : 0, transaction.excluded ? 1 : 0, stamp, transaction.remoteId,
-          kind, webAccount?.key ?? null, "web_copy", transaction.originalDescription ?? transaction.description]);
-        continue;
-      }
-      const keepLocal = Number(row.locally_modified) === 1;
-      const locked = new Set(parseList(row.user_locked_fields));
-      const next = {
-        statement_id: statementIdFor.get(transaction.remoteStatementId) ?? null, booked_on: transaction.bookedOn,
-        description: keepLocal && locked.has("description") ? String(row.description) : transaction.description, amount_cents: transaction.amountCents,
-        category: keepLocal ? String(row.category) : FinanceStore.knownCategory(transaction.category, custom),
-        tax_review: keepLocal ? Number(row.tax_review) : transaction.taxReview ? 1 : 0,
-        excluded: keepLocal ? Number(row.excluded) : transaction.excluded ? 1 : 0,
-        kind: keepLocal || !transaction.kind || !isTransactionKind(transaction.kind) ? String(row.kind) : transaction.kind,
-      };
-      const changed = (Object.keys(next) as Array<keyof typeof next>).some((key) => String(row[key]) !== String(next[key]));
-      if (!changed) continue;
-      statements.push({
-        sql: "UPDATE transactions SET statement_id = (SELECT id FROM statements WHERE remote_id = $1), booked_on = $2, description = $3, amount_cents = $4, category = $5, tax_review = $6, excluded = $7, kind = $8, updated_at = $9 WHERE id = $10",
-        params: [transaction.remoteStatementId, next.booked_on, next.description, next.amount_cents, next.category, next.tax_review, next.excluded, next.kind, stamp, Number(row.id)],
-      });
-      result.transactionsUpdated += 1;
-    }
-    for (let start = 0; start < inserts.length; start += 100) {
-      const batch = inserts.slice(start, start + 100);
-      // account_id (the 10th value after statement_id) is the account's key, resolved inside the batch that may create it.
-      const values = batch.map((_, i) => `((SELECT id FROM statements WHERE remote_id = $${i * 13 + 1}), ${Array.from({ length: 12 }, (_, j) => j === 9 ? `(SELECT id FROM accounts WHERE account_key = $${i * 13 + j + 2})` : `$${i * 13 + j + 2}`).join(", ")})`);
-      statements.push({
-        sql: `INSERT INTO transactions (statement_id, booked_on, description, amount_cents, category, tax_review, excluded, updated_at, remote_id, kind, account_id, entry_origin, original_description) VALUES ${values.join(", ")}`,
-        params: batch.flat(),
-      });
-      result.transactionsAdded += batch.length;
-    }
-    for (let start = 0; start < evidence.length; start += 100) {
-      const batch = evidence.slice(start, start + 100);
-      const values = batch.map(() => "(?,?,?,?,?)").join(",");
-      // A legacy or partial server answer cannot erase an already confirmed quote.
-      statements.push({
-        sql: `WITH incoming(remote_id,currency,settlement,confirmed,allocations) AS (VALUES ${values})
-          INSERT INTO fx_transaction_evidence(transaction_id,currency,settlement,confirmed,settlement_allocations)
-          SELECT t.id,i.currency,i.settlement,i.confirmed,i.allocations FROM incoming i JOIN transactions t ON t.remote_id=i.remote_id WHERE true
-          ON CONFLICT(transaction_id) DO UPDATE SET currency=excluded.currency,
-            settlement=coalesce(fx_transaction_evidence.settlement,excluded.settlement),
-            confirmed=coalesce(fx_transaction_evidence.confirmed,excluded.confirmed),
-            settlement_allocations=coalesce(excluded.settlement_allocations,fx_transaction_evidence.settlement_allocations)`,
-        params: batch.flat(),
-      });
-    }
-    // The bank's lifecycle facts are the website's (settlements are recorded there); older servers send none.
-    for (let start = 0; start < lifecycles.length; start += 100) {
-      const batch = lifecycles.slice(start, start + 100);
-      statements.push({
-        sql: `WITH incoming(remote_id,original_amount,original_currency,bank_posting_status,settlement_status,reconciliation_status,settled_amount,settled_currency,settled_on)
-          AS (VALUES ${batch.map(() => "(?,?,?,?,?,?,?,?,?)").join(",")})
-          UPDATE transactions SET original_amount=i.original_amount, original_currency=i.original_currency, bank_posting_status=i.bank_posting_status,
-            settlement_status=i.settlement_status, reconciliation_status=i.reconciliation_status, settled_amount=i.settled_amount,
-            settled_currency=i.settled_currency, settled_on=i.settled_on
-          FROM incoming i WHERE transactions.remote_id=i.remote_id`,
-        params: batch.flat(),
-      });
-    }
-    for (const [remoteId, row] of existingTx) {
-      if (seen.has(remoteId)) continue;
-      statements.push(
-        { sql: "DELETE FROM transaction_links WHERE from_transaction_id = $1 OR to_transaction_id = $2", params: [Number(row.id), Number(row.id)] },
-        { sql: "DELETE FROM transaction_tags WHERE transaction_id = $1", params: [Number(row.id)] },
-        { sql: "DELETE FROM transactions WHERE id = $1", params: [Number(row.id)] },
-      );
-      if (!leaving.includes(Number(row.statement_id))) result.transactionsRemoved += 1; // the others are counted as their statement
-    }
-    // Last, when rows that moved to another statement on the website have moved here too.
-    for (const localId of leaving) statements.push({ sql: "DELETE FROM statements WHERE id = $1", params: [localId] });
-    result.statementsRemoved = leaving.length;
-
-    // Keep the physical bank row live if its economic entry is not part of this device's download.
-    // Both sides use the remote id only for lookup; the SQLite reference always names a local id.
-    for (let start=0;start<retired.length;start+=100) {
-      const batch=retired.slice(start,start+100);
-      statements.push({sql:`WITH incoming(source,target) AS (VALUES ${batch.map(()=>"(?,?)").join(",")})
-        UPDATE transactions SET settled_into_id=(SELECT t.id FROM transactions t WHERE t.remote_id=incoming.target AND t.deleted_at IS NULL)
-        FROM incoming WHERE transactions.remote_id=incoming.source`,params:batch.flat()});
-    }
-
-    // Remembered rules: this device's own rules win.
-    for (const rule of web.rules) {
-      if (FinanceStore.knownCategory(rule.category, custom) !== rule.category) continue;
-      statements.push({
-        sql: "INSERT INTO merchant_rules (merchant_key, income, category, updated_at) VALUES ($1, $2, $3, $4) ON CONFLICT (merchant_key, income) DO NOTHING",
-        params: [rule.merchantKey, rule.income ? 1 : 0, rule.category, stamp],
-      });
-    }
-    // Replace the cache atomically with the download. The SQL version check also covers concurrent syncs.
-    const owner = await this.owner();
-    const knowledge = parseKnowledge(web.knowledge, owner);
-    if (knowledge) {
-      statements.push({ sql: `INSERT INTO settings (key,value) SELECT 'baie_knowledge', $1
-        WHERE EXISTS (SELECT 1 FROM settings WHERE key = 'owner_account_id' AND value = $2)
-        ON CONFLICT (key) DO UPDATE SET value = excluded.value
-        WHERE json_extract(settings.value, '$.version') <= json_extract(excluded.value, '$.version')
-          AND coalesce(json_extract(settings.value, '$.global_version'), 0) <= coalesce(json_extract(excluded.value, '$.global_version'), 0)`,
-        params: [JSON.stringify(knowledge), owner!] });
-    } else {
-      statements.push({ sql: "DELETE FROM settings WHERE key = 'baie_knowledge'" });
-    }
-    if (!deviceCurrency && web.currency && web.statements.length > 0) statements.push(FinanceStore.settingStatement("currency", web.currency));
-    if (statements.length > 0) await this.db.transaction(statements);
-    return result;
+    return applyWebDownload(this, web);
   }
 
   private static settingStatement(key: string, value: string): SqlStatement {

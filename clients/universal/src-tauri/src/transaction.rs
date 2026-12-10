@@ -200,6 +200,47 @@ mod tests {
         });
     }
 
+    /// The website download (src/services/webSyncApply.ts) plans set-based statements: scratch tables in the
+    /// connection's temp schema, id lists as one JSON value, `UPDATE OR IGNORE ... FROM (VALUES ...)`. They
+    /// must work in one batch on a pooled connection and leave nothing behind, committed or rolled back.
+    #[test]
+    fn a_download_batch_uses_scratch_tables_json_lists_and_row_skipping_updates() {
+        run(async {
+            let pool = pool("download").await;
+            execute_all(&pool, &[
+                statement("CREATE TABLE amounts (id INTEGER PRIMARY KEY, cents INTEGER NOT NULL CHECK (cents <> 0), modified INTEGER NOT NULL DEFAULT 0)", json!([])),
+                statement("INSERT INTO amounts (id, cents, modified) VALUES (1, -100, 0), (2, -200, 1), (3, -300, 0), (4, -400, 0)", json!([])),
+            ]).await.unwrap();
+            let batch = |last: Statement| vec![
+                statement("CREATE TEMP TABLE IF NOT EXISTS web_sync_gone (id INTEGER PRIMARY KEY)", json!([])),
+                statement("DELETE FROM web_sync_gone", json!([])),
+                statement("INSERT OR IGNORE INTO web_sync_gone (id) SELECT value FROM json_each(?)", json!(["[4]"])),
+                // Row 2 keeps its value (decided inside the statement); row 3 would break the CHECK and is skipped.
+                statement("WITH incoming(id, cents) AS (VALUES (?,?),(?,?),(?,?)) UPDATE OR IGNORE amounts SET cents = CASE WHEN amounts.modified = 1 THEN amounts.cents ELSE i.cents END FROM incoming i WHERE amounts.id = i.id",
+                    json!([1, -150, 2, -250, 3, 0])),
+                statement("DELETE FROM amounts WHERE id IN (SELECT id FROM web_sync_gone)", json!([])),
+                last,
+                statement("DROP TABLE IF EXISTS web_sync_gone", json!([])),
+            ];
+            let temp_tables = "SELECT COUNT(*) AS n FROM sqlite_temp_master WHERE name = 'web_sync_gone'";
+            // A failure after the scratch table exists rolls everything back, the table included.
+            assert!(execute_all(&pool, &batch(statement("INSERT INTO amounts (id, cents) VALUES (1, 5)", json!([])))).await.is_err());
+            let rows = select_all(&pool, &[statement("SELECT id, cents FROM amounts ORDER BY id", json!([]))]).await.unwrap();
+            assert_eq!(JsonValue::from(rows[0].clone()), json!([{"id": 1, "cents": -100}, {"id": 2, "cents": -200}, {"id": 3, "cents": -300}, {"id": 4, "cents": -400}]));
+            execute_all(&pool, &batch(statement("SELECT 1", json!([])))).await.unwrap();
+            let rows = select_all(&pool, &[statement("SELECT id, cents FROM amounts ORDER BY id", json!([]))]).await.unwrap();
+            assert_eq!(JsonValue::from(rows[0].clone()), json!([{"id": 1, "cents": -150}, {"id": 2, "cents": -200}, {"id": 3, "cents": -300}]));
+            // The refund check after a download keeps each expense's links in order with a window function.
+            let running = select_all(&pool, &[statement("SELECT id, SUM(cents) OVER (ORDER BY id ROWS UNBOUNDED PRECEDING) AS total FROM amounts ORDER BY id", json!([]))]).await.unwrap();
+            assert_eq!(JsonValue::from(running[0].clone()), json!([{"id": 1, "total": -150}, {"id": 2, "total": -350}, {"id": 3, "total": -650}]));
+            // No connection of the pool keeps the scratch table (each of the 4 is asked).
+            for _ in 0..8 {
+                let left = select_all(&pool, &[statement(temp_tables, json!([]))]).await.unwrap();
+                assert_eq!(JsonValue::from(left[0].clone()), json!([{"n": 0}]));
+            }
+        });
+    }
+
     #[test]
     fn a_snapshot_answers_every_query_and_refuses_oversized_batches() {
         run(async {

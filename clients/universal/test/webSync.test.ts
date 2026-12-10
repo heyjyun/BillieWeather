@@ -339,12 +339,14 @@ describe("applyWebDimensions", () => {
   const tagRows = async (store: FinanceStore) =>
     store.sql.select<{ id: number; name: string; remote_id: number }>("SELECT id, name, remote_id FROM tags ORDER BY remote_id");
 
-  it("applies a dimension deleted and recreated on the website under the same name (the old row is removed first)", async () => {
+  it("links a dimension deleted and recreated on the website under the same name to the new website row, keeping the device row", async () => {
     const { store } = await newStore();
     await applyWebDimensions(store, { merchants: [], projects: [], tags: [tag(9, "Travel")] });
+    const [before] = await tagRows(store);
     const { result } = await applyWebDimensions(store, { merchants: [], projects: [], tags: [tag(12, "travel")] });
-    expect(result.tag).toEqual({ added: 1, updated: 0, removed: 1 });
-    expect((await tagRows(store)).map(({ name, remote_id }) => [name, remote_id])).toEqual([["travel", 12]]);
+    // One device row all along: what the person attached to "Travel" on this device stays attached.
+    expect(result.tag).toEqual({ added: 0, updated: 1, removed: 0 });
+    expect((await tagRows(store)).map(({ id, name, remote_id }) => [id, name, remote_id])).toEqual([[before.id, "travel", 12]]);
   });
 
   it("applies two names swapped on the website through a temporary name, keeping each row's local id", async () => {
@@ -360,18 +362,21 @@ describe("applyWebDimensions", () => {
     expect((await tagRows(store)).map(({ name }) => name)).toEqual(["Gamma", "Beta"]);
   });
 
-  it("skips and counts a tag name this device cannot hold (over 40 characters) without failing the rest of the download", async () => {
+  it("stores a 60-character tag name exactly as the website has it (migration 0038), and reports a longer one instead of truncating", async () => {
     const { store } = await newStore();
-    const long = "L".repeat(50);
-    const { result, localIdFor } = await applyWebDimensions(store, { merchants: [tag(3, "M".repeat(50))], projects: [], tags: [tag(1, "Short"), tag(2, long)] });
-    expect(result.tag).toEqual({ added: 1, updated: 0, removed: 0, skipped: 1 });
-    expect(result.merchant).toEqual({ added: 1, updated: 0, removed: 0 }); // merchants allow 60
-    expect((await tagRows(store)).map(({ name }) => name)).toEqual(["Short"]); // never truncated
-    expect(localIdFor.tag.has(2)).toBe(false);
-    // A rename to a name that is too long keeps the old name, still linked, and is counted.
-    const renamed = await applyWebDimensions(store, { merchants: [tag(3, "M".repeat(50))], projects: [], tags: [tag(1, long)] });
-    expect(renamed.result.tag).toEqual({ added: 0, updated: 0, removed: 0, skipped: 1 });
-    expect((await tagRows(store)).map(({ name, remote_id }) => [name, remote_id])).toEqual([["Short", 1]]);
+    const sixty = "L".repeat(60);
+    const { result, localIdFor } = await applyWebDimensions(store, { merchants: [tag(3, "M".repeat(60))], projects: [], tags: [tag(1, "Short"), tag(2, sixty)] });
+    expect(result.tag).toEqual({ added: 2, updated: 0, removed: 0 });
+    expect((await tagRows(store)).map(({ name }) => name)).toEqual(["Short", sixty]);
+    expect(localIdFor.tag.has(2)).toBe(true);
+    // A rename of a linked tag to 60 characters is applied too.
+    const renamed = await applyWebDimensions(store, { merchants: [tag(3, "M".repeat(60))], projects: [], tags: [tag(1, "S".repeat(60)), tag(2, sixty)] });
+    expect(renamed.result.tag).toEqual({ added: 0, updated: 1, removed: 0 });
+    // The website cannot send more than 60; if a server ever did, the row is reported, never cut.
+    const over = await applyWebDimensions(store, { merchants: [tag(3, "M".repeat(60))], projects: [], tags: [tag(1, "S".repeat(60)), tag(2, sixty), tag(4, "X".repeat(61))] });
+    expect(over.result.tag).toEqual({ added: 0, updated: 0, removed: 0, skipped: 1 });
+    expect(over.issues).toEqual([{ code: "row_invalid", remoteId: 4, detail: "tag: name too long" }]);
+    expect((await tagRows(store)).map(({ name }) => name.length)).toEqual([60, 60]);
   });
 });
 

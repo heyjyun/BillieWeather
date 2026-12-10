@@ -127,7 +127,7 @@ describe("a write that fails leaves no account, audit row or category behind (A-
   });
 
   it("a website download refused at commit adds neither the 'no account' account nor the website's categories", async () => {
-    const { state, wrap } = failing("INSERT INTO transactions");
+    const { state, wrap } = failing("INTO transactions (statement_id"); // the download writes rows with INSERT OR IGNORE
     const { db, store } = await fresh(wrap);
     state.armed = true;
     await expect(store.applyWebData(webStatement([{ id: 9401, on: "2026-03-02", text: "SYNTH THING", cents: -100 }], { categories: ["Synthetic hobbies"] }))).rejects.toThrow(/locked/);
