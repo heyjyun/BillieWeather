@@ -4,6 +4,64 @@ Maintained by the coordination agent (`claude-b2962c5e-coord`). Part A and part 
 records only: nothing on the Production Mac, GitHub settings or any live service was inspected, and `git fetch` was
 last run by the lead at 2026-12-10 11:55 CST. Part C is refreshed on every coordination pass.
 
+## Handoff to the next coordinator (written 2026-12-10 12:30 CST by `claude-b2962c5e-coord`, model `claude-fable-5-2`)
+
+Coordination moves to a Sonnet agent under the owner's amendment of rule 10 (AGENT-BRIEF.md, `350aa69a`). The Fable
+coordinator did pass 0 and pass 1 and released its claims. Take a label of your own, claim the five coordination
+files (`TASK-REGISTRY.json`, `DEPENDENCY-GRAPH.md`, `CONFLICT-REGISTER.md`, `ARCHITECTURE-DECISIONS.md`,
+`workstreams/ASSIGNMENTS.md`) and continue here.
+
+**How a pass is run** (read-only except for these five files; about 10 minutes):
+
+1. `ops/main-commit.sh claims`, `git status --short`, `git log --oneline <HEAD of the last pass>..HEAD`.
+2. For every uncommitted path, find the claim that covers it (exact path or a claimed parent directory). A path
+   under no claim is a finding: name the probable owner from the file name, never touch the file.
+3. Hotspots: note who holds each and for how long (claim timestamp against `date`). Hotspots: `db/schema.rb`,
+   `db/migrate/`, `clients/universal/src-tauri/migrations`, the identity-api `migrations/`, `main.py`, `config.py`,
+   `accounts.py`, `schema.py`; `lib/billie_finance_signal.rb`; `category.rb`, `ledger.rb`, `receipt_reconciler.rb`,
+   `statement.rb`, `import_plan.rb`, `cash_flow_forecast.rb`, `client_api/v1/finance_controller.rb`;
+   client `store.ts`, `ledger.ts`, `webSync*.ts`, `useFinance.tsx`, `backup.ts`; `docs/operations/SCHEDULED_JOBS.md`.
+   More than about 30 minutes on one of these while another WS file lists a need for it is a conflict row.
+4. Migrations: `ls db/migrate | cut -c1-14 | sort | uniq -d` (must be empty); each new Rails file's prefix must be
+   `202612100NN` of its own workstream; duplicate numbers in the SQLite and identity directories; `db/schema.rb`
+   `version:` must be the highest timestamp present; an untracked migration whose owner does not hold `db/schema.rb`
+   is waiting its turn (fine) or forgotten (ask through this register).
+5. Read each `workstreams/WSNN.md`: "Needs from other workstreams", "Architecture decisions", contracts, "Owner
+   decisions". Add needs to the table below, decisions to ARCHITECTURE-DECISIONS.md. Check each published contract
+   against what the consumers' files say (DEPENDENCY-GRAPH.md §1 lists who consumes what).
+6. Check that no commit touched another campaign's paths (part A, X-3):
+   `git diff --name-only <last pass>..HEAD -- ops/local-production ops/cloudflare ops/cloud-run docs/campaigns/local-first-production docs/campaigns/task-01 docs/audits app/services/finance/materialization*`.
+7. Update statuses in TASK-REGISTRY.json from the WS files ("fixed here at <sha>") and regenerate ASSIGNMENTS.md
+   from it. The first version was produced by a throw-away script outside the repository; edit the JSON directly
+   and keep ASSIGNMENTS.md in step by hand or with a new script. Commit the five files with
+   `ops/main-commit.sh commit <label> -m "..." <paths>`.
+
+You never edit a workstream's file, never release or override a claim, never message the owner. Urgent items go to
+the lead (`SendMessage` to `main`); everything else goes in this file.
+
+**Open conflicts at handoff** (details in pass 1 below): C-12 (WS12 claims on `ops/cloud-run/**`, another campaign's
+paths), C-13 (`db/schema.rb` queue: WS04 holds it, WS02 and WS07 have migrations waiting), C-14 (WS04 holds
+`finance_controller.rb`; WS05 has a written need), C-15 (`store.ts` and `ledger.ts`: WS06 now, WS05 and WS03 after),
+C-16 (untracked files under no claim: WS06, WS07, WS12), C-02 (`cash_flow_forecast.rb`, WS11 for 26 minutes, WS07
+needs it), C-05 (`SCHEDULED_JOBS.md`, WS09 for 25 minutes), C-01 (device half of PWA-191: WS03 has not answered),
+C-07/X-1 (three workstreams now edit Task 01's `lib/billie_finance_signal.rb`).
+
+**What to watch next:**
+
+- WS07 has not committed its record since 12:05 and holds `ledger.rb`, `receipt_reconciler.rb`, `transaction.rb`,
+  `import_plan.rb`, `duplicate_detector.rb` and `settlements/`: the largest set of shared files in one hand.
+- WS02's contract changed the picture: tracked writes need no call (see pass 1). Verify that WS07 removes its
+  placeholder hook and that WS05's own row insert (`TransferContract::Upload#insert!`) goes through
+  `Finance::BulkInsert` or Active Record, not raw SQL; raw SQL needs `Finance::Accounting::Outbox.mark`.
+- Every new table must reach WS10's manifests: Rails `config/data_lifecycle.yml` and the client `dataManifest.ts`.
+  New so far: `finance_budget_period_restatements` (WS06), the journal outbox tables (WS02, not committed), identity
+  tables from `0008`/`0009`, columns on `users`, `billie_command_requests`, `finance_receivable_payments`,
+  `finance_settlement_allocations`, `finance_budget_periods`.
+- WS08, WS09, WS11, WS01, WS04, WS10 had not written their record files at 12:28 although they have committed or
+  uncommitted product changes. Decisions for them in the index are inferred from claims and commit subjects.
+- Agents write "last update" times ahead of the wall clock (WS05 says 13:40 at 12:28). Use `date`.
+- Part B is a prepared procedure for the owner. Nobody runs it without an explicit owner instruction.
+
 ## Part A. Other campaigns and sessions found in the repository records
 
 The claims file of this clone (`.git/billie-coordination/claims.tsv`) is local to this clone. Every claim below was
@@ -167,9 +225,32 @@ Records present: WS03.md (uncommitted), WS07.md (`edb8014c`), WS12.md (`0231d67c
 | C-10 | brief wording | WS01, WS04 | The brief names identity-api `app.py`; the file is `services/identity-api/identity_api/main.py` | Read "app.py" as `main.py` | note |
 | C-11 | clock | all | WS files carry "last update" times later than the wall clock (WS03 12:40, WS07 12:30 at 12:08 real time) | Agents should take the time from `date`; this register uses `date` and claim timestamps | note |
 
-### Decisions wanted from the lead
+### Pass 1: 2026-12-10 12:28 CST (HEAD `350aa69a`, 26 commits since `468f69e1`, 300+ claims)
 
-- **L-1 (X-1 / C-07):** confirm that a workstream adding a `finance_*` table or `finance_transactions` column may make
-  the one-line classification edit in Task 01's `lib/billie_finance_signal.rb`, or name another route (for example
-  table names outside the `finance_` prefix, which only hides the question).
-- **L-2 (C-01):** confirm WS03 owns the device half of PWA-191 / PWA-199 / PWA-030.
+Changes since pass 0: C-03 resolved. C-04 resolved (WS04 uses `0009_registration_client_proof.sql`; no duplicate
+numbers). C-08's nine mis-scoped WS04 claims (doubled `services/identity-api/` prefix) were released and re-made
+correctly at 12:15, and WS12 fixed the cause in `ops/main-commit.sh` (`36dc80ac`: claim and release normalise paths
+like commit). C-10 and C-11 stand as notes. No duplicate Rails timestamps, SQLite numbers or identity numbers. No
+nested claims by different labels. No commit touched another campaign's paths since pass 0.
+
+| Id | Kind | Who | What | Resolution | State |
+| --- | --- | --- | --- | --- | --- |
+| C-01 | assignment overlap | WS07, WS03 | Device half of PWA-191 / PWA-199 / PWA-030 | As pass 0: WS03 owns the device half. WS03.md is still uncommitted and silent on it | open, lead decision L-2 |
+| C-02 | same file | WS11 (since 12:04), WS07 | `cash_flow_forecast.rb` held 26 minutes; WS07 needs it for PWA-046/047 but has not listed the need | WS11 commits and releases after its Prophet change; WS07 writes the need in WS07.md | open |
+| C-05 | shared record | WS09 (since 12:05) | `docs/operations/SCHEDULED_JOBS.md` held 25 minutes; WS02 (drain job), WS06 (`BudgetMaintenanceJob`), WS08 will need a row | WS09 releases after its commit | open |
+| C-07 | Task 01 file | WS06 (done, `6eef3936`), WS02 (claimed 12:20, uncommitted) | `lib/billie_finance_signal.rb`: WS06 added one `EXCLUDED` line; WS02 is adding two. WS02.md states the addition does not change the signal fingerprint | Accepted practice unless the lead rules otherwise (L-1). Each addition is listed here for the merge with the other Mac: `finance_budget_period_restatements` (WS06); WS02's two outbox tables (pending) | open, lead decision L-1 |
+| C-12 | other campaign's paths | WS12 | WS12 claimed `ops/cloud-run/deploy_prod.py`, `release_verify.py`, `build-release.sh`, `source.sh` at 12:12. `ops/cloud-run/**` belongs to the migration lead on the other Mac (part A, X-3; AGENT-BRIEF ownership map gives WS12 `ops/*.sh`, `ops/*.py`, not the sub-directory). Nothing under it has been modified yet | WS12 puts changes to `ops/cloud-run/**` in `patches/ws12/` as ready-to-apply patches, the way WS08 does for `ops/local-production/**`, and releases those four claims. `ops/release.sh`, `release_db.py`, `release_policy.py` are release tooling the migration lead also edits: keep commits small and list them in WS12.md for the merge | open, **lead decision L-3** |
+| C-13 | schema queue | WS04 (holds `db/schema.rb` since 12:16, 12 minutes; `schema.rb` modified), WS02, WS07 | Untracked migrations waiting: `20261210020000_create_finance_journal_outbox.rb` (WS02, claimed), `20261210040000_add_password_provenance_and_reauthentication.rb` (WS04, claimed), `20261210070000_add_lifecycle_memory_to_settlement_allocations.rb` (WS07, **not claimed**). Committed: `060000` (WS06), `070100` (WS07), `090000` (WS09); `schema.rb` version `2026_12_10_090000` | WS04 commits migration plus `schema.rb` and releases; then WS02, then WS07. Each regenerates `schema.rb` on top of HEAD and keeps the version line at the highest timestamp present (`090000`), since all three waiting files sort below it. A scratch database that already ran a later timestamp still applies the lower ones (Rails runs any missing version) | open |
+| C-14 | same file | WS04 (since 12:10, 18 minutes), WS05, WS03 | `app/controllers/client_api/v1/finance_controller.rb`: WS05.md lists the need (`create_statement`, `show`, `transactions`, `lifecycle_payload`). WS04's reason for holding it is not recorded (probably the deleted-account or reauthentication guard) | WS04 commits its edit and releases; WS05 next (its logic is in `transfer_contract.rb`, so the controller edit is small); WS03 after | open |
+| C-15 | same file | WS06 (since 12:25), WS05, WS03, WS10 | `clients/universal/src/services/store.ts` and `ledger.ts`: WS10 released them, WS06 took both for a "five-line wiring change". WS05 needs `store.ts` (`exportData`); WS03 `ledger.ts` | WS06 commits the wiring and releases at once | watch |
+| C-16 | uncommitted, no claim | WS06, WS07, WS12 | Untracked under no claim: `packages/finance-core/fixtures/budget-category-rewrite.json`, `budget-restatements.json`, `packages/finance-core/test/budgetCategoryRewrite.test.ts`, `budgetRestatement.test.ts`, `test/services/finance/budget_restatements_test.rb` (WS06 by name); `db/migrate/20261210070000_add_lifecycle_memory_to_settlement_allocations.rb`, `test/services/finance/lifecycle_choke_point_test.rb`, `lifecycle_transitions_test.rb` (WS07 by name); `clients/universal/test/ocr/zzProbeFd12.real.test.ts` (WS12 probe by tag; an earlier `zzProbeFd12.test.tsx` is gone) | Owners claim them. New files cannot collide, so the risk is only that another agent's commit wrapper or a full-suite run by the verification lead picks up a half-written test. The probe file should be deleted by WS12 when its measurement ends | open |
+| C-17 | contract change | WS02 → WS07, WS06, WS05, WS09, WS10 | WS02 published its API (`43c23437`): writes through Active Record on journal source models, including `update_columns`, `update_all`, `delete_all`, `insert_all`, `upsert_all` and `Finance::BulkInsert.insert!`, are tracked inside the writer's transaction without any call. Only raw SQL and database cascades need `Finance::Accounting::Outbox.mark(model, ids)` / `mark_book(user_id)`. This replaces K1 in DEPENDENCY-GRAPH.md as first written ("consumers call the API") | WS07 may delete its placeholder hook (WS07.md still describes it). Consumers check for raw SQL only: WS05's `TransferContract::Upload#insert!`, WS10's erasure paths (`delete_all` is tracked; `connection.execute` is not), the PWA-013 FK `SET NULL` cascade (WS07) is a database cascade and needs `mark`. WS11 should measure the bulk import cost with the overridden relation methods | open until WS07.md reflects it |
+| C-18 | contract check | WS05, WS07 | WS05 inserts version 2 rows itself to avoid `Settlements::Reconciler#after_import` inside `ImportPlan#insert!` (WS07's file), and asks WS07 for `insert!(statement, settle: false)` | WS07 answers in WS07.md. Until then two insert paths exist for statement rows: both must go through `DuplicateDetector` and `Finance::Lifecycle` the same way | open |
+| C-19 | record gap | WS01, WS04, WS08, WS09, WS10, WS11 | No record file on disk at 12:28, with product commits already on `main` from WS04 (`42806550`), WS09 (`c0ebef3c`), WS10 (`dd903ea9`). WS03.md and WS06.md exist but are uncommitted | Each commits its WS file now (brief: "update and commit it at every milestone") | open |
+
+### Decisions wanted from the lead (all passes)
+
+- **L-1 (X-1 / C-07):** ratify or replace the practice of one-line `EXCLUDED` additions to Task 01's
+  `lib/billie_finance_signal.rb`.
+- **L-2 (C-01):** WS03 owns the device half of PWA-191 / PWA-199 / PWA-030.
+- **L-3 (C-12):** WS12 and `ops/cloud-run/**`: patches only, or direct edits accepted as a known merge point.

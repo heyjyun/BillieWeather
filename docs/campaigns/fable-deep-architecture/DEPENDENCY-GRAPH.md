@@ -22,6 +22,13 @@ are in [CONFLICT-REGISTER.md](CONFLICT-REGISTER.md) part C; decisions are indexe
 | K11 | Test and toolchain conventions (isolated Rust 1.94.0, CI workflow set, `ops/main-commit.sh`) | WS12 | all | `workstreams/WS12.md` | Use the exported `RUSTUP_HOME`/`CARGO_HOME`/`CARGO_TARGET_DIR` |
 | K12 | Performance budgets and benchmarks (`test/performance/`) | WS11 | WS02 (bulk import cost before/after), WS03 (sync cost), WS07 (forecast) | `workstreams/WS11.md` | Hot-path changes report a before/after number |
 
+**Update 2026-12-10 12:28 (K1 as published by WS02, `43c23437`):** consumers call nothing for writes made through
+Active Record on journal source models (`update_columns`, `update_all`, `delete_all`, `insert_all`, `upsert_all` and
+`Finance::BulkInsert.insert!` are tracked inside the writer's transaction). Only raw SQL and database cascades call
+`Finance::Accounting::Outbox.mark(model, ids)` or `mark_book(user_id)`. So WS02 no longer needs to edit `ledger.rb`,
+`receipt_reconciler.rb`, `category.rb`, `categorizer*` or `statement.rb` call sites (WS02.md "Needs"), and the
+ordering rows for those files below apply to WS06, WS07 and WS05 only. WS02.md is the authority.
+
 ## 2. Shared files
 
 "Short claim" means: claim, edit, test, commit, release within minutes (brief rule 5). Order = who should land first.
