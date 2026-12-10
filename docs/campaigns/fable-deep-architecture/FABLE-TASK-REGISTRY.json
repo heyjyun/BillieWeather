@@ -1,0 +1,669 @@
+{
+ "generated": "2026-12-10T13:15:00-06:00",
+ "pass": 1,
+ "author": "claude-b2962c5e-handoff (claude-opus-5-5)",
+ "head": "a6306a4c",
+ "note": "Twin of FABLE-HANDOFF.md. 'now_opus' parts are done by pre-Fable sub-leads; only 'fable_parts' go to Fable. Statuses refresh in pass 2 from each WS file's Pre-Fable triage section.",
+ "recommended_launch_order": [
+  "F8",
+  "F3",
+  "F2",
+  "F1",
+  "F7",
+  "F9"
+ ],
+ "parallel_sets": [
+  [
+   "F8",
+   "F3",
+   "F2"
+  ],
+  [
+   "F1",
+   "F7"
+  ],
+  [
+   "F9 (after owner decision)",
+   "F4 optional"
+  ]
+ ],
+ "tasks": [
+  {
+   "id": "F1",
+   "title": "Google OAuth security architecture",
+   "priority": "P0",
+   "workstream": "WS01",
+   "status": "design-done; implementation WIP (uncommitted)",
+   "design_docs": [
+    "docs/architecture/google-sign-in-binding.md (untracked)",
+    "docs/infrastructure/GOOGLE_SIGN_IN.md (modified)"
+   ],
+   "commits": [],
+   "wip": {
+    "claim_labels": [
+     "claude-b2962c5e-ws01"
+    ],
+    "paths": [
+     "services/identity-api/identity_api/{google,main,config,assertions,ratelimit}.py",
+     "services/identity-api/identity_api/migrations/0008_google_flow_binding.sql",
+     "services/identity-api/tests/test_google_binding.py",
+     "app/services/client_api/google_assertion.rb",
+     "test/integration/client_api_google_session_test.rb",
+     "clients/universal/src-tauri/src/{google_loopback,lib}.rs",
+     "clients/universal/src/services/googleFlow.ts",
+     "clients/universal/test/googleFlow.test.ts",
+     "clients/universal/src/pages/Login.tsx"
+    ],
+    "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
+   },
+   "tests": [
+    "services/identity-api/tests/test_google_binding.py",
+    "test_google.py",
+    "test_assertions.py",
+    "test_hardening_g7.py",
+    "test/integration/client_api_google_session_test.rb",
+    "cargo test google_loopback",
+    "clients/universal/test/googleFlow.test.ts"
+   ],
+   "dependencies": [
+    "F4 (shared identity main.py/config.py; migration 0009)",
+    "WS10 (lib.rs snapshot_delete line)"
+   ],
+   "can_run_concurrently_with": [
+    "F2",
+    "F3",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9"
+   ],
+   "owner_decisions": [
+    "Release Identity+Rails with fix (owner)",
+    "Check Production PUBLIC_URL for issuer pin",
+    "Keep GOOGLE_LEGACY_POLLING_FLOW unset",
+    "O3 answered: no Google Cloud change"
+   ],
+   "now_opus": [
+    "client glue in registration.ts/Register.tsx/privacy.test.ts",
+    "full identity suite in clean export",
+    "second-agent review",
+    "commit",
+    "google.py password_chosen for WS04"
+   ],
+   "fable_parts": [
+    {
+     "part": "adversarial review of phone private-use scheme and browser cookie path",
+     "criterion": "fundamentally uncertain security architecture",
+     "optional": true
+    }
+   ],
+   "fable_readiness": "review-only; can start now"
+  },
+  {
+   "id": "F2",
+   "title": "Financial journal consistency engine",
+   "priority": "P0",
+   "workstream": "WS02",
+   "status": "design-done; implementation WIP",
+   "design_docs": [
+    "docs/architecture/journal-consistency.md (untracked)"
+   ],
+   "commits": [
+    "43c23437 (API record)"
+   ],
+   "wip": {
+    "claim_labels": [
+     "claude-b2962c5e-ws02"
+    ],
+    "paths": [
+     "db/migrate/20261210020000_create_finance_journal_outbox.rb",
+     "app/models/concerns/finance/{journal_source,journal_dimension}.rb",
+     "app/models/finance/{journal_dirty_source,journal_state,pending_accounting_post,book,statement}.rb",
+     "app/services/finance/accounting/{outbox,consistency}.rb",
+     "app/jobs/finance/{accounting_drain,accounting_post,reconcile_book,statement_post}_job.rb",
+     "config/initializers/finance_journal.rb",
+     "lib/tasks/finance_accounting.rake",
+     "lib/billie_finance_signal.rb",
+     "test/services/finance/accounting/"
+    ],
+    "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
+   },
+   "tests": [
+    "test/services/finance/accounting/journal_write_paths_test.rb",
+    "outbox_test.rb",
+    "journal_guard_test.rb",
+    "journal_consistency_property_test.rb",
+    "journal_concurrency_test.rb"
+   ],
+   "dependencies": [
+    "db/schema.rb queue (020000)",
+    "Task 01 lib/billie_finance_signal.rb (L-1)",
+    "WS05/WS10 raw SQL must call Outbox.mark",
+    "PWA-013 cascade (F7)",
+    "K10 schedule (F8 patch)"
+   ],
+   "can_run_concurrently_with": [
+    "F1",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F8",
+    "F9"
+   ],
+   "owner_decisions": [
+    "Schedule finance:accounting:sweep AUDIT=20 hourly (migration lead patch)",
+    "Production re-post of existing Business books (prepare only)"
+   ],
+   "now_opus": [
+    "land migration 020000 + schema.rb",
+    "run accounting suite in clean export",
+    "measure bulk import cost before/after",
+    "review",
+    "commit"
+   ],
+   "fable_parts": [
+    {
+     "part": "carrying-value revaluation when an earlier-dated source of a non-functional position changes (J6 beyond same-currency books)",
+     "criterion": "competing system-wide financial invariants",
+     "optional": false
+    }
+   ],
+   "fable_readiness": "can start now (design)"
+  },
+  {
+   "id": "F3",
+   "title": "Distributed client synchronization",
+   "priority": "P0",
+   "workstream": "WS03",
+   "status": "design-done; merge rules WIP; change feed not started",
+   "design_docs": [
+    "docs/architecture/sync-contract.md (untracked)",
+    "docs/audits/project-wide-audit/FABLE-PROMPTS/FT-6-sync-change-feed-delta-protocol.md"
+   ],
+   "commits": [
+    "65318669",
+    "11fa2dfc",
+    "8eddaf10",
+    "9e606b77",
+    "9374bb23"
+   ],
+   "wip": {
+    "claim_labels": [
+     "claude-b2962c5e-ws03",
+     "claude-b2962c5e-ws03-a",
+     "claude-b2962c5e-ws03-b"
+    ],
+    "paths": [
+     "clients/universal/src/services/{webSyncApply,webSync,store,localSettlements,fxCache}.ts",
+     "clients/universal/src-tauri/migrations/0039_settlement_reversal_memory.sql",
+     "clients/universal/src-tauri/src/transaction.rs",
+     "app/controllers/client_api/v1/fx_controller.rb",
+     "clients/universal/src/components/SyncNotices.tsx",
+     "clients/universal/test/{webSyncMerge,webSyncScale,fxCache}.test.ts",
+     "test/integration/client_api_sync_contract_test.rb",
+     "docs/campaigns/fable-deep-architecture/patches/ws03/"
+    ],
+    "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
+   },
+   "tests": [
+    "clients/universal/test/webSyncMerge.test.ts",
+    "webSyncScale.test.ts",
+    "webSync.test.ts",
+    "schemaConstraintParity.test.ts",
+    "test/integration/client_api_sync_contract_test.rb"
+   ],
+   "dependencies": [
+    "F8 (write-fence epoch in cursor)",
+    "F2 (shared tracking point for change sequence)",
+    "Task 01 finance_change_log (D8)",
+    "WS05 statements.sha256 rule",
+    "WS10 manifests",
+    "store.ts/ledger.ts hotspots"
+   ],
+   "can_run_concurrently_with": [
+    "F2",
+    "F8 (reads F8 epoch notes)",
+    "F1",
+    "F4",
+    "F5",
+    "F6",
+    "F9"
+   ],
+   "owner_decisions": [
+    "Enable Task 01 change log (D8)?",
+    "Schema change for a change feed now?"
+   ],
+   "now_opus": [
+    "PWA-191/192/193/197/198 per sync-contract §2-§5",
+    "device halves of PWA-199 (0039) and PWA-030",
+    "PWA-035 FX archive",
+    "review",
+    "commit"
+   ],
+   "fable_parts": [
+    {
+     "part": "server change feed: per-user sequence + writer epoch, tombstones, cursor endpoint (PWA-077, PWA-200, FT-6)",
+     "criterion": "complex distributed-state consistency",
+     "optional": false
+    }
+   ],
+   "fable_readiness": "can start now (design)"
+  },
+  {
+   "id": "F4",
+   "title": "Registration and credential security",
+   "priority": "P1",
+   "workstream": "WS04",
+   "status": "design-done; partly committed; identity side WIP",
+   "design_docs": [
+    "docs/architecture/email-verification.md",
+    "docs/architecture/account-reauthentication.md (untracked)"
+   ],
+   "commits": [
+    "e6dd964e",
+    "42806550",
+    "e681a454",
+    "81eb249d"
+   ],
+   "wip": {
+    "claim_labels": [
+     "claude-b2962c5e-ws04"
+    ],
+    "paths": [
+     "services/identity-api/identity_api/{registration,tokens,devices,mailer,email_templates,accounts}.py",
+     "services/identity-api/identity_api/migrations/0009_registration_client_proof.sql",
+     "services/identity-api/tests/test_registration_ownership.py",
+     "/private/tmp/claude-501/s/392641121415/scratchpad/fd04/apply_main.py",
+     "app/services/{recent_authentication,platform_oauth_revocation}.rb",
+     "lib/billie_csp_report_only.rb",
+     "lib/tasks/platform_oauth.rake"
+    ],
+    "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
+   },
+   "tests": [
+    "services/identity-api/tests/test_registration_ownership.py",
+    "test_accounts_password_provenance.py",
+    "test/integration/sensitive_action_reauthentication_test.rb",
+    "platform_oauth_isolation_test.rb",
+    "test/services/platform_oauth_revocation_test.rb",
+    "clients/universal/test/register.test.tsx"
+   ],
+   "dependencies": [
+    "F1 (main.py held by WS01)",
+    "WS10 (account deletion data side)"
+   ],
+   "can_run_concurrently_with": [
+    "F2",
+    "F3",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9"
+   ],
+   "owner_decisions": [
+    "O1 revoke platform OAuth rows (Production data op)",
+    "O7",
+    "O8 no backfill (NULL=unknown)",
+    "release identity migration 0009"
+   ],
+   "now_opus": [
+    "commit identity side after main.py free",
+    "reauthentication",
+    "platform OAuth isolation",
+    "CSP",
+    "review sub-agents B/C"
+   ],
+   "fable_parts": [
+    {
+     "part": "single account-creation authority (PWA-217/218)",
+     "criterion": "cross-subsystem trade-off with several plausible long-lived solutions",
+     "optional": true
+    }
+   ],
+   "fable_readiness": "no Fable work needed now"
+  },
+  {
+   "id": "F5",
+   "title": "Lossless cloud/local financial transfer",
+   "priority": "P1",
+   "workstream": "WS05",
+   "status": "design-done; implementation WIP",
+   "design_docs": [
+    "docs/architecture/financial-transfer-contract.md (untracked)",
+    "docs/infrastructure/ACCOUNT_DATA_SYNC.md"
+   ],
+   "commits": [
+    "24d730d0"
+   ],
+   "wip": {
+    "claim_labels": [
+     "claude-b2962c5e-ws05"
+    ],
+    "paths": [
+     "app/services/finance/transfer_contract.rb",
+     "app/services/official_account_sync/",
+     "clients/universal/src/services/{financialTransfer,cloudTransferRead,cloudUpload,transfer}.ts",
+     "clients/universal/test/financialTransfer.test.ts",
+     "test/integration/client_api_transfer_contract_test.rb",
+     "test/services/official_account_sync_lifecycle_test.rb"
+    ],
+    "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
+   },
+   "tests": [
+    "clients/universal/test/financialTransfer.test.ts",
+    "test/integration/client_api_transfer_contract_test.rb",
+    "test/services/official_account_sync_lifecycle_test.rb"
+   ],
+   "dependencies": [
+    "finance_controller.rb (WS04 holds)",
+    "store.ts exportData (WS03)",
+    "ImportPlan#insert! settle:false (WS07, C-18)",
+    "Lifecycle.suggestion! (WS07)"
+   ],
+   "can_run_concurrently_with": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F6",
+    "F7",
+    "F8",
+    "F9"
+   ],
+   "owner_decisions": [
+    "O5 answered by contract (carry or refuse whole statement) unless owner prefers refusal only",
+    "OD-A2 stands until PWA-023 verified"
+   ],
+   "now_opus": [
+    "finish v2",
+    "C-18",
+    "reconcile! via Lifecycle",
+    "privacy.test registration",
+    "PWA-023",
+    "review",
+    "commit"
+   ],
+   "fable_parts": [],
+   "fable_readiness": "no Fable work needed now"
+  },
+  {
+   "id": "F6",
+   "title": "Budget engine and historical integrity",
+   "priority": "P1",
+   "workstream": "WS06",
+   "status": "design-done; device committed; Rails WIP",
+   "design_docs": [
+    "docs/architecture/budget-engine.md §9-§10"
+   ],
+   "commits": [
+    "6eef3936",
+    "6d2c30c5"
+   ],
+   "wip": {
+    "claim_labels": [
+     "claude-b2962c5e-ws06"
+    ],
+    "paths": [
+     "app/services/finance/{budget_category_references,budget_close_policy,budget_restatements,budget_history,budget_scopes}.rb",
+     "app/models/finance/{budget_period_restatement,budget_period,category}.rb",
+     "app/jobs/finance/budget_maintenance_job.rb",
+     "packages/finance-core/src/budget",
+     "packages/finance-core/test/{budgetCategoryRewrite,budgetRestatement}.test.ts",
+     "test/services/finance/{budget_category_references,budget_restatements}_test.rb"
+    ],
+    "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
+   },
+   "tests": [
+    "test/services/finance/budget_category_references_test.rb",
+    "test/services/finance/budget_restatements_test.rb",
+    "packages/finance-core/test/budgetCategoryRewrite.test.ts",
+    "packages/finance-core/test/budgetRestatement.test.ts"
+   ],
+   "dependencies": [
+    "category.rb shared with F2/F7",
+    "schedule BudgetMaintenanceJob (F8 patch)"
+   ],
+   "can_run_concurrently_with": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F7",
+    "F8",
+    "F9"
+   ],
+   "owner_decisions": [
+    "O4: confirm default restatement (grace_period implemented as alternative; spec §7 changes)",
+    "schedule BudgetMaintenanceJob"
+   ],
+   "now_opus": [
+    "finish Rails side",
+    "tests",
+    "review",
+    "commit",
+    "PWA-048/049 (FT-8)"
+   ],
+   "fable_parts": [],
+   "fable_readiness": "no Fable work needed now"
+  },
+  {
+   "id": "F7",
+   "title": "Financial lifecycle and settlement integrity",
+   "priority": "P1",
+   "workstream": "WS07",
+   "status": "design-done; partly committed; large WIP",
+   "design_docs": [
+    "docs/architecture/transaction-lifecycle.md (untracked)",
+    "docs/architecture/receivables-risk.md",
+    "docs/audits/project-wide-audit/FABLE-PROMPTS/FT-2-valuation-contract.md"
+   ],
+   "commits": [
+    "edb8014c",
+    "94830659",
+    "aec92d62",
+    "bbb441dc",
+    "01fb7026"
+   ],
+   "wip": {
+    "claim_labels": [
+     "claude-b2962c5e-ws07"
+    ],
+    "paths": [
+     "app/services/finance/{lifecycle,ledger_invariants,ledger,receipt_reconciler,duplicate_detector,import_plan,cash_flow_forecast,recurring_forecast_occurrences}.rb",
+     "app/services/finance/settlements/",
+     "app/services/finance/fx/portfolio.rb",
+     "app/services/finance/amounts/native_balances.rb",
+     "db/migrate/20261210070000_add_lifecycle_memory_to_settlement_allocations.rb",
+     "receivables models/controllers",
+     "docs/campaigns/fable-deep-architecture/patches/ws07/"
+    ],
+    "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
+   },
+   "tests": [
+    "test/services/finance/transaction_lifecycle_test.rb",
+    "lifecycle_transitions_test.rb",
+    "lifecycle_choke_point_test.rb",
+    "ledger_invariants_test.rb",
+    "fx/portfolio_subledger_test.rb",
+    "cash_flow_forecast_occurrences_test.rb",
+    "test/models/finance/receivable_payment_idempotency_test.rb"
+   ],
+   "dependencies": [
+    "db/schema.rb queue (070000)",
+    "Task 01 fx/ledger_values.rb (do not edit)",
+    "F3 device halves",
+    "F5 C-18",
+    "WS10 PWA-013 deletion order"
+   ],
+   "can_run_concurrently_with": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F6",
+    "F8",
+    "F9"
+   ],
+   "owner_decisions": [
+    "PWA-013 FK change (not additive; prepared patch)",
+    "Task 01 resume or release"
+   ],
+   "now_opus": [
+    "land 070000",
+    "commit choke point",
+    "review and commit sub-agent outputs fd07a/b/c",
+    "C-18 answer"
+   ],
+   "fable_parts": [
+    {
+     "part": "valuation contract (PWA-001, PWA-036, PWA-040; FT-2)",
+     "criterion": "competing system-wide financial invariants; Task 01 file constraint",
+     "optional": false
+    }
+   ],
+   "fable_readiness": "design-only start possible; implementation blocked on Task 01 reconciliation"
+  },
+  {
+   "id": "F8",
+   "title": "Local production and cloud standby consistency",
+   "priority": "P0",
+   "workstream": "WS08",
+   "status": "invariants doc + fence WIP; no WS08.md",
+   "design_docs": [
+    "docs/architecture/FAILOVER_WRITE_INVARIANTS.md (untracked)",
+    "docs/campaigns/fable-deep-architecture/patches/ws08/01-neon-fence-hardening.md"
+   ],
+   "commits": [],
+   "wip": {
+    "claim_labels": [
+     "claude-b2962c5e-ws08"
+    ],
+    "paths": [
+     "lib/{billie_write_fence,billie_standby,billie_job_guard}.rb",
+     "config/initializers/{zz_billie_standby,zz_billie_job_guard}.rb",
+     "test/lib/{billie_write_fence_escape,billie_standby,billie_job_guard}_test.rb",
+     "docs/campaigns/fable-deep-architecture/patches/ws08/"
+    ],
+    "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
+   },
+   "tests": [
+    "test/lib/billie_write_fence_escape_test.rb",
+    "test/lib/billie_standby_test.rb",
+    "test/lib/billie_job_guard_test.rb",
+    "patches/ws08/sim/two_cluster_sim.py"
+   ],
+   "dependencies": [
+    "migration lead claude-582ff47d (ops/local-production, fence.py, schedules)",
+    "F3 consumes epoch semantics",
+    "F2/F6/F9 jobs under job guard"
+   ],
+   "can_run_concurrently_with": [
+    "F2",
+    "F3",
+    "F1",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F9"
+   ],
+   "owner_decisions": [
+    "Apply patch 01 part 1 (trigger) on Neon",
+    "part 2 only after app change",
+    "GPG key escrow PWA-166",
+    "off-machine alerting PWA-168"
+   ],
+   "now_opus": [
+    "write WS08.md",
+    "run tests + simulation",
+    "second-agent review of default deny",
+    "commit",
+    "collect schedule patch (K10)"
+   ],
+   "fable_parts": [
+    {
+     "part": "epoch gate wiring (L8), Neon read-only role default (wrap out-of-transaction writes), boot-time fence (L9), epoch semantics for F3, break-glass PWA-167",
+     "criterion": "complex distributed-state consistency",
+     "optional": false
+    }
+   ],
+   "fable_readiness": "can start now; ops changes are patches only"
+  },
+  {
+   "id": "F9",
+   "title": "AI command and credits architecture",
+   "priority": "P1",
+   "workstream": "WS09",
+   "status": "design-done; implementation WIP",
+   "design_docs": [
+    "docs/architecture/billie-command.md §4a",
+    "docs/architecture/ai-runtime.md §9",
+    "docs/architecture/billie-credits-api.md (Durable accounting semantics)"
+   ],
+   "commits": [
+    "c0ebef3c"
+   ],
+   "wip": {
+    "claim_labels": [
+     "claude-b2962c5e-ws09",
+     "claude-b2962c5e-ws09-a"
+    ],
+    "paths": [
+     "app/services/ai/ (deadline.rb)",
+     "app/services/billie_command/",
+     "app/services/billie_credits/{accounting,maintenance,metering}.rb",
+     "app/jobs/billie_credits/",
+     "app/services/finance/{ask_billie,ask_billie_global}.rb",
+     "app/services/finance/reports/commentary.rb",
+     "docs/operations/SCHEDULED_JOBS.md",
+     "clients/universal/src/services/commandApi.ts"
+    ],
+    "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
+   },
+   "tests": [
+    "test/services/billie_command/gateway_confirm_integrity_test.rb",
+    "test/services/ai/deadline_test.rb",
+    "test/services/billie_credits/{open_holds,ledger_property,metering,concurrency}_test.rb",
+    "test/services/finance/ask_billie_in_flight_test.rb",
+    "test/services/finance/reports/commentary_test.rb"
+   ],
+   "dependencies": [
+    "FIE V2 branches (other Mac) rewrite grounding",
+    "WS11 X-Billie-Deadline-Ms (C-22)",
+    "F8 schedule patch"
+   ],
+   "can_run_concurrently_with": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8"
+   ],
+   "owner_decisions": [
+    "FIE V2 fate (merge its grounding or design here)",
+    "credits stay off; schedule maintenance when enabled"
+   ],
+   "now_opus": [
+    "finish and review credits fork and commandApi.ts",
+    "commit",
+    "release SCHEDULED_JOBS.md",
+    "PWA-091/092/183"
+   ],
+   "fable_parts": [
+    {
+     "part": "grounding of model-produced financial figures (PWA-088/089)",
+     "criterion": "cross-subsystem trade-off with several plausible long-lived solutions (FIE V2 conflict)",
+     "optional": false
+    }
+   ],
+   "fable_readiness": "blocked on owner decision (FIE V2)"
+  }
+ ]
+}
