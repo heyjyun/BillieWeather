@@ -13,6 +13,7 @@ import { CURRENCIES } from "@billie/shared-types";
 import { accountKey, accountTypeFromLegacy, isAccountType, kindForCategorized, legacyKind, isTransactionKind, type AccountKind, type AccountRef, type AccountType } from "@billie/finance-core";
 import { detectDuplicates, type FxEvidence } from "@billie/finance-core";
 import { aiGroups, buildAccountContext, Categorizer, type AccountContext, type AccountInfo, CATEGORY_MAX, categoryNameProblem, CategoryTree, defaultCategory, flatDefaultCategories, isUncategorized, matchAiCategory, SYSTEM_KEYS, UNCATEGORIZED, type AiProposal, type CategoryKindName, type CategoryRow, merchantKey, normalizeCategoryName, normalizeRegion, normalizeRegionSource, parseDetection, recategorizeUncategorized, serializeDetection, type RegionDetection, type RegionSource, ruleFor, titleizeMerchant, transactionsMatchingRule, type AiGroup, type CategoryNameProblem, type ExistingTransaction, type ImportReport, type ImportTemplate, type PlannedRow, type PlannedStatement } from "@billie/finance-core";
+import { budgetCategoryMoveStatements } from "./budgetCategoryReferences";
 import { randomId } from "./ids";
 import { CLEAR_HISTORY, History, recordingDriver, type HistoryAction } from "./history/history";
 import { LedgerError, MANUAL_CONTAINER_SHA } from "./ledger";
@@ -415,6 +416,7 @@ export class FinanceStore {
     // A category is a name held by several tables: all of them change together or none does.
     await this.db.transaction([
       ...this.ledger.renameCategoryMetaStatements(node.name, clean),
+      ...await budgetCategoryMoveStatements(this.db, node.name, clean, stamp, "rename"),
       ...moveTagRuleCategory(node.name, clean),
       { sql: "UPDATE transactions SET category = $1, locally_modified = 1, updated_at = $2 WHERE category = $3", params: [clean, stamp, node.name] },
       { sql: "UPDATE merchant_rules SET category = $1, updated_at = $2 WHERE category = $3", params: [clean, stamp, node.name] },
@@ -437,8 +439,9 @@ export class FinanceStore {
   /**
    * Deletes a category at any depth. Its entries move to `moveTo` (default: its parent, or Uncategorized
    * for a top-level category), its remembered rules move there too (or are forgotten for Uncategorized),
-   * its children move up to its parent keeping their order, and its budgets move unless the destination
-   * already has one for the period. Transfers cannot be deleted. Returns how many entries moved.
+   * its children move up to its parent keeping their order, and its budgets follow the entries (a budget
+   * whose destination already has one for the period is archived, never deleted: budgetCategoryReferences.ts).
+   * Transfers cannot be deleted. Returns how many entries moved.
    */
   async deleteCategory(name: string, moveTo?: Category | null, merging: { before: SqlStatement[]; after: SqlStatement[]; childrenMoved?: boolean } = { before: [], after: [] }): Promise<number> {
     const tree = await this.categoryTree();
@@ -463,6 +466,7 @@ export class FinanceStore {
         : { sql: "UPDATE merchant_rules SET category = $1, updated_at = $2 WHERE category = $3", params: [target, stamp, node.name] },
       ...moveTagRuleCategory(node.name, target === UNCATEGORIZED ? null : target),
       ...this.ledger.deleteCategoryMetaStatements(tree, node.name, target, merging.childrenMoved),
+      ...await budgetCategoryMoveStatements(this.db, node.name, target, stamp, merging.childrenMoved ? "merge" : "remove"),
       this.ledger.auditStatement({ action: "delete", subjectType: "category", subjectId: node.name, summary: `${ids.length} entries → ${target}`, changes: { entries: [ids, target] } }),
       ...merging.after,
     ]);

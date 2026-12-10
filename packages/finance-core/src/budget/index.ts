@@ -8,3 +8,7 @@ export * from "./lifecycle";
 export * from "./rollover";
 export * from "./history";
 export * from "./notifications";
+// NIGHTLY_REVIEW F4: category rename/merge/remove for budget references, and closed-period restatements
+// (Ruby twins: app/services/finance/budget_category_references.rb, budget_restatements.rb, budget_close_policy.rb).
+export * from "./categoryRewrite";
+export * from "./restatement";

@@ -1,0 +1,349 @@
+{
+  "$comment": "Category rename/merge/remove for budget references (NIGHTLY_REVIEW F4). Replayed by packages/finance-core/test/budgetCategoryRewrite.test.ts and test/services/finance/budget_category_references_test.rb.",
+  "scopes": [
+    {
+      "name": "rename in the include list",
+      "from": "Dining",
+      "to": "Restaurants",
+      "scope": {
+        "match": "all",
+        "include": {
+          "categories": [
+            "Dining",
+            "Groceries"
+          ]
+        }
+      },
+      "expected": {
+        "match": "all",
+        "include": {
+          "categories": [
+            "Restaurants",
+            "Groceries"
+          ]
+        }
+      },
+      "rename": true
+    },
+    {
+      "name": "names compare ignoring letter case",
+      "from": "dining",
+      "to": "Restaurants",
+      "scope": {
+        "include": {
+          "categories": [
+            "DINING"
+          ]
+        },
+        "exclude": {
+          "categories": [
+            "Dining"
+          ],
+          "accounts": [
+            3
+          ]
+        }
+      },
+      "expected": {
+        "include": {
+          "categories": [
+            "Restaurants"
+          ]
+        },
+        "exclude": {
+          "categories": [
+            "Restaurants"
+          ],
+          "accounts": [
+            3
+          ]
+        }
+      },
+      "rename": true
+    },
+    {
+      "name": "a merge never lists the destination twice",
+      "from": "Coffee",
+      "to": "Dining",
+      "scope": {
+        "match": "any",
+        "include": {
+          "categories": [
+            "Dining",
+            "Coffee",
+            "Travel"
+          ],
+          "includeDescendants": false
+        }
+      },
+      "expected": {
+        "match": "any",
+        "include": {
+          "categories": [
+            "Dining",
+            "Travel"
+          ],
+          "includeDescendants": false
+        }
+      },
+      "rename": false
+    },
+    {
+      "name": "remove to Uncategorized follows the entries and never empties the list",
+      "from": "Travel",
+      "to": "Uncategorized",
+      "scope": {
+        "include": {
+          "categories": [
+            "Travel"
+          ],
+          "include_descendants": true
+        },
+        "exclude": {}
+      },
+      "expected": {
+        "include": {
+          "categories": [
+            "Uncategorized"
+          ],
+          "include_descendants": true
+        },
+        "exclude": {}
+      },
+      "rename": false
+    },
+    {
+      "name": "other dimensions and unrelated scopes are untouched",
+      "from": "Travel",
+      "to": "Trips",
+      "scope": {
+        "match": "all",
+        "include": {
+          "projects": [
+            7
+          ],
+          "tags": [
+            "Travel"
+          ]
+        },
+        "includeTransactions": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "match": "all",
+        "include": {
+          "projects": [
+            7
+          ],
+          "tags": [
+            "Travel"
+          ]
+        },
+        "includeTransactions": [
+          1,
+          2
+        ]
+      },
+      "rename": true
+    },
+    {
+      "name": "a whole-budget scope stays whole",
+      "from": "Travel",
+      "to": "Trips",
+      "scope": {
+        "match": "all",
+        "include": {},
+        "exclude": {}
+      },
+      "expected": {
+        "match": "all",
+        "include": {},
+        "exclude": {}
+      },
+      "rename": true
+    },
+    {
+      "name": "a merge or remove drops the name from the exclude list: excluding the destination would empty the budget",
+      "rename": false,
+      "from": "Snacks",
+      "to": "Food",
+      "scope": {
+        "include": {
+          "categories": [
+            "Food"
+          ]
+        },
+        "exclude": {
+          "categories": [
+            "Snacks",
+            "Alcohol"
+          ],
+          "accounts": [
+            3
+          ]
+        }
+      },
+      "expected": {
+        "include": {
+          "categories": [
+            "Food"
+          ]
+        },
+        "exclude": {
+          "categories": [
+            "Alcohol"
+          ],
+          "accounts": [
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "merge A into B with include B, exclude A: the budget keeps counting B",
+      "rename": false,
+      "from": "A",
+      "to": "B",
+      "scope": {
+        "include": {
+          "categories": [
+            "B"
+          ]
+        },
+        "exclude": {
+          "categories": [
+            "a"
+          ]
+        }
+      },
+      "expected": {
+        "include": {
+          "categories": [
+            "B"
+          ]
+        },
+        "exclude": {
+          "categories": []
+        }
+      }
+    },
+    {
+      "name": "sharp s and SS are different names",
+      "rename": true,
+      "from": "Straße",
+      "to": "Road",
+      "scope": {
+        "include": {
+          "categories": [
+            "STRASSE",
+            "straße"
+          ]
+        }
+      },
+      "expected": {
+        "include": {
+          "categories": [
+            "STRASSE",
+            "Road"
+          ]
+        }
+      }
+    }
+  ],
+  "lines": [
+    {
+      "name": "a linked line follows the rename",
+      "from": "Dining",
+      "to": "Restaurants",
+      "lines": [
+        {
+          "label": "Meals",
+          "category": "Dining"
+        },
+        {
+          "label": "Manual",
+          "category": null
+        }
+      ],
+      "expected": [
+        {
+          "label": "Meals",
+          "category": "Restaurants"
+        },
+        {
+          "label": "Manual",
+          "category": null
+        }
+      ]
+    },
+    {
+      "name": "a line that would duplicate the destination is unlinked, not deleted",
+      "from": "Coffee",
+      "to": "Dining",
+      "lines": [
+        {
+          "label": "Coffee",
+          "category": "coffee"
+        },
+        {
+          "label": "Meals",
+          "category": "Dining"
+        }
+      ],
+      "expected": [
+        {
+          "label": "Coffee",
+          "category": null
+        },
+        {
+          "label": "Meals",
+          "category": "Dining"
+        }
+      ]
+    },
+    {
+      "name": "two lines on the moved category: the first keeps the link",
+      "from": "Coffee",
+      "to": "Dining",
+      "lines": [
+        {
+          "label": "Beans",
+          "category": "Coffee"
+        },
+        {
+          "label": "Cafes",
+          "category": "Coffee"
+        }
+      ],
+      "expected": [
+        {
+          "label": "Beans",
+          "category": "Dining"
+        },
+        {
+          "label": "Cafes",
+          "category": null
+        }
+      ]
+    },
+    {
+      "name": "a change of letter case only is a rename",
+      "from": "dining",
+      "to": "Dining",
+      "lines": [
+        {
+          "label": "Meals",
+          "category": "dining"
+        }
+      ],
+      "expected": [
+        {
+          "label": "Meals",
+          "category": "Dining"
+        }
+      ]
+    }
+  ]
+}

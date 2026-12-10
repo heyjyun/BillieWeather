@@ -169,7 +169,7 @@ describe("the tree", () => {
     await expect(store.renameCategory("Uncategorized", "Later")).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("deleting moves entries to the parent, rules too, children up in its place, and budgets unless the destination has one", async () => {
+  it("deleting moves entries to the parent, rules too, children up in its place, and budgets too; one the destination already has is archived, not deleted (F4)", async () => {
     const { store, spend } = await book();
     await store.addCategory("Weekly", "Groceries");
     await store.addCategory("Monthly", "Groceries");
@@ -183,7 +183,8 @@ describe("the tree", () => {
     expect(tree.get("Food & dining")!.children.map((child) => child.name)).toEqual(["Weekly", "Monthly", "Restaurants", "Coffee & tea", "Takeout & delivery", "Bars & alcohol"]);
     expect((await store.transactions()).find((t) => t.id === id)!.category).toBe("Food & dining");
     expect((await store.rules()).map((rule) => rule.category)).toEqual(["Food & dining"]);
-    expect((await store.ledger.budgets()).map((budget) => `${budget.period}:${budget.category}:${budget.amountCents}`).sort()).toEqual(["month:Food & dining:1000", "year:Food & dining:20000"]);
+    expect((await store.ledger.budgets()).map((budget) => `${budget.period}:${budget.category}:${budget.amountCents}`).sort()).toEqual(["month:Food & dining:1000", "year:Food & dining:20000", "year:Groceries:9000"]);
+    expect(await store.sql.select("SELECT category, status FROM budgets WHERE status = 'archived'")).toEqual([{ category: "Groceries", status: "archived" }]);
   });
 
   it("merging moves entries and rules and gives the children to the destination", async () => {

@@ -1475,21 +1475,23 @@ export class LedgerStore {
     await this.db.execute("UPDATE categories SET expanded = ? WHERE name = ?", [expanded ? 1 : 0, name]);
   }
 
-  /** A rename everywhere the category is held: its row, its children, budgets and schedules (FinanceStore adds entries and rules). */
+  /**
+   * A rename everywhere the category is held: its row, its children and schedules. FinanceStore adds entries,
+   * rules and budgets (budgetCategoryMoveStatements: scope, plan lines and percentage shares).
+   */
   renameCategoryMetaStatements(from: string, to: string): SqlStatement[] {
     const stamp = now();
     return [
       { sql: "UPDATE categories SET name = ?, updated_at = ? WHERE name = ?", params: [to, stamp, from] },
       { sql: "UPDATE categories SET parent = ?, updated_at = ? WHERE parent = ?", params: [to, stamp, from] },
-      { sql: "UPDATE budgets SET category = ?, updated_at = ? WHERE category = ?", params: [to, stamp, from] },
       { sql: "UPDATE recurring_rules SET template = json_set(template, '$.category', ?), updated_at = ? WHERE json_extract(template, '$.category') = ? COLLATE NOCASE", params: [to, stamp, from] },
     ];
   }
 
   /**
    * Removing a category from the tree: its children move up to its parent in its place (keeping their
-   * order), its budgets move to `destination` unless that already has one for the period (then they
-   * go), and schedules follow the entries.
+   * order) and schedules follow the entries. Budgets are FinanceStore's (budgetCategoryMoveStatements):
+   * they follow the entries too and are never deleted.
    */
   deleteCategoryMetaStatements(tree: CategoryTree, name: string, destination: string, childrenMoved = false): SqlStatement[] {
     const node = tree.get(name);
@@ -1497,15 +1499,9 @@ export class LedgerStore {
     const stamp = now();
     // `childrenMoved`: a merge has already given the children to the destination.
     const siblings = (node.parent ? tree.get(node.parent)!.children : tree.roots).flatMap((item) => (item === node ? (childrenMoved ? [] : node.children) : [item]));
-    const toUncategorized = destination === UNCATEGORIZED;
     return [
       { sql: "DELETE FROM categories WHERE name = ?", params: [node.name] },
       ...siblings.map((item, index) => ({ sql: "UPDATE categories SET parent = ?, sort_order = ?, updated_at = ? WHERE name = ?", params: [node.parent, index + 1, stamp, item.name] })),
-      ...(toUncategorized ? [] : [{
-        sql: "UPDATE budgets SET category = ?, updated_at = ? WHERE category = ? AND NOT EXISTS (SELECT 1 FROM budgets b WHERE b.category = ? AND b.period = budgets.period AND COALESCE(b.project_id, 0) = COALESCE(budgets.project_id, 0))",
-        params: [destination, stamp, node.name, destination],
-      }]),
-      { sql: "DELETE FROM budgets WHERE category = ?", params: [node.name] },
       { sql: "UPDATE recurring_rules SET template = json_set(template, '$.category', ?), updated_at = ? WHERE json_extract(template, '$.category') = ? COLLATE NOCASE", params: [destination, stamp, node.name] },
     ];
   }

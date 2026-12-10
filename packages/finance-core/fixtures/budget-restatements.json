@@ -1,0 +1,116 @@
+{
+  "$comment": "Closed budget periods and late data (NIGHTLY_REVIEW F4 / O4). Replayed by packages/finance-core/test/budgetRestatement.test.ts and test/services/finance/budget_restatements_test.rb. Amounts are minor units.",
+  "policies": [
+    { "name": "default", "mode": null, "graceDays": null, "expected": { "mode": "restatement", "graceDays": 0 } },
+    { "name": "unknown mode falls back to the default", "mode": "rewrite", "graceDays": null, "expected": { "mode": "restatement", "graceDays": 0 } },
+    { "name": "grace period defaults to 30 days", "mode": "grace_period", "graceDays": null, "expected": { "mode": "grace_period", "graceDays": 30 } },
+    { "name": "grace period with its own length", "mode": "grace_period", "graceDays": "45", "expected": { "mode": "grace_period", "graceDays": 45 } },
+    { "name": "an invalid length falls back", "mode": "grace_period", "graceDays": "-3", "expected": { "mode": "grace_period", "graceDays": 30 } },
+    { "name": "the length is capped", "mode": "grace_period", "graceDays": 4000, "expected": { "mode": "grace_period", "graceDays": 120 } },
+    { "name": "restatement may also wait", "mode": "restatement", "graceDays": 7, "expected": { "mode": "restatement", "graceDays": 7 } }
+  ],
+  "closable": [
+    { "name": "closes the day after it ends", "to": "2026-11-30", "today": "2026-12-01", "policy": { "mode": "restatement", "graceDays": 0 }, "closable": true, "inGrace": false },
+    { "name": "not on its last day", "to": "2026-11-30", "today": "2026-11-30", "policy": { "mode": "restatement", "graceDays": 0 }, "closable": false, "inGrace": false },
+    { "name": "held open during the grace period", "to": "2026-11-30", "today": "2026-12-30", "policy": { "mode": "grace_period", "graceDays": 30 }, "closable": false, "inGrace": true },
+    { "name": "closes the day after the grace period", "to": "2026-11-30", "today": "2026-12-31", "policy": { "mode": "grace_period", "graceDays": 30 }, "closable": true, "inGrace": false },
+    { "name": "an open-ended window never closes", "to": null, "today": "2026-12-31", "policy": { "mode": "restatement", "graceDays": 0 }, "closable": false, "inGrace": false }
+  ],
+  "chains": [
+    {
+      "name": "nothing changed: nothing is recorded",
+      "policy": { "mode": "restatement", "graceDays": 0 },
+      "periods": [
+        { "from": "2026-10-01", "to": "2026-10-31", "plannedMinor": 10000, "carriedInMinor": 0, "spentMinor": 7000, "carryOutMinor": 3000, "measuredSpentMinor": 7000, "rollover": { "mode": "both" } }
+      ],
+      "expected": []
+    },
+    {
+      "name": "late spending restates the period and the carry into every later one",
+      "policy": { "mode": "restatement", "graceDays": 0 },
+      "periods": [
+        { "from": "2026-09-01", "to": "2026-09-30", "plannedMinor": 10000, "carriedInMinor": 0, "spentMinor": 3000, "carryOutMinor": 7000, "measuredSpentMinor": 12000, "rollover": { "mode": "both" } },
+        { "from": "2026-10-01", "to": "2026-10-31", "plannedMinor": 10000, "carriedInMinor": 7000, "spentMinor": 5000, "carryOutMinor": 12000, "measuredSpentMinor": 5000, "rollover": { "mode": "both" } },
+        { "from": "2026-11-01", "to": "2026-11-30", "plannedMinor": 10000, "carriedInMinor": 12000, "spentMinor": 4000, "carryOutMinor": 18000, "measuredSpentMinor": 4500, "rollover": { "mode": "both" } }
+      ],
+      "expected": [
+        { "from": "2026-09-01", "reason": "data", "applied": true, "previous": { "spentMinor": 3000, "carriedInMinor": 0, "carryOutMinor": 7000 }, "spentMinor": 12000, "carriedInMinor": 0, "carryOutMinor": -2000 },
+        { "from": "2026-10-01", "reason": "carry_chain", "applied": true, "previous": { "spentMinor": 5000, "carriedInMinor": 7000, "carryOutMinor": 12000 }, "spentMinor": 5000, "carriedInMinor": -2000, "carryOutMinor": 3000 },
+        { "from": "2026-11-01", "reason": "data", "applied": true, "previous": { "spentMinor": 4000, "carriedInMinor": 12000, "carryOutMinor": 18000 }, "spentMinor": 4500, "carriedInMinor": 3000, "carryOutMinor": 8500 }
+      ]
+    },
+    {
+      "name": "the rollover policy of the period decides the corrected carry (surplus only, capped)",
+      "policy": { "mode": "restatement", "graceDays": 0 },
+      "periods": [
+        { "from": "2026-10-01", "to": "2026-10-31", "plannedMinor": 10000, "carriedInMinor": 0, "spentMinor": 2000, "carryOutMinor": 5000, "measuredSpentMinor": 11000, "rollover": { "mode": "surplus", "surplusCapMinor": 5000 } },
+        { "from": "2026-11-01", "to": "2026-11-30", "plannedMinor": 10000, "carriedInMinor": 5000, "spentMinor": 1000, "carryOutMinor": 5000, "measuredSpentMinor": 1000, "rollover": { "mode": "surplus", "surplusCapMinor": 5000 } }
+      ],
+      "expected": [
+        { "from": "2026-10-01", "reason": "data", "applied": true, "previous": { "spentMinor": 2000, "carriedInMinor": 0, "carryOutMinor": 5000 }, "spentMinor": 11000, "carriedInMinor": 0, "carryOutMinor": 0 },
+        { "from": "2026-11-01", "reason": "carry_chain", "applied": true, "previous": { "spentMinor": 1000, "carriedInMinor": 5000, "carryOutMinor": 5000 }, "spentMinor": 1000, "carriedInMinor": 0, "carryOutMinor": 5000 }
+      ]
+    },
+    {
+      "name": "a gap between periods stops the chain",
+      "policy": { "mode": "restatement", "graceDays": 0 },
+      "periods": [
+        { "from": "2026-08-01", "to": "2026-08-31", "plannedMinor": 10000, "carriedInMinor": 0, "spentMinor": 3000, "carryOutMinor": 7000, "measuredSpentMinor": 4000, "rollover": { "mode": "both" } },
+        { "from": "2026-10-01", "to": "2026-10-31", "plannedMinor": 10000, "carriedInMinor": 0, "spentMinor": 5000, "carryOutMinor": 5000, "measuredSpentMinor": 5000, "rollover": { "mode": "both" } }
+      ],
+      "expected": [
+        { "from": "2026-08-01", "reason": "data", "applied": true, "previous": { "spentMinor": 3000, "carriedInMinor": 0, "carryOutMinor": 7000 }, "spentMinor": 4000, "carriedInMinor": 0, "carryOutMinor": 6000 }
+      ]
+    },
+    {
+      "name": "a period without a basis is never restated, and the chain does not pass through it",
+      "policy": { "mode": "restatement", "graceDays": 0 },
+      "periods": [
+        { "from": "2026-09-01", "to": "2026-09-30", "plannedMinor": 10000, "carriedInMinor": 0, "spentMinor": 3000, "carryOutMinor": 7000, "measuredSpentMinor": null, "rollover": { "mode": "both" } },
+        { "from": "2026-10-01", "to": "2026-10-31", "plannedMinor": 10000, "carriedInMinor": 7000, "spentMinor": 5000, "carryOutMinor": 12000, "measuredSpentMinor": 5000, "rollover": { "mode": "both" } }
+      ],
+      "expected": []
+    },
+    {
+      "name": "grace period: a difference after the close is recorded, counts for nothing and does not chain",
+      "policy": { "mode": "grace_period", "graceDays": 30 },
+      "periods": [
+        { "from": "2026-09-01", "to": "2026-09-30", "plannedMinor": 10000, "carriedInMinor": 0, "spentMinor": 3000, "carryOutMinor": 7000, "measuredSpentMinor": 12000, "rollover": { "mode": "both" } },
+        { "from": "2026-10-01", "to": "2026-10-31", "plannedMinor": 10000, "carriedInMinor": 7000, "spentMinor": 5000, "carryOutMinor": 12000, "measuredSpentMinor": 5000, "rollover": { "mode": "both" } }
+      ],
+      "expected": [
+        { "from": "2026-09-01", "reason": "data", "applied": false, "previous": { "spentMinor": 3000, "carriedInMinor": 0, "carryOutMinor": 7000 }, "spentMinor": 12000, "carriedInMinor": 0, "carryOutMinor": -2000 }
+      ]
+    },
+    {
+      "name": "grace period: the same difference is recorded once",
+      "policy": { "mode": "grace_period", "graceDays": 30 },
+      "periods": [
+        { "from": "2026-09-01", "to": "2026-09-30", "plannedMinor": 10000, "carriedInMinor": 0, "spentMinor": 3000, "carryOutMinor": 7000, "measuredSpentMinor": 12000, "rollover": { "mode": "both" },
+          "lastRecorded": { "spentMinor": 12000, "carriedInMinor": 0, "applied": false } }
+      ],
+      "expected": []
+    },
+    {
+      "name": "switching to restatement applies a difference that was only on record",
+      "policy": { "mode": "restatement", "graceDays": 0 },
+      "periods": [
+        { "from": "2026-09-01", "to": "2026-09-30", "plannedMinor": 10000, "carriedInMinor": 0, "spentMinor": 3000, "carryOutMinor": 7000, "measuredSpentMinor": 12000, "rollover": { "mode": "both" },
+          "lastRecorded": { "spentMinor": 12000, "carriedInMinor": 0, "applied": false } }
+      ],
+      "expected": [
+        { "from": "2026-09-01", "reason": "data", "applied": true, "previous": { "spentMinor": 3000, "carriedInMinor": 0, "carryOutMinor": 7000 }, "spentMinor": 12000, "carriedInMinor": 0, "carryOutMinor": -2000 }
+      ]
+    },
+    {
+      "name": "a refund found later lowers spending and raises the carry",
+      "policy": { "mode": "restatement", "graceDays": 0 },
+      "periods": [
+        { "from": "2026-11-01", "to": "2026-11-30", "plannedMinor": 20000, "carriedInMinor": -1000, "spentMinor": 15000, "carryOutMinor": 4000, "measuredSpentMinor": 12500, "rollover": { "mode": "both" } }
+      ],
+      "expected": [
+        { "from": "2026-11-01", "reason": "data", "applied": true, "previous": { "spentMinor": 15000, "carriedInMinor": -1000, "carryOutMinor": 4000 }, "spentMinor": 12500, "carriedInMinor": -1000, "carryOutMinor": 6500 }
+      ]
+    }
+  ]
+}
