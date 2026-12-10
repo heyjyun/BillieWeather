@@ -91,7 +91,8 @@ module Finance
       ReceiptReconciler.new(@user, actor: "import").after_import(ids) if ids.any? && open_receipts
       # Entries awaiting the bank's settlement (foreign-currency purchases recorded before the statement) get their
       # confirmed settlement attached instead of a second expense (docs/architecture/multi-currency-ledger.md §5).
-      if ids.any? && Transaction.live.where(user_id: @user.id).pending_settlement.exists?
+      # Entries a person typed in the account's own currency are offered for matching with the bank's row (PWA-028).
+      if ids.any? && Settlements::Reconciler.candidates?(@user, account_id: @bank_account&.id)
         Settlements::Reconciler.new(@user, actor: "import").after_import(ids)
       end
       @batch&.inserted!(statement, @rows, ids)

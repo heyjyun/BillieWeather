@@ -35,7 +35,9 @@ module Finance
           next refresh(receipt)
         end
         result = ReceiptMatcher.match(matcher_receipt(receipt), candidates_for(receipt))
-        if result.level == "exact" && result.best.ids.length == 1 && auto_link_allowed?(receipt)
+        # An automatic match never undoes a bank settlement a person or an import confirmed for the receipt's own
+        # entry (PWA-195): that pair waits as a suggestion, and confirming it releases the settlement first.
+        if result.level == "exact" && result.best.ids.length == 1 && auto_link_allowed?(receipt) && !own_entry_settled?(receipt)
           link!(receipt, [Transaction.where(user_id: @user.id).find(result.best.ids.first)], result.best, decided_by: "auto")
         else
           # Not linked without a person: the candidates (an exact one included) become suggestions.
@@ -102,7 +104,7 @@ module Finance
         entry = receipt.entry
         if entry&.superseded? && group.map(&:transaction_id).include?(entry.superseded_by_id)
           before = {"superseded_by_id" => entry.superseded_by_id}
-          entry.update_columns(superseded_by_id: nil, updated_at: Time.current)
+          Lifecycle.unsupersede!(entry)
           audit("unlink", entry, before, {"superseded_by_id" => nil})
         end
         audit("unlink", receipt, {"match" => "confirmed", "transaction_ids" => group.map(&:transaction_id)}, {"match" => "rejected"})
@@ -235,7 +237,7 @@ module Finance
     # The bank row of a matched receipt went to the trash: the receipt entry it superseded counts again.
     def release_superseded(entry)
       Transaction.where(user_id: @user.id, superseded_by_id: entry.id).find_each do |superseded|
-        superseded.update_columns(superseded_by_id: nil, updated_at: Time.current)
+        Lifecycle.unsupersede!(superseded)
         audit("update", superseded, {"superseded_by_id" => entry.id}, {"superseded_by_id" => nil})
       end
     end
@@ -244,10 +246,19 @@ module Finance
     def resupersede(entry)
       ReceiptMatch.confirmed.where(user_id: @user.id, transaction_id: entry.id).includes(receipt: :entry).find_each do |match|
         superseded = match.receipt.entry
-        next unless superseded && superseded.deleted_at.nil? && !superseded.superseded? && superseded.id != entry.id
-        superseded.update_columns(superseded_by_id: entry.id, updated_at: Time.current)
-        audit("update", superseded, {"superseded_by_id" => nil}, {"superseded_by_id" => entry.id})
+        next unless superseded && Lifecycle.live?(superseded) && superseded.id != entry.id
+        set_aside!(superseded, entry)
       end
+    end
+
+    # A receipt entry came back from the trash: if its receipt was matched to a bank row in the meantime, the bank
+    # row already counts for the purchase, so the entry is set aside for it at once.
+    def supersede_matched(entry)
+      return unless entry.from_receipt? && Lifecycle.live?(entry)
+      bank = Transaction.where(user_id: @user.id, deleted_at: nil, superseded_by_id: nil).where.not(id: entry.id).where.not(entry_origin: "receipt")
+        .where(id: ReceiptMatch.confirmed.where(user_id: @user.id, receipt_id: Receipt.where(user_id: @user.id, transaction_id: entry.id).select(:id)).select(:transaction_id))
+        .order(:id).first
+      set_aside!(entry, bank) if bank
     end
 
     private
@@ -326,10 +337,8 @@ module Finance
       receipt.matches.suggested.where.not(id: matches.map(&:id)).delete_all
       bank = entries.first
       own = receipt.entry
-      if own && own.deleted_at.nil? && !own.superseded? && entries.none? { |entry| entry.id == own.id }
-        before = {"superseded_by_id" => nil}
-        own.update_columns(superseded_by_id: bank.id, updated_at: now)
-        audit("update", own, before, {"superseded_by_id" => bank.id})
+      if own && Lifecycle.live?(own) && entries.none? { |entry| entry.id == own.id }
+        set_aside!(own, bank)
         carry_category(own, bank)
         carry_original(own, bank, receipt.currency)
       end
@@ -345,7 +354,21 @@ module Finance
       amount = from.original_amount || from.amount
       currency = from.original_currency || from.denominated_currency || receipt_currency
       return if currency.nil?
-      to.update_columns(original_amount: amount, original_currency: currency, reconciliation_status: "reconciled", updated_at: Time.current)
+      Lifecycle.reconciled!(to, original_amount: amount, original_currency: currency)
+    end
+
+    # The receipt's own entry leaves the live ledger for the bank row of the same purchase. A settlement the entry
+    # had received is reversed first, so the bank row that settled it counts again (offered back if the match is
+    # undone): otherwise the entry and that row would both be gone and the money counted nowhere (PWA-195).
+    def set_aside!(own, bank)
+      Settlements::Recorder.release_for_removal!(own, actor: @actor, detach_evidence: false) if Lifecycle.settled?(own)
+      Lifecycle.supersede!(own.reload, by: bank)
+      audit("update", own, {"superseded_by_id" => nil}, {"superseded_by_id" => bank.id})
+    end
+
+    def own_entry_settled?(receipt)
+      entry = receipt.entry
+      entry.present? && Lifecycle.live?(entry) && Lifecycle.settled?(entry)
     end
 
     # A category a person chose on the receipt entry moves to the bank row unless the bank row has its own.

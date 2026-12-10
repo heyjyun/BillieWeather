@@ -70,7 +70,14 @@ module Finance
           statuses = (link&.undo_data.is_a?(Hash) && link.undo_data["statuses"].is_a?(Hash)) ? link.undo_data["statuses"] : {}
           settlements.find_each { |settlement| Settlements::Recorder.reverse!(settlement, actor: actor) }
           statuses.each do |id, columns|
-            Transaction.where(user_id: @user.id, id: id).update_all(columns.slice("bank_posting_status", "settlement_status", "reconciliation_status").merge("updated_at" => Time.current))
+            # reverse! already put back the state each allocation remembered (PWA-199); the stored statuses only matter
+            # for allocations made before that memory existed. An entry another settlement still holds keeps the state
+            # reverse! computed (the choke point refuses to overwrite it), instead of failing the whole unlink.
+            Transaction.where(user_id: @user.id, id: id).find_each do |entry|
+              Lifecycle.restore_unsettled!(entry, columns)
+            rescue Lifecycle::Refused
+              next
+            end
           end
           AuditEvent.record!(user: @user, action: "unlink", subject: [SUBJECT, event.subject_id], actor: actor, batch_id: event.batch_id,
             summary: event.summary, changes: {"repayment_event_id" => event.id})

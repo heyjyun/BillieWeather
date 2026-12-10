@@ -62,7 +62,7 @@ module Finance
     before_validation :fill_original_description, on: :create
     before_validation :keep_kind_with_category
     before_destroy :release_receipt_evidence
-    before_destroy { Settlements::Recorder.release_for_removal!(self) }
+    before_destroy { Lifecycle.before_destroy!(self) }
     after_destroy :refresh_released_receipts
 
     validates :booked_on, :description, presence: true
@@ -273,8 +273,10 @@ module Finance
     def release_receipt_evidence
       @released_receipt_ids = (ReceiptMatch.where(user_id: user_id, transaction_id: id).pluck(:receipt_id) +
         Receipt.where(user_id: user_id, transaction_id: id).pluck(:id)).uniq
-      Transaction.where(user_id: user_id, superseded_by_id: id).update_all(superseded_by_id: nil, updated_at: Time.current)
       Receipt.where(user_id: user_id, transaction_id: id).update_all(transaction_id: nil, updated_at: Time.current)
+      # The composite foreign key (matched_transaction_id, user_id) is ON DELETE SET NULL without a column list, so
+      # PostgreSQL would also null user_id (NOT NULL) and refuse the delete (PWA-013): clear the pointer here.
+      ForecastAssumption.where(user_id: user_id, matched_transaction_id: id).update_all(matched_transaction_id: nil, updated_at: Time.current)
     end
 
     def refresh_released_receipts

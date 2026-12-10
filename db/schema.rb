@@ -2534,6 +2534,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
     t.decimal "original_amount", precision: 28, scale: 4
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "final"
+    t.jsonb "prior_lifecycle"
     t.index ["settlement_id", "transaction_id"], name: "index_finance_settlement_allocations_pair", unique: true
     t.index ["transaction_id"], name: "index_finance_settlement_allocations_on_transaction_id"
     t.check_constraint "settled_amount <> 0::numeric", name: "finance_settlement_allocations_nonzero"

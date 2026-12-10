@@ -143,15 +143,8 @@ module Finance
         group(own(entry.id)).each do |record|
           next if record.deleted_at
           before = snapshot(record)
-          record.update_columns(deleted_at: Time.current, updated_at: Time.current)
-          # An entry the bank settled leaves: its settlement is reversed so the bank row counts again (offered back
-          # as a suggestion if the entry is restored). Multi-currency-ledger.md §5.
-          Settlements::Recorder.release_for_removal!(record, actor: actor, detach_evidence: false) if record.settlement_status.in?(%w[settled partially_settled])
-          Knowledge.invalidate_evidence(@user, record)
+          trash_record!(record, actor)
           audit("delete", record, before, snapshot(record), actor: actor, batch_id: batch_id)
-          # A bank row that stood for a receipt's purchase leaves: the receipt entry counts again.
-          ReceiptReconciler.new(@user, actor: actor).release_superseded(record)
-          Receipt.where(user_id: @user.id, transaction_id: record.id).find_each(&:refresh_status!)
         end
         touch
       end
@@ -162,15 +155,8 @@ module Finance
         group(own(entry.id, trashed: true)).each do |record|
           next unless record.deleted_at
           before = snapshot(record)
-          record.deleted_at = nil
-          validate_refund_integrity!(record)
-          record.update_columns(deleted_at: nil, updated_at: Time.current)
+          restore_record!(record, actor)
           audit("restore", record, before, snapshot(record), actor: actor)
-          ReceiptReconciler.new(@user, actor: actor).resupersede(record)
-          if TransactionLink.where(user_id: @user.id, link_type: "pending_to_posted", status: "suggested", from_transaction_id: record.id).exists?
-            record.update_columns(reconciliation_status: "suggested", updated_at: Time.current)
-          end
-          Receipt.where(user_id: @user.id, transaction_id: record.id).find_each(&:refresh_status!)
         end
         touch
       end
@@ -303,6 +289,9 @@ module Finance
           (event.changes_data["before"] || {}).each do |field, value|
             if field == "tag_ids"
               entry.tag_ids = value
+            elsif field == "deleted_at"
+              # Leaving or entering the trash is a lifecycle transition (settlements, receipts), never a column write.
+              value.nil? ? restore_record!(entry, actor) : trash_record!(entry, actor)
             else
               entry.public_send("#{field}=", (field == "deleted_at" && value) ? Time.zone.parse(value) : value)
             end
@@ -339,6 +328,34 @@ module Finance
     end
 
     private
+
+    # The trash transitions of one row (Finance::Lifecycle does the state change and releases what depended on it).
+    def trash_record!(record, actor)
+      Lifecycle.trash!(record, actor: actor)
+      Knowledge.invalidate_evidence(@user, record)
+      refresh_receipts(record)
+    rescue Lifecycle::Refused => error
+      raise Invalid, error.code
+    end
+
+    def restore_record!(record, actor)
+      trashed_at = record.deleted_at
+      record.deleted_at = nil
+      begin
+        validate_refund_integrity!(record)
+      ensure
+        record.deleted_at = trashed_at
+      end
+      Lifecycle.restore!(record, actor: actor)
+      refresh_receipts(record)
+    rescue Lifecycle::Refused => error
+      raise Invalid, error.code
+    end
+
+    def refresh_receipts(record)
+      ids = ReceiptMatch.where(user_id: @user.id, transaction_id: record.id).select(:receipt_id)
+      Receipt.where(user_id: @user.id).where("transaction_id = ? OR id IN (?)", record.id, ids).find_each(&:refresh_status!)
+    end
 
     def guard_loan_payment!(to_account, mode)
       return unless to_account&.account_type == "loan"

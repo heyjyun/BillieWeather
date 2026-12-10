@@ -73,12 +73,12 @@ module Finance
           settlement.update!(status: "reversed")
           settlement.allocations.includes(:finance_transaction).each do |allocation|
             t = allocation.finance_transaction.lock!
-            new(t).send(:refresh!)
+            new(t).send(:refresh!, prior: allocation.prior_lifecycle, reversal: true)
             AuditEvent.record!(user: t.user, action: "unlink", subject: t, actor: actor,
               changes: {"settlement" => settlement.uuid, "status" => "reversed"}, summary: "Settlement reversed")
           end
           if (row = settlement.source_transaction) && row.settled_into_id
-            row.update_columns(settled_into_id: nil, updated_at: Time.current)
+            Lifecycle.revive!(row.lock!)
             TransactionLink.where(user_id: row.user_id, link_type: "pending_to_posted", to_transaction_id: row.id, status: "confirmed")
               .update_all(status: link_status, updated_at: Time.current)
           end
@@ -100,7 +100,7 @@ module Finance
             s.update_columns(source_transaction_id: nil, updated_at: Time.current) if detach_evidence
           end
           if detach_evidence
-            Transaction.where(user_id: transaction.user_id, settled_into_id: transaction.id).update_all(settled_into_id: nil, updated_at: Time.current)
+            Transaction.where(user_id: transaction.user_id, settled_into_id: transaction.id).find_each { |row| Lifecycle.revive!(row) }
           end
         end
       end
@@ -110,13 +110,13 @@ module Finance
       def self.confirm_as_entered!(transaction, actor: "user")
         Transaction.transaction do
           t = transaction.lock!
-          raise Error, :not_live unless t.deleted_at.nil? && t.superseded_by_id.nil? && t.settled_into_id.nil?
+          raise Error, :not_live unless Lifecycle.live?(t)
           raise Error, :cancelled if t.bank_posting_status == "cancelled"
           raise Error, :already_settled unless t.pending_settlement? && t.settlement_allocations.none?
           account = t.bank_account or raise Error, :no_account
           currency = t.original_currency || t.denominated_currency or raise Error, :unsupported_currency
           AccountCurrencyLedger.ensure!(account, currency, origin: (account.currency == currency) ? "primary" : "user")
-          t.update_columns(bank_posting_status: "posted", settlement_status: "not_required", reconciliation_status: "reconciled", updated_at: Time.current)
+          lifecycle { Lifecycle.post_as_entered!(t) }
           t.touch # enqueue Business journal reconciliation after commit
           TransactionLink.where(user_id: t.user_id, link_type: "pending_to_posted", status: "suggested", from_transaction_id: t.id)
             .update_all(status: "rejected", updated_at: Time.current)
@@ -179,6 +179,14 @@ module Finance
       end
 
       # Exact decimals only: binary floats are refused for any financial amount or rate.
+      # The choke point refuses with Lifecycle::Refused; callers of the Recorder (imports, the Reconciliation page,
+      # the Client API) handle Recorder::Error, so a refusal surfaces as one with the same code.
+      def self.lifecycle
+        yield
+      rescue Lifecycle::Refused => error
+        raise Error, error.code
+      end
+
       def self.decimal(value)
         raise Error, :invalid_decimal if value.is_a?(Float)
         return value.to_d if value.is_a?(BigDecimal) || value.is_a?(Integer)
@@ -208,7 +216,7 @@ module Finance
 
       def self.retire!(row, into, actor)
         row.lock!
-        row.update_columns(settled_into_id: into.id, reconciliation_status: "reconciled", updated_at: Time.current)
+        lifecycle { Lifecycle.retire!(row, into: into) }
         link = TransactionLink.find_or_initialize_by(user_id: into.user_id, link_type: "pending_to_posted",
           from_transaction_id: into.id, to_transaction_id: row.id)
         link.update!(status: "confirmed", decided_by: (actor == "user") ? "user" : "auto")
@@ -220,7 +228,7 @@ module Finance
       # currency on the same account. Returns the confirmed allocations. Call with the entry locked.
       def check_settleable!(currency, account)
         t = @transaction
-        raise Error, :not_live unless t.deleted_at.nil? && t.superseded_by_id.nil? && t.settled_into_id.nil?
+        raise Error, :not_live unless Lifecycle.live?(t)
         raise Error, :cancelled if t.bank_posting_status == "cancelled"
         raise Error, :already_settled if t.settlement_status == "settled"
         existing = confirmed_allocations
@@ -234,8 +242,12 @@ module Finance
 
       def allocate!(settlement, settled, portion, final, actor)
         t = @transaction
+        # What a reversal puts back (PWA-199): the lifecycle the entry had before its first settlement, carried from
+        # allocation to allocation, and whether this allocation was recorded as the bank's final posting.
+        earlier = confirmed_allocations
+        prior = earlier.empty? ? Lifecycle.snapshot(t) : earlier.filter_map(&:prior_lifecycle).first
         SettlementAllocation.create!(user_id: t.user_id, settlement: settlement, finance_transaction: t,
-          settled_amount: settled, original_amount: portion)
+          settled_amount: settled, original_amount: portion, final: final == true, prior_lifecycle: prior)
         refresh!(final: final)
         AuditEvent.record!(user: t.user, action: "link", subject: t, actor: actor,
           changes: {"settlement" => settlement.uuid, "settled_amount" => settled.to_s("F"), "settled_currency" => settlement.settled_currency,
@@ -244,23 +256,19 @@ module Finance
       end
 
       # Rebuilds the cache and statuses from confirmed allocations (also used by verification and reversal).
-      def refresh!(final: nil)
+      # `prior`: the lifecycle to return to when no confirmed allocation is left (from the allocation being reversed).
+      # `reversal`: called by reverse! (the row may already be in the trash), not for a new allocation.
+      def refresh!(final: nil, prior: nil, reversal: false)
         t = @transaction
         allocations = confirmed_allocations
-        if allocations.empty?
-          t.update_columns(settled_amount: nil, settled_currency: nil, settled_on: nil,
-            settlement_status: "unsettled", bank_posting_status: "pending", reconciliation_status: "unreconciled", updated_at: Time.current)
-          return
-        end
+        return Lifecycle.unsettled!(t, prior: prior) if allocations.empty?
         # Probe as partially settled: complete when nothing of the original remains outstanding.
         probe = Amounts::Resolver.resolve(Amounts::Facts.for(t, allocations: allocations).merge(settlement_status: "partially_settled"))
         covered = probe[:estimated].nil? && !probe[:estimate_incomplete] && !probe[:original][:amount].nil?
-        complete = final == true || covered
-        t.update_columns(settled_amount: allocations.sum(&:settled_amount), settled_currency: allocations.first.settlement.settled_currency,
-          settled_on: allocations.map { |a| a.settlement.settlement_date }.max,
-          settlement_status: complete ? "settled" : "partially_settled",
-          bank_posting_status: complete ? "posted" : "pending",
-          reconciliation_status: "reconciled", updated_at: Time.current)
+        # An allocation the bank's posting completed stays final when an earlier partial one is reversed.
+        complete = final == true || covered || allocations.any?(&:final)
+        self.class.lifecycle { Lifecycle.settled!(t, amount: allocations.sum(&:settled_amount), currency: allocations.first.settlement.settled_currency,
+          on: allocations.map { |a| a.settlement.settlement_date }.max, complete: complete, reversal: reversal) }
       end
 
       def settlement_rate(rate, rate_source, settled, portion, currency, original_currency, fee)

@@ -10,6 +10,11 @@ module Finance
   #     differently on the same day and amount (a person decides);
   #   - new.
   # Rows are hashes: {id:, account:, date:, amount:, description:, reference:}. Amounts compare exactly.
+  #
+  # Rails only (PWA-030): a stored row may carry `trashed: true`, a bank row the person moved to the trash. It is
+  # still the stored copy of that statement line, so an overlapping statement that repeats it is a duplicate
+  # (reason "previously_deleted") and does not return to the totals; the person restores it from the trash if they
+  # want it back. Live rows explain incoming rows first, and a trashed row is never a review candidate.
   class DuplicateDetector
     Verdict = Data.define(:result, :of, :reason)
 
@@ -28,13 +33,16 @@ module Finance
       # bank row as their settlement instead of discarding it as a duplicate.
       # A statement row already used as an entry's bank settlement (settled_into) is not live but is still stored:
       # an overlapping statement that repeats it must be recognized as a duplicate, not imported again.
-      scope = Transaction.where(user_id: user.id, deleted_at: nil, superseded_by_id: nil).where.not(entry_origin: "receipt")
+      # A trashed bank row (it has a statement) is still stored; a trashed typed entry is not bank evidence.
+      scope = Transaction.where(user_id: user.id, superseded_by_id: nil).where.not(entry_origin: "receipt")
+        .where("deleted_at IS NULL OR statement_id IS NOT NULL")
         .where(settlement_status: "not_required").where.not(bank_posting_status: "pending")
       scope = scope.where(booked_on: dates) if dates
       # An unknown account must remain a review candidate; a different known account cannot match.
       scope = scope.where(bank_account_id: [account_id, nil]) if account_id
-      scope.pluck(:id, :bank_account_id, :booked_on, :amount, :original_description).map do |id, account, date, amount, description|
-        {id: id, account: account, date: date, amount: amount, description: description, reference: nil}
+      scope.pluck(:id, :bank_account_id, :booked_on, :amount, :original_description, :deleted_at).map do |id, account, date, amount, description, deleted_at|
+        row = {id: id, account: account, date: date, amount: amount, description: description, reference: nil}
+        deleted_at ? row.merge(trashed: true) : row
       end
     end
 
@@ -58,9 +66,12 @@ module Finance
         end
         key = key_for(row)
         seen = (occurrences[[row[:account], key]] += 1)
-        candidates = @by_key.fetch(key, [])
-        same = candidates.select { |candidate| candidate[:account] == row[:account] }
-        next Verdict.new(result: "duplicate", of: same[seen - 1][:id], reason: "overlap") if seen <= same.length
+        trashed, candidates = @by_key.fetch(key, []).partition { |candidate| candidate[:trashed] }
+        same = candidates.select { |candidate| candidate[:account] == row[:account] } + trashed.select { |candidate| candidate[:account] == row[:account] }
+        if seen <= same.length
+          match = same[seen - 1]
+          next Verdict.new(result: "duplicate", of: match[:id], reason: match[:trashed] ? "previously_deleted" : "overlap")
+        end
         unknown = candidates.select { |candidate| candidate[:account] != row[:account] && (candidate[:account].nil? || row[:account].nil?) }
         if seen - same.length <= unknown.length
           next Verdict.new(result: "review", of: unknown[seen - same.length - 1][:id], reason: "unknown_account")
@@ -68,7 +79,7 @@ module Finance
         merchant = Categorizer.merchant_key(row[:description])
         if merchant
           near = @by_date_amount.fetch([row[:date].to_s, amount(row)], []).find do |candidate|
-            candidate[:account] == row[:account] && self.class.description_key(candidate[:description]) != self.class.description_key(row[:description]) &&
+            !candidate[:trashed] && candidate[:account] == row[:account] && self.class.description_key(candidate[:description]) != self.class.description_key(row[:description]) &&
               Categorizer.merchant_key(candidate[:description]) == merchant
           end
           next Verdict.new(result: "review", of: near[:id], reason: "near_match") if near

@@ -1,6 +1,11 @@
 module Finance
   # Creates the entries of recurring rules (周期记账) that are due, once per rule and date: the
   # (recurring_rule_id, recurring_on, account) unique index makes posting idempotent even if it runs twice.
+  #
+  # Occurrence identity (docs/architecture/transaction-lifecycle.md §6): an occurrence is handled as soon as any
+  # stored entry carries (rule, date), live or in the trash, exactly what the unique index sees. An occurrence the
+  # person moved to the trash is never posted again on the rule's own initiative; an explicit confirmation of that
+  # date (`only_on`) restores the trashed entry instead of failing against the index.
   class RecurringPoster
     def self.call(user:, today: Date.current, rules: nil, only_on: nil)
       new(user, today).call(rules, only_on: only_on)
@@ -35,7 +40,14 @@ module Finance
         dates = dates.select { |date| date == only_on } if only_on
         pending = false
         dates.each do |date|
-          next if Transaction.live.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date).exists?
+          stored = Transaction.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date)
+          next if stored.where(deleted_at: nil).exists?
+          if (trashed = stored.order(:id).to_a).any?
+            next unless only_on
+            trashed.each { |entry| @ledger.restore(entry) if entry.reload.deleted_at }
+            posted += 1
+            next
+          end
           if rule.recording_method == "smart_match"
             evaluation = @matcher.evaluate(rule, date)
             case evaluation.outcome
