@@ -115,13 +115,15 @@ class OcrPrivacyControlsTest < ActionDispatch::IntegrationTest
 
   test "web receipt upload is limited per address across accounts" do
     other = ma_user("privacy-ocr-ip@example.com", "Ip")
+    # One signed-in browser per account, signed in before counting starts: the counting store is the shared
+    # Rails.cache, so signing in again on every round would trip the sign-in limit (10/min/IP) instead.
+    browsers = [@user, other].map { |user| open_session.tap { |browser| ma_sign_in(user, client: browser) } }
     with_counting_store(Finance::ReceiptsController) do
       statuses = []
       70.times do |i|
-        ma_sign_in(i.even? ? @user : other)
-        post finance_receipts_path, params: {browser_document: {text: "x", checksum: "z"}}, env: {"REMOTE_ADDR" => "198.51.100.40"}
-        statuses << response.status
-        reset!
+        browser = browsers[i % 2]
+        browser.post finance_receipts_path, params: {browser_document: {text: "x", checksum: "z"}}, env: {"REMOTE_ADDR" => "198.51.100.40"}
+        statuses << browser.response.status
       end
       assert_not_includes statuses.first(60), 429
       assert_equal 429, statuses.last
