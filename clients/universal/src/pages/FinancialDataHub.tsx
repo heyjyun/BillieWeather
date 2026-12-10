@@ -15,7 +15,7 @@ import { ImportPreview } from "../components/ImportPreview";
 import { ocrWorkflowEnabled } from "../services/ocrFeature";
 import { commitDraft, importContext, ImportBlockedError } from "../services/universalImport";
 import { createPastedDraft } from "../services/pasteImport";
-import { allCategories, ImportPipelineError, type ImportContext, type ImportDraft } from "@billie/finance-core";
+import { allCategories, ImportPipelineError, localToday, type ImportContext, type ImportDraft } from "@billie/finance-core";
 import { openFailure } from "../services/databases";
 import { useFinance } from "../hooks/useFinance";
 import type { FinanceStore } from "../services/store";
@@ -78,7 +78,7 @@ function DataActivity({ version, onFocusIngestion }: { version: number; onFocusI
   const x = m.modules.addSync;
   const hub = financialDataHubCopy[locale].overview;
   const { store } = useFinance();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const currentMonth = today.slice(0, 7);
   const [summary, setSummary] = useState<{ statements: number; transactions: number } | null>(null);
   const [history, setHistory] = useState<ImportHistory | null>(null);
