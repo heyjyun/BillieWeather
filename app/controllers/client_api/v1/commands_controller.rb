@@ -13,6 +13,12 @@ module ClientApi
       MAX_ACCOUNTS = 100
       MAX_CATEGORIES = 200
       REF = /\A[A-Za-z0-9_-]{1,40}\z/
+      # How long the interpreted plan is kept for a retry of the same request id (lost response, reconnect). Erased
+      # afterwards by BillieCommand::Observability::Retention.
+      REPLAY_TTL = 1.day
+      # A request still "received" after this long was interrupted (the process died or the client went away); a
+      # retry of its id interprets it again instead of waiting forever. Longer than the interpreter's whole budget.
+      IN_PROGRESS_WINDOW = (BillieCommand::SystemTwo::Interpreter::WALL_CLOCK_BUDGET + 30).seconds
       ClientAccount = Struct.new(:id, :display_name, :custom_name, :name, :bank_name, :last4, :currency, :account_type, keyword_init: true)
 
       before_action :authenticate_client!
@@ -31,10 +37,7 @@ module ClientApi
         request_data = BillieCommand::Protocol.parse_request(@body.merge("client" => "desktop"))
         events.bind(request_id: request_data.request_id)
         record, created = BillieCommand::Observability::RequestLogger.start(current_user, request_data)
-        unless created
-          events.emit("command.recovered", status: record.status, params: {code: "duplicate_request"}, payload: {committed: false, replayed: true})
-          return render json: {plan: nil, route: record.route, rule_id: record.rule_id, events: events.log}
-        end
+        return replay(record, request_data, events) unless created || resume_interrupted?(record, request_data)
         events.emit("command.received", status: "received")
         context = client_context(request_data)
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -43,8 +46,11 @@ module ClientApi
           return render json: {plan: nil, route: record.route, rule_id: nil, events: events.log}
         end
         intents = plan["steps"].map { |step| step["intent"] }
+        # The plan is kept for REPLAY_TTL so a retry of this request id gets the same answer without a second
+        # provider call (and without a second charge).
         record.update!(status: (plan["kind"] == "unsupported") ? "unsupported" : "interpreted", intent: intents.first, intents: intents,
-          command_type: plan["kind"], parse_ms: elapsed(started), total_ms: elapsed(started))
+          command_type: plan["kind"], parse_ms: elapsed(started), total_ms: elapsed(started),
+          interpretation: {"plan" => plan, "route" => route, "rule_id" => rule}, interpretation_expires_at: REPLAY_TTL.from_now)
         events.emit("intent.resolved", status: "interpreted", params: {intents: intents, route: route})
         render json: {plan: plan, route: route, rule_id: rule, events: events.log}
       rescue BillieCommand::Protocol::Invalid => error
@@ -52,6 +58,36 @@ module ClientApi
       end
 
       private
+
+      # A request id seen before (retry after a lost response, reconnect, double submit): the original result is
+      # returned, never a second interpretation. The same id with different words is a client error (409).
+      def replay(record, request_data, events)
+        unless BillieCommand::Observability::RequestLogger.same_input?(record, request_data)
+          return render json: {error: "request_id_reused"}, status: :conflict
+        end
+        stored = record.interpretation if record.interpretation_expires_at&.future?
+        if stored.is_a?(Hash) && stored["plan"].is_a?(Hash)
+          events.emit("command.recovered", status: record.status, params: {code: "replayed"}, payload: {committed: false, replayed: true})
+          return render json: {plan: stored["plan"], route: stored["route"], rule_id: stored["rule_id"], replayed: true, events: events.log}
+        end
+        if record.status == "failed"
+          events.emit("command.failed", status: "failed", params: {code: record.error_code.presence || "ai_failed"}, payload: {committed: false, replayed: true})
+          return render json: {plan: nil, route: record.route, rule_id: nil, replayed: true, events: events.log}
+        end
+        # Still being interpreted by the first request ("in_progress": ask again shortly with the same id), or its
+        # stored plan has been erased ("duplicate_request": send the command as a new request).
+        code = (record.status == "received") ? "in_progress" : "duplicate_request"
+        events.emit("command.recovered", status: record.status, params: {code: code}, payload: {committed: false, replayed: true})
+        render json: {plan: nil, route: record.route, rule_id: record.rule_id, replayed: true, pending: code == "in_progress", events: events.log}
+      end
+
+      # Takes over a request that was received but never finished (interrupted before any result was stored). Exactly
+      # one retry wins the conditional update; any other sees it as in progress.
+      def resume_interrupted?(record, request_data)
+        return false unless record.status == "received" && BillieCommand::Observability::RequestLogger.same_input?(record, request_data)
+        BillieCommand::CommandRequest.where(id: record.id, status: "received", updated_at: ..IN_PROGRESS_WINDOW.ago)
+          .update_all(updated_at: Time.current) == 1
+      end
 
       # System 1 on the server, then System 2 only when System 1 abstains. Returns [plan, route, rule_id] or nil.
       def interpret_text(request_data, context, record, events)

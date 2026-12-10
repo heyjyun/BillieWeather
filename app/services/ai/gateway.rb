@@ -35,7 +35,9 @@ module Ai
           definition = target.definition
           raise Error, :unsupported unless definition.supports_request?(request, stream: !!on_delta, require_tools: require_tools, model: target.model)
           effort = (target.processor == "openai") ? request.reasoning_effort.presence : nil
-          routed = request.with(model: target.model, reasoning_effort: effort)
+          # The operation's wall-clock budget (Ai::Deadline) bounds this attempt: its timeout is cut to what is left,
+          # and with too little left nothing is sent (recorded as a blocked attempt, never billed).
+          routed = request.with(model: target.model, reasoning_effort: effort, timeout: Deadline.clamp(request.timeout))
           adapter = target.adapter
           reservation = UsageMeter.reserve!(user: user, target: target, request: routed, adapter: adapter, stream: !!on_delta, authorize: authorize)
           usage_event_ids << reservation.id
@@ -62,12 +64,24 @@ module Ai
           completed = true
           return Result.new(response: response, target: target, usage_event_ids: usage_event_ids)
         rescue Error => error
-          Rails.cache.write(circuit_key(target), true, expires_in: 15.seconds) if %i[unavailable timeout].include?(error.code)
+          # A timeout that the operation's own budget caused (its call was cut short, or no retry fitted) says nothing
+          # about the provider: it does not open the circuit, which would refuse every other person for 15 s.
+          Rails.cache.write(circuit_key(target), true, expires_in: 15.seconds) if %i[unavailable timeout].include?(error.code) && !Deadline.spent?
           error.provider_name = target.name
           error.usage_event_ids = usage_event_ids
           UsageMeter.finish!(user: user, reservation: reservation, target: target, error: error, duration_ms: elapsed(started), attempts: adapter.attempts)
           last_error = error
           raise unless !emitted && %i[unavailable timeout].include?(error.code) && index < targets.length - 1
+        rescue StandardError
+          # Anything else (a bug in an adapter, a callback that raised): the attempt may have reached the provider, so
+          # its usage event is closed as an error now, with the conservative estimate, instead of staying "reserved"
+          # until the reservation lapses. Every provider call ends in exactly one settled usage event.
+          begin
+            UsageMeter.finish!(user: user, reservation: reservation, target: target, error: Error.new(:failed), duration_ms: elapsed(started || request_started), attempts: adapter.attempts)
+          rescue StandardError => metering
+            Rails.logger.warn("[ai_gateway] usage event #{reservation.id} not settled: #{metering.class}")
+          end
+          raise
         end
       end
       raise last_error || Error.new(:not_configured)

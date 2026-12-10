@@ -5,7 +5,8 @@ module BillieCommand
     #
     # Touches ONLY these tables — never financial records, login history (five-year policy, LoginEvents), AI
     # usage (PrivacyRetention), security/audit events, or anything else with its own retention policy:
-    #   billie_command_requests       raw text erased at raw_expires_at (≤ 30 days); rows deleted after 180 days
+    #   billie_command_requests       raw text erased at raw_expires_at (≤ 30 days); the interpret-only plan kept for a
+    #                                 retry erased at interpretation_expires_at (1 day); rows deleted after 180 days
     #   billie_command_executions     plan/preview/result/undo data scrubbed after 30 days (rows cascade with requests)
     #   billie_command_samples        samples deleted at their recorded expires_at
     #   billie_command_shadow_results deleted after 180 days
@@ -65,6 +66,7 @@ module BillieCommand
       # People who have anything to clean (only ids; no content is read).
       def users_with_work(now)
         ids = CommandRequest.where(raw_expires_at: ..now).distinct.pluck(:user_id)
+        ids |= CommandRequest.where(interpretation_expires_at: ..now).distinct.pluck(:user_id)
         ids |= CommandRequest.where(created_at: ...(now - METADATA_DAYS.days)).distinct.pluck(:user_id)
         ids |= expired_payloads(now).distinct.pluck(:user_id)
         ids |= Turn.where(expires_at: ..now).distinct.pluck(:user_id)
@@ -82,6 +84,7 @@ module BillieCommand
         executions = expired_payloads(now).where(user_id: user_id)
         {
           raw_inputs_erased: requests.where(raw_expires_at: ..now).update_all(normalized_input: nil, raw_expires_at: nil),
+          interpretations_erased: requests.where(interpretation_expires_at: ..now).update_all(interpretation: nil, interpretation_expires_at: nil),
           executions_scrubbed: executions.update_all(plan: {}, preview: {}, result: nil, undo_payload: nil, record_versions: {}),
           # Executions are removed with their request (foreign key ON DELETE CASCADE).
           requests_deleted: requests.where(created_at: ...(now - METADATA_DAYS.days)).limit(BATCH * 20).delete_all,

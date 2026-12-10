@@ -33,10 +33,17 @@ module BillieCommand
     attr_reader :events
 
     # system_one: a SystemOne::Parser factory (->(user, context) { parser }), :default, or nil to skip System 1.
-    def initialize(user:, urls:, emit: nil, interpreter: nil, system_one: :default, now: Time.current)
+    # origin: "agent" when an AI agent hands over the words (Ai::CommandTools' free-text tool); set by server code
+    #   only, never from a request body. It is stored on the request, so the confirmation can re-check the agent
+    #   read-only switch and handlers apply their agent safeguards whichever layer understood the text.
+    # agent_scope: registry ids of the changes this agent may propose (a skill's writes); a plan with any other
+    #   change is refused before a preview exists. nil = no narrowing.
+    def initialize(user:, urls:, emit: nil, interpreter: nil, system_one: :default, now: Time.current, origin: nil, agent_scope: nil)
       @user = user
       @urls = urls
       @now = now
+      @origin = (origin.to_s == "agent") ? "agent" : nil
+      @agent_scope = agent_scope&.map(&:to_s)&.to_set
       @events = Observability::EventStream.new(&emit)
       @interpreter_factory = interpreter
       @system_one_factory = system_one
@@ -63,6 +70,7 @@ module BillieCommand
       request = Protocol::Request.new(request_id: request_id, input: label.to_s.first(80), normalized: label.to_s.first(80), locale: locale, client: "web",
         current_page: current_page, client_plan: nil, conversation_id: conversation_id.to_s.match?(Protocol::UUID) ? conversation_id.to_s.downcase : nil)
       @forced_plan = plan
+      @origin = "agent"
       handle(request, nil)
     rescue Protocol::Invalid => error
       @events.emit("command.failed", status: "rejected", params: {code: error.code, committed: false})
@@ -72,8 +80,15 @@ module BillieCommand
     def handle(request, cancel)
       started = clock
       @events.bind(request_id: request.request_id)
-      record, created = Observability::RequestLogger.start(@user, request, now: @now)
-      return recover(record) unless created
+      record, created = Observability::RequestLogger.start(@user, request, now: @now, origin: @origin)
+      unless created
+        # The same id with different words is not a retry: refuse it rather than report another command's state.
+        unless Observability::RequestLogger.same_input?(record, request)
+          @events.emit("command.failed", status: "rejected", params: {code: "request_id_reused"}, payload: {committed: false})
+          return nil
+        end
+        return recover(record)
+      end
       @record = record
       @events.emit("command.received", status: "received")
       @context = ContextBuilder.new(@user).build(locale: request.locale, current_page: request.current_page, now: @now)
@@ -84,6 +99,12 @@ module BillieCommand
       @learning = Learning::SampleCollector.sanitize(@user, request.normalized) if plan && plan["kind"] == "plan" && !@forced_plan
       return finish_request(started) unless plan
       intents = plan["steps"].map { |step| step["intent"] }
+      # An agent limited to a skill may only propose that skill's changes, also through its own words (finding F-1).
+      if @agent_scope && plan["kind"] == "plan" && (intents.select { |id| Registry.fetch(id)&.mutation? } - @agent_scope.to_a).any?
+        @record.update!(intent: intents.first, intents: intents, command_type: plan_type(plan))
+        fail!("outside_agent_scope", status: "rejected", committed: false)
+        return finish_request(started)
+      end
       @record.update!(intent: intents.first, intents: intents, command_type: plan_type(plan), parse_ms: elapsed(started), status: "interpreted")
       @events.emit("intent.resolved", status: "interpreted", params: {intents: intents, route: @record.route, kind: @intent&.kind}.compact)
       case plan["kind"]
@@ -122,6 +143,7 @@ module BillieCommand
 
     def confirm(execution_id, token, acknowledged: false, edits: nil)
       started = clock
+      committed = false
       execution = find_execution(execution_id)
       attach(execution)
       outcome = nil
@@ -140,8 +162,10 @@ module BillieCommand
         if execution.preview["confirmation"] == "explicit" && acknowledged != true
           raise Stop, "acknowledgement_required"
         end
-        # A change an AI agent proposed is refused once the person has made agents read-only since the preview.
-        raise Stop, "read_only" if execution.command_request&.route == "agent" && Ai::Preference.for(@user).agent_read_only?
+        # A change an AI agent proposed (structured tool call or its free-text tool) is refused once the person has
+        # made agents read-only since the preview. The preview itself is kept: nothing changed, and it becomes
+        # confirmable again if the person turns the switch back off before it expires.
+        raise Stop, "read_only" if agent_origin? && Ai::Preference.for(@user).agent_read_only?
         @events.emit("command.executing", status: "executing", execution_id: execution.id)
         steps = validated(execution.plan["steps"])
         mutations = steps.select { |step| step.command.mutation? }
@@ -176,32 +200,58 @@ module BillieCommand
         @record.update!(confirmation_outcome: "stale")
         return finish_request(started)
       end
-      @record.update!(confirmation_outcome: "confirmed")
+      # ---- after the COMMIT. The change is saved; nothing below may report it as failed or not committed, or a
+      # retry would repeat an authorized financial change. A follow-up read or a bookkeeping write that fails is
+      # logged and skipped, and the person is told what was committed.
+      committed = true
       @events.emit("command.committed", status: "committed", execution_id: execution.id)
-      all_steps = validated(execution.plan["steps"])
-      read_cards = run_reads(all_steps.select { |step| step.command.read? }, nil) || []
-      cards = execution.result["cards"] + read_cards
-      execution.update!(status: "completed", result: execution.result.merge("cards" => cards))
-      @record.update!(status: "completed", execution_outcome: "committed", execution_ms: elapsed(started))
+      cards = execution.result["cards"]
+      begin
+        @record.update!(confirmation_outcome: "confirmed")
+        cards += post_commit_reads(execution)
+        execution.update!(status: "completed", result: execution.result.merge("cards" => cards))
+        @record.update!(status: "completed", execution_outcome: "committed", error_code: nil, execution_ms: elapsed(started))
+      rescue StandardError => error
+        # Any error here (a database error, a bug in a read handler) comes after the commit: never a failure report.
+        Rails.logger.warn("[billie_command] post-commit bookkeeping failed for user #{@user.id}: #{error.class}")
+        settle_committed_records(execution)
+      end
       @events.emit("command.completed", status: "completed", execution_id: execution.id, payload: {cards: cards, undo: @undo, committed: true})
-      Learning::SampleCollector.record_stashed(request: @record, execution: execution, outcome: :confirmed)
-      Learning::SampleCollector.record_stashed(request: @record, execution: execution, outcome: :correction, feedback: @feedback) if @feedback
+      begin
+        Learning::SampleCollector.record_stashed(request: @record, execution: execution, outcome: :confirmed)
+        Learning::SampleCollector.record_stashed(request: @record, execution: execution, outcome: :correction, feedback: @feedback) if @feedback
+      rescue StandardError => error
+        Rails.logger.warn("[billie_command] learning sample not recorded: #{error.class}")
+      end
       finish_request(started)
     rescue Stop => stop
+      return nil if committed # never raised after the commit today; guarded so it can never report one as failed
       fail!(stop.message, execution: execution, committed: false)
     rescue Handlers::Base::Refused => refused
+      return nil if committed
       execution&.update!(status: "failed") if execution&.persisted? && execution.status == "awaiting_confirmation"
       fail!(refused.code, execution: execution, committed: false)
     rescue ActiveRecord::RecordNotFound
+      return nil if committed
       fail!("not_found", committed: false)
     rescue ActiveRecord::ActiveRecordError => error
+      # After the commit only timing bookkeeping can still raise; a committed change is never downgraded to "failed".
+      return nil if committed
       Rails.logger.warn("[billie_command] confirm failed for user #{@user.id}: #{error.class}")
-      begin
-        execution&.reload&.update!(status: "failed")
-      rescue
+      # The transaction rolled back, so the stored status is still the truth: read it instead of assuming.
+      state = begin
+        execution&.reload&.status
+      rescue ActiveRecord::ActiveRecordError
         nil
       end
-      fail!("execution_error", execution: execution, committed: false)
+      return recover_execution(execution, replayed: true) if %w[committed completed undone].include?(state)
+      begin
+        execution.update!(status: "failed") if state == "awaiting_confirmation"
+      rescue ActiveRecord::ActiveRecordError
+        nil
+      end
+      # state nil: the database could not be asked, so whether anything was saved is unknown (committed: nil).
+      fail!("execution_error", execution: execution, committed: state.nil? ? nil : false)
     end
 
     # ---------------------------------------------------------------- cancel / undo / show
@@ -559,6 +609,36 @@ module BillieCommand
       nil
     end
 
+    # The plan's question steps, answered after its changes were committed. Best effort: a read that cannot run now
+    # (refused, needs a question, database error, plan no longer valid) is skipped; the committed change stands.
+    def post_commit_reads(execution)
+      steps = validated(execution.plan["steps"]).select { |step| step.command.read? }
+      remember_reads(steps)
+      steps.filter_map do |step|
+        outcome = begin
+          ActiveRecord::Base.transaction(requires_new: true) { handler(step).run(step) }
+        rescue StandardError => error # Refused, a database error, or a bug in the read handler
+          Rails.logger.warn("[billie_command] read after commit skipped for user #{@user.id}: #{error.class}")
+          next nil
+        end
+        next nil if outcome.clarify?
+        card = outcome.card.merge(intent: step.command.id)
+        (@turn["answers"] ||= []) << Conversation::Store.answer_facts(card) if @turn
+        card
+      end
+    rescue Stop => stop
+      Rails.logger.warn("[billie_command] reads after commit skipped for user #{@user.id}: #{stop.message}")
+      []
+    end
+
+    # Bookkeeping after a commit failed part-way: write the minimum that keeps the stored state truthful.
+    def settle_committed_records(execution)
+      execution.class.where(id: execution.id, status: "committed").update_all(status: "completed", updated_at: Time.current)
+      @record.class.where(id: @record.id).update_all(status: "completed", execution_outcome: "committed", confirmation_outcome: "confirmed", error_code: nil, updated_at: Time.current)
+    rescue ActiveRecord::ActiveRecordError => error
+      Rails.logger.warn("[billie_command] committed state not recorded for user #{@user.id}: #{error.class}")
+    end
+
     # The read steps as validated (period resolved to dates), for "交通呢？" next turn.
     def remember_reads(steps)
       return unless @turn
@@ -702,8 +782,12 @@ module BillieCommand
     def handler_for(command)
       @handlers ||= {}
       @handlers[command.handler] ||= Handlers.const_get(command.handler, false).new(user: @user, context: @context, resolver: resolver, urls: @urls)
-      @handlers[command.handler].tap { |h| h.origin = (@forced_plan || @record&.route == "agent") ? "agent" : nil }
+      @handlers[command.handler].tap { |h| h.origin = agent_origin? ? "agent" : nil }
     end
+
+    # Whether an AI agent proposed this plan: a structured tool call (route "agent") or the agent's free-text tool
+    # (origin "agent", any route). Read from the stored request, so it holds at clarify, confirm and undo too.
+    def agent_origin? = @forced_plan.present? || @origin == "agent" || @record&.route == "agent" || @record&.origin == "agent"
 
     # ---------------------------------------------------------------- binding, recovery, failures
 

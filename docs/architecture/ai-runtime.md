@@ -140,3 +140,46 @@ OpenAI documents dynamic registration for eligible local/open-source apps and a 
 - **Usage and billing** reserve the request budget including bounded retries under a per-user lock. Unknown cloud pricing blocks a spend-capped call. Hosted managed inference requires configured pricing and a plan cost cap. Estimates, token counts and quota debits have distinct semantics. The test provider simulates ordered events. Live checkout, signed webhooks and actual charges need an authorized provider.
 - **Desktop** exposes Connected AI Accounts in the existing Settings registry and opens the configured website. The integrated status reader makes one authenticated read-only request to the configured BillieWeather server. It rejects redirects, validates response fields and cancels stale sessions. The privacy inventory, signed-in workflow and six status tests cover this boundary. The native Assistant can answer questions about the signed-in person’s website ledger using `POST /api/client/v1/ai/ask`. Opening the conversation discovers the available provider. Sending requires explicit consent to that provider, and a change of connection requires fresh consent. The device sends only the typed conversation and routing identifier. The server pins the connection for every round, uses read-only financial tools and returns the answer, provider, sources, monthly rows and reported usage. Local records stay in the device database. The command bar handles local changes and undo; the Web conversation at `#ask-billie` handles website proposals and confirmation. Direct native-device model execution still requires a local runtime bridge.
 - **Release** requires review of the exact deployment tree, an authenticated Development run for each cloud model advertised for release, encryption keys, model prices, operating limits, a tested Production restore and migration rehearsal, verified Identity/email, and an owner-approved Stable build. The latest deployment evidence is recorded separately. [Release handoff](../handoff/ai-runtime-codex-handoff.md) · [Progress and test results](../progress/ai-runtime-progress.md)
+
+## 9. Time budgets (2026-12-10, Fable deep architecture WS09)
+
+Each provider call has its own timeout (`Ai::Request#timeout`, 20 to 60 s). That alone does not bound an operation
+made of several calls: an agent conversation ran up to 4 rounds of 45 s each, with a retry and a fallback target per
+round, and a command interpretation ran two calls of 60 s. Either could outlive the request that started it.
+
+`Ai::Deadline` (`app/services/ai/deadline.rb`) is one wall-clock budget for a whole operation:
+
+| Operation | Budget | Where |
+| --- | --- | --- |
+| Agent conversation turn (Ask Billie, contextual assistants) | 90 s (`Ai::Agent::WALL_CLOCK_BUDGET`) | `Ai::Agent#run` |
+| Billie Command System 2 interpretation, repair included | 75 s (`Interpreter::WALL_CLOCK_BUDGET`) | `BillieCommand::SystemTwo::Interpreter#interpret` |
+| Any other caller | none unless it opens one with `Ai::Deadline.with(seconds) { ... }` | |
+
+Rules:
+
+- The budget uses the monotonic clock and lives in `Ai::Current.deadline`, which Rails resets after every request
+  and job. `Ai::Deadline.with` restores the previous value when its block ends. A nested budget can shorten the
+  outer one and never extends it.
+- `Ai::Gateway.complete` cuts each attempt's timeout to what is left (`Ai::Deadline.clamp`). With under 2 s left
+  it sends nothing: the attempt is recorded as a `blocked` usage event with code `timeout` and costs nothing.
+  `Ai::Adapters::Base` applies the same check before a retry, so a retry never starts after the budget is spent.
+  A timeout seen once the budget is spent (`Ai::Deadline.spent?`) is the operation's own doing: it does not open the
+  provider circuit, which would refuse every other person's calls to that target for 15 s.
+- `Ai::Agent` checks the budget before each tool call. With under 30 s left (`FINAL_ROUND_RESERVE`) and at least one
+  tool result in hand, it skips further tool rounds and asks for the answer from the results it has.
+- The budget is cooperative. Nothing is interrupted in the middle of a statement, so a database transaction is never
+  killed half-way. A provider call that has started ends at its own (clamped) timeout.
+
+Puma has no request timeout, and none is added. A thread-killing timeout (`Timeout.timeout`, rack-timeout's default
+mode) can interrupt a request between two statements of a ledger transaction or while it holds a row lock, and
+rack-timeout is not in the bundle. Requests are bounded by: the budgets above for AI work, the per-call provider
+timeouts, and the timeouts of the layers in front of Puma (Cloud Run request timeout, the Cloudflare Worker).
+The 90 s agent budget is below the 100 s an edge proxy waits for the first response byte.
+
+Not covered here: the Chronos forecast call (120 s) belongs to the forecast pipeline (WS11); it can adopt
+`Ai::Deadline.with` unchanged.
+
+Metering under failure: when an attempt raises anything other than `Ai::Error` after its usage event was reserved,
+the gateway closes the event as `error` (code `failed`) with the conservative estimate before re-raising. A usage
+event therefore never stays `reserved` because of an exception; only a killed process leaves one, and the next
+reservation for that person closes it as `timeout`.

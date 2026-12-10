@@ -129,6 +129,19 @@ module Finance
         return replay(stored, asked, &on_delta) if asked&.content == question
         request_id = nil # the id was reused for another question: answer it as a new request
       end
+      # One attempt per request id at a time: a double submit or an impatient retry while the first attempt is still
+      # with the provider must not run (and bill) the same question twice or store the turn twice. The marker is
+      # shared between processes (Rails.cache) and removed when the attempt ends; the retry then replays the stored turn.
+      in_flight = in_flight_key(request_id, book_key)
+      claimed = in_flight ? claim_in_flight(in_flight) : nil
+      raise Ai::Error, :rate_limited if claimed == :busy
+      # The first attempt may have stored its turn and released the marker between the replay check above and this
+      # claim: look again, now that no other attempt can be storing it.
+      if claimed == :claimed && (stored = turns.for_request(request_id))
+        asked = turns.where(role: "user").where(id: ...stored.id).order(:id).last
+        return replay(stored, asked, &on_delta) if asked&.content == question
+        request_id = nil
+      end
       product_help = ResponsePreference.requested(question) || AskBillieGuide.product_question?(question)
       financial_context = !product_help && financial_access?
       context = AskBilliePageContext.new(user: @user, page: page, record_id: record_id)
@@ -157,6 +170,22 @@ module Finance
         usage: result.fetch(:usage, {}), notices: result.fetch(:notices, []), disclaimer: (((financial_context == true) ? tax_disclaimer : I18n.t("billie.ask_billie_global.tax.general")) if tax),
         context: {page: context.page, label: context.label, record: financial_context == true && context.record?}, messages: stored.map(&:as_json),
         response: BillieResponse.present(artifact, user: @user, financial_access: financial_context == true, financial_context: financial_context == true))
+    ensure
+      Rails.cache.delete(in_flight) if claimed == :claimed
+    end
+
+    IN_FLIGHT_TTL = (Ai::Agent::WALL_CLOCK_BUDGET + 30).seconds
+
+    private def in_flight_key(request_id, book_key)
+      return nil unless request_id.to_s.match?(BillieResponse::UUID)
+      "ask_billie/in_flight/#{@user.id}/#{Digest::SHA256.hexdigest(book_key.to_s).first(16)}/#{request_id.to_s.downcase}"
+    end
+
+    # :claimed (this attempt runs and owns the marker), :busy (another attempt holds it) or :unknown (the cache
+    # could not answer: the attempt runs, because a cache outage must not stop Ask Billie).
+    private def claim_in_flight(key)
+      return :claimed if Rails.cache.write(key, true, unless_exist: true, expires_in: IN_FLIGHT_TTL)
+      Rails.cache.exist?(key) ? :busy : :unknown
     end
 
     # A retried request: the stored turn, re-validated for the current access. No confirmation token is reissued.

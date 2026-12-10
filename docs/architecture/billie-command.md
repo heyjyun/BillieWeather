@@ -143,6 +143,49 @@ and amount.
 **Undo**: one-shot, person-scoped, audited by the services it calls, refuses (`undo_conflict`) when any record
 it would touch changed since (content digest of the record), never overwrites later edits.
 
+### 4a. Confirmation, origin and retries (2026-12-10, Fable deep architecture WS09)
+
+**Who proposed the plan.** `billie_command_requests.origin` is `agent` when an AI agent produced the plan: a
+structured tool call (`Gateway#propose`, route `agent`) or the agent's free-text tool (`billie_command_text`, which
+runs `Gateway#interpret` and keeps the route of the layer that understood the words). It is set by server code only
+(`Gateway.new(origin: "agent")`), never from a request body. `CommandRequest#agent_origin?` is true for either form.
+Handlers receive `origin = "agent"` from it at preview, clarification, confirmation and undo.
+
+**What a confirmation re-checks, under the execution's row lock, against current state:**
+
+| Check | Source | Refusal |
+| --- | --- | --- |
+| The execution belongs to the signed-in person | `CommandExecution.owned_by` | `not_found` |
+| Status is `awaiting_confirmation` and not expired | execution row | `not_awaiting_confirmation`, `confirmation_expired` |
+| One-time token | HMAC digest | `confirmation_invalid` |
+| Agents are not read-only, for an agent-proposed plan of either form | `Ai::Preference#agent_read_only?` | `read_only` (the preview is kept; nothing changed) |
+| Every command is still registered and available to the person | `Execution::Validator` + `Registry.available_for` | `unsupported_command`, `stale_plan` |
+| Every record still resolves to the person's own record, locked | handler `prepare(lock: true)` | clarification or refusal |
+| Plan, operations and record versions are what was previewed | `binding_digest` | a new preview (`stale_preview`), never an execution |
+
+**Skill scope.** With a skill selected, the free-text tool may only propose that skill's changes
+(`Ai::CommandTools.text_scope`: the skill's registry writes plus their batch forms). Another change is refused as
+`outside_agent_scope` before a preview exists (finding F-1 of the BAIE safety suite). Without a skill the tool keeps
+the command engine's full range.
+
+**Exactly once.** The mutation and the execution's `committed` status are written in one transaction, so a repeated
+confirmation finds `committed` and replays the stored result (`replayed: true`). After that commit nothing reports
+the change as failed: a follow-up read that is refused or raises (a database error or any other exception) is
+skipped and logged, bookkeeping
+failures fall back to a minimal status write, and the response is `command.completed` with `committed: true`. A
+database error before the commit re-reads the stored status instead of assuming: `committed: false` when the row
+still awaits confirmation, the committed result when it does not, `committed: null` when the database cannot be
+asked.
+
+**Request ids.** A request id is one command. The same id with the same words is a retry and gets the stored state
+back; the same id with different words is refused (`request_id_reused`; HTTP 409 on the app endpoint). For
+interpret-only clients (`POST /api/client/v1/commands/interpret`) the plan is kept in
+`billie_command_requests.interpretation` for one day, so a retry after a lost response returns the same plan with
+`replayed: true` and no second provider call. A retry that arrives while the first request is still running gets
+`pending: true` (`in_progress`); a request still `received` after 105 s was interrupted and the next retry
+interprets it again. A failed interpretation replays its failure code. Retention erases the stored plan at
+`interpretation_expires_at`.
+
 ## 5. System 2
 
 `SystemTwo::Interpreter` → `Ai::Gateway.complete(task: command)` with `Ai::Current.purpose = :billie_command`.

@@ -60,8 +60,11 @@ module Ai
       writable = !(read_only || Preference.for(user).agent_read_only?)
       capabilities = CAPABILITIES.select { |_key, capability| (Array(capability[:tools]) & allowed_actions).any? }.keys
       commands = writable ? CommandTools.writes_for(allowed_actions, capabilities: capabilities) : []
+      # A selected skill narrows the free-text tool to that skill's changes; an unrestricted conversation keeps the
+      # command engine's full range (every change is still only a preview the person confirms).
+      text_scope = skill.present? ? CommandTools.text_scope(allowed_actions, capabilities: capabilities) : nil
       @command_tools = CommandTools.new(user: user, commands: commands, urls: urls || CommandTools.default_urls, locale: locale, conversation_id: conversation_id,
-        text_tool: writable && commands.any?)
+        text_tool: writable && commands.any?, text_scope: text_scope)
       @financial_reads = FinancialReads.new(user)
     end
 

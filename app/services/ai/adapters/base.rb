@@ -78,6 +78,8 @@ module Ai
         begin
           @attempts = attempts
           raise Error, :cancelled if cancel&.cancelled?
+          # A retry never starts after the operation's wall-clock budget is spent, and never runs past it.
+          timeout = Deadline.clamp(timeout)
           attempts += 1
           @attempts = attempts
           return perform_stream(request, uri, timeout: timeout, cancel: cancel, on_delta: stream) if stream

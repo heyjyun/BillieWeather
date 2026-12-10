@@ -35,6 +35,9 @@ module Ai
       "recurring" => %w[recurring.create recurring.update recurring.pause recurring.resume recurring.skip recurring.confirm]
     }.freeze
 
+    # A batch shape the free-text tool may produce when the agent may propose the single form.
+    BATCH_FORMS = {"account.create" => %w[account.create_batch], "transaction.create" => %w[transaction.batch_create]}.freeze
+
     # Parameter types an agent can fill as plain values. Batch shapes (items, operations) go through TEXT_TOOL.
     STRUCTURED = %w[text enum decimal date account category period currency integer record_id page].freeze
 
@@ -64,12 +67,23 @@ module Ai
       ids.uniq.filter_map { |id| BillieCommand::Registry.fetch(id) }.select { |command| command.mutation? && command.params.all? { |p| STRUCTURED.include?(p.type) } }
     end
 
+    # Every registry change an agent with these ids may propose in its own words (the free-text tool): the structured
+    # writes plus their batch forms. Used to keep a skill-scoped agent inside its skill (finding F-1).
+    def self.text_scope(allowed_ids, capabilities: [])
+      ids = allowed_ids.flat_map { |id| SMART_WRITES.fetch(id, [id]) } + capabilities.flat_map { |cap| CAPABILITY_WRITES.fetch(cap, []) }
+      ids = ids.uniq.select { |id| BillieCommand::Registry.fetch(id)&.mutation? }
+      (ids + ids.flat_map { |id| BATCH_FORMS.fetch(id, []) }).uniq
+    end
+
     attr_reader :proposals, :clarifications
 
     # urls: the controller's URL builder (BillieCommand cards link to pages). conversation_id: an Ask Billie thread id
     # (uuid) so TEXT_TOOL follow-ups use what that thread established.
-    def initialize(user:, commands:, urls:, locale: nil, conversation_id: nil, text_tool: true)
+    # text_scope: registry change ids the free-text tool may propose (nil = any registered change, the unrestricted
+    # conversation's behaviour; a skill passes its own writes).
+    def initialize(user:, commands:, urls:, locale: nil, conversation_id: nil, text_tool: true, text_scope: nil)
       @user = user
+      @text_scope = text_scope
       @commands = commands.index_by { |command| self.class.tool_name(command.id) }
       @urls = urls
       @locale = locale
@@ -99,7 +113,9 @@ module Ai
       if name == TEXT_TOOL && @text_tool
         text = arguments["text"]
         return {error: "invalid_arguments"} unless arguments.keys == ["text"] && text.is_a?(String) && text.strip.present? && text.length <= BillieCommand::Protocol::MAX_INPUT
-        gateway = BillieCommand::Gateway.new(user: @user, urls: @urls, interpreter: ->(_user, _context) { NoSystemTwo.new })
+        # origin "agent": the words come from the model, so the request is recorded as agent-proposed and the
+        # confirmation applies the agent rules (read-only switch, handler safeguards) like a structured proposal.
+        gateway = BillieCommand::Gateway.new(user: @user, urls: @urls, interpreter: ->(_user, _context) { NoSystemTwo.new }, origin: "agent", agent_scope: @text_scope)
         gateway.interpret({"request_id" => SecureRandom.uuid, "schema_version" => BillieCommand::Registry::SCHEMA_VERSION, "input" => text, "locale" => @locale&.to_s,
                            "client" => "web", "context" => {"current_page" => "ask_billie", "conversation_id" => @conversation_id}.compact})
         return outcome(gateway, "text")

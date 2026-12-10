@@ -10,6 +10,9 @@ module BillieCommand
 
       MAX_OUTPUT_TOKENS = 900
       TIMEOUT = 60
+      # Wall-clock budget for the whole interpretation, repair call included (Ai::Deadline): the second call gets only
+      # what the first one left, so a command never waits 2 x TIMEOUT plus retries.
+      WALL_CLOCK_BUDGET = 75
       CACHE_TTL = 2.minutes
 
       def initialize(user:, context:)
@@ -24,16 +27,19 @@ module BillieCommand
           return Result.new(**cached.symbolize_keys.merge(cached: true, input_tokens: 0, output_tokens: 0, cost_micros: 0, cost_kind: "none", usage_event_ids: []))
         end
         usage_ids = []
-        response = call(compiled, compiled.message, usage_ids, cancel)
-        plan, problem = parse(response.response, compiled)
+        response = plan = nil
         repaired = false
-        if problem
-          repaired = true
-          retry_compiled = (problem == :not_offered) ? PromptCompiler.compile(input: input, context: @context, user: @user, full: true) : compiled
-          note = "Your previous answer was rejected (#{problem}). Answer again following the schema and using only the listed commands."
-          response = call(retry_compiled, JSON.generate(JSON.parse(retry_compiled.message).merge("note" => note)), usage_ids, cancel)
-          plan, problem = parse(response.response, retry_compiled)
-          raise Ai::Error, :invalid_result if problem
+        Ai::Deadline.with(WALL_CLOCK_BUDGET) do
+          response = call(compiled, compiled.message, usage_ids, cancel)
+          plan, problem = parse(response.response, compiled)
+          if problem
+            repaired = true
+            retry_compiled = (problem == :not_offered) ? PromptCompiler.compile(input: input, context: @context, user: @user, full: true) : compiled
+            note = "Your previous answer was rejected (#{problem}). Answer again following the schema and using only the listed commands."
+            response = call(retry_compiled, JSON.generate(JSON.parse(retry_compiled.message).merge("note" => note)), usage_ids, cancel)
+            plan, problem = parse(response.response, retry_compiled)
+            raise Ai::Error, :invalid_result if problem
+          end
         end
         usage = Ai::TaskUsage.summary(@user, usage_ids, token_breakdown: true)
         result = Result.new(plan: plan, provider: response.target.processor, model: response.response.model.presence || response.target.model,
