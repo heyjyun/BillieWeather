@@ -183,6 +183,15 @@ class ReleaseTargetTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, stage)
             self.assertIn("gate 'regression' has not passed", result.stderr, stage)
 
+    def test_migrate_refuses_until_the_regression_has_passed(self):
+        # The Production schema change is irreversible: it may not run ahead of the regression either.
+        self.gates(("preflight", "passed", "p"), ("backup", "passed", "/b/production-20261205T000000Z.dump.gpg"),
+                   ("rehearse", "passed", "r"))
+        result = self.run_release("migrate")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("gate 'regression' has not passed", result.stderr)
+        self.assertNotIn("migrate", {e["stage"] for e in self.recorded()})
+
     def test_regression_needs_preflight(self):
         result = self.run_release("regression")
         self.assertNotEqual(result.returncode, 0)

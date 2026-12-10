@@ -74,7 +74,8 @@ previous_stage() {
   esac
 }
 # Stages that need the full regression of this exact commit to have passed (in addition to their predecessor).
-NEEDS_REGRESSION=" deploy verify-deploy acceptance "
+# `migrate` is included: a Production schema change is irreversible, so it must not run ahead of a passing regression.
+NEEDS_REGRESSION=" migrate deploy verify-deploy acceptance "
 # Stages that need a verified Cloud Run Production release for this commit (not only their direct predecessor).
 AFTER_PRODUCTION_DEPLOY=" identity acceptance recovery stable-build install stable-acceptance "
 # A Production deploy is a passed `deploy` whose evidence is the Cloud Run release verification line.
