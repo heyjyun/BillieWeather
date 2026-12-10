@@ -16,6 +16,8 @@ CODES = %w[require_csv filename_too_long statement_empty statement_size_limit cs
   pdf_generic_1 pdf_generic_2 pdf_skipped_balance pdf_row_two_dates pdf_row_warning pdf_row_multiple_amounts pdf_row_no_amount
   pdf_row_no_description pdf_row_shortened_description pdf_uncertain_year pdf_blank_pages pdf_warning_limit pdf_amount_currency
   pdf_amount_markers pdf_amount_unsigned pdf_amount_limit pdf_amount_unreadable
+  pdf_date_order_assumed_mdy pdf_date_order_assumed_dmy pdf_date_order_conflict pdf_date_order_apparent_conflict
+  pdf_not_reconciled pdf_rows_do_not_reconcile
   pdf_imported_automatically pdf_review_imported pdf_needs_review pdf_discarded].freeze
 # App key => Rails billie.finance.ui key.
 REVIEW = {

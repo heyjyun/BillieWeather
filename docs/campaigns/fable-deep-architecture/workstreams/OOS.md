@@ -1,5 +1,9 @@
 # OOS: audit findings marked "out of campaign scope"
 
+## Codex checkpoint
+
+VL2-13 was reproduced on Ruby 4.0.10 with both ambiguous monthly rows and a mixed-order footer. Rails repair e1073064 passed 149 tests. The TypeScript implementation uses the same transaction and period evidence as Rails, flags unresolved dates and conflicting reference dates for review, and checks balance reconciliation. Independent integration verification passed 23 Rails tests (105 assertions), 72 Vitest cases in five suites and the TypeScript check. The translation table contains 68 messages in each of six locales.
+
 Agent `claude-b2962c5e-oos`, model id `claude-opus-5-5` (Opus 5.5). Test tags `fdoosm` (working tree), `fdoosx`
 (clean `git archive HEAD` export plus overlay), helper `fdoos`. Helpers: `-oos-a` (Sonnet, PWA-143), `-oos-b`
 (Sonnet, PWA-144).

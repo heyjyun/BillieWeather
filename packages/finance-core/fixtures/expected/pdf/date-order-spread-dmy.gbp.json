@@ -1,0 +1,43 @@
+{
+  "today": "2026-12-10",
+  "rows": [
+    {
+      "bookedOn": "2025-03-01",
+      "description": "Coffee",
+      "amount": "-1.00"
+    },
+    {
+      "bookedOn": "2025-03-04",
+      "description": "Lunch",
+      "amount": "-2.00"
+    },
+    {
+      "bookedOn": "2025-03-09",
+      "description": "Books",
+      "amount": "-3.00"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "pdf_generic_1",
+      "vars": {}
+    },
+    {
+      "code": "pdf_generic_2",
+      "vars": {}
+    },
+    {
+      "code": "pdf_date_order_assumed_dmy",
+      "vars": {
+        "date": "1/3"
+      }
+    },
+    {
+      "code": "pdf_not_reconciled",
+      "vars": {}
+    }
+  ],
+  "closingBalanceCents": null,
+  "closingBalanceOn": null,
+  "autoImportable": false
+}

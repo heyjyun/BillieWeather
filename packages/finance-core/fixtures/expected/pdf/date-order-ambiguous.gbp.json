@@ -1,0 +1,29 @@
+{
+  "today": "2026-12-10",
+  "rows": [
+    {
+      "bookedOn": "2025-04-03",
+      "description": "TESCO STORES",
+      "amount": "-12.50"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "pdf_generic_1",
+      "vars": {}
+    },
+    {
+      "code": "pdf_generic_2",
+      "vars": {}
+    },
+    {
+      "code": "pdf_date_order_assumed_dmy",
+      "vars": {
+        "date": "3/4"
+      }
+    }
+  ],
+  "closingBalanceCents": 8750,
+  "closingBalanceOn": null,
+  "autoImportable": false
+}

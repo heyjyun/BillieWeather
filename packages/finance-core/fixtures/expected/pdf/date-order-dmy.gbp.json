@@ -1,0 +1,28 @@
+{
+  "today": "2026-12-10",
+  "rows": [
+    {
+      "bookedOn": "2025-03-03",
+      "description": "TESCO STORES",
+      "amount": "-12.50"
+    },
+    {
+      "bookedOn": "2025-03-15",
+      "description": "Salary",
+      "amount": "+40.00"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "pdf_generic_1",
+      "vars": {}
+    },
+    {
+      "code": "pdf_generic_2",
+      "vars": {}
+    }
+  ],
+  "closingBalanceCents": 12750,
+  "closingBalanceOn": "2025-03-31",
+  "autoImportable": true
+}

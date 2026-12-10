@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { findFileInput } from "./uiHelpers";
-// Both clear and ambiguous PDFs open review. No statement is written before confirmation. (PDF text reading itself is covered in pdfImport.test.ts.)
+// No PDF statement is written before confirmation. Text extraction itself is covered in pdfImport.test.ts.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import initSqlJs from "sql.js";
 import { migrate, openInShell } from "./helpers";
@@ -34,7 +34,7 @@ vi.mock("../src/services/account", async (importOriginal) => {
 
 // Page text per file, keyed by the file's first bytes.
 const PAGES: Record<string, string[]> = {
-  "%PDF-clear": ["Statement period: October 1, 2025 through October 31, 2025\n10/02 Payroll ACME Corp +2,400.00\n10/05 Grocery Market -86.35\n"],
+  "%PDF-footer": ["Statement period: 10/01/2025 through 10/31/2025\nOpening balance 0.00\n10/02 Payroll ACME Corp +2,400.00\n10/05 Grocery Market -86.35\nEnding balance 2,313.65\nPrinted on 31/10/2025\n"],
   "%PDF-unclear": ["Statement period ending 2025-11-30\n11/03 Bookstore 24.10\n11/04 Bakery -3.50\n11/05 Running total 10.00 990.00\n"],
 };
 vi.mock("../src/services/pdfText", () => ({
@@ -56,7 +56,7 @@ async function upload(name: string, content: string) {
   await act(async () => fireEvent.change(input, { target: { files: [file] } }));
 }
 
-it("requires review for both clear and ambiguous text PDFs", async () => {
+it("highlights document-wide date order and individual amount warnings before confirmation", async () => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const path = String(input).replace(`${API_ORIGIN}/api/client/v1/finance`, "");
     if (path === "") return new Response(JSON.stringify({ currency: null, version: "v0", statement_count: 0, transaction_count: 0 }), { status: 200 });
@@ -78,13 +78,15 @@ it("requires review for both clear and ambiguous text PDFs", async () => {
   await screen.findByRole("navigation");
   await nav("Import");
 
-  await upload("october.pdf", "%PDF-clear");
+  await upload("october.pdf", "%PDF-footer");
   await screen.findByRole("heading", { name: "Review your extracted transactions." });
+  expect(within(document.querySelector<HTMLElement>(".bw-pdf-warnings")!)
+    .getByText(/31\/10\/2025.*different day\/month order/)).toBeTruthy();
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Confirm and import transactions" }).disabled).toBe(true);
   await nav("All Transactions");
   expect(screen.queryByText("Payroll ACME Corp")).toBeNull();
   await nav("Import");
-  await upload("october.pdf", "%PDF-clear");
+  await upload("october.pdf", "%PDF-footer");
   fireEvent.click(await screen.findByLabelText(/I reviewed the included rows/));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm and import transactions" })));
   await screen.findByText(/october\.pdf: Imported 2 reviewed PDF transactions/);

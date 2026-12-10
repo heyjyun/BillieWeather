@@ -13,18 +13,26 @@ export interface PeriodReader {
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-/** The Rails wording: English labels, ISO, M/D/YYYY and "Mon D, YYYY" dates. */
-export const ENGLISH_PERIOD_READER: PeriodReader = {
+/** Which part of a slash date comes first: month (03/04 = March 4) or day (03/04 = 3 April). */
+export type SlashDateOrder = "mdy" | "dmy";
+
+/** The Rails wording: English labels, ISO, slash dates in `order` and "Mon D, YYYY" dates. */
+export function englishPeriodReader(order: SlashDateOrder = "mdy"): PeriodReader {
+  return {
   label: /statement\s+(?:period|date)|billing\s+(?:period|cycle)|closing\s+date|period\s+(?:ending|covered)|for\s+the\s+period|(?:through|thru)\b|\bending\b/i,
   datesIn(text: string): IsoDate[] {
     const dates: Array<IsoDate | null> = [];
     for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) dates.push(build(m[1], m[2], m[3]));
-    for (const m of text.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g)) dates.push(build(m[3], m[1], m[2]));
+    for (const m of text.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g)) dates.push(order === "dmy" ? build(m[3], m[2], m[1]) : build(m[3], m[1], m[2]));
     const long = new RegExp(String.raw`\b(${MONTHS.join("|")})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b`, "gi");
     for (const m of text.matchAll(long)) dates.push(build(m[3], MONTHS.indexOf(m[1].toLowerCase().slice(0, 3)) + 1, m[2]));
     return dates.filter((date): date is IsoDate => date !== null);
   },
-};
+  };
+}
+
+/** The Rails wording with month-first slash dates. */
+export const ENGLISH_PERIOD_READER: PeriodReader = englishPeriodReader("mdy");
 
 /**
  * Port of statement_year_resolver.rb: which year short "MM/DD" dates belong to. The

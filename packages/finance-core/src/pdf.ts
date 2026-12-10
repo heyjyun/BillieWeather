@@ -7,10 +7,10 @@ import { CURRENCIES, type Currency, type IsoDate, type ParsedStatement } from "@
 import type { Categorizer } from "./categorizer";
 import { ImportError, parseStatement } from "./importer";
 import { detectDuplicates } from "./ledger/dedupe";
-import { decimalToCents, MONEY_LIMIT_CENTS } from "./money";
+import { centsToDecimalString, decimalToCents, MONEY_LIMIT_CENTS } from "./money";
 import type { ExistingTransaction } from "./universal/relations";
 import { accountKey, type AccountKind, type AccountRef } from "./universal/schema";
-import { isoDate, localToday, StatementYearResolver, validDate } from "./statementYear";
+import { englishPeriodReader, isoDate, localToday, StatementYearResolver, validDate, type SlashDateOrder } from "./statementYear";
 
 export { StatementYearResolver };
 
@@ -29,7 +29,8 @@ export type PdfAmountWarningCode = "pdf_amount_currency" | "pdf_amount_markers" 
 export type PdfWarningCode =
   | (typeof PDF_GENERIC_NOTICES)[number] | PdfAmountWarningCode
   | "pdf_skipped_balance" | "pdf_row_two_dates" | "pdf_row_multiple_amounts" | "pdf_row_no_amount" | "pdf_row_no_description"
-  | "pdf_row_shortened_description" | "pdf_uncertain_year" | "pdf_blank_pages" | "pdf_warning_limit";
+  | "pdf_row_shortened_description" | "pdf_uncertain_year" | "pdf_blank_pages" | "pdf_warning_limit"
+  | "pdf_date_order_apparent_conflict" | "pdf_date_order_assumed_mdy" | "pdf_date_order_assumed_dmy" | "pdf_not_reconciled" | "pdf_rows_do_not_reconcile";
 
 export interface PdfWarning {
   code: PdfWarningCode;
@@ -91,10 +92,21 @@ const CLOSING_BALANCE = new RegExp(String.raw`\b(?:ending|closing)\s+balance\b[^
 const DATE_ANYWHERE = new RegExp(DATE_TOKEN, "g");
 const DATE_PREFIX = new RegExp(String.raw`^(${DATE_TOKEN})\s+(.+)$`);
 const SECOND_DATE = new RegExp(String.raw`^${DATE_TOKEN}\s+`);
-const DATE_RANGE_REST = new RegExp(String.raw`^(?:through|to|[-–—])\s*${DATE_TOKEN}$`, "i");
 // Rails uses a lookbehind (?<!\S); Safari 15 cannot parse lookbehinds, so the boundary is captured instead.
 const TRAILING_MONEY = new RegExp(String.raw`(^|\s)(${MONEY_TOKEN})\s*$`, "i");
 const SUMMARY_DESCRIPTION = /^(?:(?:beginning|opening|ending|closing|available|current|previous)\s+(?:daily\s+)?balance|balance\s+(?:forward|brought forward)|total\s+(?:credits|debits|deposits|withdrawals|payments))\b/i;
+// Balances that check the extracted rows are complete (PWA-105); a card's "previous"/"new" balance counts here.
+const BALANCE_AMOUNT = String.raw`[^\d()+-]*?([-+]?\(?\s*[$£€¥]?\s*[-+]?${NUMBER_TOKEN}\)?)(?:\s*(CR|DR)\b)?`;
+const OPENING_BALANCE = new RegExp(String.raw`\b(?:(?:beginning|opening|starting|previous)\s+balance|balance\s+(?:brought\s+)?forward)\b` + BALANCE_AMOUNT, "i");
+const END_BALANCE = new RegExp(String.raw`\b(?:ending|closing|new)\s+balance\b` + BALANCE_AMOUNT, "i");
+// Slash dates are day-first or month-first depending on the issuer (PWA-098); see inferSlashDateOrder.
+const MONTH_FIRST_CURRENCIES = ["USD", "CAD"];
+const SLASH_PAIR = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/;
+// Rails uses (?<![\d/]); Safari 15 cannot parse lookbehinds, so the boundary is captured instead.
+const FULL_SLASH_DATE = /(^|[^\d/])(\d{1,2})\/(\d{1,2})\/(\d{4})(?![\d/])/g;
+const PERIOD_LABEL = /^(?:statement\s+(?:period|date)|billing\s+(?:period|cycle)|closing\s+date|period\s+(?:ending|covered)|for\s+the\s+period|through|thru|ending)\b[\s:.-]*/i;
+const PERIOD_RANGE = new RegExp(String.raw`^${DATE_TOKEN}\s*(?:through|thru|to|[-–—])\s*${DATE_TOKEN}$`, "i");
+const SINGLE_DATE = new RegExp(`^${DATE_TOKEN}$`);
 const SYMBOL_CURRENCIES: Record<string, string[]> = { $: ["USD", "CAD", "AUD", "NZD", "SGD", "HKD"], "£": ["GBP"], "€": ["EUR"], "¥": ["JPY", "CNY"] };
 
 export interface PdfExtractOptions {
@@ -135,7 +147,8 @@ function extractRows(text: string, options: PdfExtractOptions): PdfDraft {
   // Ruby: tr(" −", " -") and drop control characters except tab/newline/CR.
   // eslint-disable-next-line no-control-regex
   const normalized = text.replace(/ /g, " ").replace(/−/g, "-").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
-  const resolver = new StatementYearResolver(normalized, options.today ?? localToday());
+  const [order, ambiguousDate, conflictDate] = inferSlashDateOrder(normalized, options.currency);
+  const resolver = new StatementYearResolver(normalized, options.today ?? localToday(), englishPeriodReader(order));
   const closingBalanceCents = detectClosingBalance(normalized);
   const closingBalanceOn = closingBalanceCents !== null && resolver.confident ? resolver.endDate : null;
   let usedPartialDates = false;
@@ -145,7 +158,7 @@ function extractRows(text: string, options: PdfExtractOptions): PdfDraft {
     if (!match) continue;
     const dateText = match[1];
     let rest = rubyStrip(match[2]);
-    if (DATE_RANGE_REST.test(rest)) continue;
+    if (PERIOD_RANGE.test(rubyStrip(line))) continue;
     if (SUMMARY_DESCRIPTION.test(rest)) {
       warnings.push({ code: "pdf_skipped_balance", vars: {} });
       continue;
@@ -185,6 +198,10 @@ function extractRows(text: string, options: PdfExtractOptions): PdfDraft {
     }
     rows.push({ bookedOn, description: rest, amount });
   }
+  if (ambiguousDate !== null) warnings.push({ code: `pdf_date_order_assumed_${order}`, vars: { date: ambiguousDate } });
+  if (conflictDate) warnings.push({ code: "pdf_date_order_apparent_conflict", vars: { date: conflictDate } });
+  const reconciliation = reconciliationWarning(normalized, rows);
+  if (reconciliation) warnings.push(reconciliation);
   if (usedPartialDates && !resolver.confident) warnings.push({ code: "pdf_uncertain_year", vars: { date: resolver.endDate } });
   return { rows, warnings, closingBalanceCents, closingBalanceOn, autoImportable: false };
 
@@ -193,20 +210,85 @@ function extractRows(text: string, options: PdfExtractOptions): PdfDraft {
     let match: RegExpExecArray | null;
     if ((match = /^(\d{1,2})\/(\d{1,2})$/.exec(value))) {
       usedPartialDates = true;
-      [month, day] = [Number(match[1]), Number(match[2])];
+      [month, day] = order === "dmy" ? [Number(match[2]), Number(match[1])] : [Number(match[1]), Number(match[2])];
       const found = resolver.yearFor(month, day);
       if (found === null) throw new ImportError("pdf_invalid_row_date", row);
       year = found;
     } else if ((match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value))) {
       [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
     } else if ((match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value))) {
-      [month, day, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
+      [month, day, year] = order === "dmy" ? [Number(match[2]), Number(match[1]), Number(match[3])] : [Number(match[1]), Number(match[2]), Number(match[3])];
     } else {
       throw new ImportError("pdf_invalid_row_date", row);
     }
     if (!validDate(year, month, day) || year < 1900 || year > 2100) throw new ImportError("pdf_invalid_row_date", row);
     return isoDate(year, month, day);
   }
+}
+
+/** Infer order only from transaction dates and statement period fields. */
+function inferSlashDateOrder(text: string, currency: Currency): [SlashDateOrder, string | null, string | null] {
+  const dates: string[] = [];
+  const lines = text.split("\n").map(rubyStrip);
+  for (const [index, line] of lines.entries()) {
+    const label = PERIOD_LABEL.exec(line);
+    if (label || PERIOD_RANGE.test(line)) {
+      let period = label ? line.slice(label[0].length) : line;
+      const next = lines[index + 1] ?? "";
+      if (!period && (PERIOD_RANGE.test(next) || SINGLE_DATE.test(next))) period = next;
+      for (const m of period.matchAll(FULL_SLASH_DATE)) dates.push(m.slice(2).join("/"));
+      continue;
+    }
+    const match = DATE_PREFIX.exec(line);
+    if (!match || SUMMARY_DESCRIPTION.test(rubyStrip(match[2]))) continue;
+    dates.push(match[1]);
+  }
+  const pairOf = (value: string): [number, number] | null => {
+    const m = SLASH_PAIR.exec(value);
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  };
+  const pairs = dates.map(pairOf).filter((pair): pair is [number, number] => pair !== null);
+  const dayFirst = pairs.find(([first, second]) => first > 12 && first <= 31 && second >= 1 && second <= 12);
+  const monthFirst = pairs.find(([first, second]) => second > 12 && second <= 31 && first >= 1 && first <= 12);
+  if (dayFirst && monthFirst) {
+    throw new ImportError("pdf_date_order_conflict", undefined, { first: dayFirst.join("/"), second: monthFirst.join("/") });
+  }
+  const hint = MONTH_FIRST_CURRENCIES.includes(currency) ? "mdy" : "dmy";
+  const order = dayFirst ? "dmy" : monthFirst ? "mdy" : hint;
+  const ambiguous = !dayFirst && !monthFirst && pairs.find(([first, second]) =>
+    first !== second && first >= 1 && first <= 12 && second >= 1 && second <= 12);
+  for (const m of text.matchAll(FULL_SLASH_DATE)) {
+    const [month, day] = order === "mdy" ? [Number(m[2]), Number(m[3])] : [Number(m[3]), Number(m[2])];
+    if (month > 12 && month <= 31 && day >= 1 && day <= 12) {
+      return [order, ambiguous ? ambiguous.join("/") : null, m.slice(2).join("/")];
+    }
+  }
+  return [order, ambiguous ? ambiguous.join("/") : null, null];
+}
+
+/** Port of PdfStatementExtractor#reconciliation_warning (PWA-105): null when opening +/- rows = ending balance. */
+function reconciliationWarning(text: string, rows: PdfDraftRow[]): PdfWarning | null {
+  if (rows.length === 0 || rows.some((row) => row.amount === "")) return null;
+  const opening = uniqueBalance(text, OPENING_BALANCE);
+  const ending = uniqueBalance(text, END_BALANCE);
+  if (opening === null || ending === null) return { code: "pdf_not_reconciled", vars: {} };
+  const total = rows.reduce((sum, row) => sum + decimalToCents(row.amount), 0);
+  if (opening + total === ending || opening - total === ending) return null;
+  return { code: "pdf_rows_do_not_reconcile", vars: { total: centsToDecimalString(total), change: centsToDecimalString(ending - opening) } };
+}
+
+function uniqueBalance(text: string, pattern: RegExp): number | null {
+  const found = new Set<number>();
+  for (const line of text.split("\n")) {
+    const match = pattern.exec(line.replace(DATE_ANYWHERE, " "));
+    if (!match) continue;
+    const token = match[1];
+    const negative = token.includes("(") || token.includes("-") || match[2]?.toUpperCase() === "DR";
+    const cents = decimalToCents(token.replace(/[^\d.]/g, ""));
+    found.add(negative ? -cents : cents);
+  }
+  const [only] = [...found];
+  return found.size === 1 && Math.abs(only) < MONEY_LIMIT_CENTS ? only : null;
 }
 
 /** A trailing money token as a signed decimal string, or "" with the reason it was unclear. */

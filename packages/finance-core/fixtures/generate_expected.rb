@@ -87,8 +87,11 @@ File.write(File.join(out, "errors.json"), JSON.pretty_generate(errors) + "\n")
 # variables so the TypeScript port can be compared message by message.
 I18n.keep_variables = true
 
-def pdf_extract(pages)
-  extractor = Finance::PdfStatementExtractor.new(user: FIXTURE_PERSON, file: nil, currency: "USD")
+# A file named <name>.<currency>.txt (for example date-order-dmy.gbp.txt) is read in that currency; others in USD.
+def pdf_currency(path) = File.basename(path)[/\.([a-z]{3})\.txt\z/, 1]&.upcase || "USD"
+
+def pdf_extract(pages, currency: "USD")
+  extractor = Finance::PdfStatementExtractor.new(user: FIXTURE_PERSON, file: nil, currency: currency)
   raise Finance::StatementImporter::ImportError, I18n.t("billie.backend.pdf_no_text") if pages.all?(&:blank?)
   rows, warnings = extractor.send(:extract_rows, pages.join("\n"))
   raise Finance::StatementImporter::ImportError, I18n.t("billie.backend.pdf_no_rows") if rows.empty?
@@ -108,7 +111,7 @@ end
 pdf_out = File.join(out, "pdf")
 Dir.mkdir(pdf_out) unless Dir.exist?(pdf_out)
 Dir[File.join(root, "pdf", "*.txt")].sort.each do |path|
-  extractor, rows, warnings = pdf_extract(File.read(path, encoding: "UTF-8").split("\f", -1))
+  extractor, rows, warnings = pdf_extract(File.read(path, encoding: "UTF-8").split("\f", -1), currency: pdf_currency(path))
   draft = Finance::StatementDraft.new(rows: rows, warnings: warnings.map { |w| w.is_a?(Array) ? w.first : w })
   result = {
     today: Date.current.iso8601,

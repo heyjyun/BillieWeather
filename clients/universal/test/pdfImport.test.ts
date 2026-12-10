@@ -5,14 +5,18 @@ import { importFile, importPdfReview } from "../src/services/importFile";
 import { pageText, readPdfPages } from "../src/services/pdfText";
 import { StoreError } from "../src/services/store";
 
+const OCTOBER_PERIOD = "Statement period: 10/01/2025 through 10/31/2025";
+
 const CLEAR = makePdf([[
   "Sample Credit Union",
-  "Statement period: October 1, 2025 through October 31, 2025",
+  OCTOBER_PERIOD,
   [[50, "Date"], [120, "Description"], [420, "Amount"]],
   [[50, "10/02"], [120, "Payroll ACME Corp"], [420, "+2,400.00"]],
   [[50, "10/05"], [120, "Grocery Market"], [420, "-86.35"]],
   [[50, "10/09"], [120, "City Utilities"], [420, "(120.00)"]],
   [[50, "Ending balance"], [420, "2,193.65"]],
+  // Automatic import needs rows that reconcile with the statement's balances (PWA-105).
+  [[50, "Opening balance"], [420, "0.00"]],
 ]]);
 
 const UNCLEAR = makePdf([[
@@ -26,7 +30,7 @@ describe("PDF text", () => {
     const pages = await readPdfPages(CLEAR);
     expect(pages).toHaveLength(1);
     const lines = pages[0].split("\n");
-    expect(lines[1]).toBe("Statement period: October 1, 2025 through October 31, 2025");
+    expect(lines[1]).toBe(OCTOBER_PERIOD);
     expect(lines[3]).toMatch(/^10\/02\s+Payroll ACME Corp\s+\+2,400\.00$/);
   });
 
@@ -86,8 +90,12 @@ describe("PDF import", () => {
 describe("PDF import is account-aware", () => {
   const statement = (header: string[], rows: Array<[string, string, string]>) => makePdf([[
     ...header,
-    "Statement period: October 1, 2025 through October 31, 2025",
+    OCTOBER_PERIOD,
     ...rows.map(([date, description, amount]) => [[50, date], [120, description], [420, amount]] as Array<[number, string]>),
+    // Balances the rows reconcile with, so a clear statement imports without review (PWA-105). "New balance" is
+    // not a closing balance, so no balance observation is stored.
+    "Previous balance 0.00",
+    `New balance ${(rows.reduce((sum, [, , amount]) => sum + Math.round(Number(amount.replace(/[,+]/g, "").replace(/^\((.*)\)$/, "-$1")) * 100), 0) / 100).toFixed(2)}`,
   ]]);
   const CHECKING = ["Chase Total Checking", "Account Number: 000111227890"];
   const sql = <T,>(store: Awaited<ReturnType<typeof newStore>>["store"], query: string) => store.sql.select<T>(query);

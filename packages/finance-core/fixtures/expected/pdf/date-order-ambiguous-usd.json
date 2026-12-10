@@ -1,0 +1,33 @@
+{
+  "today": "2026-12-10",
+  "rows": [
+    {
+      "bookedOn": "2025-03-04",
+      "description": "Coffee",
+      "amount": "-1.00"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "pdf_generic_1",
+      "vars": {}
+    },
+    {
+      "code": "pdf_generic_2",
+      "vars": {}
+    },
+    {
+      "code": "pdf_date_order_assumed_mdy",
+      "vars": {
+        "date": "3/4"
+      }
+    },
+    {
+      "code": "pdf_not_reconciled",
+      "vars": {}
+    }
+  ],
+  "closingBalanceCents": null,
+  "closingBalanceOn": null,
+  "autoImportable": false
+}

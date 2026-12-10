@@ -1,0 +1,6 @@
+Statement Period: 10/01/2025 - 10/31/2025
+Opening balance 1,000.00
+10/05 Coffee -4.50
+Oct 9 Rent -800.00
+10/20 Salary +1,000.00
+Closing balance 1,195.50

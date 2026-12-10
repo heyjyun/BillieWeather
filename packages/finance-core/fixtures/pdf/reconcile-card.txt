@@ -1,0 +1,5 @@
+Statement Period: 11/01/2025 - 11/30/2025
+Previous balance 500.00
+11/05 Store -50.00
+11/20 Payment thank you +500.00
+New balance 50.00

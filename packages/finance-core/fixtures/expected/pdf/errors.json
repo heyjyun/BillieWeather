@@ -1,5 +1,5 @@
 {
-  "today": "2026-12-08",
+  "today": "2026-12-10",
   "cases": [
     {
       "name": "impossible short date",
@@ -16,6 +16,10 @@
     {
       "name": "invalid full date",
       "code": "pdf_invalid_row_date"
+    },
+    {
+      "name": "day-first and month-first in one statement",
+      "code": "pdf_date_order_conflict"
     }
   ]
 }

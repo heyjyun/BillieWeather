@@ -1,0 +1,35 @@
+{
+  "today": "2026-12-10",
+  "rows": [
+    {
+      "bookedOn": "2025-10-05",
+      "description": "Coffee",
+      "amount": "-4.50"
+    },
+    {
+      "bookedOn": "2025-10-20",
+      "description": "Salary",
+      "amount": "+1000.00"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "pdf_generic_1",
+      "vars": {}
+    },
+    {
+      "code": "pdf_generic_2",
+      "vars": {}
+    },
+    {
+      "code": "pdf_rows_do_not_reconcile",
+      "vars": {
+        "total": "995.5",
+        "change": "195.5"
+      }
+    }
+  ],
+  "closingBalanceCents": 119550,
+  "closingBalanceOn": "2025-10-31",
+  "autoImportable": false
+}

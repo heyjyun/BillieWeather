@@ -48,7 +48,7 @@ export type ImportErrorCode =
   | "row_money_limit"
   // PDF statements (pdf.ts)
   | "pdf_filename_limit" | "pdf_empty" | "pdf_size_limit" | "pdf_not_readable" | "pdf_timeout" | "pdf_encrypted" | "pdf_unreadable"
-  | "pdf_page_limit" | "pdf_text_limit" | "pdf_no_text" | "pdf_no_rows" | "pdf_candidate_limit" | "pdf_invalid_row_date" | "select_transaction";
+  | "pdf_page_limit" | "pdf_text_limit" | "pdf_no_text" | "pdf_no_rows" | "pdf_candidate_limit" | "pdf_invalid_row_date" | "pdf_date_order_conflict" | "select_transaction";
 
 const MESSAGES: Record<ImportErrorCode, string> = {
   require_csv: "Choose a .csv file.",
@@ -89,6 +89,7 @@ const MESSAGES: Record<ImportErrorCode, string> = {
   pdf_no_rows: "No transaction rows were recognized in the PDF.",
   pdf_candidate_limit: "The PDF has too many candidate transactions.",
   pdf_invalid_row_date: "A PDF row has an invalid date.",
+  pdf_date_order_conflict: "This PDF mixes day-first and month-first dates, so its dates cannot be read safely.",
   select_transaction: "Select at least one transaction to import.",
 };
 

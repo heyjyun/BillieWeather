@@ -1,0 +1,5 @@
+Statement period 01/03/2025 to 31/03/2025
+Opening balance 100.00
+03/03/2025 TESCO STORES -12.50
+15/03/2025 Salary +40.00
+Closing balance 127.50

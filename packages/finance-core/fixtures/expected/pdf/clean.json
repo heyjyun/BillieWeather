@@ -1,5 +1,5 @@
 {
-  "today": "2026-12-08",
+  "today": "2026-12-10",
   "rows": [
     {
       "bookedOn": "2025-10-02",
@@ -40,9 +40,13 @@
     {
       "code": "pdf_generic_2",
       "vars": {}
+    },
+    {
+      "code": "pdf_not_reconciled",
+      "vars": {}
     }
   ],
   "closingBalanceCents": 121364,
   "closingBalanceOn": "2025-10-31",
-  "autoImportable": true
+  "autoImportable": false
 }

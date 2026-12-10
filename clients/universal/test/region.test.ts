@@ -77,11 +77,12 @@ describe("2. the selected region is saved as statement metadata", () => {
     const { store } = await newStore();
     const pdf = makePdf([[
       "Sample Bank UK",
-      "Statement period: October 1, 2025 through October 31, 2025",
+      "Statement period: 10/01/2025 through 10/31/2025",
       [[50, "Date"], [120, "Description"], [420, "Amount"]],
       [[50, "10/02"], [120, "Salary ACME Ltd"], [420, "+2,400.00"]],
       [[50, "10/05"], [120, "TESCO STORES 3021"], [420, "-86.35"]],
       [[50, "Ending balance"], [420, "2,313.65"]],
+      [[50, "Opening balance"], [420, "0.00"]], // rows must reconcile to import without review (PWA-105)
     ]]);
     const result = await importFile(store, pdf, "uk.pdf", "USD", "GB");
     expect(result).toMatchObject({ kind: "imported", format: "pdf" });

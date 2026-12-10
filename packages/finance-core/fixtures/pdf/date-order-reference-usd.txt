@@ -1,0 +1,6 @@
+Statement period 03/01/2025 through 03/31/2025
+Opening balance 100.00
+03/04/2025 Coffee -1.00
+03/18/2025 Books -3.00
+Ending balance 96.00
+Printed on 31/03/2025
