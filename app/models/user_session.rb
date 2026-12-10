@@ -70,13 +70,16 @@ class UserSession < ApplicationRecord
     end
 
     # Every sign-in of this account except `keep`. Remember-me cookies go too, or they would sign a
-    # revoked browser straight back in. Returns how many live sessions ended.
+    # revoked browser straight back in. So do the account's other bearer credentials: Shortcut capture
+    # tokens (Finance::CaptureToken) and platform OAuth tokens and grants issued to this person; they are
+    # marked revoked, not deleted. Returns how many live sessions ended.
     def revoke_all!(user, reason:, keep: nil)
       scope = where(user_id: user.id).where.not(id: keep&.id)
       live = transaction do
         count = scope.active.count
         revoke_all_in(scope, reason)
         user.update_columns(remember_created_at: nil) if user.remember_created_at
+        revoke_other_credentials(user)
         count
       end
       ActiveRecord.after_all_transactions_commit { disconnect_live_updates(user) }
@@ -98,6 +101,14 @@ class UserSession < ApplicationRecord
       raise ArgumentError, reason unless REASONS.include?(reason)
       now = Time.current
       scope.where(revoked_at: nil).update_all(revoked_at: now, revoke_reason: reason, updated_at: now)
+    end
+
+    def revoke_other_credentials(user)
+      now = Time.current
+      Finance::CaptureToken.where(user_id: user.id, revoked_at: nil).update_all(revoked_at: now, updated_at: now)
+      [Doorkeeper.config.access_token_model, Doorkeeper.config.access_grant_model].each do |model|
+        model.where(resource_owner_id: user.id, revoked_at: nil).update_all(revoked_at: now)
+      end
     end
 
     def prune(user)

@@ -193,11 +193,15 @@ module BillieOfficialAccounts
     raise Refused, "administrator, demo and app-agent accounts are not revoked with this task; nothing was changed" if user.developer? || user.demo? || user.platform_agent_of_id
     ActiveRecord::Base.transaction do
       secret = SecureRandom.base58(40) + "aA1!"
+      # Counted first: the password change below revokes sessions, capture tokens and OAuth tokens
+      # (UserSession.revoke_all!), so the update_all lines afterwards are only a safety net.
+      capture = Finance::CaptureToken.where(user_id: user.id).active.count
+      oauth = defined?(Doorkeeper::AccessToken) ? Doorkeeper::AccessToken.where(resource_owner_id: user.id, revoked_at: nil).count : 0
       user.update_columns(google_uid: nil) if user.google_uid.present?
       user.update!(password: secret, password_confirmation: secret) # also revokes sessions (password_changed)
       sessions = UserSession.revoke_all!(user, reason: "signed_out_elsewhere")
-      capture = Finance::CaptureToken.where(user_id: user.id).active.update_all(revoked_at: Time.current)
-      oauth = defined?(Doorkeeper::AccessToken) ? Doorkeeper::AccessToken.where(resource_owner_id: user.id, revoked_at: nil).update_all(revoked_at: Time.current) : 0
+      Finance::CaptureToken.where(user_id: user.id).active.update_all(revoked_at: Time.current)
+      Doorkeeper::AccessToken.where(resource_owner_id: user.id, revoked_at: nil).update_all(revoked_at: Time.current) if defined?(Doorkeeper::AccessToken)
       {user_id: user.id, revoked: true, sessions_ended: sessions, capture_tokens_revoked: capture, oauth_tokens_revoked: oauth}
     end
   end
