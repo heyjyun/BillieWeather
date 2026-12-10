@@ -141,13 +141,33 @@ A Fable item leaves the queue only on a CONFIRMED verdict here.
 | `47ac267f` a trashed bank row is not brought back by an overlapping statement (PWA-030 device half) | import/dedupe | **CONFIRMED** | `universalImport`, finance-core `ledger`: 74/74; tsc clean. Removing a statement hard-deletes its rows, so a removed statement can still be imported again. |
 | `3975e550` skipped-test reporter, hook limits (WS12) | tests | **CONFIRMED** (with the residual in section 2) | |
 
+### 4.3 Sonnet backlog commits (lead request: clean export, shown failing before the fix)
+
+| Commit | Verdict | Evidence |
+| --- | --- | --- |
+| `03f9ba9e` `Finance::IsoDate` (PWA-005) | **REGRESSED (new defect VL2-1)** | Clean export of `03f9ba9e`, DB `untitled_application_testfdv2`, load 35-52 (`fdv2/logs/r03f9ba9e.log`). Own + adjacent (`iso_date_test`, `finance_budgets_controller_test`, `finance_tax_department_test`, `client_api_tax_test`, `categories_controller_test`): 50 tests, 0 failures. Own test at the parent: 2 errors (module absent), so it does fail before the fix. **But** `patches/vl2/iso_date_long_input_test.rb`: 3/3 ERROR at `03f9ba9e` (`ArgumentError: string length (210) exceeds the limit 128`), including `GET /finance/budgets?on=<long>` raising instead of falling back to today and `Finance::Domain.entry_problems` raising instead of reporting `date_invalid`; at the parent `03f9ba9e~1` the same two behaviours pass. Still at HEAD. |
+| `5e72e57b` folded search, guarded page reads, Recurring aria-labels (PWA-070/149/150) | **CONFIRMED** for search folding and labels; **INCOMPLETE evidence** for the stale-read guards | Clean export, load 53-57 (`fdv2/logs/c5e72e57b.log`): own + `test/accounts`, `test/recurring`, `budgets`, `budgetsWeb`, `transactionsList`: 19 files, 113/113; tsc clean. The two new test files fail against the parent's `src` (`recurringA11y` label assertion; `searchFold` module absent). The `live` guards in `Transactions.tsx`/`Accounts.tsx` have no test that reproduces an out-of-order or failing read; code reading finds them correct. Observation (LOW, hypothesis): on a failed read `Accounts.tsx` now replaces the FX subledgers with empty maps, so a transient read error shows balances without their native-currency detail instead of the previous values. |
+
 ## 5. Final HEAD comparison
 
 Pending.
 
 ## 6. Defects found
 
-Pending.
+### VL2-1 (MEDIUM, regression) `Finance::IsoDate` turns an over-long date parameter into a 500: owner: the Sonnet backlog (WS06/WS07 code paths)
+
+- **Introduced by** `03f9ba9e`. `Date.iso8601` raises a plain `ArgumentError` ("string length (N) exceeds the limit
+  128") for input over 128 characters; that is not a `Date::Error`. The code it replaced rescued `StandardError`;
+  `IsoDate` rescues only `Date::Error, TypeError`.
+- **Affected at HEAD**: `budgets_controller.rb:33` (`?on=`), `categories_controller.rb:378,382` (`date_from`,
+  `date_to`), `Finance::Domain.entry_problems` (`domain.rb:184`, raised instead of `date_invalid`, so every caller that
+  validates an entry date gets an exception), and `tax_overview_controller.rb:16,46` (probably caught by
+  `rescue_tax_errors`, which handles `ArgumentError`; not run).
+- **Reproduction**: `patches/vl2/iso_date_long_input_test.rb` (copy to `test/vl2/` in an export): 3 errors at
+  `03f9ba9e` and HEAD; at `03f9ba9e~1` the budgets and Domain cases pass.
+- **Suggested repair**: `rescue ArgumentError, TypeError` (Date::Error is a subclass), or return nil when
+  `value.length > 128` before parsing; add the long-input case to `iso_date_test.rb`.
+
 
 ## 7. Resources left for cleanup
 
