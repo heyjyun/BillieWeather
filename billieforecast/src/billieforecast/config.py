@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     api_key: str | None = None
     host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
+    # Admission control for the model (billieforecast.gate.ForecastGate).
+    max_waiting: int = Field(default=8, ge=0, le=1000)
+    queue_seconds: float = Field(default=30.0, gt=0, le=600)
+    cache_entries: int = Field(default=256, ge=0, le=100_000)
+    # Load the model when the process starts instead of during the first forecast.
+    preload: bool = False
 
     @field_validator("api_key", mode="before")
     @classmethod

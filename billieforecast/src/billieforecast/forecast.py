@@ -12,8 +12,11 @@ def cents(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def generate_forecast(request: ForecastRequest, backend: ForecastBackend) -> ForecastResponse:
-    incomes, expenses = backend.predict(request.history, request.days)
+def generate_forecast(
+    request: ForecastRequest, backend: ForecastBackend, predict=None
+) -> ForecastResponse:
+    """`predict` replaces backend.predict (same arguments) for a caller that queues or caches."""
+    incomes, expenses = (predict or backend.predict)(request.history, request.days)
     if len(incomes) != request.days or len(expenses) != request.days:
         raise BackendUnavailable("Forecast backend returned an unexpected number of predictions.")
     if not all(math.isfinite(value) for value in [*incomes, *expenses]):

@@ -71,6 +71,14 @@ class ChronosBackend:
                 "Chronos model could not be loaded. Check model files, device, and network access."
             ) from error
 
+    def warm(self) -> None:
+        """Load the model now (startup preload). A failure is reported by the first forecast."""
+        try:
+            with self._lock:
+                self._load()
+        except BackendUnavailable:
+            pass
+
     def predict(self, history: list[DailyCashFlow], days: int) -> tuple[list[float], list[float]]:
         # Keep one model per process and serialize CPU/GPU inference and lazy initialization.
         with self._lock:

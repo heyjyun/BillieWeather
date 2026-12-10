@@ -9,6 +9,9 @@ module Finance
     class Unavailable < StandardError; end
 
     MAX_RESPONSE_BYTES = 1.megabyte
+    # How long one forecast request may take. The service is told (X-Billie-Deadline-Ms), so a request this
+    # client has stopped waiting for is dropped from the model queue instead of being computed for nobody.
+    READ_TIMEOUT = 120
 
     def self.configured?(environment: Rails.env, url: ENV["BILLIEFORECAST_URL"])
       !environment.production? || url.present?
@@ -74,15 +77,16 @@ module Finance
       request = Net::HTTP::Post.new(@url)
       request["Content-Type"] = "application/json"
       request["X-API-Key"] = @api_key if @api_key && !@api_key.empty?
+      request["X-Billie-Deadline-Ms"] = (READ_TIMEOUT * 1000).to_s
       request.body = JSON.generate(payload)
       http = Net::HTTP.new(@url.host, @url.port)
       http.use_ssl = @url.scheme == "https"
       http.open_timeout = 3
-      http.read_timeout = 120
+      http.read_timeout = READ_TIMEOUT
       http.write_timeout = 10
       http.max_retries = 0
       body = +""
-      Timeout.timeout(125) do
+      Timeout.timeout(READ_TIMEOUT + 5) do
         http.request(request) do |response|
           unless response.is_a?(Net::HTTPSuccess)
             raise Unavailable, I18n.t("billie.backend.chronos_http_error", status: response.code)

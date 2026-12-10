@@ -85,6 +85,12 @@ Python 服务会读取当前项目目录下的 `.env`；这与现有 Rails 项�
 | `BILLIEFORECAST_PORT` | `8000` |
 | `BILLIEFORECAST_API_KEY` | 可选；配置后调用方通过 `X-API-Key` 请求头传入 |
 | `BILLIEFORECAST_CACHE_DIR` | `.cache/huggingface`，用于 Hugging Face 模型缓存 |
+| `BILLIEFORECAST_MAX_WAITING` | `8`；模型忙时最多允许排队的请求数，超出立即返回 503 |
+| `BILLIEFORECAST_QUEUE_SECONDS` | `30`；单个请求最多排队等待的秒数，超时返回 503 |
+| `BILLIEFORECAST_CACHE_ENTRIES` | `256`；按输入摘要缓存最近的预测结果（仅进程内存），`0` 关闭 |
+| `BILLIEFORECAST_PRELOAD` | `false`；设为 `true` 时启动即在后台加载模型，而不是等第一次预测 |
+
+模型一次只运行一个推理。排队、截止时间与结果复用由 `billieforecast/gate.py` 处理：相同的每日金额与预测天数只推理一次（收入/支出调整百分比在预测之后计算，不触发重新推理）；调用方可通过 `X-Billie-Deadline-Ms` 请求头告知自己还愿意等待的毫秒数，超过该时间的请求不会再占用模型。繁忙时返回 `503` 与 `Retry-After: 5`，Rails 会退回历史平均。`/health` 的 `queue` 字段给出排队数、缓存条目数、命中、未命中与拒绝次数。
 
 配置 API key 后，在请求中增加 `-H 'X-API-Key: 你的密钥'`。不要把实际密钥提交到仓库。
 
