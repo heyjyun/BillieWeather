@@ -285,6 +285,19 @@ deploy_prod.py,release_verify.py,source.sh}` (WS12, now permitted by L-3). Nothi
 
 - L-1, L-2, L-3 as above. Their text under "Decisions wanted" below is kept for history and is closed.
 
+### Pass 3: 2026-12-10 12:41 CST (HEAD `6118abb6`, early stop: escalated to the lead)
+
+Since pass 2: six commits (WS12 tooling PWA-176/177, WS07 `01fb7026` and `bbb441dc`, WS03 `6d2c30c5`). `db/schema.rb` is
+released and clean (version `090000`); WS02 (`020000`) and WS07 (`070000`) migrations are untracked and neither holds
+`db/schema.rb` yet: C-13 is down to "take your turn". SQLite `0039_settlement_reversal_memory.sql` (WS03-a, untracked,
+under the directory claim) follows `0038`. No duplicate timestamps or numbers. WS04.md and WS09.md now exist (C-19 left:
+WS08). C-02 resolved (WS07 now holds `cash_flow_forecast.rb`; WS11 released it). `store.ts` moved from WS06 to WS03-a (C-15).
+
+Still open and escalated: **C-14** (WS04 holds `finance_controller.rb` 30 min, WS05 and WS03 wait), **C-05** (WS09 holds
+`SCHEDULED_JOBS.md` 35 min, WS02/WS06/WS08 need rows), **C-18** (WS07 has not answered WS05), **C-20/C-21** (WS10 and
+WS04 have not accepted the needs from WS07 and WS01), **C-16** (`zzBeforeFd12.real.test.ts`, WS12 probe, under no claim).
+Proposed resolutions are in pass 2.
+
 ### Decisions wanted from the lead (all passes; L-1 to L-3 closed in pass 2)
 
 - **L-1 (X-1 / C-07):** ratify or replace the practice of one-line `EXCLUDED` additions to Task 01's
