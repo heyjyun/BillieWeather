@@ -334,6 +334,45 @@ describe("applyWebDimensions", () => {
     const names = (await store.ledger.dimensions("merchant")).map((m) => m.name).sort();
     expect(names).toEqual(["Different Name", "Zed Bakers"]); // neither renamed nor duplicated
   });
+
+  const tag = (remoteId: number, name: string) => ({ remoteId, name, note: null, archived: false });
+  const tagRows = async (store: FinanceStore) =>
+    store.sql.select<{ id: number; name: string; remote_id: number }>("SELECT id, name, remote_id FROM tags ORDER BY remote_id");
+
+  it("applies a dimension deleted and recreated on the website under the same name (the old row is removed first)", async () => {
+    const { store } = await newStore();
+    await applyWebDimensions(store, { merchants: [], projects: [], tags: [tag(9, "Travel")] });
+    const { result } = await applyWebDimensions(store, { merchants: [], projects: [], tags: [tag(12, "travel")] });
+    expect(result.tag).toEqual({ added: 1, updated: 0, removed: 1 });
+    expect((await tagRows(store)).map(({ name, remote_id }) => [name, remote_id])).toEqual([["travel", 12]]);
+  });
+
+  it("applies two names swapped on the website through a temporary name, keeping each row's local id", async () => {
+    const { store } = await newStore();
+    await applyWebDimensions(store, { merchants: [], projects: [], tags: [tag(1, "Alpha"), tag(2, "Beta")] });
+    const before = await tagRows(store);
+    const { result } = await applyWebDimensions(store, { merchants: [], projects: [], tags: [tag(1, "Beta"), tag(2, "Alpha")] });
+    expect(result.tag).toEqual({ added: 0, updated: 2, removed: 0 });
+    const after = await tagRows(store);
+    expect(after.map(({ id, name, remote_id }) => [id, name, remote_id])).toEqual([[before[0].id, "Beta", 1], [before[1].id, "Alpha", 2]]);
+    // A rename chain (1: Alpha -> Gamma, 2: Beta -> Alpha) also lands in one pass.
+    await applyWebDimensions(store, { merchants: [], projects: [], tags: [tag(1, "Gamma"), tag(2, "Beta")] });
+    expect((await tagRows(store)).map(({ name }) => name)).toEqual(["Gamma", "Beta"]);
+  });
+
+  it("skips and counts a tag name this device cannot hold (over 40 characters) without failing the rest of the download", async () => {
+    const { store } = await newStore();
+    const long = "L".repeat(50);
+    const { result, localIdFor } = await applyWebDimensions(store, { merchants: [tag(3, "M".repeat(50))], projects: [], tags: [tag(1, "Short"), tag(2, long)] });
+    expect(result.tag).toEqual({ added: 1, updated: 0, removed: 0, skipped: 1 });
+    expect(result.merchant).toEqual({ added: 1, updated: 0, removed: 0 }); // merchants allow 60
+    expect((await tagRows(store)).map(({ name }) => name)).toEqual(["Short"]); // never truncated
+    expect(localIdFor.tag.has(2)).toBe(false);
+    // A rename to a name that is too long keeps the old name, still linked, and is counted.
+    const renamed = await applyWebDimensions(store, { merchants: [tag(3, "M".repeat(50))], projects: [], tags: [tag(1, long)] });
+    expect(renamed.result.tag).toEqual({ added: 0, updated: 0, removed: 0, skipped: 1 });
+    expect((await tagRows(store)).map(({ name, remote_id }) => [name, remote_id])).toEqual([["Short", 1]]);
+  });
 });
 
 describe("applyWebTransactionDimensions", () => {

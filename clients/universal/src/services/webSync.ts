@@ -164,7 +164,7 @@ export async function fetchWebData(token: string, knownSummary?: Summary, cached
 export type SyncOutcome =
   | { status: "disabled" }
   | { status: "upToDate" }
-  | { status: "updated"; result: WebSyncResult };
+  | { status: "updated"; result: WebSyncResult; dimensions?: DimensionSyncResult };
 
 // ---------------------------------------------------------------------------------- dimensions
 // Merchants (商家), projects (项目) and tags: the other classification dimensions the Categories
@@ -199,10 +199,14 @@ export interface WebDimensionsData {
   tags: WebDimensionRecord[];
 }
 
-export interface DimensionKindSyncResult { added: number; updated: number; removed: number }
+/** `skipped`: website rows (or renames) not applied because they break a rule of this device's tables (a
+ * tag name over 40 characters, a name another row keeps); present only when non-zero. Nothing is truncated. */
+export interface DimensionKindSyncResult { added: number; updated: number; removed: number; skipped?: number }
 export type DimensionSyncResult = Record<DimensionKind, DimensionKindSyncResult>;
 
 const DIMENSION_TABLE: Record<DimensionKind, string> = { merchant: "merchants", project: "projects", tag: "tags" };
+// The local CHECK limits (migration 0007). Rails allows 60 for tags too; aligning SQLite needs a migration.
+const DIMENSION_NAME_LIMIT: Record<DimensionKind, number> = { merchant: 60, project: 60, tag: 40 };
 const DIMENSION_WIRE_KEY: Record<DimensionKind, "merchants" | "projects" | "tags"> = { merchant: "merchants", project: "projects", tag: "tags" };
 
 function parseDimensionRows(value: unknown): WebDimensionRecord[] {
@@ -237,45 +241,106 @@ type LocalDimensionRow = { id: number; name: string; note: string | null; archiv
  * same as categories, whose structural fields the website's download already overwrites unconditionally
  * — categoryImportStatements above). A rename that would collide with another of this device's rows is
  * skipped (the row still gets linked by `remote_id`); the next sync tries again once the clash is gone.
+ * Removals run before renames and inserts (a delete-and-recreate under the same name frees the name
+ * first), and swapped names go through a temporary name. A row whose name breaks a local rule (a tag
+ * over 40 characters) is skipped and counted in `skipped` rather than failing the whole download.
  * Returns the statements to run (inside the caller's one transaction). The remote id → local id map
  * per-transaction dimension assignment needs is read back by `applyWebDimensions` once the statements
  * have run (a freshly inserted row's id is not known until then).
  */
 function dimensionMergeStatements(kind: DimensionKind, local: readonly LocalDimensionRow[], rows: readonly WebDimensionRecord[], stamp: string): { statements: SqlStatement[]; result: DimensionKindSyncResult } {
   const table = DIMENSION_TABLE[kind];
+  const key = (name: string) => name.toLowerCase();
+  // SQLite's length() counts characters, not UTF-16 code units.
+  const fits = (name: string) => [...name].length <= DIMENSION_NAME_LIMIT[kind];
   const byRemote = new Map(local.filter((row) => row.remote_id !== null).map((row) => [Number(row.remote_id), row]));
-  const byName = new Map(local.filter((row) => row.remote_id === null).map((row) => [row.name.toLowerCase(), row]));
-  const statements: SqlStatement[] = [];
+  const byName = new Map(local.filter((row) => row.remote_id === null).map((row) => [key(row.name), row]));
   const seen = new Set<number>();
-  let added = 0;
-  let updated = 0;
+  const claimed = new Set<number>();
+  const updates: Array<{ existing: LocalDimensionRow; row: WebDimensionRecord }> = [];
+  const candidates: WebDimensionRecord[] = [];
+  let skipped = 0;
   for (const row of rows) {
     seen.add(row.remoteId);
-    const existing = byRemote.get(row.remoteId) ?? byName.get(row.name.toLowerCase());
+    let existing = byRemote.get(row.remoteId);
     if (!existing) {
-      const uuid = randomId();
-      statements.push({ sql: `INSERT INTO ${table} (uuid, name, note, archived_at, remote_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $6)`, params: [uuid, row.name, row.note, row.archived ? stamp : null, row.remoteId, stamp] });
-      added += 1;
-      continue;
+      const sameName = byName.get(key(row.name));
+      if (sameName && !claimed.has(sameName.id)) existing = sameName;
     }
-    const taken = local.some((other) => other.id !== existing.id && other.name.toLowerCase() === row.name.toLowerCase());
-    const nextName = taken ? existing.name : row.name;
+    if (existing) {
+      claimed.add(existing.id);
+      updates.push({ existing, row });
+    } else if (fits(row.name)) {
+      candidates.push(row);
+    } else {
+      skipped += 1; // a name this device's schema cannot hold (tags: 40 characters here, 60 on the website)
+    }
+  }
+  const removedRows = [...byRemote].filter(([remoteId]) => !seen.has(remoteId)).map(([, row]) => row);
+  const removedIds = new Set(removedRows.map((row) => row.id));
+
+  // The name every surviving row ends up with. A rename is kept only if no other row ends up with the
+  // same name (any letter case); a reverted rename keeps its old name, which can in turn clash with
+  // another rename, so this repeats until nothing changes (each pass reverts at least one rename).
+  const finalName = new Map<number, string>(local.filter((row) => !removedIds.has(row.id)).map((row) => [row.id, row.name]));
+  const renamed = new Set<number>();
+  for (const { existing, row } of updates) {
+    if (row.name === existing.name) continue;
+    if (!fits(row.name)) { skipped += 1; continue; }
+    finalName.set(existing.id, row.name);
+    renamed.add(existing.id);
+  }
+  const original = new Map(local.map((row) => [row.id, row.name]));
+  for (let reverted = true; reverted;) {
+    reverted = false;
+    const holders = new Map<string, number[]>();
+    for (const [id, name] of finalName) holders.set(key(name), [...(holders.get(key(name)) ?? []), id]);
+    for (const ids of holders.values()) {
+      if (ids.length < 2) continue;
+      for (const id of ids) {
+        if (!renamed.delete(id)) continue;
+        finalName.set(id, original.get(id)!);
+        skipped += 1; // still linked by remote_id; the next sync tries the rename again
+        reverted = true;
+      }
+    }
+  }
+  const taken = new Set([...finalName.values()].map(key));
+  const inserts = candidates.filter((row) => {
+    if (taken.has(key(row.name))) { skipped += 1; return false; }
+    taken.add(key(row.name));
+    return true;
+  });
+
+  const statements: SqlStatement[] = [];
+  // Removals first: a dimension deleted and recreated on the website with the same name must free its
+  // name (UNIQUE COLLATE NOCASE) before the new row is inserted.
+  for (const row of removedRows) {
+    if (kind === "tag") statements.push({ sql: "DELETE FROM transaction_tags WHERE tag_id = $1", params: [row.id] });
+    else statements.push({ sql: `UPDATE transactions SET ${kind}_id = NULL, updated_at = $1 WHERE ${kind}_id = $2`, params: [stamp, row.id] });
+    if (kind === "project") statements.push({ sql: "DELETE FROM budgets WHERE project_id = $1", params: [row.id] });
+    statements.push({ sql: `DELETE FROM ${table} WHERE id = $1`, params: [row.id] });
+  }
+  // Two-phase rename: a row taking a name another row still holds (A <-> B swap, rename chains) first
+  // moves to a temporary name of its own, so no intermediate state violates UNIQUE.
+  const currentHolder = new Map(local.filter((row) => !removedIds.has(row.id)).map((row) => [key(row.name), row.id]));
+  for (const id of renamed) {
+    const holder = currentHolder.get(key(finalName.get(id)!));
+    if (holder !== undefined && holder !== id) statements.push({ sql: `UPDATE ${table} SET name = '~' || substr(uuid, 1, 39) WHERE id = $1`, params: [id] });
+  }
+  let updated = 0;
+  for (const { existing, row } of updates) {
+    const nextName = finalName.get(existing.id)!;
     const nextArchivedAt = row.archived ? existing.archived_at ?? stamp : null;
     const changed = nextName !== existing.name || (existing.note ?? null) !== row.note || (existing.archived_at !== null) !== row.archived || existing.remote_id !== row.remoteId;
     if (!changed) continue;
     statements.push({ sql: `UPDATE ${table} SET name = $1, note = $2, archived_at = $3, remote_id = $4, updated_at = $5 WHERE id = $6`, params: [nextName, row.note, nextArchivedAt, row.remoteId, stamp, existing.id] });
     updated += 1;
   }
-  const removed: number[] = [];
-  for (const [remoteId, row] of byRemote) {
-    if (seen.has(remoteId)) continue;
-    removed.push(row.id);
-    if (kind === "tag") statements.push({ sql: "DELETE FROM transaction_tags WHERE tag_id = $1", params: [row.id] });
-    else statements.push({ sql: `UPDATE transactions SET ${kind}_id = NULL, updated_at = $1 WHERE ${kind}_id = $2`, params: [stamp, row.id] });
-    if (kind === "project") statements.push({ sql: "DELETE FROM budgets WHERE project_id = $1", params: [row.id] });
-    statements.push({ sql: `DELETE FROM ${table} WHERE id = $1`, params: [row.id] });
+  for (const row of inserts) {
+    statements.push({ sql: `INSERT INTO ${table} (uuid, name, note, archived_at, remote_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $6)`, params: [randomId(), row.name, row.note, row.archived ? stamp : null, row.remoteId, stamp] });
   }
-  return { statements, result: { added, updated, removed: removed.length } };
+  return { statements, result: { added: inserts.length, updated, removed: removedRows.length, ...(skipped > 0 ? { skipped } : {}) } };
 }
 
 /** Merges a `fetchWebDimensions` download into the device's merchants/projects/tags tables, one database transaction for all three. */
@@ -388,7 +453,7 @@ export async function syncFromWeb(store: FinanceStore, token: string, options: {
     const data = await fetchWebData(token, summary, await store.cachedKnowledge());
     const result = await store.applyWebData(data);
     const dimensions = await dimensionsRequest;
-    const { localIdFor } = await applyWebDimensions(store, dimensions);
+    const { result: dimensionResult, localIdFor } = await applyWebDimensions(store, dimensions);
     if (dimensions.tagRuleBook) await cacheTagRuleBook(store, dimensions.tagRuleBook);
     // Transaction-level merchant/project/tag assignments reference transactions that must already be
     // applied (applyWebData, just above) and dimensions that must already have a local id (applyWebDimensions,
@@ -398,7 +463,7 @@ export async function syncFromWeb(store: FinanceStore, token: string, options: {
     // its usual cadence, downloads again rather than answering upToDate, so a build that knows the status adds
     // those rows without waiting for the website data to change.
     await store.markWebChecked(data.version, { forgetVersion: result.refused > 0 });
-    return { status: "updated", result };
+    return { status: "updated", result, dimensions: dimensionResult };
   } finally {
     if (syncScope === scope) syncScope = null;
   }
