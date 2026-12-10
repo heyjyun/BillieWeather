@@ -77,6 +77,8 @@ module Finance
     def confident?
       reconciles? && %w[merchant_name purchased_on total].all? do |field|
         next true if reviewed?(field)
+        # Older extracts from plain text and PDF text layers assigned a default score.
+        next false if %w[device-text browser-local pdf-text].include?(extraction_engine)
         key = ReceiptParser::FIELD_FOR_COLUMN.fetch(field)
         extraction.dig("fields", key, "value").present? && extraction.dig("fields", key, "confidence").to_f >= ReceiptParser::CONFIDENT &&
           (ReceiptParser::BLOCKING_ISSUES & Array(issues)).empty?

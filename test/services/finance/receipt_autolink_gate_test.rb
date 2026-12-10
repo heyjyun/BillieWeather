@@ -33,6 +33,24 @@ class Finance::ReceiptAutolinkGateTest < ActiveSupport::TestCase
     assert_equal ["exact", "auto"], receipt.confirmed_matches.first.values_at(:level, :decided_by)
   end
 
+  test "unscored text retains the amounts for review without confirming a bank match" do
+    bank_row("-43.60")
+    text = (HEADER + ["SUBTOTAL 40.00", "TAX 3.60", "TOTAL 43.60"] + FOOTER).join("\n")
+    receipt = Finance::ReceiptIngestion.call(user: @user, source: "app", text: text).receipt
+    assert_equal BigDecimal("43.60"), receipt.total
+    assert receipt.reconciles?
+    refute receipt.confident?
+    assert_empty receipt.confirmed_matches
+  end
+
+  test "persisted unscored text with a legacy high score waits for personal confirmation" do
+    receipt = capture(["SUBTOTAL 40.00", "TAX 3.60", "TOTAL 43.60"])
+    receipt.update!(extraction_engine: "pdf-text")
+    refute receipt.confident?
+    receipt.update!(confirmed_fields: %w[merchant_name purchased_on total])
+    assert receipt.confident?
+  end
+
   test "read with full confidence but the tip is not in the total: suggested only, until a person confirms" do
     bank_row("-43.60")
     before = Finance::Transaction.where(user_id: @user.id).count

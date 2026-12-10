@@ -75,7 +75,7 @@ export interface ReceiptParseOptions {
   today?: string | null;
   /** Day/month order for numeric dates whose order the text does not prove. */
   dateOrder?: "mdy" | "dmy" | null;
-  /** Confidence to use for lines without one (default 0.9). */
+  /** Optional source-provided confidence for lines without a score. Unscored text requires review. */
   textConfidence?: number;
 }
 
@@ -247,7 +247,7 @@ function timeIn(text: string): string | null {
 interface Labeled { index: number; minor: number; confidence: number; negative: boolean }
 
 export function parseReceiptText(input: ReadonlyArray<ReceiptLine> | string, options: ReceiptParseOptions = {}): ReceiptExtraction {
-  const fallback = options.textConfidence ?? 0.9;
+  const fallback = options.textConfidence ?? 0;
   const lines: ReceiptLine[] = (typeof input === "string" ? input.split(/\r?\n/).map((text) => ({ text, confidence: null })) : [...input])
     .map((line) => ({ text: line.text.normalize("NFKC").replace(/\s+/g, " ").trim(), confidence: line.confidence }));
   const confidenceOf = (index: number) => lines[index].confidence ?? fallback;

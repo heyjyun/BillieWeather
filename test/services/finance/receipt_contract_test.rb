@@ -18,7 +18,7 @@ class Finance::ReceiptContractTest < ActiveSupport::TestCase
       input = c["text"] || c["lines"].map { |line| line.is_a?(String) ? {text: line, confidence: nil} : line }
       options = c["options"] || {}
       result = Finance::ReceiptParser.parse(input, default_currency: options["defaultCurrency"], today: options["today"], date_order: options["dateOrder"],
-        text_confidence: options["textConfidence"] || 0.9)
+        text_confidence: options.fetch("textConfidence", Finance::ReceiptParser::UNSCORED))
       expected = c["expect"]
       FIELDS.each { |name| assert_same expected[name], result.dig("fields", name, "value"), name if expected.key?(name) }
       assert_equal expected["direction"], result["direction"] if expected.key?("direction")

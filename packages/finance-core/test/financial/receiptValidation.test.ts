@@ -81,7 +81,7 @@ describe("validateReceipt (validate-cases.json, shared with Rails)", () => {
 
 describe("validateReceiptExtraction (parser output)", () => {
   it("a receipt that adds up is proven; the parser's own doubts are carried", () => {
-    const good = parseReceiptText("CORNER CAFE\n2026-11-14\nLatte 5.50\nMuffin 6.00\nSubtotal 11.50\nTax 1.00\nTotal 12.50", { defaultCurrency: "USD", today });
+    const good = parseReceiptText("CORNER CAFE\n2026-11-14\nLatte 5.50\nMuffin 6.00\nSubtotal 11.50\nTax 1.00\nTotal 12.50", { defaultCurrency: "USD", today, textConfidence: 0.98 });
     const validation = validateReceiptExtraction(good, { today, bookCurrency: "USD" });
     expect(validation.arithmetic.balanced).toBe(true);
     expect(validation.fields.lineItems.status).toBe("ok");
@@ -91,13 +91,13 @@ describe("validateReceiptExtraction (parser output)", () => {
     expect(validateReceiptExtraction(inferred).fields.total.reasons).toContain("total_inferred");
   });
 
-  it("an explicit currency, items and arithmetic make a receipt proven", () => {
-    const good = parseReceiptText("CORNER CAFE\n2026-11-14\nLatte USD 5.50\nMuffin 6.00\nSubtotal 11.50\nTax 1.00\nTotal 12.50", { defaultCurrency: "USD", today });
+  it("scored lines, explicit currency, items and arithmetic make a receipt proven", () => {
+    const good = parseReceiptText("CORNER CAFE\n2026-11-14\nLatte USD 5.50\nMuffin 6.00\nSubtotal 11.50\nTax 1.00\nTotal 12.50", { defaultCurrency: "USD", today, textConfidence: 0.98 });
     expect(receiptProven(validateReceiptExtraction(good, { today, bookCurrency: "USD" }))).toBe(true);
   });
 
   it("Japanese tax-inclusive receipt: 内税 is not added again", () => {
-    const jp = parseReceiptText("ローソン\n2026年11月14日\nおにぎり ¥150\nお茶 ¥130\n小計 ¥280\n(内消費税 ¥20)\n合計 ¥280", { defaultCurrency: "JPY", today });
+    const jp = parseReceiptText("ローソン\n2026年11月14日\nおにぎり ¥150\nお茶 ¥130\n小計 ¥280\n(内消費税 ¥20)\n合計 ¥280", { defaultCurrency: "JPY", today, textConfidence: 0.98 });
     expect(jp.taxIncluded).toBe(true);
     const validation = validateReceiptExtraction(jp, { today, bookCurrency: "JPY" });
     expect(validation.arithmetic.balanced).toBe(true);
@@ -105,7 +105,7 @@ describe("validateReceiptExtraction (parser output)", () => {
   });
 
   it("items with a quantity line under the description", () => {
-    const parsed = parseReceiptText("FARM MARKET\n2026-11-14\nBANANAS\n3 x 0.59   1.77\nBREAD 4.00\nSubtotal 5.77\nTotal 5.77", { defaultCurrency: "USD", today });
+    const parsed = parseReceiptText("FARM MARKET\n2026-11-14\nBANANAS\n3 x 0.59   1.77\nBREAD 4.00\nSubtotal 5.77\nTotal 5.77", { defaultCurrency: "USD", today, textConfidence: 0.98 });
     expect(parsed.lineItems[0]).toMatchObject({ description: "BANANAS", quantity: "3", unitPrice: "0.59", amount: "1.77", quantityCheck: "ok" });
     expect(parsed.lineItems[1]).toMatchObject({ description: "BREAD", amount: "4.00", quantityCheck: null });
     expect(validateReceiptExtraction(parsed, { today }).fields.lineItems.status).toBe("ok");

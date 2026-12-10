@@ -11,6 +11,8 @@ module Finance
   #   {"version" => 1, "fields" => {"merchant" => {"value", "confidence", "line"}, ...},
   #    "direction" => "purchase"|"refund", "lineItems" => [...], "issues" => [...]}
   module ReceiptParser
+    # Unscored text can populate a review form, but cannot establish recognition confidence.
+    UNSCORED = 0.0
     CONFIDENT = 0.8
     FIELDS = %w[merchant date time currency total subtotal tax tip discount paymentMethod cardLast4 receiptNumber].freeze
     BLOCKING_ISSUES = %w[multiple_totals totals_inconsistent date_ambiguous future_date total_inferred].freeze
@@ -170,7 +172,7 @@ module Finance
     def letter_count(text) = text.gsub(/[^\p{L}]/, "").length
 
     # `input`: an Array of {text:, confidence:} (or "text"/"confidence") or one String.
-    def parse(input, default_currency: nil, today: nil, date_order: nil, text_confidence: 0.9)
+    def parse(input, default_currency: nil, today: nil, date_order: nil, text_confidence: UNSCORED)
       raw = input.is_a?(String) ? input.split(/\r?\n/).map { |text| {text: text, confidence: nil} } : Array(input)
       lines = raw.map do |line|
         line = line.to_h.transform_keys(&:to_sym)

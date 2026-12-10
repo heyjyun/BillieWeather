@@ -137,7 +137,7 @@ module Finance
       end
       if bytes && content_type == "application/pdf"
         text = pdf_text(bytes)
-        return [ReceiptParser.parse(text, text_confidence: 0.98, **options), "pdf-text", text] if text.present?
+        return [ReceiptParser.parse(text, **options), "pdf-text", text] if text.present?
       end
       if bytes && (ocr = LocalOcr.recognize(bytes, content_type))
         return [ReceiptParser.parse(ocr[:lines], **options), ocr[:engine], ocr[:lines].map { |line| line[:text] }.join("\n")]
