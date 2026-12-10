@@ -152,6 +152,18 @@ class DevUpdateTest(unittest.TestCase):
         self.run_update("run", "--force")
         self.assertTrue(self.started())
 
+    def test_explicit_timed_freeze_holds_until_expiry_then_builds(self):
+        self.repository()
+        self.assertEqual(self.run_update("freeze", "--for-minutes", "15", "maintenance").returncode, 0)
+        frozen = self.base / "freeze"
+        self.assertIn("expires_at=", frozen.read_text())
+        result = self.run_update("run", "--force")
+        self.assertIn("expires", result.stdout)
+        self.assertFalse(self.started())
+        frozen.write_text("maintenance\nexpires_at=1\n")
+        self.run_update("run")
+        self.assertTrue(self.started())
+
     def test_missing_probes_never_block(self):
         self.repository()
         stubs = self.home / ".local/bin"

@@ -59,6 +59,7 @@ ops/dev-update.sh run             # update now (no-op when current); `run --forc
 ops/dev-update.sh install-agent   # install or refresh the launchd job (once per Mac)
 ops/dev-update.sh remove-agent
 ops/dev-update.sh freeze <reason> # hold every update, even --force (e.g. this Mac serves Production in a stability window)
+ops/dev-update.sh freeze --for-minutes 60 maintenance  # resumes on the next update after expiry
 ops/dev-update.sh unfreeze        # then `run` builds the current main
 ```
 

@@ -364,11 +364,43 @@ host_busy() {  # prints why the host is too busy for a build; status 1 when it i
   fi
   return 1
 }
-host_guard() {  # $1 --force or "" ; exits 0 (deferred) when the update must not start now
-  if [[ -f "$BASE/freeze" ]]; then
-    setstate deferred "${SHA:0:12} frozen: $(head -1 "$BASE/freeze") ($(date '+%F %T'))"
-    say "updates are frozen ($(head -1 "$BASE/freeze")); ${SHA:0:12} not built. ops/dev-update.sh unfreeze, then run"; exit 0
+freeze_description() {  # original single-line records have no expiry
+  [[ -f "$BASE/freeze" ]] || return 1
+  local reason expiry
+  { IFS= read -r reason || true; IFS= read -r expiry || true; } <"$BASE/freeze"
+  if [[ "$expiry" =~ ^expires_at=([1-9][0-9]{0,10})$ ]]; then
+    expiry="${BASH_REMATCH[1]}"
+    (( $(date +%s) < expiry )) || return 1
+    reason="$reason; expires $(date -r "$expiry" '+%F %T %Z')"
   fi
+  echo "${reason:-freeze record requires review}"
+}
+
+freeze_updates() {
+  local minutes=0 tmp reason
+  if [[ "${1:-}" == --for-minutes ]]; then
+    [[ "${2:-}" =~ ^[1-9][0-9]{0,6}$ ]] || { echo "expected a positive minute count"; return 2; }
+    minutes="$2"; shift 2
+  fi
+  reason="$*"
+  [[ -n "$reason" && "$reason" != *$'\n'* ]] || { echo "usage: ops/dev-update.sh freeze [--for-minutes N] <one-line reason>"; return 2; }
+  tmp="$(mktemp "$BASE/freeze.XXXXXX")"
+  printf '%s (frozen %s by %s)\n' "$reason" "$(date '+%F %T')" "$(id -un)" >"$tmp"
+  if (( minutes > 0 )); then printf 'expires_at=%s\n' "$(( $(date +%s) + minutes * 60 ))" >>"$tmp"; fi
+  mv -f "$tmp" "$BASE/freeze"
+  echo "updates frozen: $reason"
+}
+
+defer_if_frozen() {
+  local description
+  if description="$(freeze_description)"; then
+    setstate deferred "${SHA:0:12} frozen: $description ($(date '+%F %T'))"
+    say "updates are frozen ($description); ${SHA:0:12} not built. See ops/dev-update.sh status"; exit 0
+  fi
+}
+
+host_guard() {  # $1 --force or "" ; exits 0 (deferred) when the update must not start now
+  defer_if_frozen
   [[ "$1" != --force ]] || return 0
   local why waited=0
   while why="$(host_busy)"; do
@@ -377,7 +409,7 @@ host_guard() {  # $1 --force or "" ; exits 0 (deferred) when the update must not
       say "host is busy ($why) after waiting ${waited} s; ${SHA:0:12} deferred to the next commit or ops/dev-update.sh run"; exit 0
     fi
     (( waited > 0 )) || say "host is busy ($why); waiting up to ${LOAD_WAIT} s before building ${SHA:0:12}"
-    sleep 60; waited=$((waited + 60))
+    sleep 60; waited=$((waited + 60)); defer_if_frozen
   done
   setstate deferred ""
   # main moved while this run waited: hand over to a run for the newest commit instead of building an old one.
@@ -499,7 +531,7 @@ status() {
   echo "Web :3000:          $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/up 2>/dev/null || echo down) from $(cwd_of "$(pid_on 3000)" 2>/dev/null)"
   echo "identity :8100:     $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8100/health 2>/dev/null || echo down)"
   echo "last failure:       $(state failed-reason | sed 's/^$/none/')"
-  echo "frozen:             $(head -1 "$BASE/freeze" 2>/dev/null || echo no)"
+  echo "frozen:             $(freeze_description || echo no)"
   echo "deferred update:    $(state deferred | sed 's/^$/none/')"
   echo "agent (tick):       $(launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 && echo loaded || echo 'not loaded'), every 60 s and at login"
   echo "supervisors:        rails $([[ -d "$BASE/run/rails.lock" ]] && echo up || echo down), identity $([[ -d "$BASE/run/identity.lock" ]] && echo up || echo down)"
@@ -528,8 +560,7 @@ case "${1:-status}" in
   status) status ;;
   supervise) supervise "$2" "$3" ;;
   judge) shift; judge "$@" ;;
-  freeze) [[ -n "${2:-}" ]] || { echo "usage: ops/dev-update.sh freeze <reason>"; exit 2; }
-          shift; printf '%s (frozen %s by %s)\n' "$*" "$(date '+%F %T')" "$(id -un)" >"$BASE/freeze"; echo "updates frozen: $*" ;;
+  freeze) shift; freeze_updates "$@" ;;
   unfreeze) rm -f "$BASE/freeze"; echo "updates unfrozen; ops/dev-update.sh run builds the current main" ;;   # (internal) the migration verdict `run` uses; no database, no side effects
   install-agent) install_agent ;;
   remove-agent) launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/$LABEL.plist"; echo removed ;;
