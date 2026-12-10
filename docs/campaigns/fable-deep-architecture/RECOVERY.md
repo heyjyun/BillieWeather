@@ -29,6 +29,29 @@ path, finish or record it; do not discard it. Claims and uncommitted changes und
 owner included): leave them alone. `git status` paths that match `CLAUDE-CHECKPOINT.md` section 4 belong to the campaign;
 UNATTRIBUTED rows do not.
 
+### Effective permissions on resume
+
+Read the active session's sandbox and approval policy. For a quick non-mutating path check, run the following
+under the default execution policy. A successful repository write by itself establishes access only to that path.
+
+```sh
+for path in . .git/billie-coordination/claims.tsv "$HOME/.billieweather-dev/campaigns/test-slots"; do
+  if test -w "$path"; then echo "writable $path"; else echo "restricted $path"; fi
+done
+```
+
+On this Development Mac the user configuration requested `danger-full-access` and `never` during the December 10
+audit. The live director turn recorded `workspace-write` and `on-request`. The checkout was writable while default
+writes to Git coordination and the shared limiter were restricted. Approved invocations could use both. The Claude
+launcher's `--permission-mode` applies to its own Claude process. Git hooks, claims, external release authorizations,
+and the shared limiter apply across providers.
+
+When resuming in a fresh Codex client, finish or checkpoint active writers first. Use the exact director session
+UUID from the local session index, e.g. `codex resume -C "$PWD" <director-session-uuid>` from this checkout. Check
+the resulting runtime policy and path probes before assigning writes. If the recorded conversation is unavailable,
+start Codex in this checkout with the full-takeover prompt and recover from the live registry and workstream
+checkpoints. Reconcile active owners and running tests before reusing labels.
+
 ## 3. Restore from backup
 
 Backups are outside Git: `~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1435/` (and `wip-20261210T1302/`), each with
