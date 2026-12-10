@@ -116,4 +116,23 @@ class RecurringHandlersTest < ActiveSupport::TestCase
     assert_equal payment.id, @user.finance_transactions.sole.id
     assert_equal first.next_month, rule.reload.next_on
   end
+
+  # PWA-050 (audit A04c-05): RecurringPoster can post an earlier date and then stop at a pending smart_match date
+  # without advancing next_on; confirm must then target the first due date that is not yet posted, not refuse.
+  test "recurring.confirm skips a due date that is already posted when next_on did not advance" do
+    first = @user.finance_today.prev_month
+    rule = @user.finance_recurring_rules.create!(name: "Phone", frequency: "monthly", interval: 1, start_on: first,
+      template: {"kind" => "expense", "amount" => "45", "account_id" => @checking.id})
+    @user.finance_transactions.create!(bank_account: @checking, booked_on: first, description: "Phone", amount: "-45",
+      category: Finance::Transaction::UNCATEGORIZED, kind: "expense", entry_origin: "recurring", recurring_rule: rule, recurring_on: first)
+    assert_equal first, rule.reload.next_on
+    second = Finance::Domain.next_occurrence(first, first, "monthly", 1)
+    assert_equal [first, second], rule.due_dates(@user.finance_today)
+
+    action = handler(RecurringConfirm)
+    outcome = action.prepare(command("recurring.confirm", {"rule" => "Phone"}))
+    assert_equal second, outcome.data[:date]
+    action.execute(outcome)
+    assert_equal [first, second], @user.finance_transactions.where(recurring_rule_id: rule.id).order(:recurring_on).pluck(:recurring_on)
+  end
 end
