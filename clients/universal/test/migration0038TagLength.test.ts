@@ -20,7 +20,10 @@ async function populated(): Promise<Database> {
   const db = new SQL.Database();
   migrate(db, 37);
   db.run("PRAGMA foreign_keys = ON");
-  const store = recordedStore(new FinanceStore(sqljsDriver(db)));
+  // The app of today writes the version-37 book without recording history: its undo layer knows the columns of every
+  // later migration (0039 adds settlement_allocations.final), which a version-37 book does not have yet. History is
+  // recorded below by the database's own version-37 triggers instead.
+  const store = new FinanceStore(sqljsDriver(db));
   const L = store.ledger;
   await L.setBookCurrency("USD");
   const account = await L.createAccount({ name: "ZXQ Checking", type: "checking" });
@@ -40,6 +43,14 @@ async function populated(): Promise<Database> {
   db.run("DELETE FROM tags WHERE name = 'zxq gone'");
   db.run("INSERT INTO tags (uuid, name, created_at, updated_at) VALUES ('uuid-top', 'zxq top', '2026-10-01', '2026-10-01')");
   db.run("DELETE FROM tags WHERE name = 'zxq top'");
+  // An edit recorded for undo by the version-37 history triggers (an open group), so the history rows that name a tag
+  // must survive the rebuild too.
+  db.run("INSERT INTO history_groups (uuid, at, action) VALUES ('uuid-group', '2026-10-04T00:00:00.000Z', 'rename_tag')");
+  db.run("UPDATE history_state SET group_id = (SELECT id FROM history_groups WHERE uuid = 'uuid-group') WHERE id = 1");
+  db.run("UPDATE tags SET name = 'zxq work' WHERE name = 'zxq work'");
+  db.run("UPDATE tags SET note = 'renamed once' WHERE name = 'zxq last'");
+  db.run("UPDATE history_state SET group_id = NULL WHERE id = 1");
+  expect(Number(rows(db, "SELECT count(*) FROM history_changes WHERE table_name = 'tags'")[0][0])).toBeGreaterThan(0);
   return db;
 }
 
@@ -107,6 +118,8 @@ describe.each([{ mode: "foreign keys ON (native app)", foreignKeys: true }, { mo
   it("still records tag edits for undo and redo, and the app accepts a 60-character tag", async () => {
     const db = await populated();
     upgrade(db, foreignKeys);
+    // The app of today runs on the newest schema: the migrations after 0038 come first.
+    migrate(db);
     db.run("PRAGMA foreign_keys = ON");
     const store = recordedStore(new FinanceStore(sqljsDriver(db)));
     const step = async (direction: "undo" | "redo") => store.history.step(direction, (await store.history.state())[direction]!.id);
