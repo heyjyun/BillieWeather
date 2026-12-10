@@ -17,9 +17,13 @@
 #   create_table (without force:) and create_join_table, with any column, index, reference,
 #     check/unique/exclusion constraint or foreign key inside the block
 #   add_column, add_reference/add_belongs_to, add_timestamps, change_table with only additions:
-#     nullable, or NOT NULL with a constant default; on an existing table a volatile default
-#     (a lambda) or a stored generated column rewrites the table and needs review
-#   add_index: non-unique; unique only on a table created, or on columns added, in this migration
+#     nullable (no null: option, or the literal null: true), or the literal null: false with a literal
+#     non-nil default; any other null: value (nil, (false), !true, a constant, an expression) needs
+#     review. On an existing table a volatile default (a lambda), a stored generated column, or a
+#     :primary_key/:serial/:bigserial column rewrites or fills the table and needs review
+#   add_index: non-unique; unique only on a table created, or on columns added, in this migration.
+#     A column or table added with if_not_exists:, or inside an *_exists? guard, may already exist with
+#     rows, so it does not count as new outside that guard (VL2-3)
 #   add_check_constraint / add_foreign_key: on a table created, or on columns added, in this migration
 #   create_enum, add_enum_value, change_column_comment, change_table_comment, say, say_with_time,
 #   disable_ddl_transaction!, reversible/up_only blocks (their up direction is judged), and if/unless
@@ -225,16 +229,27 @@ module MigrationSafety
       when Prism::CallNode then call(node)
       when Prism::IfNode
         guard(node.predicate)
-        statements_of(node.statements)
+        guarded { statements_of(node.statements) }
         branch = node.subsequent
-        statements_of(branch.is_a?(Prism::ElseNode) ? branch.statements : branch) if branch
+        guarded { statements_of(branch.is_a?(Prism::ElseNode) ? branch.statements : branch) } if branch
       when Prism::UnlessNode
         guard(node.predicate)
-        statements_of(node.statements)
-        statements_of(node.else_clause.statements) if node.else_clause
+        guarded { statements_of(node.statements) }
+        guarded { statements_of(node.else_clause.statements) } if node.else_clause
       when Prism::ParenthesesNode then statements_of(node.body)
       else flag(node, "unrecognized statement #{describe(node)}")
       end
+    end
+
+    # Tables and columns created under an *_exists? guard are new only inside that branch: when the guard
+    # skips them they may already exist with rows, so later statements treat them as existing (VL2-3).
+    def guarded
+      tables = @new_tables.dup
+      columns = @added_columns.transform_values(&:dup)
+      yield
+    ensure
+      @new_tables = tables
+      @added_columns = Hash.new { |h, k| h[k] = [] }.merge!(columns)
     end
 
     def guard(node)
@@ -312,6 +327,41 @@ module MigrationSafety
 
     def new_table?(name) = name && @new_tables.key?(name)
 
+    # if_not_exists: absent or the literal false means the object is created here; anything else may leave
+    # an existing one (with its rows) in place.
+    def may_exist?(opts) = opts.key?(:if_not_exists) && !false_node?(opts[:if_not_exists])
+
+    # A default Rails writes as a constant: a non-nil literal, or an array/hash of literals.
+    def static_default?(node)
+      case node
+      when Prism::StringNode, Prism::SymbolNode, Prism::IntegerNode, Prism::FloatNode, Prism::RationalNode,
+           Prism::TrueNode, Prism::FalseNode then true
+      when Prism::ArrayNode then node.elements.all? { |e| static_default?(e) || e.is_a?(Prism::NilNode) }
+      when Prism::HashNode
+        node.elements.all? { |e| e.is_a?(Prism::AssocNode) && static_default?(e.key) && (static_default?(e.value) || e.value.is_a?(Prism::NilNode)) }
+      else false
+      end
+    end
+
+    # The null: option on a column added to an existing table. Only the literal true (or no option) is
+    # nullable; the literal false needs a literal non-nil default, or existing rows fail the constraint.
+    # Anything else ((false), !true, a constant, nil, an expression) is not understood: review.
+    def null_option(node, what, opts, implicit_not_null: false)
+      if !opts.key?(:null)
+        return unless implicit_not_null
+        return if static_default?(opts[:default])
+        flag(node, "#{what} is NOT NULL by default without a literal default on an existing table (pass null: true)")
+      elsif opts[:null].is_a?(Prism::TrueNode)
+        nil
+      elsif false_node?(opts[:null])
+        return if static_default?(opts[:default])
+        detail = opts.key?(:default) ? "a non-literal or nil default (#{describe(opts[:default])})" : "a default"
+        flag(node, "adds NOT NULL #{what} without #{detail} to an existing table (fails on existing rows)")
+      else
+        flag(node, "#{what} has null: #{describe(opts[:null])}, not the literal true or false (review)")
+      end
+    end
+
     def block_body(node)
       block = node.block
       return nil if block.nil?
@@ -346,11 +396,14 @@ module MigrationSafety
     def create_join_table(node, args, opts)
       flag(node, "create_join_table force: drops an existing table") if truthy?(opts[:force])
       names = args.first(2).map { |a| literal(a) }
-      if opts[:table_name]
-        @new_tables[literal(opts[:table_name])] = true
-      elsif names.all?
-        @new_tables[names.sort.join("_")] = true
+      name = if opts[:table_name]
+        literal(opts[:table_name])
+      elsif names.size == 2 && names.all?
+        # Same shared-prefix rule as ActiveRecord::ModelSchema.derive_join_table_name.
+        names.sort.join("\0").gsub(/^(.*[_.])(.+)\0\1(.+)/, '\1\2_\3').tr("\0", "_")
       end
+      flag(node, "create_join_table with an unresolvable table name") unless name
+      @new_tables[name] = true if name && !may_exist?(opts)
       new_table_block(node, nil)
     end
 
@@ -404,10 +457,13 @@ module MigrationSafety
         flag(node, "add_column with an unresolvable table or column name")
         return
       end
-      @added_columns[table_name] << col
+      @added_columns[table_name] << col unless may_exist?(opts)
       return if new_table?(table_name)
-      if false_node?(opts[:null]) && !opts.key?(:default)
-        flag(node, "adds NOT NULL column #{table_name}.#{col} without a default to an existing table (fails on existing rows)")
+      null_option(node, "column #{table_name}.#{col}", opts)
+      if type_name.nil?
+        flag(node, "add_column #{table_name}.#{col} with an unresolvable type")
+      elsif %i[primary_key serial bigserial].include?(type_name)
+        flag(node, "adds a #{type_name} column #{table_name}.#{col} to an existing table (fills every existing row)")
       end
       if opts[:default].is_a?(Prism::LambdaNode) || (opts[:default].is_a?(Prism::CallNode) && %i[lambda proc].include?(opts[:default].name))
         flag(node, "adds #{table_name}.#{col} with a computed default (rewrites every existing row)")
@@ -431,12 +487,14 @@ module MigrationSafety
       end
       cols = ["#{name}_id"]
       cols << "#{name}_type" if truthy?(opts[:polymorphic])
-      @added_columns[table_name].concat(cols)
+      @added_columns[table_name].concat(cols) unless may_exist?(opts)
       return if new_table?(table_name)
-      if false_node?(opts[:null]) && !opts.key?(:default)
-        flag(node, "adds NOT NULL reference #{table_name}.#{name}_id without a default to an existing table")
+      null_option(node, "reference #{table_name}.#{name}_id", opts)
+      # A unique index on a column that did not exist before holds only NULLs: allowed. With if_not_exists:
+      # the column may already hold rows, so any index option other than a literal true/false needs review.
+      if may_exist?(opts) && opts.key?(:index) && !opts[:index].is_a?(Prism::TrueNode) && !false_node?(opts[:index])
+        flag(node, "add_reference if_not_exists: with index options on #{table_name}.#{name}_id (the column may already hold rows)")
       end
-      # A unique index on a column that did not exist before holds only NULLs: allowed.
     end
 
     def add_timestamps(node, table_name, opts)
@@ -444,12 +502,10 @@ module MigrationSafety
         flag(node, "add_timestamps with an unresolvable table name")
         return
       end
-      @added_columns[table_name].concat(%w[created_at updated_at])
+      @added_columns[table_name].concat(%w[created_at updated_at]) unless may_exist?(opts)
       return if new_table?(table_name)
       # Rails defaults timestamps to NOT NULL: on an existing table that fails without a default.
-      unless truthy?(opts[:null]) || opts.key?(:default)
-        flag(node, "add_timestamps on an existing table is NOT NULL without a default (pass null: true)")
-      end
+      null_option(node, "add_timestamps on an existing table", opts, implicit_not_null: true)
     end
 
     def index_columns(columns)

@@ -211,6 +211,71 @@ class MigrationSafetyTest(unittest.TestCase):
         self.assertReview(migration("add_column :users, :full, :virtual, type: :text, as: \"a || b\", stored: true\n"),
                           "stored generated column")
 
+    def test_null_option_must_be_a_literal_true_or_false_with_a_literal_default(self):
+        # VL2-3: each of these adds a NOT NULL (or not understood) column to a populated table.
+        for body, reason in [
+            ("add_column :users, :tier, :string, null: false, default: nil\n", "NOT NULL column users.tier without a non-literal or nil default"),
+            ("add_column :users, :tier, :string, null: false, default: tier_default\n", "non-literal or nil default"),
+            ("add_column :users, :tier, :string, null: (false)\n", "null: (false), not the literal"),
+            ("add_column :users, :tier, :string, null: !true\n", "null: !true, not the literal"),
+            ("add_column :users, :tier, :string, null: nil\n", "null: nil, not the literal"),
+            ("change_table :users do |t|\n  t.string :tier, null: (false)\nend\n", "null: (false), not the literal"),
+            ("add_reference :users, :org, null: (false)\n", "reference users.org_id has null: (false)"),
+            ("add_reference :users, :org, null: false, default: nil\n", "NOT NULL reference users.org_id"),
+            ("add_timestamps :users, null: (false)\n", "add_timestamps on an existing table has null: (false)"),
+            ("add_timestamps :users, default: nil\n", "add_timestamps on an existing table is NOT NULL"),
+        ]:
+            with self.subTest(body):
+                self.assertReview(migration(body), reason)
+        self.assertReview(migration("add_column :users, :tier, :string, null: NULLABLE\n", extra="  NULLABLE = false\n"),
+                          "null: NULLABLE, not the literal")
+        # The literal forms keep their verdicts.
+        self.assertAdditive(migration("""
+            add_column :users, :tier, :string, null: true
+            add_column :users, :rank, :integer, null: false, default: -1
+            add_column :users, :tags, :string, array: true, null: false, default: []
+            add_column :users, :prefs, :jsonb, null: false, default: {}
+            add_timestamps :users, null: false, default: "2026-01-01"
+        """))
+
+    def test_primary_key_and_serial_columns_on_an_existing_table(self):
+        for body in ("add_column :users, :pk, :primary_key\n", "add_column :users, :seq, :bigserial\n",
+                     "change_table :users do |t|\n  t.primary_key :pk\nend\n"):
+            with self.subTest(body):
+                self.assertReview(migration(body), "column users.", "to an existing table (fills every existing row)")
+        self.assertReview(migration("add_column :users, :x, column_type\n"), "unresolvable type")
+        self.assertAdditive(migration("create_table :finance_things, id: false do |t|\n  t.primary_key :pk\nend\n"))
+
+    def test_columns_that_may_already_exist_do_not_count_as_new(self):
+        # VL2-3: with if_not_exists: (or under an *_exists? guard) the column may already exist with rows.
+        self.assertReview(migration("add_column :users, :email, :string, if_not_exists: true\nadd_index :users, :email, unique: true\n"),
+                          "a unique index on existing columns of users")
+        self.assertReview(migration("add_reference :users, :org, if_not_exists: true\nadd_foreign_key :users, :orgs\n"),
+                          "foreign key on existing column users.org_id")
+        self.assertReview(migration("add_reference :users, :org, if_not_exists: true, index: { unique: true }\n"),
+                          "if_not_exists: with index options")
+        self.assertReview(migration("unless column_exists?(:users, :token)\n  add_column :users, :token, :string\nend\n"
+                                    "add_index :users, :token, unique: true\n"), "a unique index on existing columns of users")
+        self.assertReview(migration("unless table_exists?(:things)\n  create_table :things do |t|\n    t.string :k\n  end\nend\n"
+                                    "add_index :things, :k, unique: true\n"), "a unique index on existing columns of things")
+        # Inside the guard's own branch the column is new; if_not_exists: false is a plain add.
+        self.assertAdditive(migration("""
+            unless column_exists?(:users, :token)
+              add_column :users, :token, :string
+              add_index :users, :token, unique: true
+            end
+            add_column :users, :code, :string, if_not_exists: false
+            add_index :users, :code, unique: true
+        """))
+
+    def test_join_table_is_new_only_at_its_actual_name_and_when_unconditionally_created(self):
+        create = "create_join_table :finance_tags, :finance_transactions"
+        index = "add_index :finance_tags_transactions, :finance_tag_id, unique: true"
+        self.assertAdditive(migration(f"{create}\n{index}\n"))
+        self.assertReview(migration(f"{create}, if_not_exists: true\n{index}\n"), "existing columns")
+        self.assertReview(migration(f"{create}\nadd_index :finance_tags_finance_transactions, :tag_id, unique: true\n"),
+                          "existing columns")
+
     def test_create_table_force_drops_an_existing_table(self):
         self.assertReview(migration("create_table :users, force: :cascade do |t|\n  t.string :x\nend\n"), "force")
 
@@ -296,6 +361,10 @@ class MigrationSafetyTest(unittest.TestCase):
         by_name = {Path(r["file"]).name: r for r in rows}
         self.assertTrue(by_name["20261204050000_create_report_signals.rb"]["additive"])
         self.assertFalse(by_name["20171104204911_remove_url_from_thing.rb"]["additive"])
+        # VL2-3: unlock_token is added only when missing, so it may already hold rows; the unique index after the
+        # guard can fail on duplicates.
+        self.assertIn("unique index on existing columns of users",
+                      "; ".join(by_name["20240123092400_add_lockable_to_devise_users.rb"]["reasons"]))
 
 
 class DevUpdateWiringTest(unittest.TestCase):
