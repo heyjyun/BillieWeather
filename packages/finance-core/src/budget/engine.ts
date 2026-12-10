@@ -4,12 +4,47 @@
 // packages/finance-core/src/ledger/domain.ts's `budgetStatus` for the single-limit case; the functions
 // here generalize it to the other budgeting methods in the spec.
 import { budgetStatus, type BudgetStatus } from "../ledger/domain";
+import { mulDivRound } from "./methods/common";
 import { splitByShares } from "./methods/percentage";
 
 export type AllocationKind = "spending" | "savings" | "debt" | "tax_reserve" | "capex" | "financing" | "owner_distribution";
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
-const round2 = (value: number): number => Math.round(value * 100) / 100;
+/** `part / whole` as a percentage with two decimals, rounded half away from zero on the exact ratio
+ * (Rails: `(part / whole * 100).round(2)`), never on a float quotient (PWA-003). */
+const percentOf = (part: number, whole: number): number => mulDivRound(part, 10_000, whole) / 100;
+
+// Percentages arrive as JS numbers parsed from what the person typed ("1.005"). Their shortest decimal form
+// (String(n)) is that text, so the arithmetic below works on it exactly, like Rails' BigDecimal percent.
+/** The exact decimal a number prints as: digits (signed) and the count of decimal places. */
+function decimalOf(value: number): { digits: bigint; places: number } {
+  if (!Number.isFinite(value)) throw new RangeError("percent must be finite");
+  const match = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(value));
+  if (!match) throw new RangeError(`unexpected number form ${value}`);
+  const fraction = match[3] ?? "";
+  const exponent = Number(match[4] ?? 0);
+  let digits = BigInt(`${match[2]}${fraction}`);
+  let places = fraction.length - exponent;
+  if (places < 0) { digits *= 10n ** BigInt(-places); places = 0; }
+  return { digits: match[1] === "-" ? -digits : digits, places };
+}
+
+/** The exact value of `value * 10^scale`, rounded half away from zero to an integer. */
+function scaledHalfAway(value: number, scale: number): bigint {
+  const { digits, places } = decimalOf(value);
+  if (places <= scale) return digits * 10n ** BigInt(scale - places);
+  const divisor = 10n ** BigInt(places - scale);
+  const magnitude = digits < 0n ? -digits : digits;
+  const quotient = (magnitude * 2n + divisor) / (2n * divisor);
+  return digits < 0n ? -quotient : quotient;
+}
+
+/** A scaled decimal back to the nearest JS number (exact for every value a person types). */
+const fromScaled = (scaled: bigint, places: number): number => {
+  const negative = scaled < 0n;
+  const text = (negative ? -scaled : scaled).toString().padStart(places + 1, "0");
+  return Number(`${negative ? "-" : ""}${text.slice(0, text.length - places)}.${text.slice(text.length - places) || "0"}`);
+};
 
 // --- 6.1 Category-based / 6.2 Envelope (shared allocation shape) -----------------------------------
 
@@ -108,12 +143,17 @@ export interface PercentagePlanSummary {
 /** Percentage-based budgeting (6.3, e.g. 50/30/20): plans amounts from a funding base, distinct from
  * actual spending percentages, which the caller computes separately from real transactions. */
 export function percentagePlan(fundingBaseMinor: number, allocations: readonly PercentageAllocationInput[]): PercentagePlanSummary {
-  const allocatedPercent = round2(sum(allocations.map((a) => a.percent)));
-  const isValid = allocatedPercent <= 100 + 1e-9;
+  // Exact decimal sum (Rails sums BigDecimal percents), at least 9 places so the 1e-9 tolerance is exact too.
+  const places = Math.max(9, ...allocations.map((a) => decimalOf(a.percent).places));
+  const allocatedScaled = allocations.reduce((total, a) => total + scaledHalfAway(a.percent, places), 0n);
+  const hundred = 100n * 10n ** BigInt(places);
+  const isValid = allocatedScaled <= hundred + 10n ** BigInt(places - 9);
+  const allocatedPercent = fromScaled(allocatedScaled, places);
   // Largest-remainder split (methods/percentage.ts), so planned lines + unallocated always equal the base.
-  const split = splitByShares(fundingBaseMinor, allocations.map((a) => Math.round(a.percent * 100)));
+  // Basis points = round(percent * 100) half away from zero on the decimal, as Rails' (percent * 100).round.
+  const split = splitByShares(fundingBaseMinor, allocations.map((a) => Number(scaledHalfAway(a.percent, 2))));
   const resolved = allocations.map((a, index) => ({ ...a, plannedMinor: split.lines[index] }));
-  const unallocatedPercent = round2(Math.max(0, 100 - allocatedPercent));
+  const unallocatedPercent = allocatedScaled >= hundred ? 0 : fromScaled(hundred - allocatedScaled, places);
   return {
     fundingBaseMinor,
     allocations: resolved,
@@ -237,7 +277,7 @@ export function revenueExpenseSummary(plan: RevenueExpensePlan): RevenueExpenseS
   const grossProfitMinor = plan.expectedRevenueMinor - plan.costOfGoodsMinor;
   const operatingExpensesMinor = plan.fixedOperatingExpensesMinor + plan.variableOperatingExpensesMinor;
   const operatingProfitMinor = grossProfitMinor - operatingExpensesMinor;
-  const operatingMarginPercent = plan.expectedRevenueMinor !== 0 ? round2((operatingProfitMinor / plan.expectedRevenueMinor) * 100) : null;
+  const operatingMarginPercent = plan.expectedRevenueMinor !== 0 ? percentOf(operatingProfitMinor, plan.expectedRevenueMinor) : null;
   const nonOperatingOutflowsMinor = sum([plan.taxReserveMinor ?? 0, plan.capitalExpendituresMinor ?? 0, plan.financingObligationsMinor ?? 0, plan.ownerDistributionsMinor ?? 0]);
   return {
     grossProfitMinor,
@@ -272,7 +312,7 @@ export interface VarianceResult {
  * false at the very start of a period (elapsed ratio 0) — callers must show "insufficient data", not a number. */
 export function varianceAnalysis(input: VarianceInput): VarianceResult {
   const varianceMinor = input.actualMinor - input.plannedMinor;
-  const variancePercent = input.plannedMinor !== 0 ? round2((varianceMinor / input.plannedMinor) * 100) : null;
+  const variancePercent = input.plannedMinor !== 0 ? percentOf(varianceMinor, input.plannedMinor) : null;
   const isForecastReliable = input.periodElapsedRatio > 0;
   const forecastEndOfPeriodMinor = isForecastReliable ? Math.round(input.actualMinor / input.periodElapsedRatio) : input.actualMinor;
   return {

@@ -2,6 +2,7 @@
 // and forecasting, §7 "recurring budgets must retain historical period records"). Pure; mirrored by
 // app/services/finance/budget_history.rb. A period's history row is immutable once the period closes:
 // new periods append rows, they never overwrite old ones.
+import { mulDivRound } from "./methods/common";
 import { elapsedDays, elapsedRatio, windowDays, type PeriodWindow } from "./periods";
 
 export interface PeriodRecord {
@@ -47,7 +48,8 @@ export interface HistoryComparison {
 export function compareHistory(records: readonly PeriodRecord[], current?: PeriodRecord): HistoryComparison {
   const closed = historyRows(records.filter((record) => record.closed !== false && record !== current));
   const spent = closed.map((row) => row.spentMinor);
-  const average = spent.length ? Math.round(spent.reduce((a, b) => a + b, 0) / spent.length) : null;
+  // Exact, half away from zero (Rails: (spent.sum / spent.size).round(2)); Math.round would send -1.5 to -1 (PWA-003).
+  const average = spent.length ? mulDivRound(spent.reduce((a, b) => a + b, 0), 1, spent.length) : null;
   const previous = closed.at(-1);
   const now = current?.spentMinor;
   const changeFromPreviousMinor = previous && now !== undefined ? now - previous.spentMinor : null;
@@ -55,7 +57,7 @@ export function compareHistory(records: readonly PeriodRecord[], current?: Perio
     periods: closed.length,
     averageSpentMinor: average,
     changeFromPreviousMinor,
-    changeFromPreviousPercent: changeFromPreviousMinor !== null && previous && previous.spentMinor !== 0 ? Math.round((changeFromPreviousMinor / previous.spentMinor) * 10_000) / 100 : null,
+    changeFromPreviousPercent: changeFromPreviousMinor !== null && previous && previous.spentMinor !== 0 ? mulDivRound(changeFromPreviousMinor, 10_000, previous.spentMinor) / 100 : null,
     changeFromAverageMinor: average !== null && now !== undefined ? now - average : null,
     overCount: closed.filter((row) => row.over).length,
     underCount: closed.filter((row) => !row.over).length,
@@ -126,7 +128,8 @@ export function forecastPeriod(input: PeriodForecastInput): PeriodForecast {
   const reliable = limitation === null;
   let projected: number | null = null;
   if (reliable && total !== null) {
-    projected = elapsed >= total ? input.spentMinor : Math.round((input.spentMinor / elapsed) * total) + upcoming;
+    // spent * total / elapsed on integers, rounded once (PWA-003): a float quotient sent 101 * 30 / 12 = 252.5 to 252.
+    projected = elapsed >= total ? input.spentMinor : mulDivRound(input.spentMinor, total, elapsed) + upcoming;
   }
   const daysLeft = total === null ? null : total - elapsed;
   return {
