@@ -30,7 +30,8 @@ module Finance
       end
       if @filters["search"].present?
         term = "%#{Transaction.sanitize_sql_like(@filters["search"].to_s.first(200))}%"
-        scope = scope.where("description ILIKE :term OR original_description ILIKE :term OR note ILIKE :term", term: term)
+        # Qualified: the currency filter joins the account table, which has a `note` of its own.
+        scope = scope.where("finance_transactions.description ILIKE :term OR finance_transactions.original_description ILIKE :term OR finance_transactions.note ILIKE :term", term: term)
       end
       # A category means itself plus all its descendants (docs/architecture/category-hierarchy.md).
       scope = scope.where(category: @category_tree.subtree(@filters["category"])) if @filters["category"].present? && (@category_tree.include?(@filters["category"]) || @filters["category"] == Transaction::UNCATEGORIZED)
@@ -138,17 +139,15 @@ module Finance
 
     # The Transactions page keeps its original columns so existing spreadsheets and scripts still work.
     # The fuller report CSV (account, merchant, byte-order mark) lives in Finance::ReportsController.
+    # Sent in pieces while the ledger is read, one batch in memory at a time (Finance::TransactionsPageCsv). No
+    # Content-Length (the size is not known in advance), and a Last-Modified header so that no middleware reads
+    # the whole body to compute a validator.
     def export_csv(scope)
-      require "csv"
-      currency = @profile.currency
-      csv = CSV.generate do |rows|
-        rows << ["Date", "Description", "Amount", "Currency", "Category", "Tax review", "Excluded"]
-        scope.find_each do |transaction|
-          rows << [transaction.booked_on.iso8601, TransactionCsv.safe_text(transaction.description), transaction.amount.to_s("F"),
-            transaction.statement&.currency || transaction.bank_account&.currency || currency, TransactionCsv.safe_text(transaction.category), transaction.tax_review, transaction.excluded]
-        end
-      end
-      send_data csv, type: "text/csv; charset=utf-8", disposition: "attachment", filename: "billieweather-transactions-#{finance_today.iso8601}.csv"
+      response.headers["Content-Type"] = "text/csv; charset=utf-8"
+      response.headers["Content-Disposition"] = ActionDispatch::Http::ContentDisposition.format(disposition: "attachment", filename: "billieweather-transactions-#{finance_today.iso8601}.csv")
+      response.headers["Last-Modified"] = Time.now.httpdate
+      response.headers["X-Accel-Buffering"] = "no"
+      self.response_body = TransactionsPageCsv.new(scope, currency: @profile.currency).chunks
     end
   end
 end
