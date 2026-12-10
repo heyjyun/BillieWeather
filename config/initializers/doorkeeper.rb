@@ -449,9 +449,11 @@ Doorkeeper.configure do
   # so that the user skips the authorization step.
   # For example if dealing with a trusted application.
   #
+  # Never approve silently: with auto-approval any signed-in visitor lured to /oauth/authorize handed an
+  # attacker-registered application a token for their /api/v1 (PWA-184). With platform OAuth enabled
+  # (BILLIE_PLATFORM_OAUTH, below) the person sees Doorkeeper's consent screen and must approve.
   skip_authorization do
-    # TODO We actually want to disable this. We want people to have to approve their authorizations.
-    true
+    false
   end
 
   # Configure custom constraints for the Token Introspection request.
@@ -511,4 +513,42 @@ Doorkeeper.configure do
   # WWW-Authenticate Realm (default: "Doorkeeper").
   #
   # realm "Doorkeeper"
+end
+
+# Platform OAuth (PWA-184). Nothing in BillieWeather uses Bullet Train's platform OAuth API, and its
+# authorization-code flow let any signed-in user mint a token for another signed-in user's account. The
+# authorization endpoints (/oauth/authorize, /oauth/authorize/native) and the authorization_code grant at
+# /oauth/token answer 404 unless BILLIE_PLATFORM_OAUTH=enabled. The gem's routes and all OAuth data stay as
+# they are, so this is reversed by setting the variable. Token revocation and introspection keep working.
+module BilliePlatformOAuth
+  def self.enabled? = ENV["BILLIE_PLATFORM_OAUTH"] == "enabled"
+
+  module AuthorizationGate
+    extend ActiveSupport::Concern
+
+    included do
+      prepend_before_action :billie_platform_oauth_gate
+    end
+
+    private def billie_platform_oauth_gate
+      head :not_found unless BilliePlatformOAuth.enabled?
+    end
+  end
+
+  module TokenGate
+    extend ActiveSupport::Concern
+
+    included do
+      prepend_before_action :billie_platform_oauth_gate, only: :create
+    end
+
+    private def billie_platform_oauth_gate
+      head :not_found if params[:grant_type].to_s == "authorization_code" && !BilliePlatformOAuth.enabled?
+    end
+  end
+end
+
+Rails.application.config.to_prepare do
+  Doorkeeper::AuthorizationsController.include(BilliePlatformOAuth::AuthorizationGate)
+  Doorkeeper::TokensController.include(BilliePlatformOAuth::TokenGate)
 end
