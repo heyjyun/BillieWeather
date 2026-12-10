@@ -17,6 +17,27 @@ untracked: read it, never stage or edit it).
 - Local `main` is 51 commits ahead of `origin/main`, 0 behind. Nothing is pushed. **Do not push, deploy, or touch
   any remote service** (Neon, Cloud Run, Cloudflare, Secret Manager, Google Cloud, Render, GitHub settings).
 
+## Pre-Fable phase (owner instruction, 2026-12-10 ~13:00 CST; supersedes rule 10 below while it lasts)
+
+- All twelve Fable workstream agents stopped at about 12:55 CST on the Fable usage limit (resets 14:00 CST).
+  Their uncommitted work stays in the tree under their `claude-b2962c5e-wsNN` claims. A full copy (HEAD,
+  status, claims, tracked diff, untracked tarball) is in
+  `~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/`.
+- Lead is now `claude-b2962c5e` on **Opus 5.5**. **Do not launch or resume any Fable agent** unless the owner
+  explicitly authorizes it. Use Opus for complex repairs and verification, Sonnet for routine work, tests and
+  coordination, Haiku for mechanical work.
+- A pre-Fable agent that takes over a paused workstream's files uses that workstream's label (the claims are
+  this campaign's own) and records in the WS file, under a heading `## Pre-Fable triage (<label>, <model>)`,
+  what it committed, what it verified, and what it left for Fable. It never discards or rewrites WIP it cannot
+  finish: it leaves it in the tree, claimed, and documents it.
+- Design-level work (Google sign-in architecture, journal consistency mechanism, sync conflict semantics,
+  transfer contract, budget restatement model, lifecycle state machine, failover invariants, credits ledger
+  design) is reserved for Fable. Opus may finish and commit such WIP only when the Fable agent's own design is
+  written down, the code is complete against it, the tests pass in a clean `git archive HEAD` export plus the
+  overlay, and a second agent has reviewed it.
+- Pre-Fable records live next to this file: `PRE-FABLE-STATUS.md`, `PRE-FABLE-FIXES.md`,
+  `PRE-FABLE-VERIFICATION.md`, `FABLE-TASK-REGISTRY.json`, `FABLE-HANDOFF.md`, `FABLE-MASTER-PROMPT.md`.
+
 ## Rules (AGENTS.md and CLAUDE.md apply in full; these are the parts that bite)
 
 1. `main` only. No branches, no `git worktree`, no detached HEAD, no stash, no reset, no checkout of paths you did
