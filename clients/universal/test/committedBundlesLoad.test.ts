@@ -36,7 +36,8 @@ describe("committed Web bundles", () => {
   for (const bundle of BUNDLES) {
     it(`${bundle} loads and names no local server`, () => {
       const path = join(ROOT, bundle);
-      if (!existsSync(path)) return; // listed before its first commit
+      // A listed bundle that is not in the checkout used to pass here without being read.
+      expect(existsSync(path), `${bundle} is listed in ops/check_bundle_freshness.py but is not committed`).toBe(true);
       const js = readFileSync(path, "utf8");
       expect(js).not.toMatch(/localhost:|127\.0\.0\.1:|VITE_BILLIE_API_URL/);
       expect(() => loadBundle(js)).not.toThrow();
