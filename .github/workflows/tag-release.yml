@@ -8,6 +8,15 @@ on:
     branches:
       - main
 
+# Read-only (PWA-180). This upstream Bullet Train workflow runs on every merged pull request, and its first step is a
+# third-party action referenced by a mutable branch of a personal fork, which pushed a tag with the default token
+# and then passed every secret to the Docker build. BillieWeather does not release by tags from pull requests, so
+# the token no longer lets it push anything: the tag step fails and the release and Docker jobs, which need its
+# tag, do not run. Deleting the workflow is prepared, not applied (owner decision O6:
+# docs/campaigns/fable-deep-architecture/patches/ws12/0001-remove-unused-bullet-train-workflows.patch).
+permissions:
+  contents: read
+
 jobs:
   tag:
     name: Tag
