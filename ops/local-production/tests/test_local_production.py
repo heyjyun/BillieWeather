@@ -37,7 +37,9 @@ class LocalProduction(unittest.TestCase):
         cls.gnupg = tempfile.mkdtemp(prefix="bwg", dir="/tmp")
         cls.port = str(free_port())
         cls.env = dict(os.environ, BILLIE_PROD_BASE=str(cls.base), BILLIE_PROD_PG_PORT=cls.port, BILLIE_PG_BIN=PGBIN,
-                       GNUPGHOME=cls.gnupg, BILLIE_BACKUP_CONFIG="/nonexistent", LC_ALL="en_US.UTF-8")
+                       GNUPGHOME=cls.gnupg, BILLIE_BACKUP_CONFIG="/nonexistent", LC_ALL="en_US.UTF-8",
+                       # never probe the real services: 3100/8200 are live Production on this Mac since the cutover
+                       BILLIE_PROD_RAILS_PORT=str(free_port()), BILLIE_PROD_IDENTITY_PORT=str(free_port()))
         os.chmod(cls.gnupg, 0o700)
         r = subprocess.run(["gpg", "--batch", "--pinentry-mode", "loopback", "--passphrase", "", "--quick-generate-key",
                             "test-backup@example.invalid", "default", "default", "never"], env=cls.env, capture_output=True, text=True)
