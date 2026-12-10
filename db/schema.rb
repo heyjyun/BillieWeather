@@ -2339,8 +2339,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "ledger_transaction_id"
+    t.string "client_request_id", limit: 64
     t.index ["invoice_id", "user_id", "received_on"], name: "index_finance_receivable_payments_on_invoice_owner_date"
     t.index ["ledger_transaction_id"], name: "index_finance_receivable_payments_on_ledger_transaction_id", unique: true
+    t.index ["user_id", "invoice_id", "client_request_id"], name: "index_finance_receivable_payments_on_client_request", unique: true, where: "(client_request_id IS NOT NULL)"
     t.index ["user_id", "received_on"], name: "index_finance_receivable_payments_on_owner_date"
     t.index ["uuid"], name: "index_finance_receivable_payments_on_uuid", unique: true
     t.check_constraint "amount > 0::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_receivable_payments_amount"
