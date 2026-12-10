@@ -169,9 +169,15 @@ Names compare by lowercase, as scope matching does (no Unicode folding: "ß" is 
 never becomes empty, so a scope never widens to "all spending" as a side effect. A scope's **exclude** list is
 the one difference: after a merge or a remove, A's entries cannot be told from the destination's, so A is
 dropped from the exclude list (excluding the whole destination would empty a budget that includes it); a rename
-replaces the name there too. **No budget, plan line or history row is deleted.** Two things
-cannot simply follow:
+replaces the name there too. **Every budget, plan line and history row is kept.** Some references need special handling:
 
+- A budget that explicitly includes a category being removed to Uncategorized is **archived** with its
+  original scope. Uncategorized also contains other spending. Affected allocation and percentage lines keep
+  their planned amount and lose their category link.
+- A compound scope that explicitly includes the merged category and excludes the destination is **archived**
+  with its original scope. The former category's transactions and the destination's other transactions
+  cannot be distinguished after the merge. This applies equally when removal moves the entries to an excluded
+  destination. Other scopes follow the ordinary include and exclude rewrite.
 - A plan line whose destination another line of the same budget already counts is **unlinked** (category nil,
   label and amount kept). One budget never counts a category twice; the plan shows the line as manual.
 - A single-category budget whose destination already has a budget for the same period cannot share its slot
@@ -266,3 +272,22 @@ belongs to a window by its `booked_on` date.
 **Limits.** Periods older than the 24 most recent are not re-checked. Per-line carry (`per_line` rollover) is
 restated at budget level only, as closing does today. Devices keep no closed periods, so there is nothing to
 restate there. Rows closed before the basis existed keep their figures.
+
+### Envelope carry and closed-period rollover
+
+A manually entered envelope carry amount belongs to one allocation label and one period start.
+Rails stores the period start with the amount in `method_inputs`. The device stores the same fields
+in its budget plan document. A status or transfer reads carry only for the window it is measuring.
+An older device amount without a period uses the date of its recorded rollover edit. An amount with
+no such edit contributes zero because its period is unknown.
+
+A command preview reads the effective amount for that period. Confirming a rollover edit requires
+the same period as the preview. Undo can restore an effective amount within that period. Removing
+an allocation and undoing its removal in a later period can restore the allocation but carries
+nothing into the new period.
+
+Automatic rollover is a budget-level figure from a closed period and its effective restatement.
+An envelope's manual carry is a line-level input. These figures have separate sources and scopes.
+The device has no closed-period records, so the current contract needs no shared persistence model
+or change to the closed-period policy. Future automatic per-line carry would need its own recorded
+basis before it could be used in a live envelope balance.
