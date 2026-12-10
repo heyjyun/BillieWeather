@@ -155,6 +155,14 @@ describe("device backend", () => {
     expect((readAccounts("accounts.stale", {}, rows, today, "USD").data as { accounts: Array<{ name: string }> }).accounts.map((a) => a.name)).toContain("Sapphire");
   });
 
+  // PWA-026 parity: same fixture and figures as test/integration/finance_accounts_assistant_test.rb.
+  it("totals net a mixed list (assets minus what is owed); liabilities total what is owed", () => {
+    const totals = (actionId: string, args: Record<string, unknown> = {}) => (readAccounts(actionId, args, rows, today, "USD").data as { totals: Array<{ currency: string; amount: string | null; unknown: number; count: number }> }).totals;
+    expect(totals("accounts.find").find((t) => t.currency === "USD")).toEqual({ currency: "USD", amount: "984.60", unknown: 1, count: 3 });
+    expect(totals("accounts.find", { type: "credit_card" })).toEqual([{ currency: "USD", amount: "-215.40", unknown: 0, count: 1 }]);
+    expect(totals("accounts.liabilities")).toEqual([{ currency: "USD", amount: "215.40", unknown: 0, count: 1 }]);
+  });
+
   it("previews a balance change with the previous and new value, and executes it as an adjustment", async () => {
     const book = ledger();
     const backend = localBackend({ ledger: book, rows: () => rows, today: () => today, primary: () => "USD", refresh: async () => {} });

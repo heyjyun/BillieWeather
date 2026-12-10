@@ -60,11 +60,13 @@ export function batchOrigins(rows: NewAccount[], source: "text" | "screenshot"):
 export function readAccounts(actionId: string, args: Record<string, unknown>, rows: AccountRow[], today: string, primary: string): { summary: Msg; data: unknown } {
   const active = rows.filter((r) => !r.archived && !r.readonly);
   const describe = (r: AccountRow) => ({ id: r.id, name: r.name, institution: r.institution, last4: r.last4, type: r.type, liability: r.liability, currency: r.currency, balance: dec(shown(r)), archived: r.archived });
-  const totals = (list: AccountRow[]) => {
+  // Ledger-signed by default, so a mixed list nets what is owed against what is held (PWA-026); `owed` totals the
+  // amount owed, for a list of liabilities only. Mirrors AccountHandlers#totals.
+  const totals = (list: AccountRow[], owed = false) => {
     const by = new Map<string, AccountRow[]>();
     for (const r of list) by.set(r.currency, [...(by.get(r.currency) ?? []), r]);
     return [...by.entries()].sort(([a], [b]) => (a === primary ? -1 : b === primary ? 1 : a.localeCompare(b))).map(([currency, group]) => {
-      const known = group.map(shown).filter((v): v is number => v !== null);
+      const known = group.map((r) => (owed ? shown(r) : r.balance)).filter((v): v is number => v !== null);
       return { currency, amount: known.length ? dec(known.reduce((a, b) => a + b, 0)) : null, unknown: group.length - known.length, count: group.length };
     });
   };
@@ -76,7 +78,7 @@ export function readAccounts(actionId: string, args: Record<string, unknown>, ro
     }
     case "accounts.liabilities": {
       const list = active.filter((r) => r.liability && ofType(r, args.type));
-      const sums = totals(list);
+      const sums = totals(list, true);
       return { summary: list.length ? msg("liabilities_total", "You owe {amounts} across {count} account(s).", { count: list.length, amounts: sums.map((t) => `${t.currency} ${t.amount ?? "—"}`).join(" + ") }) : msg("liabilities_none", "No liability accounts."),
         data: { kind: "accounts", accounts: list.map(describe), totals: sums, liabilities: true } };
     }
