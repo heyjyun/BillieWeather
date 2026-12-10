@@ -171,33 +171,37 @@ duplicate is created, an error is shown).
   row. It needs a new SQLite migration (0039 is taken by settlement reversal memory) and an entry in `dataManifest.ts` (device state, not backed up, cleared
   by "delete all data"); see the workstream record for why it was not landed.
 
-## 9. What needs a server change feed (FT-6)
+## 9. Writer-term change feed (D02 design contract)
 
-The fingerprint includes an order-independent aggregate of each table's row IDs and update timestamps
-along with counts, newest timestamps and tag-assignment pairs. A change stamped by a slower clock still
-changes the fingerprint when the edited row's timestamp changes, even if the table's newest timestamp
-stays the same (PWA-200). Each tracked table supplies its count, newest timestamp and aggregate together.
-Updating to this fingerprint format causes one full download for an existing device.
+The current fingerprint (PWA-200) includes row ids, counts, update timestamps and tag assignments. A slower writer's edit is detected when the row timestamp changes. The current endpoint still downloads the whole ledger, infers deletion from a complete snapshot, and has no writer term. D02 specifies the replacement incremental transport. Existing clients continue using the fingerprint and full download.
 
-Two limitations still require a server-side change counter:
+### Capture and proposed schema
 
-1. **Cost.** Any change downloads and re-diffs the whole ledger (PWA-077). A delta needs "everything after
-   cursor C", which needs a per-user monotonic sequence written in the same transaction as every finance
-   write, including bulk and raw-SQL writers.
-2. **Explicit tombstones.** Deletion is inferred from absence in a complete download. That is sound only
-   because pagination refuses truncated or looping sequences; a delta cannot infer absence.
+Reserve migration prefix `20261210030000` for an additive proposal; no migration is installed by this design. Add a per-owner feed state (lineage, writer term, capture generation, last sequence and retention floor), an append-only change table keyed by owner, generation, sequence and ordinal, and a short-lived snapshot manifest. Each event names the resource, its stable remote id and operation. Keep a versioned export projection for upserts and only the stable identity for tombstones. Limit events to the fields and resource types this authenticated account can download. A source edit affecting a derived export view must also invalidate or replace every affected resource. A user-owned finance change without a delta representation emits a full-refresh event. Durable state, events, manifests and their own cleanup are operational data excluded from capture, statement transfer, diagnostics and the materialization signal.
 
-Required from the server, in this order: (a) a per-user change sequence plus an epoch that changes when the
-writer identity changes (the write-fence epoch), so a cursor from another epoch forces a full download
-instead of silently missing changes; (b) tombstones for hard-deleted rows with a retention period, and
-"cursor too old → full download"; (c) `GET …/finance/changes?cursor=` returning upserts and tombstones in
-sequence order with the next cursor. The device side is ready for it: `applyWebDownload`'s removal step takes
-a list of row ids and does not care whether they came from absence or from tombstones, and every rule in §2
-to §5 is independent of the transport. The building block exists in code (Task 01 `finance_change_log`,
-default off, owner decision D8); enabling it and the standby topology are not this workstream's to decide.
+Write capture in the **same PostgreSQL transaction** as each committed finance mutation, including bulk operations, direct SQL, cascades, ownership changes and deletes. Use statement-level transition tables and an explicitly reviewed coverage manifest, including join tables and dependent projections. A move between accounts emits removal for the old owner and insertion for the new owner. The implementation must distinguish deletion of an account from ordinary row removal and apply its erasure policy to retained data. An ORM after-commit callback, journal-eligible Business sources alone, and Task 01's materialized-figure signal cannot cover this protocol. The signal's touch/key events are coalesced or drained and do not contain immutable download projections and tombstones. Share its table classifications, installation and verification techniques; keep separate storage and retention. Task 01 owner decision D8 concerns optional engine enablement and does not turn on this feed.
 
-Until then the full download stays, with its fingerprint. Old apps keep working against a server that adds
-the feed, because `GET …/finance` and `…/transactions` do not change.
+Serialize sequence allocation **in commit order per owner** by locking the owner's feed state row until commit. Reserve sequence values under that lock, once per affected export transaction/owner, with deterministic ordinals within the group. Initialize missing state under a unique owner key. Acquire multiple owner locks in stable order, retry the complete source transaction on serialization failure or deadlock, and roll back sequence allocation with the write. A standalone sequence can expose a later commit before an earlier allocation becomes visible. The feed must never acknowledge a cursor past a transaction that can still appear behind it.
+
+PostgreSQL functions and triggers need explicit installation and verification after schema load. Advertise the feed only with a verified coverage manifest, projection schema and authoritative writer term. A capture interruption or changed manifest starts a new generation and requires a full baseline; a healthy check today cannot establish yesterday's continuity. Installation, activation and rollback are distinct. Until enabled, and during degraded capture, keep the existing full-download service available. No Production activation or Task 01 configuration change follows from this design.
+
+### Bootstrap, paging and ownership changes
+
+A complete snapshot is the only valid bootstrap. `GET /api/client/v1/finance/snapshot` creates a manifest from a consistent read of all export resources and the same view's feed high-water mark. Return its snapshot identifier, page references and `cursor`. Snapshot pages must be immutable and owner-bound until a short expiry. Materialize a bounded snapshot artifact when multiple HTTP requests are needed; do not hold a database transaction open across requests. The client stages all pages and promotes its baseline cursor only after successful application. Expiry or a changed writer term discards the staged network response and restarts the snapshot.
+
+`GET /api/client/v1/finance/changes?cursor=…` returns ordered change groups, `next_cursor`, a fixed upper bound for this paged read and whether more pages remain. The opaque integrity-protected cursor binds the authenticated owner, format, snapshot/capture generation, deployment lineage, writer term, last applied sequence and any pagination watermark. A request from a different owner cannot use the cursor. The server returns an empty successful page for a current cursor without changes. It reads the immutable event projection at or before the fixed upper bound. Fetching the latest mutable row for an old event would mix snapshots. A very large committed group may be staged in bounded chunks, but becomes visible and advances the durable device cursor atomically only at the end of the group. A retried page is idempotent. Never infer deletion from absence in a delta.
+
+A change of writer, including returning to the same Mac, invalidates the prior term according to the [D04 contract](FAILOVER_WRITE_INVARIANTS.md#d04-availability-and-writer-term-decisions). A restore into a new lineage and a capture reinstall invalidate cursors independently of sequence equality. An authentic prior-term cursor receives HTTP 409 with `code=writer_changed` and `full_snapshot_required=true`. An expired capture generation or cursor below the retention floor receives HTTP 410 with `code=cursor_too_old` and the same recovery flag. If ownership or replication watermark cannot be verified, withhold the feed and do not advance any cursor. Verify the grant again before publishing a snapshot manifest or page. A client must keep previously applied state until it can replace the complete snapshot.
+
+### Retention and device application
+
+Propose 90 days of delta history from server-observed commit time, subject to capacity measurement and applicable erasure rules. Retention advances only along a contiguous prefix of complete committed groups, atomically deleting the prefix and advancing its floor. A cursor exactly at the last removed sequence is resumable. Older cursors require a fresh snapshot. Apply the same floor and manifest lifetime to concurrent readers by pinning their horizon or telling them to restart. Measure per-owner and total projected bytes, deletion density and full-import peaks before changing the default.
+
+Apply upserts and tombstones through the existing ownership and merge rules in §§2–5. Remote deletion of a transaction carrying device work detaches its website identity and preserves the restorable device entry in the trash; an untouched remote copy may be removed. Device-only rows, local budgets, linked work and pending upload commands keep their established behavior. Stage related projected rows together, then update the local cursor in the same durable SQLite transaction as publication. For an unsupported status or projection error, preserve the prior local record and the retryable group. Advance past it only after its application, or with an atomic durable per-group retry record that can recover the complete payload. A fingerprint or retained page alone never proves local application succeeded. Full recovery still verifies section 5 pagination completeness and preserves the statement SHA-based upload rules.
+
+The [future API acceptance patch](../campaigns/fable-deep-architecture/patches/ws03/change-feed-acceptance.patch) covers skewed clocks and a controlled writer handoff with synthetic account data. Implementation acceptance also needs commit-order inversion, rollback, bulk and cascade deletion, account isolation, pagination while data changes, expired retention, large multi-page groups, read-only lag, restore into a new lineage, and device interruption/retry without losing overlays.
+
+Independent design review covered commit ordering, the fixed snapshot watermark, two-owner changes, cursor binding, term changes and atomic device progress. In a clean export of `30e7f3e6`, applying the acceptance patch and running `bin/rails test test/integration/client_api_sync_fingerprint_test.rb` exercised five cases and 22 assertions. The three existing fingerprint cases passed. The two future feed cases failed at the missing bootstrap capability and server-side term adapter, with zero errors or skips. Later assertions about returned deltas and epoch conflict responses become executable when those entry points exist.
 
 ## 10. Rejected alternatives
 

@@ -1,0 +1,48 @@
+--- a/test/integration/client_api_sync_fingerprint_test.rb
++++ b/test/integration/client_api_sync_fingerprint_test.rb
+@@ -16,6 +16,45 @@
+     end
+     post "/api/client/v1/session", params: {email: @user.email, password: PASSWORD}, as: :json
+     @auth = {"Authorization" => "Bearer #{response.parsed_body["token"]}"}
++  end
++
++  def feed_snapshot_cursor
++    get "/api/client/v1/finance/snapshot", headers: @auth, as: :json
++    assert_response :success, "the verified feed must provide an owner-bound baseline"
++    assert response.parsed_body["cursor"].present?
++    response.parsed_body.fetch("cursor")
++  rescue ActionController::RoutingError
++    flunk "the change-feed snapshot route is missing"
++  end
++
++  test "D02 a slow writer's earlier timestamp appears after the saved feed cursor" do
++    cursor = feed_snapshot_cursor
++    row = Finance::Transaction.where(user_id: @user.id).order(:id).first
++    row.update_columns(description: "Synthetic feed correction", updated_at: 3.days.ago)
++    get "/api/client/v1/finance/changes", params: {cursor: cursor}, headers: @auth, as: :json
++    assert_response :success
++    change = response.parsed_body.fetch("groups").flat_map { |group| group.fetch("events") }
++      .find { |item| item["resource"] == "transactions" && item["id"] == row.id }
++    assert_equal "upsert", change&.fetch("operation")
++    assert_equal "Synthetic feed correction", change.fetch("projection").fetch("description")
++    refute_equal cursor, response.parsed_body.fetch("next_cursor")
++  end
++
++  test "D02 returning to the same origin in a later term requests a full snapshot" do
++    # Bind the future feed's server-side ownership reader to the synthetic coordinator.
++    # Requests never carry a user-selectable writer term.
++    assert defined?(Finance::SyncFeed::WriterTerm), "the feed needs an authoritative writer-term adapter"
++    reader = Finance::SyncFeed::WriterTerm
++    term = {lineage: "test-deployment", epoch: 7}
++    reader.stub(:current, -> { term.dup }) do
++      cursor = feed_snapshot_cursor
++      term[:epoch] = 9
++      get "/api/client/v1/finance/changes", params: {cursor: cursor}, headers: @auth, as: :json
++      assert_response :conflict
++      assert_equal "writer_changed", response.parsed_body.fetch("code")
++      assert_equal true, response.parsed_body.fetch("full_snapshot_required")
++      refute response.parsed_body.key?("next_cursor")
++    end
+   end
+ 
+   def version
