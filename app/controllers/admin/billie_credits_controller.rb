@@ -44,11 +44,16 @@ module Admin
 
     def adjust
       member = User.find(params.require(:user_id))
-      result = BillieCredits::Accounting.adjust!(user: member, units: params.require(:units), actor: current_user, reason: params.require(:reason),
-        idempotency_key: params.require(:idempotency_key))
-      # A replayed idempotency key returns the original result; its audit event already exists.
-      unless result["replayed"]
-        BillieCredits::AuditEvent.record!(action: "wallet.adjust", decision: "recorded", user: member, actor: current_user, reason: params[:reason], details: result.slice("units", "operation_id"))
+      units, reason, key = params.require(:units), params.require(:reason), params.require(:idempotency_key)
+      # The adjustment and its audit event commit together or not at all (VL2-7): an audit that cannot be written
+      # rolls the balance change back, so a retry with the same key posts and audits it then. A replayed key returns
+      # the original result, whose audit event was written in the same transaction as the adjustment.
+      result = BillieCredits::Wallet.transaction do
+        adjusted = BillieCredits::Accounting.adjust!(user: member, units: units, actor: current_user, reason: reason, idempotency_key: key)
+        unless adjusted["replayed"]
+          BillieCredits::AuditEvent.record!(action: "wallet.adjust", decision: "recorded", user: member, actor: current_user, reason: reason, details: adjusted.slice("units", "operation_id"))
+        end
+        adjusted
       end
       render json: result
     end
