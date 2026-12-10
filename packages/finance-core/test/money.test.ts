@@ -32,3 +32,10 @@ describe("formatMoney", () => {
     expect(formatMoneyWhole(0, "USD")).toBe("$0");
   });
 });
+
+it("omits the minus sign when the displayed amount is zero", () => {
+  expect(formatMoney(-0, "USD")).toBe(formatMoney(0, "USD"));
+  expect(formatMoney(-40, "JPY", "ja")).toBe(formatMoney(0, "JPY", "ja"));
+  expect(formatMoney(-50, "JPY")).toBe("-¥1");
+  expect(formatMoneyWhole(-40, "USD")).toBe("$0");
+});

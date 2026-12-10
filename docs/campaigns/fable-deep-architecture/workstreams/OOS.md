@@ -1,5 +1,9 @@
 # OOS: audit findings marked "out of campaign scope"
 
+## Codex 恢复验证，2026-12-10
+
+CX-A11 修正货币格式化后的负零。测试覆盖负零、四舍五入到零的日元和按整数显示的美元，保留达到半个日元时的负号。 两项回归在基线各失败一次。修复后共 14 个测试文件、295 项通过，TypeScript 检查通过。
+
 ## Codex checkpoint
 
 VL2-13 was reproduced on Ruby 4.0.10 with both ambiguous monthly rows and a mixed-order footer. Rails repair e1073064 passed 149 tests. The TypeScript implementation uses the same transaction and period evidence as Rails, flags unresolved dates and conflicting reference dates for review, and checks balance reconciliation. Independent integration verification passed 23 Rails tests (105 assertions), 72 Vitest cases in five suites and the TypeScript check. The translation table contains 68 messages in each of six locales.

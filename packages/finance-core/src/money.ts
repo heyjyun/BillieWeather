@@ -65,11 +65,14 @@ function formatterFor(locale: string, currency: string, whole: boolean): Intl.Nu
  */
 export function formatMoney(cents: number, currency: string, locale: string = "en"): string {
   const formatter = formatterFor(locale, currency, false);
-  return formatter ? formatter.format(cents / 100) : legacyFormat(cents, currency);
+  if (!formatter) return legacyFormat(cents, currency);
+  const roundsToZero = cents === 0 || (currencyExponent(currency) === 0 && Math.abs(cents) < 50);
+  return formatter.format(roundsToZero ? 0 : cents / 100);
 }
 
 /** Like formatMoney but rounded to whole units with no fraction digits (chart axes). */
 export function formatMoneyWhole(cents: number, currency: string, locale: string = "en"): string {
   const formatter = formatterFor(locale, currency, true);
-  return formatter ? formatter.format(Math.round(cents / 100)) : legacyFormat(Math.round(cents / 100) * 100, currency).replace(/\.00$/, "");
+  const units = Math.round(cents / 100);
+  return formatter ? formatter.format(units === 0 ? 0 : units) : legacyFormat(units * 100, currency).replace(/\.00$/, "");
 }
