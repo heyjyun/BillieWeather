@@ -15,7 +15,11 @@ import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
-RELEASE = HERE / "release.sh"
+sys.path.insert(0, str(HERE))
+import release_harness  # noqa: E402
+
+REPO, COMMIT = release_harness.scratch_repository()
+RELEASE = REPO / "ops/release.sh"
 sys.path.insert(0, str(HERE))
 import production_features as pf  # noqa: E402
 
@@ -70,7 +74,7 @@ class RegistrationGateTest(unittest.TestCase):
         (self.bin / "gcloud").write_text("#!/bin/sh\necho 'offline test: no gcloud' >&2\nexit 1\n")
         for tool in ("curl", "gcloud"):
             (self.bin / tool).chmod(0o755)
-        self.commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=HERE, text=True).strip()
+        self.commit = COMMIT
         (self.audit / self.commit).mkdir(parents=True)
         self.table_file = self.tmp / "table.json"
         self.log_file = self.tmp / "curl.log"
@@ -101,7 +105,7 @@ class RegistrationGateTest(unittest.TestCase):
     def run_stage(self, stage):
         self.table_file.write_text(json.dumps(self.table))
         environment = {k: v for k, v in os.environ.items() if not k.startswith(("BILLIE_CLOUD_RUN_", "BILLIE_RELEASE_"))}
-        environment.update(PATH=f"{self.bin}:{os.environ['PATH']}", BILLIE_RELEASE_AUDIT=str(self.audit), BILLIE_RELEASE_TEST_ALLOW_DIRTY_TOOLING="1",
+        environment.update(PATH=f"{self.bin}:{os.environ['PATH']}", BILLIE_RELEASE_AUDIT=str(self.audit),
                            FAKE_CURL_TABLE=str(self.table_file), FAKE_CURL_LOG=str(self.log_file))
         result = subprocess.run([str(RELEASE), stage, self.commit], capture_output=True, text=True, env=environment, timeout=120)
         last = [json.loads(line) for line in (self.audit / self.commit / "gates.jsonl").read_text().splitlines()][-1]

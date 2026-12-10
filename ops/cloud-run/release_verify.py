@@ -14,6 +14,7 @@ an image built at an older commit, so "release commit" and "image build commit" 
                                       the record to the audit dir (used by `ops/release.sh verify-deploy`)
 """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -189,10 +190,13 @@ def main():
     headers = {"Authorization": "Bearer " + token("access"), "x-goog-user-project": PROJECT}
     get = lambda url: request(url, headers)  # noqa: E731
     root = HERE.parents[1]
+    # Scripts run from `root` (the commit-pinned export when started by ops/release.sh); git reads the repository.
+    other = os.environ.get("BILLIE_RELEASE_REPO", "")
+    repo = Path(other) if other and not (root / ".git").exists() else root
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     if command == "baselines":
         release = sys.argv[2] if len(sys.argv) > 2 else None
-        for kind, commit in baselines(get, root, release).items():
+        for kind, commit in baselines(get, repo, release).items():
             print(kind, commit)
     elif command == "live":
         for kind in SERVICES:
@@ -203,8 +207,8 @@ def main():
     elif command == "verify" and len(sys.argv) == 4:
         from deploy_prod import verify_public_bundles
         release, audit = sys.argv[2], Path(sys.argv[3])
-        record = verify_serving(release, get, root)
-        verify_public_bundles(root, release)
+        record = verify_serving(release, get, repo, plan=lambda rel, bases, _repo: build_plan(rel, bases, root))
+        verify_public_bundles(repo, release)
         record["public_bundles"] = "match"
         out = audit / "cloud-run-release.json"
         if out.exists():  # keep the deploy's record (it holds the pre-rollout revisions for rollback)

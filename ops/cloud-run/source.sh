@@ -2,6 +2,8 @@
 # Emit only the committed server/build inputs. The working checkout may contain live dotenv files.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# From ops/release.sh's commit-pinned export (no .git here) git means the repository release.sh names.
+if [[ ! -e .git && -n "${BILLIE_RELEASE_REPO:-}" ]]; then git() { command git -C "$BILLIE_RELEASE_REPO" "$@"; }; fi
 sha=$(git rev-parse --verify "${1:?supply a main commit}^{commit}")
 git merge-base --is-ancestor "$sha" refs/heads/main
 ocr_inputs=()

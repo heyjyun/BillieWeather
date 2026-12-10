@@ -57,7 +57,10 @@ def snapshot_reports_bundle(scratch):
 
 def main():
     commit = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
-    repo = subprocess.run(
+    # From ops/release.sh's commit-pinned export (no .git there) the repository is the one release.sh names.
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    repo = os.environ.get("BILLIE_RELEASE_REPO", "") if not os.path.exists(os.path.join(here, ".git")) else ""
+    repo = repo or subprocess.run(
         ["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True
     ).stdout.strip()
 

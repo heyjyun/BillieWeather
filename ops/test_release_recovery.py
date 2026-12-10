@@ -8,11 +8,16 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
-RELEASE = HERE / "release.sh"
+sys.path.insert(0, str(HERE))
+import release_harness  # noqa: E402
+
+REPO, COMMIT = release_harness.scratch_repository()
+RELEASE = REPO / "ops/release.sh"
 CLOUD_RUN = "Cloud Run Production 9c0c8ab352a3: rails billie-prod-rails-00020-abc"
 
 
@@ -26,7 +31,7 @@ class RecoveryGuidanceTest(unittest.TestCase):
         for tool, body in (("gcloud", f"touch {self.marker}; exit 1"), ("curl", "printf ''"), ("render", "echo '[]'")):
             (self.bin / tool).write_text(f"#!/bin/sh\n{body}\n")
             (self.bin / tool).chmod(0o755)
-        self.commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=HERE, text=True).strip()
+        self.commit = COMMIT
         self.audit = self.tmp / "audit"
         self.folder = self.audit / self.commit
         self.folder.mkdir(parents=True)
@@ -47,7 +52,7 @@ class RecoveryGuidanceTest(unittest.TestCase):
 
     def recovery(self):
         environment = {k: v for k, v in os.environ.items() if not k.startswith(("BILLIE_CLOUD_RUN_", "BILLIE_RELEASE_"))}
-        environment.update(PATH=f"{self.bin}:{os.environ['PATH']}", BILLIE_RELEASE_AUDIT=str(self.audit), BILLIE_RELEASE_TEST_ALLOW_DIRTY_TOOLING="1")
+        environment.update(PATH=f"{self.bin}:{os.environ['PATH']}", BILLIE_RELEASE_AUDIT=str(self.audit))
         result = subprocess.run([str(RELEASE), "recovery", self.commit], capture_output=True, text=True,
                                 env=environment, timeout=60)
         self.assertFalse(self.marker.exists(), "recovery must not call gcloud")

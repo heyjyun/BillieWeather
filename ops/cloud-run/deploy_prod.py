@@ -335,6 +335,9 @@ def main():
     if not re.fullmatch(r"[a-f0-9]{40}", args.commit) or not os.environ.get("BILLIE_RELEASE_APPROVAL", "").strip():
         parser.error("a full commit and owner release approval reference are required")
     root = Path(__file__).resolve().parents[2]
+    # Scripts run from `root` (the commit-pinned export when started by ops/release.sh); git reads the repository.
+    other = os.environ.get("BILLIE_RELEASE_REPO", "")
+    repo = Path(other) if other and not (root / ".git").exists() else root
     gates = {}
     for line in (args.audit / args.commit / "gates.jsonl").read_text().splitlines():
         event = json.loads(line)
@@ -363,7 +366,7 @@ def main():
         # or before verification) still leaves the serving revisions it replaced as the rollback target.
         record_previous(args.audit / args.commit / "cloud-run-previous.json", args.commit, previous)
     images = dict(line.split() for line in subprocess.check_output(command, text=True).splitlines())
-    deploy(settings, images, args.private_service, approved_web_policy(root, args.commit))
+    deploy(settings, images, args.private_service, approved_web_policy(repo, args.commit))
     if args.private_service:
         # Deliberately not "Cloud Run Production …": a private candidate must never satisfy the deploy gate.
         print(f"Cloud Run private {args.private_service} candidate {args.commit[:12]} ready (not public Production)")
@@ -372,7 +375,7 @@ def main():
         print(f"Cloud Run direct-origin candidate {args.commit[:12]} ready (not public Production)")
         return
     record = release_verify.verify(args.commit, images, build_commits, get, previous=previous)
-    verify_public_bundles(root, args.commit)
+    verify_public_bundles(repo, args.commit)
     record["public_bundles"] = "match"
     out = args.audit / args.commit / "cloud-run-release.json"
     out.write_text(json.dumps(record, indent=2) + "\n")

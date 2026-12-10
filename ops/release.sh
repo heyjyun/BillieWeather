@@ -50,9 +50,17 @@
 #   classify <commit> database or application release, and why (no gate recorded)
 #
 # Audit: ~/BillieWeather-Releases/audit/<commit>/gates.jsonl (+ one log per stage). No secrets.
+#
+# Commit-pinned tooling: a stage never runs this checkout's scripts. The launcher (this file, as it is in the checkout)
+# only exports ops/ and bin/ of the release commit with `git archive` into a private read-only folder, checks every
+# exported file against the commit's blob, and re-executes ops/release.sh from that export. The export checks itself
+# again before the stage and after it, and every gate records the tooling commit and tree. Other sessions edit this
+# checkout all the time and `main` moves on: neither can change what a stage of an older commit executes. There is no
+# switch that turns this off (docs/operations/RELEASE_POLICY.md, "Commit-pinned release tooling").
 set -euo pipefail
+{  # the whole file is parsed before anything runs, so an edit to the checkout's copy cannot change a running launcher
 cd "$(dirname "$0")/.."
-ROOT="$PWD"
+ROOT="$(pwd -P)"
 die() { printf 'release: %s\n' "$*" >&2; exit 1; }
 # Two gate chains share the Production chain up to `identity`:
 #   Web/backend: preflight → backup → rehearse → migrate → deploy (or verify-deploy) → identity → acceptance → recovery
@@ -81,22 +89,141 @@ AFTER_PRODUCTION_DEPLOY=" identity acceptance recovery stable-build install stab
 # A Production deploy is a passed `deploy` whose evidence is the Cloud Run release verification line.
 PRODUCTION_DEPLOY_EVIDENCE="Cloud Run Production "
 STAGE="${1:-}"; COMMIT="${2:-}"; shift 2 2>/dev/null || true
-[[ -n "$STAGE" ]] || { sed -n 2,45p "$0"; exit 2; }
+[[ -n "$STAGE" ]] || { sed -n 2,45p "$ROOT/ops/release.sh"; exit 2; }
 [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || die "give the full 40-character release commit"
-git cat-file -e "$COMMIT^{commit}" 2>/dev/null || die "unknown commit $COMMIT"
+
+# --- commit-pinned tooling ---------------------------------------------------------------------------------------
+# $1 tooling root, $2 repository → prints up to 8 differences between <root>/{ops,bin} and COMMIT's trees (content by
+# git blob hash, executable bit, files that are not in the commit, files that are missing); status 1 when there are any.
+tooling_differences() {
+  python3 -I - "$1" "$2" "$COMMIT" <<'PY'
+import os, subprocess, sys
+root, repo, commit = sys.argv[1:4]
+def git(*args, data=None):
+    return subprocess.run(["git", "-C", repo, *args], input=data, stdout=subprocess.PIPE, check=True).stdout
+want = {}
+for entry in git("ls-tree", "-r", "-z", commit, "--", "ops", "bin").split(b"\0"):
+    if entry:
+        meta, path = entry.split(b"\t", 1)
+        mode, _kind, blob = meta.decode().split()
+        want[os.fsdecode(path)] = (mode, blob)
+have = []
+for top in ("ops", "bin"):
+    for folder, folders, files in os.walk(os.path.join(root, top)):
+        links = [name for name in folders if os.path.islink(os.path.join(folder, name))]
+        have += [os.path.relpath(os.path.join(folder, name), root) for name in files + links]
+problems = [f"not in the commit: {p}" for p in sorted(set(have) - set(want))]
+problems += [f"missing: {p}" for p in sorted(set(want) - set(have))]
+common = sorted(set(have) & set(want))
+regular = [p for p in common if not os.path.islink(os.path.join(root, p))]
+hashes = git("hash-object", "--no-filters", "--stdin-paths",
+             data="".join(os.path.join(root, p) + "\n" for p in regular).encode()).decode().split()
+if len(hashes) != len(regular):
+    problems.append("could not hash every tooling file")
+for p, blob in zip(regular, hashes):
+    mode, expected = want[p]
+    if mode not in ("100644", "100755"):
+        problems.append(f"type changed: {p}")
+    elif blob != expected:
+        problems.append(f"modified: {p}")
+    elif (mode == "100755") != os.access(os.path.join(root, p), os.X_OK):
+        problems.append(f"executable bit changed: {p}")
+for p in common:
+    full = os.path.join(root, p)
+    if os.path.islink(full):
+        mode, expected = want[p]
+        blob = git("hash-object", "--no-filters", "--stdin", data=os.fsencode(os.readlink(full))).decode().strip()
+        if mode != "120000" or blob != expected:
+            problems.append(f"modified: {p}")
+print("\n".join(problems[:8]))
+sys.exit(1 if problems else 0)
+PY
+}
+# Stages that change nothing in Production and build nothing. Only these may still run from the checkout, and only
+# for a release commit that is older than commit-pinned tooling (its own ops/release.sh cannot run from an export),
+# so a release that was in flight when pinning arrived can still be verified and closed. Decided by the commit's
+# content alone; no variable or flag selects it.
+UNPINNED_FOR_OLDER_COMMITS=" verify-deploy identity acceptance recovery stable-acceptance classify "
+pin_tooling() {  # launcher: export, check, re-execute. Returns only for an older commit on a read-only stage.
+  local pin differences launcher=differs dirty
+  command git -C "$ROOT" cat-file -e "$COMMIT^{commit}" 2>/dev/null || die "unknown commit $COMMIT"
+  pin="$(mktemp -d "${TMPDIR:-/tmp}/billie-release-tooling.XXXXXX")"
+  command git -C "$ROOT" archive "$COMMIT" -- ops bin | tar -x -C "$pin" ||
+    { rm -rf "$pin"; die "could not export ops/ and bin/ of ${COMMIT:0:12}"; }
+  if ! grep -q 'BILLIE_RELEASE_PINNED_ROOT' "$pin/ops/release.sh" 2>/dev/null; then
+    rm -rf "$pin"
+    [[ "$UNPINNED_FOR_OLDER_COMMITS" == *" $STAGE "* ]] ||
+      die "${COMMIT:0:12} is older than commit-pinned release tooling, so '$STAGE' cannot run for it: release a commit that contains the current ops/release.sh"
+    dirty="$(command git -C "$ROOT" status --porcelain --untracked-files=all -- ops bin | head -5)"
+    [[ -z "$dirty" ]] || die "uncommitted or untracked changes under ops/ or bin/ would run as part of '$STAGE' (commit or set them aside first):
+$dirty"
+    TOOLING="checkout at $(command git -C "$ROOT" rev-parse HEAD), not pinned (release commit is older than commit-pinned tooling; read-only stage)"
+    return 0
+  fi
+  differences="$(tooling_differences "$pin" "$ROOT")" ||
+    { rm -rf "$pin"; die "the exported tooling does not match ${COMMIT:0:12}; nothing was run:
+$differences"; }
+  command git -C "$ROOT" show "$COMMIT:ops/release.sh" | cmp -s - "$ROOT/ops/release.sh" && launcher=identical
+  chmod -R a-w "$pin"
+  exec env BILLIE_RELEASE_PINNED_ROOT="$pin" BILLIE_RELEASE_REPO="$ROOT" BILLIE_RELEASE_PINNED_COMMIT="$COMMIT" \
+    BILLIE_RELEASE_LAUNCHER="$launcher" PYTHONDONTWRITEBYTECODE=1 "$pin/ops/release.sh" "$STAGE" "$COMMIT" "$@"
+}
+REPO="$ROOT"; PINNED=""; TOOLING=""
+CA=""
+cleanup() {
+  [[ -z "$CA" ]] || rm -f "$CA"
+  # The export removes itself (it is read-only, and only ever a folder this tool created with mktemp).
+  if [[ -n "$PINNED" && "$(basename "$ROOT")" == billie-release-tooling.* && ! -e "$ROOT/.git" ]]; then
+    cd /; chmod -R u+w "$ROOT" 2>/dev/null || true; rm -rf "$ROOT"
+  fi
+}
+trap cleanup EXIT
+if [[ -n "${BILLIE_RELEASE_PINNED_ROOT:-}" ]]; then
+  # Running from an export. Nothing is taken on trust from the environment: this folder must be an export (never a
+  # checkout), and every file in it must be the release commit's, or the stage does not start.
+  [[ "$ROOT" == "$(cd "$BILLIE_RELEASE_PINNED_ROOT" 2>/dev/null && pwd -P)" && ! -e "$ROOT/.git" ]] ||
+    die "BILLIE_RELEASE_PINNED_ROOT is set by ops/release.sh for its own export; never set it by hand"
+  REPO="${BILLIE_RELEASE_REPO:-}"
+  [[ -n "$REPO" && -e "$REPO/.git" ]] || die "BILLIE_RELEASE_REPO does not name the repository the tooling was exported from"
+  [[ "${BILLIE_RELEASE_PINNED_COMMIT:-}" == "$COMMIT" ]] || die "this export was made for another commit"
+  command git -C "$REPO" cat-file -e "$COMMIT^{commit}" 2>/dev/null || die "unknown commit $COMMIT"
+  PINNED=1
+  differences="$(tooling_differences "$ROOT" "$REPO")" || die "the pinned tooling does not match ${COMMIT:0:12}; nothing was run:
+$differences"
+  TOOLING="commit $COMMIT (ops tree $(command git -C "$REPO" rev-parse "$COMMIT:ops"), bin tree $(command git -C "$REPO" rev-parse "$COMMIT:bin")), exported and verified; launcher ${BILLIE_RELEASE_LAUNCHER:-unknown}"
+  export PYTHONDONTWRITEBYTECODE=1
+elif [[ "$STAGE" != status ]]; then
+  pin_tooling "$@"
+else
+  command git -C "$ROOT" cat-file -e "$COMMIT^{commit}" 2>/dev/null || die "unknown commit $COMMIT"
+fi
+# Git always means the repository (history, refs, the checkout's HEAD), never the export, which has no .git.
+git() { command git -C "$REPO" "$@"; }
+
+# Variables that send a stage's records or targets somewhere else exist for the offline tests, which run every stage
+# in a scratch repository against stub commands. A scratch repository has no `origin` (it could not pass preflight or
+# be pushed); the project checkout always has one. So they are honoured only where `git remote` is empty, which this
+# tool checks itself: in the project checkout a real stage always uses the real audit folder and the real targets.
+SCRATCH_ONLY="BILLIE_RELEASE_AUDIT BILLIE_RELEASE_BACKUPS BILLIE_INSTALL_APP BILLIE_INSTALL_DATA BILLIE_INSTALL_BACKUPS BILLIE_RENDER_FALLBACK_URL"
+if [[ -n "$(git remote)" ]]; then
+  for name in $SCRATCH_ONLY; do
+    [[ -z "${!name:-}" ]] || die "$name is only honoured in a scratch repository without a remote (offline tests); unset it for a release"
+  done
+fi
 source ops/release-targets.env
 AUDIT="${BILLIE_RELEASE_AUDIT:-$HOME/BillieWeather-Releases/audit}/$COMMIT"
 mkdir -p "$AUDIT"; chmod 700 "$AUDIT" "$(dirname "$AUDIT")"
 GATES="$AUDIT/gates.jsonl"; touch "$GATES"
 BACKUPS="${BILLIE_RELEASE_BACKUPS:-$HOME/BillieWeather-Backups/production}"
 export PATH="/opt/homebrew/opt/postgresql@18/bin:$PATH"
-CA="$(mktemp -t billie-roots)"; trap 'rm -f "$CA"' EXIT
+CA="$(mktemp -t billie-roots)"
 security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain >"$CA"
 export SSL_CERT_FILE="$CA"
 
 record() {  # $1 stage $2 passed|failed $3 evidence (one line, no secrets)
-  printf '{"stage":"%s","result":"%s","at":"%s","operator":"%s","evidence":%s}\n' "$1" "$2" "$(date -u +%FT%TZ)" \
-    "$(id -un)@$(scutil --get LocalHostName 2>/dev/null || hostname -s)" "$(printf '%s' "$3" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')" >>"$GATES"
+  printf '{"stage":"%s","result":"%s","at":"%s","operator":"%s","evidence":%s,"tooling":%s}\n' "$1" "$2" "$(date -u +%FT%TZ)" \
+    "$(id -un)@$(scutil --get LocalHostName 2>/dev/null || hostname -s)" "$(printf '%s' "$3" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')" \
+    "$(printf '%s' "$TOOLING" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')" >>"$GATES"
 }
 passed() { grep "\"stage\":\"$1\"" "$GATES" | tail -1 | grep -q '"result":"passed"'; }
 last_evidence() { grep "\"stage\":\"$1\",\"result\":\"passed\"" "$GATES" | tail -1 | python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["evidence"])'; }
@@ -124,16 +251,6 @@ require_previous() {
   fi
   return 0
 }
-# Every stage runs this checkout's ops/ and bin/ scripts. Other sessions edit this checkout concurrently, so an
-# uncommitted change there would decide what a Production stage does while the audit names a commit. Refuse it.
-# (Offline tests set BILLIE_RELEASE_TEST_ALLOW_DIRTY_TOOLING=1; never set it for a real release.)
-tooling_is_committed() {
-  [[ "${BILLIE_RELEASE_TEST_ALLOW_DIRTY_TOOLING:-}" == 1 ]] && return 0
-  local dirty
-  dirty="$(git -C "$ROOT" status --porcelain --untracked-files=all -- ops bin | head -5)"
-  [[ -z "$dirty" ]] || die "uncommitted or untracked changes under ops/ or bin/ would run as part of '$STAGE' (commit or set them aside first):
-$dirty"
-}
 http() { curl -s -o /dev/null --max-time 90 -w '%{http_code}' "$@"; }
 run_stage() {  # runs the stage body, recording the result; output also kept in the stage log
   local log="$AUDIT/$STAGE.log" evidence out code
@@ -144,6 +261,12 @@ run_stage() {  # runs the stage body, recording the result; output also kept in 
   code=$?
   set -e
   cat "$out" | tee -a "$log"; evidence="$(awk 'NF { last=$0 } END {print last}' "$out")"; rm -f "$out"
+  # The export is private and read-only, so this cannot differ unless something went out of its way; if it does,
+  # what ran is not what the audit names, and the gate fails whatever the stage itself reported.
+  if [[ -n "$PINNED" ]] && ! out="$(tooling_differences "$ROOT" "$REPO")"; then
+    code=1; evidence="the pinned tooling changed while $STAGE ran ($(printf '%s' "$out" | head -3 | tr '\n' ';')): this run is not evidence for ${COMMIT:0:12}"
+    echo "$evidence" | tee -a "$log"
+  fi
   if (( code == 0 )); then record "$STAGE" passed "$evidence"; echo "GATE $STAGE: PASSED — $evidence"
   else record "$STAGE" failed "$evidence"; echo "GATE $STAGE: FAILED — $evidence (log $log)"; exit 1; fi
 }
@@ -292,7 +415,12 @@ PY
 stage_stable_build() {
   local tag; tag="$(git describe --tags --exact-match "$COMMIT" 2>/dev/null)" || { echo "tag the release commit (git tag -a v<version> $COMMIT)"; return 1; }
   [[ "$(git rev-parse HEAD)" == "$COMMIT" ]] || { echo "check out the release commit in a clean tree before building (HEAD is $(git rev-parse --short HEAD))"; return 1; }
-  ops/release-build.sh
+  # The Stable build compiles the checkout itself, so this one stage runs there. release-build.sh refuses anything
+  # but a clean tree (tracked and untracked) at HEAD, which is the release commit: its scripts are the commit's.
+  # The same must still hold when the build ends, or the artifact is not evidence for this commit.
+  "$REPO/ops/release-build.sh"
+  [[ "$(git rev-parse HEAD)" == "$COMMIT" && -z "$(git status --porcelain)" ]] ||
+    { echo "the checkout changed while Stable was building (HEAD $(git rev-parse --short HEAD), $(git status --porcelain | wc -l | tr -d ' ') changed paths): the build is not evidence for ${COMMIT:0:12}"; return 1; }
   echo "Stable $tag built in ${BILLIE_RELEASE_DIR:-$HOME/BillieWeather-Releases}/${tag#v}"
 }
 
@@ -421,5 +549,7 @@ for stage in ["preflight","regression","backup","rehearse","migrate","deploy","v
     print(f"{stage:22} {row['result'] if row else 'not run':8} {row['at'] if row else '':21} {(row or {}).get('evidence','')[:110]}")
 PY
     ;;
-  *) require_previous; tooling_is_committed; run_stage ;;
+  *) require_previous; run_stage ;;
 esac
+exit
+}

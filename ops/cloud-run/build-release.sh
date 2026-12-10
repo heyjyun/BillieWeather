@@ -2,6 +2,8 @@
 # Resolve immutable images for a committed release, building only changed services.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# From ops/release.sh's commit-pinned export (no .git here) git means the repository release.sh names.
+if [[ ! -e .git && -n "${BILLIE_RELEASE_REPO:-}" ]]; then git() { command git -C "$BILLIE_RELEASE_REPO" "$@"; }; fi
 
 usage() {
   echo "Usage: $0 <main-commit> <previous-rails-image-commit> <previous-identity-image-commit> [--plan]" >&2

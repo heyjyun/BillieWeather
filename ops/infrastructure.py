@@ -237,12 +237,15 @@ def release(commit):
     service = render_service()
     if service.get("autoDeployTrigger") != "off" or service.get("branch") != "main":
         raise OperationError("Render must be on main with Auto-Deploy Off")
-    call(["git", "fetch", "origin", "main"], stdout=subprocess.DEVNULL)
-    call(["git", "merge-base", "--is-ancestor", commit, "origin/main"])
+    # From ops/release.sh's commit-pinned export (no .git there) git means the repository release.sh names.
+    repo = os.environ.get("BILLIE_RELEASE_REPO", "") if not (Path(__file__).resolve().parents[1] / ".git").exists() else ""
+    git = ["git", "-C", repo] if repo else ["git"]
+    call([*git, "fetch", "origin", "main"], stdout=subprocess.DEVNULL)
+    call([*git, "merge-base", "--is-ancestor", commit, "origin/main"])
     for flag in ("buildCommand", "startCommand"):
         command = service["serviceDetails"]["envSpecificDetails"][flag]
         if command.startswith("./"):
-            call(["git", "cat-file", "-e", f"{commit}:{command[2:]}"])
+            call([*git, "cat-file", "-e", f"{commit}:{command[2:]}"])
     db_env, kind, target = db_config(read_only=True)
     if kind != "production":
         raise OperationError("Release verification requires the Production database pins")

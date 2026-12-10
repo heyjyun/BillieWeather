@@ -43,7 +43,16 @@ sys.dont_write_bytecode = True  # no ops/__pycache__ in the checkout
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from infrastructure import (OperationError, PG_BIN, PROD_DIRECT_HOST, PROD_PROJECT, call, pg, sql)  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+def release_repository(root):
+    """The git repository for history and refs: the checkout these tools are in. When ops/release.sh runs them from
+    its commit-pinned export (which has no .git), the repository the export came from (BILLIE_RELEASE_REPO, set by
+    release.sh). The variable is ignored inside a checkout, so it cannot point a normal run at another repository."""
+    root = Path(root)
+    other = os.environ.get("BILLIE_RELEASE_REPO", "")
+    return Path(other) if other and not (root / ".git").exists() else root
+
+
+REPO = release_repository(Path(__file__).resolve().parent.parent)
 PROD_BRANCH = "production"
 PROD_DB = "neondb"
 PROD_OWNER = "neondb_owner"

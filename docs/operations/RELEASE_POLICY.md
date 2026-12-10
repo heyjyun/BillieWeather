@@ -107,12 +107,40 @@ the gate; there is no allowlist. Results go to `<audit>/regression.json` plus on
 `migrate`, `deploy`, `verify-deploy` and `acceptance` refuse to run unless the latest `regression` gate for the same commit
 passed **and** `regression.json` names that commit with `passed: true`. `migrate` was added on 2026-12-10: an
 irreversible Production schema change must not run ahead of a passing regression either.
-Every stage also refuses to run while `ops/` or `bin/` has uncommitted or untracked changes (2026-12-10): the stages
-run this checkout's scripts, and other sessions edit the same checkout. A failure
-found by the regression is fixed on `main` and the release moves to the new commit (a new regression), never by
-skipping. The run takes about 35 minutes. Tests: `ops/test_release_targets.py`.
+## Commit-pinned release tooling (2026-12-10)
 
-Rollback that keeps the private beta and administrators: [ROLLBACK.md](ROLLBACK.md).
+A stage never executes this checkout's scripts. `ops/release.sh <stage> <commit>` first exports `ops/` and `bin/` of
+the release commit with `git archive` into a private, read-only temporary folder, compares every exported file with
+the commit's blob (content, executable bit, nothing extra, nothing missing) and re-executes itself from that export.
+The export checks itself again before the stage starts and after the stage body ends; a difference fails the gate
+("the pinned tooling changed while … ran"). Git commands still read the real repository (history, `origin/main`,
+tags), named to the exported tools in `BILLIE_RELEASE_REPO`; a tool honours that variable only when it is running
+from an export (no `.git` next to it).
+
+Consequences:
+
+- Uncommitted edits, untracked files and a `main` that has moved on cannot change what a stage of an older commit
+  does. A clean tree is no longer required and no longer relied on. To release a tooling fix, release a commit that
+  contains it.
+- Each line in `gates.jsonl` carries a `tooling` field: the commit, the `ops` and `bin` tree ids, and whether the
+  launcher in the checkout was identical to the commit's `ops/release.sh`.
+- There is no variable or flag that turns this off. `BILLIE_RELEASE_TEST_ALLOW_DIRTY_TOOLING` no longer exists.
+  The offline tests commit the tooling under test into a scratch repository (`ops/release_harness.py`) and release
+  that commit there.
+- `BILLIE_RELEASE_AUDIT`, `BILLIE_RELEASE_BACKUPS`, `BILLIE_INSTALL_APP`, `BILLIE_INSTALL_DATA`,
+  `BILLIE_INSTALL_BACKUPS` and `BILLIE_RENDER_FALLBACK_URL` redirect a stage's records or targets for those tests.
+  `release.sh` honours them only in a repository without any remote, which it checks itself; in the project
+  checkout it refuses to run while one is set, so a real stage cannot be pointed at a scratch audit folder that
+  holds made-up gates.
+- `stable-build` is the one stage that works in the checkout, because it compiles it. `ops/release-build.sh`
+  requires a clean tree at the release tag before it starts, and the stage fails if `HEAD` or the tree changed by
+  the time the build ends.
+- A release commit older than this change cannot run from an export. For such a commit only `verify-deploy`,
+  `identity`, `acceptance`, `recovery`, `stable-acceptance` and `classify` still run (from a checkout whose `ops/`
+  and `bin/` are clean), and the gate records `not pinned`; every other stage refuses. `status` only reads the
+  record and is never exported.
+
+Tests: `ops/test_release_pinned.py`.
 
 ## Feature-level acceptance
 

@@ -30,7 +30,16 @@ import re
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+def release_repository(root):
+    """The git repository for history and refs: the checkout these tools are in. When ops/release.sh runs them from
+    its commit-pinned export (which has no .git), the repository the export came from (BILLIE_RELEASE_REPO, set by
+    release.sh). The variable is ignored inside a checkout, so it cannot point a normal run at another repository."""
+    root = Path(root)
+    other = os.environ.get("BILLIE_RELEASE_REPO", "")
+    return Path(other) if other and not (root / ".git").exists() else root
+
+
+ROOT = release_repository(Path(__file__).resolve().parents[1])  # used for git only
 
 # Any changed path matching one of these makes the release a database release. Keep this list conservative:
 # a false "database" costs one rehearsal, a false "application" would skip one that was needed. Release tooling

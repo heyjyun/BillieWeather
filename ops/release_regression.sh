@@ -17,6 +17,11 @@
 # Results: <audit dir>/regression.json and one log per suite. The last line printed is the gate evidence.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Started by ops/release.sh this file runs from the commit-pinned export (no .git there); the repository and the
+# installed dependencies (node_modules, the Identity virtualenv, the cargo cache) are the checkout's. The suites
+# below test their own scratch repository, so they must not inherit the outer release's pinning variables.
+if [[ ! -e .git && -n "${BILLIE_RELEASE_REPO:-}" ]]; then cd "$BILLIE_RELEASE_REPO"; fi
+unset BILLIE_RELEASE_PINNED_ROOT BILLIE_RELEASE_REPO BILLIE_RELEASE_PINNED_COMMIT BILLIE_RELEASE_LAUNCHER
 ROOT="$PWD"
 COMMIT="${1:-}"; AUDIT="${2:-}"
 [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && -n "$AUDIT" && -d "$AUDIT" ]] || { echo "usage: ops/release_regression.sh <full sha> <audit dir>"; exit 2; }
