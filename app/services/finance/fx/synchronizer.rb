@@ -8,7 +8,10 @@ module Finance
 
       def sync_with_history
         status = sync
-        @store.pending_history(on: @clock.call.to_date).each { |day| sync(on: day) } if status == :ok
+        return status if status == :busy
+        # Each historical day has its own retry state. Current quotes can be cached or
+        # unavailable while archival quotes are available.
+        @store.pending_history(on: @clock.call.to_date).each { |day| sync(on: day) }
         status
       end
 

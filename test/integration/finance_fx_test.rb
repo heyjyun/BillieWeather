@@ -14,6 +14,19 @@ class FinanceFxTest < ActionDispatch::IntegrationTest
     2.times { @store.save(@sheet, synchronized_at: Time.now.utc) }
   end
 
+  test "historical requests use their own retry schedule when the latest sheet is cached or unavailable" do
+    synchronizer = Finance::Fx::Synchronizer.new(store: @store)
+    day = @day - 3
+    %i[cached unavailable busy].each do |current|
+      history = []
+      sync = ->(on: nil) { on ? history << on : current }
+      @store.stub(:pending_history, [day]) do
+        synchronizer.stub(:sync, sync) { assert_equal current, synchronizer.sync_with_history }
+      end
+      assert_equal(current == :busy ? [] : [day], history)
+    end
+  end
+
   def account(code, amount)
     Finance::BankAccount.create!(user: @user, manual: true, name: code, currency: code, account_type: "cash", opening_balance: amount)
   end
