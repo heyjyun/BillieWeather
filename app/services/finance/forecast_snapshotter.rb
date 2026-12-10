@@ -9,15 +9,22 @@ module Finance
     # otherwise complete. Not a claim about forecast accuracy, just about how current the starting
     # point was. See Finance::ForecastSnapshot::DATA_READINESS.
     STALE_BALANCE_DAYS = 7
+    # Distinct request shapes preserved per person per day. A snapshot is one row with up to 91 points plus
+    # its assumptions, and every position of a scenario slider is a new shape: without a ceiling one
+    # afternoon of exploring writes hundreds of rows that the daily reconciliation then re-reads for 90
+    # days. Past the ceiling the forecast is still shown; it is only not preserved (no feedback form).
+    DAILY_LIMIT = 24
 
     module_function
 
+    # The snapshot for this forecast, or nil when the day's DAILY_LIMIT is reached and this shape is new.
     def capture!(user:, forecast:, balance_age_days: nil)
       attrs = attributes_for(user: user, forecast: forecast, balance_age_days: balance_age_days)
       existing = ForecastSnapshot.for_user(user).find_by(
         generated_on: attrs[:generated_on], days: attrs[:days], requested_engine: attrs[:requested_engine],
         income_adjustment: attrs[:income_adjustment], expense_adjustment: attrs[:expense_adjustment]
       )
+      return if existing.nil? && ForecastSnapshot.for_user(user).where(generated_on: attrs[:generated_on]).count >= DAILY_LIMIT
       snapshot = existing || ForecastSnapshot.create!(attrs)
       ForecastAssumptionBuilder.build!(user: user, snapshot: snapshot, forecast: forecast)
       snapshot

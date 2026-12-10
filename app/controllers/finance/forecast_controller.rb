@@ -29,8 +29,9 @@ module Finance
     def capture_snapshot
       balance_age_days = @balance_summary&.dig(:as_of_start)&.then { |date| (finance_today - date.to_date).to_i }
       @forecast_snapshot = ForecastSnapshotter.capture!(user: current_user, forecast: @forecast, balance_age_days: balance_age_days)
-      @forecast_feedback = ForecastFeedback.for_user(current_user).find_by(forecast_snapshot_id: @forecast_snapshot.id)
-      @forecast_assumptions = @forecast_snapshot.forecast_assumptions.order(:expected_on)
+      # nil past the day's limit of preserved shapes (Finance::ForecastSnapshotter::DAILY_LIMIT): the page shows the forecast alone.
+      @forecast_feedback = @forecast_snapshot && ForecastFeedback.for_user(current_user).find_by(forecast_snapshot_id: @forecast_snapshot.id)
+      @forecast_assumptions = @forecast_snapshot ? @forecast_snapshot.forecast_assumptions.order(:expected_on) : []
     rescue => error
       Rails.logger.error("Forecast snapshot capture failed (#{error.class}).")
       @forecast_snapshot = nil

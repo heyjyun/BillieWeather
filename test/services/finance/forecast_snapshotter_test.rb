@@ -44,4 +44,18 @@ class FinanceForecastSnapshotterTest < ActiveSupport::TestCase
     outdated = Finance::ForecastSnapshotter.capture!(user: @user, forecast: forecast(days: 90), balance_age_days: 10)
     assert_equal "outdated", outdated.data_readiness
   end
+
+  test "past the day's limit a new shape is not preserved, while a shape already kept is still reused (N-PERF-3)" do
+    limit = Finance::ForecastSnapshotter::DAILY_LIMIT
+    first = Finance::ForecastSnapshotter.capture!(user: @user, forecast: forecast(income_adjustment: BigDecimal(0)))
+    (1...limit).each { |i| Finance::ForecastSnapshotter.capture!(user: @user, forecast: forecast(income_adjustment: BigDecimal(i))) }
+    assert_equal limit, Finance::ForecastSnapshot.for_user(@user).count
+
+    assert_nil Finance::ForecastSnapshotter.capture!(user: @user, forecast: forecast(income_adjustment: BigDecimal(limit)))
+    assert_equal limit, Finance::ForecastSnapshot.for_user(@user).count
+    assert_equal first.id, Finance::ForecastSnapshotter.capture!(user: @user, forecast: forecast(income_adjustment: BigDecimal(0))).id
+
+    other = create(:onboarded_user)
+    assert Finance::ForecastSnapshotter.capture!(user: other, forecast: forecast).persisted?, "the limit is per person"
+  end
 end
