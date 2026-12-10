@@ -203,11 +203,22 @@ export interface ReceiptDuplicate {
   of: string | number;
 }
 
+const SAME_RECEIPT_DAYS = 1;
+
+function sameReceiptDay(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  const first = Date.parse(`${a}T00:00:00Z`);
+  const second = Date.parse(`${b}T00:00:00Z`);
+  if (Number.isNaN(first) || Number.isNaN(second)) return false;
+  return Math.abs(first - second) <= SAME_RECEIPT_DAYS * 86_400_000;
+}
+
 /**
  * Whether an incoming receipt is one already captured: the same file (same_file), the same
- * receipt number at the same merchant (same_receipt), or a re-photographed/cropped copy that reads
- * the same merchant, date and total (possible — a person decides, since two identical purchases
- * on one day are real). Receipt numbers that differ prove two receipts.
+ * receipt number at the same merchant on the same day, ±1 (same_receipt), or a re-photographed/cropped
+ * copy that reads the same merchant, date and total, or the same number on another or an unknown day
+ * (possible — a person decides, since two identical purchases on one day are real and order numbers
+ * repeat). Receipt numbers that differ prove two receipts.
  */
 export function findDuplicateReceipt(incoming: ReceiptForDuplicate, existing: ReadonlyArray<ReceiptForDuplicate>): ReceiptDuplicate | null {
   if (incoming.sha256) {
@@ -223,7 +234,10 @@ export function findDuplicateReceipt(incoming: ReceiptForDuplicate, existing: Re
     const otherNumber = normalizeId(receipt.receiptNumber);
     if (number.length >= 4 && otherNumber.length >= 4) {
       if (number === otherNumber && (similarity === null || similarity >= 0.8) && (incoming.amountMinor === null || receipt.amountMinor === null || incoming.amountMinor === receipt.amountMinor)) {
-        return { kind: "same_receipt", of: receipt.id };
+        // A number alone does not prove a copy: counters and terminals reuse order and ticket numbers
+        // (PWA-099). Same receipt only when both dates are known and at most a day apart; else a person decides.
+        if (sameReceiptDay(incoming.date, receipt.date)) return { kind: "same_receipt", of: receipt.id };
+        possible ??= receipt;
       }
       continue;
     }

@@ -136,7 +136,9 @@ module Finance
     end
 
     # incoming/existing: {id:, sha256:, amount_minor:, date:, time:, merchant:, receipt_number:, direction:}
-    # Returns {kind: "same_file"|"same_receipt"|"possible", of: id} or nil.
+    # Returns {kind: "same_file"|"same_receipt"|"possible", of: id} or nil. same_receipt (the receipt is set aside
+    # as a duplicate without a person) needs the same number, merchant and amount on the same day (±1);
+    # the same number on another day, or with a date unknown, is only "possible".
     def duplicate(incoming, existing)
       incoming = incoming.to_h.transform_keys(&:to_sym)
       existing = existing.map { |receipt| receipt.to_h.transform_keys(&:to_sym) }
@@ -153,7 +155,11 @@ module Finance
         other = normalize_id(receipt[:receipt_number])
         if number.length >= 4 && other.length >= 4
           if number == other && (similarity.nil? || similarity >= 0.8) && (incoming[:amount_minor].nil? || receipt[:amount_minor].nil? || incoming[:amount_minor] == receipt[:amount_minor])
-            return {kind: "same_receipt", of: receipt[:id]}
+            # A number alone does not prove a copy: counters and terminals reuse order and ticket numbers
+            # (PWA-099). It is the same receipt only when both dates are known and at most a day apart;
+            # otherwise a person decides.
+            return {kind: "same_receipt", of: receipt[:id]} if same_receipt_day?(incoming[:date], receipt[:date])
+            possible ||= receipt
           end
           next
         end
@@ -163,6 +169,15 @@ module Finance
         possible ||= receipt
       end
       possible && {kind: "possible", of: possible[:id]}
+    end
+
+    SAME_RECEIPT_DAYS = 1
+
+    def same_receipt_day?(a, b)
+      return false if a.blank? || b.blank?
+      (day_number(a) - day_number(b)).abs <= SAME_RECEIPT_DAYS
+    rescue Date::Error
+      false
     end
   end
 end

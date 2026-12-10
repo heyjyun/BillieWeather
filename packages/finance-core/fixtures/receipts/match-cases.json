@@ -193,6 +193,33 @@
       "expect": { "kind": "same_receipt", "of": 7 }
     },
     {
+      "name": "the same order number a week later is a new purchase a person decides on (PWA-099)",
+      "incoming": { "id": "new", "sha256": "cc33", "amountMinor": 575, "date": "2026-11-23", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" },
+      "existing": [{ "id": 7, "sha256": "aa11", "amountMinor": 575, "date": "2026-11-16", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" }],
+      "expect": { "kind": "possible", "of": 7 }
+    },
+    {
+      "name": "the same receipt number read a day apart (a date printed after midnight) is the same receipt",
+      "incoming": { "id": "new", "amountMinor": 575, "date": "2026-11-17", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" },
+      "existing": [{ "id": 7, "amountMinor": 575, "date": "2026-11-16", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" }],
+      "expect": { "kind": "same_receipt", "of": 7 }
+    },
+    {
+      "name": "the same receipt number with the date cut off is only a possible duplicate",
+      "incoming": { "id": "new", "amountMinor": 575, "date": null, "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" },
+      "existing": [{ "id": 7, "amountMinor": 575, "date": "2026-11-16", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" }],
+      "expect": { "kind": "possible", "of": 7 }
+    },
+    {
+      "name": "a same-day copy wins over an older receipt that reused the number",
+      "incoming": { "id": "new", "amountMinor": 575, "date": "2026-11-23", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" },
+      "existing": [
+        { "id": 7, "amountMinor": 575, "date": "2026-11-16", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" },
+        { "id": 8, "amountMinor": 575, "date": "2026-11-23", "merchant": "Blue Bottle Coffee", "receiptNumber": "1042" }
+      ],
+      "expect": { "kind": "same_receipt", "of": 8 }
+    },
+    {
       "name": "different receipt numbers prove two receipts",
       "incoming": { "id": "new", "amountMinor": 450, "date": "2026-11-16", "merchant": "Starbucks", "receiptNumber": "1001" },
       "existing": [{ "id": 7, "amountMinor": 450, "date": "2026-11-16", "merchant": "Starbucks", "receiptNumber": "1002" }],
