@@ -53,7 +53,9 @@ ordinary Settings hide the AI usage-limit fields. Consent, the BillieWeather AI 
 permission, the Explore Demo exclusion, sensitive-content refusals, the per-person abuse rate limit on the ask
 endpoints and the operator's layer budgets still apply, and every request is still metered. At the deadline (or with
 the variable unset or unparseable) the normal policy applies again on the next request, with no redeploy. The owner
-set a 24-hour window on 2026-12-01; extend or end it by changing the variable.
+set a 24-hour window on 2026-12-01; extend or end it by changing the variable. A deadline more than 14 days after
+the current time is ignored (`Ai::AccessPolicy::MAX_WINDOW`), so a far-future or mistyped value fails closed; set
+the variable again for a longer window.
 
 ## Internal usage reporting
 

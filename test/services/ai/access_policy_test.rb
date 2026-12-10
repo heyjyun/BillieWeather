@@ -27,6 +27,17 @@ class Ai::AccessPolicyTest < ActiveSupport::TestCase
     refute Ai::AccessPolicy.open?(Time.utc(2026, 12, 2, 10, 0)), "the normal policy returns at the deadline"
   end
 
+  test "a deadline further away than MAX_WINDOW never opens access (PWA-183)" do
+    now = Time.utc(2026, 12, 10, 12)
+    open_until((now + Ai::AccessPolicy::MAX_WINDOW).iso8601)
+    assert Ai::AccessPolicy.open?(now)
+    open_until((now + Ai::AccessPolicy::MAX_WINDOW + 1).iso8601)
+    refute Ai::AccessPolicy.open?(now), "a window longer than MAX_WINDOW is refused"
+    open_until("2099-01-01T00:00:00Z")
+    refute Ai::AccessPolicy.open?(now), "a far-future value cannot disable the gates for good"
+    assert Ai::AccessPolicy.open?(Time.utc(2098, 12, 25)), "it opens only once the deadline is within reach"
+  end
+
   test "inside the window plan allowances and personal limits do not refuse; outside they do" do
     with_managed do
       Ai::Plan.free.update!(monthly_request_allowance: 0, monthly_token_allowance: 0)
