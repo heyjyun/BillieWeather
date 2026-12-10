@@ -131,7 +131,9 @@ module Finance
     # The person's `limit` latest live entries of each of their accounts, by account then newest first. One
     # index probe per account (bank_account_id, booked_on) instead of ranking every entry of the ledger.
     def self.recent_scope(user, limit)
-      latest = user.finance_transactions.live.where("finance_transactions.bank_account_id = accounts.id").order(booked_on: :desc, id: :desc).limit(Integer(limit))
+      # The statement's currency rides along for the entry's denomination (Amounts::Sql.currency); one PK probe per entry.
+      latest = user.finance_transactions.live.left_joins(:statement).where("finance_transactions.bank_account_id = accounts.id")
+        .select("finance_transactions.*, finance_statements.currency AS statement_currency").order(booked_on: :desc, id: :desc).limit(Integer(limit))
       Transaction.from("finance_bank_accounts accounts CROSS JOIN LATERAL (#{latest.to_sql}) finance_transactions")
         .where("accounts.user_id = ?", user.id).order(:bank_account_id, booked_on: :desc, id: :desc)
     end
@@ -142,7 +144,11 @@ module Finance
       self.class.recent_scope(@user, limit).each_with_object({}) do |entry, out|
         account = by_id[entry.bank_account_id]
         next unless account
-        (out[account.id.to_s] ||= []) << {date: entry.booked_on.iso8601, description: entry.description.to_s.first(80), amount: cents(entry.amount), currency: currency_of(account)}
+        # Amounts::Sql BASIS (PWA-029): the settled amount when there is one, else the recorded amount, in the currency
+        # it is denominated in, never the recorded figure relabelled with the account's currency.
+        currency = entry.settled_currency.presence || entry.source_currency.presence || entry.read_attribute(:statement_currency).presence || currency_of(account)
+        (out[account.id.to_s] ||= []) << {date: entry.booked_on.iso8601, description: entry.description.to_s.first(80),
+                                          amount: cents(entry.settled_amount || entry.amount), currency: currency}
       end
     end
 

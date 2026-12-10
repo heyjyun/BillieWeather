@@ -66,6 +66,28 @@ class Finance::AccountTableRecentTest < ActiveSupport::TestCase
     end
   end
 
+  # PWA-029: an entry is shown in the amount and currency it resolves to (Amounts::Sql BASIS): the settled amount
+  # when there is one, else the recorded amount in its own (source) currency, never relabelled as the account's.
+  test "a foreign-currency entry is shown in its settled or denominated currency" do
+    user = create(:user)
+    profile = Finance::Profile.find_or_create_by!(user: user)
+    card = Finance::BankAccount.create!(user: user, manual: true, name: "Card", account_type: "credit_card", currency: "CNY", opening_balance: 0)
+    now = Time.current
+    base = {user_id: user.id, bank_account_id: card.id, original_description: "x", kind: "expense", category: "Groceries", entry_origin: "manual", created_at: now, updated_at: now}
+    Finance::Transaction.insert_all!([
+      base.merge(booked_on: Date.new(2026, 7, 3), description: "settled", amount: -12.5, source_currency: "EUR", settled_amount: -98.76, settled_currency: "CNY",
+        settlement_status: "settled"),
+      base.merge(booked_on: Date.new(2026, 7, 2), description: "unsettled", amount: -12.5, source_currency: "EUR", settled_amount: nil, settled_currency: nil,
+        settlement_status: "unsettled"),
+      base.merge(booked_on: Date.new(2026, 7, 1), description: "home", amount: -20, source_currency: nil, settled_amount: nil, settled_currency: nil,
+        settlement_status: "not_required")
+    ])
+    table = Finance::AccountTableData.new(user: user, profile: profile, today: Date.new(2026, 9, 1))
+    assert_equal [{date: "2026-07-03", description: "settled", amount: -9876, currency: "CNY"},
+      {date: "2026-07-02", description: "unsettled", amount: -1250, currency: "EUR"},
+      {date: "2026-07-01", description: "home", amount: -2000, currency: "CNY"}], table.recent[card.id.to_s]
+  end
+
   # The database ties an entry's account to the entry's owner (fk_transactions_bank_account_owner), so the
   # owner filter on both sides of the join is a second guard, not the only one.
   test "another person's accounts and entries never appear" do
