@@ -64,8 +64,21 @@ untracked: read it, never stage or edit it).
    record the alternatives and the reason in your workstream file ("Architecture decisions"), implement, verify,
    continue. For a real owner decision: implement everything that does not depend on it, prepare tested
    alternatives where feasible, and record it.
-10. Models: sub-agents you launch must be Fable (`model: "fable"`, `effort: "medium"`, or a `fork`). At most 3 at a
-    time. Never Opus, Sonnet or Haiku. If you cannot launch Fable, do the work yourself and say so.
+10. Models (owner amendment, 2026-12-10 ~12:35 CST: Fable-led, not Fable-only). Pick the lowest-cost model that
+    can reliably do the task to standard; at most 3 sub-agents at a time:
+    - **Fable** (`model: "fable"`, `effort: "medium"`): architecture, invariants, security design, competing
+      system-wide constraints, high-risk root causes. The Fable workstream agent does or directly supervises these.
+    - **Opus** (`model: "opus"`): complex but well-defined implementation of a contract Fable has written down,
+      independent review and verification, difficult regression debugging, release engineering.
+    - **Sonnet** (`model: "sonnet"`): routine implementation, well-defined fixes, regression and integration
+      tests, standard refactoring, build and verification runs, technical documentation, coordination.
+    - **Haiku** (`model: "haiku"`): file discovery, log and test-result collection, mechanical edits, registry
+      and inventory upkeep. Never independent security or financial decisions.
+    Escalate Sonnet → Opus → Fable on repeated failure, architectural uncertainty or unexpected complexity. A
+    delegated agent gets its own label suffix (`...-wsNN-a`), obeys this brief, and its work is reviewed by you
+    before it is committed. An implementer is never the only verifier of its own high-impact change. Record in
+    your WS file under "Model allocation": each delegated task, the model requested, the model the sub-agent
+    reported, what you did yourself, and every escalation with its reason. Never claim an unverified assignment.
 
 ## Evidence standard
 
