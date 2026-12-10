@@ -7,10 +7,9 @@ class AnimationsTest < ApplicationSystemTestCase
   end
 
   test "mobile menu works properly" do
-    # TODO: Unfortunately we have to skip this test when using Cuprite because
-    # the `obscured?` method below has not been implemented in the driver yet.
-    skip unless Capybara.current_driver.to_s.include?("selenium")
-
+    # This test relies on Capybara's Selenium `obscured?`; the Cuprite driver does not implement it. Cuprite is not in
+    # Gemfile.lock (application_system_test_case.rb then drives Selenium), so the test always runs. It used to skip itself
+    # on any other driver, which hid the gap; if Cuprite is ever added this fails loudly on `obscured?` instead.
     display_details = {resolution: [750, 1334], mobile: true, high_dpi: true}
     animation_duration = 0.5
     resize_display(display_details)

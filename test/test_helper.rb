@@ -13,6 +13,8 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 require_relative "support/billie_modules"
+require_relative "support/network_guard"
+require_relative "support/offline_providers"
 
 # Set the default language we test in to English.
 I18n.default_locale = :en

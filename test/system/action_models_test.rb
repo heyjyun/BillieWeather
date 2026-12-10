@@ -110,6 +110,11 @@ class ActionModelsSystemTest < ApplicationSystemTestCase
       click_on "Create Listing"
       click_on "Back"
 
+      # KNOWN COVERAGE GAP (PWA-185): this whole file defines no test in this app today. The `if defined?(...)` guards need the
+      # Bullet Train Pro Action Models classes (Projects::ArchiveAction, Listings::PublishAction, ...), which exist only after
+      # test/bin/setup-action-models-system-test has scaffolded them on a clean workspace; the commented assertions below could
+      # not be restored or run here (no Listing model, no chromedriver on the review host).
+      #
       # TODO: The following section of this test seems to be invalid as written.
       # Once clicking on the "Back" link there is no "Publish" text on the listings/index page.
       # Sometimes that check passes because capybara evaluates the state of the page _before_

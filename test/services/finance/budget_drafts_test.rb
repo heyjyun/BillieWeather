@@ -46,7 +46,7 @@ class Finance::BudgetDraftsTest < ActiveSupport::TestCase
   test "preview uses real spending in the period from the ledger" do
     account = Finance::BankAccount.create!(user: @user, identity_key: "d" * 64, bank_name: "Synthetic Bank", name: "Checking", currency: "USD", last4: "1234", kind: "cash")
     Finance::Transaction.create!(user: @user, bank_account: account, entry_origin: "manual", kind: "expense", amount: "-45.00",
-      booked_on: Date.current, description: "Synthetic", category: "Food & dining", category_source: "user")
+      booked_on: @user.finance_today, description: "Synthetic", category: "Food & dining", category_source: "user")
     result = @drafts.propose(trip_plan)
     assert_equal "45.00", result.preview[:current_period][:spent], "the everything budget sees it too"
     food = result.preview[:allocations].find { |row| row[:label] == "Food" }
