@@ -106,7 +106,7 @@ it("signs in, works with local data, switches language, and signs out", async ()
   fireEvent.change(nameField, { target: { value: "  Jyun's   laptop " } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create database" })));
   // Website data is downloaded right after signing in.
-  await screen.findByText("Downloaded from your website account: 1 new statement(s), 2 new and 0 updated transaction(s), 0 removed.");
+  await screen.findByText("Downloaded from your website account: 1 new statement, 2 new and 0 updated transactions, 0 removed.");
   // The account had no language yet, so the one chosen on this device is saved to it.
   await waitFor(() => expect(api.calls).toContainEqual(["updateAccount", { locale: "en" }]));
   expect(sessionStorage.getItem("billie.token")).toBe("tok");
