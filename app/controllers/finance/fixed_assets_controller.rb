@@ -514,19 +514,24 @@ module Finance
       taken = FixedAssetTransaction.where(user_id: current_user.id).select(:transaction_id)
       scope = current_user.finance_transactions.live.where.not(id: taken).order(booked_on: :desc, id: :desc)
       if (query = params[:tq].to_s.squish.first(100)).present?
-        scope = scope.where("finance_transactions.description ILIKE :q OR finance_transactions.original_description ILIKE :q", q: "%#{ActiveRecord::Base.sanitize_sql_like(query)}%")
+        term = "%#{Transaction.sanitize_sql_like(query.unicode_normalize(:nfkc))}%"
+        scope = scope.where(<<~SQL.squish, term: term)
+          normalize(finance_transactions.description, NFKC) ILIKE :term
+          OR normalize(finance_transactions.original_description, NFKC) ILIKE :term
+        SQL
       end
       @transaction_choices = scope.limit(25).to_a
     end
 
     def filtered(assets)
       f = @filters
+      query = f[:q].unicode_normalize(:nfkc).downcase
       list = assets.select do |asset|
         (f[:status] == "all" || asset.status == f[:status]) &&
           (f[:category].nil? || asset.category == f[:category]) &&
           (f[:usage].nil? || asset.usage == f[:usage]) &&
           (f[:use].nil? || asset.asset_use == f[:use]) &&
-          (f[:q].blank? || [asset.name, asset.location, asset.custom_category&.name].compact.any? { |text| text.downcase.include?(f[:q].downcase) })
+          (query.blank? || [asset.name, asset.location, asset.custom_category&.name].compact.any? { |text| text.unicode_normalize(:nfkc).downcase.include?(query) })
       end
       convert = ->(asset, key) { (v = @portfolio.metrics_for(asset)[key]) && @portfolio.converter.convert(v, asset.currency, @portfolio.currency) }
       case f[:sort]

@@ -29,9 +29,14 @@ module Finance
         end
       end
       if @filters["search"].present?
-        term = "%#{Transaction.sanitize_sql_like(@filters["search"].to_s.first(200))}%"
+        search = @filters["search"].to_s.first(200).unicode_normalize(:nfkc)
+        term = "%#{Transaction.sanitize_sql_like(search)}%"
         # Qualified: the currency filter joins the account table, which has a `note` of its own.
-        scope = scope.where("finance_transactions.description ILIKE :term OR finance_transactions.original_description ILIKE :term OR finance_transactions.note ILIKE :term", term: term)
+        scope = scope.where(<<~SQL.squish, term: term)
+          normalize(finance_transactions.description, NFKC) ILIKE :term
+          OR normalize(finance_transactions.original_description, NFKC) ILIKE :term
+          OR normalize(finance_transactions.note, NFKC) ILIKE :term
+        SQL
       end
       # A category means itself plus all its descendants (docs/architecture/category-hierarchy.md).
       scope = scope.where(category: @category_tree.subtree(@filters["category"])) if @filters["category"].present? && (@category_tree.include?(@filters["category"]) || @filters["category"] == Transaction::UNCATEGORIZED)

@@ -59,6 +59,19 @@ class FinanceTransactionsExportTest < ActionDispatch::IntegrationTest
     assert_equal 0, CSV.parse(response.body, headers: true).size, "an account's note is not an entry's note"
   end
 
+  test "search folds widths while keeping normalized wildcard characters literal" do
+    description = "ＢＯＸ％＿ connector"
+    [description, "BOXAB plain connector"].each do |name|
+      @user.finance_transactions.create!(entry_origin: "manual", booked_on: "2026-03-02",
+        bank_account: @eur, description: name, original_description: name, amount: "-1.00")
+    end
+    ["box%_", "ＢＯＸ％＿"].each do |search|
+      get finance_transactions_path(format: :csv), params: {currency: "EUR", search: search}
+      assert_response :success
+      assert_equal [description], CSV.parse(response.body, headers: true).map { |row| row.fetch("Description") }
+    end
+  end
+
   private
 
   # The original in-memory export (find_each with the list's preloads; rows in id order).

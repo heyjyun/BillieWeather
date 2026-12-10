@@ -40,6 +40,23 @@ class FinanceFixedAssetsRedesignTest < ActionDispatch::IntegrationTest
     assert_select "#quick-add-asset details#accounting-details:not([open])"
   end
 
+  test "asset text and unlinked transaction searches fold widths" do
+    asset = quick_add(fixed_asset: {name: "ＣＡＭＥＲＡ stand"})
+    unrelated = quick_add(fixed_asset: {name: "Different stand"})
+    get finance_fixed_assets_path, params: {q: "camera"}
+    assert_select "#asset-#{asset.id}"
+    assert_select "#asset-#{unrelated.id}", count: 0
+
+    matched = @user.finance_transactions.create!(entry_origin: "manual", booked_on: today,
+      description: "Accessory", original_description: "ＣＡＭ％＿ accessory", amount: "-1.00")
+    excluded = @user.finance_transactions.create!(entry_origin: "manual", booked_on: today,
+      description: "CAMXY accessory", original_description: "CAMXY accessory", amount: "-2.00")
+    get finance_fixed_asset_path(asset), params: {tq: "cam％＿"}
+    assert_response :success
+    assert_select "#transaction_id option[value=?]", matched.id.to_s
+    assert_select "#transaction_id option[value=?]", excluded.id.to_s, count: 0
+  end
+
   test "minimal asset: a name is enough, unknown values stay unknown and Add later is never zero debt" do
     asset = quick_add(fixed_asset: {asset_type: "", category: "other", name: "Synthetic thing"})
     assert_redirected_to finance_fixed_asset_path(asset)
