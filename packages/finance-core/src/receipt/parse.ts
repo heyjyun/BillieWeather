@@ -69,7 +69,7 @@ export interface ReceiptExtraction {
 }
 
 export interface ReceiptParseOptions {
-  /** The book's currency; used for a bare "$" or no symbol, and then reported (currency_assumed). */
+  /** The book's currency; used for a bare "$" or no symbol, and then reported (currency_assumed). A "$" with a non-dollar book is assumed at confidence 0.3 only. */
   defaultCurrency?: string | null;
   /** "YYYY-MM-DD"; dates after this (plus one day) are reported as future_date. */
   today?: string | null;
@@ -106,6 +106,13 @@ const SYMBOLS: Array<[RegExp, string | null]> = [
   [/€/, "EUR"], [/£/, "GBP"], [/₩|원/, "KRW"], [/₹/, "INR"], [/円/, "JPY"], [/元|人民币|RMB/i, "CNY"],
 ];
 const CODES = /\b(USD|EUR|GBP|JPY|CNY|CAD|AUD|KRW|INR|MXN|CHF|HKD|TWD|SGD|NZD|SEK|NOK|DKK)\b/;
+/** Currencies written with a plain "$". */
+const DOLLAR_CURRENCIES: ReadonlySet<string> = new Set([
+  "USD", "CAD", "AUD", "NZD", "SGD", "HKD", "TWD", "MXN", "ARS", "CLP", "COP", "UYU", "BRL", "BSD", "BBD", "BMD", "BZD", "BND", "FJD", "GYD", "JMD", "KYD",
+  "LRD", "NAD", "SRD", "TTD", "XCD",
+]);
+/** An assumed currency (issue currency_assumed) below this confidence is contradicted by the receipt's own text. */
+export const ASSUMED_CURRENCY_MIN = 0.6;
 
 interface AmountToken { minor: number; index: number; negative: boolean }
 
@@ -271,7 +278,12 @@ export function parseReceiptText(input: ReadonlyArray<ReceiptLine> | string, opt
       currency = field(iso, 0.7, null);
     }
     if (currency.value === null && options.defaultCurrency) {
-      currency = field(options.defaultCurrency.toUpperCase(), /\$/.test(allText) ? 0.8 : 0.6, null);
+      // A bare "$" supports the book's currency only when the book itself is a dollar currency. With any
+      // other book (CNY, JPY, EUR…) the sign says the receipt is in a foreign currency, so the assumption
+      // falls below ASSUMED_CURRENCY_MIN and is never relied on without a person (PWA-101).
+      const book = options.defaultCurrency.toUpperCase();
+      const confidence = !/\$/.test(allText) ? ASSUMED_CURRENCY_MIN : DOLLAR_CURRENCIES.has(book) ? 0.8 : 0.3;
+      currency = field(book, confidence, null);
       issues.add("currency_assumed");
     }
   }

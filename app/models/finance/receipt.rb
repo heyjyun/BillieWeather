@@ -83,6 +83,16 @@ module Finance
       end
     end
 
+    # Whether the currency can be relied on without a person. It cannot when the parser only assumed the
+    # book's currency (issue currency_assumed) against the receipt's own text: a bare "$" with a non-dollar
+    # book reads below ReceiptParser::ASSUMED_CURRENCY_MIN (PWA-101). A currency the receipt prints, a plain
+    # assumption nothing contradicts, and a currency a person confirmed are trusted. The automatic link to a
+    # bank entry requires this (Finance::ReceiptReconciler#auto_link_allowed?).
+    def currency_trusted?
+      return true if reviewed?("currency") || !Array(issues).include?("currency_assumed")
+      extraction.is_a?(Hash) && extraction.dig("fields", "currency", "confidence").to_f >= ReceiptParser::ASSUMED_CURRENCY_MIN
+    end
+
     # The receipt's own arithmetic on its current amounts (ReceiptValidator, shared with the clients):
     # no amount is invalid for the currency and, when a subtotal is known, subtotal + tax − discount + tip
     # is exactly the total (tax left out when the receipt says prices include it). The automatic link to a

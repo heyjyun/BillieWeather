@@ -14,6 +14,10 @@ module Finance
     CONFIDENT = 0.8
     FIELDS = %w[merchant date time currency total subtotal tax tip discount paymentMethod cardLast4 receiptNumber].freeze
     BLOCKING_ISSUES = %w[multiple_totals totals_inconsistent date_ambiguous future_date total_inferred].freeze
+    # Currencies written with a plain "$". An assumed currency (issue currency_assumed) below
+    # ASSUMED_CURRENCY_MIN is contradicted by the receipt's own text (Receipt#currency_trusted?).
+    DOLLAR_CURRENCIES = %w[USD CAD AUD NZD SGD HKD TWD MXN ARS CLP COP UYU BRL BSD BBD BMD BZD BND FJD GYD JMD KYD LRD NAD SRD TTD XCD].freeze
+    ASSUMED_CURRENCY_MIN = 0.6
     # Receipt columns ↔ extraction field names.
     FIELD_FOR_COLUMN = {
       "merchant_name" => "merchant", "purchased_on" => "date", "purchased_at_time" => "time", "currency" => "currency", "total" => "total",
@@ -195,7 +199,15 @@ module Finance
           currency = field(iso, 0.7, nil)
         end
         if currency["value"].nil? && default_currency.present?
-          currency = field(default_currency.to_s.upcase, all_text.include?("$") ? 0.8 : 0.6, nil)
+          # A bare "$" supports the book's currency only when the book itself is a dollar currency. With any
+          # other book (CNY, JPY, EUR…) the sign says the receipt is in a foreign currency, so the assumption
+          # falls below ASSUMED_CURRENCY_MIN and is never relied on without a person (PWA-101).
+          book = default_currency.to_s.upcase
+          confidence = if !all_text.include?("$") then ASSUMED_CURRENCY_MIN
+          elsif DOLLAR_CURRENCIES.include?(book) then 0.8
+          else 0.3
+          end
+          currency = field(book, confidence, nil)
           issues << "currency_assumed"
         end
       end

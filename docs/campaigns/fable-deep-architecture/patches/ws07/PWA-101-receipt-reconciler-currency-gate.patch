@@ -1,0 +1,81 @@
+PWA-101: the automatic receipt-to-bank link requires a currency the receipt's own text does not contradict.
+
+Owner of app/services/finance/receipt_reconciler.rb: WS07 lead. Prepared by the WS07 sub-agent (fd07b).
+Base: the file as of 6eef3936. Apply with `git apply` from the repository root (or by hand: one method).
+
+What it does: adds `receipt.currency_trusted?` to ReceiptReconciler#auto_link_allowed?. The parts outside this
+file are committed: Finance::Receipt#currency_trusted? (false when the parser assumed the book's currency
+against a bare "$" in a non-dollar book and no person confirmed the currency), and the parser confidence
+(0.3 instead of 0.8 in that case) in receipt_parser.rb and finance-core parse.ts.
+
+Proof: test/services/finance/receipt_autolink_currency_test.rb (new, in this patch). In an export of HEAD with
+the committed parts and WITHOUT the reconciler change its first test fails (the CNY bank row is linked with
+decided_by "auto"); with the change: 2 tests, 0 failures. Receipts already stored keep the confidence they
+were parsed with (0.8), so the gate acts on receipts captured after the parser change.
+
+diff --git a/app/services/finance/receipt_reconciler.rb b/app/services/finance/receipt_reconciler.rb
+--- a/app/services/finance/receipt_reconciler.rb
++++ b/app/services/finance/receipt_reconciler.rb
+@@ -272,8 +272,11 @@
+ 
+     # Deterministic gate for linking without a person, on top of the matcher's "exact" level: merchant,
+     # date and total are trusted (OCR confidence or a person's confirmation, no blocking issues), the
+-    # receipt is in the book's currency, and it is not already linked. No model score decides this.
+-    def auto_link_allowed?(receipt) = receipt.complete? && receipt.confident? && book_currency?(receipt) && !receipt.matches.confirmed.exists?
++    # receipt is in the book's currency and that currency is not an assumption the receipt's own text
++    # contradicts (Receipt#currency_trusted?, PWA-101), and it is not already linked. No model score decides this.
++    def auto_link_allowed?(receipt)
++      receipt.complete? && receipt.confident? && book_currency?(receipt) && receipt.currency_trusted? && !receipt.matches.confirmed.exists?
++    end
+ 
+     def matcher_receipt(receipt)
+       {amount_minor: receipt.total_minor, direction: receipt.direction, currency: receipt.currency, date: receipt.purchased_on, merchant: receipt.merchant_name,
+diff --git a/test/services/finance/receipt_autolink_currency_test.rb b/test/services/finance/receipt_autolink_currency_test.rb
+new file mode 100644
+--- /dev/null
++++ b/test/services/finance/receipt_autolink_currency_test.rb
+@@ -0,0 +1,44 @@
++require "test_helper"
++
++# PWA-101, end to end: the automatic receipt ↔ bank-entry link needs a currency the receipt's own text does not contradict.
++class Finance::ReceiptAutolinkCurrencyTest < ActiveSupport::TestCase
++  def user_with_book(currency)
++    user = create(:onboarded_user, usage_region: "US")
++    Finance::Profile.find_or_create_by!(user_id: user.id) { |profile| profile.currency = currency }
++    Finance::Profile.where(user_id: user.id).update_all(currency: currency)
++    user
++  end
++
++  def capture(user, body)
++    lines = (["CORNER BISTRO", "12 Main St", "11/16/2026 7:10 PM"] + body + ["VISA **** 4821"]).map { |text| {text: text, confidence: 0.99} }
++    Finance::ReceiptIngestion.call(user: user, source: "app", lines: lines).receipt
++  end
++
++  def bank_row(user, currency)
++    stream = StringIO.new("Date,Description,Amount\n2026-11-16,CORNER BISTRO #22,-43.60\n")
++    stream.define_singleton_method(:original_filename) { "bank-#{SecureRandom.hex(4)}.csv" }
++    Finance::StatementImporter.new(user: user, file: stream, currency: currency).call
++  end
++
++  test "a $ receipt in a CNY book is only suggested for the CNY bank row of the same number" do
++    user = user_with_book("CNY")
++    bank_row(user, "CNY")
++    receipt = capture(user, ["PASTA $43.60", "TOTAL $43.60"])
++    assert receipt.confident?
++    refute receipt.currency_trusted?
++    assert_empty receipt.confirmed_matches, "nothing is linked without a person"
++    suggestion = receipt.suggested_matches.first
++    assert suggestion, "the bank row is still offered"
++    Finance::ReceiptReconciler.new(user).confirm(suggestion)
++    assert_equal "user", receipt.reload.confirmed_matches.first.decided_by
++  end
++
++  test "a $ receipt in a USD book and a plain receipt in a CNY book are linked automatically as before" do
++    usd = user_with_book("USD")
++    bank_row(usd, "USD")
++    assert_equal "auto", capture(usd, ["PASTA $43.60", "TOTAL $43.60"]).confirmed_matches.first&.decided_by
++    cny = user_with_book("CNY")
++    bank_row(cny, "CNY")
++    assert_equal "auto", capture(cny, ["PASTA 43.60", "TOTAL 43.60"]).confirmed_matches.first&.decided_by
++  end
++end

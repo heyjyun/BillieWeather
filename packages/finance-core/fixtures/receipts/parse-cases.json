@@ -142,6 +142,27 @@
       "options": { "defaultCurrency": "USD", "today": "2026-11-20" },
       "lines": ["CORNER CAFE", "2026-11-14", "Latte 5.50", "Muffin 6.00", "Subtotal 11.50", "Tax 1.00", "Total 12.50"],
       "expect": { "total": "12.50", "subtotal": "11.50", "tax": "1.00", "taxIncluded": false, "issues": ["currency_assumed"] }
+    },
+    {
+      "name": "a bare $ with a dollar book: the book's currency is a fair assumption (PWA-101)",
+      "options": { "defaultCurrency": "CAD" },
+      "lines": ["MAPLE DINER", "2026-11-16", "Poutine $9.50", "Total $9.50"],
+      "expect": { "currency": "CAD", "total": "9.50", "issues": ["currency_assumed"] },
+      "minConfidence": { "currency": 0.8 }
+    },
+    {
+      "name": "a bare $ with a non-dollar book contradicts the assumption (PWA-101)",
+      "options": { "defaultCurrency": "CNY" },
+      "lines": ["HARBOR CAFE", "2026-11-16", "Latte $9.50", "Total $9.50"],
+      "expect": { "currency": "CNY", "total": "9.50", "issues": ["currency_assumed"] },
+      "maxConfidence": { "currency": 0.3 }
+    },
+    {
+      "name": "no currency sign at all: the book's currency is assumed as before",
+      "options": { "defaultCurrency": "CNY" },
+      "lines": ["HARBOR CAFE", "2026-11-16", "Latte 9.50", "Total 9.50"],
+      "expect": { "currency": "CNY", "total": "9.50", "issues": ["currency_assumed"] },
+      "minConfidence": { "currency": 0.6 }, "maxConfidence": { "currency": 0.6 }
     }
   ]
 }
