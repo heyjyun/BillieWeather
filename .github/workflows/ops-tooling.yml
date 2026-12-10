@@ -1,0 +1,52 @@
+# Tests of the release, deploy, git-sync and coordination tooling under ops/ (PWA-112, PWA-174). Before this
+# workflow no CI job ran them: they only ran when someone remembered to run them on a Mac.
+#
+# macOS on purpose. The tooling is written for the Macs it runs on (ops/release.sh calls `security`, `scutil`
+# and PlistBuddy, ops/lib/stable-guard.sh calls osascript, the scripts target /bin/bash 3.2), so a Linux result
+# would say little about them. No Linux run of these suites has been observed.
+#
+# Read-only: nothing is deployed, no repository secret is used, every test works on temporary repositories and
+# mocked providers.
+name: Ops tooling tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ops-tests:
+    name: ops/ pytest, shell and Worker tests
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0 # the release tooling reads this repository's history; a shallow clone would hide it
+          persist-credentials: false
+      # ops/test_migration_safety.py runs ops/migration_safety.rb with `ruby`; the system Ruby 2.6 cannot parse it.
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0 (.ruby-version; no gems installed)
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      # By glob, so a new ops/test_*.py or ops/cloud-run/test_*.py is picked up without touching this file.
+      # Not here yet: ops/cloudflare/test_*.py (test_activate.py fails at 24d730d0 since wrangler.toml gained the
+      # primary-origin vars) and ops/local-production (needs psycopg and its own setup).
+      - name: pytest (ops/test_*.py, ops/cloud-run)
+        run: uv run --python 3.13 --with pytest pytest -q ops/test_*.py ops/cloud-run
+      - name: Shell tests (ops/test_*.sh)
+        run: |
+          failed=0
+          for t in ops/test_*.sh; do
+            echo "::group::$t"
+            if ! bash "$t"; then failed=1; echo "::error file=$t::$t failed"; fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+      - name: Cloudflare Worker and coordinator (node --test)
+        working-directory: ops/cloudflare
+        run: node --test
