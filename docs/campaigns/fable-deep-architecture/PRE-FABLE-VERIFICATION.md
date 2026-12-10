@@ -264,7 +264,9 @@ Pending.
   `rescue_tax_errors`, which handles `ArgumentError`; not run).
 - **Reproduction**: `patches/vl2/iso_date_long_input_test.rb` (copy to `test/vl2/` in an export): 3 errors at
   `03f9ba9e` and HEAD; at `03f9ba9e~1` the budgets and Domain cases pass.
-- **Suggested repair**: `rescue ArgumentError, TypeError` (Date::Error is a subclass), or return nil when
+- **Fixed by `384746db`** (`rescue ArgumentError, TypeError`): CONFIRMED by vl2 in a clean export, load 25-32: my
+  `iso_date_long_input_test.rb` + `iso_date_test` + `finance_budgets_controller_test`: 20 tests, 0 failures.
+- **Original suggestion**: `rescue ArgumentError, TypeError` (Date::Error is a subclass), or return nil when
   `value.length > 128` before parsing; add the long-input case to `iso_date_test.rb`.
 
 
