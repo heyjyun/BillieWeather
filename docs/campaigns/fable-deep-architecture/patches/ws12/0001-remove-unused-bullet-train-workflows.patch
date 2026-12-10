@@ -692,10 +692,10 @@ index a80fc63..0000000
 -        uses: actions/checkout@v6
 diff --git a/.github/workflows/tag-release.yml b/.github/workflows/tag-release.yml
 deleted file mode 100644
-index 5014e0d..0000000
+index ccf8e0f5..00000000
 --- a/.github/workflows/tag-release.yml
 +++ /dev/null
-@@ -1,54 +0,0 @@
+@@ -1,63 +0,0 @@
 -name: "🚅 _ BT - Tag & Release"
 -on:
 -  # Should trigger only when a Pull Request is Merged
@@ -705,6 +705,15 @@ index 5014e0d..0000000
 -      - closed
 -    branches:
 -      - main
+-
+-# Read-only (PWA-180). This upstream Bullet Train workflow runs on every merged pull request, and its first step is a
+-# third-party action referenced by a mutable branch of a personal fork, which pushed a tag with the default token
+-# and then passed every secret to the Docker build. BillieWeather does not release by tags from pull requests, so
+-# the token no longer lets it push anything: the tag step fails and the release and Docker jobs, which need its
+-# tag, do not run. Deleting the workflow is prepared, not applied (owner decision O6:
+-# docs/campaigns/fable-deep-architecture/patches/ws12/0001-remove-unused-bullet-train-workflows.patch).
+-permissions:
+-  contents: read
 -
 -jobs:
 -  tag:

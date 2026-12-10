@@ -91,8 +91,12 @@ more: `docker.yml`, `_deploy_heroku.yml` (it pushes to Heroku with its own key, 
 one the two combine jobs also got `actions: write`, because the called workflows now declare it and a called
 workflow may not ask for more than its caller grants.
 
-Left exactly as they were, because a read-only token would change what they are for: `tag-release.yml` (pushes
-a tag, writes a release), `version-bump.yml` (already declares the write permissions it uses),
+Pre-Fable triage (claude-opus-5-5, 4ffe8524) changed one of these: `tag-release.yml` now has `permissions: contents:
+read`. It is the only one a routine event starts, and it is unused, so breaking its purpose (tag and release) costs
+nothing while a merged pull request can no longer run the fork's branch-referenced action with a write token. Its
+section of the patch was regenerated from 4ffe8524; `git apply --check` passes at that commit.
+
+Left exactly as they were, because a read-only token would change what they are for: `version-bump.yml` (already declares the write permissions it uses),
 `upgrade-bullet-train.yml` (opens a pull request), `docker-bt-internal.yml` and `_build_docker_image.yml`
 (already declare `packages: write` and the attestation permissions). Their actions are **not** pinned: pinning
 was done only for workflows that stay.
