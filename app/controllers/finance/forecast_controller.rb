@@ -46,7 +46,7 @@ module Finance
       analysis = receivables_analysis.to_h
       exclusions = ReceivablePayment.forecast_exclusions(current_user, as_of: finance_today)
       baseline = @forecast
-      if @forecast[:balance_available] && exclusions.any?
+      if @forecast[:balance_available] && (exclusions.any? || @forecast[:expected_collections].any?)
         baseline = CashFlowForecast.new(user: current_user, days: @forecast[:days], engine: @forecast[:requested_engine],
           income_adjustment: @forecast[:income_adjustment], expense_adjustment: @forecast[:expense_adjustment],
           excluded_income_ids: exclusions).to_h(sync_balance: false)

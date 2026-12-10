@@ -78,14 +78,13 @@ module Finance
     end
 
     def to_h(sync_balance: true)
-      @posted_recurring_dates = @owned_accounts = @user_accounts = nil # per run: see user_accounts / posted_recurring_dates
+      @recurring_occurrences = @owned_accounts = @user_accounts = nil # per run: see user_accounts / occurrence_dates
       today = @user.finance_today
       profile = Profile.find_by(user_id: @user.id)
       currency = @slice ? @slice[:currency] : Fx::Preferences.new(@user).read[:base_currency]
       # An account without its own currency is denominated in the ledger's (as Finance::OverviewData reads it).
       @profile_currency = profile&.currency || currency
       sheet = @fx_assumption || Fx::Store.new.latest(on: today)
-      @fx_cache_key = [currency, sheet&.id]
       @fx_values = Fx::LedgerValues.new(currency: currency, assumption_on: today, snapshot: sheet)
       if @relative
         # Movements only: the caller supplies its own balance, so none is read or synchronized here.
@@ -116,6 +115,12 @@ module Finance
       # (Financing::LoanPayments#forecast_exclusion_ids). Only one entry of a repayment carries the rule occurrence;
       # without this the others would enter the average and the same payment would be counted twice.
       @loan_payment_ids = Financing::LoanPayments.new(@user, today: today).forecast_exclusion_ids
+      # Receivable income is counted once (PWA-047). When open invoices are folded in as expected collections,
+      # the ledger income of invoice payments already received leaves the statistical baseline, as the
+      # Scenario Analysis baseline and the receivables layer already do (ReceivablePayment.forecast_exclusions).
+      # Otherwise the same stream entered twice: smoothed through the average and again invoice by invoice.
+      expected_collections = fold_expected_collections(today: today, currency: currency, sheet: sheet, horizon_end: today + @days)
+      @income_exclusions = expected_collections[:included_count].positive? ? (@excluded_income_ids | receivable_income_ids(today)) : @excluded_income_ids
       transactions = baseline(ledger.included.where(booked_on: (today - 89)..today, recurring_rule_id: nil))
       # Historical average: normally the last 90 days up to today. If the data is stale (nothing in
       # those 90 days), use the 90 days ending at the latest transaction instead, so a gap with no
@@ -164,7 +169,6 @@ module Finance
       recurring = recurring_projection(today: today, currency: currency, sheet: sheet, income_factor: income_factor, expense_factor: expense_factor)
       points = apply_recurring_projection(points, recurring[:deltas]) if points.any? && recurring[:deltas].any?
 
-      expected_collections = fold_expected_collections(today: today, currency: currency, sheet: sheet, horizon_end: today + @days)
       points = apply_recurring_projection(points, expected_collections[:deltas]) if points.any? && expected_collections[:deltas].any?
 
       # Data Loop D (docs/architecture/cash-flow-forecast-2.md): a daily balance correction, learned
@@ -223,6 +227,10 @@ module Finance
         assumptions: assumptions,
         recurring_occurrences: recurring[:occurrences],
         expected_collections: expected_collections[:entries],
+        # Income rows left out of the statistical baseline (the caller's and, when collections are folded,
+        # the receivable payments). Finance::ForecastSnapshotter stores them so that
+        # Finance::ForecastReconciliation compares the baseline with actual income on the same terms.
+        excluded_income_ids: @income_exclusions,
         learned_daily_bias: learned_daily_bias
       }
     end
@@ -261,7 +269,15 @@ module Finance
 
     # Opening balances use the original ledger. Only the forecast income inputs are filtered.
     def forecast_income(scope)
-      scope.income_kind.where.not(id: @excluded_income_ids)
+      scope.income_kind.where.not(id: @income_exclusions || @excluded_income_ids)
+    end
+
+    # Ledger income rows that are payments of the person's own invoices. A failure never breaks the forecast.
+    def receivable_income_ids(today)
+      ReceivablePayment.forecast_exclusions(@user, as_of: today)
+    rescue => error
+      Rails.logger.error("Receivable income exclusions failed (#{error.class}).")
+      []
     end
 
     # Known future occurrences of the person's own active recurring rules, added deterministically on
@@ -359,21 +375,13 @@ module Finance
       !!(from && to && LIQUID_TYPES.include?(from.account_type) && to.account_type == "loan")
     end
 
-    # Occurrences within the forecast window that have no posted transaction yet: overdue-but-unposted
-    # (due_dates) and still-future ones (upcoming, bounded to the window). RecurringRule#due_dates and
-    # #upcoming already skip posted dates via next_on, so the existence check here is a defensive
-    # second guard against ever double-adding a date that was in fact already posted.
+    # The occurrences of a rule the forecast still expects inside the window: unhandled future ones, and
+    # the due ones whose money can still be outside the balance. Which those are (and why a past date of a
+    # rule that is never posted is not counted once per elapsed period, PWA-046) is decided in one place:
+    # Finance::RecurringForecastOccurrences.
     def occurrence_dates(rule, today)
-      future = rule.upcoming(@days + 2, from: today + 1, through: today + @days)
-      (rule.due_dates(today) + future).uniq.reject do |date|
-        posted_recurring_dates.include?([rule.id, date])
-      end
-    end
-
-    # Every (rule, date) already posted, in one query (was one EXISTS per candidate date).
-    def posted_recurring_dates
-      @posted_recurring_dates ||= Transaction.where(user_id: @user.id).where.not(recurring_rule_id: nil).where.not(recurring_on: nil)
-        .distinct.pluck(:recurring_rule_id, :recurring_on).to_set
+      @recurring_occurrences ||= RecurringForecastOccurrences.new(@user, today: today)
+      @recurring_occurrences.dates(rule, through: today + @days)
     end
 
     # Every bank account of this user, read once per run (balance summary, currency check, recurring overlay);
@@ -453,9 +461,7 @@ module Finance
         return
       end
 
-      stamp = scope.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)"))
-      cache_key = [PROPHET_CACHE_NAMESPACE, @user.id, @fx_cache_key, today.iso8601, *stamp.map(&:to_s)]
-      cache_key += ["exclude-income", Digest::SHA256.hexdigest(@excluded_income_ids.join(","))] if @excluded_income_ids.any?
+      cache_key = [PROPHET_CACHE_NAMESPACE, @user.id]
       rows = ProphetProjector.new(daily_income: daily_income, daily_expenses: daily_expenses, today: today, cache_key: cache_key).call
       {rows: rows, first_date: (daily_income.keys + daily_expenses.keys).min}
     rescue => e
