@@ -23,7 +23,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON identity.email_verifications TO billie_i
 GRANT SELECT, INSERT, UPDATE, DELETE ON identity.rate_limit_windows TO billie_identity_runtime;
 
 -- accounts.py reads login state and inserts Devise-compatible accounts, teams and memberships.
-GRANT SELECT (id, finance_owner_uid, email, encrypted_password, google_uid, otp_required_for_login,
+-- Identity never reads OTP state: otp_required_for_login moved to legacy_authentication_states in migration
+-- 20261203200000, so neither that column nor that table is granted.
+GRANT SELECT (id, finance_owner_uid, email, encrypted_password, google_uid,
               locked_at, failed_attempts, platform_agent_of_id),
       INSERT (email, encrypted_password, nickname, usage_region, usage_region_pending, locale,
               google_uid, ability_cache, created_at, updated_at),
