@@ -1,4 +1,25 @@
-# Remaining Fable queue (re-evaluated)
+# Remaining design queue (formerly the Fable queue; Codex-owned since 2026-12-10)
+
+**Update for the full Codex takeover (2026-12-10 ~14:50 CST).** The owner transferred the whole campaign to Codex, including
+the items below. They are now tasks `CX-D01`..`CX-D07` in `CODEX-TASK-REGISTRY.json`, state READY_FOR_CODEX (D05 and D07 are
+BLOCKED by owner decisions). Nothing here assumes Fable is needed. Codex may return an item to Fable only under section 3;
+that is the "escalate" path.
+
+## 0. Mapping and states
+
+| Item | Registry id | State | Gate |
+| --- | --- | --- | --- |
+| 1 Carrying-value revaluation (F2, J6) | `CX-D01` | READY_FOR_CODEX after `CX-B01` lands | outbox committed and green |
+| 2 Server change feed with writer epoch (PWA-077/200, FT-6) | `CX-D02` | READY_FOR_CODEX after `CX-D04` and `CX-B01` | epoch semantics from item 4; D8 |
+| 3 Valuation contract (PWA-001/036/040, FT-2) | `CX-D03` | READY_FOR_CODEX (design now; implementation waits for Task 01 reconciliation `CX-X03`) | other-Mac files |
+| 4 Failover availability and epoch (PWA-170/015/L8/168) | `CX-D04` | READY_FOR_CODEX (simulations first, `CX-A15`) | `cb16a715` verified (`CX-A04`); alert channel is an owner choice |
+| 5 Grounding of model figures (PWA-088/089) | `CX-D05` | BLOCKED | owner decision on the FIE V2 branch |
+| 6 One rollover model (PWA-048/049) | `CX-D06` | READY_FOR_CODEX, optional (recommend dropping) | none |
+| 7 Durable job backend (PWA-017) | `CX-D07` | BLOCKED | owner picks infrastructure |
+
+Previous text (written for a partial handoff) follows; read "Concurrency with Codex" as "concurrency between Codex agents".
+
+---
 
 Author: `claude-b2962c5e-rep3` (Sonnet 5.5, `claude-sonnet-5-5`), 2026-12-10 about 14:30 CST, HEAD `10176728`.
 Source: `FABLE-HANDOFF.md` (pass 1.5, F1-F9) and `FABLE-TASK-REGISTRY.json`, compared with `git log`,
@@ -139,7 +160,7 @@ with Codex: Codex may keep working on disjoint files (see each item) but must no
 - **Uncertainty.** Cost and operations budget; behaviour under the job guard and failover. **Dependencies.** Item 4; owner approval.
 - **Concurrency.** Not before the decision. **Deliverables.** Job-backend decision, guard integration spec, implementation brief.
 
-## 3. Launch order and sizing
+## 2b. Launch order and sizing (historical, for a Fable window; Codex order is in `CODEX-HANDOFF.md` section 3)
 
 1. Prerequisites that are not Fable: T01 verdicts (`cb16a715`, lifecycle, credits), T06/T07 results, T09 landed.
 2. Window 1 (design only, up to three agents): item 4 (with item 2 reading its epoch notes), item 2, item 1.
@@ -147,3 +168,21 @@ with Codex: Codex may keep working on disjoint files (see each item) but must no
 4. Items 6 and 7 only if triggered. Each window needs only the WS file, one architecture document and the named tests, so
    context loads are small compared with the 12-agent launch that reached the usage limit at about 12:55.
 5. Counts: required 5 (items 1-5; 5 is gated by an owner decision), optional 2 (items 6-7).
+
+## 3. Returning an item to Fable (escalation rule)
+
+Codex owns every item above. Return one to Fable (or Claude) only when at least one of these holds, and then write the reason
+in this file under a heading "Returned to Fable: <id>" with date, what was tried, the open question, and the exact files and
+tests another provider needs:
+
+1. Two designs both hold up after Codex has written the invariants and failing tests, and the choice changes accounting
+   semantics for every multi-currency book, or availability versus split-brain behaviour, in a way Codex cannot settle by tests
+   or simulation.
+2. The design needs context that only lives in a Fable agent's lost conversation and cannot be rebuilt from the WS file, the
+   architecture document and the tests within one working session.
+3. A high-impact independent review is wanted and the owner has re-enabled Claude reviewers.
+4. The owner asks for it.
+
+Set the registry state to BLOCKED with `owner_decision` "return to Fable" (not the owner's decision to take, only to start the
+Fable session with `FABLE-MASTER-PROMPT.md`), keep all work on `main`, and continue with independent tasks. Do not return a task
+merely because it is hard or the context is long.
