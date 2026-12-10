@@ -61,7 +61,7 @@ class WebSignUpVerificationTest < ActionDispatch::IntegrationTest
       assert_select "#verified-registration[data-identity=?]", "http://localhost:8100"
       assert_select "#signup-title", "Create your account"
       assert_select ".bw-auth-subtitle", "A clearer picture of your financial future."
-      assert_select "form[data-register] input", 2
+      assert_select "form[data-register] input", 3
       assert_select "input#signup-email[type=email][autocomplete=email][placeholder=?]", "you@example.com"
       assert_select "input#signup-password[type=password][autocomplete=new-password][placeholder=?]", "Create a password"
       assert_select "label[for=signup-email]", "Email address"
@@ -77,8 +77,15 @@ class WebSignUpVerificationTest < ActionDispatch::IntegrationTest
       assert_select ".bw-auth-legal a[href='/terms']", "Terms of Service"
       assert_select ".bw-auth-legal a[href='/privacy']", "Privacy Policy"
       assert_select ".bw-auth-switch a[href=?]", new_user_session_path, text: "Sign in"
-      # No confirmation, nickname, region, typed code or unavailable sign-in method.
-      assert_select "input[name*=confirmation], input[name*=nickname], select, input[autocomplete=one-time-code]", 0
+      # No confirmation, nickname, region or unavailable sign-in method.
+      assert_select "input[name*=confirmation], input[name*=nickname], select", 0
+      # The code from the email is typed here when the link was opened on another device. It stays hidden until
+      # the script learns that Identity accepts codes (config `verification: "link_code"`); the proof itself is
+      # enforced by Identity (registration.py verify / verify_code), never by this markup.
+      assert_select "[data-pending] [data-code-entry][hidden] input#signup-code[autocomplete=one-time-code][inputmode=numeric]"
+      assert_select "[data-pending] label[for=signup-code]", "Verification code"
+      assert_select "[data-pending] button[data-code-submit]", "Confirm code"
+      assert_select "[data-pending] [data-code-status][role=status]"
       assert_select ".bw-google-form, [data-google-sign-in]", 0
       # Check your email (inline, on the same page — not a separate panel the user is sent to)
       assert_select "[data-pending] button.bw-button-outline[data-resend]", "Resend email"
@@ -92,6 +99,9 @@ class WebSignUpVerificationTest < ActionDispatch::IntegrationTest
       assert_equal "Use at least 8 characters.", messages.dig("errors", "password_too_short")
       assert_equal "Resend email ({seconds}s)", messages["resend_in"]
       assert_equal "Sending…", messages["verifying"]
+      assert_equal "That code isn't right. Attempts left: {count}.", messages["code_wrong"]
+      assert_equal "Enter the 8-digit code from the email.", messages["code_invalid"]
+      assert_equal "Too many wrong codes. Start again to get a new email.", messages["code_locked"]
       assert_nil messages["sent_to"], "sent_to is rendered inline in the template, not read from data-messages"
       assert_nil messages["email_verified"], "email_verified is rendered inline in the template, not read from data-messages"
       assert_nil messages["not_verified"], "not_verified is handled by dedicated JS control flow, not the generic errors fallback"

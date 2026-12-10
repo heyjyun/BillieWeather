@@ -1,17 +1,17 @@
-// Website sign-up with one-click email verification (docs/architecture/email-verification.md).
+// Website sign-up with email verification (docs/architecture/email-verification.md).
 //
-// 1. "Verify email" (not the form submit) registers with the Identity service; nothing is created
-//    until the emailed link is used, and using the link only proves ownership — it never creates
-//    the account or signs anyone in by itself.
-// 2. While pending: resend (60 s cooldown), change email, and a status poll with the registration
-//    secret. This browser remembers {id, secret, email} in localStorage, so the link page can tell it
-//    started the registration.
-// 3. Once the link is used (in any tab or on any device) this page shows an inline checkmark and
-//    enables "Sign up" — still without creating anything. Only pressing Sign up calls the identity
-//    service's /complete endpoint, which creates the account; this page then signs in through Devise
-//    with the password still in memory, so Rails issues and rotates the session exactly as for any
-//    sign-in. Editing the email or password after a registration started invalidates it: the server
-//    already locked in whatever was typed when "Verify email" was pressed.
+// 1. "Verify email" (not the form submit) registers with the Identity service; nothing is created yet.
+// 2. While pending: a field for the 8-digit code from the email, resend (60 s cooldown), change email, and a
+//    status poll with the registration secret. This browser remembers {id, secret, email} in localStorage:
+//    the link page sends them with the link token, which is what lets the link verify this registration here
+//    and nowhere else.
+// 3. The registration becomes verified only through THIS client: the link opened in this browser, or the
+//    code typed into this page. A link opened anywhere else verifies nothing; it shows the code to type here.
+//    Then an inline checkmark appears and "Sign up" is enabled, still without creating anything. Only
+//    pressing Sign up calls /complete, which creates the account; this page then signs in through Devise
+//    with the password still in memory, so Rails issues and rotates the session exactly as for any sign-in.
+//    Editing the email or password after a registration started invalidates it: the server already locked in
+//    whatever was typed when "Verify email" was pressed.
 export const PENDING_KEY = "billieweather.signup.pending";
 export const CHANNEL = "billieweather-signup";
 const POLL_MS = 4000;
@@ -74,12 +74,17 @@ function mount(root) {
   const expiredBlock = $("[data-expired]");
   const resendButton = $("[data-resend]");
   const sentStatus = $("[data-sent-status]");
+  const codeEntry = $("[data-code-entry]");
+  const codeInput = $("#signup-code");
+  const codeButton = $("[data-code-submit]");
+  const codeStatus = $("[data-code-status]");
   const signInForm = root.parentElement.querySelector("[data-sign-in-form]");
   const channel = "BroadcastChannel" in window ? new BroadcastChannel(CHANNEL) : null;
 
   let pending = null; // {id, secret, email}
   let verified = false; // ownership proven; nothing created yet
   let serviceReady = false;
+  let codeMode = false; // Identity accepts the typed code (config `verification: "link_code"`)
   let busy = false;
   let pollTimer = null;
   let cooldownTimer = null;
@@ -129,6 +134,34 @@ function mount(root) {
   function updateButtons() {
     verifyButton.disabled = busy || !serviceReady || Boolean(pending) || verified;
     submit.disabled = busy || !serviceReady || !verified;
+    codeEntry.hidden = !codeMode;
+    codeButton.disabled = busy || !pending || verified;
+  }
+
+  function setCodeStatus(message, tone) {
+    codeStatus.textContent = message || "";
+    if (tone) codeStatus.dataset.tone = tone; else codeStatus.removeAttribute("data-tone");
+  }
+
+  async function submitCode() {
+    if (!pending || verified || busy) return;
+    const digits = codeInput.value.replace(/[\s-]/g, "");
+    if (!/^\d{8}$/.test(digits)) { setCodeStatus(text.code_invalid, "error"); return codeInput.focus(); }
+    setCodeStatus("");
+    setBusy(codeButton, true, text.code_checking);
+    const result = await call(`registrations/${encodeURIComponent(pending.id)}/verify-code`, {registration_secret: pending.secret, code: digits});
+    setBusy(codeButton, false);
+    if (!pending) return;
+    if (result.status === 200) return markVerified();
+    if (result.error === "invalid_code") {
+      setCodeStatus(text.code_wrong.replace("{count}", String(result.data.attempts_remaining ?? "")), "error");
+      codeInput.select();
+      return;
+    }
+    if (result.error === "invalid") return setCodeStatus(text.code_invalid, "error");
+    if (result.error === "too_many_attempts") { showExpired(); return setFormError(text.code_locked); }
+    if (result.error === "registration_expired" || result.error === "not_found") return showExpired();
+    setCodeStatus(text.errors[result.error] || text.errors.unavailable, "error");
   }
 
   // --- cooldown & polling ---------------------------------------------------------------------
@@ -181,6 +214,8 @@ function mount(root) {
     savePending(pending);
     $("[data-sent-email]").textContent = pending.email;
     sentStatus.textContent = "";
+    codeInput.value = "";
+    setCodeStatus("");
     resendsLeft = started.resends_remaining ?? 4;
     startCooldown(started.resend_available_at);
     expiredBlock.hidden = true;
@@ -293,6 +328,8 @@ function mount(root) {
     renderCooldown();
   });
 
+  codeButton.addEventListener("click", submitCode);
+  codeInput.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); submitCode(); } });
   $("[data-change-email]").addEventListener("click", invalidate);
   $("[data-start-again]").addEventListener("click", () => { expiredBlock.hidden = true; });
 
@@ -326,8 +363,9 @@ function mount(root) {
     checkStatus();
   }
   call("config").then(result => {
-    const open = result.status === 200 && result.data.email_registration_open && result.data.verification === "link";
+    const open = result.status === 200 && result.data.email_registration_open && ["link", "link_code"].includes(result.data.verification);
     serviceReady = open;
+    codeMode = open && result.data.verification === "link_code";
     if (!open) setFormError(text.errors[result.error === "offline" ? "offline" : "unavailable"]);
     updateButtons();
   });

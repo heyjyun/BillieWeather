@@ -21,7 +21,11 @@
        data-identity="<%= IdentitySignUp.public_url %>"
        data-session-status="<%= users_session_status_path %>"
        data-sign-in="<%= new_user_session_path %>"
-       data-messages="<%= {resent: t("#{w}.check.resent"), return_to_tab: t("#{w}.done.return_to_tab")}.to_json %>">
+       data-messages="<%= {resent: t("#{w}.check.resent"), return_to_tab: t("#{w}.done.return_to_tab"),
+                           started: t("#{w}.verify.code_started", device: "{device}", time: "{time}"),
+                           started_unknown: t("#{w}.verify.code_started_unknown", time: "{time}"),
+                           device_on: t("#{w}.verify.device_on", app: "{app}", os: "{os}"),
+                           device_app: t("#{w}.verify.device_app"), device_browser: t("#{w}.verify.device_browser")}.to_json %>">
     <p class="bw-auth-brand"><%= render "shared/billie_brand_mark" %><span>BillieWeather</span></p>
 
     <div data-state="checking">
@@ -40,6 +44,25 @@
         <button type="button" class="bw-button bw-button-dark" data-confirm><%= t("#{w}.verify.confirm_cta") %></button>
       </div>
       <p class="bw-auth-hint"><%= t("#{w}.verify.confirm_note") %></p>
+    </div>
+
+    <%# The link was opened somewhere other than the browser that started the sign-up: nothing was verified.
+        The person carries this code to the device that started it (docs/architecture/email-verification.md). %>
+    <div data-state="code" hidden>
+      <div class="bw-auth-icon bw-auth-icon-accent" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 12h.01M10.5 12h.01M14 12h.01M17.5 12h.01"/></svg>
+      </div>
+      <h1 tabindex="-1" data-focus><%= t("#{w}.verify.code_title") %></h1>
+      <p class="bw-auth-center"><%= t("#{w}.verify.code_body") %></p>
+      <p class="bw-auth-code" data-code aria-label="<%= t("#{w}.verify.code_label") %>"></p>
+      <p class="bw-auth-center" data-code-started></p>
+      <div data-code-others hidden>
+        <p class="bw-auth-hint"><strong><%= t("#{w}.verify.code_others_title") %></strong></p>
+        <ul class="bw-auth-list" data-code-others-list></ul>
+        <p class="bw-auth-hint"><%= t("#{w}.verify.code_others_note") %></p>
+      </div>
+      <p class="bw-auth-hint"><%= t("#{w}.verify.code_warning") %></p>
+      <p class="bw-auth-hint"><%= t("#{w}.verify.code_update") %></p>
     </div>
 
     <div data-state="done" hidden>

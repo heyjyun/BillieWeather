@@ -73,3 +73,9 @@
   .bw-auth-wrap.bw-signup { padding: 20px 12px 40px; }
   .bw-signup-card { padding: 26px 18px; }
 }
+/* Sign-up verification code: shown on the link page, typed on the sign-up page. */
+.bw-auth-code { margin: 4px 0; text-align: center; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 28px; font-weight: 600; letter-spacing: 3px; color: var(--bw-color-text); user-select: all; }
+.bw-auth-list { margin: 0; padding: 0; list-style: none; text-align: center; color: var(--bw-color-text-muted); font-size: var(--bw-font-size-xs); }
+.bw-auth-code-entry { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; }
+.bw-auth-code-entry .bw-form-field { flex: 1; margin: 0; }
+.bw-auth-code-entry input { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 2px; }

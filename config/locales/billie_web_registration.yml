@@ -1,4 +1,4 @@
-# Website sign-up with one-click email verification (app/views/devise/registrations/verified.html.erb,
+# Website sign-up with email verification by link or typed code (app/views/devise/registrations/verified.html.erb,
 # app/views/email_verifications/show.html.erb). Keep all six languages in sync (test/i18n/web_registration_locales_test.rb).
 ---
 en:
@@ -47,9 +47,16 @@ en:
         policy: Our policies were updated. Reload this page to review them, then try again.
         email_taken: An account with this email already exists. Sign in instead.
       check:
+        code_label: "Verification code"
+        code_placeholder: "8-digit code"
+        code_submit: "Confirm code"
+        code_checking: "Checking…"
+        code_invalid: "Enter the 8-digit code from the email."
+        code_wrong: "That code isn't right. Attempts left: %{count}."
+        code_locked: "Too many wrong codes. Start again to get a new email."
         title: Check your email
         sent_to: We've sent a verification link to
-        instructions: Click the link in your email to verify your address, then come back here and select Sign up.
+        instructions: "Open the link in the email in this browser, or enter the 8-digit code from the email below. Then select Sign up."
         resend: Resend email
         resend_in: Resend email (%{seconds}s)
         resending: Sending…
@@ -71,6 +78,18 @@ en:
         return_to_tab: Switch back to the tab where you started signing up to finish creating your account.
         icon: Verified
       verify:
+        code_title: "Finish where you started"
+        code_body: "This link was opened in a different browser or device from the one that started the sign-up. Enter this code on the device that started it:"
+        code_label: "Verification code"
+        code_started: "This sign-up was started from %{device} on %{time}."
+        code_started_unknown: "This sign-up was started on %{time}."
+        code_others_title: "Other sign-ups waiting for this address"
+        code_others_note: "Each sign-up has its own code. This code only works for the sign-up described above."
+        code_warning: "Didn't start this sign-up? Close this page. Nobody can create an account with your address without this code. Never give the code to anyone: BillieWeather will never ask you for it."
+        code_update: "No place to enter a code in the app? Update BillieWeather, or create your account on this website."
+        device_on: "%{app} on %{os}"
+        device_app: "the BillieWeather app"
+        device_browser: "a web browser"
         checking: Verifying your email…
         confirm_title: Confirm your email
         confirm_body: Press the button to verify your email address. You'll finish creating your account in the tab where you started signing up.
@@ -143,9 +162,16 @@ es:
         policy: Actualizamos nuestras políticas. Recarga la página para revisarlas e inténtalo de nuevo.
         email_taken: Ya existe una cuenta con este correo. Inicia sesión.
       check:
+        code_label: "Código de verificación"
+        code_placeholder: "Código de 8 dígitos"
+        code_submit: "Confirmar código"
+        code_checking: "Comprobando…"
+        code_invalid: "Introduce el código de 8 dígitos del correo."
+        code_wrong: "Ese código no es correcto. Intentos restantes: %{count}."
+        code_locked: "Demasiados códigos incorrectos. Empieza de nuevo para recibir otro correo."
         title: Revisa tu correo
         sent_to: Enviamos un enlace de verificación a
-        instructions: Haz clic en el enlace del correo para verificar tu dirección y luego vuelve aquí y selecciona Registrarse.
+        instructions: "Abre el enlace del correo en este navegador o introduce abajo el código de 8 dígitos del correo. Luego selecciona Registrarse."
         resend: Reenviar correo
         resend_in: Reenviar correo (%{seconds} s)
         resending: Enviando…
@@ -167,6 +193,18 @@ es:
         return_to_tab: Vuelve a la pestaña donde empezaste a registrarte para terminar de crear tu cuenta.
         icon: Verificado
       verify:
+        code_title: "Termina donde empezaste"
+        code_body: "Este enlace se abrió en un navegador o dispositivo distinto del que inició el registro. Introduce este código en el dispositivo que lo inició:"
+        code_label: "Código de verificación"
+        code_started: "Este registro se inició desde %{device} el %{time}."
+        code_started_unknown: "Este registro se inició el %{time}."
+        code_others_title: "Otros registros pendientes para esta dirección"
+        code_others_note: "Cada registro tiene su propio código. Este código solo sirve para el registro descrito arriba."
+        code_warning: "¿No iniciaste este registro? Cierra esta página. Nadie puede crear una cuenta con tu dirección sin este código. No des el código a nadie: BillieWeather nunca te lo pedirá."
+        code_update: "¿La app no tiene dónde introducir un código? Actualiza BillieWeather o crea tu cuenta en este sitio web."
+        device_on: "%{app} en %{os}"
+        device_app: "la app de BillieWeather"
+        device_browser: "un navegador web"
         checking: Verificando tu correo…
         confirm_title: Confirma tu correo
         confirm_body: Pulsa el botón para verificar tu dirección de correo. Terminarás de crear tu cuenta en la pestaña donde empezaste el registro.
@@ -239,9 +277,16 @@ zh-CN:
         policy: 我们的政策已更新。请刷新页面查看后再试。
         email_taken: 这个邮箱已有账户，请直接登录。
       check:
+        code_label: "验证码"
+        code_placeholder: "8 位验证码"
+        code_submit: "确认验证码"
+        code_checking: "正在检查…"
+        code_invalid: "请输入邮件中的 8 位验证码。"
+        code_wrong: "验证码不正确。剩余尝试次数：%{count}。"
+        code_locked: "错误次数过多。请重新开始以获取新邮件。"
         title: 查收你的邮箱
         sent_to: 我们已将验证链接发送至
-        instructions: 点击邮件中的链接验证你的邮箱地址，然后返回此页面并点击「注册」。
+        instructions: "在此浏览器中打开邮件里的链接，或在下方输入邮件中的 8 位验证码，然后选择“注册”。"
         resend: 重新发送邮件
         resend_in: 重新发送邮件（%{seconds} 秒）
         resending: 正在发送…
@@ -263,6 +308,18 @@ zh-CN:
         return_to_tab: 请返回你开始注册的标签页，以完成账户创建。
         icon: 已验证
       verify:
+        code_title: "请回到开始注册的设备完成"
+        code_body: "打开此链接的浏览器或设备与发起注册的不同。请在发起注册的设备上输入此验证码："
+        code_label: "验证码"
+        code_started: "此次注册于 %{time} 从 %{device} 发起。"
+        code_started_unknown: "此次注册于 %{time} 发起。"
+        code_others_title: "此邮箱还有其他等待验证的注册"
+        code_others_note: "每次注册都有自己的验证码。此验证码仅适用于上面所述的注册。"
+        code_warning: "不是你发起的注册？请关闭此页面。没有此验证码，任何人都无法用你的邮箱创建账户。切勿将验证码告诉任何人：BillieWeather 绝不会向你索要。"
+        code_update: "应用中没有输入验证码的地方？请更新 BillieWeather，或在本网站创建账户。"
+        device_on: "%{os} 上的 %{app}"
+        device_app: "BillieWeather 应用"
+        device_browser: "网页浏览器"
         checking: 正在验证你的邮箱…
         confirm_title: 确认你的邮箱
         confirm_body: 点击按钮验证你的邮箱地址。你需要返回开始注册的标签页，完成账户创建。
@@ -335,9 +392,16 @@ zh-TW:
         policy: 我們的政策已更新。請重新整理頁面查看後再試。
         email_taken: 這個信箱已有帳戶，請直接登入。
       check:
+        code_label: "驗證碼"
+        code_placeholder: "8 位驗證碼"
+        code_submit: "確認驗證碼"
+        code_checking: "正在檢查…"
+        code_invalid: "請輸入郵件中的 8 位驗證碼。"
+        code_wrong: "驗證碼不正確。剩餘嘗試次數：%{count}。"
+        code_locked: "錯誤次數過多。請重新開始以取得新郵件。"
         title: 查看你的信箱
         sent_to: 我們已將驗證連結寄到
-        instructions: 點選郵件中的連結驗證你的信箱地址，然後回到此頁面並點選「註冊」。
+        instructions: "在此瀏覽器中開啟郵件裡的連結，或在下方輸入郵件中的 8 位驗證碼，然後選擇「註冊」。"
         resend: 重新寄送郵件
         resend_in: 重新寄送郵件（%{seconds} 秒）
         resending: 正在寄送…
@@ -359,6 +423,18 @@ zh-TW:
         return_to_tab: 請返回你開始註冊的分頁，以完成帳戶建立。
         icon: 已驗證
       verify:
+        code_title: "請回到開始註冊的裝置完成"
+        code_body: "開啟此連結的瀏覽器或裝置與發起註冊的不同。請在發起註冊的裝置上輸入此驗證碼："
+        code_label: "驗證碼"
+        code_started: "此次註冊於 %{time} 從 %{device} 發起。"
+        code_started_unknown: "此次註冊於 %{time} 發起。"
+        code_others_title: "此信箱還有其他等待驗證的註冊"
+        code_others_note: "每次註冊都有自己的驗證碼。此驗證碼僅適用於上面所述的註冊。"
+        code_warning: "不是你發起的註冊？請關閉此頁面。沒有此驗證碼，任何人都無法用你的信箱建立帳戶。切勿將驗證碼告訴任何人：BillieWeather 絕不會向你索取。"
+        code_update: "應用程式中沒有輸入驗證碼的地方？請更新 BillieWeather，或在本網站建立帳戶。"
+        device_on: "%{os} 上的 %{app}"
+        device_app: "BillieWeather 應用程式"
+        device_browser: "網頁瀏覽器"
         checking: 正在驗證你的信箱…
         confirm_title: 確認你的信箱
         confirm_body: 點選按鈕驗證你的信箱地址。你需要返回開始註冊的分頁，完成帳戶建立。
@@ -431,9 +507,16 @@ ja:
         policy: ポリシーが更新されました。ページを再読み込みして内容を確認してから、もう一度お試しください。
         email_taken: このメールアドレスのアカウントはすでに存在します。ログインしてください。
       check:
+        code_label: "確認コード"
+        code_placeholder: "8桁のコード"
+        code_submit: "コードを確認"
+        code_checking: "確認中…"
+        code_invalid: "メールに記載された8桁のコードを入力してください。"
+        code_wrong: "コードが正しくありません。残りの試行回数：%{count}。"
+        code_locked: "誤ったコードが多すぎます。もう一度やり直して新しいメールを受け取ってください。"
         title: メールを確認してください
         sent_to: 確認用リンクを次のアドレスに送信しました
-        instructions: メール内のリンクをクリックしてメールアドレスを確認し、この画面に戻って「登録する」を選択してください。
+        instructions: "このブラウザでメール内のリンクを開くか、メールに記載された8桁のコードを下に入力してから、「登録」を選択してください。"
         resend: メールを再送信
         resend_in: メールを再送信（%{seconds} 秒）
         resending: 送信しています…
@@ -455,6 +538,18 @@ ja:
         return_to_tab: 登録を始めたタブに戻って、アカウント作成を完了してください。
         icon: 確認済み
       verify:
+        code_title: "登録を始めたデバイスで完了してください"
+        code_body: "このリンクは、登録を始めたものとは別のブラウザまたはデバイスで開かれました。登録を始めたデバイスでこのコードを入力してください："
+        code_label: "確認コード"
+        code_started: "この登録は %{time} に %{device} から開始されました。"
+        code_started_unknown: "この登録は %{time} に開始されました。"
+        code_others_title: "このアドレスで確認待ちの他の登録"
+        code_others_note: "登録ごとにコードが異なります。このコードは上記の登録にのみ有効です。"
+        code_warning: "この登録に心当たりがありませんか？このページを閉じてください。このコードがなければ、誰もあなたのアドレスでアカウントを作成できません。コードは誰にも教えないでください。BillieWeather がコードを尋ねることはありません。"
+        code_update: "アプリにコードの入力欄がありませんか？BillieWeather を更新するか、このウェブサイトでアカウントを作成してください。"
+        device_on: "%{os} の %{app}"
+        device_app: "BillieWeather アプリ"
+        device_browser: "ウェブブラウザ"
         checking: メールアドレスを確認しています…
         confirm_title: メールアドレスの確認
         confirm_body: ボタンを押してメールアドレスを確認してください。アカウント作成は、登録を始めたタブで完了します。
@@ -527,9 +622,16 @@ ko:
         policy: 정책이 업데이트되었습니다. 페이지를 새로 고쳐 확인한 후 다시 시도하세요.
         email_taken: 이 이메일로 된 계정이 이미 있습니다. 로그인하세요.
       check:
+        code_label: "인증 코드"
+        code_placeholder: "8자리 코드"
+        code_submit: "코드 확인"
+        code_checking: "확인 중…"
+        code_invalid: "이메일에 있는 8자리 코드를 입력하세요."
+        code_wrong: "코드가 올바르지 않습니다. 남은 시도 횟수: %{count}."
+        code_locked: "잘못된 코드를 너무 많이 입력했습니다. 다시 시작하여 새 이메일을 받으세요."
         title: 이메일을 확인하세요
         sent_to: 다음 주소로 인증 링크를 보냈습니다
-        instructions: 이메일의 링크를 클릭해 주소를 인증한 다음, 이 화면으로 돌아와 '가입하기'를 선택하세요.
+        instructions: "이 브라우저에서 이메일의 링크를 열거나, 이메일에 있는 8자리 코드를 아래에 입력한 다음 가입을 선택하세요."
         resend: 이메일 다시 보내기
         resend_in: 이메일 다시 보내기 (%{seconds}초)
         resending: 보내는 중…
@@ -551,6 +653,18 @@ ko:
         return_to_tab: 가입을 시작한 탭으로 돌아가 계정 만들기를 완료하세요.
         icon: 인증됨
       verify:
+        code_title: "가입을 시작한 기기에서 완료하세요"
+        code_body: "이 링크는 가입을 시작한 것과 다른 브라우저 또는 기기에서 열렸습니다. 가입을 시작한 기기에 이 코드를 입력하세요:"
+        code_label: "인증 코드"
+        code_started: "이 가입은 %{time}에 %{device}에서 시작되었습니다."
+        code_started_unknown: "이 가입은 %{time}에 시작되었습니다."
+        code_others_title: "이 주소로 인증 대기 중인 다른 가입"
+        code_others_note: "가입마다 코드가 다릅니다. 이 코드는 위에 설명된 가입에만 사용할 수 있습니다."
+        code_warning: "직접 시작한 가입이 아닌가요? 이 페이지를 닫으세요. 이 코드 없이는 누구도 회원님의 주소로 계정을 만들 수 없습니다. 코드를 누구에게도 알려 주지 마세요. BillieWeather는 절대 코드를 요구하지 않습니다."
+        code_update: "앱에 코드를 입력할 곳이 없나요? BillieWeather를 업데이트하거나 이 웹사이트에서 계정을 만드세요."
+        device_on: "%{os}의 %{app}"
+        device_app: "BillieWeather 앱"
+        device_browser: "웹 브라우저"
         checking: 이메일을 인증하는 중…
         confirm_title: 이메일 확인
         confirm_body: 버튼을 눌러 이메일 주소를 인증하세요. 계정 만들기는 가입을 시작한 탭에서 완료됩니다.

@@ -1,4 +1,4 @@
-<%# Public sign-up through the Identity service with one-click email verification (IdentitySignUp,
+<%# Public sign-up through the Identity service with email verification by link or typed code (IdentitySignUp,
     public/billie-verified-registration.js, docs/architecture/email-verification.md). Proving the
     address (Verify email) and creating the account (Sign up) are two separate, explicit steps;
     nothing here signs anyone in or creates an account by itself. %>
@@ -11,7 +11,9 @@
        .merge("password_too_short" => t("#{w}.errors.password_too_short", count: min), "password_too_long" => t("#{w}.errors.password_too_long", count: max)),
      submitting: t("#{w}.signup.submitting"), verifying: t("#{w}.signup.verifying"), show: t("#{w}.signup.show_password"), hide: t("#{w}.signup.hide_password"),
      resend: t("#{w}.check.resend"), resend_in: t("#{w}.check.resend_in", seconds: "{seconds}"), resending: t("#{w}.check.resending"),
-     resent: t("#{w}.check.resent"), resend_limit: t("#{w}.check.resend_limit"), signing_in: t("#{w}.done.signing_in")
+     resent: t("#{w}.check.resent"), resend_limit: t("#{w}.check.resend_limit"), signing_in: t("#{w}.done.signing_in"),
+     code_checking: t("#{w}.check.code_checking"), code_invalid: t("#{w}.check.code_invalid"),
+     code_wrong: t("#{w}.check.code_wrong", count: "{count}"), code_locked: t("#{w}.check.code_locked")
    } %>
 <% content_for :title, t("#{w}.signup.title") %>
 <link rel="stylesheet" href="<%= billie_public_asset_path("/billie-auth.css") %>">
@@ -48,6 +50,16 @@
       <div data-pending hidden>
         <p class="bw-auth-center"><%= t("#{w}.check.sent_to") %> <span data-sent-email></span></p>
         <p class="bw-auth-center"><%= t("#{w}.check.instructions") %></p>
+        <%# The code from the email (or from the link page on another device). Shown only when Identity supports it. %>
+        <div class="bw-auth-code-entry" data-code-entry hidden>
+          <div class="bw-form-field">
+            <label for="signup-code"><%= t("#{w}.check.code_label") %></label>
+            <input id="signup-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="11"
+                   pattern="[0-9 \-]*" placeholder="<%= t("#{w}.check.code_placeholder") %>" aria-describedby="signup-code-status">
+          </div>
+          <button type="button" class="bw-button bw-button-outline" data-code-submit><%= t("#{w}.check.code_submit") %></button>
+        </div>
+        <p class="bw-auth-status" role="status" aria-live="polite" id="signup-code-status" data-code-status></p>
         <p class="bw-auth-status" role="status" aria-live="polite" data-sent-status></p>
         <div class="bw-auth-actions">
           <button type="button" class="bw-button bw-button-outline" data-resend><%= t("#{w}.check.resend") %></button>
