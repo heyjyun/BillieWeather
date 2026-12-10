@@ -31,10 +31,7 @@ module Finance
           next if candidates.empty?
           best = candidates.max_by { |_, s| s[:rank] }
           automatic = candidates.one? && best.last[:automatic]
-          if automatic
-            Recorder.attach!(transaction: best.first, amount: row.amount, currency: row.denominated_currency, on: row.booked_on,
-              source_row: row, decided_by: "auto", actor: @actor)
-            close_other_suggestions(best.first, row, keep: nil)
+          if automatic && auto_attach(best.first, row)
             claimed << best.first.id
             result[:attached] += 1
           else
@@ -96,6 +93,23 @@ module Finance
       end
 
       private
+
+      # The automatic attach for one row. A Recorder refusal (the entry or row changed, a duplicate settlement...) must not
+      # abort the whole statement import: the savepoint undoes that attempt's writes and the pair becomes a suggestion
+      # for the person instead. Any other error still propagates.
+      def auto_attach(entry, row)
+        Transaction.transaction(requires_new: true) do
+          Recorder.attach!(transaction: entry, amount: row.amount, currency: row.denominated_currency, on: row.booked_on,
+            source_row: row, decided_by: "auto", actor: @actor)
+          close_other_suggestions(entry, row, keep: nil)
+        end
+        true
+      rescue Recorder::Error => e
+        Rails.logger.warn("settlements.auto_attach_refused code=#{e.code} entry_id=#{entry.id} row_id=#{row.id}")
+        entry.reload
+        row.reload
+        false
+      end
 
       # Once an entry is settled by a row, every other suggestion involving either of them is closed.
       def close_other_suggestions(entry, row, keep:)
