@@ -25,10 +25,10 @@ module Finance
           next :cached if state && Time.iso8601(state.fetch("retry_after")) > now
           previous = @store.latest(on: day || now.to_date)
           errors = []
+          quarantine = state&.fetch("quarantined", {})&.dup || {}
           sheet = @providers.lazy.filter_map do |provider|
             candidate = fetch_with_retry(provider, day)
-            validate!(candidate, previous, day || now.to_date)
-            candidate
+            accepted_sheet(candidate, previous, day || now.to_date, quarantine, errors)
           rescue Providers::Unavailable => error
             errors << "#{provider.class.name.demodulize}: #{error.message}"
             nil
@@ -37,11 +37,11 @@ module Finance
           if sheet
             @store.save(sheet, synchronized_at: completed)
             @store.record(key, {"succeeded_at" => completed.iso8601, "retry_after" => (completed + ((day && day < now.to_date) ? 86400 : 3600)).iso8601,
-              "snapshot_id" => sheet.id, "errors" => errors, "failures" => 0})
+              "snapshot_id" => sheet.id, "quarantined" => quarantine, "errors" => errors, "failures" => 0})
             :ok
           else
             failures = (state&.fetch("failures", 0) || 0) + 1
-            @store.record(key, (state || {}).merge("errors" => errors, "failures" => failures,
+            @store.record(key, (state || {}).merge("errors" => errors, "quarantined" => quarantine, "failures" => failures,
               "retry_after" => (completed + [60 * 2**[failures - 1, 6].min, 3600].min).iso8601))
             :unavailable
           end
@@ -58,18 +58,44 @@ module Finance
         provider.fetch(on: day)
       end
 
-      def validate!(sheet, previous, day)
-        raise Providers::Unavailable, "out_of_range" unless (day - 7..day).cover?(sheet.effective_on)
-        return unless previous
-        raise Providers::Unavailable, "older_batch" if sheet.effective_on < previous.effective_on
-        return if (sheet.effective_on - previous.effective_on) > 7
-        # Compare quotes against a common USD numeraire even when provider bases differ.
-        return unless sheet.rates["USD"] && previous.rates["USD"]
-        (sheet.rates.keys & previous.rates.keys).each do |code|
-          ratio = Registry.decimal(sheet.rates[code]) * Registry.decimal(previous.rates["USD"]) /
-            (Registry.decimal(previous.rates[code]) * Registry.decimal(sheet.rates["USD"]))
-          raise Providers::Unavailable, "abnormal_change_#{code}" unless (Rational(2, 3)..Rational(3, 2)).cover?(ratio)
+      def accepted_sheet(sheet, previous, day, quarantine, errors)
+        validate_date!(sheet, previous, day)
+        references = {}
+        rejected = sheet.rates.keys.select do |code|
+          # Keep the last accepted reference for a suspended quote, even after a partial
+          # sheet becomes latest. All other quotes share the normal previous snapshot.
+          prior_id = quarantine[code]
+          prior = prior_id ? (references[prior_id] ||= @store.latest(on: day, id: prior_id)) : previous
+          missing_reference = prior_id && (!prior || !prior.rates["USD"] || !sheet.rates["USD"])
+          if missing_reference || abnormal?(sheet, code, prior)
+            quarantine[code] ||= prior.id
+            errors << "#{sheet.provider}: abnormal_change_#{code}"
+            true
+          else
+            false
+          end
         end
+        # A suspect base compromises every cross-rate. A base alone is not a usable batch.
+        if rejected.include?(sheet.base) || (sheet.rates.keys - rejected - [sheet.base]).empty?
+          raise Providers::Unavailable, "no_reliable_quotes"
+        end
+        accepted = rejected.empty? ? sheet : sheet.without_quotes(rejected)
+        validate_date!(accepted, previous, day)
+        accepted.rates.each_key { |code| quarantine.delete(code) }
+        accepted
+      end
+
+      def validate_date!(sheet, previous, day)
+        raise Providers::Unavailable, "out_of_range" unless (day - 7..day).cover?(sheet.effective_on)
+        raise Providers::Unavailable, "older_batch" if previous && sheet.effective_on < previous.effective_on
+      end
+
+      def abnormal?(sheet, code, previous)
+        return false unless previous && (sheet.effective_on - previous.effective_on).between?(0, 7)
+        return false unless sheet.rates["USD"] && previous.rates["USD"] && previous.rates[code]
+        ratio = Registry.decimal(sheet.rates.fetch(code)) * Registry.decimal(previous.rates.fetch("USD")) /
+          (Registry.decimal(previous.rates.fetch(code)) * Registry.decimal(sheet.rates.fetch("USD")))
+        !(Rational(2, 3)..Rational(3, 2)).cover?(ratio)
       end
     end
   end

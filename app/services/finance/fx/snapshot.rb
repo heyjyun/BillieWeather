@@ -42,6 +42,13 @@ module Finance
         freeze
       end
 
+      def without_quotes(codes)
+        dates = quote_dates&.except(*codes)
+        self.class.new(base: base, effective_on: dates&.values&.max || effective_on, provider: provider,
+          rates: rates.except(*codes), observed_on: observed_on.except(*codes), quote_dates: dates,
+          fetched_at: fetched_at.iso8601, published_at: published_at&.iso8601)
+      end
+
       def as_json(*)
         {id: id, base: base, effective_on: effective_on.iso8601, published_at: published_at&.iso8601,
          fetched_at: fetched_at.iso8601, provider: provider, rate_type: "daily_reference", rates: rates, observed_on: observed_on}.tap { |payload| payload[:quote_dates] = quote_dates if quote_dates }

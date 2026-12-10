@@ -97,6 +97,45 @@ class Finance::Fx::ProvidersTest < ActiveSupport::TestCase
     assert_equal "8.20", history.convert(on: now.to_date, amount: "10", from: "USD", to: "EUR")[:converted_amount]
   end
 
+  test "one abnormal quote leaves the rest available and keeps its last accepted reference" do
+    store = MemoryStore.new
+    now = Time.utc(2026, 6, 2, 12)
+    rates = {"EUR" => "0.8", "JPY" => "140"}
+    provider = Source.new do
+      dates = rates.transform_values { now.to_date.iso8601 }
+      Fx::Snapshot.new(base: "USD", effective_on: now.to_date, provider: "Fixture", rates: rates,
+        fetched_at: now.iso8601, observed_on: dates, quote_dates: dates)
+    end
+    sync = Fx::Synchronizer.new(store: store, providers: [provider], clock: -> { now })
+    assert_equal :ok, sync.sync
+    reference = store.states.fetch("latest").fetch("snapshot_id")
+    rates["JPY"] = "1400"
+    2.times do
+      now += 1.day
+      assert_equal :ok, sync.sync
+      state = store.states.fetch("latest")
+      assert_equal({"JPY" => reference}, state.fetch("quarantined"))
+      sheet = store.sheets.fetch(state.fetch("snapshot_id"))
+      assert_equal %w[EUR USD], sheet.rates.keys.sort
+      assert_equal ["EUR"], sheet.observed_on.keys
+      assert_equal ["EUR"], sheet.quote_dates.keys
+    end
+    # A partial sheet that cannot be compared in USD must not clear the hold.
+    alternate = Source.new do
+      Fx::Snapshot.new(base: "EUR", effective_on: now.to_date, provider: "Alternate",
+        rates: {"JPY" => "1600", "GBP" => "0.9"}, fetched_at: now.iso8601)
+    end
+    now += 1.day
+    assert_equal :ok, Fx::Synchronizer.new(store: store, providers: [alternate], clock: -> { now }).sync
+    assert_equal({"JPY" => reference}, store.states.fetch("latest").fetch("quarantined"))
+    refute store.latest(on: now.to_date).rates.key?("JPY")
+    now += 1.day
+    rates["JPY"] = "142"
+    assert_equal :ok, sync.sync
+    assert_empty store.states.fetch("latest").fetch("quarantined")
+    assert_equal "142.0", store.sheets.fetch(store.states.fetch("latest").fetch("snapshot_id")).rates.fetch("JPY")
+  end
+
   test "overlapping synchronizations do not issue a second request" do
     entered, release = Queue.new, Queue.new
     provider = Source.new {
