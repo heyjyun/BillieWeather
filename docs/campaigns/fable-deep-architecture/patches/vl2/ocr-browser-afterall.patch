@@ -1,12 +1,13 @@
-Proposed by the verification lead claude-b2962c5e-vl2 for WS12 (test reliability). Not applied: product/test code
-is WS12's. Evidence: PRE-FABLE-VERIFICATION.md section 2. Applies to clients/universal/test/ocr/browser.real.test.ts
-at 468f69e1 (git apply -p1 from the repository root). WS12's uncommitted WIP (timeout 120_000 only) is compatible:
-this patch adds the reason for the bound (Playwright's own 30 s graceful-close fallback) and makes the Vite server
-close even when closing the browser throws.
+Proposed by the verification lead claude-b2962c5e-vl2 for WS12 (test reliability). Not applied: test code is WS12's.
+Evidence: PRE-FABLE-VERIFICATION.md section 2. Applies to clients/universal/test/ocr/browser.real.test.ts at 468f69e1
+(git apply -p1 from the repository root). WS12's uncommitted WIP (limit 120_000 only) is compatible: this patch adds
+the reason the bound is safe (Playwright's own 30 s graceful-close fallback) and closes the Vite server even when
+closing the browser throws. Closing the context first was measured and does NOT help (context.close 9-11 ms, then
+browser.close still 10.5 s and 30.0 s), so it is not included.
 
 --- a/clients/universal/test/ocr/browser.real.test.ts	2026-12-10 13:30:00
-+++ b/clients/universal/test/ocr/browser.real.test.ts	2026-12-10 13:30:00
-@@ -102,15 +102,23 @@
++++ b/clients/universal/test/ocr/browser.real.test.ts	2026-12-10 13:40:12
+@@ -102,15 +102,22 @@
      expect(await page.textContent("#status")).toBe("ready"); // the OCR service worker controls the page
    }, 120_000);
  
@@ -18,7 +19,6 @@ close even when closing the browser throws.
 -    await browser?.close();
 -    await server?.close();
 +    try {
-+      await context?.close().catch(() => undefined);
 +      await browser?.close();
 +    } finally {
 +      await server?.close();

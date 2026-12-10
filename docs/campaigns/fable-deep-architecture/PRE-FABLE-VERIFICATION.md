@@ -61,6 +61,8 @@ alternately, alone, at ambient load (~72 on 12 cores, other agents) and with 24 
 | unmodified file, +24 busy loops | 128-136 | | | 13/13 tests passed, **file FAILED: afterAll hook timed out** |
 | timing copy, `--pool=threads`, +24 | 136-142 | **12 054 ms** | 4 ms | 13/13 |
 | unmodified file, `--hookTimeout=60000`, +24 | 142-127 | | | **13/13, file passed** |
+| timing copy, +12 busy loops | 114 | **30 018 ms** | 2 ms | 13/13 |
+| context closed first, then browser, +12 (2 runs) | 117-123 | `context.close()` 9 / 11 ms, then `browser.close()` **30 026 / 10 510 ms** | 2-3 ms | 13/13 |
 
 - 30 021 ms is Playwright's cap, not a coincidence: `browser.close()` races a graceful exit against
   `DEFAULT_PLAYWRIGHT_TIMEOUT = 3e4` and then SIGKILLs the browser (`playwright-core` 1.65.0,
@@ -76,8 +78,9 @@ alternately, alone, at ambient load (~72 on 12 cores, other agents) and with 24 
   120 s. This report's measurements add the reason the bound is safe (Playwright's 30 s kill).
 
 **Recommended fix** (WS12; not applied by this agent): `patches/vl2/ocr-browser-afterall.patch` (applies to
-`468f69e1`): explicit `afterAll` limit of 90 s with the reason, close the context first, and close the Vite server in a
-`finally` so a failing browser close cannot leak the dev server into the rest of the run. (`patches/vl/` named in the
+`468f69e1`): explicit `afterAll` limit of 90 s with the reason, and close the Vite server in a `finally` so a failing browser
+close cannot leak the dev server into the rest of the run. Closing the browser context first was measured and does not
+shorten the browser's exit, so it is not part of the patch. (`patches/vl/` named in the
 task is claimed by the phase-1 label `claude-b2962c5e-vl`, so the patch is under this agent's `patches/vl2/`.)
 
 ## 3. Independent verification of the Opus nightly repairs (NIGHTLY_REVIEW.md §3 rows 1-38)
