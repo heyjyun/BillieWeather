@@ -97,3 +97,5 @@ No branches or worktrees, no push, no deploy, no Production or Neon access, no c
 ## 本轮续作与备份
 
 已验证本机 CLI 支持 `codex resume` 和 `codex exec resume` 指定原线程。主线程 ID 为 `01a261dd-daff-7251-85af-7f878790f1ce`。本轮开启了同线程持续目标；额度重置和守护进程重启后的自动唤醒尚未实测。本次工具集提供自动化查询和更新，未提供创建本机同线程定时任务的操作。恢复时先核对进程、任务登记、认领与槽位，再决定是否续作。原暂停包保持完整，新一轮私有日志及恢复材料见状态板。
+
+第二轮恢复包位于本机私有目录 `~/.billieweather-dev/campaigns/codex-resume-20261210.GZdQzS/wave2.vjWlBR/`，含以 a4788ff5 为前提的 main 增量 bundle、已跟踪改动、暂存差异及未跟踪文件包。bundle verify 与七项 SHA-256 均已通过。该包是一次采样，后续提交以 Git 和登记表为准；原始移交包仍可用于恢复前提提交。
