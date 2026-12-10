@@ -17,10 +17,10 @@ RAILS_HOST = "api.billieweather.com"
 IDENTITY_HOST = "id.billieweather.com"
 RAILS_ORIGIN = "https://billie-prod-rails-575127624994.us-east5.run.app"
 IDENTITY_ORIGIN = "https://billie-prod-identity-575127624994.us-east5.run.app"
-# At cutover (all three together):
-# PRIMARY_ORIGIN_ZONE = "billieweather.com"
-# RAILS_PRIMARY_ORIGIN = "https://origin-rails.billieweather.com"
-# IDENTITY_PRIMARY_ORIGIN = "https://origin-identity.billieweather.com"
+# Primary origins (set at cutover 2026-12-10, all three together; comment out for rollback R8):
+PRIMARY_ORIGIN_ZONE = "billieweather.com"
+RAILS_PRIMARY_ORIGIN = "https://origin-rails.billieweather.com"
+IDENTITY_PRIMARY_ORIGIN = "https://origin-identity.billieweather.com"
 # Optional owner notifications (needs the [[send_email]] binding below and a verified destination):
 # NOTIFY_FROM = "edge@billieweather.com"
 # NOTIFY_TO = "<verified Email Routing destination>"

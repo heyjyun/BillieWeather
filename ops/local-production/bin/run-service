@@ -49,6 +49,8 @@ if [[ -z "$PGBIN" ]]; then
   for d in /opt/homebrew/opt/postgresql@18/bin /usr/local/opt/postgresql@18/bin; do [[ -x "$d/postgres" ]] && PGBIN="$d" && break; done
 fi
 export LC_ALL="${LC_ALL:-en_US.UTF-8}" LANG="${LANG:-en_US.UTF-8}"   # launchd gives no locale; PostgreSQL refuses to start then
+# launchd gives a minimal PATH (/usr/bin:/bin:/usr/sbin:/sbin): Homebrew tools such as cloudflared live in /opt/homebrew/bin.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 need_release() { [[ -d "$BASE/releases/current" ]] || exit_unconfigured "no release deployed (billie-production deploy)"; rel="$(cd "$BASE/releases/current" && pwd -P)"; }
 

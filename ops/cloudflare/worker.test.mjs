@@ -2,7 +2,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import worker, {
-  writeFrozen, originFor, isCacheableAsset, CLIENT_IP_HEADER, ORIGIN_AUTH_HEADER, validOrigin, validPrimaryOrigin, failoverConfig,
+  writeFrozen, originFor, isCacheableAsset, CLIENT_IP_HEADER, ORIGIN_AUTH_HEADER, validOrigin, validPrimaryOrigin, failoverConfig, accessConfigOk, accessHeaders,
 } from "./worker.mjs";
 
 const SECRET = "s".repeat(48);
@@ -208,6 +208,17 @@ test("failover configuration is all-or-nothing and fails closed when incomplete"
     assert.equal(res.status, 503);
   }
   assert.equal(calls.length, 0);
+});
+
+test("the Access service-token layer is optional: neither secret set is valid and sends no cf-access headers", () => {
+  // Cutover C8 2026-12-10: the runbook treats Access as optional, the Worker required it and failed closed (503).
+  const noAccess = { ...failoverEnv, ACCESS_CLIENT_ID: undefined, ACCESS_CLIENT_SECRET: undefined };
+  assert.ok(!failoverConfig(noAccess).error);
+  assert.ok(accessConfigOk(noAccess));
+  assert.deepEqual(accessHeaders(noAccess), {});
+  assert.deepEqual(Object.keys(accessHeaders(failoverEnv)).sort(), ["cf-access-client-id", "cf-access-client-secret"]);
+  assert.ok(!accessConfigOk({ ACCESS_CLIENT_SECRET: "a".repeat(64) }));
+  assert.ok(!accessConfigOk({ ACCESS_CLIENT_ID: "id.access" }));
 });
 
 test("control paths are never forwarded to an origin, even in legacy mode", async () => {

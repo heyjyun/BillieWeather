@@ -13,8 +13,10 @@
 // and the COORDINATOR Durable Object are configured, the Mac is the primary origin and the Cloud Run URLs
 // above become the standby. The Coordinator decides who may write; this Worker only follows its decision
 // (cached in-isolate for ROUTE_CACHE_MS) and never wakes Cloud Run while the Mac owns Production.
-// Extra secrets in that mode: ACCESS_CLIENT_ID / ACCESS_CLIENT_SECRET (Cloudflare Access service token for
-// the tunnel hostnames) and COORDINATOR_HMAC_KEY (shared with the Mac agent). Without the primary origins the
+// Extra secrets in that mode: COORDINATOR_HMAC_KEY (shared with the Mac agent) and, only if the optional Access
+// layer exists (FAILOVER_PROTOCOL.md 8.2), ACCESS_CLIENT_ID / ACCESS_CLIENT_SECRET (Cloudflare Access service token
+// for the tunnel hostnames). Access is all-or-nothing: neither set = no Access headers (the origin guard's
+// x-billie-origin-auth still protects the tunnel hostnames); one set without a valid other = misconfigured. Without the primary origins the
 // Worker behaves exactly as before (Cloud Run only).
 
 export { Coordinator } from "./coordinator.mjs";
@@ -100,12 +102,23 @@ export function validPrimaryOrigin(value, env) {
 
 // null: legacy single-origin mode. {error}: failover configured incompletely (fail closed). Otherwise the
 // validated failover configuration.
+export function accessConfigOk(env) {
+  const id = env.ACCESS_CLIENT_ID || "", secret = env.ACCESS_CLIENT_SECRET || "";
+  if (!id && !secret) return true; // optional layer not deployed
+  return !!id && secret.length >= 32;
+}
+
+export function accessHeaders(env) {
+  return env.ACCESS_CLIENT_ID && env.ACCESS_CLIENT_SECRET
+    ? { "cf-access-client-id": env.ACCESS_CLIENT_ID, "cf-access-client-secret": env.ACCESS_CLIENT_SECRET } : {};
+}
+
 export function failoverConfig(env) {
   const primaries = [env.RAILS_PRIMARY_ORIGIN, env.IDENTITY_PRIMARY_ORIGIN];
   if (primaries.every(v => !v)) return null;
   const ok = primaries.every(v => validPrimaryOrigin(v, env)) && validOrigin(env.RAILS_ORIGIN) &&
-    validOrigin(env.IDENTITY_ORIGIN) && !!env.COORDINATOR && !!env.ACCESS_CLIENT_ID &&
-    (env.ACCESS_CLIENT_SECRET || "").length >= 32 && (env.COORDINATOR_HMAC_KEY || "").length >= 32;
+    validOrigin(env.IDENTITY_ORIGIN) && !!env.COORDINATOR && accessConfigOk(env) &&
+    (env.COORDINATOR_HMAC_KEY || "").length >= 32;
   if (!ok) return { error: "failover misconfigured" };
   return {
     primary: { rails: env.RAILS_PRIMARY_ORIGIN, identity: env.IDENTITY_PRIMARY_ORIGIN },
@@ -277,10 +290,7 @@ const HEALTH_PATH = { rails: "/up", identity: "/health" };
 
 function probeHeaders(env, { primary }) {
   const headers = { [ORIGIN_AUTH_HEADER]: env.ORIGIN_AUTH_SECRET, "x-forwarded-host": env.RAILS_HOST, "x-forwarded-proto": "https" };
-  if (primary) {
-    headers["cf-access-client-id"] = env.ACCESS_CLIENT_ID;
-    headers["cf-access-client-secret"] = env.ACCESS_CLIENT_SECRET;
-  }
+  if (primary) Object.assign(headers, accessHeaders(env));
   return headers;
 }
 
@@ -317,10 +327,7 @@ async function failoverFetch(request, env, route, config) {
   const websocket = (request.headers.get("upgrade") || "").toLowerCase() === "websocket";
   const epoch = String(decision.epoch);
   if (decision.mode === "normal") {
-    const extra = {
-      "cf-access-client-id": env.ACCESS_CLIENT_ID, "cf-access-client-secret": env.ACCESS_CLIENT_SECRET,
-      [EPOCH_HEADER]: epoch, [WRITER_HEADER]: decision.writer,
-    };
+    const extra = { ...accessHeaders(env), [EPOCH_HEADER]: epoch, [WRITER_HEADER]: decision.writer };
     try {
       const response = await proxy(request, env, { origin: config.primary[service], service, extra });
       if (EDGE_ORIGIN_ERRORS.has(response.status) && !response.webSocket) {
