@@ -12,3 +12,7 @@ Label `claude-b2962c5e-low`, model `claude-sonnet-5-5` (Sonnet 5.5), test tag `f
 | PWA-150 | Client: shared `services/searchFold.ts` (NFKC + toLocaleLowerCase) used by Transactions, BudgetsHome personal templates and account search. Server ILIKE and SQLite LIKE escaping not changed (schema or larger work). |
 | PWA-145 | Owner decision OD-A6 (Rails number helpers locale-blind). Skipped. |
 | PWA-187, PWA-007, PWA-186, PWA-124-126 | Owner decisions OD-A4/OD-A5 (dead code, unused dependencies). Nothing deleted. |
+
+## VL2-1 follow-up
+
+`Finance::IsoDate.parse` now rescues `ArgumentError, TypeError` (Date::Error is a subclass; `Date.iso8601` raises a plain ArgumentError for input over 128 characters), so over-long date params fall back as before instead of a 500. Regression tests in `test/services/finance/iso_date_test.rb` (unit, `Finance::Domain.entry_problems`, budgets `?on=` and categories date range): 3 errors on clean HEAD export, 0 after the fix. Clean `git archive HEAD` export plus overlay (tag fdlow, via test-slot): iso_date, categories_controller, finance_budgets_controller, finance_tax_department: 44 tests, 0 failures.
