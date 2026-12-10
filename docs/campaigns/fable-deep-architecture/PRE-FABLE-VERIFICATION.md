@@ -117,7 +117,29 @@ Rows 6-7 **INCOMPLETE** (VL-4: eleven ways past the push/commit secret scan), 16
 
 ## 4. Verification of this campaign's commits (`468f69e1..HEAD`)
 
-Pending.
+Method: each product commit exported alone (`git archive <sha>`, cloned `client/node_modules`), its own test files plus
+the adjacent ones named below run there, `tsc --noEmit` for client commits, and the diff read for financial and
+security regressions. Logs: `fdv2/logs/cc_<sha>.log` (client), helper logs under `fdv2/a`, `fdv2/b`, `fdv2/c`.
+Load at the time of each client run was 34-106 (1-minute average, 12 cores; other agents and another project's jobs).
+A Fable item leaves the queue only on a CONFIRMED verdict here.
+
+### 4.1 Universal Client commits (vl2)
+
+| Commit | Area | Verdict | Evidence |
+| --- | --- | --- | --- |
+| `6d2c30c5` budgets follow category rename/merge/remove (F4 device half, WS06) | budgets | **CONFIRMED** | Own + `test/budget*`, `categoryHierarchy`, finance-core `budgetCategoryRewrite`/`budgetRestatement`: 25 files, 370/370; tsc clean. Diff: no `DELETE FROM budgets` remains; a slot collision archives instead of deleting. Notes (LOW): the budget rows are read before the write transaction opens (single-writer device, acceptable); a corrupt `budget_plans.document` makes the rename throw (fails closed). |
+| `dd903ea9` data manifest: backup/restore/deletion/ownership (WS10) | backup, ownership | **CONFIRMED** | Own + `dataTablesCoverage`, `webSync`, `snapshotOwnership`: 6 files, 77/77; tsc clean. Diff: v1 backups still restore; unknown table/column now "newer version"; the owner digest is unkeyed, so it guards against mistakes, not against a deliberate edit (the commit says so). Also fixes the row-38 adjacent path ("delete all data" keeps `web_sync_skip`). |
+| `65318669` tags up to 60 characters; SQLite migration 0038 rebuilds `tags` | SQLite migration | **CONFIRMED** | Own (`migration0038TagLength`, `schemaConstraintParity`) + `webSync`: 46/46; tsc clean; native test `a_schema_37_book_with_tags_keeps_every_row_across_the_tags_rebuild` in the final `cargo test`. Diff: every table referencing `tags`/`tag_rules` (`transaction_tags`, `account_tags`, `tag_rules`, `tag_rule_suppressions`; checked in all 38 migrations) is copied aside with all columns and restored; no other FK targets them; the only triggers on them are history triggers gated on an open edit group; `sqlite_sequence` high-water mark kept. |
+| `3fe826e7` migration0038 test independent of later migrations | test | **CONFIRMED** | 9/9 at its commit. |
+| `42806550` app sign-up: 8-digit code typed into the starting client (F3, WS04) | identity | **CONFIRMED as a client half; F3 NOT closed by it** | `register`, `privacy`: 113/113; tsc clean. At this commit the identity service did not send `verification: "link_code"` (the server half was uncommitted WIP), so the client stayed in the old link mode: inert, not harmful. The server half landed in `66285ae4` (section 4.2). |
+| `9e606b77` settlement / recurring-match failure reloads website state | settlement UI | **CONFIRMED** | `cloudReviewReload`: 2/2; tsc clean. |
+| `8eddaf10` lost reply of a shared-classification change not shown as a conflict (N-H3, sync) | sync | **CONFIRMED** | `cloudAccountClassification`: 14/14; tsc clean. Diff: 401/408/425/429/5xx keep the change pending; other 4xx re-read before deciding. Note (LOW): a `merge` is judged "already applied" when the source row is gone and the target exists, which is also what a removal on another device looks like; the change is then dropped silently instead of shown. |
+| `9374bb23` held loan splits, later splits still delivered (completes row 37) | loan allocations | **CONFIRMED** | `cloudLoanQueue`: 11/11; tsc clean. Replays keep the same `client_key`. |
+| `40a2b4b3`, `8973e637` test hardening | tests | **CONFIRMED** | 6/6, 7/7. |
+| `07b83a2c` command interpretation retries a lost reply with the same request id (WS09) | command/AI | **CONFIRMED as a client half** | `commandApi` + `test/command*`: 10 files, 112/112; tsc clean. Never a second provider call. At HEAD the server's committed duplicate handling answers `plan: nil, code: "duplicate_request"` (it does not return the stored plan or `pending: true`), so a retried lost reply ends as a failure message until the WS09 server half lands; no harm, no double charge. |
+| `decf7c89` settlement reversal restores the prior lifecycle; SQLite 0039 (PWA-199 device half, WS07) | settlement, SQLite migration | **CONFIRMED** | Own + `test/history`, `backup`: 5 files, 112/112; tsc clean. Adversarial `patches/vl2/decf7c89_settlement_reversal.test.ts` 3/3: reversing the *final* allocation while an earlier partial remains leaves `partially_settled` (not settled); `final`/`prior_lifecycle` survive backup and restore and the restored book reverses to the remembered state; a tampered impossible `prior_lifecycle` falls back to awaiting the bank. Migration is additive (two nullable columns with CHECKs), history images backfilled. |
+| `47ac267f` a trashed bank row is not brought back by an overlapping statement (PWA-030 device half) | import/dedupe | **CONFIRMED** | `universalImport`, finance-core `ledger`: 74/74; tsc clean. Removing a statement hard-deletes its rows, so a removed statement can still be imported again. |
+| `3975e550` skipped-test reporter, hook limits (WS12) | tests | **CONFIRMED** (with the residual in section 2) | |
 
 ## 5. Final HEAD comparison
 
