@@ -55,14 +55,18 @@ module BillieConsistency
       account = @accounts[(t + r) % @accounts.size]
       case (t + r) % 6
       when 0 then ledger.create(kind: "expense", amount: format("%d.%02d", 1 + t, r), booked_on: (@today - r * 9).iso8601, account_id: account.id, description: "CC w#{t}.#{r}")
-      when 1 then ledger.update(Finance::Transaction.where(user_id: user_id, entry_origin: "manual").order(:id).offset(t + r).first, amount: format("%d.%02d", 50 + t, r))
+      when 1
+        record = Finance::Transaction.where(user_id: user_id, entry_origin: "manual").order(:id).offset(t + r).first
+        return false unless record # nothing at that offset: no write
+        ledger.update(record, amount: format("%d.%02d", 50 + t, r))
       when 2 then Finance::Transaction.where(user_id: user_id).order(:id).offset((t * 7 + r) % 30).limit(3).update_all("amount = amount - 0.01")
       when 3 then Finance::Transaction.where(user_id: user_id).order(:id).offset(r % 20).limit(2).update_all("booked_on = booked_on - 31")
       when 4 then ledger.adjust_balance(Finance::BankAccount.find(account.id), 1000 + t * 13 + r, on: @today - r)
       else Finance::Transaction.where(user_id: user_id, deleted_at: nil).order(:id).offset((r * 3 + t) % 25).limit(1).update_all(deleted_at: Time.current)
       end
-    rescue Finance::Ledger::Invalid, ActiveRecord::RecordNotFound, NoMethodError
-      nil # a refused write (e.g. nothing at that offset) changes nothing
+      true
+    rescue Finance::Ledger::Invalid, ActiveRecord::RecordNotFound
+      false # a refused write changes nothing
     end
 
     def mode_on_groups
@@ -120,8 +124,13 @@ module BillieConsistency
           end
         end
       end.first
-      writers = threads(2) { |t| 14.times { |r| write(t + 1, r, @user.id); sleep 0.03 } }
+      written = Queue.new
+      writers = threads(2) { |t| 14.times { |r| written << write(t + 1, r, @user.id); sleep 0.03 } }
       writers.each(&:join)
+      outcomes = []
+      outcomes << written.pop until written.empty?
+      # The test is only meaningful if the writers really wrote (a renamed Ledger method must not turn them into no-ops).
+      assert_operator outcomes.count(true), :>=, outcomes.size / 2, "most concurrent writes succeeded"
       sleep 0.3 # the reader keeps reading the quiet ledger
       stop = true
       reader.join

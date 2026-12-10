@@ -117,9 +117,8 @@ it("personal templates refuse invalid drafts and store hostile names as inert da
 // Finding S3 (docs/progress/BUDGET_TRACEABILITY.md): a forecast edit stores every key the caller passes, not only the
 // eight forecast fields, so a crafted edit can persist arbitrary data in the plan document. Skipped until
 // budgetPlanning.ts#applyEdit keeps only FORECAST_FIELDS.
-it("a forecast edit stores only the known forecast fields", async (context) => {
+it("a forecast edit stores only the known forecast fields", async () => {
   const { store, id, saved } = await planFor("hybrid");
   const next = await editBudgetPlan(store, id, saved, { operation: "forecast", inputs: { ...zeroForecast(), expected_revenue: 100, injected: 1 } as ForecastInputs });
-  if (Object.keys(next.plan.forecast ?? {}).includes("injected")) context.skip("Blocking finding S3: budgetPlanning.ts applyEdit copies unknown forecast keys");
   expect(Object.keys(next.plan.forecast ?? {}).sort()).toEqual([...FORECAST_FIELDS].sort());
 });

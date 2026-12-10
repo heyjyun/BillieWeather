@@ -35,7 +35,7 @@ class Finance::BudgetNotificationsTest < ActiveSupport::TestCase
   end
 
   test "evaluate stores each event once" do
-    skip "needs finance_budget_notifications from docs/handoff/budget-engine/migrations" unless Finance::BudgetNotification.available?
+    assert Finance::BudgetNotification.available?, "the table is in db/schema.rb; a missing table is a broken schema load, not a skip"
     user = create(:onboarded_user, usage_region: "US", time_zone: "UTC")
     cash = user.finance_bank_accounts.create!(name: "Cash", custom_name: "Cash", account_type: "checking", currency: "USD",
       opening_balance: 0, opening_balance_on: Date.new(2026, 1, 1), include_in_net_worth: true, manual: true)
