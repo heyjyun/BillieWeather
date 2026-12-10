@@ -48,7 +48,7 @@ class ReleaseTargetTest(unittest.TestCase):
     def run_release(self, stage, **env):
         environment = {k: v for k, v in os.environ.items()
                        if not k.startswith(("BILLIE_CLOUD_RUN_", "BILLIE_RELEASE_"))}
-        environment.update(PATH=f"{self.bin}:{os.environ['PATH']}", BILLIE_RELEASE_AUDIT=str(self.audit), **env)
+        environment.update(PATH=f"{self.bin}:{os.environ['PATH']}", BILLIE_RELEASE_AUDIT=str(self.audit), BILLIE_RELEASE_TEST_ALLOW_DIRTY_TOOLING="1", **env)
         return subprocess.run([str(RELEASE), stage, self.commit], capture_output=True, text=True, env=environment,
                               timeout=60)
 
@@ -191,6 +191,19 @@ class ReleaseTargetTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("gate 'regression' has not passed", result.stderr)
         self.assertNotIn("migrate", {e["stage"] for e in self.recorded()})
+
+    def test_a_stage_refuses_uncommitted_tooling(self):
+        # Production stages run this checkout's ops/ scripts; an untracked or modified file there must stop them.
+        self.gates(("preflight", "passed", "p"))
+        probe = HERE / f".release-tooling-probe-{os.getpid()}"
+        probe.write_text("uncommitted\n")
+        self.addCleanup(probe.unlink)
+        environment = {k: v for k, v in os.environ.items() if not k.startswith(("BILLIE_CLOUD_RUN_", "BILLIE_RELEASE_"))}
+        environment.update(PATH=f"{self.bin}:{os.environ['PATH']}", BILLIE_RELEASE_AUDIT=str(self.audit))
+        result = subprocess.run([str(RELEASE), "backup", self.commit], capture_output=True, text=True, env=environment, timeout=60)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("uncommitted or untracked changes under ops/", result.stderr)
+        self.assertNotIn("backup", {e["stage"] for e in self.recorded()})
 
     def test_regression_needs_preflight(self):
         result = self.run_release("regression")

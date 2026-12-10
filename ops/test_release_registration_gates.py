@@ -101,7 +101,7 @@ class RegistrationGateTest(unittest.TestCase):
     def run_stage(self, stage):
         self.table_file.write_text(json.dumps(self.table))
         environment = {k: v for k, v in os.environ.items() if not k.startswith(("BILLIE_CLOUD_RUN_", "BILLIE_RELEASE_"))}
-        environment.update(PATH=f"{self.bin}:{os.environ['PATH']}", BILLIE_RELEASE_AUDIT=str(self.audit),
+        environment.update(PATH=f"{self.bin}:{os.environ['PATH']}", BILLIE_RELEASE_AUDIT=str(self.audit), BILLIE_RELEASE_TEST_ALLOW_DIRTY_TOOLING="1",
                            FAKE_CURL_TABLE=str(self.table_file), FAKE_CURL_LOG=str(self.log_file))
         result = subprocess.run([str(RELEASE), stage, self.commit], capture_output=True, text=True, env=environment, timeout=120)
         last = [json.loads(line) for line in (self.audit / self.commit / "gates.jsonl").read_text().splitlines()][-1]

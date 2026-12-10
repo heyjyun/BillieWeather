@@ -124,6 +124,16 @@ require_previous() {
   fi
   return 0
 }
+# Every stage runs this checkout's ops/ and bin/ scripts. Other sessions edit this checkout concurrently, so an
+# uncommitted change there would decide what a Production stage does while the audit names a commit. Refuse it.
+# (Offline tests set BILLIE_RELEASE_TEST_ALLOW_DIRTY_TOOLING=1; never set it for a real release.)
+tooling_is_committed() {
+  [[ "${BILLIE_RELEASE_TEST_ALLOW_DIRTY_TOOLING:-}" == 1 ]] && return 0
+  local dirty
+  dirty="$(git -C "$ROOT" status --porcelain --untracked-files=all -- ops bin | head -5)"
+  [[ -z "$dirty" ]] || die "uncommitted or untracked changes under ops/ or bin/ would run as part of '$STAGE' (commit or set them aside first):
+$dirty"
+}
 http() { curl -s -o /dev/null --max-time 90 -w '%{http_code}' "$@"; }
 run_stage() {  # runs the stage body, recording the result; output also kept in the stage log
   local log="$AUDIT/$STAGE.log" evidence out code
@@ -411,5 +421,5 @@ for stage in ["preflight","regression","backup","rehearse","migrate","deploy","v
     print(f"{stage:22} {row['result'] if row else 'not run':8} {row['at'] if row else '':21} {(row or {}).get('evidence','')[:110]}")
 PY
     ;;
-  *) require_previous; run_stage ;;
+  *) require_previous; tooling_is_committed; run_stage ;;
 esac
