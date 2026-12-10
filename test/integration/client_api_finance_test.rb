@@ -81,6 +81,32 @@ class ClientApiFinanceTest < ActionDispatch::IntegrationTest
     assert_equal [nil, nil, []], other.values_at("merchant_id", "project_id", "tag_ids")
   end
 
+  # PWA-194: assigning or removing an existing tag touches only the join table, which the version used to ignore.
+  test "the version changes when an existing tag is assigned, moved, or removed" do
+    version = -> { get("/api/client/v1/finance", headers: @auth, as: :json) && response.parsed_body["version"] }
+    first_tag = Finance::Tag.create!(user: @user, name: "Trip")
+    second_tag = Finance::Tag.create!(user: @user, name: "Gift")
+    entry = Finance::Transaction.where(user_id: @user.id).order(:id).first
+    before = version.call
+
+    Finance::TransactionTag.create!(finance_transaction: entry, tag: first_tag)
+    assigned = version.call
+    refute_equal before, assigned, "an assignment changes the version"
+
+    Finance::TransactionTag.where(transaction_id: entry.id).delete_all
+    Finance::TransactionTag.create!(finance_transaction: entry, tag: second_tag)
+    moved = version.call
+    refute_equal assigned, moved, "moving the entry to another tag (same count) changes the version"
+
+    Finance::TransactionTag.where(transaction_id: entry.id).delete_all
+    assert_equal before, version.call, "removing it returns to the untagged version"
+
+    # Another person's assignments do not affect this version.
+    theirs = Finance::Tag.create!(user: @other, name: "Theirs")
+    Finance::TransactionTag.create!(finance_transaction: Finance::Transaction.where(user_id: @other.id).first, tag: theirs)
+    assert_equal before, version.call
+  end
+
   test "the version changes when a merchant, project, or tag is added, renamed, archived, or deleted" do
     version = -> { get("/api/client/v1/finance", headers: @auth, as: :json) && response.parsed_body["version"] }
     first = version.call

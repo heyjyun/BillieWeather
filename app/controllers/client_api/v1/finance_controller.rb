@@ -30,7 +30,12 @@ module ClientApi
           categories.count, categories.maximum(:updated_at)&.utc&.iso8601(6),
           *dimensions.flat_map { |scope| [scope.count, scope.maximum(:updated_at)&.utc&.iso8601(6)] },
           current_user.finance_tag_rules.count, current_user.finance_tag_rules.maximum(:updated_at)&.utc&.iso8601(6),
-          profile&.updated_at&.utc&.iso8601(6)
+          profile&.updated_at&.utc&.iso8601(6),
+          # Tag assignments (PWA-194): the join table has no timestamps, and assigning or removing an existing tag
+          # touches neither the entry nor the tag. Count plus an order-independent hash of the pairs, so a move to
+          # another tag (same count) changes the version too.
+          *Finance::TransactionTag.where(user_id: current_user.id)
+            .pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(hashtextextended(transaction_id::text || ':' || tag_id::text, 0)::numeric), 0)::text"))
         ]
         render json: {
           currency: profile&.currency,
