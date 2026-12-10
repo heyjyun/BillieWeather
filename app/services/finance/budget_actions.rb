@@ -176,6 +176,8 @@ module Finance
         budget.allocations.find_by(label: label.to_s)&.destroy || refuse!(budget, "unknown_line", label.to_s)
         shares = budget.method_inputs.fetch("envelope_rollover", {}).except(label.to_s)
         budget.update!(method_inputs: budget.method_inputs.merge("envelope_rollover" => shares)) if budget.method_inputs.key?("envelope_rollover")
+        stamps = budget.method_inputs.fetch("envelope_rollover_periods", {}).except(label.to_s)
+        budget.update!(method_inputs: budget.method_inputs.merge("envelope_rollover_periods" => stamps)) if budget.method_inputs.key?("envelope_rollover_periods")
       end
     end
 
@@ -365,7 +367,10 @@ module Finance
     end
 
     # Rollover carried into an envelope from the previous period (§6.2/§7): positive for unused money,
-    # negative for overspending carried forward. Written by period close (Finance::BudgetRollover) or by hand.
+    # negative for overspending carried forward, set by hand. The value is carried into the current period only
+    # (PWA-049): the label is stamped with that period's start in envelope_rollover_periods and
+    # Finance::Budget#envelope_rollover_for ignores it in every other period. Writing drops values that belong
+    # to an earlier period and stamps the ones still in effect (including legacy unstamped ones).
     def set_envelope_rollover(id, label:, amount:)
       text = amount.to_s.strip
       negative = text.start_with?("-")
@@ -375,9 +380,11 @@ module Finance
       change(id, "rollover") do |budget|
         refuse!(budget, "not_for_method") unless envelope_budget?(budget)
         refuse!(budget, "unknown_line", label.to_s) unless budget.allocations.exists?(label: label.to_s)
-        rollover = budget.method_inputs.fetch("envelope_rollover", {}).merge(label.to_s => value.to_s("F"))
+        starts_on = budget.period_window(today, month_start)[:from]
+        rollover = budget.envelope_rollover_for(starts_on, month_start).merge(label.to_s => value.to_s("F"))
         rollover.delete(label.to_s) if value.zero?
-        budget.update!(method_inputs: budget.method_inputs.merge("envelope_rollover" => rollover))
+        stamps = rollover.keys.index_with { starts_on.iso8601 }
+        budget.update!(method_inputs: budget.method_inputs.merge("envelope_rollover" => rollover, "envelope_rollover_periods" => stamps))
       end
     end
 

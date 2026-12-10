@@ -9,6 +9,8 @@ module Finance
   #   "percentage_meta"    {label => {group, category, position}} 6.3 groups / actual-spending match / order
   #   "funding_basis"      "amount" | "income"          6.3 the explicitly selected funding base
   #   "envelope_rollover"  {label => amount}            6.2 carried in from the previous period
+  #   "envelope_rollover_periods" {label => YYYY-MM-DD} 6.2 start of the period each rollover was carried
+  #                                                   into; it counts in that period only (PWA-049)
   #   "contributed"        amount                       6.5 saved before tracking (baseline)
   #   "contributions"      [{on, amount}]               6.5 dated contribution schedule/log
   #   "planned_contribution" amount                     6.5 per-period plan, drives the completion date
@@ -187,6 +189,32 @@ module Finance
       goal.present? && BudgetMethods.goal_plan(goal_input(on))[:achieved] == true
     end
 
+    # The amount available in the period containing `on` (spec §7/§6.2, PWA-048): the plan (or this period's
+    # pending override) plus the carry from the adjacent closed period, floored at zero. The carry is
+    # Finance::BudgetHistory#carry_into over the effective (restated) closed figures and the sum is
+    # Finance::BudgetRollover.available_with_carry -- the definition BudgetHistory#current and
+    # Finance::BudgetNotifications use, so the page, the JSON payload, Billie, report facts and alerts agree.
+    def period_funding(on, month_start:, tree:, window: period_window(on, month_start))
+      planned = period_override_for(on, month_start) || amount
+      carried_in = rollover_carry_into(window, tree)
+      {planned: planned, carried_in: carried_in, available: BudgetRollover.available_with_carry(planned, carried_in)}
+    end
+
+    # Envelope rollover amounts (§6.2) that apply to the period starting on `starts_on` (PWA-049). A rollover is
+    # carried into one period: Finance::BudgetActions#set_envelope_rollover stamps each label with the start of
+    # the period it was set in (envelope_rollover_periods), and it counts in no other period. A legacy value
+    # without a stamp is limited to the period in which it was set, read from the budget's revision history (the
+    # latest change to that label's rollover), else from the budget's last update.
+    def envelope_rollover_for(starts_on, month_start)
+      stored = method_inputs.fetch("envelope_rollover", {})
+      return stored if stored.empty?
+      stamps = method_inputs.fetch("envelope_rollover_periods", {})
+      stored.select do |label, _|
+        stamp = stamps[label].presence || legacy_envelope_rollover_start(label, month_start)&.iso8601
+        stamp == starts_on.iso8601
+      end
+    end
+
     def status_on(on, month_start:, tree:)
       window = period_window(on, month_start)
       from, to = window[:from], window[:to]
@@ -198,22 +226,26 @@ module Finance
         spent = -values.sum(spending_scope(from, to, tree))
         missing = values.missing_ids.size
       end
-      status = with_amount(period_override_for(on, month_start)) { Domain.budget_status(spent, amount, alert_percent) }.merge(from: from, to: to, missing: missing)
+      funding = period_funding(on, month_start: month_start, tree: tree, window: window)
+      status = with_amount(funding[:available]) { Domain.budget_status(spent, amount, alert_percent) }.merge(from: from, to: to, missing: missing)
+      status = status.merge(planned: funding[:planned], carried_in: funding[:carried_in]) unless funding[:carried_in].zero?
       window[:open_ended] ? status.merge(open_ended: true) : status
     end
 
     # The method-specific dashboard (§14) and monitoring (§16): planned vs actual, pace forecast,
     # unallocated funding, goal progress, revenue variance — whichever the method defines. Actuals are
     # converted into the planning currency through the shared exchange-rate service; transactions without
-    # a usable rate are counted in fx[:missing] and never valued 1:1 (§17). A pending period override (§7)
-    # temporarily substitutes for `amount` here and in status_on, never persisted: it adjusts only this
-    # one period's monitoring, not the recurring plan.
+    # a usable rate are counted in fx[:missing] and never valued 1:1 (§17). The period's available amount
+    # (period_funding: a pending override (§7) or the plan, plus the rollover carry) temporarily substitutes
+    # for `amount` here and in status_on, never persisted: it adjusts only this one period's monitoring, not
+    # the recurring plan.
     def method_status(on, month_start:, tree:)
       window = period_window(on, month_start)
       from, to = window[:from], window[:to]
-      actuals = Actuals.new(self, from, to, tree, on)
+      actuals = Actuals.new(self, from, to, tree, on, month_start: month_start)
       progress = {elapsed_days: (on < from) ? 0 : ([on, to].min - from).to_i + 1, total_days: (to - from).to_i + 1}
-      status = with_amount(period_override_for(on, month_start)) {
+      funding = period_funding(on, month_start: month_start, tree: tree, window: window)
+      status = with_amount(funding[:available]) {
         case planning_method
         when "category" then category_status(actuals, progress)
         when "envelope" then envelope_status(actuals)
@@ -225,6 +257,7 @@ module Finance
         else BudgetMethods.spending_limit_status(limit: amount, actual: actuals.spent, alert_percent: alert_percent, progress: progress, missing_valuations: actuals.missing)
         end
       }
+      status = status.merge(planned: funding[:planned], carried_in: funding[:carried_in]) unless funding[:carried_in].zero?
       status = status.merge(from: from, to: to, progress: progress, currency: planning_currency,
         fx: {currency: planning_currency, missing: actuals.missing, converted: actuals.converted})
       window[:open_ended] ? status.merge(open_ended: true) : status
@@ -261,10 +294,10 @@ module Finance
 
     # Actual amounts in the planning currency for one budget period, computed once per status.
     class Actuals
-      attr_reader :missing, :converted, :tree
+      attr_reader :missing, :converted, :tree, :from, :month_start
 
-      def initialize(budget, from, to, tree, on)
-        @budget, @from, @to, @tree, @on = budget, from, to, tree, on
+      def initialize(budget, from, to, tree, on, month_start: nil)
+        @budget, @from, @to, @tree, @on, @month_start = budget, from, to, tree, on, month_start
         @values = Fx::LedgerValues.new(currency: budget.planning_currency)
         @by_category = @values.grouped(budget.spending_scope(from, to, tree), :category).transform_values { |value| -value }
         @missing = @values.missing_ids.size
@@ -329,6 +362,27 @@ module Finance
 
     private
 
+    # Carry into `window` from the closed period right before it (Finance::BudgetHistory#carry_into). Only the
+    # closed rows that end before the window count, so a past period reads the carry it actually received.
+    def rollover_carry_into(window, tree)
+      return 0.to_d if new_record? || window[:open_ended] || !BudgetPeriod.available?
+      history = BudgetHistory.new(user, tree: tree || CategoryTree.new(user))
+      closed = history.closed_records(self).select { |record| record[:to] < window[:from] }
+      history.carry_into(self, {from: window[:from], to: window[:to]}, closed).to_d
+    end
+
+    # Start of the period an unstamped (legacy) envelope rollover was set in: the latest revision that changed
+    # that label's rollover, else the budget's last update.
+    def legacy_envelope_rollover_start(label, month_start)
+      changed = revisions.reorder(id: :desc).limit(200).find do |revision|
+        snapshot = revision.snapshot.to_h
+        snapshot.dig("after", "method_inputs", "envelope_rollover", label) != snapshot.dig("before", "method_inputs", "envelope_rollover", label)
+      end
+      at = changed&.created_at || updated_at
+      zone = user&.time_zone.presence || User::FINANCE_DEFAULT_TIME_ZONE
+      at && period_window(BudgetPeriods.local_date(at, zone), month_start)[:from]
+    end
+
     # Runs the block with `amount` temporarily replaced (in memory only, never saved) when `value` is
     # given; a no-op otherwise. Used by status_on/method_status to apply a period override (§7).
     def with_amount(value)
@@ -353,8 +407,10 @@ module Finance
       end
     end
 
+    # With actuals, only the rollover carried into the period being measured (envelope_rollover_for); without
+    # them (plan validation) every stored value is checked.
     def envelope_inputs(actuals, tree = actuals&.tree)
-      rollover = method_inputs.fetch("envelope_rollover", {})
+      rollover = actuals ? envelope_rollover_for(actuals.from, actuals.month_start) : method_inputs.fetch("envelope_rollover", {})
       allocations.map do |line|
         {label: line.label, category: line.category, ancestors: line.category ? ancestors(tree, line.category) : [], allocated: line.planned_amount,
          rollover: rollover.fetch(line.label, "0").to_d, spent: (actuals && line.category) ? actuals.subtree(line.category) : 0.to_d}
