@@ -37,13 +37,13 @@
    "checked-clean": 66,
    "disputed": 1,
    "fixed-earlier": 42,
-   "fixed-here": 30,
+   "fixed-here": 32,
    "fixed-uncommitted": 5,
    "handed-to-migration": 1,
    "index": 1,
-   "open": 26,
+   "open": 23,
    "partly-fixed": 2,
-   "partly-fixed-here": 11,
+   "partly-fixed-here": 12,
    "partly-fixed-uncommitted": 1,
    "refuted": 2,
    "uncertain": 1
@@ -1835,13 +1835,14 @@
     "app/services/finance/fx/providers.rb"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open",
+   "status": "partly-fixed-here 0354b973, e6f8c872",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "The original two acceptance points are covered by the cited commits: per-currency quote quarantine keeps healthy rates, and bounded history sync proceeds when latest is cached or unavailable. The current independent FX follow-up adds propagation of active quarantine into later historical replay (uncommitted synchronizer/providers_test changes in this checkout); keep partial until that follow-up is committed and independently closed."
   },
   {
    "id": "PWA-042",
@@ -3214,13 +3215,14 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "unassigned (low severity backlog)",
-   "status": "open",
+   "status": "fixed-here 89c05504",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "Original acceptance: unscored text must remain below auto-link confidence until person-confirmed. Parser defaults to UNSCORED and PDF text no longer receives synthetic 0.98 confidence; legacy pdf-text records require explicit field confirmation. Independent Rails rerun: receipt_autolink_gate + receipt_contract, 65 tests/474 assertions passed; finance-core receipt contract: 59 Vitest passed. See workstreams/OOS.md."
   },
   {
    "id": "PWA-103",
@@ -3241,7 +3243,8 @@
     "detail": "needs-investigation",
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "Design-only, remains open: OOS.md reproduces Harbor North Books and Harbor North Dental collapsing to the same legacy key. ADR-004/ADR-010 require scoped merchant/counterparty rules, preserving legacy reads, and explicit user confirmation before migration; no history migration was implemented."
   },
   {
    "id": "PWA-104",
@@ -3256,13 +3259,14 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "unassigned (low severity backlog)",
-   "status": "open",
+   "status": "fixed-here 1c103fdf",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "Removed the 0.85 floor based only on a shared first word in both Rails and finance-core implementations. Shared-word pair Harbor Dental / Harbor Bakery is pinned at 0.79 in match-cases.json, below the strong-match threshold; independent Rails receipt_contract_test and finance-core receipt test passed (59 Vitest cases)."
   },
   {
    "id": "PWA-105",
@@ -5958,5 +5962,5 @@
    }
   }
  ],
- "last_refreshed": "2026-12-10 Codex final C11 evidence sync, HEAD 6ed11a40; 271 finding IDs retained; A06/A17/C05 statuses reconciled to workstream evidence."
+ "last_refreshed": "2026-12-10 Codex independent verification of PWA-041/102/103/104, HEAD 36154583; 271 finding IDs retained."
 }
