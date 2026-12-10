@@ -7,7 +7,7 @@ module ClientApi
   # BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY (SPKI PEM, "-----BEGIN PUBLIC KEY-----"). Rails holds only the
   # public key, so it can verify but never mint an assertion. Each environment has its own key pair and
   # the `env` claim must equal this server's environment, so a Development assertion is refused here in
-  # Production (and the other way round).
+  # Production (and the other way round). `iss` must be this environment's identity service (expected_issuers).
   class GoogleAssertion
     class Invalid < StandardError
       attr_reader :code
@@ -18,7 +18,7 @@ module ClientApi
       end
     end
 
-    Claims = Data.define(:user_id, :google_uid, :email, :jti, :exp)
+    Claims = Data.define(:user_id, :google_uid, :email, :jti, :exp, :binding)
 
     AUDIENCE = "billieweather-client-session"
     MAX_LIFETIME = 120 # seconds between iat and exp (identity signs 60)
@@ -54,6 +54,18 @@ module ClientApi
       return "production" if Rails.env.production?
       Rails.env.test? ? "test" : "development"
     end
+
+    # Who may have signed the assertion: the identity service of THIS environment (its PUBLIC_URL, which it
+    # signs into `iss`). BILLIE_IDENTITY_ASSERTION_ISSUERS (comma-separated origins) overrides the default, for a
+    # deployment whose identity service has another public origin. An assertion from any other issuer is refused
+    # even when the signature verifies, so a key shared by mistake between two deployments is not enough.
+    def self.expected_issuers
+      listed = ENV["BILLIE_IDENTITY_ASSERTION_ISSUERS"].to_s.split(",").map { |origin| origin.strip.delete_suffix("/") }.reject(&:empty?)
+      # Origins are case-insensitive; identity signs its PUBLIC_URL as configured, normally lower case.
+      (listed.presence || [IdentitySignUp.public_url]).map(&:downcase)
+    end
+
+    BINDINGS = %w[loopback app browser legacy].freeze
 
     def self.verify!(token, now: Time.current) = new(token, now: now).verify!
 
@@ -94,14 +106,17 @@ module ClientApi
       raise Invalid unless iat <= @now + LEEWAY
       raise Invalid, "assertion_expired" if exp + LEEWAY < @now
       raise Invalid unless claims["aud"] == AUDIENCE
-      raise Invalid unless claims["iss"].is_a?(String) && claims["iss"].present?
+      raise Invalid unless claims["iss"].is_a?(String) && self.class.expected_issuers.include?(claims["iss"])
+      # How identity bound the Google flow to the device (identity_api/google.py). Absent on assertions signed by
+      # an identity build from before the binding; anything else is not something identity signs.
+      raise Invalid unless claims["binding"].nil? || BINDINGS.include?(claims["binding"])
       raise Invalid unless claims["env"] == self.class.expected_environment
       sub, uid, email, jti = claims.values_at("sub", "google_uid", "email", "jti")
       raise Invalid unless sub.is_a?(String) && sub.match?(/\A[1-9]\d{0,18}\z/)
       raise Invalid unless uid.is_a?(String) && uid.length.between?(1, 255) && !uid.match?(/\s/)
       raise Invalid unless email.is_a?(String) && email.length <= 254 && email == email.strip.downcase && Devise.email_regexp.match?(email)
       raise Invalid unless jti.is_a?(String) && jti.length.between?(16, 128)
-      Claims.new(user_id: sub.to_i, google_uid: uid, email: email, jti: jti, exp: exp)
+      Claims.new(user_id: sub.to_i, google_uid: uid, email: email, jti: jti, exp: exp, binding: claims["binding"])
     end
 
     def decode_json(segment)

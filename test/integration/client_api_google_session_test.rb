@@ -11,11 +11,14 @@ class ClientApiGoogleSessionTest < ActionDispatch::IntegrationTest
     @user.update_columns(google_uid: "1098765")
     @previous_key = ENV["BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY"]
     ENV["BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY"] = KEY.public_to_pem
+    @previous_issuers = ENV["BILLIE_IDENTITY_ASSERTION_ISSUERS"]
+    ENV["BILLIE_IDENTITY_ASSERTION_ISSUERS"] = "http://identity.test"
     ClientApi::GoogleAssertion.replay_store = ActiveSupport::Cache::MemoryStore.new
   end
 
   teardown do
     ENV["BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY"] = @previous_key
+    ENV["BILLIE_IDENTITY_ASSERTION_ISSUERS"] = @previous_issuers
     ClientApi::GoogleAssertion.replay_store = nil
   end
 
@@ -92,12 +95,42 @@ class ClientApiGoogleSessionTest < ActionDispatch::IntegrationTest
       {google_uid: "someone-else"},
       {email: "other@example.com"},
       {jti: "short"},
-      {iss: nil}
+      {iss: nil},
+      {iss: ""},
+      {iss: "https://identity.evil.example"},
+      {iss: "http://identity.test/"},
+      {iss: ["http://identity.test"]},
+      {binding: "device_code"},
+      {binding: 1}
     ].each do |change|
       assert_equal "invalid_assertion", google_sign_in(assertion(**change))["error"], change.inspect
     end
     assert_equal "assertion_expired", google_sign_in(assertion(iat: now - 200, exp: now - 140))["error"]
     assert_response :unauthorized
+  end
+
+  test "the issuer is pinned to this environment's identity service" do
+    # Default: the origin the website already uses for identity (IdentitySignUp.public_url).
+    ENV["BILLIE_IDENTITY_ASSERTION_ISSUERS"] = nil
+    assert_equal [IdentitySignUp.public_url], ClientApi::GoogleAssertion.expected_issuers
+    assert_equal "invalid_assertion", google_sign_in(assertion)["error"], "signed by the right key but issued elsewhere"
+    google_sign_in(assertion(iss: IdentitySignUp.public_url))
+    assert_response :created
+    # An explicit list (a deployment whose identity service has another public origin).
+    ENV["BILLIE_IDENTITY_ASSERTION_ISSUERS"] = "https://id.example.test/, http://identity.test"
+    assert_equal %w[https://id.example.test http://identity.test], ClientApi::GoogleAssertion.expected_issuers
+    google_sign_in(assertion(iss: "https://id.example.test"))
+    assert_response :created
+    assert_equal "invalid_assertion", google_sign_in(assertion(iss: IdentitySignUp.public_url))["error"]
+  end
+
+  test "the binding claim identity signs is accepted, and so is its absence (older identity builds)" do
+    %w[loopback app browser legacy].each do |binding|
+      google_sign_in(assertion(binding: binding))
+      assert_response :created, binding
+    end
+    google_sign_in(assertion)
+    assert_response :created
   end
 
   test "an account whose Google link changed or that may not sign in gets no token" do
