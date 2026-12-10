@@ -85,8 +85,8 @@ class BillieStandbyTest < ActiveSupport::TestCase
     assert_equal 503, call(app, method: "POST", headers: edge("x-billie-standby" => "write", "x-billie-epoch" => "abc")).first
     status, _, body = call(app, method: "POST", headers: edge("x-billie-standby" => "write", "x-billie-epoch" => "12"))
     assert_equal [200, "writable|12|write"], [status, body]
-    # Reads in write mode are not fenced.
-    assert_equal "writable|nil|write", call(app, headers: edge("x-billie-standby" => "write", "x-billie-epoch" => "12")).last
+    # A GET in write mode carries the epoch too: a GET that writes is fenced (WS08). Reads open no transaction.
+    assert_equal "writable|12|write", call(app, headers: edge("x-billie-standby" => "write", "x-billie-epoch" => "12")).last
     refute BillieStandby.background_writes_allowed?("BILLIE_STANDBY_ROLE" => "standby")
     assert BillieStandby.background_writes_allowed?({})
   end
@@ -110,7 +110,7 @@ class BillieStandbyTest < ActiveSupport::TestCase
     assert_equal [[:each, 12], [:close, 12]], seen
     assert_nil BillieWriteFence.epoch
     refute body.respond_to?(:to_ary), "an enumerator body is not advertised as an array"
-    assert_equal ["x"], BillieStandby::FencedBody.new(["x"], 3).to_ary
+    assert_equal ["x"], BillieStandby::ScopedBody.new(["x"], ->(&block) { BillieWriteFence.with_epoch(3, &block) }).to_ary
   end
 
   test "a read-only error or a fence refusal inside the app becomes 503" do

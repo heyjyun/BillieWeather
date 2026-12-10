@@ -88,49 +88,60 @@ class BillieStandby
     return refuse(env, state) unless SAFE.include?(env["REQUEST_METHOD"]) && !websocket?(env)
 
     # Two layers: Active Record refuses writes, and every transaction is READ ONLY at the database.
-    BillieWriteFence.with_readonly { ActiveRecord::Base.while_preventing_writes { @app.call(env) } }
+    scope = READONLY_SCOPE
+    status, headers, body = scope.call { @app.call(env) }
+    [status, headers, ScopedBody.new(body, scope)]
+  rescue BillieWriteFence::Fenced
+    refuse(env, state, error: "write_fenced", message: "Changes are paused while Production ownership moves. Try again in a few minutes.")
   rescue ActiveRecord::ReadOnlyError
     refuse(env, state)
   rescue ActiveRecord::StatementInvalid => error
     raise unless error.cause.is_a?(PG::ReadOnlySqlTransaction)
     refuse(env, state)
-  rescue BillieWriteFence::Fenced
-    refuse(env, state, error: "write_fenced", message: "Changes are paused while Production ownership moves. Try again in a few minutes.")
   end
+
+  READONLY_SCOPE = ->(&block) { BillieWriteFence.with_readonly { ActiveRecord::Base.while_preventing_writes(&block) } }
 
   private
 
+  # Every method runs with the epoch, GET included: a GET that writes (session touch, an OAuth callback, an e-mail
+  # confirmation link) is fenced like a POST. A GET that only reads opens no transaction and pays nothing.
   def write(env, state)
-    return @app.call(env) if SAFE.include?(env["REQUEST_METHOD"]) # reads are never fenced
-    status, headers, body = BillieWriteFence.with_epoch(state.epoch) { @app.call(env) }
-    [status, headers, FencedBody.new(body, state.epoch)]
+    scope = ->(&block) { BillieWriteFence.with_epoch(state.epoch, &block) }
+    status, headers, body = scope.call { @app.call(env) }
+    [status, headers, ScopedBody.new(body, scope)]
   end
 
   # A lazily enumerated body (Billie Command's server-sent events) does its work after @app.call has returned,
-  # when the fence epoch above is already gone; its writes would then skip the fence. The server enumerates and
-  # closes the body on this same thread, so the epoch is re-established around each, to_ary and close.
-  class FencedBody
-    def initialize(body, epoch)
+  # when the request's scope above (the fence epoch in write mode, the read-only flags in read-only mode) is already
+  # gone; its writes would then skip the fence. The server enumerates and closes the body on this same thread, so
+  # the scope is re-established around each, call, to_ary and close.
+  class ScopedBody
+    def initialize(body, scope)
       @body = body
-      @epoch = epoch
+      @scope = scope
     end
 
-    def each(&block) = BillieWriteFence.with_epoch(@epoch) { @body.each(&block) }
+    def each(&block) = @scope.call { @body.each(&block) }
+
+    # Rack 3 streaming body.
+    def call(stream) = @scope.call { @body.call(stream) }
 
     def close
-      BillieWriteFence.with_epoch(@epoch) { @body.close } if @body.respond_to?(:close)
+      @scope.call { @body.close } if @body.respond_to?(:close)
     end
 
-    def to_ary = BillieWriteFence.with_epoch(@epoch) { @body.to_ary }
+    def to_ary = @scope.call { @body.to_ary }
     def to_path = @body.to_path
 
     def respond_to?(name, include_all = false)
       case name.to_sym
-      when :to_ary, :to_path then @body.respond_to?(name, include_all)
+      when :to_ary, :to_path, :call, :each then @body.respond_to?(name, include_all)
       else super
       end
     end
   end
+  FencedBody = ScopedBody # the name used before read-only bodies were scoped too
 
   def websocket?(env) = env["HTTP_UPGRADE"].to_s.casecmp?("websocket")
 

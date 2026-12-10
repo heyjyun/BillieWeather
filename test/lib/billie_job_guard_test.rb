@@ -79,6 +79,10 @@ class BillieJobGuardTest < ActiveSupport::TestCase
   test "bad files and missing variables are refused" do
     Dir.mktmpdir do |dir|
       refused(/JSON/) { BillieJobGuard.check!(env(lease(dir, "not json")), now: NOW) }
+      # An empty file (truncated by something other than the agent's atomic rename) is refused, not a TypeError, so
+      # lease_permits? and guarded_perform answer "no" instead of crashing (WS08).
+      refused(/JSON/) { BillieJobGuard.check!(env(lease(dir, "")), now: NOW) }
+      refute BillieJobGuard.lease_permits?(env(lease(dir, "")), now: NOW)
       refused(/malformed/) { BillieJobGuard.check!(env(lease(dir, "[]")), now: NOW) }
       refused(/malformed/) { BillieJobGuard.check!(env(lease(dir, {"epoch" => 7})), now: NOW) }
       refused(/writable by others/) { BillieJobGuard.check!(env(lease(dir, signed, mode: 0o666)), now: NOW) }
@@ -210,6 +214,36 @@ class BillieJobGuardTest < ActiveSupport::TestCase
         end
         BillieJobGuard.stop_enforcing!
         assert_equal [1], connection.select_values("SELECT n FROM job_lease_probe ORDER BY n").map(&:to_i)
+      ensure
+        BillieJobGuard.stop_enforcing!
+        connection.disconnect!
+      end
+    end
+  end
+
+  # WS08: SET TRANSACTION READ WRITE overrides the Mac agent's database fence, so the lease is checked before it.
+  test "lease mode: a transaction that starts after the lease is gone never becomes writable" do
+    Dir.mktmpdir do |dir|
+      path = lease(dir, signed(valid_for: 60, issued_offset: -1))
+      connection = ActiveRecord::ConnectionAdapters::PostgreSQLAdapter.new(ActiveRecord::Base.connection_db_config.configuration_hash.dup)
+      connection.connect!
+      begin
+        connection.execute("CREATE TEMP TABLE job_begin_probe (n int)")
+        BillieJobGuard.enforce!(env(path))
+        reached = []
+        Time.stub(:now, NOW) do
+          lease(dir, signed(writable: false))   # the agent revoked the lease (and closed the database fence)
+          refused(/lease/) do
+            connection.transaction do
+              connection.execute("INSERT INTO job_begin_probe VALUES (1)")
+              reached << :wrote
+            end
+          end
+        end
+        assert_empty reached, "the transaction was refused at BEGIN, before any statement ran read-write"
+        assert_equal 0, connection.open_transactions
+        BillieJobGuard.stop_enforcing!
+        assert_equal [], connection.select_values("SELECT n FROM job_begin_probe")
       ensure
         BillieJobGuard.stop_enforcing!
         connection.disconnect!

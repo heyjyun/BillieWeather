@@ -12,6 +12,12 @@ Rails.application.config.action_dispatch.rescue_responses.merge!(
   "BillieWriteFence::Fenced" => :service_unavailable
 )
 
+# A standby process writes only under an epoch (or as a guarded Cloud job): everything else is read-only.
+BillieWriteFence.default_deny = BillieWriteFence.default_deny_for?(ENV)
+
+# A job enqueued by a fenced request keeps the request's epoch, also on the in-process async pool.
+ActiveSupport.on_load(:active_job) { include BillieWriteFence::JobEpoch }
+
 ActiveSupport.on_load(:active_record_postgresqladapter) do
   prepend BillieWriteFence::Adapter
 

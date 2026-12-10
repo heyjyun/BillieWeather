@@ -51,7 +51,8 @@ module BillieJobGuard
     stat = File.stat(path)
     raise Refused, "the lease file is not a regular file" unless stat.file?
     raise Refused, "the lease file must not be writable by others" if stat.mode & 0o002 != 0
-    JSON.parse(File.read(path, 4096))
+    # File.read with a length returns nil for an empty file; "" makes that a parse error (Refused), not a TypeError.
+    JSON.parse(File.read(path, 4096).to_s)
   rescue SystemCallError
     raise Refused, "the lease file cannot be read"
   rescue JSON::ParserError
@@ -265,6 +266,13 @@ module BillieJobGuard
     raise Refused, "#{kind} refused: #{error.message}"
   end
 
+  # Called by Adapter. Lease mode: the lease is re-read when a transaction starts (and again before its COMMIT).
+  def before_begin!(now: Time.now)
+    env = enforcing_env
+    return unless env && !fence_mode?(env)
+    still_owner!(env, now: now)
+  end
+
   # Called by Adapter. Fence mode: the transaction holds FOR SHARE on the fence row from its start.
   def after_begin!(connection)
     env = enforcing_env
@@ -289,7 +297,11 @@ module BillieJobGuard
       super
       return unless BillieJobGuard.enforcing?
       begin
-        # First statement of the transaction; the fence/lease check follows, so nothing can be written before it passed.
+        # Lease mode: the lease must hold before this transaction may become writable. SET TRANSACTION READ WRITE below
+        # overrides the Mac agent's database fence (default_transaction_read_only = on) for this one transaction, so
+        # without this check a job whose lease is gone could write (not commit) behind a closed fence.
+        BillieJobGuard.before_begin!
+        # First statement of the transaction; the fence check follows, so nothing can be written before it passed.
         internal_execute("SET TRANSACTION READ WRITE", "TRANSACTION", allow_retry: false, materialize_transactions: false) if BillieJobGuard.session_guard?
         BillieJobGuard.after_begin!(self)
       rescue Exception # rubocop:disable Lint/RescueException
