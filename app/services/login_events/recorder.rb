@@ -6,8 +6,11 @@
 # events. Failed website passwords arrive through Warden's before_failure hook (.web_failure); the app API calls
 # .failure directly.
 #
-# Never raises: a history write must not stop a sign-in. One row per request (request_id is unique), so a
-# retried write updates the row instead of adding another. The client IP is request.remote_ip: behind the
+# Never raises: a history write must not stop a sign-in. One row per request: a retried write in the same request
+# updates that request's row instead of adding another. The row is found again through the request's own env, never
+# by request_id alone: Rails takes request_id from the client's X-Request-Id header, so a later request repeating an
+# earlier id must not rewrite (or be merged into) someone else's event. If the id is already taken, the new event is
+# stored under a server-generated id instead. The client IP is request.remote_ip: behind the
 # Cloudflare Worker, BillieOriginGuard has already replaced REMOTE_ADDR with the Worker's verified client
 # address and dropped every client-supplied forwarding header; elsewhere Rails' trusted-proxy rules apply.
 module LoginEvents
@@ -29,6 +32,8 @@ module LoginEvents
       unconfirmed: "unconfirmed", inactive: "inactive", last_attempt: "invalid_credentials", timeout: "timeout"
     }.freeze
     EMAIL_LIMIT = 254
+    EVENT_ID_KEY = "billie.login_event_id"
+    RETRY_UPDATES = %i[user_id email status failure_reason authentication_method user_session_id].freeze
 
     module_function
 
@@ -67,16 +72,25 @@ module LoginEvents
       }
       # A savepoint: a failed write must not abort a transaction the sign-in is part of.
       LoginEvent.transaction(requires_new: true) do
-        if attributes[:request_id]
-          LoginEvent.upsert(attributes, unique_by: :index_login_events_on_request_id, returning: false,
-            update_only: %i[user_id email status failure_reason authentication_method user_session_id])
+        if (event_id = request.env[EVENT_ID_KEY])
+          LoginEvent.where(id: event_id).update_all(attributes.slice(*RETRY_UPDATES))
         else
-          LoginEvent.insert(attributes, returning: false)
+          request.env[EVENT_ID_KEY] = insert_event(attributes)
         end
       end
     rescue => error
       Rails.logger.warn("Login history event not recorded (#{error.class}).")
       nil
+    end
+
+    # ON CONFLICT DO NOTHING: an existing row with this request_id belongs to another request and is left alone.
+    def insert_event(attributes)
+      if attributes[:request_id]
+        inserted = LoginEvent.insert(attributes, unique_by: :index_login_events_on_request_id, returning: :id)
+        return inserted.rows.first.first if inserted.rows.any?
+        attributes = attributes.merge(request_id: "billie-#{SecureRandom.uuid}")
+      end
+      LoginEvent.insert(attributes, returning: :id).rows.first.first
     end
 
     def web_method(request, warden)

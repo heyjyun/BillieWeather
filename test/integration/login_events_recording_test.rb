@@ -104,7 +104,7 @@ class LoginEventsRecordingTest < ActionDispatch::IntegrationTest
   end
 
   test "a history write failure never blocks the sign-in" do
-    stub_method(LoginEvent, :upsert, ->(*, **) { raise ActiveRecord::StatementInvalid, "synthetic outage" }) do
+    stub_method(LoginEvent, :insert, ->(*, **) { raise ActiveRecord::StatementInvalid, "synthetic outage" }) do
       web_sign_in
     end
     assert_redirected_to finance_dashboard_path
@@ -117,6 +117,24 @@ class LoginEventsRecordingTest < ActionDispatch::IntegrationTest
     assert_equal 1, LoginEvent.where(request_id: "req-synthetic-1").count
     LoginEvents::Recorder.record(request: request, user: @user, status: "failure", method: "password", failure_reason: "locked")
     assert_equal ["failure", "locked"], LoginEvent.where(request_id: "req-synthetic-1").pick(:status, :failure_reason)
+  end
+
+  test "a later request repeating an earlier X-Request-Id never rewrites the earlier event" do
+    post "/users/sign_in", params: {user: {email: @user.email, password: PASSWORD}}, headers: {"X-Request-Id" => "shared-request-id-1"}
+    original = LoginEvent.find_by!(request_id: "shared-request-id-1")
+    assert_equal ["success", @user.id], [original.status, original.user_id]
+
+    other = create(:onboarded_user, email: "other-login-history@example.com", password: PASSWORD, password_confirmation: PASSWORD)
+    reset!
+    post "/api/client/v1/session", params: {email: other.email, password: "wrong-password"}, headers: {"X-Request-Id" => "shared-request-id-1"}
+    assert_response :unauthorized
+
+    original.reload
+    assert_equal ["success", @user.id, @user.email], [original.status, original.user_id, original.email]
+    later = LoginEvent.where(user_id: other.id).sole
+    assert_equal "failure", later.status
+    assert_not_equal "shared-request-id-1", later.request_id
+    assert_equal 2, LoginEvent.count
   end
 
   test "several sign-ins on one kept browser session are separate events" do
