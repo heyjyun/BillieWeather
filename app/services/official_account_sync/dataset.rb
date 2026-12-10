@@ -60,10 +60,18 @@ module OfficialAccountSync
     end
 
     def target(name, row)
+      lookup(name, row.values_at(*Catalog::TABLES.fetch(name).keys))
+    end
+
+    # The local record with this business key. A key field that is itself a reference (a subledger is
+    # identified by its account and currency) holds the business key of the record it points to.
+    def lookup(name, key)
       definition = Catalog::TABLES.fetch(name)
-      keys = row.slice(*definition.keys)
-      definition.references.slice(*definition.keys).each { |field, group| keys[field] = resolve(group, keys.fetch(field)).id }
-      scope(name).find_by(keys)
+      conditions = definition.keys.zip(key).to_h do |field, value|
+        group = definition.references[field]
+        [field, group ? resolve(group, value).id : value]
+      end
+      scope(name).find_by(conditions)
     end
 
     def write!(name, row)
@@ -80,7 +88,10 @@ module OfficialAccountSync
       # Both the source signature and the database constraints are verified; write only the rows
       # that appeared in this preview. IDs and other environment-local attributes stay local.
       if record
-        record.update_columns(attributes.merge("updated_at" => Time.current))
+        # One UPDATE, not update_columns: Finance::Transaction marks original_description and source_currency
+        # read-only for the application, which made every update of an existing transaction fail. The
+        # destination row must equal the signed source row; the snapshot comparison after the writes proves it.
+        definition.model.where(definition.model.primary_key => record.id).update_all(attributes.merge("updated_at" => Time.current))
       else
         attributes["user_id"] = @user.id unless name == "currency_balances"
         definition.model.insert_all!([attributes])
@@ -90,9 +101,47 @@ module OfficialAccountSync
     def resolve(group, key)
       definition = Catalog::TABLES.fetch(group)
       raise Refused, "Invalid business reference." unless key.is_a?(Array) && key.size == definition.keys.size
-      record = scope(group).find_by(definition.keys.zip(key).to_h)
+      record = lookup(group, key)
       raise MissingReference, "A referenced record is missing. Include its dataset or import it first." unless record
       record
+    end
+
+    # After a transfer has been written and before it commits: every entry it touched must agree with the
+    # confirmed settlements now present at the destination, exactly as Finance::Settlements::Recorder keeps
+    # them (an entry is settled or partially settled if and only if it has confirmed allocations, and its
+    # settled amount and currency are their total). This is what refuses settled entries imported without
+    # their settlements, and settlements imported onto entries that say they are not settled.
+    def verify_settlement_facts!(*snapshots)
+      rows = snapshots.flat_map { |groups| groups.fetch("settlement_allocations", []) }
+      entry_uuids = snapshots.flat_map { |groups| groups.fetch("transactions", []).map { |row| row.fetch("uuid") } } +
+        rows.map { |row| row.fetch("transaction_id").first }
+      settlement_uuids = snapshots.flat_map { |groups| groups.fetch("settlements", []).map { |row| row.fetch("uuid") } } +
+        rows.map { |row| row.fetch("settlement_id").first }
+      allocations = Finance::SettlementAllocation.where(user_id: @user.id)
+      entries = scope("transactions").where(uuid: entry_uuids.uniq)
+        .or(scope("transactions").where(id: allocations.where(settlement_id: scope("settlements").where(uuid: settlement_uuids.uniq).select(:id)).select(:transaction_id)))
+      entries.pluck(:id, :uuid, :settlement_status, :settled_amount, :settled_currency, :settled_on).each_slice(1000) do |records|
+        confirmed = allocations.joins(:settlement).merge(Finance::Settlement.confirmed).where(transaction_id: records.map(&:first))
+          .group(:transaction_id, "finance_settlements.settled_currency")
+          .pluck(:transaction_id, "finance_settlements.settled_currency", Arel.sql("SUM(finance_settlement_allocations.settled_amount)"),
+            Arel.sql("MAX(finance_settlements.settlement_date)"))
+          .group_by(&:first)
+        records.each do |id, uuid, status, amount, currency, on|
+          parts = confirmed[id]
+          settled = %w[settled partially_settled].include?(status)
+          # The cache Finance::Settlements::Recorder#refresh! writes: total, currency and latest date of the
+          # confirmed allocations, and nothing at all when there are none (finance:multi_currency:verify).
+          consistent = if parts
+            settled && parts.size == 1 && parts.first == [id, currency, amount, on]
+          else
+            !settled && amount.nil? && currency.nil? && on.nil?
+          end
+          next if consistent
+          raise Refused, "Entry #{uuid} would not match its bank settlements at the destination " \
+            "(settlement status #{status}, #{parts ? "different" : "no"} confirmed settlement allocations). " \
+            "Transfer transactions, settlements and settlement allocations together. No changes were applied."
+        end
+      end
     end
 
     # Never allow a cascade or SET NULL to modify a row outside the displayed differences.
@@ -106,7 +155,11 @@ module OfficialAccountSync
         key = Array(fk.column).zip(Array(fk.primary_key)).to_h.transform_values { |column| record[column] }
         relation = Arel::Table.new(table)
         query = relation.project(Arel.sql("1")).where(key.map { |field, value| relation[field].eq(value) }.reduce(:and)).take(1)
-        raise Referenced, "A destination row is still referenced. Include its dependents or use merge." if record.class.connection.select_value(query)
+        next unless record.class.connection.select_value(query)
+        if table == Finance::JournalLine.table_name
+          raise Refused, "The destination Business journal references a currency ledger this transfer would remove. No changes were applied."
+        end
+        raise Referenced, "A destination row is still referenced. Include its dependents or use merge."
       end
       record.delete
     end
@@ -156,7 +209,11 @@ module OfficialAccountSync
         definition = Catalog::TABLES.fetch(group)
         record = scope(group).find_by(id: id)
         raise Refused, "A referenced record is outside the official account." unless record
-        record.as_json(only: definition.keys).values_at(*definition.keys)
+        values = record.as_json(only: definition.keys).values_at(*definition.keys)
+        definition.keys.zip(values).map do |field, value|
+          reference = definition.references[field]
+          reference ? export_ref(reference, value) : value
+        end
       end
     end
 

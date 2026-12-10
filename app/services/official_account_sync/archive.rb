@@ -4,6 +4,9 @@ require "base64"
 module OfficialAccountSync
   class Archive
     MAX_BYTES = 12.megabytes
+    # Format 3 includes the settlement allocations' final flag and pre-settlement lifecycle.
+    # Raise the number whenever missing fields would change the meaning of a row.
+    VERSION = 3
     ENVIRONMENTS = %w[development production].freeze
     EMAILS = %w[admin support hello noreply].map { |name| "#{name}@billieweather.com" }.freeze
     def self.environment
@@ -53,7 +56,7 @@ module OfficialAccountSync
 
     def self.pack(email, records, source: environment)
       eligible!(source, email, records)
-      payload = {version: 1, source: source, destination: peer(source), email: email, records: records,
+      payload = {version: VERSION, source: source, destination: peer(source), email: email, records: records,
                  generated_at: Time.current.to_i, nonce: SecureRandom.uuid}
       own, other = keys
       secret = SecureRandom.random_bytes(32)
@@ -76,7 +79,13 @@ module OfficialAccountSync
       secret = own.private_decrypt(Base64.strict_decode64(wrapped), OpenSSL::PKey::RSA::PKCS1_OAEP_PADDING)
       cipher = ActiveSupport::MessageEncryptor.new(secret, cipher: "aes-256-gcm", serializer: JSON)
       payload = cipher.decrypt_and_verify(encrypted, purpose: "official-business-transfer")
-      unless payload && payload["version"] == 1 && payload["source"] == peer(destination) && payload["destination"] == destination &&
+      raise Refused, "Invalid archive." unless payload.is_a?(Hash)
+      unless payload["version"] == VERSION
+        raise Refused, "This archive is in transfer format #{payload["version"].inspect}; this release reads format #{VERSION} only. " \
+          "Earlier formats do not carry the complete transaction and settlement lifecycle. " \
+          "Export the account again from a source running the same release."
+      end
+      unless payload["source"] == peer(destination) && payload["destination"] == destination &&
           EMAILS.include?(payload["email"]) && payload["generated_at"].is_a?(Integer) &&
           payload["generated_at"].between?(24.hours.ago.to_i, 1.minute.from_now.to_i) && payload["records"].is_a?(Hash)
         raise Refused, "Archive is expired or for another environment."

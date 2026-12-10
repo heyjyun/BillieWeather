@@ -51,32 +51,51 @@ module OfficialAccountSync
     end
 
     def apply(run_id)
-      mutate(run_id, status: "preview") do |run, store|
+      journal_after(mutate(run_id, status: "preview") do |run, store|
         raise Refused, "Preview expired. Create a new preview." if run.created_at < 30.minutes.ago
         raise Refused, "Apply your own preview." unless run.actor_id == @actor.id
         incoming = run.contents.fetch("incoming")
+        current_format!(incoming)
         before = store.snapshot(Catalog.selection(incoming.keys))
         check_digest!(before, run.before_digest)
         # The backup is encrypted and enlisted in the same durable transaction as every change.
         run.contents = {"backup" => before}
         run.save!
         result = apply_changes(store, before, incoming, mode: run.mode)
+        # Raises, and so rolls the whole transfer back, when an entry's lifecycle would rest on settlements
+        # that were neither transferred nor already here. A rollback restores a state that was already here.
+        store.verify_settlement_facts!(before, incoming)
         run.update!(after_digest: Archive.digest(result), status: "applied", applied_at: Time.current)
-      end
+      end)
     end
 
     def rollback(run_id)
-      mutate(run_id, status: "applied") do |run, store|
+      journal_after(mutate(run_id, status: "applied") do |run, store|
         backup = run.contents.fetch("backup")
+        current_format!(backup)
         current = store.snapshot(Catalog.selection(backup.keys))
         check_digest!(current, run.after_digest)
         restored = apply_changes(store, current, backup, mode: "replace")
         check_digest!(restored, run.before_digest)
         run.update!(status: "rolled_back", rolled_back_at: Time.current, rollback_actor_id: @actor.id)
-      end
+      end)
     end
 
     private
+
+    # Datasets a Business journal entry is derived from (Finance::JournalSource).
+    JOURNAL_SOURCES = %w[accounts transactions links settlements settlement_allocations payments].freeze
+
+    # Rows are written in bulk, without model callbacks, so the transfer itself books nothing. Once it has committed,
+    # the account's Business journal is reconciled from the ledger as it now stands, which posts only what the
+    # lifecycle allows (multi-currency-ledger.md §6).
+    def journal_after(run)
+      if (run.summary.keys & JOURNAL_SOURCES).any?
+        book = Finance::Book.find_by(user_id: run.account_id, default_book: true, book_type: "business", archived_at: nil)
+        Finance::ReconcileBookJob.perform_later(book.id) if book
+      end
+      run
+    end
 
     def account(email)
       raise Refused, "Select an official account." unless Archive::EMAILS.include?(email)
@@ -95,6 +114,15 @@ module OfficialAccountSync
         yield run, Dataset.new(user)
         run
       end
+    end
+
+    # A preview or backup stored by a release with a different field list (before PWA-023: transactions
+    # without their lifecycle) is never completed with column defaults.
+    def current_format!(groups)
+      return if Catalog.current_rows?(groups)
+      raise Refused, "This run was recorded in an older transfer format that does not carry every field of the current one " \
+        "(for transactions: the pending, cancelled, reversed and settled states). It cannot be applied or rolled back. " \
+        "Export the account again and create a new preview."
     end
 
     def check_digest!(data, digest)
@@ -156,7 +184,8 @@ module OfficialAccountSync
       result
     end
 
-    # Self-references (category parents, superseded transactions, duplicate receipts) must
+    # Self-references (category parents, superseded transactions, statement rows retired into the entry
+    # they settled, reversals and the entry they reverse, reversed settlements, duplicate receipts) must
     # be written parent first and removed child first.
     def ordered(name, rows)
       fields = Catalog::TABLES.fetch(name).references.select { |_, group| group == name }.keys
