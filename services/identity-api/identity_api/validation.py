@@ -7,7 +7,9 @@ Rails rules reproduced here:
   number, punctuation or symbol; any script), no control characters; usage_region optional, else in
   UsageRegion::CODES. Same rules as User::NICKNAME_* in app/models/user.rb and
   clients/universal/src/services/profile.ts.
-Stricter here: emails are at most 254 chars and may not contain control characters.
+Stricter here: emails are at most 254 chars and may not contain control characters, and a password may
+not contain NUL ("invalid"): Ruby's bcrypt raises on a NUL byte, so Rails could never check that password
+at sign-in. Other control characters hash fine in Ruby and Devise accepts them, so they stay allowed.
 """
 from __future__ import annotations
 
@@ -54,6 +56,8 @@ def password_errors(password: str, confirmation: str | None) -> dict[str, list[s
         errors["password"] = ["too_short"]
     elif len(password) > PASSWORD_MAX:
         errors["password"] = ["too_long"]
+    elif "\0" in password:
+        errors["password"] = ["invalid"]
     if confirmation is not None and confirmation != password:
         errors["password_confirmation"] = ["mismatch"]
     return errors

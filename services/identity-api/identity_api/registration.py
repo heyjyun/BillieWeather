@@ -32,10 +32,14 @@ Security properties:
   at most one account.
 - Following the link with GET changes nothing: the website page shows a button unless the same browser
   started this registration (link scanners never hold that marker and never press buttons).
-- Clicking the link never signs anyone in, and never creates an account by itself. A session needs the
-  password and an explicit "Sign Up" click, so a third party who starts a sign-up for someone else's
-  address can at most mark that pending registration's link used; they still cannot create the account
-  (they don't hold its registration secret) or sign in as anyone.
+- Clicking the link never signs anyone in, and never creates an account by itself: the account is
+  created only by `complete`, which needs the registration secret, and that secret is held by whichever
+  client started the registration. A third party who starts a sign-up for someone else's address never
+  receives the link, so on their own they can neither verify the address nor create the account.
+  Known open issue (pre-account takeover): if the address owner clicks a link from a registration the
+  third party started, that registration becomes verified and the third party's client, which holds the
+  secret, can then create the account with the third party's password. The owner is not signed in to it,
+  and their own later registration supersedes the third party's only while it is not yet completed.
 - Responses are identical whether or not the address already has an account (the existing owner
   receives a notice email instead of a link), so sign-up cannot be used to discover accounts.
 - The password hash is erased once the registration ends (completed, failed or expired); no secret,
@@ -247,8 +251,16 @@ class RegistrationService:
         digest = self._link_digest(token)
         now = self.clock()
         with self.db.transaction() as conn:
+            # Lock the address before the row, like register/complete: this verify supersedes the other
+            # pending rows of the address, so two links for one address clicked at once would otherwise each
+            # lock their own row and then wait for the other's (a deadlock). An address never changes, so the
+            # unlocked read only picks the lock; everything is re-checked under it.
+            found = conn.execute("SELECT email FROM identity.pending_registrations WHERE link_digest = %s", (digest,)).fetchone()
+            if found is None:
+                raise ApiError(404, "invalid_link")
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('identity-signup:' || %s))", (found["email"],))
             row = conn.execute("SELECT * FROM identity.pending_registrations WHERE link_digest = %s FOR UPDATE", (digest,)).fetchone()
-            if row is None:
+            if row is None:  # replaced by a resend in the meantime
                 raise ApiError(404, "invalid_link")
             if row["status"] in ("verified", "confirmed"):
                 raise ApiError(409, "link_used", email=row["email"])
@@ -309,33 +321,40 @@ class RegistrationService:
                 raise ApiError(410, "registration_expired")
             # Serialize with register/_create_unverified/another complete() for this address.
             conn.execute("SELECT pg_advisory_xact_lock(hashtext('identity-signup:' || %s))", (row["email"],))
-            try:
-                created = accounts.create_account(
-                    conn, email=row["email"], encrypted_password=row["encrypted_password"], usage_region=row["usage_region"],
-                    nickname=row["nickname"], locale=row["locale"],
-                )
-            except accounts.EmailTaken:
+            if row["accepted_policy_version"] and row["accepted_policy_version"] != self.settings.billie_web_policy_version:
+                # The policies changed after the link was used: never record acceptance of a superseded
+                # version. The registration ends (its password hash is erased) and must be started again.
                 conn.execute("UPDATE identity.pending_registrations SET status = 'failed', encrypted_password = '', updated_at = %s WHERE id = %s",
                              (now, row["id"]))
-                failure = ApiError(409, "email_taken", email=row["email"])
+                failure = ApiError(410, "registration_expired")
             else:
-                accounts.record_email_verified(conn, created.user_id, created.email, "email_code")
-                if row["accepted_policy_version"]:
-                    conn.execute(
-                        "UPDATE identity.email_verifications SET accepted_policy_version = %s, policy_accepted_at = %s "
-                        "WHERE user_id = %s", (row["accepted_policy_version"], row["created_at"], created.user_id),
+                try:
+                    created = accounts.create_account(
+                        conn, email=row["email"], encrypted_password=row["encrypted_password"], usage_region=row["usage_region"],
+                        nickname=row["nickname"], locale=row["locale"],
                     )
-                conn.execute(
-                    "UPDATE identity.pending_registrations SET status = 'confirmed', confirmed_at = %s, user_id = %s, encrypted_password = '', "
-                    "updated_at = %s WHERE id = %s",
-                    (now, created.user_id, now, row["id"]),
-                )
-                conn.execute(
-                    "UPDATE identity.pending_registrations SET status = 'superseded', encrypted_password = '', updated_at = %s "
-                    "WHERE email = %s AND status IN ('pending', 'verified') AND id <> %s",
-                    (now, row["email"], row["id"]),
-                )
-                result = {"status": "completed", "email": created.email}
+                except accounts.EmailTaken:
+                    conn.execute("UPDATE identity.pending_registrations SET status = 'failed', encrypted_password = '', updated_at = %s WHERE id = %s",
+                                 (now, row["id"]))
+                    failure = ApiError(409, "email_taken", email=row["email"])
+                else:
+                    accounts.record_email_verified(conn, created.user_id, created.email, "email_code")
+                    if row["accepted_policy_version"]:
+                        conn.execute(
+                            "UPDATE identity.email_verifications SET accepted_policy_version = %s, policy_accepted_at = %s "
+                            "WHERE user_id = %s", (row["accepted_policy_version"], row["created_at"], created.user_id),
+                        )
+                    conn.execute(
+                        "UPDATE identity.pending_registrations SET status = 'confirmed', confirmed_at = %s, user_id = %s, encrypted_password = '', "
+                        "updated_at = %s WHERE id = %s",
+                        (now, created.user_id, now, row["id"]),
+                    )
+                    conn.execute(
+                        "UPDATE identity.pending_registrations SET status = 'superseded', encrypted_password = '', updated_at = %s "
+                        "WHERE email = %s AND status IN ('pending', 'verified') AND id <> %s",
+                        (now, row["email"], row["id"]),
+                    )
+                    result = {"status": "completed", "email": created.email}
         if failure:  # raised after commit, so the failed state is saved
             raise failure
         assert result is not None and created is not None

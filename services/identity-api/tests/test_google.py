@@ -159,6 +159,15 @@ def test_complete_validates_region_and_password(gclient, google):
     assert response.json()["fields"] == {"password": ["too_short"], "password_confirmation": ["mismatch"], "usage_region": ["inclusion"], "nickname": ["blank"]}
 
 
+def test_complete_refuses_a_password_rails_cannot_check(gclient, google, sql):
+    """Ruby's bcrypt raises on a NUL byte, so such a password could never sign in through Rails."""
+    flow = AppFlow(gclient)
+    signed_in_to_google(google, flow)
+    response = flow.post("complete", password="nul\x00passphrase", password_confirmation="nul\x00passphrase", nickname="Billie")
+    assert response.status_code == 422 and response.json()["fields"] == {"password": ["invalid"]}
+    assert sql.execute("SELECT count(*) AS n FROM public.users").fetchone()["n"] == 0
+
+
 def test_complete_without_a_region_creates_an_account_with_no_region(gclient, google, sql):
     """Country / Region is optional: a blank choice is "Not set", never a validation error."""
     flow = AppFlow(gclient)

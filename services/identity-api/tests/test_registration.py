@@ -123,6 +123,45 @@ def test_concurrent_link_clicks_verify_exactly_once(client, mail, sql):
     assert users(sql) == []  # still nothing to sign in to
 
 
+def test_concurrent_clicks_on_two_links_for_one_address_never_deadlock(db, settings, mail, pwned, clock, sql):
+    """Each verify() supersedes the other pending rows of its address. Without the per-address lock, two
+    clicks on two links for one address each lock their own row and then wait for the other's: a deadlock."""
+    import threading
+
+    from identity_api.errors import ApiError
+    from identity_api.registration import RegistrationInput, RegistrationService
+
+    service = RegistrationService(db, settings, mail, pwned, clock)
+    for attempt in range(6):
+        email = f"race{attempt}@example.org"
+        for _ in range(2):
+            service.register(RegistrationInput(email=email, password="a unique passphrase", password_confirmation=None,
+                                               usage_region=None))
+        links = [token_from(mail)]
+        mail.sent.pop()
+        links.insert(0, token_from(mail))
+        barrier = threading.Barrier(2)
+        outcomes: list[object] = []
+
+        def click(token: str) -> None:
+            barrier.wait()
+            try:
+                outcomes.append(service.verify(token)["status"])
+            except ApiError as error:
+                outcomes.append(error.code)
+            except Exception as error:  # noqa: BLE001 - a deadlock surfaces as a database error
+                outcomes.append(type(error).__name__)
+
+        threads = [threading.Thread(target=click, args=(link,)) for link in links]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(30)
+        assert sorted(outcomes) == ["link_replaced", "verified"], outcomes
+        rows = sql.execute("SELECT status FROM identity.pending_registrations WHERE email = %s ORDER BY status", (email,)).fetchall()
+        assert [row["status"] for row in rows] == ["superseded", "verified"]
+
+
 def test_concurrent_sign_up_clicks_create_exactly_one_account(client, mail, sql):
     from concurrent.futures import ThreadPoolExecutor
 
@@ -220,6 +259,7 @@ def test_account_created_elsewhere_while_pending_is_reported_on_complete(client,
     ({"password": ""}, {"password": ["blank"]}),
     ({"password": "abcdefg"}, {"password": ["too_short"]}),
     ({"password": "x" * 129}, {"password": ["too_long"]}),
+    ({"password": "nul\x00passphrase"}, {"password": ["invalid"]}),  # Ruby bcrypt raises on NUL: no Rails sign-in
     ({"password_confirmation": "different"}, {"password_confirmation": ["mismatch"]}),  # only when a client sends one
     ({"usage_region": "ZZ"}, {"usage_region": ["inclusion"]}),
     ({"usage_region": "Japan"}, {"usage_region": ["inclusion"]}),
@@ -598,3 +638,18 @@ def test_a_link_issued_under_older_policies_must_be_requested_again(make_client,
     updated = make_client(billie_web_policy_version="b" * 64)
     assert verify(updated, token).json() == {"error": "link_expired"}
     assert users(sql) == []
+
+
+def test_a_policy_change_between_verification_and_sign_up_must_be_accepted_again(make_client, mail, sql):
+    """An account must never record acceptance of a policy that was superseded before it was created."""
+    browser = {"Origin": "https://billieweather.com"}
+    old = make_client(billie_web_policy_version="a" * 64)
+    started = old.post("/v1/registrations", json={**MINIMAL, "accepted_policy_version": "a" * 64}, headers=browser).json()
+    assert verify(old, token_from(mail)).status_code == 201
+    updated = make_client(billie_web_policy_version="b" * 64)
+    response = complete(updated, started)
+    assert response.status_code == 410 and response.json() == {"error": "registration_expired"}
+    assert users(sql) == [] and sql.execute("SELECT count(*) AS n FROM identity.email_verifications").fetchone()["n"] == 0
+    row = sql.execute("SELECT status, encrypted_password FROM identity.pending_registrations").fetchone()
+    assert row == {"status": "failed", "encrypted_password": ""}
+    assert status(updated, started).json()["status"] == "expired"
