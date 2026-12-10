@@ -301,11 +301,15 @@ class MigrationSafetyTest(unittest.TestCase):
 class DevUpdateWiringTest(unittest.TestCase):
     def test_dev_update_judges_only_pending_migrations_with_the_classifier(self):
         script = (HERE / "dev-update.sh").read_text()
-        body = script[script.index("migrate() {"):script.index("# --- 4. build")]
+        body = script[script.index("\nmigrate() {"):script.index("# --- 4. build")]
+        judge = script[script.index("\njudge() {"):script.index("\nmigrate() {")]
         self.assertIn("awk '$1==\"down\"{print $2}'", body)
-        self.assertIn("ruby ops/migration_safety.rb", body)
+        # The snapshot's own classifier judges, and the deployed snapshot's classifier must agree when they differ
+        # (a commit cannot loosen the rules that judge its own migrations, N-OPS-1).
+        self.assertIn("ruby ops/migration_safety.rb", judge)
+        self.assertIn('ruby "$baseline"', judge)
         self.assertIn("migration_safety.rb is missing from the snapshot; refusing", body)
-        self.assertLess(body.index("migration_safety.rb \""), body.index("db:migrate) ||"))
+        self.assertLess(body.index('judge "$rt"'), body.index("db:migrate) ||"))
 
 
 if __name__ == "__main__":

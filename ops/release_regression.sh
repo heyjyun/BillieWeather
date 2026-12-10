@@ -59,7 +59,9 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$SRC"
-git archive "$COMMIT" | tar -x -C "$SRC"
+# Written to a file, then extracted: a pipe under pipefail can fail when tar stops reading at the end-of-archive
+# marker and git archive gets SIGPIPE (see pin_tooling in ops/release.sh).
+git archive -o "$WORK/source.tar" "$COMMIT" && tar -x -f "$WORK/source.tar" -C "$SRC" && rm -f "$WORK/source.tar"
 (cd "$SRC" && git init -q && git add -A && git -c user.name=billie-regression -c user.email=regression@localhost.invalid \
   -c commit.gpgsign=false commit -qm "regression export of $COMMIT" --no-verify)
 (cd "$SRC" && PATH="$RUBY_BIN:$PATH" bundle check >/dev/null) ||

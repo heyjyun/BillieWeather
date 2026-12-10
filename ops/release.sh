@@ -148,8 +148,16 @@ pin_tooling() {  # launcher: export, check, re-execute. Returns only for an olde
   local pin differences launcher=differs dirty
   command git -C "$ROOT" cat-file -e "$COMMIT^{commit}" 2>/dev/null || die "unknown commit $COMMIT"
   pin="$(mktemp -d "${TMPDIR:-/tmp}/billie-release-tooling.XXXXXX")"
-  command git -C "$ROOT" archive "$COMMIT" -- ops bin | tar -x -C "$pin" ||
-    { rm -rf "$pin"; die "could not export ops/ and bin/ of ${COMMIT:0:12}"; }
+  # The archive is written to a file and then extracted, not piped: with pipefail, a tar that stops reading at the
+  # end-of-archive marker can leave git archive with SIGPIPE, and the stage then refused to start for no reason
+  # (seen as an intermittent "could not export" in the offline tests under load). Either step's error is shown.
+  local archive_error
+  if ! archive_error="$(command git -C "$ROOT" archive -o "$pin.tar" "$COMMIT" -- ops bin 2>&1 &&
+                        tar -x -f "$pin.tar" -C "$pin" 2>&1)"; then
+    rm -rf "$pin" "$pin.tar"
+    die "could not export ops/ and bin/ of ${COMMIT:0:12}: $(printf '%s' "$archive_error" | tail -3 | tr '\n' ' ')"
+  fi
+  rm -f "$pin.tar"
   if ! grep -q 'BILLIE_RELEASE_PINNED_ROOT' "$pin/ops/release.sh" 2>/dev/null; then
     rm -rf "$pin"
     [[ "$UNPINNED_FOR_OLDER_COMMITS" == *" $STAGE "* ]] ||
