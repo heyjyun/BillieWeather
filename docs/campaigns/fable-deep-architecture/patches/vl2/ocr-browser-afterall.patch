@@ -1,0 +1,35 @@
+Proposed by the verification lead claude-b2962c5e-vl2 for WS12 (test reliability). Not applied: product/test code
+is WS12's. Evidence: PRE-FABLE-VERIFICATION.md section 2. Applies to clients/universal/test/ocr/browser.real.test.ts
+at 468f69e1 (git apply -p1 from the repository root). WS12's uncommitted WIP (timeout 120_000 only) is compatible:
+this patch adds the reason for the bound (Playwright's own 30 s graceful-close fallback) and makes the Vite server
+close even when closing the browser throws.
+
+--- a/clients/universal/test/ocr/browser.real.test.ts	2026-12-10 13:30:00
++++ b/clients/universal/test/ocr/browser.real.test.ts	2026-12-10 13:30:00
+@@ -102,15 +102,23 @@
+     expect(await page.textContent("#status")).toBe("ready"); // the OCR service worker controls the page
+   }, 120_000);
+ 
++  // Closing can take far longer than Vitest's default 10 s hook limit while the machine is loaded: measured 0.3 s
++  // idle, 12 s and 30.0 s under load (2026-12-10). Playwright's browser.close() asks the browser to exit and, after
++  // its own DEFAULT_PLAYWRIGHT_TIMEOUT (30 s), kills it; so 30 s plus the Vite server's close is the real upper
++  // bound. With the default limit the file failed with "Hook timed out in 10000ms" after all 13 tests had passed.
+   afterAll(async () => {
+-    await browser?.close();
+-    await server?.close();
++    try {
++      await context?.close().catch(() => undefined);
++      await browser?.close();
++    } finally {
++      await server?.close();
++    }
+     if (scores.length > 0) {
+       const report = table(scores);
+       writeFileSync(join(tmpdir(), "billie-ocr-tesseract-chromium.txt"), `${report}\n`);
+       console.log(`Tesseract (Chromium) results\n${report}`);
+     }
+-  });
++  }, 90_000);
+ 
+   const run = (files: string[], currency: string, script?: string) => page.evaluate(([f, c, s]) => (window as unknown as { runOcr: (...args: unknown[]) => Promise<unknown> }).runOcr(f, c, s), [files, currency, script] as const) as Promise<Run>;
+ 

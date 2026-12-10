@@ -43,7 +43,42 @@ bundle, live services, `IDENTITY_RAILS_COMPAT=1` (needs a Rails schema in the id
 
 ## 2. OCR browser test flake (`test/ocr/browser.real.test.ts`)
 
-Pending.
+**Root cause (test infrastructure, not a product defect): the file's `afterAll` runs under Vitest's default 10 s hook
+limit, but closing the browser under load regularly takes longer, up to Playwright's own 30 s graceful-close
+fallback.** All 13 tests pass; the *file* then fails with `Hook timed out in 10000ms` at `afterAll` (line 105). That
+is exactly the nightly review's "fails at file level, under load only; alone it passes 13/13".
+
+Evidence (export `fdv2/ocr` of `468f69e1`, cloned `node_modules`, logs `fdv2/logs/ocr_*.log`, timings
+`fdv2/logs/ocr_timing.tsv`). An instrumented copy (`browser.timing.test.ts`: same file, times `browser.close()` and
+`server.close()`, hook limit raised to 300 s so the measurement itself cannot fail) and the unmodified file were run
+alternately, alone, at ambient load (~72 on 12 cores, other agents) and with 24 extra busy-loop processes:
+
+| Run | Load (1 min) | `browser.close()` | `server.close()` | Result |
+| --- | --- | --- | --- | --- |
+| timing copy, ambient | 72 | 291 ms | 14 ms | 13/13 |
+| unmodified file, ambient | 72-75 | (not instrumented) | | 13/13 tests passed, **file FAILED: afterAll hook timed out (10 000 ms)** |
+| timing copy, +24 busy loops | 75-128 | **30 021 ms** | 5 ms | 13/13 |
+| unmodified file, +24 busy loops | 128-136 | | | 13/13 tests passed, **file FAILED: afterAll hook timed out** |
+| timing copy, `--pool=threads`, +24 | 136-142 | **12 054 ms** | 4 ms | 13/13 |
+| unmodified file, `--hookTimeout=60000`, +24 | 142-127 | | | **13/13, file passed** |
+
+- 30 021 ms is Playwright's cap, not a coincidence: `browser.close()` races a graceful exit against
+  `DEFAULT_PLAYWRIGHT_TIMEOUT = 3e4` and then SIGKILLs the browser (`playwright-core` 1.65.0,
+  `lib/coreBundle.js` `closeOrKill`). So the close is bounded at about 30 s plus the kill; a hook limit of 60-120 s
+  always covers it. The browser here is Google Chrome (`channel: "chrome"`, 158.0.8127.108), whose shutdown is
+  slower than Playwright's headless shell.
+- The pool does not matter (forks and threads both slow); the Vite server always closes in under 20 ms; Tesseract
+  workers are terminated after every recognition (`tesseractEngine.ts` `finally { worker.terminate() }`), and the
+  tests themselves have 120-240 s limits and never came close. No isolation problem: the failure needs no other test.
+- Phase-1's separate `scanned-statement.pdf` failure ("Invalid workerSrc type") is unrelated: it comes from a
+  symlinked `node_modules` (VL-5).
+- WS12 reached the same diagnosis independently: its uncommitted WIP in the live tree raises the hook limit to
+  120 s. This report's measurements add the reason the bound is safe (Playwright's 30 s kill).
+
+**Recommended fix** (WS12; not applied by this agent): `patches/vl2/ocr-browser-afterall.patch` (applies to
+`468f69e1`): explicit `afterAll` limit of 90 s with the reason, close the context first, and close the Vite server in a
+`finally` so a failing browser close cannot leak the dev server into the rest of the run. (`patches/vl/` named in the
+task is claimed by the phase-1 label `claude-b2962c5e-vl`, so the patch is under this agent's `patches/vl2/`.)
 
 ## 3. Independent verification of the Opus nightly repairs (NIGHTLY_REVIEW.md §3 rows 1-38)
 
