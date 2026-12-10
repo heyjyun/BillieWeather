@@ -103,7 +103,8 @@ export const HISTORY_TABLES: readonly HistoryTable[] = [
     columns: ["id", "uuid", "remote_id", "account_id", "account_currency_ledger_id", "settled_amount", "settled_currency", "settlement_date", "effective_fx_rate",
       "rate_from_currency", "rate_source", "fee_amount", "status", "reverses_settlement_id", "bank_reference", "source_transaction_id", "decided_by", "fingerprint", "created_at"], excluded: ["updated_at"] },
   { name: "settlement_allocations", key: ["id"], integer: false,
-    columns: ["id", "settlement_id", "transaction_id", "settled_amount", "original_amount", "created_at"], excluded: ["updated_at"] },
+    // final, prior_lifecycle: migration 0039 (what a reversal puts back, PWA-199).
+    columns: ["id", "settlement_id", "transaction_id", "settled_amount", "original_amount", "created_at", "final", "prior_lifecycle"], excluded: ["updated_at"] },
   { name: "tag_rules", key: ["id"], integer: true, columns: ["id", "remote_id", "tag_id", "merchant_key", "category", "account_id", "project_id", "active"], excluded: [] },
   { name: "tag_rule_suppressions", key: ["rule_id", "transaction_id"], integer: false, columns: ["rule_id", "transaction_id"], excluded: [] },
   { name: "recurring_match_members", key: ["transaction_id"], integer: false, columns: ["transaction_id", "recurring_rule_id", "primary_transaction_id"], excluded: [] },

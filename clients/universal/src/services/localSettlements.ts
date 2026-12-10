@@ -55,7 +55,7 @@ type Fact = {
   originalCurrency: string | null; day: string; description: string; merchant: number | null; merchantKey: string; reference: string | null
 };
 const facts = `SELECT t.id, t.account_id AS account, t.amount_cents AS cents,t.entry_origin AS origin,t.settlement_status AS status,
-  (SELECT json_group_array(json_object('id',s0.id,'amount',x.settled_amount,'portion',x.original_amount,'currency',s0.settled_currency,'on',s0.settlement_date))
+  (SELECT json_group_array(json_object('id',s0.id,'amount',x.settled_amount,'portion',x.original_amount,'currency',s0.settled_currency,'on',s0.settlement_date,'final',x.final))
    FROM settlement_allocations x JOIN settlements s0 ON s0.id=x.settlement_id WHERE x.transaction_id=t.id AND s0.status='confirmed') AS allocations,
   CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END AS currency,
   t.original_amount AS original,t.original_currency AS originalCurrency,t.booked_on AS day,t.description,
@@ -99,7 +99,31 @@ function original(entry: Fact) {
   if (["manual", "recurring", "receipt"].includes(entry.origin)) return { amount: recorded(entry), currency: entry.currency };
   return { amount: null, currency: null };
 }
-type Allocation = { id: number; amount: string; portion: string | null; currency: string; on: string };
+type Allocation = { id: number; amount: string; portion: string | null; currency: string; on: string; final: number | null };
+
+// What a reversal puts back (PWA-199, the website's Finance::Lifecycle.unsettled!): the lifecycle an entry had before
+// its first settlement, or awaiting the bank when that was never recorded (allocations from before migration 0039).
+type Lifecycle = { bank_posting_status: string; settlement_status: string; reconciliation_status: string };
+const AWAITING: Lifecycle = { bank_posting_status: "pending", settlement_status: "unsettled", reconciliation_status: "unreconciled" };
+const UNSETTLED_PAIRS = ["posted/not_required", "pending/not_required", "pending/unsettled", "posted/unsettled",
+  "cancelled/not_required", "cancelled/unsettled", "reversed/not_required"];
+export function unsettledLifecycle(prior: string | null): Lifecycle {
+  let recorded: Partial<Lifecycle> = {};
+  try { const parsed = prior ? JSON.parse(prior) : null; if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) recorded = parsed; } catch { /* unreadable: as never recorded */ }
+  const pick = (key: keyof Lifecycle) => typeof recorded[key] === "string" ? recorded[key]! : AWAITING[key];
+  let state: Lifecycle = { bank_posting_status: pick("bank_posting_status"), settlement_status: pick("settlement_status"), reconciliation_status: pick("reconciliation_status") };
+  if (!UNSETTLED_PAIRS.includes(state.bank_posting_status + "/" + state.settlement_status)) state = { ...AWAITING };
+  if (!(state.reconciliation_status === "reconciled" && state.settlement_status === "not_required")) state.reconciliation_status = "unreconciled";
+  return state;
+}
+// The prior lifecycle a new allocation records: the entry's own state before its first confirmed allocation, else the
+// one its earliest allocation carries (Finance::Settlements::Recorder#allocate!). Evaluated before the entry is updated.
+const PRIOR_LIFECYCLE = `CASE WHEN EXISTS (SELECT 1 FROM settlement_allocations p JOIN settlements ps ON ps.id=p.settlement_id
+    WHERE p.transaction_id=? AND ps.status='confirmed' AND ps.uuid<>?)
+  THEN (SELECT p.prior_lifecycle FROM settlement_allocations p JOIN settlements ps ON ps.id=p.settlement_id
+    WHERE p.transaction_id=? AND ps.status='confirmed' AND ps.uuid<>? AND p.prior_lifecycle IS NOT NULL ORDER BY p.id LIMIT 1)
+  ELSE (SELECT json_object('bank_posting_status',bank_posting_status,'settlement_status',settlement_status,'reconciliation_status',reconciliation_status)
+    FROM transactions WHERE id=?) END`;
 function localRevision(entry: Fact) { return JSON.stringify([entry.id, entry.account, entry.day, entry.description, entry.merchant, entry.cents, entry.currency, entry.original, entry.originalCurrency, entry.status, entry.allocations]); }
 function allocations(entry: Fact): Allocation[] { return JSON.parse(entry.allocations); }
 function decimal4(value: bigint) {
@@ -277,8 +301,9 @@ export async function confirmLocalSettlement(db: SqlDriver, id: number, input: M
     const partial = !!values.originalPortion;
     const latest = member.previous.reduce((last, p) => last > p.on ? last : p.on, on);
     writes.push({
-      sql: `INSERT INTO settlement_allocations(settlement_id,transaction_id,settled_amount,original_amount,created_at,updated_at)
-        SELECT id,?,?,?,?,? FROM settlements WHERE uuid=?`, params: [member.entry.id, member.amount, member.portion, at, at, uuid]
+      sql: `INSERT INTO settlement_allocations(settlement_id,transaction_id,settled_amount,original_amount,created_at,updated_at,final,prior_lifecycle)
+        SELECT id,?,?,?,?,?,?,${PRIOR_LIFECYCLE} FROM settlements WHERE uuid=?`,
+      params: [member.entry.id, member.amount, member.portion, at, at, partial ? 0 : 1, member.entry.id, uuid, member.entry.id, uuid, member.entry.id, uuid]
     },
       {
         sql: `UPDATE transactions SET settled_amount=?,settled_currency=?,settled_on=?,bank_posting_status=?,settlement_status=?,
@@ -305,17 +330,24 @@ export async function reverseLocalSettlement(db: SqlDriver, id: number, settleme
   const memberQuery = "SELECT count(*) AS n FROM settlement_allocations WHERE settlement_id=?";
   writes.unshift(requireRow(`SELECT 1 FROM (${memberQuery}) WHERE n=?`, [settlementId, members.length]));
   if (!members.length) throw new Error("settlement_changed");
+  const priorQuery = "SELECT transaction_id AS id,prior_lifecycle AS prior FROM settlement_allocations WHERE settlement_id=?";
+  const priors = new Map((await db.select<{ id: number; prior: string | null }>(priorQuery, [settlementId])).map(p => [p.id, p.prior]));
   for (const member of members) {
     writes.unshift(unchanged(facts + " AND t.id=?", [member.id], member));
+    const prior = priors.get(member.id) ?? null;
+    writes.unshift(requireRow("SELECT 1 FROM settlement_allocations WHERE settlement_id=? AND transaction_id=? AND prior_lifecycle IS ?", [settlementId, member.id, prior]));
     const remaining = allocations(member).filter(a => a.id !== settlementId);
     const total = remaining.reduce((sum, a) => sum + scaled(a.amount, 4), 0n);
     const left = outstanding(member, remaining);
-    const complete = !!remaining.length && left.amount !== null && scaled(left.amount, 4) === 0n;
+    // An allocation the bank's posting completed stays final when an earlier partial one is reversed (PWA-199).
+    const complete = remaining.some(a => a.final === 1) || (!!remaining.length && left.amount !== null && scaled(left.amount, 4) === 0n);
+    const state: Lifecycle = remaining.length
+      ? { settlement_status: complete ? "settled" : "partially_settled", bank_posting_status: complete ? "posted" : "pending", reconciliation_status: "reconciled" }
+      : unsettledLifecycle(prior);
     writes.push({
       sql: `UPDATE transactions SET settled_amount=?,settled_currency=?,settled_on=?,settlement_status=?,
       bank_posting_status=?,reconciliation_status=?,updated_at=? WHERE id=?`, params: [remaining.length ? decimal4(total) : null, remaining[0]?.currency ?? null,
-      remaining.map(a => a.on).sort().at(-1) ?? null, complete ? "settled" : remaining.length ? "partially_settled" : "unsettled", complete ? "posted" : "pending",
-      remaining.length ? "reconciled" : "unreconciled", at, member.id]
+      remaining.map(a => a.on).sort().at(-1) ?? null, state.settlement_status, state.bank_posting_status, state.reconciliation_status, at, member.id]
     });
   }
   if (st.source !== null) {

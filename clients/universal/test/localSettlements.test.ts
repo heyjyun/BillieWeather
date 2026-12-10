@@ -94,3 +94,43 @@ it("guards partial retries and reverses both members of a grouped settlement whi
     expect(await sql.select("SELECT settled_into_id FROM transactions WHERE id=?", [source])).toEqual([{ settled_into_id: null }]);
   } finally { db.close(); }
 });
+
+// PWA-199 (device half of WS07's Recorder rule): a reversal puts back exactly the lifecycle the entry had when its
+// first settlement was recorded, and an allocation recorded as the bank's final posting keeps the entry settled.
+it("a reversal restores the lifecycle captured when the settlement was recorded, not a fixed pending state", async () => {
+  const { db, sql, id, source } = await fixture();
+  try {
+    // An entry the bank already shows as posted, still waiting for its settled amount.
+    await sql.execute("UPDATE transactions SET bank_posting_status='posted',reconciliation_status='unreconciled' WHERE id=?", [id]);
+    await confirmLocalSettlement(sql, id, { source });
+    expect(await sql.select("SELECT bank_posting_status,settlement_status,reconciliation_status FROM transactions WHERE id=?", [id]))
+      .toEqual([{ bank_posting_status: "posted", settlement_status: "settled", reconciliation_status: "reconciled" }]);
+    await reverseLocalSettlement(sql, id, (await settlementReview(sql, id)).settlementId!);
+    expect(await sql.select("SELECT bank_posting_status,settlement_status,reconciliation_status,settled_amount FROM transactions WHERE id=?", [id]))
+      .toEqual([{ bank_posting_status: "posted", settlement_status: "unsettled", reconciliation_status: "unreconciled", settled_amount: null }]);
+    // The reversed entry can be settled again and reversed again to the same state.
+    await confirmLocalSettlement(sql, id, { amount: "-12.00", currency: "USD", on: "2026-11-21" });
+    await reverseLocalSettlement(sql, id, (await settlementReview(sql, id)).settlementId!);
+    expect(await sql.select("SELECT bank_posting_status,settlement_status FROM transactions WHERE id=?", [id]))
+      .toEqual([{ bank_posting_status: "posted", settlement_status: "unsettled" }]);
+  } finally { db.close(); }
+});
+
+it("reversing an earlier partial settlement keeps the entry settled by its remaining final allocation", async () => {
+  const { db, sql, id } = await fixture();
+  try {
+    const review = await settlementReview(sql, id);
+    await confirmLocalSettlement(sql, id, { revision: review.revision, amount: "-4.80", originalPortion: "-4.00", currency: "USD", on: "2026-11-20" });
+    const partial = (await settlementReview(sql, id)).settlementId!;
+    const latest = await settlementReview(sql, id);
+    await confirmLocalSettlement(sql, id, { revision: latest.revision, amount: "-7.20", currency: "USD", on: "2026-11-22" });
+    expect((await settlementReview(sql, id)).settlementIds).toHaveLength(2);
+    await reverseLocalSettlement(sql, id, partial);
+    expect(await sql.select("SELECT bank_posting_status,settlement_status,reconciliation_status,settled_amount FROM transactions WHERE id=?", [id]))
+      .toEqual([{ bank_posting_status: "posted", settlement_status: "settled", reconciliation_status: "reconciled", settled_amount: "-7.2000" }]);
+    // The last allocation reversed: back to the state before the first settlement (awaiting the bank).
+    await reverseLocalSettlement(sql, id, (await settlementReview(sql, id)).settlementId!);
+    expect(await sql.select("SELECT bank_posting_status,settlement_status,reconciliation_status FROM transactions WHERE id=?", [id]))
+      .toEqual([{ bank_posting_status: "pending", settlement_status: "unsettled", reconciliation_status: "unreconciled" }]);
+  } finally { db.close(); }
+});
