@@ -38,7 +38,7 @@ module Finance
 
       def candidate_transactions
         matched_ids = Finance::ReceivablePayment.where(user: @user).where.not(ledger_transaction_id: nil).select(:ledger_transaction_id)
-        Finance::Transaction.included.income_kind.where(user: @user, booked_on: (Date.current - WINDOW_DAYS)..).where.not(id: matched_ids)
+        Finance::Transaction.included.income_kind.where(user: @user, booked_on: (@user.finance_today - WINDOW_DAYS)..).where.not(id: matched_ids)
       end
 
       def open_invoices

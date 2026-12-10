@@ -114,12 +114,27 @@ class FinanceReceivableInvoiceTest < ActiveSupport::TestCase
   end
 
   test "promise_status distinguishes unresolved, overdue_unresolved, partially_fulfilled and none" do
+    # The dates are the person's local dates; a UTC person makes travel_to(Date) midnight that same local day.
+    @user.update!(time_zone: "UTC")
     assert_equal "none", @invoice.promise_status
     travel_to(Date.new(2098, 12, 20)) { @invoice.record_payment_promise!(on: Date.new(2099, 1, 1), amount: "100") }
     travel_to(Date.new(2098, 12, 25)) { assert_equal "unresolved", @invoice.reload.promise_status }
     travel_to(Date.new(2099, 1, 2)) { assert_equal "overdue_unresolved", @invoice.reload.promise_status }
     travel_to(Date.new(2099, 1, 3)) { @invoice.record_payment!(amount: "10", received_on: Date.new(2099, 1, 3)) }
     assert_equal "partially_fulfilled", @invoice.reload.promise_status
+  end
+
+  test "promise and hold dates are the person's local date, not UTC, on a US evening" do
+    @user.update!(time_zone: "Central Time (US & Canada)")
+    # 20:30 in Chicago on Nov 19 is already Nov 20 in UTC.
+    travel_to(Time.utc(2026, 11, 20, 2, 30)) do
+      @invoice.record_payment_promise!(on: Date.new(2026, 11, 19), amount: "100")
+      assert_equal Date.new(2026, 11, 19), @invoice.reload.promise_recorded_on
+      assert_equal "unresolved", @invoice.promise_status, "the promised day has not ended where the person lives"
+      @invoice.place_on_hold!(reason: "dispute", until_date: Date.new(2026, 11, 30))
+      assert_equal Date.new(2026, 11, 19), @invoice.collection_events.find_by!(kind: "invoice_disputed").effective_on
+    end
+    travel_to(Time.utc(2026, 11, 21, 2, 30)) { assert_equal "overdue_unresolved", @invoice.reload.promise_status }
   end
 
   test "recording a new promise over an active one is a correction, not a fresh promise" do

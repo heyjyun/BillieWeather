@@ -133,7 +133,7 @@ module Finance
       return "none" unless promise_active?
       paid = paid_toward_active_promise
       return "partially_fulfilled" if paid.positive?
-      (Date.current > promised_payment_on) ? "overdue_unresolved" : "unresolved"
+      (user.finance_today > promised_payment_on) ? "overdue_unresolved" : "unresolved"
     end
 
     # Explicit write-off of the remaining balance (actual bad debt).
@@ -173,7 +173,7 @@ module Finance
         correcting = promise_active?
         previous_on = promised_payment_on
         previous_amount = promised_payment_amount
-        update!(promised_payment_on: date, promised_payment_amount: value, promise_recorded_on: Date.current)
+        update!(promised_payment_on: date, promised_payment_amount: value, promise_recorded_on: user.finance_today)
         if correcting
           Finance::ReceivableCollectionEvent.record!(self, "outcome_corrected",
             metadata: {subject: "payment_promise", previous_promised_payment_on: previous_on.iso8601, previous_promised_payment_amount: previous_amount&.to_s,
@@ -212,7 +212,7 @@ module Finance
         date = until_date.is_a?(Date) ? until_date : Date.iso8601(until_date.to_s)
         update!(hold_reason: reason, collection_hold_until: date)
         Finance::ReceivableCollectionEvent.record!(self, "invoice_disputed", metadata: {hold_reason: reason, collection_hold_until: date.iso8601},
-          effective_on: Date.current, source: "user")
+          effective_on: user.finance_today, source: "user")
       end
     rescue ArgumentError, TypeError
       raise InvalidOperation, "invalid_date"
