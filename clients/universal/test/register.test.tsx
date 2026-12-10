@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The in-app Create Account screen: validation, the inline "Verify Email" flow (the emailed
 // one-click link, resend, change email, verification detected in the background), Google (success,
-// link, cancellation, failure), navigation, localization and accessibility. The identity service is
+// link, cancellation, failure), the emailed 8-digit code typed into the registering client (F3: a link
+// opened elsewhere no longer verifies), navigation, localization and accessibility. The identity service is
 // faked at the fetch boundary; signing in (and creating the account) afterwards goes through the
 // existing useAccount().signIn, triggered only by an explicit Sign Up click once verified.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -311,6 +312,212 @@ describe("email registration", () => {
     fillForm();
     fireEvent.click(screen.getByRole("button", { name: en.verifyEmail }));
     expect((await screen.findByRole("alert")).textContent).toBe(message);
+  });
+});
+
+describe("email registration with a code (identity service says verification: link_code)", () => {
+  const CODE = "12345678";
+  let wrongLeft: number;
+  /** A mocked identity service that takes codes: five wrong ones end the registration. */
+  const withCodes = (extra: Record<string, Handler> = {}) => {
+    wrongLeft = 5;
+    fakeIdentity({
+      "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 8, max: 128 }, verification: "link_code" } }),
+      "POST /v1/registrations": (_p, body) => ({ status: 202, body: { registration_id: ID, registration_secret: "s3cret", email: String(body.email).trim().toLowerCase(), verification: "link_code", code_attempts_remaining: 5,
+        resend_available_at: new Date(Date.now() + 60_000).toISOString(), resends_remaining: 4, expires_at: "2026-11-18T12:00:00Z" } }),
+      [`POST /v1/registrations/${ID}/verify-code`]: (_p, body) => {
+        if (body.code === CODE) return { status: 200, body: { status: "verified", email: "new@example.org" } };
+        wrongLeft -= 1;
+        return wrongLeft > 0 ? { status: 422, body: { error: "invalid_code", attempts_remaining: wrongLeft } } : { status: 429, body: { error: "too_many_attempts" } };
+      },
+      ...extra,
+    });
+  };
+  const codeField = () => screen.getByLabelText(en.check.codeLabel) as HTMLInputElement;
+  const codeRequests = () => requests.filter((r) => r.path === `POST /v1/registrations/${ID}/verify-code`);
+  const confirm = () => fireEvent.click(screen.getByRole("button", { name: en.check.confirmCode }));
+  const wrongText = (left: number) => `${en.check.codeWrong} ${en.check.codeAttempts.replace("{remaining}", String(left))}`;
+  async function pendingWithCodes() {
+    show("en");
+    await waitFor(() => expect(requests.some((r) => r.path === "GET /v1/config")).toBe(true));
+    await verifyAndWait();
+  }
+
+  it("the right code, typed in this client, verifies the address; only the Sign Up click then creates the account", async () => {
+    withCodes();
+    await pendingWithCodes();
+    expect(screen.getByText(en.check.instructionsCode, { exact: false })).toBeTruthy();
+    expect(screen.queryByText(en.check.instructions, { exact: false })).toBeNull();
+    const field = codeField();
+    expect(field.getAttribute("inputmode")).toBe("numeric");
+    expect(field.getAttribute("autocomplete")).toBe("one-time-code");
+    expect(signUpButton().disabled).toBe(true);
+
+    fireEvent.change(field, { target: { value: "1234 5678" } }); // as pasted from the email
+    expect(field.value).toBe(CODE);
+    confirm();
+    expect(await screen.findByText(en.emailVerified)).toBeTruthy();
+    expect(codeRequests().map((r) => r.body)).toEqual([{ registration_secret: "s3cret", code: CODE }]);
+    expect(screen.queryByLabelText(en.check.codeLabel)).toBeNull();
+    // Verification alone never creates the account or signs anyone in.
+    expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/complete`)).toBe(false);
+    expect(signIn).not.toHaveBeenCalled();
+    expect(signUpButton().disabled).toBe(false);
+
+    fireEvent.click(signUpButton());
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith("new@example.org", "a unique passphrase"));
+    expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/complete` && r.body.registration_secret === "s3cret")).toBe(true);
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(/passphrase|s3cret|12345678/);
+  });
+
+  it("a hyphenated code is accepted, and Enter in the code field confirms it without submitting the form", async () => {
+    withCodes();
+    await pendingWithCodes();
+    fireEvent.change(codeField(), { target: { value: "1234-5678" } });
+    expect(codeField().value).toBe(CODE);
+    fireEvent.keyDown(codeField(), { key: "Enter" });
+    expect(await screen.findByText(en.emailVerified)).toBeTruthy();
+    expect(codeRequests().length).toBe(1);
+    expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/complete`)).toBe(false);
+  });
+
+  it("a wrong code says how many attempts are left and keeps the registration", async () => {
+    withCodes();
+    await pendingWithCodes();
+    fireEvent.change(codeField(), { target: { value: "00000000" } });
+    confirm();
+    expect(await screen.findByText(wrongText(4))).toBeTruthy();
+    const field = codeField();
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")!.split(" ").map((id) => document.getElementById(id)?.textContent)).toContain(wrongText(4));
+    expect(field.value).toBe("");
+    await waitFor(() => expect(document.activeElement).toBe(field)); // ready for the next try
+    expect(screen.getByText(en.check.sentTo, { exact: false })).toBeTruthy(); // still pending
+    expect(signUpButton().disabled).toBe(true);
+    expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/cancel`)).toBe(false);
+    // The same registration still takes the right code.
+    fireEvent.change(field, { target: { value: CODE } });
+    confirm();
+    expect(await screen.findByText(en.emailVerified)).toBeTruthy();
+  });
+
+  it("the fifth wrong code ends the registration: a specific message, no Sign Up, Start again", async () => {
+    withCodes();
+    await pendingWithCodes();
+    for (let left = 4; left >= 1; left -= 1) {
+      fireEvent.change(codeField(), { target: { value: "00000000" } });
+      confirm();
+      expect(await screen.findByText(wrongText(left))).toBeTruthy();
+      await waitFor(() => expect(codeField().disabled).toBe(false));
+    }
+    fireEvent.change(codeField(), { target: { value: "00000000" } });
+    confirm();
+    expect(await screen.findByText(en.check.codeEnded, { exact: false })).toBeTruthy();
+    expect(codeRequests().length).toBe(5);
+    expect(screen.queryByLabelText(en.check.codeLabel)).toBeNull();
+    expect(screen.queryByText(en.check.expired, { exact: false })).toBeNull();
+    expect(signUpButton().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: en.check.startAgain }));
+    expect(screen.queryByText(en.check.codeEnded, { exact: false })).toBeNull();
+    await waitFor(() => expect((screen.getByRole("button", { name: en.verifyEmail }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it.each([[""], ["1234567"], ["1234abcd"], ["12 34"]])("a malformed code (%j) is refused here, without a request", async (value) => {
+    withCodes();
+    await pendingWithCodes();
+    fireEvent.change(codeField(), { target: { value } });
+    confirm();
+    expect(await screen.findByText(en.check.codeInvalid)).toBeTruthy();
+    expect(codeField().getAttribute("aria-invalid")).toBe("true");
+    expect(codeRequests()).toEqual([]);
+    expect(signUpButton().disabled).toBe(true);
+  });
+
+  it("an expired registration answers the code with the ordinary expired state", async () => {
+    withCodes({ [`POST /v1/registrations/${ID}/verify-code`]: () => ({ status: 410, body: { error: "registration_expired" } }) });
+    await pendingWithCodes();
+    fireEvent.change(codeField(), { target: { value: CODE } });
+    confirm();
+    expect(await screen.findByText(en.check.expired, { exact: false })).toBeTruthy();
+    expect(screen.queryByText(en.check.codeEnded, { exact: false })).toBeNull();
+  });
+
+  it("a rate-limited check is reported and the registration is kept", async () => {
+    withCodes({ [`POST /v1/registrations/${ID}/verify-code`]: () => ({ status: 429, body: { error: "rate_limited", retry_after: 30 } }) });
+    await pendingWithCodes();
+    fireEvent.change(codeField(), { target: { value: CODE } });
+    confirm();
+    expect((await screen.findByRole("alert")).textContent).toBe(en.errors.rate_limited);
+    expect(codeField().value).toBe(CODE);
+  });
+
+  it("the status poll still verifies (website: the link opened in this same browser)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    withCodes();
+    await pendingWithCodes();
+    expect(codeField()).toBeTruthy();
+    await becomeVerified();
+    expect(codeRequests()).toEqual([]);
+    expect(signUpButton().disabled).toBe(false);
+  });
+
+  it("a resend says that only the newest link and code work, and clears what was typed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    withCodes();
+    await pendingWithCodes();
+    fireEvent.change(codeField(), { target: { value: "0000" } });
+    await act(async () => {});
+    await act(async () => { vi.advanceTimersByTime(61_000); });
+    fireEvent.click(screen.getByRole("button", { name: en.check.resend }));
+    expect(await screen.findByText(en.check.resentCode)).toBeTruthy();
+    expect(codeField().value).toBe("");
+  });
+
+  it("sends client: \"app\" only inside the Tauri app, where the copy says the link page shows the same code", async () => {
+    withCodes();
+    await pendingWithCodes();
+    const web = requests.find((r) => r.path === "POST /v1/registrations")!;
+    expect(Object.keys(web.body).sort()).toEqual(["email", "locale", "password"]);
+    cleanup();
+
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    try {
+      withCodes();
+      await pendingWithCodes();
+      const app = requests.find((r) => r.path === "POST /v1/registrations")!;
+      expect(Object.keys(app.body).sort()).toEqual(["client", "email", "locale", "password"]);
+      expect(app.body.client).toBe("app");
+      expect(screen.getByText(en.check.instructionsCodeApp, { exact: false })).toBeTruthy();
+      expect(screen.queryByText(en.check.instructionsCode, { exact: false })).toBeNull();
+    } finally {
+      delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+    }
+  });
+
+  it("an older service (verification: link) shows no code field and never calls verify-code", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    show("en"); // the default mocked service of this file says "link"
+    await waitFor(() => expect(requests.some((r) => r.path === "GET /v1/config")).toBe(true));
+    await verifyAndWait();
+    expect(screen.queryByLabelText(en.check.codeLabel)).toBeNull();
+    expect(screen.queryByRole("button", { name: en.check.confirmCode })).toBeNull();
+    expect(screen.getByText(en.check.instructions, { exact: false })).toBeTruthy();
+    await becomeVerified();
+    expect(signUpButton().disabled).toBe(false);
+    expect(codeRequests()).toEqual([]);
+  });
+
+  it.each(LOCALES)("%s: the code field and its button are labelled in the interface language", async (locale) => {
+    withCodes();
+    const r = MESSAGES[locale].register;
+    show(locale);
+    await waitFor(() => expect(requests.some((request) => request.path === "GET /v1/config")).toBe(true));
+    fireEvent.change(screen.getByLabelText(r.email), { target: { value: "new@example.org" } });
+    fireEvent.change(screen.getByLabelText(r.password), { target: { value: "a unique passphrase" } });
+    fireEvent.click(screen.getByRole("button", { name: r.verifyEmail }));
+    expect(await screen.findByLabelText(r.check.codeLabel)).toBeTruthy();
+    expect(screen.getByRole("button", { name: r.check.confirmCode })).toBeTruthy();
+    expect(screen.getByText(r.check.instructionsCode, { exact: false })).toBeTruthy();
   });
 });
 

@@ -12,7 +12,7 @@ const API = `${IDENTITY_ORIGIN}/v1`;
 export const IDENTITY_IS_LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(IDENTITY_ORIGIN);
 
 export type RegistrationErrorCode =
-  | "invalid" | "registration_expired" | "too_many_attempts" | "email_taken"
+  | "invalid" | "invalid_code" | "registration_expired" | "too_many_attempts" | "email_taken"
   | "resend_too_soon" | "resend_limit" | "already_confirmed" | "not_verified" | "already_completed" | "rate_limited" | "registration_closed" | "mail_unavailable" | "mail_rejected"
   | "google_unavailable" | "flow_not_ready" | "invalid_password" | "google_taken" | "locked"
   | "google_other_account" | "account_unavailable" | "not_found" | "service_not_ready"
@@ -20,7 +20,7 @@ export type RegistrationErrorCode =
   | "offline" | "unreachable" | "local_server_down" | "unknown";
 
 const KNOWN: readonly RegistrationErrorCode[] = [
-  "invalid", "registration_expired", "too_many_attempts", "email_taken",
+  "invalid", "invalid_code", "registration_expired", "too_many_attempts", "email_taken",
   "resend_too_soon", "resend_limit", "already_confirmed", "not_verified", "already_completed", "rate_limited", "registration_closed", "mail_unavailable", "mail_rejected",
   "google_unavailable", "flow_not_ready", "invalid_password", "google_taken", "locked",
   "google_other_account", "account_unavailable", "not_found", "service_not_ready",
@@ -84,14 +84,18 @@ export interface IdentityConfig {
   googleSignIn: boolean;
   /** False when the service has no mail provider (`email_verification: "unavailable"`): only Google can create accounts. */
   emailRegistrationOpen: boolean;
+  /** `verification: "link_code"`: the registering client proves the mailbox by typing the emailed 8-digit code
+   * (or, on the website, by opening the link in the same browser). An older service says "link": no code. */
+  codeVerification: boolean;
 }
 
 export async function fetchIdentityConfig(): Promise<IdentityConfig> {
-  const json = await call<{ registration_open: boolean; google_available: boolean; google_sign_in?: boolean; email_registration_open?: boolean; email_verification?: string;
+  const json = await call<{ registration_open: boolean; google_available: boolean; google_sign_in?: boolean; email_registration_open?: boolean; email_verification?: string; verification?: string;
     password: { min: number; max: number }; mail_delivery?: MailDelivery }>("/config", "GET");
   return { registrationOpen: json.registration_open, googleAvailable: json.google_available, passwordMin: json.password.min, passwordMax: json.password.max,
     mailDelivery: json.mail_delivery ?? null, googleSignIn: json.google_available && json.google_sign_in === true,
-    emailRegistrationOpen: json.registration_open && json.email_registration_open !== false && json.email_verification !== "unavailable" };
+    emailRegistrationOpen: json.registration_open && json.email_registration_open !== false && json.email_verification !== "unavailable",
+    codeVerification: json.verification === "link_code" };
 }
 
 // --- email + password ------------------------------------------------------------------------
@@ -99,8 +103,17 @@ export async function fetchIdentityConfig(): Promise<IdentityConfig> {
 /** Email sign-up asks only for an email and a password; the nickname and region are chosen after the first sign-in. */
 export interface SignUpDetails { email: string; password: string; locale: string }
 
-/** Kept in memory only. The secret lets this app poll for, resend or cancel its own registration; it cannot verify it. */
-export interface PendingRegistration { id: string; secret: string; email: string; resendAvailableAt: string; resendsRemaining: number }
+/** Kept in memory only. The secret lets this app poll for, resend or cancel its own registration; alone it cannot
+ * verify it. `codeVerification`: the service accepts the emailed code from this client (verifyRegistrationCode);
+ * `codeAttemptsRemaining`: wrong codes still allowed before the service ends the registration (null if not told). */
+export interface PendingRegistration {
+  id: string; secret: string; email: string; resendAvailableAt: string; resendsRemaining: number;
+  codeVerification: boolean; codeAttemptsRemaining: number | null;
+}
+
+/** Inside the Tauri shell (desktop, iOS, Android) as opposed to the plain web build. Checked here, without
+ * importing the platform module, so this file keeps importing nothing but the deadline helper. */
+export const isAppClient = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 /** The identity service created the account at once (EMAIL_VERIFICATION_REQUIRED=false there): sign in next. Its address is NOT verified. */
 export interface CreatedAccount { email: string; nickname: string | null; emailVerified: boolean }
@@ -110,31 +123,56 @@ export type RegistrationStart = { kind: "created"; account: CreatedAccount } | {
 
 type StartResponse =
   | { status: "created"; email: string; nickname: string | null; email_verified: boolean }
-  | { status?: undefined; registration_id: string; registration_secret: string; email: string; resend_available_at: string; resends_remaining: number };
+  | { status?: undefined; registration_id: string; registration_secret: string; email: string; resend_available_at: string; resends_remaining: number; verification?: string; code_attempts_remaining?: number };
 
+const attempts = (value: unknown): number | null => (typeof value === "number" ? value : null);
+
+/** `client: "app"` (Tauri only; absent on the web build) is a label: the service uses it to name the starting
+ * device as the BillieWeather app in the email and on the link page. It grants nothing. */
 export async function startRegistration(details: SignUpDetails): Promise<RegistrationStart> {
-  const json = await call<StartResponse>("/registrations", "POST", { email: details.email, password: details.password, locale: details.locale });
+  const json = await call<StartResponse>("/registrations", "POST", { email: details.email, password: details.password, locale: details.locale, client: isAppClient() ? "app" : undefined });
   if (json.status === "created") return { kind: "created", account: { email: json.email, nickname: json.nickname, emailVerified: json.email_verified === true } };
-  return { kind: "pending", pending: { id: json.registration_id, secret: json.registration_secret, email: json.email, resendAvailableAt: json.resend_available_at, resendsRemaining: json.resends_remaining } };
+  return { kind: "pending", pending: { id: json.registration_id, secret: json.registration_secret, email: json.email, resendAvailableAt: json.resend_available_at, resendsRemaining: json.resends_remaining,
+    codeVerification: json.verification === "link_code", codeAttemptsRemaining: attempts(json.code_attempts_remaining) } };
 }
 
 const segment = (id: string) => encodeURIComponent(id);
 
-/** "pending" until the emailed link is used (in any browser, on any device); then "verified" — ownership is
+/** "pending" until the registering client itself proves the mailbox: the emailed code typed here
+ * (verifyRegistrationCode) or, on the website, the link opened in the same browser. The link opened anywhere
+ * else verifies nothing (an older "link" service still accepts it). Then "verified" — ownership is
  * proven, but nothing is created yet, so the Sign Up button only becomes enabled here; "completed" once this
  * app (or another tab holding the same secret) has clicked Sign Up; "expired" once it can no longer complete. */
 export type RegistrationState =
-  | { status: "pending"; resendAvailableAt: string; resendsRemaining: number }
+  | { status: "pending"; resendAvailableAt: string; resendsRemaining: number; codeAttemptsRemaining: number | null }
   | { status: "verified" | "completed" | "expired" };
 
 export async function registrationStatus(pending: PendingRegistration): Promise<RegistrationState> {
-  const json = await call<{ status: "pending" | "verified" | "completed" | "expired"; resend_available_at?: string; resends_remaining?: number }>(
+  const json = await call<{ status: "pending" | "verified" | "completed" | "expired"; resend_available_at?: string; resends_remaining?: number; code_attempts_remaining?: number }>(
     `/registrations/${segment(pending.id)}/status`, "POST", { registration_secret: pending.secret });
-  if (json.status === "pending") return { status: "pending", resendAvailableAt: json.resend_available_at ?? pending.resendAvailableAt, resendsRemaining: json.resends_remaining ?? pending.resendsRemaining };
+  if (json.status === "pending") return { status: "pending", resendAvailableAt: json.resend_available_at ?? pending.resendAvailableAt, resendsRemaining: json.resends_remaining ?? pending.resendsRemaining,
+    codeAttemptsRemaining: attempts(json.code_attempts_remaining) ?? pending.codeAttemptsRemaining };
   return { status: json.status };
 }
 
-/** A new link (only the newest one works). */
+/** The 8 digits of a typed or pasted code ("1234 5678", "1234-5678", full-width digits), or null when it is not one. */
+export function normalizeRegistrationCode(input: string): string | null {
+  const digits = input.replace(/[\uFF10-\uFF19]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0xFEE0)).replace(/[\s-]+/g, "");
+  return /^[0-9]{8}$/.test(digits) ? digits : null;
+}
+
+/** Proves the mailbox from the registering client: the code from the newest email. "verified" enables Sign Up
+ * (also answered again for a registration already verified); "completed" means the account already exists.
+ * A wrong code throws `invalid_code` with `attemptsRemaining`; the last allowed wrong one throws
+ * `too_many_attempts` and the service ends the registration. A malformed code is refused here, unsent. */
+export async function verifyRegistrationCode(pending: PendingRegistration, code: string): Promise<"verified" | "completed"> {
+  const digits = normalizeRegistrationCode(code);
+  if (!digits) throw new RegistrationError("invalid", { code: ["invalid"] });
+  const json = await call<{ status: "verified" | "completed" }>(`/registrations/${segment(pending.id)}/verify-code`, "POST", { registration_secret: pending.secret, code: digits });
+  return json.status === "completed" ? "completed" : "verified";
+}
+
+/** A new link and a new code (only the newest work; wrong codes already tried stay counted). */
 export async function resendLink(pending: PendingRegistration): Promise<{ resendAvailableAt: string; resendsRemaining: number }> {
   const json = await call<{ resend_available_at: string; resends_remaining: number }>(`/registrations/${segment(pending.id)}/resend`, "POST", { registration_secret: pending.secret });
   return { resendAvailableAt: json.resend_available_at, resendsRemaining: json.resends_remaining };

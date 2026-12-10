@@ -13,8 +13,8 @@ import { AccountError } from "../services/account";
 import { interpolate, LanguageSelect, useI18n } from "../i18n";
 import { GLOBAL_CITIZEN, OTHER, regionOptions, REGION_CODES } from "../services/regions";
 import {
-  cancelGoogle, cancelRegistration, completeGoogle, completeRegistration, fetchIdentityConfig, googleAssertion, googleStatus, IDENTITY_ORIGIN, linkGoogle, type MailDelivery, RegistrationError,
-  registrationStatus, resendLink, startGoogle, startRegistration, type GoogleFlow, type GoogleStatus, type PendingRegistration,
+  cancelGoogle, cancelRegistration, completeGoogle, completeRegistration, fetchIdentityConfig, googleAssertion, googleStatus, IDENTITY_ORIGIN, isAppClient, linkGoogle, type MailDelivery, normalizeRegistrationCode, RegistrationError,
+  registrationStatus, resendLink, startGoogle, startRegistration, verifyRegistrationCode, type GoogleFlow, type GoogleStatus, type PendingRegistration,
 } from "../services/registration";
 import { openExternal } from "../services/session";
 import { NICKNAME_MAX, normalizeNickname, validateNickname } from "../services/profile";
@@ -74,14 +74,21 @@ type Step =
   | { kind: "created"; email: string };
 
 /** Email ownership, tracked inline on the "form" step rather than as a separate screen: the Verify
- * Email button starts it, the registering client polls in the background while the form stays put,
- * and only "verified" enables Sign Up — nothing here creates an account or signs anyone in. */
+ * Email button starts it, the person types the emailed code here (the registering client must prove the
+ * mailbox itself: a link opened on some other device proves nothing), the client also polls in the
+ * background (website: the link opened in this same browser), and only "verified" enables Sign Up —
+ * nothing here creates an account or signs anyone in. "expired" with `reason: "attempts"`: the
+ * service ended the registration after too many wrong codes. */
 type EmailVerification =
   | { kind: "idle" }
   | { kind: "sending" }
   | { kind: "pending"; pending: PendingRegistration }
   | { kind: "verified"; pending: PendingRegistration }
-  | { kind: "expired" };
+  | { kind: "expired"; reason?: "attempts" };
+
+/** What the code field keeps: no spaces or hyphens ("1234 5678" and "1234-5678" paste as 8 digits), at most 8 characters. */
+const CODE_LENGTH = 8;
+const typedCode = (value: string) => value.replace(/[\s-]+/g, "").slice(0, CODE_LENGTH);
 
 const FIELD_ORDER = ["nickname", "usage_region", "email", "password", "password_confirmation"];
 
@@ -105,6 +112,12 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const [resendAt, setResendAt] = useState(0);
   const [resendsLeft, setResendsLeft] = useState(4);
   const [now, setNow] = useState(() => Date.now());
+  // The emailed code (identity service with `verification: "link_code"`). Never persisted.
+  const [codeVerification, setCodeVerification] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeProblem, setCodeProblem] = useState<string | null>(null);
+  const codeId = useId();
+  const codeInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const firstRender = useRef(true);
@@ -126,6 +139,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
       setClosed(!config.registrationOpen);
       setEmailClosed(!config.emailRegistrationOpen);
       setDelivery(config.mailDelivery);
+      setCodeVerification(config.codeVerification);
       setService("ready");
     }).catch((caught: unknown) => {
       if (!cancelled) setService(caught instanceof RegistrationError ? caught : new RegistrationError("unknown"));
@@ -147,9 +161,10 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     return () => clearInterval(timer);
   }, [verification.kind]);
 
-  // Waits for the emailed link to be opened (in the browser, on this or any device, or by a scanner-safe
-  // button press), then shows the checkmark and enables Sign Up. Never creates the account or signs anyone
-  // in by itself — only an explicit Sign Up click (submitForm) does that, through completeRegistration.
+  // Waits for the service to report the address verified, then shows the checkmark and enables Sign Up.
+  // With codes that happens through confirmCode below or, on the website, when the link is opened in this
+  // same browser; an older service verifies when the link is opened anywhere. Never creates the account or
+  // signs anyone in by itself — only an explicit Sign Up click (submitForm) does that, through completeRegistration.
   useEffect(() => {
     if (verification.kind !== "pending") return;
     const pending = verification.pending;
@@ -240,6 +255,8 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
       }
       setResendAt(Date.parse(started.pending.resendAvailableAt) || Date.now() + RESEND_SECONDS * 1000);
       setResendsLeft(started.pending.resendsRemaining);
+      setCode("");
+      setCodeProblem(null);
       setVerification({ kind: "pending", pending: started.pending });
     } catch (caught) {
       setVerification({ kind: "idle" });
@@ -272,6 +289,39 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     }
   }
 
+  /** "Confirm code" (or Enter in the code field): this client proves the mailbox with the emailed code.
+   * A wrong code keeps the registration and says how many attempts are left; the service ends it after
+   * too many. An address that already has an account behaves like any wrong code: nothing here tells them apart. */
+  async function confirmCode() {
+    if (verification.kind !== "pending") return;
+    const pending = verification.pending;
+    reset();
+    const refocus = () => setTimeout(() => { codeInput.current?.focus(); codeInput.current?.select(); }, 0);
+    if (!normalizeRegistrationCode(code)) { setCodeProblem(r.check.codeInvalid); refocus(); return; }
+    if (!op.begin("code")) return;
+    setCodeProblem(null);
+    // Only while this registration is still the pending one (the status poll may have moved on meanwhile).
+    const settle = (next: EmailVerification) => setVerification((current) => (current.kind === "pending" && current.pending === pending ? next : current));
+    try {
+      const outcome = await verifyRegistrationCode(pending, code);
+      setCode("");
+      if (outcome === "completed") { await finish(pending.email, values.password); return; }
+      settle({ kind: "verified", pending });
+    } catch (caught) {
+      const failure = caught instanceof RegistrationError ? caught : new RegistrationError("unknown");
+      if (failure.code === "invalid_code") {
+        setCode("");
+        setCodeProblem(failure.attemptsRemaining === null ? r.check.codeWrong : `${r.check.codeWrong} ${interpolate(r.check.codeAttempts, { remaining: failure.attemptsRemaining })}`);
+        refocus();
+      } else if (failure.code === "invalid") { setCodeProblem(r.check.codeInvalid); refocus(); }
+      else if (failure.code === "too_many_attempts") { setCode(""); settle({ kind: "expired", reason: "attempts" }); }
+      else if (failure.code === "registration_expired" || failure.code === "not_found") { setCode(""); settle({ kind: "expired" }); }
+      else setError(errorText(failure));
+    } finally {
+      op.end();
+    }
+  }
+
   async function resend() {
     if (verification.kind !== "pending") return;
     const pending = verification.pending;
@@ -281,7 +331,10 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
       const next = await resendLink(pending);
       setResendAt(Date.parse(next.resendAvailableAt) || Date.now() + RESEND_SECONDS * 1000);
       setResendsLeft(next.resendsRemaining);
-      setNotice(r.check.resent);
+      // The code from the earlier email stopped working with it.
+      setCode("");
+      setCodeProblem(null);
+      setNotice(codes ? r.check.resentCode : r.check.resent);
     } catch (caught) {
       const code = caught instanceof RegistrationError ? caught.code : "unknown";
       if (code === "already_confirmed") { setVerification({ kind: "verified", pending }); return; }
@@ -362,6 +415,8 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   );
 
   const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  // The service said it takes codes: in its configuration, or in its answer to this registration.
+  const codes = verification.kind === "pending" && (codeVerification || verification.pending.codeVerification);
   const verifyDisabled = busy || closed || emailClosed || verification.kind === "pending" || verification.kind === "verified";
 
   let body: ReactNode;
@@ -404,9 +459,28 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
             </p>
           )}
           {verification.kind === "pending" && (
-            <div className="bw-register-pending" role="status" aria-live="polite">
-              <p className="bw-muted">{r.check.sentTo} {verification.pending.email}</p>
-              <p className="bw-muted bw-register-progress"><AnimatedLoading /> {r.check.instructions}</p>
+            <div className="bw-register-pending">
+              <div role="status" aria-live="polite">
+                <p className="bw-muted">{r.check.sentTo} {verification.pending.email}</p>
+                <p className="bw-muted bw-register-progress"><AnimatedLoading /> {!codes ? r.check.instructions : isAppClient() ? r.check.instructionsCodeApp : r.check.instructionsCode}</p>
+              </div>
+              {codes && (
+                <div className="bw-field bw-register-code">
+                  <label htmlFor={codeId}>{r.check.codeLabel}</label>
+                  <div className="bw-register-code-row">
+                    {/* Enter confirms the code; it must not submit the surrounding sign-up form. */}
+                    <input ref={codeInput} id={codeId} data-field="code" className="bw-code-input" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*"
+                      value={code} onChange={(event) => { setCode(typedCode(event.target.value)); setCodeProblem(null); }}
+                      onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void confirmCode(); } }}
+                      disabled={busy} spellCheck={false} autoCapitalize="none" autoCorrect="off"
+                      aria-invalid={codeProblem !== null || undefined} aria-describedby={`${codeId}-status`} />
+                    <AsyncButton type="button" className="bw-button bw-button-dark" disabled={busy} pending={op.active === "code"} loadingLabel={r.check.confirmingCode} onClick={() => void confirmCode()}>
+                      {r.check.confirmCode}
+                    </AsyncButton>
+                  </div>
+                  <small id={`${codeId}-status`} className={codeProblem ? "bw-field-error" : undefined} role="status" aria-live="polite">{codeProblem}</small>
+                </div>
+              )}
               {(delivery === "outbox" || delivery === "memory") && <p className="bw-register-dev-notice" role="note">{r.check.devOutbox}</p>}
               <div className="bw-register-actions">
                 <AsyncButton type="button" pending={op.active === "resend"} loadingLabel={copy.resend} className="bw-button bw-button-outline" disabled={busy || wait > 0 || resendsLeft <= 0} onClick={() => void resend()}>
@@ -418,7 +492,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
           )}
           {verification.kind === "expired" && (
             <p className="bw-message bw-message-warn" role="status" aria-live="polite">
-              {r.check.expired}{" "}
+              {verification.reason === "attempts" ? r.check.codeEnded : r.check.expired}{" "}
               <button type="button" className="bw-link-button" disabled={busy} onClick={() => setVerification({ kind: "idle" })}>{r.check.startAgain}</button>
             </p>
           )}

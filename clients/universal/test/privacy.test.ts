@@ -413,12 +413,13 @@ describe("data isolation", () => {
       "`/google/flows/${segment(flow.id)}/assertion`", "`/google/flows/${segment(flow.id)}/cancel`", "`/google/flows/${segment(flow.id)}/complete`", "`/google/flows/${segment(flow.id)}/link`",
       "`/google/flows/${segment(flow.id)}/status`", "`/registrations/${segment(pending.id)}/cancel`", "`/registrations/${segment(pending.id)}/complete`",
       "`/registrations/${segment(pending.id)}/resend`", "`/registrations/${segment(pending.id)}/status`",
+      "`/registrations/${segment(pending.id)}/verify-code`",
     ].sort());
     // Every key any request body may carry.
     const bodies = [...source.matchAll(/"POST",\s*\{([^}]*)\}/g)].map((match) => match[1]);
-    expect(bodies.length).toBe(11);
+    expect(bodies.length).toBe(12);
     const keys = new Set(bodies.flatMap((body) => body.split(",").map((part) => part.split(":")[0].trim()).filter(Boolean)));
-    expect([...keys].sort()).toEqual(["code_challenge", "code_challenge_method", "code_verifier", "email", "locale", "nickname", "password", "password_confirmation", "registration_secret", "usage_region"].sort());
+    expect([...keys].sort()).toEqual(["client", "code", "code_challenge", "code_challenge_method", "code_verifier", "email", "locale", "nickname", "password", "password_confirmation", "registration_secret", "usage_region"].sort());
     // Only the Create Account and Sign In screens use it (Sign In: "Sign in with Google").
     const callers = all.filter((file) => file !== REGISTRATION && /services\/registration"/.test(readFileSync(file, "utf8")));
     expect(callers.sort()).toEqual([join(ROOT, "src/pages/Login.tsx"), join(ROOT, "src/pages/Register.tsx")]);
