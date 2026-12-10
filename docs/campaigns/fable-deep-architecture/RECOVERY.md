@@ -17,6 +17,18 @@ this campaign. A new authorized Claude Code session (model Fable 5.2) resumes by
    `psql -l | grep -E 'fd[0-9v]+'`.
 5. Scratch data lived in the old session's scratchpad and can be gone. Nothing durable is kept there.
 
+## Pre-Fable phase (from 2026-12-10 13:00 CST)
+
+- The twelve Fable workstream agents stopped at ~12:55 on the usage limit. Their uncommitted work was copied to
+  `~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/` (`HEAD`, `status.txt`, `claims.txt`,
+  `tracked.diff` to `git apply` on that HEAD, `untracked.tgz`). Restore only paths that are missing from the
+  tree, and only after checking they were not committed since.
+- The lead continues on Opus 5.5 with six workstream sub-leads, a verification lead, a coordinator, a handoff
+  agent and two backlog agents (registry: `AGENT-REGISTRY.json`, dashboard: `PRE-FABLE-STATUS.md`).
+- To start Fable: paste `FABLE-MASTER-PROMPT.md` into a new session.
+- Heavy test runs go through `/private/tmp/claude-501/s/392641121415/scratchpad/bin/test-slot` (4 slots). The
+  scratchpad can vanish on reboot; recreate the script from the brief if needed.
+
 Restart prompt for a new session:
 
 > Resume the Fable deep architecture campaign in /Users/jyunzhou/Documents/Developing/BillieWeather. Read
