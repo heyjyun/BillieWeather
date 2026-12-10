@@ -14,7 +14,7 @@ class PasswordsController < Devise::PasswordsController
   private
 
   def password_reset_rate_limited
-    redirect_to new_user_password_path, alert: t("billie.auth.rate_limited"), status: :see_other
+    redirect_to new_user_password_path, alert: I18n.t("billie.auth.rate_limited", locale: visitor_locale), status: :see_other
   end
 
   def ensure_recovery_delivery_configured

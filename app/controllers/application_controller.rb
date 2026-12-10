@@ -77,6 +77,13 @@ class ApplicationController < ActionController::Base
     devise_parameter_sanitizer.permit(:account_update, keys: [:usage_region])
   end
 
+  # Visitor preferences only (never current_user): for code that runs before set_locale, such as
+  # prepended rate limits and CSRF rejection, where reading the user could authenticate the request.
+  def visitor_locale
+    [request.query_parameters["locale"], cookies.signed[:billie_locale], browser_locale, I18n.default_locale.to_s]
+      .find { |value| value.is_a?(String) && I18n.available_locales.include?(value.to_sym) }
+  end
+
   def browser_locale
     available = I18n.available_locales.map(&:to_s)
     http_accept_language.user_preferred_languages.each do |preference|

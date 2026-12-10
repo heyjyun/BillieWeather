@@ -27,6 +27,20 @@ class AuthRateLimitTest < ActionDispatch::IntegrationTest
     assert_nil session["warden.user.user.key"], "a throttled request must not authenticate"
   end
 
+  test "a throttled sign-in speaks the visitor's language, not the default locale" do
+    10.times { post user_session_path, params: {user: {email: @user.email, password: "wrong-password"}}, env: IP }
+    post user_session_path, params: {user: {email: @user.email, password: PASSWORD}}, env: IP.merge("HTTP_ACCEPT_LANGUAGE" => "ja")
+    assert_redirected_to new_user_session_path
+    assert_equal I18n.t("billie.auth.rate_limited", locale: :ja), flash[:alert]
+    assert_not_equal I18n.t("billie.auth.rate_limited", locale: :en), flash[:alert]
+  end
+
+  test "a throttled password reset speaks the visitor's language" do
+    10.times { |i| post user_password_path, params: {user: {email: "q#{i}@example.com"}}, env: IP }
+    post user_password_path, params: {user: {email: "z@example.com"}}, env: IP.merge("HTTP_ACCEPT_LANGUAGE" => "ja")
+    assert_equal I18n.t("billie.auth.rate_limited", locale: :ja), flash[:alert]
+  end
+
   test "password reset is limited per address and per network" do
     5.times do
       post user_password_path, params: {user: {email: "someone@example.com"}}, env: IP

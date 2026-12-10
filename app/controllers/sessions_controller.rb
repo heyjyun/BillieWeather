@@ -41,7 +41,7 @@ class SessionsController < Devise::SessionsController
 
   def sign_in_rate_limited
     prevent_sign_in_caching
-    flash[:alert] = t("billie.auth.rate_limited")
+    flash[:alert] = I18n.t("billie.auth.rate_limited", locale: visitor_locale)
     return render json: {destination: new_user_session_path} if interaction_request?
 
     redirect_to new_user_session_path, status: :see_other
@@ -104,9 +104,7 @@ class SessionsController < Devise::SessionsController
     prevent_sign_in_caching
     # CSRF verification runs before set_locale. Choose only visitor preferences
     # here: reading current_user could authenticate the rejected credentials.
-    locale = [request.query_parameters["locale"], cookies.signed[:billie_locale],
-      browser_locale, I18n.default_locale.to_s]
-      .find { |value| value.is_a?(String) && I18n.available_locales.include?(value.to_sym) }
+    locale = visitor_locale
     flash[:alert] = I18n.t("billie.auth.page_expired", locale: locale)
     return render json: {destination: new_user_session_path} if interaction_request?
 
