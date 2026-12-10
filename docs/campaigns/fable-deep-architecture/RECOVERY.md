@@ -105,3 +105,6 @@ No branches or worktrees, no push, no deploy, no Production or Neon access, no c
 `~/.billieweather-dev/campaigns/codex-full-access-handoff-20261210/main.bundle` 含 `a4788ff5` 的完整历史。本轮私有目录 `~/.billieweather-dev/campaigns/codex-resume-20261210.GZdQzS/` 内每个 wave 子目录含该基线之后的 main 增量、HEAD、暂存差异、工作区差异、未跟踪文件及认领快照。恢复到隔离位置时，先导入完整 bundle 的 main，再导入增量；校验 HEAD 及七项 SHA-256，依次核对 staged.diff、tracked.diff 和 untracked.tgz，最后才与当前 checkout 的认领及状态比对。
 
 已用无工作树的临时裸库独立恢复至 `fad8e04d`，复查对象连通性、增量的先决提交及临时索引中的两层差异；wave4.6jfxzJ 的 7 项校验全部通过。恢复验证保留于本机私有目录的 wave4-restore.log。备份与日志仅在本机。CLI 的同线程恢复已核对，守护进程重启、额度重置后的无人值守唤醒均未做真实端到端演练。
+
+
+本轮最终包位于 `~/.billieweather-dev/campaigns/codex-resume-20261210.GZdQzS/final.3AhNlc/`。最终版本以包内 HEAD 为准，同目录 SHA256SUMS 对应七份数据。暂存差异基于 HEAD，工作区差异基于索引；恢复时依此次序叠加。保留的未跟踪文件不应直接覆盖并行会话的工作。验收日志位于包的上一级 `final-restore.log`。额度中断后已用同一线程、同一组既有代理继续，不需要切换账号或另开 checkout。
