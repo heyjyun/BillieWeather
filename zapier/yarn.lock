@@ -852,7 +852,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mocha@npm:>=5.2.0":
+"mocha@npm:11.7.5":
   version: 11.7.5
   resolution: "mocha@npm:11.7.5"
   dependencies:
@@ -1278,9 +1278,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "untitled-application@workspace:."
   dependencies:
-    mocha: "npm:>=5.2.0"
+    mocha: "npm:11.7.5"
     should: "npm:^13.2.0"
-    zapier-platform-core: "npm:>=12.2.0"
+    zapier-platform-core: "npm:18.5.1"
   languageName: unknown
   linkType: soft
 
@@ -1418,7 +1418,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zapier-platform-core@npm:>=12.2.0":
+"zapier-platform-core@npm:18.5.1":
   version: 18.5.1
   resolution: "zapier-platform-core@npm:18.5.1"
   dependencies:

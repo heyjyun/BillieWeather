@@ -11,10 +11,10 @@
     "npm": ">=5.6.0"
   },
   "dependencies": {
-    "zapier-platform-core": ">=12.2.0"
+    "zapier-platform-core": "18.5.1"
   },
   "devDependencies": {
-    "mocha": ">=5.2.0",
+    "mocha": "11.7.5",
     "should": "^13.2.0"
   },
   "private": true,

@@ -4,6 +4,12 @@
 
 CX-B19 passed the TypeScript check and all 51 tests in the seven named Vitest files on an export of `a6f6ab5e` with the ten attributed plural-message paths. The data-page suite printed React act warnings. The remaining count strings identified below are follow-up work.
 
+## Codex independent verification · CX-A17 dependencies, 2026-12-10
+
+- **PWA-128:** the root Yarn lock has 21 package names resolved across multiple major versions. `corepack yarn dedupe --strategy highest --check` reports only one compatible dedupe, a patch-level `tinyglobby` change from 0.2.15 to 0.2.17. The other multi-major ranges cannot share a version under their declared constraints. The root `yarn.lock` and resolutions were left unchanged. `corepack yarn install --immutable --mode=skip-build` passed in an isolated export of `ee0cb033`.
+- **PWA-138:** `zapier-platform-core` and `mocha` are pinned to the versions already resolved by `zapier/yarn.lock` (18.5.1 and 11.7.5); `should` was already bounded. Regenerating the lock changed only selectors: all 158 `(resolution, version)` pairs stayed identical. An isolated install, immutable reinstall and offline tests passed (`corepack yarn test`, 4 tests).
+- The pinned platform core is v18, whose `z.request()` rejects the old interpolated URL strings. Create and subscribe request functions now build those URLs with JavaScript interpolation. Zapier tests use local request stubs and webhook samples, so they make no API calls. The v18 test run before this adjustment failed all four old scaffold tests; after the adjustment all four passed.
+
 
 ## Claude checkpoint (claude-b2962c5e-low, claude-sonnet-5-5, 2026-12-10 ~14:20 CST)
 

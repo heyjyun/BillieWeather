@@ -4,7 +4,7 @@ const perform = async (z, bundle) => {
 
 const performSubscribe = async (z, bundle) => {
   const options = {
-    url: '{{process.env.BASE_URL}}/api/v1/teams/{{bundle.authData.team_id}}/webhooks/outgoing/endpoints',
+    url: `${process.env.BASE_URL}/api/v1/teams/${bundle.authData.team_id}/webhooks/outgoing/endpoints`,
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

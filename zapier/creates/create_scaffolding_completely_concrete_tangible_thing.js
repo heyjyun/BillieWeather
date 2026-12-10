@@ -1,6 +1,6 @@
 const perform = async (z, bundle) => {
   const options = {
-    url: `{{process.env.BASE_URL}}/api/v1/scaffolding/absolutely_abstract/creative_concepts/${bundle.inputData.absolutely_abstract_creative_concept_id}/completely_concrete/tangible_things`,
+    url: `${process.env.BASE_URL}/api/v1/scaffolding/absolutely_abstract/creative_concepts/${bundle.inputData.absolutely_abstract_creative_concept_id}/completely_concrete/tangible_things`,
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
