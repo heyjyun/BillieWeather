@@ -49,9 +49,6 @@ if [[ -z "$PGBIN" ]]; then
   for d in /opt/homebrew/opt/postgresql@18/bin /usr/local/opt/postgresql@18/bin; do [[ -x "$d/postgres" ]] && PGBIN="$d" && break; done
 fi
 export LC_ALL="${LC_ALL:-en_US.UTF-8}" LANG="${LANG:-en_US.UTF-8}"   # launchd gives no locale; PostgreSQL refuses to start then
-# macOS: a forked Puma worker aborts on its first libpq connect ("+[__NSCFConstantString initialize] ... fork()",
-# pg connection.rb [BUG] Aborted) unless the Objective-C fork-safety check is disabled. Found by the G11 dress rehearsal.
-export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
 
 need_release() { [[ -d "$BASE/releases/current" ]] || exit_unconfigured "no release deployed (billie-production deploy)"; rel="$(cd "$BASE/releases/current" && pwd -P)"; }
 
@@ -137,6 +134,12 @@ case "$svc" in
     export DATABASE_URL
     use_ruby "$rel"; cd "$rel"
     wait_pg
+    # macOS fork safety (Puma forks workers that then call libpq): the database is loopback + SCRAM, so GSS/Kerberos
+    # encryption (libpq default gssencmode=prefer, which pulls in the Objective-C GSS framework) is never needed.
+    # The G11 rehearsal abort ("+[__NSCFConstantString initialize] ... fork()" then pg [BUG]) could not be reproduced
+    # afterwards (19 cold starts, ~150 worker boots, no crash), so the Objective-C check stays disabled for the Rails
+    # service only (not postgres, identity, tunnel, worker, agent) until a reproduction proves it unnecessary.
+    export PGGSSENCMODE=disable OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
     export RAILS_ENV=production PORT="${BILLIE_PROD_RAILS_PORT:-3100}" PUMA_HOST=127.0.0.1
     export BILLIE_SOURCE_REVISION="${BILLIE_SOURCE_REVISION:-$(basename "$rel")}"
     unset BILLIE_ASSET_BUILD
