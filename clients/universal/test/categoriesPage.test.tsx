@@ -108,7 +108,7 @@ it("adds a category, categorizes with AI after consent, and manages the category
   // Category and tag administration lives in a management dialog, opened from the page header.
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Manage Categories & Tags" })));
   await screen.findByRole("dialog", { name: "Manage categories & tags" });
-  expect(screen.getByText("2 transaction(s) are Uncategorized. AI can suggest a category for each; categories you chose are never changed.")).toBeTruthy();
+  expect(screen.getByText("2 transactions are Uncategorized. AI can suggest a category for each; categories you chose are never changed.")).toBeTruthy();
 
   fireEvent.change(screen.getByLabelText("New category"), { target: { value: "Cloud" } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add category" })));
@@ -126,7 +126,7 @@ it("adds a category, categorizes with AI after consent, and manages the category
   expect(consent.textContent).toContain("Food & dining › Groceries");
   expect(consent.textContent).toContain("Cloud");
   await act(async () => fireEvent.click(within(consent).getByRole("button", { name: "Send and categorize" })));
-  await screen.findByText("1 transaction(s) categorized from 2 merchant(s).");
+  await screen.findByText("1 transaction categorized from 2 merchants.");
 
   expect(categorize).toHaveLength(1);
   expect(categorize[0].headers.get("Authorization")).toBe("Bearer tok");
@@ -150,7 +150,7 @@ it("adds a category, categorizes with AI after consent, and manages the category
   await screen.findByText("Renamed “Cloud” to “Cloud & hosting”.");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete category" })));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete" })));
-  await screen.findByText("Category “Cloud & hosting” deleted; 1 transaction(s) are now Uncategorized.");
+  await screen.findByText("Category “Cloud & hosting” deleted; 1 transaction is now Uncategorized.");
   await screen.findByRole("heading", { name: "All categories" });
 
   // The Transactions page offers the person's categories too.
@@ -245,7 +245,7 @@ it("explains a server without AI and an offline device, and changes nothing", as
     await act(async () => fireEvent.click(send));
     await screen.findByText(message);
   }
-  expect(screen.getByText("2 transaction(s) are Uncategorized. AI can suggest a category for each; categories you chose are never changed.")).toBeTruthy();
+  expect(screen.getByText("2 transactions are Uncategorized. AI can suggest a category for each; categories you chose are never changed.")).toBeTruthy();
 }, 30_000); // the whole app: sign-in, a database, an import and several pages; 4-10 s when the full suite loads the machine
 
 it("shows the category tree collapsed, saves expanding a category, and adds a subcategory", async () => {

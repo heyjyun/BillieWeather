@@ -58,7 +58,7 @@ function CategorySettings() {
         <span>
           <strong>{displayName(category)}</strong>
           {category.builtInKey && <small className="bw-badge-subtle">{x.builtIn}</small>}
-          {" · "}{interpolate(x.accountsCount, { count: category.accountCount })}
+          {" · "}{interpolate(x.accountsCount, { count: category.accountCount }, locale)}
         </span>
         <div className="bw-row-actions">
           <button type="button" className="bw-link-button" onClick={() => setRenaming({ id: category.id, name: displayName(category) })}>{x.rename}</button>

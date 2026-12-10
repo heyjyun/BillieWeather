@@ -14,7 +14,7 @@ export function AccountTagsSection() {
   return <PrivateSettings key={JSON.stringify([ownerKey, activeDatabaseId])} />;
 }
 function PrivateSettings() {
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   const x = m.settings.classification;
   const { store, accounts, refresh } = useFinance();
   const [tags, setTags] = useState<Dimension[]>([]);
@@ -65,7 +65,7 @@ function PrivateSettings() {
                 </form>
               ) : (
                 <>
-                  <span><strong>{tag.name}</strong> · {interpolate(x.accountsCount, { count: counts[tag.id] ?? 0 })}</span>
+                  <span><strong>{tag.name}</strong> · {interpolate(x.accountsCount, { count: counts[tag.id] ?? 0 }, locale)}</span>
                   <div className="bw-row-actions">
                     <button type="button" className="bw-link-button" onClick={() => setRenaming({ id: tag.id, name: tag.name })}>{x.rename}</button>
                     {tags.length > 1 && <form onSubmit={e => { e.preventDefault(); void act(() => store.ledger.mergeDimension("tag", tag.id, Number(targets[tag.id]))); }}>

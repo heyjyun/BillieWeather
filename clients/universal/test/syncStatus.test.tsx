@@ -27,15 +27,15 @@ it("says up to date only when nothing changed and nothing was left out", () => {
 it("says how many website rows were not added again, instead of 'up to date'", () => {
   const text = show(result({ duplicateTransactionsSkipped: 2 }));
   expect(text).not.toBe(MESSAGES.en.sync.upToDate);
-  expect(text).toContain("2 transaction(s)");
+  expect(text).toContain("2 transactions");
 });
 
 it("adds the skipped count to a download that also changed something", () => {
   const text = show(result({ transactionsAdded: 1, duplicateTransactionsSkipped: 3 }));
   expect(text).toContain("1 new");
-  expect(text).toContain("3 transaction(s)");
+  expect(text).toContain("3 transactions");
 });
 
 it("every app language has the message", () => {
-  for (const [locale, copy] of Object.entries(MESSAGES)) expect(copy.sync.skippedDuplicates, locale).toContain("{count}");
+  for (const [locale, copy] of Object.entries(MESSAGES)) expect(copy.sync.skippedDuplicates, locale).toMatch(/\{count(\}|,\s*plural,)/);
 });

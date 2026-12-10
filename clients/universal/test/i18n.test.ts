@@ -6,7 +6,12 @@ function leaves(node: unknown, path = ""): Array<[string, string]> {
   if (Array.isArray(node)) return node.map((value, i) => [`${path}[${i}]`, value]);
   return Object.entries(node as Record<string, unknown>).flatMap(([key, value]) => leaves(value, path ? `${path}.${key}` : key));
 }
-const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+// Placeholder names, counting a plural's variable once and ignoring the words inside its forms.
+const placeholders = (text: string) => {
+  const plural = [...text.matchAll(/\{(\w+),\s*plural,/g)].map((m) => m[1]);
+  const plain = [...text.replace(/\{\w+,\s*plural,(?:\s*(?:=\d+|\w+)\s*\{[^{}]*\})+\s*\}/g, "").matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+  return [...new Set([...plural, ...plain])].sort();
+};
 
 describe("translations", () => {
   const english = new Map(leaves(MESSAGES.en));

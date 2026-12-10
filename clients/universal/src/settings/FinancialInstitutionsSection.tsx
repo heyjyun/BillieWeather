@@ -14,7 +14,7 @@ export function FinancialInstitutionsSection() {
   return <PrivateSettings key={JSON.stringify([ownerKey, activeDatabaseId])} />;
 }
 function PrivateSettings() {
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   const x = m.settings.classification;
   const { store, refresh } = useFinance();
   const [institutions, setInstitutions] = useState<UserInstitutionRow[]>([]);
@@ -61,7 +61,7 @@ function PrivateSettings() {
                   </form>
                 ) : (
                   <>
-                    <span><strong>{institution.name}</strong> · {interpolate(x.accountsCount, { count: institution.accountCount })}</span>
+                    <span><strong>{institution.name}</strong> · {interpolate(x.accountsCount, { count: institution.accountCount }, locale)}</span>
                     <div className="bw-row-actions">
                       <button type="button" className="bw-link-button" onClick={() => setRenaming({ id: institution.id, name: institution.name })}>{x.rename}</button>
                       {targets.length > 0 && (

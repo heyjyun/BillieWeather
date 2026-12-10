@@ -71,8 +71,26 @@ interface I18nValue { locale: Locale; setLocale: (locale: Locale) => void; m: Me
 
 const I18nContext = createContext<I18nValue | null>(null);
 
-export function interpolate(text: string, vars: Record<string, string | number> = {}): string {
-  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
+const PLURAL = /\{(\w+),\s*plural,((?:\s*(?:=\d+|\w+)\s*\{[^{}]*\})+)\s*\}/g;
+const PLURAL_FORM = /(=\d+|\w+)\s*\{([^{}]*)\}/g;
+const pluralRules = new Map<string, Intl.PluralRules>();
+
+/**
+ * Fills {name} placeholders and ICU-style plurals, `{count, plural, one {# account} other {# accounts}}`
+ * (PWA-148). The form is chosen by CLDR rules for `locale` (Intl.PluralRules); `=0` style exact forms win,
+ * `other` is the fallback, and `#` stands for the number. Languages without plurals only need `other`.
+ */
+export function interpolate(text: string, vars: Record<string, string | number> = {}, locale: string = "en"): string {
+  const withPlurals = text.replace(PLURAL, (match, name: string, forms: string) => {
+    if (!(name in vars)) return match;
+    const n = Number(vars[name]);
+    const table = new Map([...forms.matchAll(PLURAL_FORM)].map((m) => [m[1], m[2]] as const));
+    let rules = pluralRules.get(locale);
+    if (!rules) { rules = new Intl.PluralRules(locale); pluralRules.set(locale, rules); }
+    const chosen = table.get(`=${n}`) ?? table.get(rules.select(n)) ?? table.get("other") ?? "";
+    return chosen.replace(/#/g, String(vars[name]));
+  });
+  return withPlurals.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
 }
 
 export function I18nProvider({ children, initial }: { children: ReactNode; initial?: Locale }) {
@@ -91,7 +109,7 @@ export function I18nProvider({ children, initial }: { children: ReactNode; initi
     const m = MESSAGES[locale];
     const t: Translate = (key, vars) => {
       const text = key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], m);
-      return interpolate(typeof text === "string" ? text : key, vars);
+      return interpolate(typeof text === "string" ? text : key, vars, locale);
     };
     return { locale, setLocale, m, t };
   }, [locale, setLocale]);
