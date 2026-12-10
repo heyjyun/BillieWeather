@@ -3,7 +3,7 @@ import { localToday, valuationCurrencies, type FxSnapshot } from "@billie/financ
 import { useAccount } from "./useAccount";
 import { useFinance } from "./useFinance";
 import { FxCache } from "../services/fxCache";
-import { fetchFx, type FxPreferences } from "../services/webSync";
+import { fetchFx, fetchFxHistory, type FxPreferences } from "../services/webSync";
 
 function isPreference(value: unknown): value is FxPreferences {
   if (!value || typeof value !== "object") return false;
@@ -60,11 +60,12 @@ export function useFx() {
         lastSuccess = await store.ledger.setting("fx.last_success");
         sheet = await cache.asOf(localToday());
         if (token && active) {
-          const known = await store.ledger.setting("fx.archive_version");
+          const initialized = await store.ledger.setting("fx.history_latest");
+          const known = initialized ? await store.ledger.setting("fx.archive_version") : null;
           const remote = await sharedFetchFx(token, known, revision > 0);
           if (!active) return;
           if (!isPreference(remote.preferences)) throw new Error("invalid_fx_preferences");
-          if (remote.archive) await cache.saveBatch(remote.archive);
+          if (remote.archive) await cache.saveRecent(remote.archive);
           if (remote.snapshot && remote.synchronized_at) await cache.save(remote.snapshot, remote.synchronized_at);
           prefs = remote.preferences;
           lastSuccess = remote.last_success;
@@ -75,6 +76,10 @@ export function useFx() {
           ]);
           sheet = await cache.asOf(localToday());
           disconnected = false;
+          if (active) {
+            // Latest rates are available immediately. A failed history request resumes at the saved day.
+            void cache.resumeHistory(day => fetchFxHistory(token, day)).catch(() => {});
+          }
         }
       } catch { /* The previously synchronized sheet remains usable offline. */ }
       if (sheet && prefs.fx_show_change) {

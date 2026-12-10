@@ -4,6 +4,7 @@ import { sqljsDriver } from "../src/services/sqljsDriver";
 import { FxCache, fxSnapshotId } from "../src/services/fxCache";
 import fixture from "../../../packages/finance-core/fixtures/fx.json";
 import { convertFx, type FxSnapshot } from "@billie/finance-core";
+import { valueEntries } from "../src/services/fxLedger";
 
 it("carries exact transaction-specific rates into a third currency and rejects a malformed confirmed rate", () => {
   const sheet: FxSnapshot = {...fixture, id:"0".repeat(64), observed_on:{}, published_at:null, rate_type:"daily_reference"};
@@ -54,5 +55,108 @@ it("reopens offline evidence, keeps pinned revisions, and compacts duplicate and
     const result = convertFx("100000","CNY","USD","2024-05-20",pinned);
     expect(result.converted_amount).toBe("13888.89");
     expect(result.warnings).toContain("stale_reference");
+  } finally { db.close(); }
+});
+
+// PWA-035: the archive used to keep only the newest 32 unpinned sheets, and nothing ever pinned one, so an entry
+// older than about six weeks of daily refreshes could not be valued on this device any more.
+async function dailySheets(days: number, start = "2026-09-01"): Promise<Array<{snapshot: FxSnapshot; synchronized_at: string}>> {
+  const out: Array<{snapshot: FxSnapshot; synchronized_at: string}> = [];
+  for (let i = 0; i < days; i++) {
+    const day = new Date(Date.parse(start + "T00:00:00Z") + i * 86400000).toISOString().slice(0, 10);
+    const snapshot: FxSnapshot = {base:"USD", effective_on:day, fetched_at:day + "T08:00:00Z", id:"", provider:"Frankfurter", published_at:null,
+      rate_type:"daily_reference", rates:{USD:"1", EUR:(0.8 + i / 1000).toFixed(3)}, observed_on:{}};
+    snapshot.id = await fxSnapshotId(snapshot);
+    out.push({snapshot, synchronized_at: snapshot.fetched_at});
+  }
+  return out;
+}
+
+it("keeps one sheet for every day it has seen, so old entries stay valued after many refreshes (PWA-035)", async () => {
+  const {db} = await newStore();
+  try {
+    const driver = sqljsDriver(db);
+    const cache = new FxCache(driver);
+    const sheets = await dailySheets(90);
+    // One refresh a day, each carrying the newest 32 sheets, as the server sends them.
+    for (let last = 0; last < sheets.length; last++) await cache.saveBatch(sheets.slice(Math.max(0, last - 31), last + 1));
+    expect(db.exec("SELECT count(*) FROM fx_snapshots")[0].values[0][0]).toBe(90);
+    const oldest = await cache.asOf("2026-09-01");
+    expect(oldest?.effective_on).toBe("2026-09-01");
+    const entry = {id: 1, occurredOn: "2026-09-01", amountMinor: -1000, currency: "EUR", kind: "expense", excluded: false, deleted: false} as never;
+    const {valued, missing} = await valueEntries(driver, [entry], "USD");
+    expect([...missing]).toEqual([]);
+    expect(valued[0].amountMinor).toBe(-1250);
+  } finally { db.close(); }
+});
+
+it("still compacts superseded revisions of a day once they leave the newest 32, preferring Frankfurter then the latest", async () => {
+  const {db} = await newStore();
+  try {
+    const cache = new FxCache(sqljsDriver(db));
+    const [day] = await dailySheets(1, "2026-08-01");
+    const revisions: Array<{snapshot: FxSnapshot; synchronized_at: string}> = [];
+    for (let i = 0; i < 5; i++) {
+      const snapshot = {...day.snapshot, provider: i === 1 ? "Frankfurter" : "ECB " + i, rates: {USD:"1", EUR:"0.9" + i}};
+      snapshot.id = await fxSnapshotId(snapshot);
+      revisions.push({snapshot, synchronized_at: `2026-08-01T0${i}:00:00Z`});
+    }
+    await cache.saveBatch(revisions);
+    await cache.saveBatch(await dailySheets(40));
+    const kept = db.exec("SELECT json_extract(snapshot,'$.provider') FROM fx_snapshots WHERE effective_on='2026-08-01'")[0].values;
+    expect(kept).toEqual([["Frankfurter"]]);
+    expect((await cache.asOf("2026-08-15"))?.rates.EUR).toBe("0.91");
+    expect(db.exec("SELECT count(*) FROM fx_snapshots")[0].values[0][0]).toBe(41);
+  } finally { db.close(); }
+});
+
+it("backfills older days from the website's paged history, resumes from its cursor and survives a bad sheet", async () => {
+  const {db} = await newStore();
+  try {
+    const cache = new FxCache(sqljsDriver(db));
+    const all = await dailySheets(100); // 2026-09-01 .. 2026-12-09 on the website
+    await cache.saveBatch(all.slice(-32)); // this device's first refresh
+    const asked: string[] = [];
+    let offline = false;
+    const fetchPage = async (before: string) => {
+      if (offline) throw new Error("offline");
+      asked.push(before);
+      const older = all.filter(record => record.snapshot.effective_on < before).reverse();
+      const page = older.slice(0, 20).map((record, index) => index === 3 ? {...record, snapshot: {...record.snapshot, provider: "tampered"}} : record);
+      return {history: page, history_before: older.length > 20 ? page[page.length - 1].snapshot.effective_on : null};
+    };
+    expect(await cache.backfill(fetchPage, null, 2)).toBe("2026-09-29");
+    expect(asked).toEqual(["2026-11-08", "2026-10-19"]);
+    offline = true;
+    await expect(cache.backfill(fetchPage, "2026-09-29")).rejects.toThrow("offline");
+    offline = false;
+    expect(await cache.backfill(fetchPage, "2026-09-29")).toBe("");
+    expect(asked).toEqual(["2026-11-08", "2026-10-19", "2026-09-29", "2026-09-09"]);
+    expect(await cache.backfill(fetchPage, "")).toBe("");
+    expect(asked.length).toBe(4);
+    // Four tampered sheets (one per page) were left out; everything else is held, down to the first day.
+    expect(db.exec("SELECT count(*), min(effective_on) FROM fx_snapshots")[0].values[0]).toEqual([96, "2026-09-01"]);
+    // An older server answers without `history`: nothing changes and the cursor is kept for later.
+    expect(await new FxCache(sqljsDriver(db)).backfill(async () => ({}), "2026-08-01")).toBe("2026-08-01");
+  } finally { db.close(); }
+});
+
+it("fills the days between two nonoverlapping recent batches even after the first walk finished", async () => {
+  const { db } = await newStore();
+  try {
+    const cache = new FxCache(sqljsDriver(db));
+    const sheets = await dailySheets(100);
+    const page = async (before: string) => ({
+      history: sheets.filter(item => item.snapshot.effective_on < before),
+      history_before: null,
+    });
+    await cache.saveRecent(sheets.slice(0, 32));
+    await cache.resumeHistory(page);
+    await cache.saveRecent(sheets.slice(-32));
+    const missingDay = sheets[50].snapshot.effective_on;
+    expect((await cache.asOf(missingDay))?.effective_on).not.toBe(missingDay);
+    await cache.resumeHistory(page);
+    expect((await cache.asOf(missingDay))?.effective_on).toBe(missingDay);
+    expect(db.exec("SELECT count(*) FROM fx_snapshots")[0].values[0][0]).toBe(100);
   } finally { db.close(); }
 });

@@ -148,6 +148,8 @@ export const SETTING_RULES: readonly SettingRule[] = [
   { key: "account_capture:*", class: "book", content: true, note: "which accounts a reviewed capture created (replay protection)" },
   { key: "assistant.state.*", class: "book", content: false, note: "answer style and feedback given to Billie; also on the website, so a synced copy alone is not content (an unsent one is: assistant.pending.*)" },
   { key: "fx.preferences", class: "book", content: false, note: "currency display preferences downloaded with the rates" },
+  { key: "fx.history_before", class: "book", content: false, note: "next date for the rate history download" },
+  { key: "fx.history_latest", class: "book", content: false, note: "newest day received in a recent rate batch" },
   { key: "fx.archive_version", class: "book", content: false, note: "version of the rates held in fx_snapshots (travels with that table)" },
   { key: "fx.last_success", class: "book", content: false, note: "when the rates in fx_snapshots were last refreshed" },
   { key: "report_id", class: "device", content: false, note: "this copy's identity on the website's 'Local databases' cards" },

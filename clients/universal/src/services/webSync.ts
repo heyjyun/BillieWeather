@@ -558,3 +558,6 @@ export const fetchFx = (token: string, known?: string | null) => get<{
   archive_version?: string;
   archive?: Array<{snapshot: import("@billie/finance-core").FxSnapshot; synchronized_at: string}>;
 }>("/fx?archive=1" + (known ? "&known=" + encodeURIComponent(known) : ""), token);
+
+export const fetchFxHistory = (token: string, before: string) =>
+  get<import("./fxCache").FxHistoryPage>("/fx?archive=1&before=" + encodeURIComponent(before), token);
