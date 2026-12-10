@@ -1,3 +1,5 @@
+import { currencyExponent } from "./universal/currency";
+
 // Money as integer minor units. 12.34 is 1234. Parsing never goes through floats.
 
 export const MONEY_LIMIT_CENTS = 10 ** 15; // Rails: |amount| < 10**13 units
@@ -27,10 +29,47 @@ export function centsToNumber(cents: number): number {
 
 const SYMBOLS: Record<string, string> = { USD: "$", CAD: "CA$", AUD: "A$", NZD: "NZ$", SGD: "S$", HKD: "HK$", EUR: "€", GBP: "£", CNY: "¥", JPY: "¥" };
 
-/** Display only. */
-export function formatMoney(cents: number, currency: string): string {
+function legacyFormat(cents: number, currency: string): string {
   const symbol = SYMBOLS[currency] ?? `${currency} `;
   const abs = Math.abs(cents);
   const whole = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `${cents < 0 ? "-" : ""}${symbol}${whole}.${String(abs % 100).padStart(2, "0")}`;
+}
+
+const formatters = new Map<string, Intl.NumberFormat | null>();
+
+function formatterFor(locale: string, currency: string, whole: boolean): Intl.NumberFormat | null {
+  const key = `${locale}|${currency}|${whole ? 1 : 0}`;
+  let found = formatters.get(key);
+  if (found === undefined) {
+    try {
+      // Storage is always scale 2, so never show more than 2 digits even for 3-digit currencies.
+      const digits = whole ? 0 : Math.min(2, currencyExponent(currency));
+      found = new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits });
+    } catch {
+      found = null; // invalid currency code or locale
+    }
+    formatters.set(key, found);
+  }
+  return found;
+}
+
+/**
+ * Display only. `cents` is scale-2 minor units (JPY 1000 is stored as 100000).
+ * Uses Intl.NumberFormat(locale, currency) with min(2, currencyExponent) fraction digits.
+ * Intended changes vs the old hard-coded en output: JPY/KRW and other 0-exponent currencies lose ".00"
+ * ("¥1,000"), CNY renders as "CN¥" so it differs from JPY, and SGD/other currencies follow Intl en
+ * symbols. USD/EUR/GBP/CAD/AUD/NZD/HKD are unchanged in en. Other locales use their own separators
+ * and symbol placement, and Intl may emit U+00A0 / U+202F spaces. Falls back to the legacy en-style
+ * output when Intl rejects the currency code or locale.
+ */
+export function formatMoney(cents: number, currency: string, locale: string = "en"): string {
+  const formatter = formatterFor(locale, currency, false);
+  return formatter ? formatter.format(cents / 100) : legacyFormat(cents, currency);
+}
+
+/** Like formatMoney but rounded to whole units with no fraction digits (chart axes). */
+export function formatMoneyWhole(cents: number, currency: string, locale: string = "en"): string {
+  const formatter = formatterFor(locale, currency, true);
+  return formatter ? formatter.format(Math.round(cents / 100)) : legacyFormat(Math.round(cents / 100) * 100, currency).replace(/\.00$/, "");
 }

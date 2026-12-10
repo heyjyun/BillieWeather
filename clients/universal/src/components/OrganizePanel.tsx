@@ -11,7 +11,7 @@ import { analyze, applyProposals, undoRun } from "../services/organize";
 type Step = { step: "idle" } | { step: "working" } | { step: "review"; runId: string; proposals: Proposal[] } | { step: "applied"; batchId: string; applied: number } | { step: "undone" };
 
 export function OrganizePanel({ onClose }: { onClose: () => void }) {
-  const { m, t } = useI18n();
+  const { m, t, locale } = useI18n();
   const x = m.ledger.organize;
   const { store, transactions, currency, refresh, persistent } = useFinance();
   const { account, getToken } = useAccount();
@@ -60,10 +60,10 @@ export function OrganizePanel({ onClose }: { onClose: () => void }) {
   const describe = (p: Proposal): string => {
     switch (p.type) {
       case "categorize": return t("ledger.organize.describe.categorize", { description: `${p.description}${p.ids.length > 1 ? ` (×${p.ids.length})` : ""}`, category: categoryLabel(m, p.category) });
-      case "transfer": case "card_payment": return t("ledger.organize.describe.transfer", { from: name(p.outId), to: name(p.inId), amount: formatMoney(p.amountMinor, cur) });
+      case "transfer": case "card_payment": return t("ledger.organize.describe.transfer", { from: name(p.outId), to: name(p.inId), amount: formatMoney(p.amountMinor, cur, locale) });
       case "refund": return t("ledger.organize.describe.refund", { refund: name(p.refundId), original: name(p.expenseId) });
       case "duplicate": return t("ledger.organize.describe.duplicate", { description: name(p.duplicateId), date: byId.get(p.duplicateId)?.bookedOn ?? "" });
-      case "recurring": return t("ledger.organize.describe.recurring", { description: p.merchant, days: p.cadenceDays, amount: formatMoney(p.amountMinor, cur) });
+      case "recurring": return t("ledger.organize.describe.recurring", { description: p.merchant, days: p.cadenceDays, amount: formatMoney(p.amountMinor, cur, locale) });
       case "merchant": return t("ledger.organize.describe.merchant", { description: `${p.description}${p.ids.length > 1 ? ` (×${p.ids.length})` : ""}`, merchant: p.merchant });
       case "suspect_income": return t("ledger.organize.describe.suspect_income", { description: name(p.entryId), kind: m.ledger.kinds[p.kind] });
     }

@@ -237,7 +237,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
             <select value={refundOf} onChange={(e) => setRefundOf(e.target.value === "" ? "" : Number(e.target.value))}>
               <option value="">{x.refundPick}</option>
               {candidates.map((item) => (
-                <option key={item.id} value={item.id}>{`${item.occurredOn} · ${item.description} · ${formatMoney(item.amountCents, cur)} · ${t("ledger.entry.refundable", { amount: formatMoney(item.refundableCents, cur) })}`}</option>
+                <option key={item.id} value={item.id}>{`${item.occurredOn} · ${item.description} · ${formatMoney(item.amountCents, cur, locale)} · ${t("ledger.entry.refundable", { amount: formatMoney(item.refundableCents, cur, locale) })}`}</option>
               ))}
             </select>
             {problem("refund_target_required")}{problem("refund_too_large")}

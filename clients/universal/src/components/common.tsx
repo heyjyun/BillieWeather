@@ -6,8 +6,9 @@ import { useOptionalCategoryTree } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
 
 export function Money({ cents, currency, signed = false }: { cents: number; currency: string; signed?: boolean }) {
+  const { locale } = useI18n();
   const tone = signed ? (cents > 0 ? "bw-positive" : cents < 0 ? "bw-negative" : "") : "";
-  return <span className={`bw-money ${tone}`}>{signed && cents > 0 ? "+" : ""}{formatMoney(cents, currency)}</span>;
+  return <span className={`bw-money ${tone}`}>{signed && cents > 0 ? "+" : ""}{formatMoney(cents, currency, locale)}</span>;
 }
 
 const CATEGORY_TONES: Record<BuiltInCategory, string> = {
