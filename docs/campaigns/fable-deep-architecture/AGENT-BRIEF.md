@@ -30,11 +30,21 @@ untracked: read it, never stage or edit it).
   this campaign's own) and records in the WS file, under a heading `## Pre-Fable triage (<label>, <model>)`,
   what it committed, what it verified, and what it left for Fable. It never discards or rewrites WIP it cannot
   finish: it leaves it in the tree, claimed, and documents it.
-- Design-level work (Google sign-in architecture, journal consistency mechanism, sync conflict semantics,
-  transfer contract, budget restatement model, lifecycle state machine, failover invariants, credits ledger
-  design) is reserved for Fable. Opus may finish and commit such WIP only when the Fable agent's own design is
-  written down, the code is complete against it, the tests pass in a clean `git archive HEAD` export plus the
-  overlay, and a second agent has reviewed it.
+- **Routing (owner amendment, ~13:05 CST): if Opus can reliably solve it, solve it now.** Severity, size,
+  security, financial data, migrations or "it was a Fable workstream" are not reasons to wait. Most of today's
+  Fable designs are written down in the WS files and docs/architecture: implement against them. Reserve a part
+  for Fable only with one of these concrete reasons, written in the WS file: competing system-wide financial
+  invariants; fundamentally uncertain security architecture; complex distributed-state consistency; a
+  cross-subsystem trade-off with several plausible long-lived solutions; a root cause Opus cannot establish;
+  repeated failed attempts; or a repair that would be speculative, high-risk redesign.
+- High-impact changes (identity, journal, settlement, transfer, sync, credits) still need a second agent's review
+  before commit (an Opus reviewer sub-agent is fine), and tests passing in a clean `git archive HEAD` export plus
+  the overlay.
+- **Parallelism:** each sub-lead decomposes its workstreams and runs up to 3 helper sub-agents at a time
+  (Opus/Sonnet/Haiku by difficulty), each owning disjoint files under a `-x` label suffix. The machine is
+  memory-bound (12 cores, 32 GB, swapping): wrap every Rails suite, full vitest run, pytest suite or cargo build
+  in `/private/tmp/claude-501/s/392641121415/scratchpad/bin/test-slot <command>` (at most 4 heavy runs at once);
+  reading, editing and single small test files do not need a slot.
 - Pre-Fable records live next to this file: `PRE-FABLE-STATUS.md`, `PRE-FABLE-FIXES.md`,
   `PRE-FABLE-VERIFICATION.md`, `FABLE-TASK-REGISTRY.json`, `FABLE-HANDOFF.md`, `FABLE-MASTER-PROMPT.md`.
 
