@@ -278,6 +278,43 @@ def prepared_release(path) -> dict:
     return meta
 
 
+RUNTIME_WRITABLE = ("log", "tmp", "tmp/pids", "tmp/cache", "tmp/sockets")
+
+
+def _service_gid():
+    try:
+        import grp
+        return grp.getgrnam(c.SERVICE_USER).gr_gid
+    except (ImportError, KeyError):
+        return None
+
+
+def _group_writable(path: str, gid) -> None:
+    if os.path.islink(path):
+        return
+    if gid is not None:
+        os.chown(path, -1, gid)
+    m = os.stat(path).st_mode
+    if os.path.isdir(path):
+        os.chmod(path, m | 0o2070)  # g+rwx, setgid: new files inherit the group
+    else:
+        os.chmod(path, m | 0o060 | (0o010 if m & 0o100 else 0))  # g+rw, g+x where the owner can execute
+
+
+def prepare_runtime_dirs(rel: Path, gid="auto") -> None:
+    """Make the release's writable directories usable by the service account (Rails runs as _billieprod, the release is
+    owned by the deploying owner): group = service group, g+rwX, setgid on directories. gid "auto" looks the group up
+    (a scratch base without the account skips the chgrp but keeps the mode logic; tests pass their own gid)."""
+    gid = _service_gid() if gid == "auto" else gid
+    for name in RUNTIME_WRITABLE:
+        (rel / name).mkdir(parents=True, exist_ok=True)
+    for name in ("log", "tmp"):
+        _group_writable(str(rel / name), gid)
+        for root, dirs, files in os.walk(str(rel / name)):
+            for n in dirs + files:
+                _group_writable(os.path.join(root, n), gid)
+
+
 def deploy(ctx, args) -> int:
     from_dir = getattr(args, "from_dir", None)
     prepared = prepared_release(from_dir) if from_dir else None
@@ -321,6 +358,8 @@ def deploy(ctx, args) -> int:
               lambda: _deps(ctx, rel, args.skip_assets))
     else:
         ctx.say("== dependencies skipped (--skip-deps)")
+
+    _step(ctx, steps, "release log/ and tmp/ writable by the service group", lambda: prepare_runtime_dirs(rel))
 
     gate = {}
 

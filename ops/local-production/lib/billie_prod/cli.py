@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from . import common as c
-from . import backupctl, dbcreds, deploy, doctor, portable, services
+from . import backupctl, backupkey, dbcreds, deploy, doctor, portable, services
 
 STUBS = {
 }
@@ -83,6 +83,8 @@ def build_parser():
     dv.add_argument("rest", nargs=argparse.REMAINDER)
     dc = sub.add_parser("db-credentials", parents=[common], help="write per-role libpq password files (owner) and set SCRAM verifiers")
     dc.add_argument("--rotate", action="store_true", help="generate new passwords instead of reusing existing files")
+    bkk = sub.add_parser("backup-key", parents=[common], help="give the cluster/agent account the backup PUBLIC key (keyring + secrets/backup.env) so scheduled backups encrypt")
+    bkk.add_argument("--recipient", help="GPG recipient (default: BILLIE_BACKUP_GPG_RECIPIENT or ~/.billieweather-backup/config)")
     portable.add_parsers(sub, common)
     sy = sub.add_parser("sync", parents=[common], help="Neon standby applier: setup | run-once | status | verify | drop-slot | agent")
     sy.add_argument("action", nargs="?", default="agent")
@@ -135,6 +137,8 @@ def main(argv=None) -> int:
         return backupctl.restore(args.rest, ctx)
     if cmd == "db-credentials":
         return dbcreds.run(ctx, args)
+    if cmd == "backup-key":
+        return backupkey.run(ctx, args)
     if cmd == "sync":
         if args.action == "agent":
             return _agent(["status"], ctx)

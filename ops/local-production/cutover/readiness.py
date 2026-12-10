@@ -215,7 +215,8 @@ def check_backups(ctx):
         return "FAIL", "backup-status.json unreadable"
     ok = d.get("last_success_at")
     if d.get("last_result") != "passed" or not ok:
-        return "FAIL", "last backup result=%s error=%s" % (d.get("last_result"), str(d.get("last_error", ""))[:80])
+        return "FAIL", "last backup result=%s error=%s%s" % (d.get("last_result"), str(d.get("last_error", ""))[:80],
+                                                         " (run `billie-production backup-key`)" if "recipient" in str(d.get("last_error", "")) else "")
     try:
         fmt = "%Y%m%dT%H%M%SZ" if "-" not in ok else "%Y-%m-%dT%H:%M:%SZ"   # backup.py writes the compact stamp
         age = (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.strptime(ok, fmt).replace(tzinfo=datetime.timezone.utc)).total_seconds() / 3600

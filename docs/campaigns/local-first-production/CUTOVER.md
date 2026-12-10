@@ -39,7 +39,7 @@ python3 $REPO/ops/local-production/release/compose.py verify ~/billie-releases/$
 | # | Gate | Who | Check |
 | --- | --- | --- | --- |
 | G1 | `sudo ops/local-production/bin/privileged-setup.sh` | **[OWNER][SUDO]** | `cutover/readiness.sh`: `privileged` PASS |
-| G2 | `billie-production install`, `db-credentials`, `configure` (Secret Manager into `$BASE/secrets`) | [AGENT] | `secrets`, `cluster` PASS |
+| G2 | `billie-production install`, `db-credentials`, `configure` (Secret Manager into `$BASE/secrets`), `backup-key` (owner's backup public key for the agent account) | [AGENT] | `secrets`, `cluster` PASS |
 | G3 | Non-secret config: `python3 ops/local-production/cutover/public_env.py --out $BASE/secrets/production-public.env` (derived from the live Cloud Run services; `BILLIE_DB_PROVIDER=local-production`, host `127.0.0.1`, `BILLIE_DB_TARGET_ID` unchanged because the marker row travels with the data) | [AGENT] | `public_env` PASS |
 | G4 | Tunnel files: `$BASE/secrets/cloudflared/<TUNNEL_ID>.json` from Secret Manager `billie-prod-tunnel-credentials`, `config.yml` with ingress `origin-rails.billieweather.com` to `http://127.0.0.1:3100`, `origin-identity.billieweather.com` to `http://127.0.0.1:8200`, fallback `http_status:404` (0640, group `_billieprod`) | [AGENT] | `tunnel` PASS |
 | G5 | Apply the two reviewed patches (their files belong to other workstreams): `release/deploy-from-dir.patch` (deploy.py, cli.py) and `cutover/worker-write-freeze.patch` (ops/cloudflare/worker.mjs) | owners of those files | `billie-production deploy --help` shows `--from-dir`; `node --test ops/cloudflare/worker.test.mjs` passes |
