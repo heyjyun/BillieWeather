@@ -375,19 +375,11 @@ module Finance
     def filtered_transactions(tree)
       scope = current_user.finance_transactions.live
       if params[:date_from].present?
-        date = begin
-          Date.iso8601(params[:date_from])
-        rescue
-          nil
-        end
+        date = Finance::IsoDate.parse(params[:date_from])
         scope = scope.where(booked_on: date..) if date
       end
       if params[:date_to].present?
-        date = begin
-          Date.iso8601(params[:date_to])
-        rescue
-          nil
-        end
+        date = Finance::IsoDate.parse(params[:date_to])
         scope = scope.where(booked_on: ..date) if date
       end
       account_ids = Array(params[:account_id]).reject(&:blank?)

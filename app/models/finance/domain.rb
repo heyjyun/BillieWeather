@@ -181,11 +181,7 @@ module Finance
       date = if occurred_on.is_a?(Date)
         occurred_on
       else
-        begin
-          Date.iso8601(occurred_on.to_s)
-        rescue
-          nil
-        end
+        Finance::IsoDate.parse(occurred_on.to_s)
       end
       problems << "date_invalid" unless date
       problems << "account_required" if account_id.blank?

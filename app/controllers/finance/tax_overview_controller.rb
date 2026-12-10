@@ -13,11 +13,7 @@ module Finance
     def create_payment
       rescue_tax_errors do
         amount = Tax::Money.parse(params[:amount])
-        paid_on = begin
-          Date.iso8601(params[:paid_on].to_s)
-        rescue
-          nil
-        end
+        paid_on = Finance::IsoDate.parse(params[:paid_on].to_s)
         kind = params[:kind].to_s
         raise ArgumentError unless amount&.positive? && paid_on && PAYMENT_KINDS.include?(kind)
         transaction_id = params[:transaction_id].presence && current_user.finance_transactions.live.find(params[:transaction_id]).id
@@ -47,11 +43,7 @@ module Finance
 
     def create_obligation
       rescue_tax_errors do
-        due_on = begin
-          Date.iso8601(params[:due_on].to_s)
-        rescue
-          nil
-        end
+        due_on = Finance::IsoDate.parse(params[:due_on].to_s)
         title = params[:title].to_s.strip.first(120)
         raise ArgumentError if title.empty? || due_on.nil?
         tax_update("obligation_added") do |workspace, _profile|

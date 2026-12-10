@@ -30,11 +30,7 @@ module Finance
       @plan = current_user.finance_budgets.find(params[:plan]) if params[:plan].present?
       @month_start = Book.default_for(current_user).month_start_day
       @on = if params[:on].present?
-        begin
-          Date.iso8601(params[:on])
-        rescue
-          finance_today
-        end
+        Finance::IsoDate.parse(params[:on]) || finance_today
       else
         finance_today
       end

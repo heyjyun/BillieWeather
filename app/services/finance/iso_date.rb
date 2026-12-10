@@ -1,0 +1,15 @@
+module Finance
+  # One tolerant ISO 8601 date parser for request params and loosely typed input (PWA-005).
+  # Returns a Date, or nil when the value is not a valid date. Only Date::Error and TypeError are
+  # rescued, so a programming error (NoMethodError and the like) still surfaces. Callers that must
+  # distinguish "bad" from "absent", or that raise a domain error, keep their own parser.
+  module IsoDate
+    def self.parse(value)
+      return value if value.is_a?(Date)
+      return nil unless value.is_a?(String)
+      Date.iso8601(value)
+    rescue Date::Error, TypeError
+      nil
+    end
+  end
+end
