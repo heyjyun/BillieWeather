@@ -1,0 +1,67 @@
+--- a/docs/legal/PRIVACY_POLICY.md
++++ b/docs/legal/PRIVACY_POLICY.md
+@@ -1,8 +1,8 @@
+ # Privacy Policy
+ 
+-**Version 1.2** · Effective date: December 1, 2026 · First published: December 1, 2026 · Last updated: December 1, 2026
++**Version 1.3** · Effective date: December 10, 2026 · First published: December 1, 2026 · Last updated: December 10, 2026
+ 
+-Version 1.0 was effective November 30, 2026 and first made publicly available on December 1, 2026. Version 1.1 added the login history described in section 1.7 and keeps sign-in records, including IP addresses, for five years (section 8). Version 1.2 removes references to two-factor sign-in, which BillieWeather no longer offers. This policy does not treat anyone as having agreed to it before they actually accepted it or used the Service after publication.
++Version 1.0 was effective November 30, 2026 and first made publicly available on December 1, 2026. Version 1.1 added the login history described in section 1.7 and keeps sign-in records, including IP addresses, for five years (section 8). Version 1.2 removes references to two-factor sign-in, which BillieWeather no longer offers. Version 1.3 adds feedback reports (section 1.10) and Billie Command requests (section 1.11), and states their retention in section 8. This policy does not treat anyone as having agreed to it before they actually accepted it or used the Service after publication.
+ 
+ This policy covers the BillieWeather website (billieweather.com) and its WebApp. BillieWeather is a free, early academic beta for people aged 18 or older in the United States. It is operated by **Jyun Zhou**, an independent individual operator (“we”, “us”). BillieWeather is not operated, sponsored or endorsed by any university or other institution, and no institution is responsible for it. Contact us at **support@billieweather.com**.
+ 
+@@ -86,6 +86,28 @@
+ 
+ Voluntary payments are disabled for this beta. The service does not collect billing details or process subscriptions.
+ 
++### 1.10 Feedback reports
++
++Signed-in people (not Explore Demo accounts) can report a problem with, rate, or correct an AI response in Ask Billie, Billie Command or an insight. A report can contain:
++
++- **what you write**: a description and what you expected instead, each up to 2,000 characters, and your answers to any follow-up questions. These can include financial information if you type it. Please do not type information you do not want us to read.
++- **corrections** you propose, such as a different entity, category or intent,
++- **diagnostics**, only if you tick the diagnostics box. Before you send, the form shows you the exact snapshot. It is limited to short technical values such as the route taken, status, model and instruction version, request and response identifiers, and the app version. It does not contain request or response text, amounts or account names,
++- **attachments**, optional: up to 3 files of 5 MB each (PNG, JPEG, WebP, PDF or plain text). A screenshot or file can show financial information, so check it before you attach it,
++- a separate, optional **improvement consent**, the time you gave it and the version of the consent text, and
++- the report's status, the history of status changes, the surface it concerns and the reviewer's classification of it.
++
++Reports are linked to your account and can be read only by you and by authorized administrators who review them. Attachments are stored privately in our database and are not served by public file links. If a report is later reviewed and validated, you gave the improvement consent, and the correction is general rather than personal, we may keep a de-identified lesson from it that carries no account, report or record identifiers and no attachments. We do not use attachments for that purpose. If you are eligible for a reward program, a report may also record your reward claim and its status. You can withdraw a report, which erases your text, answers, corrections, diagnostics and attachments and keeps only a status history, or delete it entirely, in the Feedback screen. Both also remove the lesson derived from it, and deletion leaves a record that contains no content. Section 8 gives the retention periods.
++
++### 1.11 Billie Command requests
++
++Billie Command turns a sentence you type, such as "add 12 dollars for lunch", into a proposed action that you confirm. For each request we keep operational records under your account:
++
++- **Request record**: a request identifier, the client and page it came from, the time, the route used to interpret it, the interpretation status and outcome, the detected intent, the length of the input, and a keyed one-way digest of the normalized input, which cannot be turned back into your text. We do not keep the text itself unless we have switched on a limited retention period for it. If that is switched on, the normalized text is stored encrypted and erased after at most 30 days.
++- **Plan, preview, result and undo data** for the action: the structured plan the interpreter produced, what the preview showed, the result and the data needed to undo it. This content is erased after 30 days, and the interpretation held for a retry is erased after one day.
++- **Conversation context**: a short, structured summary of recent exchanges (intent, metric, category, period, amount and currency, and any pending confirmation) so you can ask follow-up questions. It is not your text, and it expires after 30 minutes. It cannot be read after you delete your financial data.
++- **Learning samples**: sanitized templates of your confirmed requests and corrections, with names, amounts and dates replaced by placeholders such as "[merchant]" and "[amount]", used to improve how Billie Command understands you. They belong to your account only and expire after 90 days.
++
+ ## 2. Optional AI processing
+ 
+ AI features that use your real financial data are **off by default**. They work only after you give explicit permission in Settings › Privacy & Permissions, and you can withdraw that permission there at any time. During the beta, external AI processing of real financial data may be unavailable even with your permission. We keep it closed until provider billing, data terms and opt-in controls are verified for the live service. Local rules categorize data without contacting any AI provider. Explore Demo accounts never use an external AI provider.
+@@ -209,6 +231,13 @@
+ | Pending email registrations | The password hash is erased when the registration ends; the record is deleted 7 days after its link expires |
+ | Uploaded statement files | Not kept; only the extracted rows are saved |
+ | Learned merchant entries | 90 days (monthly patterns: 1 year) unless confirmed again |
++| Feedback reports (text, answers, corrections, diagnostics) | Until you withdraw or delete the report, or delete your account. Withdrawing erases the content and keeps a status history; deleting erases the report and leaves a record without content. |
++| Feedback attachments | 30 days after you send the report, then erased; the report keeps its text. You can erase them sooner by withdrawing or deleting the report. We may change this period and will update this policy if we do. |
++| Billie Command typed text | Not stored by default. If storage is switched on, encrypted and erased after at most 30 days. |
++| Billie Command plans, previews, results and undo data | 30 days (the interpretation held for a retry: 1 day) |
++| Billie Command request records (no text) | 180 days, then deleted |
++| Billie Command conversation context | 30 minutes, then deleted by the daily cleanup |
++| Billie Command learning samples | 90 days, then deleted |
+ | Ended or revoked sessions | 90 days after they end, then removed |
+ | Receipt capture tokens | Up to 1 year, or until you revoke them |
+ | Cached forecasts | Up to 12 hours |
+@@ -227,8 +256,8 @@
+ - **Export your data**: download your transactions as CSV or a report as an Excel workbook.
+ - **Correct your data**: edit your nickname, email, password, transactions, categories and rules.
+ - **Turn AI off**: in Settings › Privacy & Permissions.
+-- **Delete your financial data**: removes your transactions, statements, bank accounts, rules, budgets, receipts and receipt files, insights and learned entries from our cloud, while keeping your login.
+-- **Delete your account**: removes your account, sign-in methods (including the Google link), your login history, your personal workspace and all of the financial data above. If you signed up with a password you must confirm it. If deletion is unavailable in Settings, contact support.
++- **Delete your financial data**: removes your transactions, statements, bank accounts, rules, budgets, receipts and receipt files, insights, Billie Command records and learned entries from our cloud, while keeping your login. Your feedback reports are not part of this: they stay until you withdraw or delete them in the Feedback screen, or delete your account.
++- **Delete your account**: removes your account, sign-in methods (including the Google link), your login history, your feedback reports and their attachments, your personal workspace and all of the financial data above. If you signed up with a password you must confirm it. If deletion is unavailable in Settings, contact support.
+ 
+ After successful account deletion, the account and its personal workspace are removed from the application. Identity verification and registration records may persist until maintenance removes them. We have not verified a fixed removal schedule. Recovery copies may contain earlier records for the periods described in section 8. Files you exported to your own devices remain under your control.
+ 
