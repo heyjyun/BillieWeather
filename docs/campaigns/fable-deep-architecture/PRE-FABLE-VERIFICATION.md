@@ -4,7 +4,7 @@ Independent Verification Lead `claude-b2962c5e-vl2`, running as model id **`clau
 `fdv2` (the phase-1 export and databases of `claude-b2962c5e-vl`, model `claude-fable-5-2`, are reused where stated).
 No product code is edited by this agent. Defects go below with a reproduction and the owning workstream.
 
-Status: **IN PROGRESS**. Last update 2026-12-10 13:10 CST.
+Status: **STOPPED, handed over to Codex** (owner decision, 2026-12-10 ~14:45 CST). Section 8 is the handover.
 
 ## 1. Baseline at `468f69e1` (completing phase 1)
 
@@ -247,9 +247,35 @@ Rollout notes from the design doc stand: deploy identity before shipping clients
 reopens F1; the pasted-loopback-address phishing case is not closable; `cargo test google_loopback` not run here
 (the final HEAD cargo run covers it). Depends on VL2-9 for the Rails half to accept assertions.
 
+### 4.6 Late queue, stopped by the handover (helpers d, e, f and vl2)
+
+Many runs below were still waiting for a test slot when the campaign was handed over. **NOT VERIFIED** means read
+but not run; it is not a pass.
+
+| Commit | Verdict | Basis |
+| --- | --- | --- |
+| `384746db` IsoDate fix | **CONFIRMED** | vl2 clean export (VL2-1 section). |
+| `48032c45`, `336c0e21`, `4f7195b9` Billie Credits | **NOT VERIFIED** (no defect found by reading) | helper d: every ledger writer locks the wallet first; units released or refunded to a closed grant are revoked or expired in the same operation. Observations: a request key reused for a different feature reuses the first feature's settled hold (and its price); a first-attempt race during a tariff change raises `Errors::Conflict` (nothing is double-charged); `sweep!`'s "exhausted" is never set. Tests written, not run: `patches/vl2/d/credits_adversarial_test.rb`, `metering_race_test.rb`. |
+| `b40cd4a7` deletion reauth | **NOT VERIFIED** (no bypass found by reading) | helper d: proofs are bound to purpose, session and a 10-minute window, and are single use. Gap: the app (`Data.tsx`, `cloudManage.ts`) sends only a password, so a Google-only account cannot erase cloud data from the app. This fails closed, but the commit's "or a fresh Google assertion" is not in the client. Low: `consume_google!` does not re-check the user or the Google link after recording the proof. The lead's cases (a proof for another action, a reused proof, a stale proof, another session, another user) are written, not run: `patches/vl2/d/reauth_adversarial_test.rb`. |
+| `15efc62d` cross-tenant sweep | **INCOMPLETE** (coverage weaker than claimed) | helper d: it does not cover ids in request bodies (`/app/transactions/batch`, `reorder`, `recurring-matches`, `command/undo`) or `/api/v1`. Inconclusive routes count as passes (only ">100 conclusive" of ~255). A 3xx counts as a refusal, and only planted tables are compared. |
+| `a632e7c1` backup decrypt probe | **CONFIRMED** | helper e: `patches/vl2/e/test_vl2e_backup_probe.py` 5/5. Ops suite 159 passed, 2 failed in `test_dev_update` (mise falls back to system Ruby 2.6 from a temp dir with no mise config; environment, as in 4.2). |
+| `75e74783` TS budget engine | **PROBLEM (LOW, WS06)** | helper e: the TS side is exact (292/292, plus 6 adversarial in `budgetMinorUnits.vl2e.test.ts`). Rails at the commit and at HEAD still divides first (`(spent/elapsed*total).round(2)`), so 1002 sampled inputs differ by a cent (spent 0.01, day 12 of 30: Rails 0.02, TS 0.03). `varianceAnalysis.forecastEndOfPeriodMinor` still uses `Math.round` (-1.5 gives -1; Rails gives -2). Repro `patches/vl2/e/budget_forecast_parity_vl2e.rb`. An uncommitted live-tree change moves Rails to multiply first (not ours). VL2-12. |
+| `824f9c7d` FK indexes | **PARTLY VERIFIED** | Classifier says additive; down/up and schema drift not run. A failed concurrent build with `if_not_exists` can leave an invalid index that a rerun skips. |
+| `f9408598`, `f1e44cc2`, `53de9713`, `5a135c29` | **NOT VERIFIED** (read, no defect) | helper e. Tests written, not run: `private_file_delivery_vl2e_test.rb`, `forecast_snapshot_cap_vl2e_test.rb`. |
+| `3d1818f9` Prophet cache | **INCOMPLETE** (no leak) | Keys are scoped per person and cover the model's inputs. But `CashFlowForecast` puts the exclusion digest and row stamp in the prefix, so excluding income refits spending too; the claimed saving does not hold there. `prophet_projector_vl2e_test.rb` not run. |
+| `24bb221f` PDF date order + balances (PWA-098/105) | **PROBLEM (HIGH, money import; PDF/OCR import workstream)** | helper f, Ruby probe of the extractor outside Rails (`patches/vl2/f/probe_pdf.rb`); the Rails test `pdf_date_order_adversarial_test.rb` did not run. The date-spread rule silently picks the wrong order, with no warning, so these drafts auto-import: USD rows 01/05, 02/05, 03/05/2025 are read as May 1-3 (before: Jan 5, Feb 5, Mar 5); the GBP day-first mirror is also read as May 1-3. A month-first statement is now refused whenever any line holds a day-first date (a reference "25/09/2025", a footer "Printed 25/11/2025"). A statement with every sign inverted still "reconciles". VL2-13. |
+| `7aa3b8f2` formatMoney (PWA-144) | **CONFIRMED with a LOW defect** | helper f: own test fails 4/6 at the parent and passes 6/6 at the commit; 18 money-asserting UI files (119 tests) pass; en output identical for 7 currencies over ~2,000 values. Defect: negative zero now shows a sign (`formatMoney(-0,"USD")` gives "-$0.00", `formatMoneyWhole(-40,"USD")` gives "-$0", `formatMoney(-40,"JPY")` gives "-¥0"). Fix: `signDisplay:"negative"`. tsc not run. |
+| `935a28af` (PWA-143) | **NOT VERIFIED in Rails** | probe: new words and accented upper case work. Not accepted: a full-width space (U+3000) and decomposed accents (NFD). |
+| `eb961d41` receivables FX (PWA-002), `71a20a51` (PWA-100), `337583ab` (PWA-157) | **NOT VERIFIED** (read, no defect) | `receivables_fx_adversarial_test.rb`, `quick_entry_adversarial_test.rb` written, not run. |
+| `edf50896` platform OAuth gate, `a8bf0a5e` (VL2-9 fix), `5423c214` (VL2-5 fix), `985aa952` (VL2-8 regression test) | **NOT VERIFIED** (run stopped in the slot queue) | Ready to run: `patches/vl2/scripts/ws01.sh` (Rails: `vl2_api_v1_token_test.rb` covers revoked, expired, orphaned, cross-account and query-param tokens and an exact switch spelling, plus helper b's NUL-password test and helper c's issuer-case probe; identity: helper b's race test, `test_registration_lock_order.py`, F1 cases; `cargo test google_loopback`). Note on VL2-8: `985aa952` says the lock order was already fixed by `66285ae4`, so helper b's REGRESSED verdict holds at `468f69e1` and needs re-running at HEAD. |
+
 ## 5. Final HEAD comparison
 
-Pending.
+**Not completed.** The full run at pinned `ef65faef` (`scripts/final_suites.sh`) was stopped by the handover partway
+through the Rails suite: about 2,256 tests had passed with 0 failures (log `fdv2/logs/final_rails.log`). The vitest,
+identity, forecast, ops and cargo suites at HEAD did not run. Note: the `yarn build` step exits 1 in an export
+because `bin/theme` runs `bundle` outside `mise` (system Ruby 2.6); the builds it needs were present. Run the build
+as `mise exec -- yarn build` to avoid this. Codex should run `scripts/final_suites.sh <HEAD>` and compare with section 1.
 
 ## 6. Defects found
 
@@ -344,6 +370,83 @@ exists unapplied as `patches/ws07/PWA-101-receipt-reconciler-currency-gate.patch
 V8 `Date.parse("2026-02-30T00:00:00Z")` rolls over to 2 March; Ruby `Date.iso8601` rejects it, so the client calls
 `same_receipt` where Rails says `possible`. Reproduction: `patches/vl2/c/receiptDuplicateDateProbe.test.ts`.
 
+### VL2-12 (LOW) Rails budget forecast rounds differently from the TypeScript engine: owner WS06
+
+See 4.6 `75e74783`. Repro `patches/vl2/e/budget_forecast_parity_vl2e.rb`.
+
+### VL2-13 (HIGH) PDF statement date order guessed wrong without a warning, and month-first statements refused: owner the PDF/OCR import workstream (`24bb221f`)
+
+See 4.6. Repro `patches/vl2/f/probe_pdf.rb` (runs without Rails), `pdf_date_order_adversarial_test.rb` (Rails, not run).
+Owner decision ce51f6be made balances that add up a precondition of auto-import; that does not catch a consistent
+mis-dating.
+
+### VL2-14 (LOW) formatMoney shows "-$0.00" for negative zero: owner the formatMoney author (`7aa3b8f2`, PWA-144)
+
+### Open defects at handover (owner)
+
+- VL2-1 fixed (`384746db`, confirmed).
+- Fix committed but not re-verified: VL2-5 (`5423c214`), VL2-8 (`66285ae4`/`985aa952`), VL2-9 (`a8bf0a5e`).
+- Open: VL2-2 and VL2-3 (WS12), VL2-4 (WS12 Worker, needs a live check), VL2-6, VL2-7 (WS09), VL2-10, VL2-11 (WS07),
+  VL2-12 (WS06), VL2-13 (PDF import), VL2-14 (PWA-144 author).
+- Also open: the OCR residual (WS12), the `b40cd4a7` app Google-only gap (WS04), the `15efc62d` coverage gaps (sweep
+  author), and phase-1 VL-1 (`edf50896` claims to fix it; not re-verified) and VL-4.
+
 ## 7. Resources left for cleanup
 
-Pending.
+Scratch root `/private/tmp/claude-501/s/392641121415/scratchpad/` (temporary storage; anything needed is copied into
+`patches/vl2/`).
+
+| Resource | Reuse or drop |
+| --- | --- |
+| `fdv2/head` (export of `ef65faef`), DB `untitled_application_testfdv2` | reuse for a HEAD run only after re-exporting a newer HEAD; otherwise drop |
+| `fdv2/opshist` (full-history repo at `468f69e1`) | reuse for ops tests that need history at the baseline |
+| `fdv/base`, `fdv/opsbase` (phase-1 `468f69e1` exports), DBs `untitled_application_testfdv`, `untitled_application_testfdvs`, `bw_identity_fdv_test` | reuse as the baseline |
+| `fdv/bin`, `fdv/corepack` (yarn shims), `fdv/cargo-target` | reuse (toolchain, see section 8) |
+| `fdv2/ocr` (instrumented OCR copies), `fdv2/x_decf`, `fdv2/r03f`, `fdv2/c5e7`, `fdv2/c5e7tmp`, `fdv2/cc`, `fdv2/patchcheck`, `fdv2/f1`, `fdv2/ws01`, `fdv2/a`, `fdv2/b`, `fdv2/c/*`, `fdv2/d/b40`, `fdv2/e/*`, `fdv2/f/*` | drop |
+| DBs `untitled_application_testfdv2b`, `untitled_application_testfdv2d` (b40cd4a7), `untitled_application_testfdv2e`, `bw_identity_fdv2e_test`, `untitled_application_testfdv2f` (24bb221f), `bw_identity_fdv2_test` | drop, or reuse `fdv2d`/`fdv2f` with their exports to run the queued helper tests |
+| `fdv2/logs` | keep until the report is read; then drop |
+
+## 8. Handover to Codex
+
+**Making an export runnable** (never test in the live checkout; it holds other sessions' uncommitted work):
+
+```
+D=<scratch>/x; mkdir -p $D; git -C <repo> archive <sha> | tar -x -C $D
+ln -s <repo>/node_modules $D/node_modules                                       # root JS deps
+cp -c -R <repo>/clients/universal/node_modules $D/clients/universal/node_modules  # APFS clone; a symlink breaks the pdf.js worker
+source patches/vl2/scripts/env.sh   # Node 24 + corepack yarn shims (fdv/bin), test-slot path
+cd $D && mise exec -- yarn build && yarn build:css                              # Rails assets
+TEST_ENV_NUMBER=<tag> RAILS_ENV=test mise exec -- bin/rails db:test:prepare     # DB = untitled_application_test<tag> (no .git in an export)
+TEST_ENV_NUMBER=<tag> PARALLEL_WORKERS<=4 mise exec -- bin/rails test [files]
+cd clients/universal && npx tsc --noEmit && npx vitest run [files]
+createdb -h /tmp bw_identity_<tag>_test; cd services/identity-api && IDENTITY_TEST_DATABASE_URL=postgresql://localhost/bw_identity_<tag>_test uv run --frozen pytest
+cd billieforecast && uv run --frozen pytest; cd ops/cloudflare && node --test
+ops tests need history: git init a scratch repo, git fetch <repo> <full sha>, git reset --hard FETCH_HEAD (in the scratch repo only), then
+  mise exec -- uv run --python 3.13 --with pytest pytest ops/test_*.py ops/cloud-run; for f in ops/test_*.sh; do bash $f; done
+cargo: RUSTUP_HOME/CARGO_HOME under ~/.billieweather-dev/rust-toolchain, own CARGO_TARGET_DIR; cargo test --locked -j 3 (in clients/universal/src-tauri)
+```
+
+Wrap heavy runs in the shared `test-slot`. PostgreSQL 18 is on `/tmp:5432`. Ruby 4.0.10 runs via `mise`; ops tests that
+shell out to `ruby` from a temp directory reach system Ruby 2.6 unless `MISE_RUBY_VERSION=4.0.10` is set. Load on this
+Mac reached 25-83 during the run; rerun timing failures alone before classifying them.
+
+**Runner scripts** (paths are this session's scratch; edit `S2`/`L` in `env.sh`): `patches/vl2/scripts/` holds
+`final_suites.sh <sha>` (the full suites in order), `ws01.sh` (the queued WS01/WS04 verification), `f1.sh`,
+`sonnet_backlog.sh` (the "fails at the parent" pattern: swap `app/` or `src/` from `<sha>~1` and rerun the new tests),
+`client_commits.sh`, `fix384.sh`, `helper_a_run_commit_tests.sh`, and the OCR experiment (`ocr_exp*.sh`,
+`ocr-browser.timing.test.ts`). Adversarial tests: `patches/vl2/*.{rb,ts,py}` and `a/`-`f/` (each file says where to copy it).
+
+**Commits since `468f69e1` with no verdict at all**: the product commits not named in sections 3-4. At handover:
+
+- `52f89e97` Identity README: identity.email_verifications is an audit record, not a gate, and why no unverified account ex
+- `11c47e31` Transaction lifecycle: one choke point (Finance::Lifecycle) writes a ledger row's presence, settlement and rec
+- `cb16a715` Standby write fence: a standby process denies writes by default unless the context holds an epoch, every reque
+- `d20bbdb2` Website sends a strict Content-Security-Policy-Report-Only next to the enforced policy and logs reports at /cs
+- `2d575644` main-commit and the claims hook: a Rails migration needs the db/schema.rb claim however it is named (db, db/, 
+- `53a15934` Support Admin credit adjustment and its audit event commit in one transaction: an audit that cannot be written
+- `e6c9dbb1` Universal Client website download follows docs/architecture/sync-contract.md: the person's edits are kept by r
+- `5b0cf560` Universal Client: a notice under the sync status says which website rows a download could not apply and what i
+- `8c81ad7d` Receivable payments are idempotent per client request id, amounts are stored exactly or refused, and invoice s
+(HEAD at handover: `a9c9a079`; recompute with the loop in section 8 for later commits.)
+
+Recompute: `for c in $(git log --format=%h 468f69e1..HEAD); do git show --name-only --format= $c | grep -qv '^docs/' && ! grep -q $c PRE-FABLE-VERIFICATION.md && git log -1 --oneline $c; done`.
