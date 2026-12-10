@@ -2,6 +2,11 @@ class SessionsController < Devise::SessionsController
   include Sessions::ControllerBase
 
   layout "billie"
+  # Password guessing from one address: 10 a minute is far above any person, and Devise lockable still limits
+  # attempts per account. prepend: Bullet Train's callbacks read current_user, which can authenticate the posted
+  # password, so the limit must run before them or a throttled request would still sign in.
+  rate_limit to: 10, within: 1.minute, by: -> { request.remote_ip }, only: :create, prepend: true,
+    with: -> { sign_in_rate_limited }
   # Bullet Train reads current_user in its callbacks. On a login POST that can
   # authenticate the password and rotate the CSRF token, so verify the form first.
   prepend_before_action :verify_authenticity_token, only: :create
@@ -33,6 +38,14 @@ class SessionsController < Devise::SessionsController
   end
 
   private
+
+  def sign_in_rate_limited
+    prevent_sign_in_caching
+    flash[:alert] = t("billie.auth.rate_limited")
+    return render json: {destination: new_user_session_path} if interaction_request?
+
+    redirect_to new_user_session_path, status: :see_other
+  end
 
   def finish_sign_in(user)
     identity = session.delete(:pending_google_identity)

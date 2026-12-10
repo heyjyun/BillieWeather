@@ -19,8 +19,11 @@ module ClientApi
         user = User.find_by(email: email, platform_agent_of_id: nil)
 
         @login_method = "app_password"
-        unless user&.valid_for_authentication? { user.valid_password?(password) }
-          error = user&.access_locked? ? "locked" : "invalid_credentials"
+        password_ok = false
+        unless user&.valid_for_authentication? { password_ok = user.valid_password?(password) }
+          # "locked" is revealed only to someone who proved the password; otherwise a locked address would be
+          # distinguishable from an unknown one (account-existence oracle).
+          error = (user&.access_locked? && password_ok) ? "locked" : "invalid_credentials"
           record_login_failure(error, user: user, email: email)
           return render json: {error: error}, status: :unauthorized
         end

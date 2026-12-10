@@ -83,6 +83,7 @@ en:
       recovery_unavailable: Password recovery is temporarily unavailable. Please try again later.
       google_connected: Signed in. Google is now connected for future logins.
       page_expired: Your sign-in page expired. Please enter your details again.
+      rate_limited: "Too many attempts. Please wait a few minutes and try again."
       google_signed_in: Signed in with Google.
       google_incomplete: Google sign-in was not completed. Please try again or use email and password.
       google_link_required: This email already has an account. Log in with your existing password once to connect

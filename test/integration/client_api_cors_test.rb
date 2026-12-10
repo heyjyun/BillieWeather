@@ -72,7 +72,8 @@ class ClientApiCorsTest < ActionDispatch::IntegrationTest
   end
 
   test "production allows exactly the shipped app origins, without the development extras" do
-    assert_equal ["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost", "http://localhost:1420"], BillieCors.app_origins("production")
+    assert_equal ["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"], BillieCors.app_origins("production")
+    assert_not_includes BillieCors.app_origins("production"), "http://localhost:1420"
     assert_equal BillieCors::APP_ORIGINS, BillieCors.app_origins(ActiveSupport::StringInquirer.new("production"))
     assert_empty BillieCors.app_origins("production") & BillieCors::DEV_APP_ORIGINS
     assert_equal BillieCors::APP_ORIGINS + BillieCors::DEV_APP_ORIGINS, BillieCors.app_origins("development")

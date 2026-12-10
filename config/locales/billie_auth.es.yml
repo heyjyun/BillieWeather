@@ -80,6 +80,7 @@ es:
       recovery_unavailable: La recuperación de contraseña no está disponible temporalmente. Inténtalo de nuevo más tarde.
       google_connected: Has iniciado sesión. Google ya está vinculado para futuros accesos.
       page_expired: Tu página de inicio de sesión ha caducado. Introduce tus datos de nuevo.
+      rate_limited: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
       google_signed_in: Has iniciado sesión con Google.
       google_incomplete: El inicio de sesión con Google no se ha completado. Inténtalo de nuevo o usa tu correo electrónico y contraseña.
       google_link_required: Este correo electrónico ya tiene una cuenta. Inicia sesión una vez con tu contraseña actual para vincular Google.

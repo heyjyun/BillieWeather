@@ -82,6 +82,7 @@
         "recovery_unavailable": "現在、パスワードの再設定は利用できません。しばらくしてからお試しください。",
         "google_connected": "ログインしました。今後は Google でもログインできます。",
         "page_expired": "ログインページの有効期限が切れました。もう一度入力してください。",
+        "rate_limited": "試行回数が多すぎます。数分待ってからもう一度お試しください。",
         "google_signed_in": "Google でログインしました。",
         "google_incomplete": "Google ログインが完了しませんでした。再試行するか、メールアドレスとパスワードでログインしてください。",
         "google_link_required": "このメールアドレスのアカウントはすでにあります。一度、既存のパスワードでログインすると Google を連携できます。",

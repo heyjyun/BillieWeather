@@ -82,6 +82,7 @@
         "recovery_unavailable": "密碼找回功能暫不可用，請稍後重試。",
         "google_connected": "登入成功，已關聯 Google，今後可使用 Google 登入。",
         "page_expired": "登入頁面已過期，請重新輸入登入資訊。",
+        "rate_limited": "嘗試次數過多，請幾分鐘後再試。",
         "google_signed_in": "已通過 Google 登入。",
         "google_incomplete": "Google 登入未完成，請重試，或使用電子信箱和密碼登入。",
         "google_link_required": "此電子信箱已有帳戶，請先使用現有密碼登入一次以關聯 Google。",

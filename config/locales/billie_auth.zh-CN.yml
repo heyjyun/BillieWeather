@@ -80,6 +80,7 @@ zh-CN:
       recovery_unavailable: 密码找回功能暂不可用，请稍后重试。
       google_connected: 登录成功，已关联 Google，今后可使用 Google 登录。
       page_expired: 登录页面已过期，请重新输入登录信息。
+      rate_limited: "尝试次数过多，请几分钟后再试。"
       google_signed_in: 已通过 Google 登录。
       google_incomplete: Google 登录未完成，请重试，或使用邮箱和密码登录。
       google_link_required: 此邮箱已有账户，请先使用现有密码登录一次以关联 Google。
