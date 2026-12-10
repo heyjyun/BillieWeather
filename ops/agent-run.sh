@@ -35,11 +35,36 @@ run_once() {  # $1 task, $2 first|resume
   else args+=(--resume "$sid"); prompt="You were interrupted. Read docs/audits/$t-checkpoint.md and git log, then continue from the next step."; fi
   set +e; out="$(caffeinate -i -s claude "${args[@]}" "$prompt" 2>&1)"; rc=$?; set -e
   printf '\n=== %s attempt %s rc=%s\n%s\n' "$(date '+%F %T')" "$(cat "$d/attempts")" "$rc" "$out" >>"$d/log"
-  if echo "$out" | grep -qiE 'usage limit|rate limit|limit reached|overloaded|429|try again later'; then
-    echo limited >"$d/state"; echo $(( $(date +%s) + LIMIT_WAIT )) >"$d/next_try"
-  elif (( rc == 0 )) && echo "$out" | grep -q '"is_error":false'; then echo done >"$d/state"
-  else echo interrupted >"$d/state"; echo $(( $(date +%s) + 300 )) >"$d/next_try"; fi
+  case "$(classify "$rc" "$out")" in
+    done) echo done >"$d/state" ;;
+    limited) echo limited >"$d/state"; echo $(( $(date +%s) + LIMIT_WAIT )) >"$d/next_try" ;;
+    *) echo interrupted >"$d/state"; echo $(( $(date +%s) + 300 )) >"$d/next_try" ;;
+  esac
   echo "$t: $(cat "$d/state")"
+}
+
+classify() {  # $1 exit status, $2 output of `claude -p --output-format json` → done | limited | interrupted
+  # Success is decided first, from the result object itself, and a success is never re-read as a rate limit: the
+  # task's own text can say "429" or "overloaded" (it used to mark finished tasks as limited, PWA-178). Only a
+  # failed run is searched for limit wording, and only in its error text: the result of an error object, or the
+  # raw output when there is no result object (the CLI died before writing one).
+  python3 -I -c '
+import json, re, sys
+rc, out = int(sys.argv[1]), sys.argv[2]
+result = None
+for line in reversed(out.strip().splitlines()):
+    try:
+        candidate = json.loads(line)
+    except ValueError:
+        continue
+    if isinstance(candidate, dict) and candidate.get("type") == "result":
+        result = candidate
+        break
+if rc == 0 and result is not None and result.get("is_error") is False:
+    print("done"); sys.exit()
+text = str(result.get("result", "")) + " " + str(result.get("subtype", "")) if result is not None else out
+limit = re.compile(r"usage limit|rate[ _-]?limit|limit reached|overloaded|\b429\b|try again later", re.I)
+print("limited" if limit.search(text) else "interrupted")' "$1" "$2"
 }
 
 in_tmux() {  # an existing tmux server would otherwise hand the job its own (stale) environment
@@ -62,7 +87,13 @@ case "${1:-status}" in
       (( now >= $(cat "$d/next_try" 2>/dev/null || echo 0) )) || continue
       (( $(cat "$d/attempts") < MAX_ATTEMPTS )) || { echo failed >"$d/state"; continue; }
       tmux has-session -t "billie-$t" 2>/dev/null && continue
-      [[ -z "$(cd "$REPO" && git status --porcelain --untracked-files=no)" ]] || { echo "$t: uncommitted changes in $REPO; left for a person" >>"$d/log"; continue; }
+      # Other sessions' uncommitted work is normal on main (AGENTS.md) and is protected by claims and
+      # ops/main-commit.sh, so it no longer blocks recovery (it used to, so recover never fired, PWA-178). What
+      # still does: a Git operation that is half done, or paths in conflict.
+      g="$(cd "$REPO" && git rev-parse --git-dir)"
+      if [[ -e "$g/MERGE_HEAD" || -e "$g/rebase-merge" || -e "$g/rebase-apply" || -e "$g/CHERRY_PICK_HEAD" || -n "$(cd "$REPO" && git diff --name-only --diff-filter=U)" ]]; then
+        echo "$t: a merge, rebase or cherry-pick is in progress in $REPO; left for a person" >>"$d/log"; continue
+      fi
       in_tmux "$t" resume; done ;;
   status) for d in "$AG"/*/; do [[ -d "$d" ]] && printf '%-28s %-12s attempts %s\n' "$(basename "$d")" "$(cat "$d/state")" "$(cat "$d/attempts")"; done; true ;;
   stop) t="${2:?task}"; tmux kill-session -t "billie-$t" 2>/dev/null || true; echo interrupted >"$AG/$t/state"; echo 9999999999 >"$AG/$t/next_try"; echo "stopped $t (resume manually)" ;;
