@@ -50,7 +50,7 @@ class Finance::ReceiptAutolinkCurrencyTest < ActiveSupport::TestCase
     receipt.update!(extraction: extraction)
     bank_row(user, "CNY")
     assert_empty receipt.reload.confirmed_matches
-    assert receipt.suggested_matches.exists?
+    assert_not_empty receipt.suggested_matches
     receipt.update!(confirmed_fields: receipt.confirmed_fields | ["currency"])
     assert receipt.currency_trusted?
   end
