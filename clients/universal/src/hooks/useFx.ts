@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { valuationCurrencies, type FxSnapshot } from "@billie/finance-core";
+import { localToday, valuationCurrencies, type FxSnapshot } from "@billie/finance-core";
 import { useAccount } from "./useAccount";
 import { useFinance } from "./useFinance";
 import { FxCache } from "../services/fxCache";
@@ -58,7 +58,7 @@ export function useFx() {
           if (isPreference(parsed)) prefs = parsed;
         }
         lastSuccess = await store.ledger.setting("fx.last_success");
-        sheet = await cache.asOf(new Date().toISOString().slice(0,10));
+        sheet = await cache.asOf(localToday());
         if (token && active) {
           const known = await store.ledger.setting("fx.archive_version");
           const remote = await sharedFetchFx(token, known, revision > 0);
@@ -73,7 +73,7 @@ export function useFx() {
             {sql:"INSERT OR REPLACE INTO settings(key,value) VALUES('fx.preferences',?)",params:[JSON.stringify(prefs)]},
             {sql:"INSERT OR REPLACE INTO settings(key,value) VALUES('fx.last_success',?)",params:[lastSuccess || ""]},
           ]);
-          sheet = await cache.asOf(new Date().toISOString().slice(0,10));
+          sheet = await cache.asOf(localToday());
           disconnected = false;
         }
       } catch { /* The previously synchronized sheet remains usable offline. */ }
