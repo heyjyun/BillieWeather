@@ -28,8 +28,12 @@ if [[ "$branch" == main ]]; then
         if [[ "$path" == "$cpath" || "$path" == "$cpath"/* || "$cpath" == "$path"/* ]]; then
           conflict="$path is claimed by $cowner"; break 2
         fi
+        # A Rails migration belongs to whoever holds db/schema.rb (AGENTS.md "Coordinate migrations", VL2-2).
+        if [[ "$path" == db/migrate/* && "$cpath" == db/schema.rb ]]; then
+          conflict="$path is a Rails migration and db/schema.rb is claimed by $cowner"; break 2
+        fi
       done <"$claims"
-    done < <(git diff --cached --name-only)
+    done < <(git -c core.quotePath=false diff --cached --name-only)
     if [[ -n "$conflict" ]]; then
       echo "BillieWeather file-claims policy: refusing this commit — $conflict." >&2
       echo "Commit via ops/main-commit.sh commit <your-session-label> -m <msg> <paths>, or coordinate and" >&2

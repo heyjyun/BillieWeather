@@ -141,4 +141,27 @@ ops/main-commit.sh commit ws-a -m "odd name" "dir with space/a [1].txt" >/dev/nu
 [[ "$(git show --name-only --format= HEAD)" == "dir with space/a [1].txt" ]] || fail "the odd-name commit contains other paths: $(git show --name-only --format= HEAD)"
 git checkout -q -- "dir with space/a 1.txt"
 
+# 6i. Migrations (VL2-2): the db/schema.rb rule applies to the files a commit takes, however they are named.
+ops/main-commit.sh release someone-else db/schema.rb >/dev/null
+mkdir -p db/migrate; echo s >db/schema.rb; echo m >db/migrate/1_old.rb; git add db; git commit -q -m "db"
+ops/main-commit.sh claim ws-a db/schema.rb >/dev/null
+echo n >db/migrate/2_new.rb
+git config core.hooksPath /nonexistent-hooks
+for spelling in db db/ db/migrate db/migrate/ db/migrate/2_new.rb; do
+  if ops/main-commit.sh commit ws-b -m "migration as $spelling" "$spelling" 2>/dev/null; then
+    fail "wrapper committed a migration named as '$spelling' without the db/schema.rb claim"
+  fi
+done
+if (cd db && ../ops/main-commit.sh commit ws-b -m "migration from db/" migrate 2>/dev/null); then
+  fail "wrapper committed a migration named relative to db/"
+fi
+git config core.hooksPath .githooks
+git add db/migrate/2_new.rb
+if git commit -q -m "bare migration while db/schema.rb is claimed" 2>/dev/null; then
+  fail "a bare commit added a migration while another session holds db/schema.rb"
+fi
+git reset -q -- db/migrate/2_new.rb
+ops/main-commit.sh commit ws-a -m "migration by the schema holder" db/migrate >/dev/null || fail "the db/schema.rb holder could not commit its migration by directory"
+[[ "$(git show --name-only --format= HEAD)" == "db/migrate/2_new.rb" ]] || fail "the holder's migration commit took other paths"
+
 echo "ok: claims hook test passed"

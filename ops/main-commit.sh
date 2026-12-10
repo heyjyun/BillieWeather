@@ -193,14 +193,20 @@ case "$cmd" in
     acquire "$owner"; on_main
     for p in "$@"; do
       h="$(holder "$p" "$owner")"; [[ -z "$h" ]] || die "$p is claimed by $h — not committing another session's work"
-      case "$p" in
+    done
+    # The migration rules apply to the files this commit would take, not to how they were named: "db", "db/migrate"
+    # or "db/migrate/" used to commit a new migration without the db/schema.rb claim (VL2-2). Every changed, new,
+    # deleted or already staged file under the named paths is checked.
+    while IFS= read -r -d '' f; do
+      case "$f" in
         db/migrate/*|db/schema.rb)
-          holds db/schema.rb "$owner" || die "Rails migrations need a claim on db/schema.rb first (ops/main-commit.sh claim $owner db/schema.rb)" ;;
+          holds db/schema.rb "$owner" || die "Rails migrations need a claim on db/schema.rb first (ops/main-commit.sh claim $owner db/schema.rb): $f" ;;
         clients/universal/src-tauri/migrations/*)
           holds clients/universal/src-tauri/migrations "$owner" ||
-            die "SQLite migrations need a claim on clients/universal/src-tauri/migrations first" ;;
+            die "SQLite migrations need a claim on clients/universal/src-tauri/migrations first: $f" ;;
       esac
-    done
+    done < <({ git --literal-pathspecs diff --cached --name-only -z -- "$@"
+               git --literal-pathspecs ls-files -z --modified --deleted --others --exclude-standard -- "$@"; } 9>&-)
     # Tools outside this wrapper (an editor's or agent harness's `git status`) hold .git/index.lock for a moment;
     # wait for it briefly instead of failing the commit with "Unable to create index.lock".
     for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [[ -e "$(git rev-parse --git-dir)/index.lock" ]] || break; sleep 0.5; done
