@@ -34,7 +34,7 @@ module ClientApi
           currency: profile&.currency,
           name: current_user.cloud_database_name,
           version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1", "multi-currency-v1", "settlement-allocations-v1", current_user.finance_knowledge_version, Finance::LearningScope.where(scope_key: "global").pick(:knowledge_version).to_i]).to_json),
-          statement_count: statements.first, transaction_count: transactions.first, rule_count: rules.first,
+          statement_count: statements.first, statement_page_size: PAGE_SIZE, transaction_count: transactions.first, rule_count: rules.first,
           bank_account_count: overview.bank_account_count,
           pending_import_count: overview.pending_import_count,
           insight_count: overview.insight_count,
@@ -212,14 +212,22 @@ module ClientApi
       end
 
       def statements
-        rows = overview.statements(order: :id).map do |item|
+        # Older clients download the original payload. New clients request bounded pages.
+        after_id = params[:after_id].to_i if params.key?(:after_id)
+        limit = params[:limit].present? ? params[:limit].to_i.clamp(1, PAGE_SIZE) : PAGE_SIZE
+        items = overview.statements(order: :id, after_id: after_id, limit: limit + 1)
+        more = after_id && items.length > limit
+        items.pop if more
+        rows = items.map do |item|
           statement = item.statement
           {id: statement.id, filename: statement.filename, currency: statement.currency, sha256: statement.sha256,
            transaction_count: statement.transaction_count, closing_balance: decimal(statement.closing_balance),
            closing_balance_on: statement.closing_balance_on&.iso8601, imported_at: statement.created_at.utc.iso8601,
            period_start: item.period_start&.iso8601, period_end: item.period_end&.iso8601}
         end
-        render json: {statements: rows}
+        payload = {statements: rows}
+        payload[:next_after_id] = more ? rows.last.fetch(:id) : nil if after_id
+        render json: payload
       end
 
       # Pages ordered by id: pass the last id you received as after_id.

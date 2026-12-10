@@ -46,6 +46,25 @@ class ClientApiFinanceTest < ActionDispatch::IntegrationTest
     assert_equal [{"merchant_key" => "zed bakers", "income" => false, "category" => "Business"}], response.parsed_body["rules"]
   end
 
+  test "statement pages preserve order and payload without changing the original list" do
+    Finance::Statement.create!(user: @user, filename: "second.csv", currency: "USD", sha256: "4" * 64, transaction_count: 1)
+    get "/api/client/v1/finance", headers: @auth, as: :json
+    assert_equal 2_000, response.parsed_body.fetch("statement_page_size")
+    get "/api/client/v1/finance/statements", headers: @auth, as: :json
+    original = response.parsed_body.fetch("statements")
+    assert_equal 2, original.length
+    refute response.parsed_body.key?("next_after_id")
+
+    get "/api/client/v1/finance/statements", params: {after_id: 0, limit: 1}, headers: @auth, as: :json
+    assert_response :success
+    assert_equal [original.first], response.parsed_body.fetch("statements")
+    assert_equal original.first.fetch("id"), response.parsed_body.fetch("next_after_id")
+
+    get "/api/client/v1/finance/statements", params: {after_id: original.first.fetch("id"), limit: 1}, headers: @auth, as: :json
+    assert_equal [original.last], response.parsed_body.fetch("statements")
+    assert_nil response.parsed_body.fetch("next_after_id")
+  end
+
   # Merchants, projects and tags (Finance::DimensionsController's own models) are the other
   # classification dimensions the Categories redesign added; the apps download them piggy-backed on
   # `/categories` (config/routes.rb was held by another session; see the controller's comment),

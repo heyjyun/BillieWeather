@@ -127,13 +127,43 @@ const centsOrNaN = (amount: unknown): number => {
   }
 };
 
-interface Summary { currency: Currency | null; version: string; statement_count: number; transaction_count: number }
+interface Summary { currency: Currency | null; version: string; statement_count: number; transaction_count: number; statement_page_size?: number }
+
+interface StatementWire {
+  id: number;
+  filename: string;
+  currency: Currency;
+  sha256: string;
+  transaction_count: number;
+  closing_balance: string | null;
+  closing_balance_on: string | null;
+  imported_at: string;
+}
+
+async function fetchStatements(token: string, summary: Summary): Promise<StatementWire[]> {
+  if (!summary.statement_page_size) return (await get<{ statements: StatementWire[] }>("/statements", token)).statements;
+  const statements: StatementWire[] = [];
+  let afterId = 0;
+  for (let page = 0; page < 500; page += 1) {
+    const body = await get<{ statements: StatementWire[]; next_after_id: number | null }>(`/statements?after_id=${afterId}`, token);
+    for (const statement of body.statements) {
+      if (!Number.isSafeInteger(statement.id) || statement.id <= (statements.at(-1)?.id ?? 0)) throw new AccountError("unknown");
+      statements.push(statement);
+    }
+    if (body.next_after_id === null) return statements;
+    if (!Number.isSafeInteger(body.next_after_id) || body.next_after_id <= afterId || body.next_after_id !== body.statements.at(-1)?.id) {
+      throw new AccountError("unknown");
+    }
+    afterId = body.next_after_id;
+  }
+  throw new AccountError("unknown");
+}
 
 export async function fetchWebData(token: string, knownSummary?: Summary, cached?: KnowledgeSnapshot | null): Promise<WebData & { version: string }> {
   const summary = knownSummary ?? await get<Summary>("", token);
   const cursor = cached?.digest ? `?knowledge_version=${cached.version}&knowledge_digest=${cached.digest}` : "";
-  const [{ statements }, { rules, knowledge }, { categories, tree }] = await Promise.all([
-    get<{ statements: Array<{ id: number; filename: string; currency: Currency; sha256: string; transaction_count: number; closing_balance: string | null; closing_balance_on: string | null; imported_at: string }> }>("/statements", token),
+  const [statements, { rules, knowledge }, { categories, tree }] = await Promise.all([
+    fetchStatements(token, summary),
     get<{ knowledge?: unknown; rules: Array<{ merchant_key: string; income: boolean; category: MerchantRule["category"] }> }>(`/rules${cursor}`, token),
     // The person's categories: `tree` (every category, parents first) from servers since 2026-11, else the
     // flat `categories`; a server without them answers 404, which means none.

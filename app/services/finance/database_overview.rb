@@ -47,10 +47,17 @@ module Finance
 
     # Every statement with the first and last date of its transactions, newest first
     # unless an order is given.
-    def statements(order: {created_at: :desc, id: :desc})
-      periods = scoped(Transaction).group(:statement_id).pluck(:statement_id, Arel.sql("MIN(booked_on)"), Arel.sql("MAX(booked_on)"))
+    def statements(order: {created_at: :desc, id: :desc}, after_id: nil, limit: nil)
+      statements = scoped(Statement).order(order)
+      statements = statements.where("id > ?", after_id).limit(limit) if after_id
+      statements = statements.to_a
+      return [] if statements.empty?
+
+      transactions = scoped(Transaction)
+      transactions = transactions.where(statement_id: statements.map(&:id)) if after_id
+      periods = transactions.group(:statement_id).pluck(:statement_id, Arel.sql("MIN(booked_on)"), Arel.sql("MAX(booked_on)"))
         .to_h { |id, first, last| [id, [first, last]] }
-      scoped(Statement).order(order).map do |statement|
+      statements.map do |statement|
         first, last = periods[statement.id]
         Item.new(statement: statement, period_start: first, period_end: last)
       end
