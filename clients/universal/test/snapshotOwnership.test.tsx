@@ -43,12 +43,18 @@ vi.mock("../src/services/platform", async () => {
   };
 });
 
+const deletedCopies: number[] = [];
+let failCopyDeletion = false;
+vi.mock("../src/services/snapshots", () => ({
+  deleteSnapshots: async (slot: number) => { if (failCopyDeletion) throw new Error("copies in use"); deletedCopies.push(slot); return 2; },
+}));
+
 let finance: ReturnType<typeof useFinance>;
 function Probe() {
   finance = useFinance();
   return <p>Ready</p>;
 }
-beforeEach(() => { localStorage.clear(); files.clear(); seeds.clear(); snapshotOwner = "id:alice"; snapshotExtra = []; });
+beforeEach(() => { localStorage.clear(); files.clear(); seeds.clear(); snapshotOwner = "id:alice"; snapshotExtra = []; deletedCopies.length = 0; failCopyDeletion = false; });
 afterEach(() => cleanup());
 
 it("never adopts another account's automatic snapshot", async () => {
@@ -119,4 +125,19 @@ it("taking over another account's database that holds no content leaves nothing 
   expect(await taken.select("SELECT value FROM settings WHERE key = 'owner_account_id'")).toEqual([{ value: "id:bob" }]);
   const left = (await taken.select<{ key: string; value: string }>("SELECT key, value FROM settings")).filter((row) => /alice|zxq|table|EUR/i.test(`${row.key} ${row.value}`));
   expect(left).toEqual([]);
+});
+
+it("deleting a database's data deletes its automatic copies first, or deletes nothing", async () => {
+  seeds.set("billieweather.db", ["INSERT INTO settings (key, value) VALUES ('database_name', 'Bob'), ('owner_account_id', 'id:bob')",
+    "INSERT INTO custom_categories (name, created_at) VALUES ('ZXQ private', '2026-11-01')"]);
+  render(<I18nProvider><FinanceProvider ownerKey="id:bob"><Probe /></FinanceProvider></I18nProvider>);
+  await screen.findByText("Ready");
+  // The copies cannot be deleted (say, the folder is read-only): the data is not deleted either.
+  failCopyDeletion = true;
+  await act(async () => { await expect(finance.removeDatabase("1")).rejects.toThrow("copies in use"); });
+  expect(await files.get("billieweather.db")!.select("SELECT name FROM custom_categories")).toEqual([{ name: "ZXQ private" }]);
+  failCopyDeletion = false;
+  await act(async () => { await finance.removeDatabase("1"); });
+  expect(deletedCopies).toEqual([1]);
+  expect(await files.get("billieweather.db")!.select("SELECT name FROM custom_categories")).toEqual([]);
 });

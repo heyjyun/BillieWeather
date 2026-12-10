@@ -193,6 +193,7 @@ pub fn run() {
             session::session_accounts_clear,
             snapshot_list,
             snapshot_restore,
+            snapshot::snapshot_delete,
             db_transaction,
             db_snapshot
         ])

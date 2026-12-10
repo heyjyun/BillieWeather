@@ -9,6 +9,7 @@ import { AccountError } from "../services/account";
 import { declinedSlots, declineSlot, fileForSlot, freeSlot, freeSlots, loadRegistry, MAX_DATABASES, openFailure, ownership, saveRegistry, slotsOfOthers, type Registry } from "../services/databases";
 import { focusIsLost } from "./useFocus";
 import { deviceName, openDatabase, restoreSnapshot as restoreSnapshotFile } from "../services/platform";
+import { deleteSnapshots } from "../services/snapshots";
 import { queueDelete, reportAll, reportingIdentity, reportingStatus, type ReportingStatus } from "../services/reporting";
 import { recordedStore } from "../services/history/recorded";
 import { FinanceStore, StoreError, type WebSyncResult } from "../services/store";
@@ -259,7 +260,11 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
     if (verdict === "upgrade" || verdict === "claim") {
       // Another account's database without content is free to take, but not with what that account left in
       // it: downloaded mirrors of its website data and its preferences are no content, and still not ours.
-      if (verdict === "claim" && recorded !== null) await store.deleteAllData({ forgetName: true });
+      // The slot's automatic copies go too: they are named after the slot, not its owner (see openSnapshot).
+      if (verdict === "claim" && recorded !== null) {
+        try { await deleteSnapshots(Number(id)); } catch { return "skip"; } // not ours until it is clean
+        await store.deleteAllData({ forgetName: true });
+      }
       await store.setOwner(ownerKey);
       return "use";
     }
@@ -430,6 +435,7 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
               }
               continue;
             }
+            await deleteSnapshots(Number(slot.id)); // copies of whatever this slot held before
             await store.deleteAllData({ forgetName: true }); // leftovers of a removed database
             if (ownerKey) await store.setOwner(ownerKey);
             await store.setDatabaseName(name);
@@ -451,6 +457,11 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
           // Opened outside the list first; it joins the list only once the restore is verified.
           const opened = await openDatabase(slot.file).then(({ driver }) => recordedStore(new FinanceStore(driver)));
           if (await opened.hasContent()) continue;
+          // Leftovers that are not content (a removed database's preferences, another account's mirrors) would
+          // make the restore refuse the slot as "not empty", or end up in the restored book.
+          try { await deleteSnapshots(Number(slot.id)); } catch { continue; }
+          await opened.deleteAllData({ forgetName: true });
+          await opened.sql.execute("DELETE FROM settings WHERE key = 'owner_account_id'");
           handles.current.set(slot.id, Promise.resolve({ store: opened, persistent: true }));
           return { id: slot.id, store: opened };
         }
@@ -503,6 +514,9 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
         const { store } = await openById(id);
         const only = registryRef.current.entries.length === 1;
         const reportedAs = await store.peekReportId(); // wiping forgets it, so read it first
+        // The automatic copies of this database go first: they hold what is about to be deleted, and "Open
+        // as a new database" would bring it back. If they cannot be deleted, nothing is deleted.
+        await deleteSnapshots(Number(id));
         await store.deleteAllData({ forgetName: !only });
         queueDelete(accountEmail, reportedAs);
         void reportMetadata();
