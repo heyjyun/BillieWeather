@@ -332,3 +332,7 @@ What must be compared or transferred when the owner reconciles (nothing here is 
 - Unclaimed untracked files: `packages/finance-core/test/budgetMinorUnits.test.ts` (probably WS06; its sub-lead should claim or commit) and `NIGHTLY_REVIEW.md` (intentional, never staged).
 - Doubled prefixes: none.
 - Conflicts between agents: none new. The LOW agent skipped PWA-148 (WS04 holds the locale files): WS04 sub-lead to take it. VL2-1: `03f9ba9e` regresses over-long date parameters into a 500.
+
+### C-18 本地解决
+
+`1faafb03` 已将 WS05 的自建行写入替换为 WS07 提供的 `ImportPlan#insert!(statement, settle: false)`，保留重复检测且不自动修改目标账本现存收据或待结算交易。变更前的失败样例和 21 项修后测试记录于 WS07。
