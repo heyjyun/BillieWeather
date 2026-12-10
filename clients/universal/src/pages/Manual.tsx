@@ -69,7 +69,7 @@ export function Manual({ go }: { go: Go }) {
           <div className="bw-metric bw-metric-accent"><span>{m.ledger.accounts.netWorth}</span><strong>{base} {totals.net_worth}</strong></div>
         </div>
       )}
-      {position && !totals && <p role="status">{fxCopy[locale].known_only}</p>}
+      {position && !totals && <p role="status">{fxCopy[locale].known_only} ({position.missing})</p>}
       {groups.map(({ group, tools }) => (
         <section key={group} className="bw-section-gap" aria-labelledby={`tools-${group}`}>
           <h2 className="bw-tool-group-title" id={`tools-${group}`}>{m.ledger.mode.groups[group]}</h2>
