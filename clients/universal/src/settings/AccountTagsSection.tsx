@@ -49,7 +49,7 @@ function PrivateSettings() {
     <section className="bw-panel" id="settings-account-tags" aria-labelledby="settings-account-tags-heading">
       <h2 id="settings-account-tags-heading">{x.tagsTitle}</h2>
       <form onSubmit={event => { event.preventDefault(); void act(async () => { await store.ledger.createDimension("tag", newName); setNewName(""); }); }}>
-        <label>{m.ledger.lists.newName}<input value={newName} maxLength={40} onChange={event => setNewName(event.target.value)} /></label>
+        <label>{m.ledger.lists.newName}<input value={newName} maxLength={60} onChange={event => setNewName(event.target.value)} /></label>
         <button type="submit" disabled={!newName.trim()}>{m.ledger.common.add}</button>
       </form>
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
@@ -60,7 +60,7 @@ function PrivateSettings() {
               {renaming?.id === tag.id ? (
                 <form onSubmit={(e) => { e.preventDefault(); const next = renaming.name; setRenaming(null); void act(() => store.ledger.renameDimension("tag", tag.id, next)); }}>
                   <label className="bw-sr-only" htmlFor={`tag-name-${tag.id}`}>{x.rename}</label>
-                  <input id={`tag-name-${tag.id}`} value={renaming.name} maxLength={40} autoFocus onChange={(e) => setRenaming({ id: tag.id, name: e.target.value })} />
+                  <input id={`tag-name-${tag.id}`} value={renaming.name} maxLength={60} autoFocus onChange={(e) => setRenaming({ id: tag.id, name: e.target.value })} />
                   <button type="submit" className="bw-button bw-button-outline bw-button-small">{x.rename}</button>
                 </form>
               ) : (

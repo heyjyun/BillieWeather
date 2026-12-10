@@ -1208,7 +1208,7 @@ export class LedgerStore {
 
   /** Finds a dimension by name (any letter case) or creates it. Null for an empty name. */
   async dimensionId(kind: DimensionKind, name: string | null | undefined, actor = "user"): Promise<number | null> {
-    const clean = cleanName(name ?? "", kind === "tag" ? 40 : NAME_MAX);
+    const clean = cleanName(name ?? "");
     if (!clean) return null;
     const table = DIMENSION_TABLE[kind];
     const [row] = await this.db.select<Row>(`SELECT id, archived_at FROM ${table} WHERE name = ? COLLATE NOCASE`, [clean]);
@@ -1227,7 +1227,7 @@ export class LedgerStore {
   }
 
   async createDimension(kind: DimensionKind, name: string, note: string | null = null): Promise<Dimension> {
-    const clean = cleanName(name, kind === "tag" ? 40 : NAME_MAX);
+    const clean = cleanName(name);
     if (!clean) throw new LedgerError("invalid_name", "Give it a name.");
     const table = DIMENSION_TABLE[kind];
     if ((await this.db.select<Row>(`SELECT 1 FROM ${table} WHERE name = ? COLLATE NOCASE`, [clean])).length > 0) throw new LedgerError("name_taken", "That name is already used.");
@@ -1237,7 +1237,7 @@ export class LedgerStore {
   }
 
   async renameDimension(kind: DimensionKind, id: number, name: string, actor = "user"): Promise<void> {
-    const clean = cleanName(name, kind === "tag" ? 40 : NAME_MAX);
+    const clean = cleanName(name);
     if (!clean) throw new LedgerError("invalid_name", "Give it a name.");
     const table = DIMENSION_TABLE[kind];
     const [current] = await this.db.select<Row>(`SELECT uuid, name FROM ${table} WHERE id = ?`, [id]);

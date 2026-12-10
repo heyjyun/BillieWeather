@@ -484,6 +484,69 @@ mod tests {
         let _ = std::fs::remove_file(path);
     }
 
+    /// Migration 38 rebuilds `tags` (a name may be 60 characters). With foreign keys on, as in the app, dropping
+    /// the old table cascades into transaction_tags, account_tags and tag_rules (and on into
+    /// tag_rule_suppressions): a populated schema-37 book keeps every row, id and reference (N-TAGLEN).
+    #[test]
+    fn a_schema_37_book_with_tags_keeps_every_row_across_the_tags_rebuild() {
+        let path = book("tags-rebuild");
+        tauri::async_runtime::block_on(async {
+            let before_rebuild = Migrator { migrations: migrator().migrations.iter().filter(|migration| migration.version <= 37).cloned().collect::<Vec<_>>().into(), ..Migrator::DEFAULT };
+            let pool = sqlx::SqlitePool::connect_with(SqliteConnectOptions::new().filename(&path).create_if_missing(true)).await.unwrap();
+            before_rebuild.run(&pool).await.unwrap();
+            let (foreign_keys,): (i64,) = sqlx::query_as("PRAGMA foreign_keys").fetch_one(&pool).await.unwrap();
+            assert_eq!(foreign_keys, 1);
+            sqlx::raw_sql("INSERT INTO statements (id, filename, currency, sha256, transaction_count, imported_at) VALUES (1, 's.csv', 'USD', 's', 2, '2026-11-20');
+                INSERT INTO accounts (id, uuid, name, account_type, currency, created_at, updated_at) VALUES (1, 'a-1', 'Synthetic checking', 'checking', 'USD', '2026-11-20', '2026-11-20');
+                INSERT INTO transactions (id, statement_id, booked_on, description, amount_cents, category, updated_at) VALUES
+                    (1, 1, '2026-11-20', 'Synthetic one', -1025, 'Shopping', '2026-11-20'),
+                    (2, 1, '2026-11-21', 'Synthetic two', -2050, 'Shopping', '2026-11-21');
+                INSERT INTO tags (id, uuid, name, note, sort_order, archived_at, created_at, updated_at, remote_id) VALUES
+                    (2, 't-2', 'synthetic trip', 'from the website', 3, '2026-11-22', '2026-11-20', '2026-11-20', 9001),
+                    (5, 't-5', 'synthetic work', NULL, 0, NULL, '2026-11-20', '2026-11-20', NULL),
+                    (9, 't-9', 'synthetic gone', NULL, 0, NULL, '2026-11-20', '2026-11-20', NULL);
+                INSERT INTO transaction_tags (transaction_id, tag_id) VALUES (1, 2), (1, 5), (2, 5);
+                INSERT INTO account_tags (account_id, tag_id) VALUES (1, 5);
+                INSERT INTO tag_rules (id, remote_id, tag_id, merchant_key, active) VALUES (4, 77, 5, 'synthetic', 1), (6, NULL, 2, 'other', 0);
+                INSERT INTO tag_rule_suppressions (rule_id, transaction_id) VALUES (4, 2);
+                DELETE FROM tags WHERE id = 9;")
+                .execute(&pool).await.unwrap();
+            let tags = "SELECT id, uuid, name, note, sort_order, archived_at, created_at, updated_at, remote_id FROM tags ORDER BY id";
+            type Tag = (i64, String, String, Option<String>, i64, Option<String>, String, String, Option<i64>);
+            let pairs = "SELECT 'tt', transaction_id, tag_id FROM transaction_tags UNION ALL SELECT 'at', account_id, tag_id FROM account_tags
+                UNION ALL SELECT 'tr', id, tag_id FROM tag_rules UNION ALL SELECT 'ts', rule_id, transaction_id FROM tag_rule_suppressions ORDER BY 1, 2, 3";
+            let tags_before: Vec<Tag> = sqlx::query_as(tags).fetch_all(&pool).await.unwrap();
+            let pairs_before: Vec<(String, i64, i64)> = sqlx::query_as(pairs).fetch_all(&pool).await.unwrap();
+            assert_eq!((tags_before.len(), pairs_before.len()), (2, 7));
+            let too_long = "INSERT INTO tags (uuid, name, created_at, updated_at) VALUES ('t-long', printf('%.*c', 41, 'x'), '2026-11-23', '2026-11-23')";
+            assert!(sqlx::query(too_long).execute(&pool).await.unwrap_err().to_string().contains("CHECK"));
+
+            migrator().run(&pool).await.unwrap();
+            migrator().run(&pool).await.unwrap();
+            let tags_after: Vec<Tag> = sqlx::query_as(tags).fetch_all(&pool).await.unwrap();
+            let pairs_after: Vec<(String, i64, i64)> = sqlx::query_as(pairs).fetch_all(&pool).await.unwrap();
+            assert_eq!(tags_after, tags_before);
+            assert_eq!(pairs_after, pairs_before);
+            let (leftovers,): (i64,) = sqlx::query_as("SELECT count(*) FROM sqlite_master WHERE name LIKE 'billie_v38%' OR name = 'tags_v38'").fetch_one(&pool).await.unwrap();
+            assert_eq!(leftovers, 0);
+            // 41-60 characters are accepted now, 61 is not, and the id of the deleted tag 9 is not reused.
+            sqlx::query(too_long).execute(&pool).await.unwrap();
+            let (new_id,): (i64,) = sqlx::query_as("SELECT id FROM tags WHERE uuid = 't-long'").fetch_one(&pool).await.unwrap();
+            assert_eq!(new_id, 10);
+            let longer = "INSERT INTO tags (uuid, name, created_at, updated_at) VALUES ('t-61', printf('%.*c', 61, 'y'), '2026-11-23', '2026-11-23')";
+            assert!(sqlx::query(longer).execute(&pool).await.unwrap_err().to_string().contains("CHECK"));
+            // Deleting a tag still cascades to everything that references it.
+            sqlx::query("DELETE FROM tags WHERE id = 5").execute(&pool).await.unwrap();
+            let pairs_left: Vec<(String, i64, i64)> = sqlx::query_as(pairs).fetch_all(&pool).await.unwrap();
+            assert_eq!(pairs_left, vec![("tr".to_string(), 6, 2), ("tt".to_string(), 1, 2)]);
+            assert!(sqlx::query("PRAGMA foreign_key_check").fetch_all(&pool).await.unwrap().is_empty());
+            let integrity: String = sqlx::query_scalar("PRAGMA integrity_check").fetch_one(&pool).await.unwrap();
+            assert_eq!(integrity, "ok");
+            pool.close().await;
+        });
+        let _ = std::fs::remove_file(path);
+    }
+
     /// Downgrade fence (audit A-01): a schema-10 book is refused by a build that only knows versions
     /// 1-9, on every attempt, and keeps its rows. The SQL plugin now runs the migrator on every load
     /// (vendor/tauri-plugin-sql/src/commands.rs), so a retry meets this same refusal.

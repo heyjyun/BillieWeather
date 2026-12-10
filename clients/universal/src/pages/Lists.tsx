@@ -42,7 +42,7 @@ export function DimensionPanel({ kind }: { kind: DimensionKind }) {
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
       {status && <p className="bw-caption">{status}</p>}
       <form className="bw-cat-form" onSubmit={add}>
-        <label className="bw-field bw-grow"><span>{x.newName}</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={kind === "tag" ? 40 : 60} required /></label>
+        <label className="bw-field bw-grow"><span>{x.newName}</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required /></label>
         <button type="submit" className="bw-button">{m.ledger.common.add}</button>
       </form>
       {items.length === 0 ? <p>{x.empty}</p> : (
