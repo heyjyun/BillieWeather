@@ -35,6 +35,20 @@ class FinancialOverviewRedesignTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "summary returns all fast sections with their existing shapes" do
+    filters = {preset: "this_month", currency: "USD"}
+    get finance_dashboard_path(format: :json), params: filters.merge(section: "summary")
+    assert_response :success
+    summary = response.parsed_body
+    sections = %w[bills budget flow insight position recent spending]
+    assert_equal sections, summary.keys.sort
+    sections.each do |section|
+      get finance_dashboard_path(format: :json), params: filters.merge(section: section)
+      assert_response :success
+      assert_equal JSON.generate(summary.fetch(section)), response.body
+    end
+  end
+
   test "AI Insight recommendations are always computed, and a stored legacy switch no longer hides them" do
     profile = Finance::Profile.find_or_create_by!(user: @user)
     profile.update!(assistant_state: {"enabled" => false, "organization" => false, "planning" => false, "account" => {"status" => "dismissed"}})

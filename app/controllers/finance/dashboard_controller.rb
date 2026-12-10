@@ -2,6 +2,8 @@ module Finance
   class DashboardController < BaseController
     class InvalidScope < StandardError; end
 
+    SUMMARY_SECTIONS = %w[flow position spending recent bills budget insight].freeze
+
     def index
       @accounts = current_user.finance_bank_accounts.ordered.to_a
       period_params = params.permit(:preset, :start_date, :end_date).to_h.symbolize_keys
@@ -20,10 +22,15 @@ module Finance
 
       return unless request.format.json?
       section = params[:section]
-      return head :not_found unless OverviewData::SECTIONS.include?(section)
+      return head :not_found unless section == "summary" || OverviewData::SECTIONS.include?(section)
       data = OverviewData.new(user: current_user, profile: @profile, accounts: @accounts, account: @account,
         currency: @currency, period: @period, today: finance_today)
-      render body: data.public_send(section).to_json, content_type: "application/json"
+      result = if section == "summary"
+        SUMMARY_SECTIONS.to_h { |name| [name, data.public_send(name)] }
+      else
+        data.public_send(section)
+      end
+      render body: result.to_json, content_type: "application/json"
     rescue DashboardPeriod::InvalidPeriod, InvalidScope => error
       @filter_error = error.is_a?(InvalidScope) ? I18n.t("billie.overview.invalid_account") : error.message
       respond_to do |format|

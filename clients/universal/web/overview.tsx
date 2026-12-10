@@ -27,27 +27,38 @@ if (node) {
     return url;
   };
   function sources(scope: Scope): Sources {
-    const request = async <T,>(section: keyof Sources): Promise<T> => {
+    const request = async <T,>(section: Exclude<keyof Sources, "forecastBasis"> | "summary"): Promise<T> => {
       const url = urlFor(source, scope);
       url.searchParams.set("section", section);
       const res = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
       if (!res.ok) throw Error(String(res.status));
       return res.json();
     };
+    type SummarySection = Exclude<keyof Sources, "forecast" | "forecastBasis">;
+    type Summary = { [K in SummarySection]: Awaited<ReturnType<Sources[K]>> };
+    let summary: Promise<Summary> | undefined;
+    const read = async <K extends SummarySection,>(section: K): Promise<Summary[K]> => {
+      try {
+        return (await (summary ??= request<Summary>("summary")))[section];
+      } catch {
+        // Fall back to independent requests so a failed section cannot hide the others.
+        return request<Summary[K]>(section);
+      }
+    };
     let pending: ReturnType<Sources["position"]> | undefined;
     const holdings: Sources["position"] = () =>
-      (pending ??= request<Awaited<ReturnType<Sources["position"]>>>("position").catch((e) => {
+      (pending ??= read("position").catch((e) => {
         pending = undefined;
         throw e;
       }));
     return {
-      flow: () => request("flow"),
+      flow: () => read("flow"),
       position: holdings,
-      spending: () => request("spending"),
-      recent: () => request("recent"),
-      bills: () => request("bills"),
-      budget: () => request("budget"),
-      insight: () => request("insight"),
+      spending: () => read("spending"),
+      recent: () => read("recent"),
+      bills: () => read("bills"),
+      budget: () => read("budget"),
+      insight: () => read("insight"),
       // The projection does not depend on the opening balance, only its display does: both requests
       // start together instead of the forecast waiting for the position round trip. With no opening
       // balance the projection is discarded (and its failure ignored), exactly as before.
