@@ -114,6 +114,16 @@ class User < ApplicationRecord
     user if user && UserSession.active_for(secret, kind: "web", user: user)
   end
 
+  # bcrypt raises ArgumentError on a NUL byte, and Devise hashes inside `password=`, so a NUL new password
+  # (settings change, reset form, any update) used to be a 500 (VL2-5, nightly row 18). Such a password is kept
+  # unhashed only long enough to fail validation; encrypted_password is never touched.
+  def password=(new_password)
+    return super unless new_password.is_a?(String) && new_password.include?("\0")
+    @password = new_password
+  end
+
+  validate :password_has_no_nul_byte
+
   # The reset form and the change-password forms (Settings, Bullet Train's account page): the person typed it.
   def reset_password(new_password, new_password_confirmation)
     self.password_chosen = true
@@ -241,6 +251,10 @@ class User < ApplicationRecord
   # 🚅 add methods above.
 
   private
+
+  def password_has_no_nul_byte
+    errors.add(:password, :invalid) if @password.is_a?(String) && @password.include?("\0")
+  end
 
   def record_password_provenance
     return if will_save_change_to_password_chosen_at?
