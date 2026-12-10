@@ -51,8 +51,12 @@ python3 $REPO/ops/local-production/release/compose.py verify ~/billie-releases/$
 | G11 | Dress rehearsal on the Mac without Production (recommended): restore the pre-migration encrypted backup into a scratch cluster, start Rails and Identity from the deployed composite against it on ports 3100/8200 with `BILLIE_JOB_LEASE=off`, log in with a test account | [AGENT] | services healthy, `release:check` passes |
 | G12 | Go/no-go: `ops/local-production/cutover/readiness.sh --neon-read` shows only the three expected non-PASS rows (`slot`, `coordinator` legacy, `scheduler` pre-phase is PASS) | lead | see below |
 
-Expected state at the go decision: every row PASS except `slot` (created inside the window) and `coordinator` (BLOCKED while the Worker is legacy).
-Anything FAIL, or any other BLOCKED, is a no-go.
+Expected state at the go decision: every row PASS except `slot` (created inside the window), `coordinator` (BLOCKED while the Worker is legacy),
+and the two rows that can only pass once Production data exists on the Mac: `cluster` (FAIL "marker is unreadable": `billie_release.target`
+arrives with the C4 copy) and `schema` (BLOCKED "local database not readable yet"). Run readiness with `sync.env` sourced
+(`set -a; . $BASE/secrets/sync.env; set +a`) or the `fence` row reports BLOCKED. Anything else FAIL or BLOCKED is a no-go.
+Sequencing fix (2026-12-09, lead claude-582ff47d): `cluster` and `schema` are not waived, they move to the **C4→C5 gate** below, where
+they are satisfiable; `c4_copy.py` itself already refuses to swap unless the marker and the schema fingerprint match.
 
 ## 2. The window
 
@@ -122,6 +126,10 @@ Rollback R4: `c4_copy.py --execute --rollback` (unswapped: drops `billie_product
 **Rehearsed:** `ops/local-production/tests/test_c4_copy.py` runs the whole flow on two scratch clusters loaded from the
 real pre-fence dump (171 tables, 39,155 rows, 249 FKs, 154 sequences), plus the corrupt-row, wrong-marker, extra-grant,
 orphan-row and neon_-ACL-line failure cases.
+
+**C4→C5 gate (mandatory):** after the swap, `readiness.sh --neon-read` (with `sync.env` sourced) must show `cluster` PASS (marker
+`production` / `billieweather-production-sparkling-sun-34139417`) and `schema` PASS (release schema = local database). Either one not PASS:
+R4 then R3, no services are started.
 
 ### C5. Local services up, against the copied data [AGENT]
 ```sh
