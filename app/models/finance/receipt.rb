@@ -90,7 +90,11 @@ module Finance
     # bank entry requires this (Finance::ReceiptReconciler#auto_link_allowed?).
     def currency_trusted?
       return true if reviewed?("currency") || !Array(issues).include?("currency_assumed")
-      extraction.is_a?(Hash) && extraction.dig("fields", "currency", "confidence").to_f >= ReceiptParser::ASSUMED_CURRENCY_MIN
+      return false unless extraction.is_a?(Hash)
+      confidence = extraction.dig("fields", "currency", "confidence").to_f
+      # Earlier extractions assigned 0.8 to every bare "$" assumption, including non-dollar books.
+      return false if confidence == 0.8 && !ReceiptParser::DOLLAR_CURRENCIES.include?(currency)
+      confidence >= ReceiptParser::ASSUMED_CURRENCY_MIN
     end
 
     # The receipt's own arithmetic on its current amounts (ReceiptValidator, shared with the clients):

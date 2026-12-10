@@ -283,8 +283,11 @@ module Finance
 
     # Deterministic gate for linking without a person, on top of the matcher's "exact" level: merchant,
     # date and total are trusted (OCR confidence or a person's confirmation, no blocking issues), the
-    # receipt is in the book's currency, and it is not already linked. No model score decides this.
-    def auto_link_allowed?(receipt) = receipt.complete? && receipt.confident? && book_currency?(receipt) && !receipt.matches.confirmed.exists?
+    # receipt is in the book's currency and that currency is not an assumption the receipt's own text
+    # contradicts (Receipt#currency_trusted?, PWA-101), and it is not already linked. No model score decides this.
+    def auto_link_allowed?(receipt)
+      receipt.complete? && receipt.confident? && book_currency?(receipt) && receipt.currency_trusted? && !receipt.matches.confirmed.exists?
+    end
 
     def matcher_receipt(receipt)
       {amount_minor: receipt.total_minor, direction: receipt.direction, currency: receipt.currency, date: receipt.purchased_on, merchant: receipt.merchant_name,
