@@ -231,6 +231,22 @@ rollback): 220 tests, 0 failures. Identity at `66285ae4`: 373 passed, 1 skipped.
 | `03be4dcc` forecast cache/deadline (WS11) | **CONFIRMED** | `test_gate_probe.py`: cache key covers every model input, so a cross-user hit returns only what the user's own input computes; expired deadline → 503. Minor: a non-finite prediction is cached (identical requests keep failing until eviction); `/health` exposes hit/miss counters unauthenticated. |
 | `11fa2dfc` classification replay (N-H3) | **CONFIRMED** | `classification_replay_cross_user_probe_test.rb`: another user's uuid is not replayed, no row created for the attacker. |
 
+### 4.5 `75fd0e8d` Google sign-in bound to the starting device (F1, WS01), verified by vl2
+
+**CONFIRMED** (server and client halves; device and mobile paths not run). Clean export of `75fd0e8d`, load 32-46
+(`fdv2/logs/f1_75fd0e8d.log`): identity `test_google_binding.py`, `test_google.py`, `test_assertions.py` all pass
+(MOCKED Google that enforces PKCE); client `googleFlow`, `googleSignIn`, `register`, `privacy`: 4 files, 152/152;
+tsc clean. Adversarial `patches/vl2/test_vl2_f1_binding.py` 25/25: 10 hostile `return_to` values (userinfo, suffix
+host, backslash, `javascript:`, scheme-relative, other port, own fragment, non-ASCII space, `tauri:`) refused;
+out-of-range or non-integer loopback ports refused; `begin` from a missing, `null`, foreign or look-alike Origin
+plants no cookie; a flow without `delivery` gets 426 while the legacy switch is off; the loopback redirect goes only
+to `127.0.0.1:<port>`, and an attacker holding the verifier but guessing the code gets one refused Google exchange and
+no identity. Two of my first expectations were wrong and were corrected, not product defects: a string port `"1420"`
+is coerced to a valid int, and a wrong code answers 200 with a failed status (Google refuses it) instead of 404.
+Rollout notes from the design doc stand: deploy identity before shipping clients; `GOOGLE_LEGACY_POLLING_FLOW=true`
+reopens F1; the pasted-loopback-address phishing case is not closable; `cargo test google_loopback` not run here
+(the final HEAD cargo run covers it). Depends on VL2-9 for the Rails half to accept assertions.
+
 ## 5. Final HEAD comparison
 
 Pending.
