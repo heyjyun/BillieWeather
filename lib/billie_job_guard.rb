@@ -187,11 +187,42 @@ module BillieJobGuard
 
   def enforce!(env = ENV)
     @process_env = env.to_h.dup.freeze
+    sync_leased_connections!
   end
 
   def stop_enforcing!
     @process_env = nil
     Thread.current.thread_variable_set(THREAD_KEY, nil)
+    sync_leased_connections!
+  end
+
+  # ---- fail closed for statements outside a guarded transaction -----------------------------------------------------
+  #
+  # In a job process (enforce!, i.e. rake billie:job:guard) every connection gets default_transaction_read_only = on, so a
+  # write issued in autocommit (delete_all / update_all / insert_all / update_columns outside `transaction`) fails with a
+  # read-only error instead of running unchecked. A transaction that passed the guard (Adapter#begin_db_transaction: fence row
+  # re-read FOR SHARE in Cloud fence mode, lease re-read before COMMIT in lease mode) starts with SET TRANSACTION READ WRITE.
+  # Job code must therefore do its writes inside `transaction`. Web threads and in-process background threads are not
+  # touched: they are not process-enforced.
+  def session_guard? = !@process_env.nil?
+
+  # Brings the session setting of one connection in line with the process state. Not inside a transaction (the SET would
+  # be rolled back with it); a connection is synced when checked out, when (re)configured and when enforcement changes.
+  def sync_session!(connection)
+    want = session_guard?
+    return if (connection.instance_variable_get(:@billie_job_session_ro) || false) == want
+    return if connection.transaction_open?
+    connection.execute("SET SESSION default_transaction_read_only = #{want ? "on" : "off"}")
+    connection.instance_variable_set(:@billie_job_session_ro, want)
+  end
+
+  def sync_leased_connections!
+    return unless defined?(ActiveRecord::Base)
+    ActiveRecord::Base.connection_handler.each_connection_pool do |pool|
+      next unless pool.active_connection?
+      connection = pool.lease_connection
+      sync_session!(connection) if connection.respond_to?(:billie_job_sync_session)
+    end
   end
 
   def enforcing_env = Thread.current.thread_variable_get(THREAD_KEY) || @process_env
@@ -249,10 +280,17 @@ module BillieJobGuard
 
   # Prepended to the PostgreSQL adapter by config/initializers/zz_billie_job_guard.rb. Costs nothing unless enforced.
   module Adapter
+    # Checkout and (re)configuration: a process-enforced job gets read-only sessions, everything else read-write.
+    def billie_job_sync_session
+      BillieJobGuard.sync_session!(self)
+    end
+
     def begin_db_transaction
       super
       return unless BillieJobGuard.enforcing?
       begin
+        # First statement of the transaction; the fence/lease check follows, so nothing can be written before it passed.
+        internal_execute("SET TRANSACTION READ WRITE", "TRANSACTION", allow_retry: false, materialize_transactions: false) if BillieJobGuard.session_guard?
         BillieJobGuard.after_begin!(self)
       rescue Exception # rubocop:disable Lint/RescueException
         abandon_job_transaction
@@ -273,6 +311,12 @@ module BillieJobGuard
     end
 
     private
+
+    def configure_connection
+      super
+      @billie_job_session_ro = nil
+      BillieJobGuard.sync_session!(self)
+    end
 
     def abandon_job_transaction
       internal_execute("ROLLBACK", "TRANSACTION", allow_retry: false, materialize_transactions: false)

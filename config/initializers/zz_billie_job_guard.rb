@@ -4,4 +4,5 @@ require Rails.root.join("lib/billie_job_guard").to_s
 
 ActiveSupport.on_load(:active_record_postgresqladapter) do
   prepend BillieJobGuard::Adapter
+  set_callback :checkout, :after, :billie_job_sync_session
 end

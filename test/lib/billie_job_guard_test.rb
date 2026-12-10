@@ -217,6 +217,93 @@ class BillieJobGuardTest < ActiveSupport::TestCase
     end
   end
 
+  # A connection of its own (the fixture connection sits inside an outer transaction), with a real fence table and a probe
+  # table, both removed again. Enforcement is switched on before connecting, like a job process that starts with it.
+  def with_job_connection(fence_epoch: 4)
+    config = ActiveRecord::Base.connection_db_config.configuration_hash.dup
+    admin = ActiveRecord::ConnectionAdapters::PostgreSQLAdapter.new(config)
+    admin.connect!
+    schema_existed = admin.select_value("SELECT 1 FROM pg_namespace WHERE nspname = 'billie_release'")
+    admin.execute("CREATE SCHEMA IF NOT EXISTS billie_release")
+    admin.execute("CREATE TABLE billie_release.write_fence (id int PRIMARY KEY, epoch bigint, writer text)")
+    admin.execute("INSERT INTO billie_release.write_fence VALUES (1, #{fence_epoch}, 'cloud')")
+    admin.execute("CREATE TABLE job_guard_probe (n int)")
+    admin.execute("INSERT INTO job_guard_probe VALUES (1), (2)")
+    BillieJobGuard.enforce!("BILLIE_JOB_EPOCH" => "4", "BILLIE_JOB_FENCE" => "1")
+    job = ActiveRecord::ConnectionAdapters::PostgreSQLAdapter.new(config)
+    job.connect!
+    yield job, admin
+  ensure
+    BillieJobGuard.stop_enforcing!
+    job&.disconnect!
+    if admin
+      admin.execute("DROP TABLE IF EXISTS job_guard_probe")
+      admin.execute("DROP TABLE IF EXISTS billie_release.write_fence")
+      admin.execute("DROP SCHEMA billie_release") unless schema_existed
+      admin.disconnect!
+    end
+  end
+
+  test "a job process is read-only outside a guarded transaction: an autocommit delete fails after the epoch moved" do
+    with_job_connection do |job, admin|
+      assert_equal "on", job.select_value("SHOW default_transaction_read_only")
+      admin.execute("UPDATE billie_release.write_fence SET epoch = 5")   # Mac failback bumped the epoch after the guard passed
+      assert_raises(ActiveRecord::StatementInvalid) { job.execute("DELETE FROM job_guard_probe") }
+      assert_raises(ActiveRecord::StatementInvalid) { job.execute("UPDATE job_guard_probe SET n = 0") }
+      assert_equal [1, 2], admin.select_values("SELECT n FROM job_guard_probe ORDER BY n").map(&:to_i)
+    end
+  end
+
+  test "the guarded transaction writes while the fence matches and is refused when it does not" do
+    with_job_connection do |job, admin|
+      job.transaction { job.execute("DELETE FROM job_guard_probe WHERE n = 1") }
+      assert_equal [2], admin.select_values("SELECT n FROM job_guard_probe").map(&:to_i)
+      admin.execute("UPDATE billie_release.write_fence SET epoch = 5")
+      refused(/write fence/) { job.transaction { job.execute("DELETE FROM job_guard_probe") } }
+      assert_equal [2], admin.select_values("SELECT n FROM job_guard_probe").map(&:to_i)
+      assert_equal "on", job.select_value("SHOW default_transaction_read_only")   # the session stays closed afterwards
+    end
+  end
+
+  test "lease mode: autocommit writes fail too, a guarded transaction under a valid lease writes" do
+    Dir.mktmpdir do |dir|
+      path = lease(dir, signed(valid_for: 60, issued_offset: -1))
+      config = ActiveRecord::Base.connection_db_config.configuration_hash.dup
+      BillieJobGuard.enforce!(env(path))
+      job = ActiveRecord::ConnectionAdapters::PostgreSQLAdapter.new(config)
+      job.connect!
+      begin
+        job.execute("SET SESSION default_transaction_read_only = off")   # setup only
+        job.execute("CREATE TABLE lease_probe (n int)")
+        job.execute("INSERT INTO lease_probe VALUES (1)")
+        job.execute("SET SESSION default_transaction_read_only = on")
+        assert_raises(ActiveRecord::StatementInvalid) { job.execute("DELETE FROM lease_probe") }
+        Time.stub(:now, NOW) { job.transaction { job.execute("DELETE FROM lease_probe") } }
+        assert_equal [], job.select_values("SELECT n FROM lease_probe")
+      ensure
+        BillieJobGuard.stop_enforcing!
+        job.execute("SET SESSION default_transaction_read_only = off")
+        job.execute("DROP TABLE IF EXISTS lease_probe")
+        job.disconnect!
+      end
+    end
+  end
+
+  test "login retention runs end to end under an enforcing fence job whose fence matches" do
+    connection = ActiveRecord::Base.connection
+    connection.execute("CREATE SCHEMA IF NOT EXISTS billie_release")
+    connection.execute("CREATE TABLE billie_release.write_fence (id int PRIMARY KEY, epoch bigint, writer text)")
+    connection.execute("INSERT INTO billie_release.write_fence VALUES (1, 4, 'cloud')")
+    now = Time.utc(2031, 12, 1, 12)
+    user = create(:onboarded_user)
+    LoginEvent.create!(user: user, email: user.email, occurred_at: now - 6.years, ip_address: "192.0.2.10", authentication_method: "password",
+      status: "success", client_platform: "web", created_at: now - 6.years)
+    BillieJobGuard.enforce!("BILLIE_JOB_EPOCH" => "4", "BILLIE_JOB_FENCE" => "1")
+    result = LoginEvents::Retention.call(now: now, env: {})
+    assert_equal 1, result[:login_events_removed]
+    assert_equal 0, LoginEvent.where(occurred_at: ...(now - 5.years)).count
+  end
+
   # The real rake task in its own process (the same entry the agent's jobs and the Cloud Run job definitions use).
   def run_guard(vars)
     env = {"RAILS_ENV" => "test", "BILLIE_JOB_EPOCH" => nil, "BILLIE_JOB_LEASE_FILE" => nil, "BILLIE_JOB_FENCE" => nil, "BILLIE_DB_PROVIDER" => nil}.merge(vars)

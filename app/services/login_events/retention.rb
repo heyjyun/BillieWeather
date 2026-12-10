@@ -29,15 +29,19 @@ module LoginEvents
     def call(now: Time.current, env: ENV)
       history_cutoff = now - history_period(env)
       ip_cutoff = now - ip_period(env)
-      {
-        login_events_removed: LoginEvent.where(occurred_at: ...history_cutoff).delete_all,
-        login_event_ips_cleared: LoginEvent.where.not(ip_address: nil).where(occurred_at: ...ip_cutoff).update_all(ip_address: nil),
-        login_history_access_events_removed: LoginHistoryAccessEvent.where(created_at: ...history_cutoff).delete_all,
-        current_sign_in_ips_cleared: User.where.not(current_sign_in_ip: nil)
-          .where("current_sign_in_at < ? OR current_sign_in_at IS NULL", ip_cutoff).update_all(current_sign_in_ip: nil),
-        last_sign_in_ips_cleared: User.where.not(last_sign_in_ip: nil)
-          .where("last_sign_in_at < ? OR last_sign_in_at IS NULL", ip_cutoff).update_all(last_sign_in_ip: nil)
-      }
+      # One transaction: job processes run read-only outside a guarded transaction (lib/billie_job_guard.rb), and the
+      # five-year rule is applied all or nothing.
+      ActiveRecord::Base.transaction do
+        {
+          login_events_removed: LoginEvent.where(occurred_at: ...history_cutoff).delete_all,
+          login_event_ips_cleared: LoginEvent.where.not(ip_address: nil).where(occurred_at: ...ip_cutoff).update_all(ip_address: nil),
+          login_history_access_events_removed: LoginHistoryAccessEvent.where(created_at: ...history_cutoff).delete_all,
+          current_sign_in_ips_cleared: User.where.not(current_sign_in_ip: nil)
+            .where("current_sign_in_at < ? OR current_sign_in_at IS NULL", ip_cutoff).update_all(current_sign_in_ip: nil),
+          last_sign_in_ips_cleared: User.where.not(last_sign_in_ip: nil)
+            .where("last_sign_in_at < ? OR last_sign_in_at IS NULL", ip_cutoff).update_all(last_sign_in_ip: nil)
+        }
+      end
     end
   end
 end
