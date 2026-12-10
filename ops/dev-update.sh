@@ -6,6 +6,8 @@
 #   ops/dev-update.sh tick             finish a deferred install; restart whichever deployed service is down
 #   ops/dev-update.sh supervise <name> <snapshot>   (internal) keeps one service running; used inside tmux
 #   ops/dev-update.sh install-agent    install/refresh the launchd job that runs `tick` (and enable the trigger)
+#   ops/dev-update.sh freeze <reason> | unfreeze   hold every update (even --force) until unfrozen, e.g. while this
+#                                      Mac also serves Production in a stability window (PWA-175)
 #   ops/dev-update.sh remove-agent     unload and delete that job
 #
 # Triggers: the .githooks/reference-transaction hook starts `run` whenever refs/heads/main moves (commit,
@@ -341,6 +343,47 @@ healthy() {  # $1 snapshot, $2 seconds (default 120)
   [[ "$(cwd_of "$(pid_on 3000)")" == "$1" ]]
 }
 
+# --- host guard (PWA-175) --------------------------------------------------------------------------------
+# A Development build (Rust release build, Vite bundle, Rails eager load) takes several cores and gigabytes for
+# minutes. On a Mac that also serves Production that competes with real users, so an update waits while the host
+# is busy and never starts while it is frozen. Thresholds: 1-minute load above MAX_LOAD_PER_CORE x cores, or free
+# memory below MIN_FREE_MEMORY percent (memory_pressure). A busy host is re-checked every minute for up to
+# LOAD_WAIT seconds while the run holds the lock (commits in between are picked up by `again`), then the update
+# is deferred: the next commit, or `run`, starts it. A missing probe never blocks.
+MAX_LOAD_PER_CORE="${BILLIE_DEV_UPDATE_MAX_LOAD_PER_CORE:-1.5}"; MIN_FREE_MEMORY="${BILLIE_DEV_UPDATE_MIN_FREE_MEMORY:-10}"
+LOAD_WAIT="${BILLIE_DEV_UPDATE_LOAD_WAIT:-1800}"
+host_busy() {  # prints why the host is too busy for a build; status 1 when it is not
+  local load cores free
+  load="$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | awk '{print $1}')"; cores="$(sysctl -n hw.ncpu 2>/dev/null)"
+  if [[ "$load" =~ ^[0-9.]+$ && "$cores" =~ ^[0-9]+$ ]] && awk -v l="$load" -v c="$cores" -v m="$MAX_LOAD_PER_CORE" 'BEGIN { exit !(l > c * m) }'; then
+    echo "load $load on $cores cores (limit $MAX_LOAD_PER_CORE per core)"; return 0
+  fi
+  free="$(memory_pressure 2>/dev/null | sed -nE 's/.*free percentage: ([0-9]+)%.*/\1/p' | tail -1)"
+  if [[ "$free" =~ ^[0-9]+$ ]] && (( free < MIN_FREE_MEMORY )); then
+    echo "free memory ${free}% (limit ${MIN_FREE_MEMORY}%)"; return 0
+  fi
+  return 1
+}
+host_guard() {  # $1 --force or "" ; exits 0 (deferred) when the update must not start now
+  if [[ -f "$BASE/freeze" ]]; then
+    setstate deferred "${SHA:0:12} frozen: $(head -1 "$BASE/freeze") ($(date '+%F %T'))"
+    say "updates are frozen ($(head -1 "$BASE/freeze")); ${SHA:0:12} not built. ops/dev-update.sh unfreeze, then run"; exit 0
+  fi
+  [[ "$1" != --force ]] || return 0
+  local why waited=0
+  while why="$(host_busy)"; do
+    if (( waited >= LOAD_WAIT )); then
+      setstate deferred "${SHA:0:12} host busy: $why ($(date '+%F %T'))"
+      say "host is busy ($why) after waiting ${waited} s; ${SHA:0:12} deferred to the next commit or ops/dev-update.sh run"; exit 0
+    fi
+    (( waited > 0 )) || say "host is busy ($why); waiting up to ${LOAD_WAIT} s before building ${SHA:0:12}"
+    sleep 60; waited=$((waited + 60))
+  done
+  setstate deferred ""
+  # main moved while this run waited: hand over to a run for the newest commit instead of building an old one.
+  if (( waited > 0 )) && [[ "$(git -C "$REPO" rev-parse --verify refs/heads/main 2>/dev/null)" != "$SHA" ]]; then again; exit 0; fi
+}
+
 # --- run ------------------------------------------------------------------------------------------------
 run() {
   local force="${1:-}"
@@ -359,13 +402,17 @@ run() {
     fi
     [[ "$(state failed-sha)" != "$SHA" ]] || { say "commit $short failed before ($(state failed-reason)); waiting for a new commit or --force"; exit 0; }
   fi
+  host_guard "$force"
   LOG="$LOGS/$(date +%Y%m%d-%H%M%S)-$short.log"; exec > >(tee -a "$LOG") 2>&1
   say "updating Development to main $short (build $BUILD)"
   local prev; prev="$(current_runtime 2>/dev/null || true)"
 
   # 1. snapshot
   rm -rf "$rt.partial"; mkdir -p "$rt.partial"
-  git -C "$REPO" archive "$SHA" | tar -x -C "$rt.partial" || fail snapshot "git archive failed"
+  # A file, not a pipe: under pipefail a tar that stops at the end-of-archive marker can SIGPIPE git archive.
+  { git -C "$REPO" archive -o "$rt.partial.tar" "$SHA" && tar -x -f "$rt.partial.tar" -C "$rt.partial"; } ||
+    { rm -f "$rt.partial.tar"; fail snapshot "git archive failed"; }
+  rm -f "$rt.partial.tar"
   for f in .env.local services/identity-api/.env; do
     [[ -f "$REPO/$f" ]] && { cp -p "$REPO/$f" "$rt.partial/$f"; chmod 600 "$rt.partial/$f"; }
   done
@@ -452,6 +499,8 @@ status() {
   echo "Web :3000:          $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/up 2>/dev/null || echo down) from $(cwd_of "$(pid_on 3000)" 2>/dev/null)"
   echo "identity :8100:     $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8100/health 2>/dev/null || echo down)"
   echo "last failure:       $(state failed-reason | sed 's/^$/none/')"
+  echo "frozen:             $(head -1 "$BASE/freeze" 2>/dev/null || echo no)"
+  echo "deferred update:    $(state deferred | sed 's/^$/none/')"
   echo "agent (tick):       $(launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 && echo loaded || echo 'not loaded'), every 60 s and at login"
   echo "supervisors:        rails $([[ -d "$BASE/run/rails.lock" ]] && echo up || echo down), identity $([[ -d "$BASE/run/identity.lock" ]] && echo up || echo down)"
   echo "recovery failures:  $(state recovery-failures | sed 's/^$/0/')"
@@ -478,7 +527,10 @@ case "${1:-status}" in
   tick) tick ;;
   status) status ;;
   supervise) supervise "$2" "$3" ;;
-  judge) shift; judge "$@" ;;   # (internal) the migration verdict `run` uses; no database, no side effects
+  judge) shift; judge "$@" ;;
+  freeze) [[ -n "${2:-}" ]] || { echo "usage: ops/dev-update.sh freeze <reason>"; exit 2; }
+          shift; printf '%s (frozen %s by %s)\n' "$*" "$(date '+%F %T')" "$(id -un)" >"$BASE/freeze"; echo "updates frozen: $*" ;;
+  unfreeze) rm -f "$BASE/freeze"; echo "updates unfrozen; ops/dev-update.sh run builds the current main" ;;   # (internal) the migration verdict `run` uses; no database, no side effects
   install-agent) install_agent ;;
   remove-agent) launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/$LABEL.plist"; echo removed ;;
   *) sed -n 2,7p "$0"; exit 2 ;;

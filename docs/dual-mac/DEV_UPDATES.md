@@ -58,7 +58,16 @@ ops/dev-update.sh status          # committed main, deployed commit, Dev.app bui
 ops/dev-update.sh run             # update now (no-op when current); `run --force` retries a failed commit
 ops/dev-update.sh install-agent   # install or refresh the launchd job (once per Mac)
 ops/dev-update.sh remove-agent
+ops/dev-update.sh freeze <reason> # hold every update, even --force (e.g. this Mac serves Production in a stability window)
+ops/dev-update.sh unfreeze        # then `run` builds the current main
 ```
+
+Host guard (PWA-175, 2026-12-10). A build takes several cores and gigabytes for minutes, so on a Mac that also
+serves Production an update does not start while the host is busy: 1-minute load above 1.5 × cores
+(`BILLIE_DEV_UPDATE_MAX_LOAD_PER_CORE`) or free memory below 10 % (`BILLIE_DEV_UPDATE_MIN_FREE_MEMORY`, from
+`memory_pressure`). It re-checks every minute for up to 30 minutes (`BILLIE_DEV_UPDATE_LOAD_WAIT`, seconds), then
+defers: `status` shows the deferred commit, and the next commit or `run` starts it. `run --force` (a person
+deciding) skips the load check but never a freeze. A missing probe never blocks.
 
 Recovery: to go back to the previous Dev.app, quit Dev, then move a copy from
 `~/.billieweather-dev/dev-update/previous-apps/` to `/Applications/BillieWeather Dev.app`. The previous

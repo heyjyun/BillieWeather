@@ -35,6 +35,9 @@ class DevUpdateTest(unittest.TestCase):
         self.stub(stubs / "npm", "sleep ${NPM_SLEEP:-0}; exit 1")   # the dependency step fails: the run stops there
         self.stub(stubs / "osascript", "exit 0")
         self.stub(stubs / "mise", "exit 1")
+        # The host guard (PWA-175) reads the load and free memory: a calm host unless a test says otherwise.
+        self.stub(stubs / "sysctl", 'case "$2" in vm.loadavg) echo "{ ${LOAD:-0.50} 0.40 0.30 }" ;; hw.ncpu) echo 8 ;; *) exit 1 ;; esac')
+        self.stub(stubs / "memory_pressure", 'echo "System-wide memory free percentage: ${FREE:-60}%"')
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("BILLIE_", "GIT_"))}
         self.env.update(HOME=str(self.home), BILLIE_DEV_UPDATE_HOME=str(self.base), GIT_CONFIG_GLOBAL=os.devnull,
                         GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="t",
@@ -107,6 +110,60 @@ class DevUpdateTest(unittest.TestCase):
         self.assertEqual((text.count(new), text.count(owned)), (1, 1))
         text = text.replace(new, 'rm -rf "$BASE/lock.d"; say "main moved').replace(owned, "mine() { true; }")
         self.assertFalse(self.handoff(self.slow_exit(text)), "the pre-fix handoff no longer shows the defect")
+
+    # --- host guard and freeze (PWA-175) ----------------------------------------------------------------------
+
+    def deferred(self):
+        path = self.base / "deferred"
+        return path.read_text().strip() if path.exists() else ""
+
+    def test_a_busy_host_defers_the_update_instead_of_building(self):
+        self.repository()
+        result = self.run_update("run", LOAD="20.0", BILLIE_DEV_UPDATE_LOAD_WAIT="0")
+        self.assertIn("host is busy (load 20.0 on 8 cores", result.stdout)
+        self.assertFalse(self.started(), "a build started on a busy host")
+        self.assertIn("host busy", self.deferred())
+        self.assertFalse((self.base / "lock.d").exists(), "a deferred run kept the lock")
+
+    def test_low_free_memory_defers_the_update(self):
+        self.repository()
+        result = self.run_update("run", FREE="4", BILLIE_DEV_UPDATE_LOAD_WAIT="0")
+        self.assertIn("free memory 4%", result.stdout)
+        self.assertFalse(self.started())
+
+    def test_a_calm_host_builds_and_clears_the_deferral(self):
+        self.repository()
+        self.run_update("run", LOAD="20.0", BILLIE_DEV_UPDATE_LOAD_WAIT="0")
+        self.run_update("run")
+        self.assertTrue(self.started())
+        self.assertEqual(self.deferred(), "")
+
+    def test_force_overrides_a_busy_host_but_not_a_freeze(self):
+        self.repository()
+        self.run_update("run", "--force", LOAD="20.0", BILLIE_DEV_UPDATE_LOAD_WAIT="0")
+        self.assertTrue(self.started(), "--force (a person deciding) did not build on a busy host")
+        (self.base / "failed-reason").unlink()
+        self.assertIn("updates frozen: C11 window", self.run_update("freeze", "C11", "window").stdout)
+        result = self.run_update("run", "--force")
+        self.assertIn("updates are frozen (C11 window", result.stdout)
+        self.assertFalse(self.started(), "a frozen host built")
+        self.assertIn("frozen: C11 window", self.deferred())
+        self.run_update("unfreeze")
+        self.run_update("run", "--force")
+        self.assertTrue(self.started())
+
+    def test_missing_probes_never_block(self):
+        self.repository()
+        stubs = self.home / ".local/bin"
+        self.stub(stubs / "sysctl", "exit 1")
+        self.stub(stubs / "memory_pressure", "exit 1")
+        self.run_update("run")
+        self.assertTrue(self.started())
+
+    def test_freeze_needs_a_reason(self):
+        self.repository()
+        self.assertEqual(self.run_update("freeze").returncode, 2)
+        self.assertFalse((self.base / "freeze").exists())
 
     # --- stale locks (PWA-176) ----------------------------------------------------------------------------------
 
