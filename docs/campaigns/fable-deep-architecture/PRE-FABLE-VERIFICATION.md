@@ -459,3 +459,11 @@ Recompute: `for c in $(git log --format=%h 468f69e1..HEAD); do git show --name-o
 | CX-A10 / B17 | Monthly USD/GBP examples silently changed dates before repair. Footer references aborted the draft. Rails e1073064 passed 149 tests. Client integration overlay matched Ruby on fixtures and passed Rails 23/105, Vitest 72/72 and tsc. | Repair verified, client d009abd7. |
 | CX-B19 | Archive a6f6ab5e with exactly the LOW overlay, Node 24, tsc and seven Vitest files. | 51/51 passed, 020a8154. |
 | CX-B10 | On 115dd3a5 four new commentary tests failed without the fix, including 719 JSON serializations for 720 rows. Five focused suites passed 39/39 with the WS09 overlay. On 56bb4695 plus overlay, a frozen-clock test selected the wrong request by timestamp; exact UUID fixed the test, 627/627 passed. | 56bb4695 and 8cc346a0 committed; separate BAIE suite outstanding. |
+
+## 本轮独立验证
+
+| 项目 | 提交或隔离导出 | 结果 |
+| --- | --- | --- |
+| B11 | a4788ff5 含 b83ffc6d，原生快照模块及客户端所有权 | 6 Rust + 6 Vitest 全部通过。 |
+| A01（部分） | a4788ff5，身份设备、设置、邮件模板、schema、密码来源 | 104 项通过。模拟服务与本地 PostgreSQL。 |
+| B06 | 8fc7c70e 加两个归属文件 | Rails 8 项、90 断言，Vitest 62 项通过。 |

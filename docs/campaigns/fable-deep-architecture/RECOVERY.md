@@ -1,7 +1,6 @@
 # Recovery and resume procedure (provider independent)
 
-Applies to Codex, Claude and Fable alike. Automatic recovery is not configured: no supervisor or scheduled job restarts an
-agent. A person (or a lead session) starts a new session with the prompt at the end. Everything an agent needs is in the repo;
+Applies to Codex, Claude and Fable alike. 本轮已在原主线程设置持续目标。空闲线程续作与额度恢复后唤醒是不同事件；后者尚无实测。 A person (or a lead session) starts a new session with the prompt at the end. Everything an agent needs is in the repo;
 no conversation is a source of truth.
 
 ## 1. Source of truth, in order
@@ -94,3 +93,7 @@ No branches or worktrees, no push, no deploy, no Production or Neon access, no c
 > claims. Never push, deploy or touch Production. Use Fable at medium effort for design items; report in Chinese.
 
 **Fable only (original first-pass launch):** `FABLE-MASTER-PROMPT.md` (read its header: it predates the Codex transfer).
+
+## 本轮续作与备份
+
+已验证本机 CLI 支持 `codex resume` 和 `codex exec resume` 指定原线程。主线程 ID 为 `01a261dd-daff-7251-85af-7f878790f1ce`。本轮开启了同线程持续目标；额度重置和守护进程重启后的自动唤醒尚未实测。本次工具集提供自动化查询和更新，未提供创建本机同线程定时任务的操作。恢复时先核对进程、任务登记、认领与槽位，再决定是否续作。原暂停包保持完整，新一轮私有日志及恢复材料见状态板。
