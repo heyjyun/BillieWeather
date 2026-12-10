@@ -167,7 +167,7 @@ def test_development_default_creates_an_unverified_account_without_google_or_mai
 
 def test_production_requires_verification_even_with_an_allowlist():
     base = dict(identity_env="production", database_url="postgresql://x/y", public_url="https://id.example.org", token_hmac_key="k" * 40,
-                cors_allowed_origins="tauri://localhost", mail_delivery="postmark", postmark_api_token="t", mail_from="BW <a@example.org>")
+                cors_allowed_origins="tauri://localhost", mail_delivery="postmark", postmark_api_token="t", mail_from="BW <a@example.org>", trusted_proxy_hops=1)
     default = Settings(**base)
     default.validate_for_runtime()
     assert default.email_verification_mode == "required"

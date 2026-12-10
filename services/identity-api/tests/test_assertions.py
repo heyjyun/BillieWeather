@@ -146,7 +146,7 @@ def test_other_keys_and_environments_do_not_verify(signing, google, sql):
 
 SAFE = dict(identity_env="production", database_url="postgresql://x/y", public_url="https://identity.example.com",
             cors_allowed_origins="tauri://localhost", token_hmac_key="k" * 64, mail_delivery="postmark",
-            postmark_api_token="token", mail_from="BillieWeather <hi@example.com>", google_client_id="id", google_client_secret="secret")
+            postmark_api_token="token", mail_from="BillieWeather <hi@example.com>", google_client_id="id", google_client_secret="secret", trusted_proxy_hops=1)
 
 
 def test_production_refuses_google_without_an_assertion_key():
@@ -193,7 +193,7 @@ def mailless(make_client, settings, google):
     """A production-like service without Postmark (the test database stands in for production's)."""
     client = GoogleClient(CLIENT_ID, "google-secret", settings.google_redirect_uri, http=httpx.Client(transport=httpx.MockTransport(google.handler)))
     return make_client(google_client=client, identity_env="production", public_url="https://identity.example.com", mail_delivery="unavailable",
-                       google_assertion_private_key=PEM, cors_allowed_origins="tauri://localhost", bcrypt_cost=11)
+                       google_assertion_private_key=PEM, cors_allowed_origins="tauri://localhost", bcrypt_cost=11, trusted_proxy_hops=1)
 
 
 def test_without_postmark_google_signs_up_and_in_and_email_registration_is_unavailable(mailless, google, sql, mail, tmp_path):

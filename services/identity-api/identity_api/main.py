@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -212,6 +213,10 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     settings = settings or (services.settings if services else get_settings())
     settings.validate_for_runtime()
     logs.configure(settings.log_level)
+    if settings.production and not os.environ.get("BILLIE_ORIGIN_AUTH_SECRET"):
+        # Not refused: a deployment whose only route in is a private tunnel has no edge secret. Behind a public edge
+        # it must be set, or anyone reaching the origin directly can choose X-Forwarded-For (PWA-215).
+        log.warning("origin_guard_off env=production (BILLIE_ORIGIN_AUTH_SECRET unset: the origin trusts X-Forwarded-For from any caller)")
     if not settings.email_registration_available:
         log.warning("email_unavailable mail_delivery=unavailable (email sign-up off; Google sign-up and sign-in keep working)")
     if settings.google_legacy_polling_flow:

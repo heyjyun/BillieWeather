@@ -225,6 +225,10 @@ class Settings(BaseSettings):
                 problems.append("Google is enabled in production but GOOGLE_ASSERTION_PRIVATE_KEY is not set")
             if self.rate_limit_store != "postgres":
                 problems.append("RATE_LIMIT_STORE must be postgres in production (limits must hold across instances)")
+            if self.trusted_proxy_hops < 1:
+                # Production always runs behind at least one proxy (Cloudflare edge / Cloud Run / Render). With 0, every
+                # client shares the proxy's address, so one person's attempts use up everyone's per-IP limits (PWA-215).
+                problems.append("TRUSTED_PROXY_HOPS must be at least 1 in production (Identity runs behind a proxy)")
         elif self.mail_delivery == "unavailable":
             problems.append("MAIL_DELIVERY=unavailable is for production only (use outbox or memory)")
         elif self.mail_delivery == "postmark" and (not self.postmark_api_token or not self.mail_from):

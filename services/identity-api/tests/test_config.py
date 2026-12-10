@@ -7,7 +7,8 @@ from identity_api.config import Settings
 
 SAFE = dict(identity_env="production", database_url="postgresql://x/y", public_url="https://identity.example.com",
             cors_allowed_origins="tauri://localhost,http://tauri.localhost", token_hmac_key="k" * 64,
-            mail_delivery="postmark", postmark_api_token="token", mail_from="BillieWeather <hi@example.com>")
+            mail_delivery="postmark", postmark_api_token="token", mail_from="BillieWeather <hi@example.com>",
+            trusted_proxy_hops=1)
 
 
 def test_safe_production_settings_pass():
@@ -40,6 +41,7 @@ def test_assigned_public_origin_keeps_google_optional():
     {"bcrypt_cost": 10},
     {"web_origin": "http://localhost:3000"},
     {"web_origin": "https://billieweather-dev.example.com"},
+    {"trusted_proxy_hops": 0},  # PWA-215: every client would share the proxy's rate-limit bucket
 ])
 def test_unsafe_production_settings_are_refused(change):
     with pytest.raises(RuntimeError, match="Unsafe identity-api configuration"):
