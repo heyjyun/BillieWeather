@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1751,6 +1751,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_090000) do
     t.string "exchange_rate_reference", limit: 160
     t.string "memo", limit: 200
     t.datetime "created_at", null: false
+    t.index ["account_currency_ledger_id", "user_id"], name: "index_finance_journal_lines_on_currency_ledger_owner", where: "(account_currency_ledger_id IS NOT NULL)"
     t.index ["journal_entry_id"], name: "index_finance_journal_lines_on_journal_entry_id"
     t.index ["ledger_account_id"], name: "index_finance_journal_lines_on_ledger_account_id"
     t.check_constraint "accounting_exchange_rate IS NULL OR accounting_exchange_rate > 0::numeric", name: "finance_journal_lines_rate"
@@ -2564,6 +2565,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_090000) do
     t.index ["bank_account_id"], name: "index_finance_settlements_on_bank_account_id"
     t.index ["id", "user_id"], name: "index_finance_settlements_on_id_and_owner", unique: true
     t.index ["reverses_settlement_id"], name: "index_finance_settlements_on_reverses_settlement_id", unique: true, where: "(reverses_settlement_id IS NOT NULL)"
+    t.index ["source_statement_id"], name: "index_finance_settlements_on_source_statement_id", where: "(source_statement_id IS NOT NULL)"
     t.index ["source_transaction_id"], name: "index_finance_settlements_one_per_source_row", unique: true, where: "((source_transaction_id IS NOT NULL) AND ((status)::text = 'confirmed'::text))"
     t.index ["user_id", "fingerprint"], name: "index_finance_settlements_fingerprint", unique: true
     t.index ["uuid"], name: "index_finance_settlements_on_uuid", unique: true
