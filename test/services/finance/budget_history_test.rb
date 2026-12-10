@@ -29,6 +29,9 @@ class Finance::BudgetHistoryTest < ActiveSupport::TestCase
     assert f[:projected_over]
     assert_in_delta 1.5, f[:pace_ratio].to_f, 0.0001
     assert_equal BigDecimal("6.66"), f[:daily_allowance]
+    # Multiply before dividing (PWA-003, the TypeScript twin's integer arithmetic): 0.49 x 30 / 12 = 1.225 -> 1.23, not 1.22.
+    assert_equal 12, H.forecast(window: {from: Date.new(2026, 11, 1), to: Date.new(2026, 11, 30)}, today: Date.new(2026, 11, 12), available: 400, spent: BigDecimal("0.49"))[:elapsed_days]
+    assert_equal BigDecimal("1.23"), H.forecast(window: {from: Date.new(2026, 11, 1), to: Date.new(2026, 11, 30)}, today: Date.new(2026, 11, 12), available: 400, spent: BigDecimal("0.49"))[:projected_spent]
     assert_equal "too_early", H.forecast(window: {from: Date.new(2026, 12, 1), to: Date.new(2026, 12, 31)}, today: Date.new(2026, 12, 2), available: 400, spent: 90)[:limitation]
     assert_equal "open_ended", H.forecast(window: {from: Date.new(2026, 12, 1), to: nil}, today: Date.new(2026, 12, 20), available: 400, spent: 90)[:limitation]
     assert_nil H.forecast(window: {from: Date.new(2026, 12, 1), to: Date.new(2026, 12, 31)}, today: Date.new(2026, 12, 20), available: 0, spent: 90)[:projected_spent]

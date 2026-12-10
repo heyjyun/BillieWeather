@@ -186,14 +186,16 @@ class Finance::CategoryTest < ActiveSupport::TestCase
     assert_nil food.reload.parent_id
   end
 
-  test "budgets move with a deleted category unless the destination already has one for the period" do
+  test "budgets move with a deleted category; one whose destination already has a budget for the period is archived, never deleted (F4)" do
     Finance::Budget.create!(user: @user, period: "month", category: "Restaurants", amount: 100, alert_percent: 90)
     Finance::Budget.create!(user: @user, period: "month", category: "Takeout & delivery", amount: 50, alert_percent: 90)
     Finance::Budget.create!(user: @user, period: "month", category: "Food & dining", amount: 500, alert_percent: 90)
     category("Restaurants").remove!(move_to: "Bars & alcohol")
     assert_equal ["Bars & alcohol"], @user.finance_budgets.where(amount: 100).pluck(:category)
     category("Takeout & delivery").remove!
-    assert_empty @user.finance_budgets.where(amount: 50)
+    kept = @user.finance_budgets.find_by!(amount: 50)
+    assert_equal ["Takeout & delivery", "archived"], [kept.category, kept.status]
+    assert_equal "active", @user.finance_budgets.find_by!(amount: 500).status
   end
 
   test "merging moves entries, rules and children into the target and refuses its own descendants" do

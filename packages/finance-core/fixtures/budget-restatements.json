@@ -1,8 +1,9 @@
 {
   "$comment": "Closed budget periods and late data (NIGHTLY_REVIEW F4 / O4). Replayed by packages/finance-core/test/budgetRestatement.test.ts and test/services/finance/budget_restatements_test.rb. Amounts are minor units.",
   "policies": [
-    { "name": "default", "mode": null, "graceDays": null, "expected": { "mode": "restatement", "graceDays": 0 } },
-    { "name": "unknown mode falls back to the default", "mode": "rewrite", "graceDays": null, "expected": { "mode": "restatement", "graceDays": 0 } },
+    { "name": "default (O4 undecided): closes as before, frozen afterwards", "mode": null, "graceDays": null, "expected": { "mode": "grace_period", "graceDays": 0 } },
+    { "name": "unknown mode falls back to the default", "mode": "rewrite", "graceDays": null, "expected": { "mode": "grace_period", "graceDays": 0 } },
+    { "name": "restatement must be chosen explicitly", "mode": "restatement", "graceDays": null, "expected": { "mode": "restatement", "graceDays": 0 } },
     { "name": "grace period defaults to 30 days", "mode": "grace_period", "graceDays": null, "expected": { "mode": "grace_period", "graceDays": 30 } },
     { "name": "grace period with its own length", "mode": "grace_period", "graceDays": "45", "expected": { "mode": "grace_period", "graceDays": 45 } },
     { "name": "an invalid length falls back", "mode": "grace_period", "graceDays": "-3", "expected": { "mode": "grace_period", "graceDays": 30 } },

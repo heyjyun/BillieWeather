@@ -148,3 +148,121 @@ picks that up once `db/schema.rb` is free.
    moment `db/schema.rb` / `billie_command` claims clear.
 
 Progress and checkpoints: `docs/progress/BUDGET_ENGINE.md`.
+
+## 9. Category rename, merge and remove (contract, 2026-12-10, NIGHTLY_REVIEW F4)
+
+Budgets refer to categories **by name**, the identity transactions, rules, receipts and recurring templates
+use (`docs/architecture/category-hierarchy.md`). Moving scopes to category ids was evaluated and rejected:
+matching is against `finance_transactions.category` text, the website and a device share no category id,
+budgets do not sync between them, templates must stay portable, and a merge or remove needs a rewrite even with
+ids. The decision record is `docs/campaigns/fable-deep-architecture/workstreams/WS06.md` D1.
+
+One rule, on Rails and on devices: **a reference follows the entries it counted.**
+
+| Change | Every reference to A becomes |
+| --- | --- |
+| rename A → B | B |
+| merge A into B | B |
+| remove A (entries move to T: its parent, a chosen category, or Uncategorized) | T |
+
+Names compare by lowercase, as scope matching does (no Unicode folding: "ß" is not "SS"). An include list
+never becomes empty, so a scope never widens to "all spending" as a side effect. A scope's **exclude** list is
+the one difference: after a merge or a remove, A's entries cannot be told from the destination's, so A is
+dropped from the exclude list (excluding the whole destination would empty a budget that includes it); a rename
+replaces the name there too. **No budget, plan line or history row is deleted.** Two things
+cannot simply follow:
+
+- A plan line whose destination another line of the same budget already counts is **unlinked** (category nil,
+  label and amount kept). One budget never counts a category twice; the plan shows the line as manual.
+- A single-category budget whose destination already has a budget for the same period cannot share its slot
+  (unique index `index_finance_budgets_on_scope` / `index_budgets_on_scope`). It keeps its name and history and
+  is **archived** (its plan lines still follow the entries); a revision (`automation:category_merged`,
+  `category_removed` or `category_renamed`) says why. The index also counts archived budgets, so the old name
+  stays reserved by that archived budget until the person deletes it, and a later category that takes that name
+  finds the slot taken: its budget for the same period is archived as well. Narrowing the index to live budgets
+  (the reviewed follow-up in `docs/handoff/budget-engine/migrations`) removes that limit.
+
+What is rewritten, in the same transaction as the category row and its entries:
+
+| Store | Rails | Device (SQLite) |
+| --- | --- | --- |
+| single-category scope | `finance_budgets.category` | `budgets.category` |
+| compound scope, include and exclude | `finance_budgets.scope_rules` | none (devices have no compound scopes) |
+| plan lines | `finance_budget_allocations.category` | `budget_plans.document` → `allocations[].category` |
+| percentage shares | `finance_budgets.method_inputs.percentage_meta[label].category` | `budget_plans.document` → `percentages[].category` |
+| personal templates | `finance_budget_templates.recommended_scope` (scope documents, `categories` lists, legacy `category:<name>`) | none (templates live on the website) |
+| restatement basis of closed periods (§10) | `finance_budget_periods.basis.scope` (rename only; a merge or remove **freezes** the period, see §10) | none |
+
+What is deliberately **not** rewritten, because it records what was true when it was written: a closed
+period's `lines` and `overrides`, `finance_budget_revisions.snapshot`, `finance_budget_notifications.payload`,
+restatement triggers, and the `revisions` inside a device plan document.
+
+Code: `Finance::BudgetCategoryReferences` (called by `Finance::Category.rewrite_name!` and `#remove!`),
+`packages/finance-core/src/budget/categoryRewrite.ts`, `clients/universal/src/services/budgetCategoryReferences.ts`.
+Shared fixture: `packages/finance-core/fixtures/budget-category-rewrite.json`. A schema test
+(`test/services/finance/budget_category_references_test.rb`) fails when a `finance_budget*` JSON or `categor*`
+column exists that is in none of `REWRITTEN`, `HISTORICAL`, `UNRELATED`: a new column must be classified.
+
+## 10. Closed periods, late data and restatements (contract, 2026-12-10, F4 / owner decision O4)
+
+A closed `finance_budget_periods` row is **never edited**: `planned_amount`, `carried_in`, `spent`,
+`carry_out`, `lines` are the figures of the day it closed. This replaces "closed history is immutable and
+therefore wrong forever" with "closed history is immutable and corrections are separate, versioned records".
+
+**Basis.** When a period closes, the row records what it was measured with: `basis = {scope, rollover_policy,
+currency, close_policy}`. A re-measurement uses the basis, never the budget's current settings, so editing a
+budget's scope or rollover later does not restate its past. The basis is a definition, not a figure; its scope
+follows category renames (§9). Rows closed before the basis existed have none and are never restated.
+A **merge or remove** of a category the basis names cannot be followed: the category's entries now sit in the
+destination together with the destination's own, so re-measuring the old window would count the destination's
+spending too, and keeping the old name would measure 0. Such a period is **frozen**: `basis.scope` becomes null and
+`basis.frozen = {operation, category, into, at}` records why; it is never restated again, and a carry chain does
+not pass through it.
+
+**Restatement.** `Finance::BudgetRestatements#restate` re-measures the latest 24 closed periods of a budget.
+When the ledger now says something else it appends a `finance_budget_period_restatements` row:
+
+| Column | Meaning |
+| --- | --- |
+| `version` | 1, 2, … per period (unique with `budget_period_id`); rows are append-only |
+| `previous_spent`, `previous_carried_in`, `previous_carry_out`, `previous_unconverted_count` | the figures in effect before this version |
+| `spent`, `carried_in`, `carry_out`, `unconverted_count` | the corrected figures |
+| `reason` | `late_transactions` (entries recorded after the last measurement), `transaction_corrections` (entries in the window edited since), `reclassification` (neither: an entry is gone, the tree changed, a missing rate arrived), `carry_chain` (only the carried-in amount changed) |
+| `trigger` | `since`, `measured_at`, ids and counts of the late and changed entries (first 50), their statement ids, and for a chained row the upstream period and version |
+| `policy`, `applied` | the policy in force, and whether the figures count |
+| `created_at` | when it was recorded |
+
+**Effective figures.** `BudgetPeriod#effective_spent / effective_carried_in / effective_carry_out` are the
+latest applied restatement, else the original. `BudgetHistory#closed_records`, `#current` (carry into the open
+period) and `#close_due_periods` (carry into the next closing period) read effective figures; a restated record
+also returns `restated` (version) and `original`. `BudgetHistory#restatements` lists the audit trail.
+
+**Policy** (`Finance::BudgetClosePolicy`; TypeScript twin `budget/restatement.ts`; shared fixture
+`budget-restatements.json`), set with `BILLIE_BUDGET_CLOSED_PERIOD_POLICY` and `BILLIE_BUDGET_CLOSE_GRACE_DAYS`:
+
+| | `restatement` | `grace_period` |
+| --- | --- | --- |
+| A finished period closes | the day after it ends (as before) | `grace_days` after it ends (30 by default, at most 120) |
+| Carry into the open period while a finished one waits | n/a | measured live and chained (`BudgetHistory#carry_into`) |
+| A difference found after the close | applied restatement; the carry into every later closed period is restated too (`carry_chain`) and the open period follows | recorded once with `applied = false`; no figure changes |
+| Closed row edited | never | never |
+
+**Default (O4 is the owner's decision and is not taken).** With nothing configured, or an unknown value, the
+policy is `grace_period` with **0** grace days: a period closes the day after it ends, exactly as the engine did
+before this section existed, its figures never change afterwards, and a later difference is only recorded
+(`applied = false`). So the default never changes a figure anyone has already seen, while the audit trail starts
+filling. Choosing `grace_period` explicitly without a length means 30 days. Choosing `restatement` is an explicit
+setting. Switching from `grace_period` to `restatement` applies differences that were only on record, as a new
+version. `restatement` may also be given grace days.
+
+**Order in `Finance::BudgetMaintenanceJob.maintain`:** lifecycle transitions, restatements, closing,
+notifications. Everything is idempotent; restatements are written under the budget's row lock. The job still has
+no Production schedule (owner-approved release item); until it runs, no period closes and nothing is restated.
+
+**Time.** Closing and grace are counted in the person's own calendar days (`User#finance_today`), windows come
+from `Finance::BudgetPeriods` (month with a start day, year, and the other §7 kinds once storable), and an entry
+belongs to a window by its `booked_on` date.
+
+**Limits.** Periods older than the 24 most recent are not re-checked. Per-line carry (`per_line` rollover) is
+restated at budget level only, as closing does today. Devices keep no closed periods, so there is nothing to
+restate there. Rows closed before the basis existed keep their figures.

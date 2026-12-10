@@ -20,9 +20,14 @@ describe("closed budget periods and late data (F4 / O4) — shared fixture", () 
 });
 
 describe("closed budget periods — behaviour", () => {
-  it("the safe default never closes later than before and records corrections instead of rewriting", () => {
-    expect(DEFAULT_CLOSE_POLICY).toEqual({ mode: "restatement", graceDays: 0 });
+  it("the default (O4 undecided) closes when the engine always did and never changes a figure afterwards", () => {
+    expect(DEFAULT_CLOSE_POLICY).toEqual({ mode: "grace_period", graceDays: 0 });
     expect(closePolicy()).toEqual(DEFAULT_CLOSE_POLICY);
+    expect(closable("2026-11-30", "2026-12-01")).toBe(true);
+    const late = fixture.chains.find((chain) => chain.periods.length > 1)!;
+    const planned = planRestatements(late.periods as RestatablePeriod[]);
+    expect(planned.length).toBeGreaterThan(0);
+    expect(planned.every((item) => !item.applied)).toBe(true);
   });
 
   it("a restatement run is idempotent: applying its result leaves nothing to restate", () => {
@@ -67,7 +72,7 @@ describe("closed budget periods — behaviour", () => {
       return { from: `2026-${month}-01`, to: `2026-${month}-${last}`, plannedMinor: 10000, carriedInMinor: index * 2000, spentMinor: 8000, carryOutMinor: (index + 1) * 2000,
         measuredSpentMinor: index === 1 ? 9500 : 8000, rollover: { mode: "both" as const } };
     });
-    const planned = planRestatements(periods);
+    const planned = planRestatements(periods, closePolicy("restatement"));
     expect(planned.map((item) => item.from)).toEqual(["2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01"]);
     expect(planned.map((item) => item.reason)).toEqual(["data", "carry_chain", "carry_chain", "carry_chain", "carry_chain"]);
     for (let index = 1; index < planned.length; index += 1) expect(planned[index].carriedInMinor).toBe(planned[index - 1].carryOutMinor);

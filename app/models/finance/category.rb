@@ -334,7 +334,9 @@ module Finance
       Transaction.where(user_id: user_id, category: old_name).update_all(category: new_name, updated_at: now)
       TagRuleBook.move_category(user_id, old_name, new_name)
       MerchantRule.where(user_id: user_id, category: old_name).update_all(category: new_name, updated_at: now)
-      Budget.where(user_id: user_id, category: old_name).update_all(category: new_name, updated_at: now)
+      # Every budget reference (single-category scope, compound scopes, plan lines, percentage shares, personal
+      # templates, the restatement basis of closed periods): Finance::BudgetCategoryReferences.
+      BudgetCategoryReferences.move!(user_id, from: old_name, to: new_name, operation: "category_renamed", now: now)
       Receipt.where(user_id: user_id, category: old_name).update_all(category: new_name, updated_at: now)
       RecurringRule.where(user_id: user_id).where("template->>'category' = ?", old_name)
         .update_all(["template = jsonb_set(template, '{category}', to_jsonb(?::text)), updated_at = ?", new_name, now])
@@ -387,8 +389,9 @@ module Finance
 
     # Deletes the category. Its entries move to `move_to` (default: its parent, or Uncategorized for a
     # root); its remembered rules move there too, or are forgotten when that is Uncategorized. Its
-    # children move up to its parent, keeping their order. Budgets move to the destination unless the
-    # destination already has one for the same period (then they are removed).
+    # children move up to its parent, keeping their order. Budgets follow the entries to the destination
+    # (scopes, plan lines and templates included); a single-category budget whose destination already has
+    # one for the same period is archived with its history, never deleted.
     # Returns how many entries moved.
     def remove!(move_to: nil, children_to: :parent)
       raise Invalid, :protected if transfers_root?
@@ -409,13 +412,9 @@ module Finance
         else
           rules.find_each { |rule| MerchantRule.where(user_id: user_id, merchant_key: rule.merchant_key, income: rule.income).where.not(id: rule.id).exists? ? rule.destroy! : rule.update_columns(category: target, updated_at: now) }
         end
-        Budget.where(user_id: user_id, category: name).find_each do |budget|
-          if target == UNCATEGORIZED || Budget.where(user_id: user_id, category: target, period: budget.period).exists?
-            budget.destroy!
-          else
-            budget.update_columns(category: target, updated_at: now)
-          end
-        end
+        # Budgets follow the entries to the destination and are never destroyed (Finance::BudgetCategoryReferences):
+        # one whose destination already has a budget for the same period is archived with its history.
+        BudgetCategoryReferences.move!(user_id, from: name, to: target, operation: (children_to == :target) ? "category_merged" : "category_removed", now: now)
         Receipt.where(user_id: user_id, category: name).update_all(category: (target == UNCATEGORIZED) ? nil : target, updated_at: now)
         RecurringRule.where(user_id: user_id).where("template->>'category' = ?", name)
           .update_all(["template = jsonb_set(template, '{category}', to_jsonb(?::text)), updated_at = ?", target, now])

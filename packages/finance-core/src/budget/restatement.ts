@@ -6,13 +6,16 @@
 // statement imported after the 1st, an entry corrected or re-categorized), the difference becomes a
 // RESTATEMENT: a new versioned record holding the previous figures, the corrected figures and the reason.
 // Two policies decide when a period closes and whether a restatement counts:
-//   "restatement" (default)  a period closes the day after it ends. A restatement is APPLIED: the period's
+//   "restatement"            a period closes the day after it ends. A restatement is APPLIED: the period's
 //                            effective figures and the carry into every later period follow it (each later
 //                            period gets its own "carry_chain" restatement), while the original row stays.
 //   "grace_period"           a period closes only `graceDays` after it ends, so late statements land before
 //                            the close. After that it is frozen: a later difference is still recorded, with
 //                            applied = false, and changes no figure.
 // Neither policy rewrites a closed row, and neither closes earlier than the engine did before.
+// Which one the product uses is owner decision O4, not yet taken. Until then nothing configured (or an unknown
+// value) means the engine's earlier behaviour plus an audit trail: "grace_period" with 0 days, i.e. a period
+// closes the day after it ends, its figures never change, and a later difference is only recorded.
 
 import { addDays } from "./periods";
 import { computeRollover, NO_ROLLOVER, type RolloverPolicy } from "./rollover";
@@ -25,15 +28,18 @@ export interface ClosePolicy {
   graceDays: number;
 }
 
-export const DEFAULT_CLOSE_POLICY: ClosePolicy = { mode: "restatement", graceDays: 0 };
+/** O4 undecided: frozen history, nothing applied (see above). Changing it is the owner's decision. */
+export const DEFAULT_CLOSE_POLICY: ClosePolicy = { mode: "grace_period", graceDays: 0 };
 export const DEFAULT_GRACE_DAYS = 30;
 export const MAX_GRACE_DAYS = 120;
 
 /** The policy for a configured mode and grace; anything unknown falls back to the default (never to a looser one). */
 export function closePolicy(mode?: string | null, graceDays?: number | string | null): ClosePolicy {
-  const known: ClosedPeriodPolicyMode = mode === "grace_period" ? "grace_period" : "restatement";
+  const configured = mode === "grace_period" || mode === "restatement";
+  const known: ClosedPeriodPolicyMode = configured ? mode : DEFAULT_CLOSE_POLICY.mode;
   const parsed = graceDays === null || graceDays === undefined || graceDays === "" ? NaN : Number(graceDays);
-  const fallback = known === "grace_period" ? DEFAULT_GRACE_DAYS : 0;
+  // A chosen grace period waits 30 days unless told otherwise; the unconfigured default closes as before.
+  const fallback = configured && known === "grace_period" ? DEFAULT_GRACE_DAYS : DEFAULT_CLOSE_POLICY.graceDays;
   const days = Number.isInteger(parsed) && parsed >= 0 ? Math.min(parsed, MAX_GRACE_DAYS) : fallback;
   return { mode: known, graceDays: days };
 }
