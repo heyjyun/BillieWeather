@@ -99,9 +99,31 @@ whenever a conversion was applied. Daily market updates change only these derive
 |---|---|
 | Native account balance | Σ `posting` per (account, currency) + opening balance in the primary currency; non-primary currencies start from the latest dated observation. Pending never counts. |
 | Projected balance / cash-flow forecast | native balance + Σ `estimated` (converted at market into the subledger currency, labelled estimate) |
-| Current net worth / overview | native balances valued at current market rates (`Fx::Portfolio`) |
+| Current net worth / overview | native balances valued at current market rates (`Fx::Portfolio`). Every non-primary currency of an account is the `Amounts::NativeBalances` row of that subledger (latest observation + what posted after it, or the posted rows alone when nothing was observed), the same rows the Accounts page lists, so the rows' consolidated values add up to the header net worth (`test/services/finance/fx/portfolio_subledger_test.rb`). The primary-currency balance is `OverviewData#balances` (statement-based for imported accounts; see below). |
 | Spending reports, budgets | `confirmed` when present (historical settlement facts), else the estimate; converted at the transaction-date reference sheet (`Fx::LedgerValues`, ≤ 7 days carry-forward) |
 | General ledger | journal lines (functional amounts fixed at posting time) |
+
+Net worth and the Accounts page (PWA-022, 2026-12-10). Before this date `Fx::Portfolio` took a non-primary currency
+from the raw observation (`finance_currency_balances.amount`) only: postings after the observation, and foreign
+postings on an account with no observation, did not reach net worth, available funds or the Accounts header. It now
+reads `Amounts::NativeBalances#others`. Two things are deliberately not unified:
+
+* The primary-currency balance of an imported, statement-backed account: `Fx::Portfolio` uses
+  `OverviewData#balances` (latest statement balance + later movement, unknown when the account holds a statement in
+  another currency), the account row's `consolidated` uses `NativeBalances` (opening + every posting). They agree for
+  manual accounts and accounts with a confirmed opening balance, and can differ after a back-dated entry on a
+  statement-backed account (owner decision D6, `docs/campaigns/task-01/FINANCIAL-INVARIANTS.md` §C).
+* An account whose own currency was never named contributes only what was observed for it (observation + tail); its
+  posted rows are not a balance until the owner names the currency (Fx policy), although its row lists them.
+
+For a purchase settled in instalments, each confirmed allocation enters the foreign subledger on its
+settlement date. A pocket observation covers all postings through that day. A later allocation on the
+same purchase moves only its own portion. Today's booking-date aggregates can serve the balance while
+all confirmed settlements are already effective. When a future-dated settlement exists in the selected
+accounts, the balance uses the same dated allocations as a historical valuation.
+
+Pending, unsettled and cancelled entries move neither a subledger nor net worth; their estimates are
+`NativeBalances#pending`.
 
 `Transaction.live` additionally excludes rows with `settled_into_id`. `Transaction.included` additionally
 excludes `cancelled` rows. A `reversed` original stays counted together with its offsetting row.

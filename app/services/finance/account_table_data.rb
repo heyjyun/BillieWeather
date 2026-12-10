@@ -34,7 +34,7 @@ module Finance
 
       valuation = Fx::Valuation.new(snapshot: sheet, on: @today)
       # Currency subledgers (multi-currency-ledger.md §7): one batch for every account, never per row.
-      natives = Amounts::NativeBalances.new(user: @user, as_of: @today, account_ids: @accounts.map(&:id), facts: facts, accounts: @accounts).by_account
+      natives = native_balances.by_account
       modes = AccountDisplayPreference.modes_for(@user, @accounts.map(&:id))
       @accounts.map do |account|
         row = amounts[account.id] || {}
@@ -80,7 +80,7 @@ module Finance
     # balances only; unknown balances and balances without a rate are counted, never treated as 0.
     def consolidated
       base = prefs[:base_currency]
-      result = Fx::Portfolio.new(user: @user, on: @today, facts: facts).value(to: base, snapshot: sheet)
+      result = Fx::Portfolio.new(user: @user, on: @today, facts: facts, natives: native_balances).value(to: base, snapshot: sheet)
       rows = Array(result[:rows])
       # Imported accounts whose currency was never identified stay out of the totals until their owner names one (Fx policy).
       undenominated = rows.count { |r| r[:converted_amount].nil? && r[:original_currency].blank? }
@@ -166,6 +166,11 @@ module Finance
           AccountCurrencyLedger.where(bank_account_id: ids, status: "active").select(:bank_account_id, :currency_code),
           AccountDisplayPreference.where(user_id: @user.id, bank_account_id: ids).select(:bank_account_id, :currency_display_mode))
       end
+    end
+
+    # Every account's currency subledgers, read once for the rows and for the header's net worth.
+    def native_balances
+      @native_balances ||= Amounts::NativeBalances.new(user: @user, as_of: @today, account_ids: @accounts.map(&:id), facts: facts, accounts: @accounts)
     end
 
     def prefs

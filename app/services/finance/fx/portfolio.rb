@@ -18,8 +18,9 @@ module Finance
       end
 
       # `facts` (optional): the AccountFacts of this user for `on`, shared with the caller's other readers.
-      def initialize(user:, on:, store: Store.new, facts: nil)
-        @user, @on, @store, @facts = user, on, store, facts
+      # `natives` (optional): the Amounts::NativeBalances of every account of this user as of `on`, likewise.
+      def initialize(user:, on:, store: Store.new, facts: nil, natives: nil)
+        @user, @on, @store, @facts, @natives = user, on, store, facts, natives
       end
 
       def value(to:, account_id: nil, snapshot_id: nil, show_change: false, snapshot: nil)
@@ -37,9 +38,17 @@ module Finance
           end
         end
         by_id = accounts.index_by(&:id)
-        Pocket.where(bank_account_id: by_id.keys, observed_on: ..@on)
-          .select("DISTINCT ON (bank_account_id, currency) *").order(:bank_account_id, :currency, observed_on: :desc).each do |row|
-          amounts << {account: row.bank_account_id.to_s, currency: row.currency, liability: by_id.fetch(row.bank_account_id).liability?, amount: row.amount}
+        # Every other currency of an account is its subledger in that currency, as Amounts::NativeBalances defines
+        # it and the Accounts page shows it (multi-currency-ledger.md §4): the latest observation plus what posted
+        # after it, or the posted rows alone when nothing was observed. Never the raw observation (PWA-022).
+        # An account whose own currency was never named stays out except for what was observed (Fx policy: its
+        # rows are not a balance until the owner names the currency).
+        natives = @natives if @natives && account_id.nil? && @natives.as_of == @on
+        natives ||= Amounts::NativeBalances.new(user: @user, as_of: @on, account_ids: accounts.map(&:id), facts: facts, accounts: accounts)
+        natives.others.each do |row|
+          account = by_id[row.account_id]
+          next unless account && (account.currency.present? || row.observed_on)
+          amounts << {account: account.id.to_s, currency: row.currency, liability: account.liability?, amount: row.amount}
         end
         sheet = snapshot || @store.latest(on: @on, id: snapshot_id)
         valuation = Valuation.new(snapshot: sheet, on: @on)
