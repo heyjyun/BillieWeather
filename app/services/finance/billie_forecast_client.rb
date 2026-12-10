@@ -77,16 +77,17 @@ module Finance
       request = Net::HTTP::Post.new(@url)
       request["Content-Type"] = "application/json"
       request["X-API-Key"] = @api_key if @api_key && !@api_key.empty?
-      request["X-Billie-Deadline-Ms"] = (READ_TIMEOUT * 1000).to_s
+      timeout = Ai::Deadline.clamp(READ_TIMEOUT)
+      request["X-Billie-Deadline-Ms"] = (timeout * 1000).to_s
       request.body = JSON.generate(payload)
       http = Net::HTTP.new(@url.host, @url.port)
       http.use_ssl = @url.scheme == "https"
-      http.open_timeout = 3
-      http.read_timeout = READ_TIMEOUT
-      http.write_timeout = 10
+      http.open_timeout = [3, timeout].min
+      http.read_timeout = timeout
+      http.write_timeout = [10, timeout].min
       http.max_retries = 0
       body = +""
-      Timeout.timeout(READ_TIMEOUT + 5) do
+      Timeout.timeout(Ai::Deadline.clamp(READ_TIMEOUT + 5)) do
         http.request(request) do |response|
           unless response.is_a?(Net::HTTPSuccess)
             raise Unavailable, I18n.t("billie.backend.chronos_http_error", status: response.code)

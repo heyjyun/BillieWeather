@@ -71,6 +71,21 @@ class Finance::BillieForecastClientTest < ActiveSupport::TestCase
     assert_equal 0, http.max_retries
   end
 
+  test "forecast calls share the remaining AI operation budget" do
+    http = HttpDouble.new(body: JSON.generate(valid_result))
+    with_http(http) do
+      Ai::Deadline.with(8) { client.call(history: @history, starting_balance: "100.00", days: 2) }
+      milliseconds = Integer(http.requests.first["X-Billie-Deadline-Ms"])
+      assert_includes 2_000..8_000, milliseconds
+      assert_equal milliseconds / 1_000.0, http.read_timeout
+      assert_operator http.write_timeout, :<=, http.read_timeout
+      assert_raises(Ai::Error) do
+        Ai::Deadline.with(0) { client.call(history: @history, starting_balance: "100.00", days: 2) }
+      end
+      assert_equal 1, http.requests.size
+    end
+  end
+
   test "an unconfigured API key is omitted and HTTP stays local without TLS" do
     http = HttpDouble.new(body: JSON.generate(valid_result))
     with_http(http) { client.call(history: @history, starting_balance: "100.00", days: 2) }
