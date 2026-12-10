@@ -1,5 +1,13 @@
 # LOW: low-severity audit findings no workstream owns
 
+## Claude checkpoint (claude-b2962c5e-low, claude-sonnet-5-5, 2026-12-10 ~14:20 CST)
+
+- Done and committed: PWA-005 (03f9ba9e, VL2-1 fix 384746db), PWA-070/149/150 (5e72e57b). Tax tests in clean export: 59 tests, 0 failures (finance_tax_department, client_api_tax, finance_feature_library).
+- PWA-148 (plural mechanism) is UNVERIFIED WIP, left uncommitted in the tree (not in a clean export run yet): `clients/universal/src/i18n/index.tsx` (ICU-style `{count, plural, one {# x} other {# xs}}` in `interpolate(text, vars, locale)`, `t` passes locale), `en.ts` and `es.ts` (counted strings migrated; zh-CN, zh-TW, ja, ko need no change, `other` is the only form and plain `{count}` works), `settings/AccountTagsSection.tsx`, `AccountCategoriesSection.tsx`, `FinancialInstitutionsSection.tsx` (pass locale), `test/i18n.test.ts` (placeholder helper understands plurals), `test/syncStatus.test.tsx`, `test/categoriesPage.test.tsx` (updated expectations), new `test/pluralMessages.test.ts`.
+- Tests: pluralMessages (4) and i18n (9) pass in the working tree; pluralMessages failed before the code. In a clean-export overlay, 90 of 95 passed; the 5 failures were old string expectations in syncStatus and categoriesPage, since fixed in the tree but not re-run.
+- Next step: run `npx vitest run test/pluralMessages.test.ts test/i18n.test.ts test/syncStatus.test.tsx test/categoriesPage.test.tsx test/financialDataHub.test.tsx test/dataPage.test.tsx test/historyControls.test.tsx` and `npx tsc --noEmit` in a `git archive HEAD` export plus this overlay (Node 24, via test-slot), then commit those paths. Remaining "(s)" strings in other tables (accounts/pageMessages.ts, commands/handlers.ts) are not migrated.
+
+
 Label `claude-b2962c5e-low`, model `claude-sonnet-5-5` (Sonnet 5.5), test tag `fdlow`. Status: DONE (pre-Fable phase).
 
 ## Findings
