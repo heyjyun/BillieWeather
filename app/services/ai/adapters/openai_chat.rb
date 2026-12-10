@@ -24,6 +24,7 @@ module Ai
           body[:response_format] = (structured_mode == :json_schema) ? {type: "json_schema", json_schema: {name: request.schema[:name], strict: true, schema: request.schema[:schema]}} : {type: "json_object"}
         end
         if request.tools.present?
+          body[:tool_choice] = "none" if request.tools_disabled
           body[:tool_choice] = {type: "function", function: {name: request.required_tool}} if request.required_tool
           body[:tools] = request.tools.map { |tool| {type: "function", function: {name: tool[:name], description: tool[:description].to_s, parameters: tool[:parameters]}} }
         end

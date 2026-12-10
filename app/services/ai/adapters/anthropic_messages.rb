@@ -11,7 +11,7 @@ module Ai
       def models_path = "/v1/models"
 
       def build(request, stream:)
-        body = {model: request.model, max_tokens: request.max_output_tokens, messages: request.messages.map { |message| wire_message(message) }}
+        body = {model: request.model, max_tokens: request.max_output_tokens, messages: wire_messages(request.messages)}
         body[:system] = request.instructions if request.instructions.present?
         @structured = request.schema&.fetch(:name)
         tools = request.tools.map { |tool| {name: tool[:name], description: tool[:description].to_s, input_schema: tool[:parameters]} }
@@ -21,8 +21,19 @@ module Ai
           body[:tool_choice] = {type: "tool", name: request.schema[:name]}
         end
         body[:tools] = tools if tools.any?
+        body[:tool_choice] = {type: "none"} if request.tools_disabled && tools.any?
         body[:stream] = true if stream
         ["/v1/messages", body]
+      end
+
+      def wire_messages(messages)
+        messages.chunk { |message| message[:role].to_s == "tool" }.flat_map do |tool_results, group|
+          if tool_results
+            [{role: "user", content: group.flat_map { |message| wire_message(message).fetch(:content) }}]
+          else
+            group.map { |message| wire_message(message) }
+          end
+        end
       end
 
       def wire_message(message)

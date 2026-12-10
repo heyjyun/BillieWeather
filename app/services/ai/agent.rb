@@ -42,14 +42,15 @@ module Ai
       results = []
       verified_result = false
       usage_event_ids = []
+      definitions = @tools.definitions
       MAX_STEPS.times do |step|
         # Out of time for another tool round (but with results in hand): go straight to the answer round.
         short_of_time = results.any? && deadline.remaining < FINAL_ROUND_RESERVE
-        tools = (step == MAX_STEPS - 1 || calls_made.size >= MAX_TOOL_CALLS || short_of_time) ? [] : @tools.definitions
-        instructions = [INSTRUCTIONS, @locale_instruction, (FINAL_ROUND if tools.empty?)]
+        tools_disabled = definitions.empty? || step == MAX_STEPS - 1 || calls_made.size >= MAX_TOOL_CALLS || short_of_time
+        instructions = [INSTRUCTIONS, @locale_instruction, (FINAL_ROUND if tools_disabled)]
         request = Request.new(task: Tasks::AGENT, instructions: instructions.compact.join("\n"),
-          messages: tools.empty? ? final_round(conversation, results) : conversation,
-          tools: tools, required_tool: (@tools.initial_read_tool if step.zero?), max_output_tokens: 2500)
+          messages: tools_disabled ? final_round(conversation, results) : conversation,
+          tools: definitions, tools_disabled: tools_disabled, required_tool: (@tools.initial_read_tool if step.zero?), max_output_tokens: 2500)
         # Tool-call deltas are not renderable answers, and a final answer is only delivered after its numbers were
         # checked against the tool results (Ai::Grounding), so nothing streams from here directly.
         result = Gateway.complete(user: @user, request: request, cancel: cancel, target: target, require_tools: true)
@@ -69,8 +70,8 @@ module Ai
           end
           return finish(answer, target, calls_made, usage_event_ids, grounding, &on_delta)
         end
-        raise Error, :invalid_result if tools.empty? || response.tool_calls.size > MAX_TOOL_CALLS - calls_made.size
-        conversation << {role: "assistant", content: response.text, tool_calls: response.tool_calls}
+        raise Error, :invalid_result if tools_disabled || response.tool_calls.size > MAX_TOOL_CALLS - calls_made.size
+        conversation << {role: "assistant", content: response.text, tool_calls: response.tool_calls, continuation_items: response.continuation_items}
         response.tool_calls.each do |call|
           deadline.check! # a tool (a database read, a command preview) is not started once the budget is spent
           calls_made << call[:name]

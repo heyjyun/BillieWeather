@@ -98,6 +98,52 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal "Bearer synthetic-response-key", http.requests.sole["Authorization"]
   end
 
+  test "OpenAI Responses replays encrypted reasoning and tool results in a no-tool answer round" do
+    adapter = Ai::Adapters::OpenaiResponses.new(provider: "openai", base_url: "https://api.openai.com/v1", api_key: "fixture-response-key", model: "fixture-model")
+    tool = {name: "read_total", description: "Read the total.", parameters: {type: "object"}}
+    provider_reasoning = {type: "reasoning", id: "rs_fixture", summary: [], encrypted_content: "synthetic-envelope"}
+    http = Http.new(ok(status: "completed", output: [
+      {type: "message", content: [{type: "output_text", text: "Checking."}]},
+      provider_reasoning,
+      {type: "function_call", call_id: "call_fixture", name: tool[:name], arguments: "{}"}
+    ]), responses_answer("Total reviewed."))
+    input = request(tools: [tool])
+    stub_method(Net::HTTP, :new, http) do
+      result = adapter.complete(input)
+      history = input.messages + [{role: "assistant", content: "", tool_calls: result.tool_calls, continuation_items: result.continuation_items},
+        {role: "tool", tool_call_id: "call_fixture", content: '{"data":{"total":17}}'}]
+      assert_equal "Total reviewed.", adapter.complete(input.with(messages: history, tools_disabled: true)).text
+    end
+    first, last = http.bodies
+    assert_equal ["reasoning.encrypted_content"], first.fetch("include")
+    assert_equal "none", last.fetch("tool_choice")
+    assert_equal false, last.fetch("store")
+    assert_equal({"role" => "assistant", "content" => "Checking."}, last.fetch("input")[1])
+    assert_equal provider_reasoning.stringify_keys, last.fetch("input")[2]
+    assert_equal %w[function_call function_call_output], last.fetch("input").drop(3).pluck("type")
+    assert_equal ["call_fixture", "call_fixture"], last.fetch("input").drop(3).pluck("call_id")
+  end
+
+  test "Anthropic groups parallel tool results and keeps their definitions when answering" do
+    adapter = Ai::Adapters::AnthropicMessages.new(provider: "anthropic", base_url: "https://api.anthropic.com", api_key: "fixture-message-key", model: "fixture-model")
+    tool = {name: "read_total", description: "Read the total.", parameters: {type: "object"}}
+    answers = %w[call_a call_b]
+    history = [
+      {role: "user", content: "Summarize totals."},
+      {role: "assistant", tool_calls: answers.map { |id| {id: id, name: tool[:name], arguments: {}} }},
+      *answers.map { |id| {role: "tool", tool_call_id: id, content: '{"data":{"total":17}}'} }
+    ]
+    http = Http.new(anthropic_answer("Totals reviewed."))
+    stub_method(Net::HTTP, :new, http) do
+      assert_equal "Totals reviewed.", adapter.complete(request(messages: history, tools: [tool], tools_disabled: true)).text
+    end
+    last = http.bodies.sole
+    assert_equal({"type" => "none"}, last.fetch("tool_choice"))
+    assert_equal ["read_total"], last.fetch("tools").pluck("name")
+    assert_equal %w[user assistant user], last.fetch("messages").pluck("role")
+    assert_equal answers, last.fetch("messages").last.fetch("content").pluck("tool_use_id")
+  end
+
   test "an absent tier cannot use another configured tier or legacy key" do
     with_managed(s3: nil) do
       with_managed_env("OPENAI_API_KEY" => "synthetic-ignored", "BILLIE_AI_ALLOW_FALLBACK" => "1") do
@@ -698,7 +744,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     refute echoed.second.key?("extra_content"), "a call without a signature is sent back without one"
   end
 
-  test "an agent's last round sends tool results as data, so a model that keeps calling functions still answers" do
+  test "an agent's last round keeps native results and prevents further tool execution" do
     call = ->(id) { chat_answer("", calls: [{id: id, name: "billie_finance_spending", arguments: {}}]) }
     http = Http.new(call.call("r1"), call.call("r2"), call.call("r3"), chat_answer("You spent $47.50."))
     with_managed do
@@ -709,7 +755,8 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
       end
     end
     last = http.bodies.last
-    refute last.key?("tools")
+    assert_equal "none", last.fetch("tool_choice")
+    assert_includes last.fetch("tools").map { |tool| tool.dig("function", "name") }, "billie_finance_spending"
     roles = last["messages"].map { |message| message["role"] }
     assert_equal %w[system user assistant tool assistant tool assistant tool], roles
     assert_equal %w[r1 r2 r3], last["messages"].filter_map { |message| message["tool_call_id"] }
@@ -726,7 +773,27 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
         assert_equal I18n.t("billie.ai.ask.no_verified_result"), result.text
         assert_equal [Ai::Tools::SUMMARY_TOOL] * 3, result.tool_calls
         assert_equal 4, result.usage_event_ids.uniq.size
+        events = @user.ai_usage_events.where(id: result.usage_event_ids).order(:id)
+        assert_equal %w[ok ok ok error], events.pluck(:status)
+        assert_equal [1, 1, 1, 1], events.pluck(:provider_attempts)
+        assert_equal 4, http.requests.size
         assert_equal "USD", result.monthly_summary.fetch(:currency)
+      end
+    end
+  end
+
+  test "settling an already completed provider reservation keeps its original usage" do
+    with_managed do
+      http = Http.new(chat_answer("Reviewed.", input: 28, output: 14))
+      stub_method(Net::HTTP, :new, http) do
+        result = Ai::Gateway.complete(user: @user, request: request(Ai::Tasks::AGENT))
+        event = @user.ai_usage_events.find(result.usage_event_ids.sole)
+        original = event.attributes
+        count = Ai::UsageMeter.finish!(user: @user, reservation: event, target: result.target,
+          duration_ms: 50, attempts: 1, error: Ai::Error.new(:failed))
+        assert_equal 0, count
+        assert_equal original, event.reload.attributes
+        assert_equal 1, http.requests.size
       end
     end
   end

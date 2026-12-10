@@ -44,10 +44,10 @@ module Ai
         path, body = build(request.with(model: request.model.presence || @model), stream: block_given?)
         response = post(path, body, timeout: request.timeout, cancel: cancel, stream: block_given? ? on_delta : nil)
         result = response.is_a?(Response) ? response : parse(response)
-        if @api_key.present? && [result.model, result.text, result.tool_calls.to_json].any? { |field| field.to_s.include?(@api_key) }
+        if @api_key.present? && [result.model, result.text, result.tool_calls.to_json, result.continuation_items.to_json].any? { |field| field.to_s.include?(@api_key) }
           raise Error, :sensitive_content
         end
-        names = request.tools.pluck(:name)
+        names = request.tools_disabled ? [] : request.tools.pluck(:name)
         raise Error, :invalid_result unless result.tool_calls.all? { |call| names.include?(call[:name]) && call[:id].present? }
         result
       end

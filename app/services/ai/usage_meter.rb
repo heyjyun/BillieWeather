@@ -68,12 +68,7 @@ module Ai
       account_exact_usage = reported && attempts == 1
       unused = attempts.zero?
       updated = user.with_lock do
-        if attempts.positive? && %w[S1 S2 S3].include?(target.tier)
-          scope = Finance::LearningScope.for_user(user)
-          scope.record!("signal_#{target.tier.downcase}") unless error
-          scope.record!("external_classification", quantity: attempts) if !target.local? && reservation.task == Tasks::CATEGORIZE
-        end
-        affected = user.ai_usage_events.where(id: reservation.id).update_all(
+        affected = user.ai_usage_events.where(id: reservation.id, status: "reserved").update_all(
           status: error ? "error" : "ok", error_code: error&.code&.to_s, model: model, reserved_until: nil,
           input_tokens: reported ? input : 0, output_tokens: reported ? output : 0, cost_micros: cost || 0,
           usage_reported: reported, provider_attempts: attempts, duration_ms: duration_ms,
@@ -95,6 +90,12 @@ module Ai
                                  end,
           tool_calls: Array(response&.tool_calls).first(20).map { |call| {name: call[:name].to_s.first(120)} }
         )
+        next affected if affected.zero?
+        if attempts.positive? && %w[S1 S2 S3].include?(target.tier)
+          scope = Finance::LearningScope.for_user(user)
+          scope.record!("signal_#{target.tier.downcase}") unless error
+          scope.record!("external_classification", quantity: attempts) if !target.local? && reservation.task == Tasks::CATEGORIZE
+        end
         if (run = Finance::LearningRun::Context.run)
           run.lock!
           ids = Array(run.statistics["usage_event_ids"] || run.usage_event_id)
@@ -103,7 +104,7 @@ module Ai
         end
         affected
       end
-      Current.evaluation_budget&.settle!(reserved: reservation.estimated_cost_micros, observed: [actual, cost].compact.max)
+      Current.evaluation_budget&.settle!(reserved: reservation.estimated_cost_micros, observed: [actual, cost].compact.max) if updated.positive?
       updated
     end
 
