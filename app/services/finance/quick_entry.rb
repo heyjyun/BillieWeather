@@ -1,8 +1,9 @@
 module Finance
   # This parser only populates the normal manual form. The user reviews and saves through Ledger.
   module QuickEntry
-    PATTERN = /\A(spent|paid|received|earned|expense|income|支出|收入|花了|收到)\s+(\d{1,12}(?:[.,]\d{1,2})?)\s+(.+)\z/i
-    INCOME = %w[received earned income 收入 收到].freeze
+    EXPENSE = %w[spent paid expense 支出 花了 gasto gasté gaste pagué pague 지출].freeze
+    INCOME = %w[received earned income 收入 收到 ingreso recibí recibi cobré cobre 収入 수입].freeze
+    PATTERN = /\A(#{(EXPENSE + INCOME).map { |word| Regexp.escape(word) }.join("|")})\s+(\d{1,12}(?:[.,]\d{1,2})?)\s+(.+)\z/i
 
     def self.parse(input)
       return unless input.is_a?(String) && input.length <= 195

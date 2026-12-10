@@ -22,3 +22,27 @@ zh-TW:
       help: 填寫收支方向、以帳簿幣別計的金額和描述。
       review: 核對文字記錄
       invalid: 請以「支出」或「收入」開頭，再輸入金額和描述。
+es:
+  billie:
+    quick_entry:
+      label: Describe un gasto o un ingreso
+      example: gasto 12.34 almuerzo
+      help: Escribe la dirección, un importe en la moneda de este libro y una descripción.
+      review: Revisar la entrada escrita
+      invalid: Escribe un importe y una descripción, empezando por «gasto» o «ingreso».
+ja:
+  billie:
+    quick_entry:
+      label: 支出または収入を入力
+      example: 支出 12.34 ランチ
+      help: 支出か収入、この帳簿の通貨での金額、説明の順に入力してください。
+      review: 入力内容を確認
+      invalid: 「支出」または「収入」で始めて、金額と説明を入力してください。
+ko:
+  billie:
+    quick_entry:
+      label: 지출 또는 수입 입력
+      example: 지출 12.34 점심
+      help: 지출 또는 수입, 이 장부 통화의 금액, 설명 순서로 입력하세요.
+      review: 입력 내용 확인
+      invalid: '"지출" 또는 "수입"으로 시작하고 금액과 설명을 입력하세요.'
