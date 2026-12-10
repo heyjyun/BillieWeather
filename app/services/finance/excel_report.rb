@@ -1,10 +1,16 @@
 require "caxlsx"
+require "zlib"
 
 module Finance
   # Builds the .xlsx version of a Finance::Report.
   # Money stays numeric (with a currency number format) so the workbook can be summed and charted.
   # Every text cell is typed as a string with formula escaping on, so a description such as
   # "=HYPERLINK(...)" is stored as plain text and never runs as a formula.
+  #
+  # The Transactions sheet is not held in memory as cells. Its rows are serialized as they are read, one batch
+  # of the ledger at a time, into a compressed spool (StreamedRows); the package then writes the spool where the
+  # sheet's rows belong. The workbook is byte for byte the one caxlsx builds from in-memory rows
+  # (test/services/finance/report_streaming_test.rb keeps that reference and compares every part).
   class ExcelReport
     CURRENCY_UNITS = {"USD" => "$", "CAD" => "CA$", "EUR" => "€", "GBP" => "£", "AUD" => "A$", "CNY" => "¥"}.freeze
     def initialize(report, sheets: Report::SHEETS)
@@ -227,16 +233,17 @@ module Finance
     def add_transactions(workbook)
       workbook.add_worksheet(name: sheet_name(:transactions)) do |sheet|
         header(sheet, %w[date account merchant description category amount currency tax_review excluded counted])
-        count = 0
-        report.each_transaction_row do |item|
-          count += 1
-          row(sheet, [date(item.booked_on), text(item.account), text(item.merchant), text(item.description), text(category_label(item.category)),
-            money(item.amount, currency: item.currency), text(item.currency), text(yes_no(item.tax_review)), text(yes_no(item.excluded)), text(yes_no(item.counted))])
+        rows = StreamedRows.new(workbook, sheet)
+        report.each_transaction_batch do |batch|
+          batch.each do |item|
+            rows.add(transaction_cells(item).map { |value, type, style| [value, type, @styles.fetch(style)] })
+          end
         end
-        if count.zero?
+        if rows.count.zero?
           row(sheet, [text(t("no_transactions"), :note)])
         else
-          sheet.auto_filter = "A1:J#{count + 1}"
+          sheet.auto_filter = "A1:J#{rows.count + 1}"
+          rows.attach!
         end
         sheet.column_widths 12, 34, 22, 48, 18, 14, 10, 11, 10, 16
         sheet.sheet_view.pane { |pane|
@@ -244,6 +251,147 @@ module Finance
           pane.state = :frozen
           pane.y_split = 1
         }
+      end
+    end
+
+    def transaction_cells(item)
+      [date(item.booked_on), text(item.account), text(item.merchant), text(item.description), text(category_label(item.category)),
+        money(item.amount, currency: item.currency), text(item.currency), text(yes_no(item.tax_review)), text(yes_no(item.excluded)), text(yes_no(item.counted))]
+    end
+
+    # Data rows of one worksheet, serialized as they arrive instead of being kept as Axlsx cells
+    # (about 230 objects a row). It must be the last sheet added, and its rows the last rows added: text is
+    # numbered in the shared strings table in the order caxlsx itself would number it.
+    #
+    # Relies on caxlsx internals (SharedStringsTable#resolve, Worksheet#sheet_data, Dimension#sqref,
+    # Workbook#shared_strings, CellSerializer). The reference comparison in the test fails if an upgrade moves them.
+    class StreamedRows
+      FLUSH_BYTES = 256.kilobytes
+      ROW_LIMIT = 1_048_576 # rows in one worksheet (Excel, Numbers, LibreOffice)
+
+      class TooManyRows < StandardError; end
+
+      # caxlsx's table, with cells added after it was built.
+      class Strings < Axlsx::SharedStringsTable
+        # Numbers the cell's text (cell.ssti) when it belongs in the table; says whether it does.
+        def add(cell)
+          return false unless cell.plain_string? || cell.contains_rich_text?
+          @count += 1
+          resolve([cell])
+          true
+        end
+
+        # Another cell with text that is already numbered.
+        def repeat = @count += 1
+      end
+
+      # Stands in for Axlsx::SheetData: the rows the sheet holds, then the spooled ones.
+      class SheetData
+        def initialize(sheet, spool)
+          @sheet = sheet
+          @spool = spool
+        end
+
+        def to_xml_string(str = +"")
+          str << "<sheetData>"
+          @sheet.rows.each_with_index { |row, index| row.to_xml_string(index, str) }
+          inflater = Zlib::Inflate.new
+          offset = 0
+          while offset < @spool.bytesize
+            str << inflater.inflate(@spool.byteslice(offset, FLUSH_BYTES)).force_encoding(Encoding::UTF_8)
+            offset += FLUSH_BYTES
+          end
+          str << inflater.finish.force_encoding(Encoding::UTF_8)
+          inflater.close
+          str << "</sheetData>"
+        end
+      end
+
+      attr_reader :count
+
+      def initialize(workbook, sheet)
+        @workbook = workbook
+        @sheet = sheet
+        @first_index = sheet.rows.size
+        @anchor = sheet.rows.last
+        @strings = Strings.new(workbook.worksheets.collect(&:cells), workbook.xml_space)
+        @text = {}
+        @columns = Hash.new { |names, index| names[index] = Axlsx.col_ref(index) }
+        @deflater = Zlib::Deflate.new(Zlib::BEST_SPEED)
+        @spool = +"".b
+        @buffer = +""
+        @width = 0
+        @count = 0
+      end
+
+      # `cells`: [value, type, style index] per column, as Finance::ExcelReport#row passes them to add_row.
+      def add(cells)
+        index = @first_index + @count
+        raise TooManyRows if index >= ROW_LIMIT
+        reference = Axlsx.row_ref(index)
+        @buffer << '<row r="' << reference << '" >'
+        cells.each_with_index do |(value, type, style), column|
+          @buffer << '<c r="' << @columns[column] << reference << '" s="' << style.to_s << '" ' << content(value, type) << "</c>"
+        end
+        @buffer << "</row>"
+        @width = cells.size if cells.size > @width
+        @count += 1
+        flush if @buffer.bytesize >= FLUSH_BYTES
+      end
+
+      # Makes the package write these rows: after the sheet's own rows, with the sheet's size and the
+      # workbook's shared strings including them.
+      def attach!
+        flush
+        @spool << @deflater.finish
+        @deflater.close
+        strings = @strings
+        last = Axlsx.cell_r(@width - 1, @first_index + @count - 1)
+        @workbook.define_singleton_method(:shared_strings) { strings }
+        @sheet.instance_variable_set(:@sheet_data, SheetData.new(@sheet, @spool))
+        @sheet.dimension.define_singleton_method(:sqref) { "#{first_cell_reference}:#{last}" }
+        attach_filter_name
+      end
+
+      private
+
+      # Axlsx::AutoFilter#defined_name looks up the cells at both ends of the filter range and, when a row is not an
+      # Axlsx row (ours are spooled), adds empty rows to the sheet until it is: they would be written before the
+      # spooled rows. The name is computed here as caxlsx computes it from existing cells ('Sheet'!$A$1:$J$n).
+      def attach_filter_name
+        filter = @sheet.auto_filter
+        return unless filter.range
+        sheet_name = @sheet.name.gsub("&apos;", "''")
+        absolute = filter.range.split(":").map { |reference| "$#{reference[/\A[A-Z]+/]}$#{reference[/\d+\z/]}" }.join(":")
+        filter.define_singleton_method(:defined_name) { "'#{sheet_name}'!#{absolute}" }
+      end
+
+      def flush
+        @spool << @deflater.deflate(@buffer)
+        @buffer.clear
+      end
+
+      # Everything of a cell after its style, as Axlsx::CellSerializer writes it.
+      def content(value, type)
+        case type
+        when :string then text(value)
+        when :float then %(t="n"><v>#{value.to_f}</v>)
+        when :date then "><v>#{Axlsx::DateTimeConverter.date_to_serial(value)}</v>"
+        else raise ArgumentError, "unsupported cell type #{type}"
+        end
+      end
+
+      # Text is serialized by caxlsx itself, once per distinct value (escaping, control characters, the
+      # shared-string number, the inline form of an empty cell).
+      def text(value)
+        content, shared = @text.fetch(value) do
+          cell = Axlsx::Cell.new(@anchor, value, type: :string, escape_formulas: true)
+          shared = @strings.add(cell)
+          @text[value] = [Axlsx::CellSerializer.string(cell, +"").freeze, shared]
+          return @text[value].first
+        end
+        @strings.repeat if shared
+        content
       end
     end
   end

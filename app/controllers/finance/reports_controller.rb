@@ -1,6 +1,8 @@
 module Finance
   # "Export report": choose a format (and, for Excel, worksheets), then download.
-  # Reports are built on request and streamed straight to the browser; nothing is stored on the server.
+  # Reports are built on request and sent straight to the browser; nothing is stored on the server.
+  # CSV leaves in pieces while the ledger is still being read (one batch of rows in memory at a time);
+  # the workbook is compressed as its rows are read and sent when it is complete.
   class ReportsController < BaseController
     FORMATS = %w[xlsx csv].freeze
     XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".freeze
@@ -21,9 +23,9 @@ module Finance
       when "xlsx"
         sheets = selected_sheets
         return redirect_back_to_options(t("billie.export.choose_a_sheet")) if sheets.empty?
-        send_data ExcelReport.new(report, sheets: sheets).to_xlsx, type: XLSX_TYPE, disposition: "attachment", filename: report.filename("xlsx")
+        send_data ExcelReport.new(report, sheets: sheets).to_stream.string, type: XLSX_TYPE, disposition: "attachment", filename: report.filename("xlsx")
       when "csv"
-        send_data TransactionCsv.generate(report.each_transaction_row), type: "text/csv; charset=utf-8", disposition: "attachment", filename: report.filename("csv")
+        stream_csv TransactionCsv.chunks(report.each_transaction_batch), filename: report.filename("csv")
       else
         redirect_back_to_options(t("billie.export.choose_a_format"))
       end
@@ -32,6 +34,16 @@ module Finance
     end
 
     private
+
+    # A body that is produced while it is sent. No Content-Length (the size is not known in advance), and a
+    # Last-Modified header so that no middleware reads the whole body to compute a validator.
+    def stream_csv(chunks, filename:)
+      response.headers["Content-Type"] = "text/csv; charset=utf-8"
+      response.headers["Content-Disposition"] = ActionDispatch::Http::ContentDisposition.format(disposition: "attachment", filename: filename)
+      response.headers["Last-Modified"] = Time.now.httpdate
+      response.headers["X-Accel-Buffering"] = "no"
+      self.response_body = chunks
+    end
 
     def period_params
       {preset: params[:preset], start_date: params[:start_date], end_date: params[:end_date]}
