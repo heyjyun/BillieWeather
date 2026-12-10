@@ -77,6 +77,21 @@ class GitSyncTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.remote_main(), sha)
 
+    def test_explicit_branch_push_keeps_annotated_tags_local(self):
+        sha = self.commit("notes.txt", "updated notes\n")
+        self.git(self.work, "tag", "-a", "local-review", "-m", "local review", sha)
+        self.git(self.work, "config", "push.followTags", "true")
+        result = self.sync("push", "main")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.remote_main(), sha)
+        self.assertEqual(self.git(self.origin, "tag", "--list"), "")
+
+    def test_message_hook_accepts_an_ordinary_summary(self):
+        message = self.work / ".git" / "COMMIT_EDITMSG"
+        message.write_text("Update the synthetic forecast fixture\n")
+        subprocess.run([str(HERE.parent / ".githooks" / "commit-msg"), str(message)], cwd=self.work,
+                       env=self.env, check=True, capture_output=True, timeout=60)
+
     def test_secret_added_then_removed_across_two_commits_is_refused(self):
         before = self.remote_main()
         self.commit("config.txt", f"aws = {FAKE_KEY}\n", "add key")
@@ -157,9 +172,10 @@ class GitSyncTest(unittest.TestCase):
     def test_a_pattern_grep_refuses_stops_the_guard_instead_of_passing_everything(self):
         with open(self.work / "ops" / "git-sync.allow", "a") as out:
             out.write("([unclosed\n")
-        result = self.guard_staged(f'aws = "{FAKE_KEY}"\n')
-        self.assertNotEqual(result.returncode, 0, "an invalid exception pattern let a credential through")
-        self.assertIn("ops/git-sync.allow has a pattern this grep refuses", result.stderr)
+        self.git(self.work, "add", "ops/git-sync.allow")
+        result = self.guard_staged("ordinary text\n")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("pattern this grep refuses", result.stdout + result.stderr)
         self.commit("a.txt", f'aws = "{FAKE_KEY}"\n')
         for mode in (["tree"], ["range", "origin/main..HEAD"]):
             result = subprocess.run(["bash", "ops/lib/secret-guard.sh", *mode], cwd=self.work, env=self.env,

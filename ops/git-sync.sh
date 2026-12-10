@@ -56,7 +56,7 @@ case "${1:-status}" in
     sha="$(commit_of "refs/heads/$b")"; base_sha="$(commit_of "$base")"
     git merge-base --is-ancestor "$base_sha" "$sha" || die "$b is not a fast-forward of $base; pull first"
     check "$base_sha" "$sha" || die "fix the findings first"
-    git push origin "$sha:refs/heads/$b" ;;
+    git push --no-follow-tags origin "$sha:refs/heads/$b" ;;
   pull)
     [[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "commit or set aside local changes first"
     before="$(git rev-parse HEAD)"

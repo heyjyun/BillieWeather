@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -eu
+guard="$(git rev-parse --show-toplevel)/ops/lib/secret-guard.sh"
+exec bash "$guard" message "$1"
