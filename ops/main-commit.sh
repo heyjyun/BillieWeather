@@ -20,7 +20,7 @@
 #
 # <owner> is a stable session label, e.g. "claude-190ddcd1" or "codex-accounts" or "owner".
 # State lives in the shared git directory (one copy for every worktree), never in the tree:
-#   $(git rev-parse --git-common-dir)/billie-coordination/{claims.tsv,git.lock.d/}
+#   $(git rev-parse --git-common-dir)/billie-coordination/{claims.tsv,git.lock,git.lock.holder}
 set -euo pipefail
 # Paths are given relative to where the command runs (or absolute); claims and commits store them repo-relative and
 # canonical (no ".", "..", doubled or trailing slashes), so two spellings of one path always collide.
@@ -32,24 +32,33 @@ die() { printf 'main-commit: %s\n' "$*" >&2; exit 1; }
 COMMON="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
 STATE="$COMMON/billie-coordination"; mkdir -p "$STATE"
 CLAIMS="$STATE/claims.tsv"; touch "$CLAIMS"
-LOCK="$STATE/git.lock.d"
+LOCKFILE="$STATE/git.lock"; HOLDER="$STATE/git.lock.holder"
+LOCK="$STATE/git.lock.d"   # the directory lock of earlier versions; only waited for, never created
 LOCK_WAIT="${BILLIE_LOCK_WAIT:-180}"
 
-acquire() {  # $1 owner — mkdir is atomic; a lock whose holder process is gone is reclaimed
+acquire() {  # $1 owner. A kernel lock (flock) on an open file: it ends with this process however it ends, so there is
+  # no stale lock to detect, no pid to trust and nothing for two waiters to reclaim at once (PWA-176).
   local waited=0 pid
   export BILLIE_SESSION="$1"  # read by .githooks/pre-commit so wrapper-driven commits self-identify
-  while ! mkdir "$LOCK" 2>/dev/null; do
+  exec 9>>"$LOCKFILE"
+  perl -e 'use Fcntl qw(:flock); open(my $f, ">&=", 9) or exit 2; my $end = time + $ARGV[0];
+           until (flock($f, LOCK_EX | LOCK_NB)) { exit 1 if time >= $end; select(undef, undef, undef, 0.1) } exit 0' "$LOCK_WAIT" ||
+    die "lock held by $(cut -f1,2 "$HOLDER" 2>/dev/null | tr '\t' ' ' || true) for over ${LOCK_WAIT}s"
+  # A copy of this script from before the kernel lock may still be running with the old directory lock: wait for it,
+  # and only for it (the pid must be alive and be this script; a leftover directory or a recycled pid is ignored).
+  while [[ -d "$LOCK" ]]; do
     pid="$(cat "$LOCK/pid" 2>/dev/null || true)"
-    if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
-      echo "main-commit: reclaiming stale lock of $(cat "$LOCK/owner" 2>/dev/null) (pid $pid gone)" >&2
-      rm -rf "$LOCK"; continue
+    if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && ps -o command= -p "$pid" 2>/dev/null | grep -q 'main-commit'; then
+      (( waited >= LOCK_WAIT )) && die "lock held by $(cat "$LOCK/owner" 2>/dev/null || echo '?') (pid $pid) for over ${LOCK_WAIT}s"
+      sleep 1; waited=$((waited + 1))
+    else
+      rm -rf "$LOCK"
     fi
-    (( waited >= LOCK_WAIT )) && die "lock held by $(cat "$LOCK/owner" 2>/dev/null || echo '?') for over ${LOCK_WAIT}s"
-    sleep 1; waited=$((waited + 1))
   done
-  echo $$ >"$LOCK/pid"; echo "$1" >"$LOCK/owner"
-  trap 'rm -rf "$LOCK"' EXIT
+  printf '%s\t%s\t%s\n' "$1" "pid $$" "$(date '+%F %T')" >"$HOLDER"
 }
+# Commands run under the lock get no copy of the lock's descriptor (9>&-): a hook or command that leaves a background
+# process behind (the Development update started by reference-transaction) must not keep the lock after this exits.
 
 canon() {  # $1 path from the repository root → CANON (canonical); status 1 when it leaves or is the repository itself
   local seg old_ifs="$IFS"; local -a out=()
@@ -192,14 +201,17 @@ case "$cmd" in
             die "SQLite migrations need a claim on clients/universal/src-tauri/migrations first" ;;
       esac
     done
+    # Tools outside this wrapper (an editor's or agent harness's `git status`) hold .git/index.lock for a moment;
+    # wait for it briefly instead of failing the commit with "Unable to create index.lock".
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [[ -e "$(git rev-parse --git-dir)/index.lock" ]] || break; sleep 0.5; done
     # Literal pathspecs: "a [1].txt" names that file, not every file its brackets would match as a pattern.
-    git --literal-pathspecs add -A -- "$@"
+    git --literal-pathspecs add -A -- "$@" 9>&-
     git --literal-pathspecs diff --cached --quiet -- "$@" && die "nothing to commit in: $*"
     # --only: commit just these paths; anything another session staged stays staged and uncommitted.
-    git --literal-pathspecs commit --only -m "$msg" -- "$@"
+    git --literal-pathspecs commit --only -m "$msg" -- "$@" 9>&-
     git log -1 --format='committed %h on main: %s' ;;
   lock)
     owner="${1:?owner}"; shift; [[ "${1:-}" == -- ]] && shift; (( $# )) || die "usage: lock <owner> -- <command...>"
-    acquire "$owner"; "$@" ;;
+    acquire "$owner"; "$@" 9>&- ;;
   *) sed -n 2,13p "$0"; exit 2 ;;
 esac
