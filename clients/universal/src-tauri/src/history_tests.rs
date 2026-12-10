@@ -6,6 +6,8 @@ use serde_json::{json, Value};
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 use std::collections::BTreeMap;
 
+const VIEW_REVISION: &str = "SELECT value FROM settings WHERE key = 'local_transaction_view_revision'";
+
 const TABLES: [&str; 16] = [
     "settings", "accounts", "merchants", "projects", "tags", "recurring_rules", "statements", "transactions", "transaction_tags", "transaction_links",
     "custom_categories", "category_meta", "categories", "merchant_rules", "budgets", "organize_runs",
@@ -19,8 +21,13 @@ async fn rows(pool: &sqlx::SqlitePool, sql: &str) -> Vec<Value> {
 async fn dump(pool: &sqlx::SqlitePool) -> BTreeMap<&'static str, Vec<String>> {
     let mut book = BTreeMap::new();
     for table in TABLES {
-        // The hidden container of manual entries is part of the database, not of any edit.
-        let only = if table == "statements" { " WHERE source_format IS NOT 'manual'" } else { "" };
+        let only = match table {
+            // A replay changes the cache revision without changing book data.
+            "settings" => " WHERE key <> 'local_transaction_view_revision'",
+            // The hidden container of manual entries is part of the database, not of any edit.
+            "statements" => " WHERE source_format IS NOT 'manual'",
+            _ => "",
+        };
         let mut list: Vec<String> = rows(pool, &format!("SELECT * FROM {table}{only}")).await.into_iter().map(|mut row| {
             row.as_object_mut().unwrap().remove("updated_at");
             row.to_string()
@@ -94,8 +101,12 @@ fn recorded_edits_are_undone_and_redone_exactly_on_the_native_database() {
                 "undo" | "redo" => {
                     let group = step["group"].as_i64().unwrap();
                     let at = groups.iter().position(|id| *id == group).unwrap();
+                    let revision_before = rows(&pool, VIEW_REVISION).await;
                     execute_all(&pool, &replay(kind, group)).await.unwrap_or_else(|error| panic!("{kind} {}: {error}", step["name"]));
                     assert_eq!(dump(&pool).await, states[if kind == "undo" { at } else { at + 1 }], "{kind} {}", step["name"]);
+                    if step["name"] == "reverse_import" {
+                        assert_ne!(rows(&pool, VIEW_REVISION).await, revision_before, "{kind} must invalidate the cached transaction view");
+                    }
                     sound(&pool).await;
                     if kind == "undo" { undone += 1 } else { redone += 1 }
                     // A restart between any two steps changes nothing.
@@ -106,9 +117,11 @@ fn recorded_edits_are_undone_and_redone_exactly_on_the_native_database() {
                 }
                 "refused" => {
                     let before = dump(&pool).await;
+                    let revision_before = rows(&pool, VIEW_REVISION).await;
                     let error = execute_all(&pool, &replay("undo", step["group"].as_i64().unwrap())).await.unwrap_err().to_string();
                     assert!(error.contains("CHECK constraint failed: history_conflict"), "{error}");
                     assert_eq!(dump(&pool).await, before);
+                    assert_eq!(rows(&pool, VIEW_REVISION).await, revision_before);
                     sound(&pool).await;
                 }
                 other => panic!("unknown step {other}"),
