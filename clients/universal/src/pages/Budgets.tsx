@@ -6,7 +6,7 @@ import { BudgetPlanPanel } from "./BudgetPlanPanel";
 import type { BudgetDraft } from "../services/budgetTemplates";
 import type { PlanningMethod } from "../services/budgetPlanning";
 import { allCategories } from "@billie/finance-core";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDraftState } from "../hooks/useMode";
 import { categoryChoices } from "../components/common";
 import { PlanWithBillie } from "../components/PlanWithBillie";
@@ -31,7 +31,9 @@ function BookBudgets({ focus = null }: { focus?: string | null }) {
   const draftState = useDraftState<BudgetFormDraft>(`${activeDatabaseId}:budgets-page`, "budget",
     { method: "simple", period: "month", scope: "", amount: suggested ?? "", alert: "90" });
   const [monthStart, setMonthStart] = useState(1);
-  useEffect(() => { void store.ledger.monthStartDay().then(setMonthStart); }, [store]);
+  const [monthStartError, setMonthStartError] = useState(false);
+  const savedMonthStart = useRef(1);
+  useEffect(() => { void store.ledger.monthStartDay().then((day) => { savedMonthStart.current = day; setMonthStart(day); }); }, [store]);
 
   const backend = useMemo<BudgetsBackend>(() => {
     let rows: Budget[] = [];
@@ -97,8 +99,16 @@ function BookBudgets({ focus = null }: { focus?: string | null }) {
     createExtras: (
       <label className="bw-field">
         <span>{x.monthStart}</span>
-        <input type="number" min={1} max={28} value={monthStart} onChange={(e) => setMonthStart(Number(e.target.value))}
-          onBlur={() => void store.ledger.setMonthStartDay(Math.min(28, Math.max(1, monthStart))).then(refresh)} />
+        <input type="number" min={1} max={28} value={monthStart} onChange={(e) => { setMonthStartError(false); setMonthStart(Number(e.target.value)); }}
+          onBlur={() => {
+            const day = Math.min(28, Math.max(1, Math.round(Number(monthStart)) || 1));
+            const previous = savedMonthStart.current;
+            setMonthStart(day);
+            if (day === previous) return;
+            store.ledger.setMonthStartDay(day).then(() => { savedMonthStart.current = day; return refresh(); })
+              .catch(() => { setMonthStart(savedMonthStart.current); setMonthStartError(true); });
+          }} />
+        {monthStartError && <small role="alert">{m.ledger.errors.unknown}</small>}
         <small>{x.monthStartHelp}</small>
       </label>
     ),

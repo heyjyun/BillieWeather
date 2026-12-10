@@ -72,7 +72,7 @@ export interface AccountBackend {
   execute(plan: PreviewResult["plan"], signal?: AbortSignal): Promise<ExecResult>;
   undo?(token: string): Promise<ExecResult>;
   /** Creates reviewed accounts all-or-nothing. `key` makes a retry run once. */
-  createAccounts(rows: NewAccount[], source: CreateSource, key: string): Promise<{ ids: string[] }>;
+  createAccounts(rows: NewAccount[], source: CreateSource, key: string): Promise<{ ids: string[]; /** Names of credit lines whose structured profile did not save (accounts exist; the note fallback may have been used). */ creditProfileFailed?: string[] }>;
   /** Reverses `createAccounts` while nothing uses the new accounts; resolves false when it could not. */
   undoCreate?(key: string, ids: string[]): Promise<boolean>;
   /** Billie AI (server-side, website only). */

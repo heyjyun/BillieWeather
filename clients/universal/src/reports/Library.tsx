@@ -129,7 +129,7 @@ export function Library({ backend, features, loadFont, onOpenInBuilder, business
       <form className="rs-toolbar rs-search" role="search" onSubmit={describe}>
         <div className="rs-field rs-field--grow">
           <label className="rs-field-label" htmlFor={searchId}>{t.c.library.search}</label>
-          <input id={searchId} type="search" className="rs-control rs-input" value={query} placeholder={t.c.library.searchPlaceholder} maxLength={300} onChange={(event) => setQuery(event.target.value)} />
+          <input id={searchId} type="search" className="rs-control rs-input" value={query} placeholder={t.c.library.searchPlaceholder} maxLength={300} onChange={(event) => { requestSeq.current += 1; setStatus(""); setQuery(event.target.value); }} />
         </div>
         <div className="rs-field rs-field--action">
           <button type="submit" className="bw-button bw-button-outline rs-control" disabled={!query.trim()}>{t.c.library.search}</button>

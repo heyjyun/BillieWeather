@@ -116,7 +116,7 @@ export function QuickAdd({ copy, locale, currency, currencies, typeNames, groups
         : [];
       const exactGlobal = matches.length === 1 ? matches[0] : undefined;
       const completeHoldings = cryptoHoldings.filter((holding) => holding.cryptoAssetId && holding.quantity.trim());
-      await backend.createAccounts([{ name: finalName, type, currency: cur, institution: typed, last4, amount: normalized ?? "", date: normalized ? asOf || today : "",
+      const created = await backend.createAccounts([{ name: finalName, type, currency: cur, institution: typed, last4, amount: normalized ?? "", date: normalized ? asOf || today : "",
         creditLimit: liability && limitValue ? limitValue : undefined, include,
         ...(classification ? {
           ...(exactGlobal ? { globalInstitutionId: exactGlobal.id } : typed ? { institutionPick: typed } : {}),
@@ -130,7 +130,7 @@ export function QuickAdd({ copy, locale, currency, currencies, typeNames, groups
       setName(""); setInstitution(""); setType(""); setAmount(""); setLast4(""); setLimit(""); setInclude(true); setCur(currency); setAsOf(today);
       setAccountCategoryId(null); setNewCategoryName(""); setTagIds([]); setNewTagName(""); setCryptoKind(""); setCryptoHoldings([]);
       draft?.clear();
-      onAdded(fill(q.added, { name: finalName }));
+      onAdded(created.creditProfileFailed?.length ? `${fill(q.added, { name: finalName })} ${fill(a.creditProfileFailed, { names: created.creditProfileFailed.join(", ") })}` : fill(q.added, { name: finalName }));
     } catch (error) {
       setFailure(error instanceof BackendError && error.kind === "duplicate" ? q.errors.duplicate : error instanceof BackendError && error.kind === "invalid" ? q.errors.failed : a.network);
       if (!(error instanceof BackendError && error.kind === "network")) key.current = newKey();

@@ -3,7 +3,7 @@
 // on the server by the same engine.
 import { useState } from "react";
 import { interpolate, useI18n } from "../../i18n";
-import { AssessmentStatus, formatDate, formatMoney, StatusBadge, TaxTabs, useTaxMessages } from "../../components/tax/common";
+import { AssessmentStatus, SafeLink, safeHttpUrl, formatDate, formatMoney, StatusBadge, TaxTabs, useTaxMessages } from "../../components/tax/common";
 import { TaxLayout } from "../../components/tax/TaxLayout";
 import { useTax } from "../../components/tax/useTax";
 import { createTaxScenario, deleteTaxScenario } from "../../services/tax/api";
@@ -71,12 +71,12 @@ function ForecastTab({ snapshot }: { snapshot: TaxSnapshot }) {
       <h3>{t.planning.steps}</h3>
       {a.steps.length === 0 ? <p className="bw-caption">{t.planning.no_steps}</p> : (
         <div className="bw-table-scroll"><table className="bw-table" id="tax-steps"><tbody>{a.steps.map((step) => (
-          <tr key={step.code}><th scope="row">{step.label}</th><td className="is-number">{money(step.amount)}</td><td>{step.source_url && <a className="bw-tax-link" href={step.source_url} target="_blank" rel="noopener noreferrer">{t.common.official_source}</a>}</td></tr>
+          <tr key={step.code}><th scope="row">{step.label}</th><td className="is-number">{money(step.amount)}</td><td>{safeHttpUrl(step.source_url) && <SafeLink href={step.source_url}>{t.common.official_source}</SafeLink>}</td></tr>
         ))}</tbody></table></div>
       )}
       {a.assumptions.length > 0 && <><h3>{t.planning.assumptions}</h3><ul>{a.assumptions.map((item) => <li key={item.code}>{item.label}</li>)}</ul></>}
       {a.not_calculated.length > 0 && <><h3>{t.planning.not_calculated}</h3><p className="bw-caption">{a.not_calculated.map((item) => item.label).join(" · ")}</p></>}
-      {a.sources.length > 0 && <><h3>{t.planning.sources}</h3><ul>{a.sources.map((source) => <li key={source.url}><a className="bw-tax-link" href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>{source.retrieved_on && <span className="bw-caption"> · {interpolate(t.planning.retrieved, { date: source.retrieved_on })}</span>}</li>)}</ul></>}
+      {a.sources.length > 0 && <><h3>{t.planning.sources}</h3><ul>{a.sources.map((source) => <li key={source.url}><SafeLink href={source.url}>{source.title}</SafeLink>{source.retrieved_on && <span className="bw-caption"> · {interpolate(t.planning.retrieved, { date: source.retrieved_on })}</span>}</li>)}</ul></>}
     </section>
     <WhatIf key={snapshot.revision} snapshot={snapshot} />
   </>;
@@ -91,7 +91,7 @@ function OpportunitiesTab({ snapshot }: { snapshot: TaxSnapshot }) {
       {snapshot.opportunities.length === 0 ? <p className="bw-caption">{t.planning.no_opportunities}</p> : (
         <ul className="bw-tax-list bw-tax-opportunities">{snapshot.opportunities.map((row) => (
           <li key={row.code} data-code={row.code}><div><strong>{row.title}</strong> <span className="bw-tag">{row.kind_label}</span><p className="bw-caption">{row.body}{row.reasons?.length ? ` (${row.reasons.join(", ")})` : ""}</p>
-            {row.source_url && <a className="bw-tax-link" href={row.source_url} target="_blank" rel="noopener noreferrer">{t.common.official_source}</a>}</div></li>
+            {safeHttpUrl(row.source_url) && <SafeLink href={row.source_url}>{t.common.official_source}</SafeLink>}</div></li>
         ))}</ul>
       )}
     </section>

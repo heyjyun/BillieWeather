@@ -373,6 +373,7 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
           // Apps only (local OCR statistics): counts of screenshot values shown and corrected, never the values.
           if (reading && source === "screenshot") { const counts = screenshotCorrections(reading.initial, proposals); backend.recordCorrection?.(counts.fields, counts.changed); }
           lines.push(fill(a.createdN, { count: created.ids.length }));
+          if (created.creditProfileFailed?.length) { failures += 1; lines.push(fill(a.creditProfileFailed, { names: created.creditProfileFailed.join(", ") })); }
         }
         if (updates.length) {
           step("balances");

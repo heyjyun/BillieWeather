@@ -217,6 +217,7 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
       });
       try {
         const created = await options.ledger.createAccounts(inputs, "user", source === "text" || source === "screenshot" ? { key, source, ...batchOrigins(rows, source) } : undefined);
+        const creditProfileFailed: string[] = [];
         if (options.credit) {
           for (const [index, row] of rows.entries()) {
             const account = created[index];
@@ -227,11 +228,12 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
                 source: source === "screenshot" ? "screenshot" : source === "ai" ? "ai" : source === "manual" ? "manual" : "text",
                 cards: (row.cards ?? []).map((c) => ({ currency: c.currency, label: c.label, settlesInto: c.settles_into ?? null, settlementMode: (c.settlement_mode as "full" | "partial" | undefined) ?? null })) });
             } catch {
+              creditProfileFailed.push(account.name);
               if (row.note) await options.ledger.updateAccount(account.id, { note: row.note }).catch(() => undefined);
             }
           }
         }
-        return { ids: created.map((a) => String(a.id)) };
+        return { ids: created.map((a) => String(a.id)), ...(creditProfileFailed.length ? { creditProfileFailed } : {}) };
       } catch (error) {
         throw new BackendError((error as { code?: string }).code === "name_taken" ? "duplicate" : "invalid");
       }

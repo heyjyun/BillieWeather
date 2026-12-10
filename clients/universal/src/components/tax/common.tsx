@@ -1,5 +1,6 @@
 // Shared pieces of the native Tax pages: translations (src/i18n/tax.json), money/date formatting (unknown is
 // never shown as 0), status badges, the assessment status line and the tab bar.
+import type { ReactNode } from "react";
 import { interpolate, useI18n } from "../../i18n";
 import messages from "../../i18n/tax.json";
 import type { TaxSnapshot } from "../../services/tax/snapshot";
@@ -9,6 +10,24 @@ export type TaxMessages = (typeof messages)["en"];
 export function useTaxMessages(): { t: TaxMessages; locale: string } {
   const { locale } = useI18n();
   return { t: messages[locale] as TaxMessages, locale };
+}
+
+/** A link target from server or document text: http(s) only, else null so the caller renders plain text. */
+export function safeHttpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const text = value.trim();
+    const url = new URL(text);
+    return url.protocol === "http:" || url.protocol === "https:" ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** An external link when the URL is safe, otherwise the label as plain text. */
+export function SafeLink({ href, children }: { href: string | null | undefined; children: ReactNode }) {
+  const safe = safeHttpUrl(href);
+  return safe ? <a className="bw-tax-link" href={safe} target="_blank" rel="noopener noreferrer">{children}</a> : <>{children}</>;
 }
 
 export function formatMoney(locale: string, value: string | number | null | undefined, currency: string | null | undefined, unknown: string): string {
@@ -46,7 +65,7 @@ export function AssessmentStatus({ snapshot }: { snapshot: TaxSnapshot }) {
     <div className={`bw-tax-status is-${a.status}`} role="status" id="tax-assessment-status">
       <StatusBadge status={a.status} label={a.status_label} />
       <p>{a.status_help}
-        {a.status === "unsupported" && a.authority?.authority_url && <> <a className="bw-tax-link" href={a.authority.authority_url} target="_blank" rel="noopener noreferrer">{a.authority.authority}</a></>}
+        {a.status === "unsupported" && a.authority?.authority_url && <> <SafeLink href={a.authority.authority_url}>{a.authority.authority}</SafeLink></>}
         {a.rule_pack && <span className="bw-caption"> {interpolate(t.assessment.rules_used, { id: a.rule_pack.id, version: a.rule_pack.version })}</span>}
       </p>
       {a.missing.length > 0 && <p className="bw-caption">{t.assessment.missing} {a.missing.map((item) => item.label).join(", ")}</p>}

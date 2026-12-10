@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { askTaxAssistant, confirmTaxProposal, TaxApiError, type AssistantProposal, type AssistantReply, type ProposalItem } from "../../services/tax/api";
 import { interpolate } from "../../i18n";
-import { useTaxMessages } from "./common";
+import { SafeLink, useTaxMessages } from "./common";
 import type { TaxState } from "./useTax";
 
 type Draft = { value: string; selected: boolean };
@@ -129,7 +129,7 @@ export function BilliePanel({ tax }: { tax: TaxState }) {
           {reply.answer.lines.length > 0 && <dl className="bw-tax-lines">{reply.answer.lines.map((line, index) => <div key={index}><dt>{line.label}</dt><dd>{line.value}</dd></div>)}</dl>}
           {reply.answer.explanation && <p className="bw-caption">{reply.answer.explanation}</p>}
           {reply.answer.missing.length > 0 && <p className="bw-caption">{t.app.billieMissing}: {reply.answer.missing.join(", ")}</p>}
-          {reply.answer.sources.length > 0 && <p className="bw-caption">{t.app.billieSources}: {reply.answer.sources.map((source, index) => <span key={source.url}>{index > 0 && " · "}<a className="bw-tax-link" href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a></span>)}</p>}
+          {reply.answer.sources.length > 0 && <p className="bw-caption">{t.app.billieSources}: {reply.answer.sources.map((source, index) => <span key={source.url}>{index > 0 && " · "}<SafeLink href={source.url}>{source.title}</SafeLink></span>)}</p>}
           {reply.answer.disclaimer && <p className="bw-caption">{reply.answer.disclaimer}</p>}
         </div>
       )}

@@ -48,7 +48,9 @@ export function CategoryTree() {
   function toggle(node: CategoryNode) {
     const next = !isOpen(node);
     setExpanded((current) => ({ ...current, [node.name.toLowerCase()]: next }));
-    void store.ledger.setCategoryExpanded(node.name, next).catch(() => undefined);
+    const key = node.name.toLowerCase();
+    // A failed save must not leave the row showing a state that will not survive a reload.
+    void store.ledger.setCategoryExpanded(node.name, next).catch(() => setExpanded((current) => ({ ...current, [key]: !next })));
   }
 
   async function addSuggested() {

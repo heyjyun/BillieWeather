@@ -1,7 +1,7 @@
 // Tax Overview (native): Overview · Obligations · Payments, as on the website (/app/tax/overview).
 import { useState } from "react";
 import { interpolate, useI18n } from "../../i18n";
-import { AssessmentStatus, formatDate, formatMoney, StatusBadge, TaxTabs, useTaxMessages } from "../../components/tax/common";
+import { AssessmentStatus, SafeLink, safeHttpUrl, formatDate, formatMoney, StatusBadge, TaxTabs, useTaxMessages } from "../../components/tax/common";
 import { FactForm } from "../../components/tax/FactForm";
 import { TaxLayout } from "../../components/tax/TaxLayout";
 import { useTax } from "../../components/tax/useTax";
@@ -82,7 +82,7 @@ function ObligationsTab({ snapshot }: { snapshot: TaxSnapshot }) {
               <td className="is-number">{upcoming ? formatMoney(locale, est.per_installment, currency, t.common.unknown) : "—"}</td></tr>;
           })}</tbody>
         </table></div>
-        <p className="bw-caption">{t.obligations.safe_harbor[est.safe_harbor_basis as keyof typeof t.obligations.safe_harbor]} {est.source_url && <a className="bw-tax-link" href={est.source_url} target="_blank" rel="noopener noreferrer">{t.common.official_source}</a>}</p>
+        <p className="bw-caption">{t.obligations.safe_harbor[est.safe_harbor_basis as keyof typeof t.obligations.safe_harbor]} {safeHttpUrl(est.source_url) && <SafeLink href={est.source_url}>{t.common.official_source}</SafeLink>}</p>
       </> : <p className="bw-caption">{t.obligations.no_rules}</p>}
       <h3>{t.obligations.yours}</h3>
       {snapshot.obligations.yours.length === 0 ? <p className="bw-caption">{t.obligations.none}</p>

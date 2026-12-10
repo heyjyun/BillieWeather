@@ -89,7 +89,7 @@ export function FeedbackControls({card, copy, onRate, onWithdraw}: Props) {
         <textarea id={`fic-note-${card.id}`} className="fic-note" rows={2} maxLength={2000} placeholder={copy.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} />
         <div className="fic-feedback-actions">
           <button type="button" className="bw-button bw-button-dark" disabled={busy} onClick={submit}>{copy.submit}</button>
-          <button type="button" className="bw-chat-clear" onClick={() => setPicking(null)}>{copy.cancel}</button>
+          <button type="button" className="bw-chat-clear" onClick={() => { setFailed(false); setPicking(null); }}>{copy.cancel}</button>
         </div>
         {errorNote}
       </div>
