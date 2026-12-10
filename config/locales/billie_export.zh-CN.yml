@@ -244,9 +244,7 @@ zh-CN:
         button: 永久注销我的账户
         deleted: 你的账户和财务数据已删除。
         failed: 无法注销你的账户，未删除任何内容。请重试或联系客服。
-        wrong_password: 当前密码不正确，账户未被注销。
         blocked: "暂时无法注销账户："
         shared_team: "你与他人共享团队“%{team}”，请先退出该团队或移除其他成员"
-        shared_team_generic: 注销过程中团队发生了变化，未删除任何内容，请重试。
         connected_integrations: 你已连接支付集成，请联系客服
         platform_agent: 这是平台的自动化账户

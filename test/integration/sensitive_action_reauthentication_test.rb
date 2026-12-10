@@ -53,8 +53,8 @@ class SensitiveActionReauthenticationTest < ActionDispatch::IntegrationTest
 
   def assertion(**overrides)
     now = Time.current.to_i
-    claims = {iss: IdentitySignUp.public_url, aud: "billieweather-client-session", sub: @user.id.to_s, google_uid: GOOGLE_UID,
-              email: @user.email, env: "test", iat: now, exp: now + 60, jti: SecureRandom.urlsafe_base64(24)}.merge(overrides)
+    claims = {iss: IdentitySignUp.public_url, aud: "billieweather-reauth", purpose: "financial_data_deletion",
+              sub: @user.id.to_s, google_uid: GOOGLE_UID, email: @user.email, env: "test", iat: now, exp: now + 60, jti: SecureRandom.urlsafe_base64(24)}.merge(overrides)
     b64 = ->(data) { Base64.urlsafe_encode64(data, padding: false) }
     data = "#{b64.call({alg: "EdDSA", typ: "JWT"}.to_json)}.#{b64.call(claims.to_json)}"
     "#{data}.#{b64.call(KEY.sign(nil, data))}"
@@ -94,6 +94,23 @@ class SensitiveActionReauthenticationTest < ActionDispatch::IntegrationTest
     assert_select "#privacy-delete-account [data-reauth-confirmed='account_deletion']"
     assert_select "#privacy-delete-data [data-reauth-confirmed]", count: 0
 
+    delete user_registration_path, params: {user: {confirm_email: @user.email}}
+    refute User.exists?(@user.id)
+  end
+
+  test "a shared team blocker leaves the Google confirmation available" do
+    google_only!
+    sign_in @user
+    team = @user.teams.sole
+    member = create(:onboarded_user)
+    membership = create(:membership, team: team, user: member)
+    confirm_with_google("account_deletion")
+
+    delete user_registration_path, params: {user: {confirm_email: @user.email}}
+    assert_includes flash[:alert], team.name
+    assert User.exists?(@user.id)
+
+    membership.destroy!
     delete user_registration_path, params: {user: {confirm_email: @user.email}}
     refute User.exists?(@user.id)
   end
@@ -216,6 +233,14 @@ class SensitiveActionReauthenticationTest < ActionDispatch::IntegrationTest
     assert_equal 1, Finance::MerchantRule.where(user_id: @user.id).count
 
     delete "/api/client/v1/finance", params: {confirm: "delete", current_password: PASSWORD}, headers: auth, as: :json
+    assert_response :success
+    assert_equal 0, Finance::MerchantRule.where(user_id: @user.id).count
+  end
+
+  test "an app accepts a dedicated Google confirmation for deleting its own cloud data" do
+    google_only!
+    rule!
+    delete "/api/client/v1/finance", params: {confirm: "delete", google_assertion: assertion}, headers: app_auth, as: :json
     assert_response :success
     assert_equal 0, Finance::MerchantRule.where(user_id: @user.id).count
   end

@@ -7,6 +7,8 @@ es:
       required: "Primero confirma que eres tú: escribe tu contraseña actual o confirma con Google. No se eliminó nada."
       google_confirmed: "Google confirmó que eres tú. Tienes %{minutes} minutos para terminar: abre de nuevo el cuadro de eliminación y escribe tu correo."
       google_mismatch: "Esa cuenta de Google no es la que está conectada a esta cuenta de BillieWeather, así que no se confirmó nada."
+      google_unavailable: "La confirmación de Google no está disponible en este momento. Vuelve a intentarlo más tarde."
+      session_unavailable: "Vuelve a iniciar sesión para confirmar esta acción."
       google_ready: "Confirmado con Google. Escribe tu correo para terminar en %{minutes} minutos."
       google_or_password: "Confirma que eres tú: escribe tu contraseña actual abajo o confirma con Google."
       google_needed: "Confirma que eres tú con Google antes de eliminar."

@@ -121,7 +121,7 @@ module RecentAuthentication
 
     def assertion_proof
       return false if @google_assertion.empty?
-      claims = ClientApi::GoogleAssertion.verify!(@google_assertion)
+      claims = ClientApi::GoogleAssertion.verify_reauthentication!(@google_assertion, purpose: @purpose)
       claims.user_id == @user.id && RecentAuthentication.same_identity?(@user, claims.google_uid) &&
         ClientApi::GoogleAssertion.consume!(claims)
     rescue ClientApi::GoogleAssertion::Invalid

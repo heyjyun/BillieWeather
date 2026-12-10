@@ -24,7 +24,8 @@ Accepted proofs:
   - website: a confirmation recorded on this browser's `user_sessions` row (`reauth_purpose`,
     `reauth_verified_at`), valid 10 minutes, for one purpose, used once (one conditional `UPDATE`);
   - apps: a single-use identity assertion (`ClientApi::GoogleAssertion`) for the same user id and `google_uid`,
-    sent as `google_assertion`.
+    sent as `google_assertion`. This assertion uses the `billieweather-reauth` audience and an explicit
+    action purpose. The app sign-in flow continues to use `billieweather-client-session`.
 
 An account with both a known password and Google may use either: both already sign in to the whole account, so
 neither is the weaker one. Explore Demo accounts (synthetic data, no sign-in method) are exempt.
@@ -61,9 +62,12 @@ creates or links an account. Any other outcome records nothing and returns to Se
 
 Contract for the Google sign-in owner (WS01): keep that one-line hand-over at the top of
 `complete_google_sign_in`, keep `auth["uid"]` the verified `sub`, and keep `GoogleSignIn#call` returning only the
-account whose `google_uid` equals it (or raising). For the apps, `ClientApi::GoogleAssertion.verify!` and
-`.consume!` are used as they are; a dedicated audience for confirmations (`billieweather-reauth`) and a client
-flow that sends `google_assertion` with the delete request are the follow-up.
+account whose `google_uid` equals it (or raising). For the apps, Rails verifies the dedicated confirmation with `ClientApi::GoogleAssertion.verify_reauthentication!`
+before consuming the assertion. The Identity service and installed apps still need a dedicated user flow that
+issues and submits a confirmation for the selected action.
+
+Account deletion checks team, integration and platform-agent blockers before it uses the confirmation.
+A refused password attempt still updates the sign-in attempt counter.
 
 ## Limits
 

@@ -7,6 +7,8 @@
       required: "請先確認是您本人:輸入目前的密碼,或透過 Google 確認。沒有刪除任何內容。"
       google_confirmed: "Google 已確認是您本人。請在 %{minutes} 分鐘內重新開啟刪除對話框並輸入您的電子郵件以完成操作。"
       google_mismatch: "該 Google 帳號不是與此 BillieWeather 帳戶連結的帳號,因此未完成確認。"
+      google_unavailable: "Google 確認暫時無法使用，請稍後再試。"
+      session_unavailable: "請重新登入以確認此操作。"
       google_ready: "已透過 Google 確認。請在 %{minutes} 分鐘內輸入您的電子郵件以完成操作。"
       google_or_password: "確認是您本人:在下方輸入目前的密碼,或透過 Google 確認。"
       google_needed: "刪除前請先透過 Google 確認是您本人。"

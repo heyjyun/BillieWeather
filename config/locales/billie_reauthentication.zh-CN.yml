@@ -7,6 +7,8 @@
       required: "请先确认是您本人:输入当前密码,或通过 Google 确认。没有删除任何内容。"
       google_confirmed: "Google 已确认是您本人。请在 %{minutes} 分钟内重新打开删除对话框并输入您的邮箱以完成操作。"
       google_mismatch: "该 Google 账号不是与此 BillieWeather 账户关联的账号,因此未完成确认。"
+      google_unavailable: "Google 确认暂不可用，请稍后重试。"
+      session_unavailable: "请重新登录以确认此操作。"
       google_ready: "已通过 Google 确认。请在 %{minutes} 分钟内输入您的邮箱以完成操作。"
       google_or_password: "确认是您本人:在下方输入当前密码,或通过 Google 确认。"
       google_needed: "删除前请先通过 Google 确认是您本人。"

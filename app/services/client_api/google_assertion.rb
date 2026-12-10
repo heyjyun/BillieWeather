@@ -21,6 +21,7 @@ module ClientApi
     Claims = Data.define(:user_id, :google_uid, :email, :jti, :exp, :binding)
 
     AUDIENCE = "billieweather-client-session"
+    REAUTH_AUDIENCE = "billieweather-reauth"
     MAX_LIFETIME = 120 # seconds between iat and exp (identity signs 60)
     LEEWAY = 10 # seconds of clock difference between the two services
     MAX_BYTES = 4096
@@ -69,9 +70,15 @@ module ClientApi
 
     def self.verify!(token, now: Time.current) = new(token, now: now).verify!
 
-    def initialize(token, now:)
+    def self.verify_reauthentication!(token, purpose:, now: Time.current)
+      raise Invalid unless RecentAuthentication::PURPOSES.include?(purpose)
+      new(token, now: now, purpose: purpose).verify!
+    end
+
+    def initialize(token, now:, purpose: nil)
       @token = token
       @now = now.to_i
+      @purpose = purpose
     end
 
     # Signature and claims only; returns Claims. Single use is claimed separately (consume!), after the
@@ -105,7 +112,9 @@ module ClientApi
       raise Invalid unless iat.is_a?(Integer) && exp.is_a?(Integer) && exp > iat && exp - iat <= MAX_LIFETIME
       raise Invalid unless iat <= @now + LEEWAY
       raise Invalid, "assertion_expired" if exp + LEEWAY < @now
-      raise Invalid unless claims["aud"] == AUDIENCE
+      expected_audience = @purpose ? REAUTH_AUDIENCE : AUDIENCE
+      raise Invalid unless claims["aud"] == expected_audience
+      raise Invalid if @purpose && claims["purpose"] != @purpose
       raise Invalid unless claims["iss"].is_a?(String) && self.class.expected_issuers.include?(claims["iss"].downcase)
       # How identity bound the Google flow to the device (identity_api/google.py). Absent on assertions signed by
       # an identity build from before the binding; anything else is not something identity signs.

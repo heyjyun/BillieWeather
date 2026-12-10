@@ -7,6 +7,8 @@ en:
       required: "Please confirm it's you first: type your current password, or confirm with Google. Nothing was deleted."
       google_confirmed: "Google confirmed it's you. You have %{minutes} minutes to finish: open the delete dialog again and type your email."
       google_mismatch: "That Google account is not the one connected to this BillieWeather account, so nothing was confirmed."
+      google_unavailable: "Google confirmation is currently unavailable. Try again later."
+      session_unavailable: "Sign in again to confirm this action."
       google_ready: "Confirmed with Google. Type your email to finish within %{minutes} minutes."
       google_or_password: "Confirm it's you: type your current password below, or confirm with Google."
       google_needed: "Confirm it's you with Google before deleting."

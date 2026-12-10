@@ -246,9 +246,7 @@ en:
         button: Permanently delete my account
         deleted: Your account and financial data have been deleted.
         failed: Your account could not be deleted. Nothing was removed; please try again or contact support.
-        wrong_password: The current password is incorrect, so your account was not deleted.
         blocked: "Account deletion is unavailable:"
         shared_team: "you share the team “%{team}” with other people. Leave it or remove its other members first"
-        shared_team_generic: Your team changed while your account was being deleted. Nothing was removed; please try again.
         connected_integrations: you have a connected payment integration. Please contact support
         platform_agent: this is an automated platform account

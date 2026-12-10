@@ -9,10 +9,11 @@ module Finance
       end
 
       # A live session and the typed address are not enough to erase everything (RecentAuthentication).
+      web_session = UserWebSession.current(request.env["warden"])
       reauthentication = RecentAuthentication::Check.new(current_user, purpose: "financial_data_deletion",
-        password: params.dig(:financial_data, :current_password), user_session: UserWebSession.current(request.env["warden"]))
+        password: params.dig(:financial_data, :current_password), user_session: web_session)
       passed = reauthentication.pass?
-      RecentAuthentication.audit(reauthentication, request: request, user: current_user, session_id: UserWebSession.current(request.env["warden"])&.id)
+      RecentAuthentication.audit(reauthentication, request: request, user: current_user, session_id: web_session&.id)
       unless passed
         return redirect_to settings_anchor_path("settings-privacy"), status: :see_other, alert: t("billie.reauth.#{reauthentication.error}")
       end

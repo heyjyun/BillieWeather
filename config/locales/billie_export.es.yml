@@ -246,9 +246,7 @@ es:
         button: Eliminar mi cuenta permanentemente
         deleted: Se eliminaron tu cuenta y tus datos financieros.
         failed: No se pudo eliminar tu cuenta. No se eliminó nada; inténtalo de nuevo o contacta con soporte.
-        wrong_password: La contraseña actual es incorrecta, así que tu cuenta no se eliminó.
         blocked: "No es posible eliminar la cuenta:"
         shared_team: "compartes el equipo «%{team}» con otras personas. Sal de él o elimina primero a sus otros miembros"
-        shared_team_generic: Tu equipo cambió mientras se eliminaba la cuenta. No se eliminó nada; inténtalo de nuevo.
         connected_integrations: tienes una integración de pagos conectada. Contacta con soporte
         platform_agent: esta es una cuenta automatizada de la plataforma

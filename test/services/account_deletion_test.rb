@@ -56,7 +56,9 @@ class AccountDeletionTest < ActiveSupport::TestCase
   end
 
   test "a refused deletion leaves credentials alone" do
+    attempts = @user.failed_attempts
     refute AccountDeletion.new(@user, password: "wrong-password", confirmation: @user.email).call
+    assert_equal attempts + 1, @user.reload.failed_attempts
     assert Doorkeeper.config.access_token_model.exists?(@own_token.id)
     assert Doorkeeper.config.access_grant_model.exists?(@own_grant.id)
   end

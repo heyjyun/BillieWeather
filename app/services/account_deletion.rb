@@ -40,14 +40,14 @@ class AccountDeletion
 
   def call
     return fail_with(I18n.t("billie.privacy.confirmation_mismatch")) unless confirmed_email?
-    return fail_with(I18n.t("billie.reauth.#{@reauthentication.error}")) unless @reauthentication.pass?
-    blocked = blockers
-    return fail_with(blocked.to_sentence) if blocked.any?
-
     ActiveRecord::Base.transaction do
       @user.lock!
-      # Re-check under the lock: someone may have joined a team since the page was loaded.
-      raise ActiveRecord::Rollback if shared_teams.any?
+      blocked = blockers
+      next fail_with(blocked.to_sentence) if blocked.any?
+
+      # A refused password attempt still commits the authentication attempt counter.
+      next fail_with(I18n.t("billie.reauth.#{@reauthentication.error}")) unless @reauthentication.pass?
+
       Finance::DataDeletion.new(user: @user).delete_records!
       revoke_api_credentials!
       own_team_ids = Membership.where(user_id: @user.id).pluck(:team_id).uniq
@@ -66,7 +66,7 @@ class AccountDeletion
       @user.reload.destroy!
       @deleted = true
     end
-    return fail_with(I18n.t("billie.privacy.account.shared_team_generic")) unless @deleted
+    return false unless @deleted
 
     Finance::DataDeletion.clear_cached_forecasts(@user.id)
     # Pages of this account that are still open elsewhere stop receiving live updates now.

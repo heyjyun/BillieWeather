@@ -244,9 +244,7 @@ zh-TW:
         button: 永久刪除我的帳號
         deleted: 你的帳號和財務資料已刪除。
         failed: 無法刪除你的帳號，未刪除任何內容。請重試或聯絡客服。
-        wrong_password: 目前密碼不正確，帳號未被刪除。
         blocked: "暫時無法刪除帳號："
         shared_team: "你與他人共用團隊「%{team}」，請先退出該團隊或移除其他成員"
-        shared_team_generic: 刪除過程中團隊有所變動，未刪除任何內容，請重試。
         connected_integrations: 你已連結付款整合，請聯絡客服
         platform_agent: 這是平台的自動化帳號

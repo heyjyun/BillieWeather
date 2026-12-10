@@ -24,23 +24,29 @@ module GoogleReauthentication
     user = current_user
     session.delete(:pending_google_identity)
     session.delete(:pending_google_signup)
-    # The same checks as a sign-in (verified email, configured, account allowed), with sign-up and linking off.
-    verified = GoogleSignIn.new(auth: auth, current_user: user, allow_signup: false, create_team: false).call
+    return refuse_google_reauthentication(user, "google_unavailable") unless GoogleSignIn.configured?
     web_session = UserWebSession.current(warden)
-    recorded = verified.id == user.id && RecentAuthentication.google_verified!(web_session, user: user,
-      google_uid: auth["uid"], purpose: google_reauthentication_purpose)
-    return refuse_google_reauthentication(user) unless recorded
+    return refuse_google_reauthentication(user, "session_unavailable") unless web_session
+
+    # The same identity checks as sign-in, with sign-up and linking off.
+    verified = GoogleSignIn.new(auth: auth, current_user: user, allow_signup: false, create_team: false).call
+    unless verified.id == user.id && RecentAuthentication.same_identity?(user, auth["uid"])
+      return refuse_google_reauthentication(user, "identity_mismatch")
+    end
+    recorded = RecentAuthentication.google_verified!(web_session, user: user, google_uid: auth["uid"], purpose: google_reauthentication_purpose)
+    return refuse_google_reauthentication(user, "session_unavailable") unless recorded
 
     LoginEvents::Recorder.record(request: request, user: user, status: "success", method: "google_reauth", session_id: web_session.id)
     redirect_to settings_anchor_path("settings-privacy"), status: :see_other,
       notice: t("billie.reauth.google_confirmed", minutes: RecentAuthentication::WINDOW.in_minutes.to_i)
   rescue GoogleSignIn::Error
     # Another Google account, an unlinked one, or one that would start a sign-up: none of them is this account.
-    refuse_google_reauthentication(user)
+    refuse_google_reauthentication(user, "identity_mismatch")
   end
 
-  def refuse_google_reauthentication(user)
-    LoginEvents::Recorder.failure(request: request, user: user, method: "google_reauth", reason: "identity_mismatch")
-    redirect_to settings_anchor_path("settings-privacy"), status: :see_other, alert: t("billie.reauth.google_mismatch")
+  def refuse_google_reauthentication(user, reason)
+    LoginEvents::Recorder.failure(request: request, user: user, method: "google_reauth", reason: reason)
+    message = reason == "identity_mismatch" ? "google_mismatch" : reason
+    redirect_to settings_anchor_path("settings-privacy"), status: :see_other, alert: t("billie.reauth.#{message}")
   end
 end
