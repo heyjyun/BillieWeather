@@ -15,20 +15,29 @@ async function verify(sheet: FxSnapshot) {
   if (sheet.id !== await fxSnapshotId(sheet)) throw new Error("corrupt_fx_snapshot");
 }
 
+export interface FxArchiveRecord { snapshot: FxSnapshot; synchronized_at: string; selection_revision?: number }
+
 /** One page of the website's rate history: `history_before` is the cursor of the next (older) page, null at the end. */
-export interface FxHistoryPage { history?: Array<{snapshot: FxSnapshot; synchronized_at: string}>; history_before?: string | null }
+export interface FxHistoryPage { history?: FxArchiveRecord[]; history_before?: string | null }
+export interface FxSelectionPage { selections?: FxArchiveRecord[]; selection_after?: number }
+
+const SELECTION_CURSOR = "fx.selection_after";
+const SELECTION_KEY = "fx.selection:";
+const validSelection = "CASE WHEN json_valid(value) THEN value END";
+const preferredFirst = `(id = (SELECT json_extract(${validSelection}, '$.id') FROM settings
+  WHERE key = '${SELECTION_KEY}' || fx_snapshots.effective_on)) DESC`;
 
 // Retention (PWA-035). The newest 32 unpinned revisions are kept as they are (the website's current batch, with
 // same-day corrections). Below that, one sheet per day stays for good: the one a valuation of that day would use
-// (Frankfurter first, then the latest), so a dated report can still value an old entry. Only superseded
+// (the published choice, then the preferred provider and latest revision), so a dated report can still value an old entry. Only superseded
 // revisions of a day are removed. Pinned sheets are never removed.
 const COMPACT = {sql: `DELETE FROM fx_snapshots WHERE pinned=0
   AND id NOT IN (SELECT id FROM fx_snapshots WHERE pinned=0 ORDER BY effective_on DESC,synchronized_at DESC,id DESC LIMIT 32)
   AND id NOT IN (SELECT id FROM (SELECT id, row_number() OVER (PARTITION BY effective_on
-    ORDER BY (json_extract(snapshot,'$.provider')='Frankfurter') DESC,synchronized_at DESC,id DESC) AS best FROM fx_snapshots) WHERE best=1)`, params: []};
+    ORDER BY ${preferredFirst},(json_extract(snapshot,'$.provider')='Frankfurter') DESC,synchronized_at DESC,id DESC) AS best FROM fx_snapshots) WHERE best=1)`, params: []};
 
-type SheetRecord = { snapshot: FxSnapshot; synchronized_at: string };
 const pendingHistory = new WeakMap<SqlDriver, Promise<void>>();
+const pendingSelections = new WeakMap<SqlDriver, Promise<void>>();
 
 export class FxCache {
   constructor(private db: SqlDriver) {}
@@ -37,20 +46,30 @@ export class FxCache {
     await this.saveBatch([{snapshot: sheet, synchronized_at: synchronizedAt}], pinned);
   }
 
-  async saveBatch(records: SheetRecord[], pinned = false): Promise<void> {
+  async saveBatch(records: FxArchiveRecord[], pinned = false): Promise<void> {
     if (records.length) await this.db.transaction([...await this.inserts(records, pinned), COMPACT]);
   }
 
-  private inserts(records: SheetRecord[], pinned: boolean): Promise<SqlStatement[]> {
-    return Promise.all(records.map(async ({snapshot, synchronized_at}) => {
+  private async inserts(records: FxArchiveRecord[], pinned: boolean): Promise<SqlStatement[]> {
+    const batches = await Promise.all(records.map(async ({snapshot, synchronized_at, selection_revision}) => {
       await verify(snapshot);
-      return {sql: "INSERT INTO fx_snapshots(id,effective_on,synchronized_at,snapshot,pinned) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(id) DO UPDATE SET pinned=MAX(fx_snapshots.pinned,excluded.pinned)",
-        params: [snapshot.id, snapshot.effective_on, new Date(synchronized_at).toISOString(), JSON.stringify(snapshot), pinned ? 1 : 0]};
+      const statements: SqlStatement[] = [{sql: "INSERT INTO fx_snapshots(id,effective_on,synchronized_at,snapshot,pinned) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(id) DO UPDATE SET pinned=MAX(fx_snapshots.pinned,excluded.pinned)",
+        params: [snapshot.id, snapshot.effective_on, new Date(synchronized_at).toISOString(), JSON.stringify(snapshot), pinned ? 1 : 0]}];
+      if (typeof selection_revision === "number" && Number.isSafeInteger(selection_revision) && selection_revision > 0) {
+        statements.push({
+          sql: `INSERT INTO settings(key,value) VALUES (?,?)
+            ON CONFLICT(key) DO UPDATE SET value=excluded.value
+            WHERE COALESCE(CAST(json_extract(${validSelection}, '$.revision') AS INTEGER), 0) < ?`,
+          params: [SELECTION_KEY + snapshot.effective_on, JSON.stringify({id: snapshot.id, revision: selection_revision}), selection_revision],
+        });
+      }
+      return statements;
     }));
+    return batches.flat();
   }
 
   /** Seed a history walk on first refresh, or restart it across a gap after a long offline period. */
-  async saveRecent(records: SheetRecord[]): Promise<void> {
+  async saveRecent(records: FxArchiveRecord[]): Promise<void> {
     if (!records.length) return;
     const days = records.map(record => record.snapshot.effective_on).sort();
     const oldest = days[0], newest = days[days.length - 1];
@@ -104,7 +123,7 @@ export class FxCache {
     for (let page = 0; page < maxPages; page++) {
       const reply = await fetchPage(cursor);
       if (!Array.isArray(reply.history)) return cursor; // an older server
-      const valid: Array<{snapshot: FxSnapshot; synchronized_at: string}> = [];
+      const valid: FxArchiveRecord[] = [];
       for (const record of reply.history) {
         try {
           await verify(record.snapshot);
@@ -121,9 +140,45 @@ export class FxCache {
     return cursor;
   }
 
+  /** Download published changes even for dates that are older than the recent archive. */
+  resumeSelections(through: number, fetchPage: (after: number) => Promise<FxSelectionPage>): Promise<void> {
+    const pending = pendingSelections.get(this.db);
+    if (pending) return pending;
+    const walk = this.advanceSelections(through, fetchPage).finally(() => pendingSelections.delete(this.db));
+    pendingSelections.set(this.db, walk);
+    return walk;
+  }
+
+  private async advanceSelections(through: number, fetchPage: (after: number) => Promise<FxSelectionPage>): Promise<void> {
+    const [row] = await this.db.select<{value: string}>("SELECT value FROM settings WHERE key = ?", [SELECTION_CURSOR]);
+    const stored = Number(row?.value);
+    let after = Number.isSafeInteger(stored) && stored >= 0 ? stored : 0;
+    for (let page = 0; page < 4 && after < through; page += 1) {
+      const reply = await fetchPage(after);
+      if (!Array.isArray(reply.selections) || !reply.selections.length) return;
+      let next = after;
+      for (const item of reply.selections) {
+        const revision = item.selection_revision;
+        if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision <= next) return;
+        next = revision;
+      }
+      if (reply.selection_after !== next) return;
+      // An interrupted download may replay this page. Its rows, selections and cursor
+      // are committed together and a newer archive response cannot be undone by it.
+      await this.db.transaction([
+        ...await this.inserts(reply.selections, false), COMPACT,
+        {sql: `INSERT INTO settings(key,value) VALUES (?,?)
+          ON CONFLICT(key) DO UPDATE SET value=MAX(CAST(settings.value AS INTEGER), CAST(excluded.value AS INTEGER))`,
+          params: [SELECTION_CURSOR, String(next)]},
+      ]);
+      after = next;
+    }
+  }
+
   async asOf(day: string, id?: string): Promise<FxSnapshot | null> {
     const rows = await this.db.select<{snapshot: string}>(
-      "SELECT snapshot FROM fx_snapshots WHERE effective_on <= $1 AND ($2 IS NULL OR id=$2) ORDER BY effective_on DESC,(json_extract(snapshot,'$.provider')='Frankfurter') DESC,synchronized_at DESC,id DESC LIMIT 32",
+      `SELECT snapshot FROM fx_snapshots WHERE effective_on <= $1 AND ($2 IS NULL OR id=$2)
+        ORDER BY effective_on DESC,${preferredFirst},(json_extract(snapshot,'$.provider')='Frankfurter') DESC,synchronized_at DESC,id DESC LIMIT 32`,
       [day, id ?? null],
     );
     for (const row of rows) {

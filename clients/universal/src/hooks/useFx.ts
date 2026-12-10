@@ -3,7 +3,7 @@ import { localToday, valuationCurrencies, type FxSnapshot } from "@billie/financ
 import { useAccount } from "./useAccount";
 import { useFinance } from "./useFinance";
 import { FxCache } from "../services/fxCache";
-import { fetchFx, fetchFxHistory, type FxPreferences } from "../services/webSync";
+import { fetchFx, fetchFxHistory, fetchFxSelections, type FxPreferences } from "../services/webSync";
 
 function isPreference(value: unknown): value is FxPreferences {
   if (!value || typeof value !== "object") return false;
@@ -66,7 +66,13 @@ export function useFx() {
           if (!active) return;
           if (!isPreference(remote.preferences)) throw new Error("invalid_fx_preferences");
           if (remote.archive) await cache.saveRecent(remote.archive);
-          if (remote.snapshot && remote.synchronized_at) await cache.save(remote.snapshot, remote.synchronized_at);
+          if (remote.snapshot && remote.synchronized_at) {
+            await cache.saveBatch([{snapshot: remote.snapshot, synchronized_at: remote.synchronized_at, selection_revision: remote.selection_revision}]);
+          }
+          if (typeof remote.selection_through === "number" && Number.isSafeInteger(remote.selection_through)) {
+            await cache.resumeSelections(remote.selection_through, after => fetchFxSelections(token, after)).catch(() => {});
+            if (!active) return;
+          }
           prefs = remote.preferences;
           lastSuccess = remote.last_success;
           await store.sql.transaction([

@@ -19,10 +19,11 @@ module Finance
       end
 
       def status
-        state = Store.new.health("latest") || {}
-        row = Store.new.record_on(on: Time.now.utc.to_date)
-        {preferences: read, snapshot: row&.payload, synchronized_at: row&.synchronized_at&.iso8601,
-         last_success: state["succeeded_at"], errors: state.fetch("errors", []), retry_after: state["retry_after"]}
+        store = Store.new
+        state = store.health("latest") || {}
+        row = store.record_on(on: Time.now.utc.to_date)
+        quote = row ? store.archive_records([row]).first : {snapshot: nil, synchronized_at: nil}
+        quote.merge(preferences: read, last_success: state["succeeded_at"], errors: state.fetch("errors", []), retry_after: state["retry_after"])
       end
     end
   end

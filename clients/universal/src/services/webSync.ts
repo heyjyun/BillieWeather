@@ -584,10 +584,15 @@ export const fetchFx = (token: string, known?: string | null) => get<{
   preferences: FxPreferences;
   snapshot: import("@billie/finance-core").FxSnapshot | null;
   synchronized_at: string | null;
+  selection_revision?: number;
+  selection_through?: number;
   last_success: string | null;
   archive_version?: string;
-  archive?: Array<{snapshot: import("@billie/finance-core").FxSnapshot; synchronized_at: string}>;
+  archive?: import("./fxCache").FxArchiveRecord[];
 }>("/fx?archive=1" + (known ? "&known=" + encodeURIComponent(known) : ""), token);
+
+export const fetchFxSelections = (token: string, after: number) =>
+  get<import("./fxCache").FxSelectionPage>("/fx?selection_after=" + after, token);
 
 export const fetchFxHistory = (token: string, before: string) =>
   get<import("./fxCache").FxHistoryPage>("/fx?archive=1&before=" + encodeURIComponent(before), token);

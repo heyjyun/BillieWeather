@@ -48,6 +48,56 @@ class ClientApi::V1::FxControllerTest < ActionDispatch::IntegrationTest
     assert seen.all? { |item| Time.iso8601(item["synchronized_at"]) }
   end
 
+  test "recent and paged history identify an accepted revision even after the original sheet is reselected" do
+    day = Date.new(2026, 3, 5)
+    save(day, "Frankfurter", "0.8")
+    original = @store.latest(on: day)
+    stamp = Time.utc(2026, 3, 5, 21)
+    fallback = Finance::Fx::Snapshot.new(base: "USD", effective_on: day, provider: "European Central Bank",
+      fetched_at: stamp.iso8601, rates: {"GBP" => "0.7"})
+    @store.with_lock { @store.publish(fallback, synchronized_at: stamp) }
+    get "/api/client/v1/finance/fx", params: {archive: "1"}, headers: @headers
+    assert_response :success
+    recent = response.parsed_body
+    assert_equal fallback.id, recent.dig("snapshot", "id")
+    assert_equal 1, recent.fetch("selection_revision")
+    assert_equal 1, recent.fetch("archive").find { |row| row.dig("snapshot", "id") == fallback.id }.fetch("selection_revision")
+
+    get "/api/client/v1/finance/fx", params: {archive: "1", before: (day + 1).iso8601}, headers: @headers
+    assert_response :success
+    history = response.parsed_body.fetch("history")
+    assert_equal [fallback.id], history.map { |row| row.dig("snapshot", "id") }
+    assert_equal 1, history.first.fetch("selection_revision")
+
+    @store.with_lock { @store.publish(original, synchronized_at: stamp + 1.hour) }
+    get "/api/client/v1/finance/fx", params: {archive: "1", known: recent.fetch("archive_version")}, headers: @headers
+    assert_response :success
+    assert_equal 2, response.parsed_body.fetch("selection_revision")
+    assert_equal original.id, response.parsed_body.dig("archive", 0, "snapshot", "id")
+  end
+
+  test "a late selection outside the recent archive remains reachable from an older cursor" do
+    day = Date.new(2026, 3, 1)
+    40.times { |offset| save(day + offset, "Synthetic", "0.9") }
+    get "/api/client/v1/finance/fx", params: {archive: "1"}, headers: @headers
+    previous = response.parsed_body.fetch("archive_version")
+    old = @store.latest(on: day)
+    @store.with_lock { @store.publish(old, synchronized_at: Time.utc(2026, 4, 15)) }
+    get "/api/client/v1/finance/fx", params: {archive: "1", known: previous}, headers: @headers
+    assert_response :success
+    assert_nil response.parsed_body["archive"]
+    assert_equal 1, response.parsed_body.fetch("selection_through")
+
+    get "/api/client/v1/finance/fx", params: {selection_after: 0}, headers: @headers
+    assert_response :success
+    body = response.parsed_body
+    assert_equal 1, body.fetch("selection_after")
+    assert_equal [old.id], body.fetch("selections").map { |row| row.dig("snapshot", "id") }
+
+    get "/api/client/v1/finance/fx", params: {selection_after: body.fetch("selection_after")}, headers: @headers
+    assert_equal [], response.parsed_body.fetch("selections")
+  end
+
   test "a malformed cursor is ignored and an anonymous request is refused" do
     save(Date.new(2026, 3, 1), "Synthetic", "0.9")
     get "/api/client/v1/finance/fx", params: {archive: "1", before: "not-a-day"}, headers: @headers

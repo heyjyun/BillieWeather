@@ -56,7 +56,7 @@ class Finance::Fx::ProvidersTest < ActiveSupport::TestCase
 
     def health(key) = @states[key]
     def record(key, state) = @states[key] = state
-    def save(sheet, synchronized_at:) = @sheets[sheet.id] ||= sheet
+    def publish(sheet, synchronized_at:) = @sheets[sheet.id] ||= sheet
     def latest(on:, id: nil) = @sheets.values.select { |s| s.effective_on <= on && (!id || s.id == id) }.max_by(&:effective_on)
   end
 
@@ -134,6 +134,54 @@ class Finance::Fx::ProvidersTest < ActiveSupport::TestCase
     assert_equal :ok, sync.sync
     assert_empty store.states.fetch("latest").fetch("quarantined")
     assert_equal "142.0", store.sheets.fetch(store.states.fetch("latest").fetch("snapshot_id")).rates.fetch("JPY")
+  end
+
+  test "historical backfill inherits the suspension after newer partial sheets arrive" do
+    store = Fx::Store.new
+    now = Time.utc(2026, 6, 2, 12)
+    day = now.to_date
+    rates = {"EUR" => "0.8", "JPY" => "140"}
+    provider = Source.new do
+      Fx::Snapshot.new(base: "USD", effective_on: day, provider: "Fixture", rates: rates, fetched_at: now.iso8601)
+    end
+    sync = Fx::Synchronizer.new(store: store, providers: [provider], clock: -> { now })
+    assert_equal :ok, sync.sync
+    reference = store.health("latest").fetch("snapshot_id")
+
+    now += 1.day
+    day = now.to_date
+    rates["JPY"] = "1400"
+    assert_equal :ok, sync.sync
+    refute store.latest(on: day).rates.key?("JPY")
+
+    affected_day = day
+    now += 1.day
+    day = now.to_date
+    assert_equal :ok, sync.sync
+    day = affected_day
+    reopened = Fx::Synchronizer.new(store: Fx::Store.new, providers: [provider], clock: -> { now })
+    assert_equal :ok, reopened.sync(on: day)
+    assert_equal({"JPY" => reference}, store.health(day.iso8601).fetch("quarantined"))
+    assert_equal({"JPY" => reference}, store.health("latest").fetch("quarantined"))
+    refute store.latest_many([day]).fetch(day).rates.key?("JPY")
+    history = Fx::History.new(store: store)
+    assert_nil history.convert(on: day, amount: "1", from: "USD", to: "JPY")[:converted_amount]
+    assert_equal "140", history.convert(on: day, amount: "1", from: "USD", to: "JPY", snapshot_id: reference)[:converted_amount]
+  end
+
+  test "a weekend request publishes on the quote's effective date" do
+    store = Fx::Store.new
+    friday = Date.new(2026, 6, 5)
+    now = Time.utc(2026, 6, 7, 12)
+    provider = Source.new do
+      Fx::Snapshot.new(base: "USD", effective_on: friday, provider: "Fixture", rates: {"EUR" => "0.8"}, fetched_at: now.iso8601)
+    end
+    sync = Fx::Synchronizer.new(store: store, providers: [provider], clock: -> { now })
+    assert_equal :ok, sync.sync(on: friday + 1)
+    friday_sheet = store.latest(on: friday)
+    assert_equal friday_sheet.id, store.health("selected:#{friday}").fetch("snapshot_id")
+    assert_nil store.health("selected:#{friday + 1}")
+    assert_equal 1, store.selection_through
   end
 
   test "overlapping synchronizations do not issue a second request" do

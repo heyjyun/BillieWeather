@@ -150,6 +150,8 @@ export const SETTING_RULES: readonly SettingRule[] = [
   { key: "fx.preferences", class: "book", content: false, note: "currency display preferences downloaded with the rates" },
   { key: "fx.history_before", class: "book", content: false, note: "next date for the rate history download" },
   { key: "fx.history_latest", class: "book", content: false, note: "newest day received in a recent rate batch" },
+  { key: "fx.selection_after", class: "book", content: false, note: "cursor for published FX changes already saved in the archive" },
+  { key: "fx.selection:*", class: "book", content: false, note: "published FX revision for a date, copied with the offline rate sheets" },
   { key: "fx.archive_version", class: "book", content: false, note: "version of the rates held in fx_snapshots (travels with that table)" },
   { key: "fx.last_success", class: "book", content: false, note: "when the rates in fx_snapshots were last refreshed" },
   { key: "local_transaction_view_revision", class: "device", content: false, note: "invalidates cached transaction rows when their SQLite sources change" },

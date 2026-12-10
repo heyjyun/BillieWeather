@@ -27,6 +27,36 @@ class Finance::Fx::StoreLatestManyTest < ActiveSupport::TestCase
     assert_equal "Frankfurter", many[@day - 1].provider
   end
 
+  test "a published partial sheet supersedes the same-day preferred provider and survives a failed refresh" do
+    day = @day - 3
+    original = @store.latest(on: day)
+    stamp = Time.utc(2026, 11, 17, 14)
+    partial = Finance::Fx::Snapshot.new(base: "USD", rates: {"EUR" => "0.8"}, provider: "Synthetic",
+      effective_on: day, fetched_at: stamp.iso8601)
+    @store.with_lock { @store.publish(partial, synchronized_at: stamp) }
+    assert_equal partial.id, @store.latest(on: day).id
+    assert_equal partial.id, @store.latest_many([day]).fetch(day).id
+    assert_equal original.id, @store.latest(on: day, id: original.id).id
+    history = Finance::Fx::History.new(store: @store)
+    assert_nil history.convert(on: day, amount: "10", from: "USD", to: "CNY")[:converted_amount]
+    assert_equal "72.00", history.convert(on: day, amount: "10", from: "USD", to: "CNY", snapshot_id: original.id)[:converted_amount]
+
+    assert_raises(RuntimeError) do
+      @store.with_lock do
+        @store.publish(original, synchronized_at: stamp + 1.hour)
+        raise "synthetic interruption"
+      end
+    end
+    assert_equal partial.id, @store.latest(on: day).id
+    assert_equal 1, @store.archive_records([@store.record_on(on: day)]).first.fetch(:selection_revision)
+
+    @store.with_lock { @store.publish(partial, synchronized_at: stamp + 2.hours) }
+    assert_equal 1, @store.archive_records([@store.record_on(on: day)]).first.fetch(:selection_revision)
+    @store.with_lock { @store.publish(original, synchronized_at: stamp + 3.hours) }
+    assert_equal original.id, @store.latest(on: day).id
+    assert_equal 2, @store.archive_records([@store.record_on(on: day)]).first.fetch(:selection_revision)
+  end
+
   test "one query regardless of the number of dates, none for no dates" do
     queries = 0
     sub = ActiveSupport::Notifications.subscribe("sql.active_record") { |event| queries += 1 unless event.payload[:name] == "SCHEMA" }

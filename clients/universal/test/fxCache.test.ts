@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 import { newStore } from "./helpers";
 import { sqljsDriver } from "../src/services/sqljsDriver";
-import { FxCache, fxSnapshotId } from "../src/services/fxCache";
+import { FxCache, fxSnapshotId, type FxArchiveRecord } from "../src/services/fxCache";
 import fixture from "../../../packages/finance-core/fixtures/fx.json";
 import { convertFx, type FxSnapshot } from "@billie/finance-core";
+import { createBackup, restoreInto } from "../src/services/backup";
 import { valueEntries } from "../src/services/fxLedger";
 
 it("carries exact transaction-specific rates into a third currency and rejects a malformed confirmed rate", () => {
@@ -159,4 +160,44 @@ it("fills the days between two nonoverlapping recent batches even after the firs
     expect((await cache.asOf(missingDay))?.effective_on).toBe(missingDay);
     expect(db.exec("SELECT count(*) FROM fx_snapshots")[0].values[0][0]).toBe(100);
   } finally { db.close(); }
+});
+
+it("applies an old day's published revision to an upgraded cache and resumes after backup restore", async () => {
+  const initial = await newStore();
+  const restored = await newStore();
+  try {
+    const day = "2026-07-01";
+    const [original] = await dailySheets(1, day);
+    const partial = { ...original.snapshot, id: "", provider: "European Central Bank", rates: { USD: "1", GBP: "0.7" } };
+    partial.id = await fxSnapshotId(partial);
+    const firstChoice: FxArchiveRecord = { snapshot: partial, synchronized_at: original.synchronized_at, selection_revision: 1 };
+    const secondChoice: FxArchiveRecord = { ...original, selection_revision: 2 };
+    let cache = new FxCache(initial.store.sql);
+    await cache.save(original.snapshot, original.synchronized_at, true);
+    await cache.saveRecent(await dailySheets(40, "2026-08-01"));
+    await cache.resumeHistory(async () => ({ history: [], history_before: null }));
+    expect((await cache.asOf(day))?.id).toBe(original.snapshot.id);
+
+    await expect(cache.resumeSelections(2, async after => {
+      if (after === 0) return { selections: [firstChoice], selection_after: 1 };
+      throw new Error("offline after the first page");
+    })).rejects.toThrow("offline after the first page");
+    expect((await cache.asOf(day))?.id).toBe(partial.id);
+    expect((await cache.asOf(day, original.snapshot.id))?.id).toBe(original.snapshot.id);
+
+    await restoreInto(restored.store.sql, await createBackup(initial.store.sql));
+    cache = new FxCache(restored.store.sql);
+    expect((await cache.asOf(day))?.id).toBe(partial.id);
+    const asked: number[] = [];
+    await cache.resumeSelections(2, async after => {
+      asked.push(after);
+      return { selections: [secondChoice], selection_after: 2 };
+    });
+    expect(asked).toEqual([1]);
+    await cache.saveBatch([firstChoice]); // A late history response cannot undo the latest choice.
+    expect((await cache.asOf(day))?.id).toBe(original.snapshot.id);
+  } finally {
+    initial.db.close();
+    restored.db.close();
+  }
 });

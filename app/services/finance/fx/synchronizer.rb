@@ -25,7 +25,7 @@ module Finance
           next :cached if state && Time.iso8601(state.fetch("retry_after")) > now
           previous = @store.latest(on: day || now.to_date)
           errors = []
-          quarantine = state&.fetch("quarantined", {})&.dup || {}
+          quarantine = quarantine_for(state, day)
           sheet = @providers.lazy.filter_map do |provider|
             candidate = fetch_with_retry(provider, day)
             accepted_sheet(candidate, previous, day || now.to_date, quarantine, errors)
@@ -35,7 +35,7 @@ module Finance
           end.first
           completed = @clock.call
           if sheet
-            @store.save(sheet, synchronized_at: completed)
+            @store.publish(sheet, synchronized_at: completed)
             @store.record(key, {"succeeded_at" => completed.iso8601, "retry_after" => (completed + ((day && day < now.to_date) ? 86400 : 3600)).iso8601,
               "snapshot_id" => sheet.id, "quarantined" => quarantine, "errors" => errors, "failures" => 0})
             :ok
@@ -49,6 +49,21 @@ module Finance
       end
 
       private
+
+      # A history walk must keep active holds even after the current sheet has moved
+      # on. Apply a hold only to dates that can see its last trusted quote.
+      def quarantine_for(state, day)
+        quarantine = state&.fetch("quarantined", {})&.dup || {}
+        return quarantine unless day
+
+        active = @store.health("latest")&.fetch("quarantined", {}) || {}
+        references = {}
+        active.each do |code, id|
+          reference = references.fetch(id) { references[id] = @store.latest(on: day, id: id) }
+          quarantine[code] = id if reference
+        end
+        quarantine
+      end
 
       def fetch_with_retry(provider, day)
         provider.fetch(on: day)
