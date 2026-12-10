@@ -6,14 +6,15 @@
     "a58a0fc4",
     "867a10d1",
     "06706cb6",
-    "9cde4bcd"
+    "9cde4bcd",
+    "cdb4af9f"
   ],
   "overlay_exclude": [
     "docs/",
     "ops/local-production/"
   ],
   "tooling": {
-    "commit": "63194f620b455cabe5442cce9525bff44b626ebd",
+    "commit": "cdb4af9f",
     "path": "ops/local-production",
     "exclude": [
       "ops/local-production/campaign",
@@ -27,5 +28,5 @@
     "services/identity-api/identity_api/schema.py"
   ],
   "allow_schema_change": false,
-  "expected_tree": "a2dd5967d4f5354a9980489bd06bb1a239f9f624"
+  "expected_tree": "0ba77f79b2c4fab99290688789384916492be989"
 }
