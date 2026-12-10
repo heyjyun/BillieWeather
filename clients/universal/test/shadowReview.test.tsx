@@ -117,10 +117,15 @@ describe("in Development", () => {
     expect(statement).not.toBeNull();
     expect(receipt?.kind).toBe("receipt");
     expect(receipt?.ledgerWriteAuthorized).toBe(false);
-    render(<I18nProvider initial="en"><ShadowSafetyPanel view={receipt} /><ShadowSafetyPanel view={statement} rowsShown={0} /></I18nProvider>);
+    const { container } = render(<I18nProvider initial="en"><ShadowSafetyPanel view={receipt} /><ShadowSafetyPanel view={statement} rowsShown={0} /></I18nProvider>);
+    expect(container.querySelector("p [data-shadow-notes], p ul")).toBeNull();
     control.throwInShadow = true;
     shadowReceiptView(recognized, null, { today: "2026-03-05", accountCurrency: null, bookCurrency: "USD" });
     const logged = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+    const nestingWarning = spies.flatMap((spy) => spy.mock.calls).flat().find((message) =>
+      typeof message === "string" && /validateDOMNesting|<ul>.*<p>|descendant of <p>/i.test(message)
+    );
+    expect(nestingWarning).toBeUndefined();
     expect(logged).not.toContain("ZZQSECRET");
     expect(logged).not.toContain("4711");
     spies.forEach((spy) => spy.mockRestore());

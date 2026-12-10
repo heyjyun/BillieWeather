@@ -31,12 +31,12 @@ export function ShadowNotes({ notes }: { notes: readonly ShadowNote[] | undefine
   if (!shadowSafetyEnabled() || !notes || notes.length === 0) return null;
   const dateCheck = notes.some((note) => note.dateCheck);
   return (
-    <span className="bw-shadow-notes" data-shadow-notes="">
+    <div className="bw-shadow-notes" data-shadow-notes="">
       {dateCheck && <strong className="bw-shadow-date" data-shadow-date-check="">{copy.checkDate}</strong>}
       <ul>
         {notes.map((note, index) => <li key={`${note.code}-${index}`} title={note.code || undefined}>{reasonText(copy, note.code)}</li>)}
       </ul>
-    </span>
+    </div>
   );
 }
 
@@ -57,7 +57,7 @@ export function ShadowSafetyPanel({ view, rowsShown }: { view: ShadowView | null
           {misaligned && <p className="bw-recognition-note">{interpolate(copy.misaligned, { found: view.rowCount ?? 0, shown: rowsShown ?? 0 })}</p>}
           {receiptNotes.length === 0 && view.kind === "receipt" && Object.keys(view.rows).length === 0 && <p className="bw-recognition-note">{copy.noNotes}</p>}
           {receiptNotes.map((key) => (
-            <p key={key} data-shadow-field={key}><strong>{copy.fields[key === "receipt" ? "receipt" : key]}</strong> <ShadowNotes notes={view.fields[key]} /></p>
+            <div key={key} data-shadow-field={key}><strong>{copy.fields[key === "receipt" ? "receipt" : key]}</strong> <ShadowNotes notes={view.fields[key]} /></div>
           ))}
           {view.proposals.length > 0 && (
             <div data-shadow-proposals="">
