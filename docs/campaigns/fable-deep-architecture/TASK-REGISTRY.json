@@ -33,17 +33,17 @@
    "PWA-142"
   ],
   "status_counts": {
-   "assigned": 94,
+   "assigned": 82,
    "checked-clean": 66,
    "disputed": 1,
    "fixed-earlier": 42,
-   "fixed-here": 21,
+   "fixed-here": 30,
    "fixed-uncommitted": 5,
    "handed-to-migration": 1,
    "index": 1,
-   "open": 27,
+   "open": 26,
    "partly-fixed": 2,
-   "partly-fixed-here": 7,
+   "partly-fixed-here": 11,
    "partly-fixed-uncommitted": 1,
    "refuted": 2,
    "uncertain": 1
@@ -563,11 +563,11 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "medium",
    "workstream": "WS11",
-   "status": "assigned",
+   "status": "partly-fixed-here 3d1818f9",
    "files": [
     "app/services/finance/cash_flow_forecast.rb"
    ],
-   "notes": "Same file as WS07's PWA-046/047.",
+   "notes": "Same file as WS07's PWA-046/047. | Prophet projector work reduces repeated fitting when cached, but CashFlowForecast#prophet_projection still uses the full stamp key; keep the remaining forecast-view path open. CX-A06 checked comparative benchmark evidence in workstreams/WS11.md.",
    "pre_fable": {
     "class": "fixed-here",
     "detail": "fixed-here 3d1818f9",
@@ -581,11 +581,11 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "low",
    "workstream": "WS11",
-   "status": "assigned",
+   "status": "partly-fixed-here 53de9713",
    "files": [
     "app/models/finance/forecast_snapshot.rb"
    ],
-   "notes": "Retention policy touches WS10's privacy-retention manifest.",
+   "notes": "Retention policy touches WS10's privacy-retention manifest. | Daily request cap and retention rake are present, but retention is not scheduled per owner decision. CX-A06 verified current snapshot tests (9 tests/24 assertions); do not mark the unbounded-growth finding fully fixed.",
    "pre_fable": {
     "class": "fixed-here",
     "detail": "fixed-here 53de9713",
@@ -599,7 +599,7 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "low",
    "workstream": "WS11",
-   "status": "assigned",
+   "status": "fixed-here 5a135c29",
    "files": [
     "app/controllers/finance/receipts_controller.rb"
    ],
@@ -608,7 +608,8 @@
     "detail": "fixed-here 5a135c29",
     "evidence": "commit subject names N-PERF-4",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-A06 verified private receipt delivery with Range, ETag and HEAD behavior: 55 assertions passed; details in workstreams/WS11.md."
   },
   {
    "id": "N-FIN-1",
@@ -722,7 +723,7 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "low",
    "workstream": "WS11",
-   "status": "assigned",
+   "status": "fixed-here 3d1818f9",
    "files": [
     "test/services/finance"
    ],
@@ -731,7 +732,8 @@
     "detail": "fixed-here 3d1818f9",
     "evidence": "commit subject names N-TEST-2",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-A06 verified Prophet/cache-key and snapshot tests: 9 tests/24 assertions passed; see workstreams/WS11.md."
   },
   {
    "id": "N-TEST-3",
@@ -1306,8 +1308,8 @@
    ],
    "other_campaign": "Task 01 (claude-eeacfe1b) owns db/schema.rb",
    "workstream": "WS11",
-   "status": "assigned",
-   "notes": "index migration: claim db/schema.rb",
+   "status": "fixed-here 824f9c7d",
+   "notes": "index migration: claim db/schema.rb | CX-A06 ran the index migration down/up/up on temporary PostgreSQL 18 and confirmed byte-identical schema dump. The independent foreign-key index repair tool is documented in WS11; the interrupted same-name invalid index case remains outside the migration finding.",
    "pre_fable": {
     "class": "fixed-here",
     "detail": "fixed-here 824f9c7d",
@@ -2571,8 +2573,8 @@
     "clients/universal/src/hooks/useFx.ts"
    ],
    "workstream": "WS11",
-   "status": "assigned",
-   "notes": "not measured by the audit; measure first",
+   "status": "fixed-here 259c8c16",
+   "notes": "not measured by the audit; measure first | CX-C05 measured/verified shared ledger reads for Accounts and FX positions; see workstreams/WS11.md.",
    "head_check": "not checked (needs measurement)",
    "pre_fable": {
     "class": "needs-investigation",
@@ -2594,8 +2596,8 @@
     "clients/universal/src/pages/Transactions.tsx"
    ],
    "workstream": "WS11",
-   "status": "assigned",
-   "notes": "useFinance.tsx/store.ts shared with WS03/WS05",
+   "status": "fixed-here af270ca0",
+   "notes": "useFinance.tsx/store.ts shared with WS03/WS05 | CX-C05 verified SQLite trigger invalidation and sync/journal checkpoint behavior; see workstreams/WS11.md.",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
@@ -2615,13 +2617,14 @@
     "clients/universal/src/accounts/AccountsPage.tsx"
    ],
    "workstream": "WS11",
-   "status": "assigned",
+   "status": "fixed-here 259c8c16",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
     "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-C05 verified account data/actions/assistant context update from actual input; see workstreams/WS11.md."
   },
   {
    "id": "PWA-077",
@@ -2658,8 +2661,8 @@
     "app/services/finance/recurring_poster.rb"
    ],
    "workstream": "WS11",
-   "status": "assigned",
-   "notes": "posts recurring rules on GET: coordinate with WS07 (occurrence identity)",
+   "status": "fixed-here daa57e3f",
+   "notes": "posts recurring rules on GET: coordinate with WS07 (occurrence identity) | CX-C05 verified batched due-date lookup and existing posting behavior; Rails recurring/manual/API set included 59 tests and 1,299 assertions, see workstreams/WS11.md.",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
@@ -2720,8 +2723,8 @@
     "clients/universal/src/hooks/useFinance.tsx"
    ],
    "workstream": "WS11",
-   "status": "assigned",
-   "notes": "localBusinessJournal.ts: coordinate with WS02",
+   "status": "fixed-here af270ca0",
+   "notes": "localBusinessJournal.ts: coordinate with WS02 | CX-C05 verified no-download sync reads settings only and journal checkpoints persist reconciled revision/currency/generation/pending sources; see workstreams/WS11.md.",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
@@ -2744,8 +2747,8 @@
    ],
    "other_campaign": "Task 01 (account_facts.rb, flows.rb) and local-first migration (schema)",
    "workstream": "WS11",
-   "status": "assigned",
-   "notes": "account_facts.rb/flows.rb are Task 01's on the other Mac: do not edit",
+   "status": "fixed-here 08a12706",
+   "notes": "account_facts.rb/flows.rb are Task 01's on the other Mac: do not edit | CX-C05 verified the normal overview path uses one seven-section summary plus separate forecast request and retains section fallback; see workstreams/WS11.md.",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
@@ -3780,7 +3783,7 @@
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
    },
-   "notes": "CX-A17 isolated review found 21 packages spanning multiple majors; Yarn 4.2.2 dedupe --check identifies only a patch-level tinyglobby update (0.2.15 to 0.2.17). No compatible major merge exists under current declared ranges; root lock/resolutions were preserved and an immutable root install passed."
+   "notes": "CX-A17 isolated review found 21 packages spanning multiple majors; Yarn 4.2.2 dedupe --check identifies only a patch-level tinyglobby update (0.2.15 to 0.2.17). No compatible major merge exists under current declared ranges; root lock/resolutions were preserved and an immutable root install passed. | CX-A17 isolated review: 21 package names span majors, but Yarn 4.2.2 dedupe --check identifies only a compatible patch update (tinyglobby 0.2.15 to 0.2.17); immutable root install passed. Root lock unchanged. Details in workstreams/LOW.md."
   },
   {
    "id": "PWA-129",
@@ -3989,7 +3992,7 @@
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
    },
-   "notes": "CX-A17 pins zapier-platform-core 18.5.1 and mocha 11.7.5 from the existing lock. Isolated install, immutable reinstall and offline Zapier suite passed (4 tests); all 158 locked resolution/version pairs stayed identical. See LOW.md."
+   "notes": "CX-A17 pins zapier-platform-core 18.5.1 and mocha 11.7.5 from the existing lock. Isolated install, immutable reinstall and offline Zapier suite passed (4 tests); all 158 locked resolution/version pairs stayed identical. See LOW.md. | CX-A17 pins Zapier scaffold ranges to already locked versions. All 158 resolution/version pairs stayed unchanged; isolated immutable install and offline suite (4 tests) passed. Details in workstreams/LOW.md."
   },
   {
    "id": "PWA-139",
@@ -4263,13 +4266,14 @@
     "clients/universal/src/services/ledger.ts"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open",
+   "status": "partly-fixed-here a848559e",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation: partial, 5e72e57b",
     "evidence": "partial: commit(s) 5e72e57b add groundwork only; the fix itself is open",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "Client NFKC search folding and server transaction/fixed-asset search improvements landed; server ILIKE/SQLite escaping and quick-entry amount width sensitivity remain. See workstreams/LOW.md."
   },
   {
    "id": "PWA-151",
@@ -4473,13 +4477,14 @@
     "app/controllers/client_api/v1/settlements_controller.rb"
    ],
    "workstream": "WS11",
-   "status": "assigned",
+   "status": "partly-fixed-here ee0cb033",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
     "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-C05 verified pagination for transaction/settlement main lists for supporting clients; legacy clients retain full response, and rules/classification snapshots remain unbounded. See workstreams/WS11.md."
   },
   {
    "id": "PWA-160",
@@ -5953,5 +5958,5 @@
    }
   }
  ],
- "last_refreshed": "2026-12-10 Codex incremental pass, HEAD 9c079b70; 271 finding IDs reconciled with available commits, tests and workstream evidence."
+ "last_refreshed": "2026-12-10 Codex final C11 evidence sync, HEAD 6ed11a40; 271 finding IDs retained; A06/A17/C05 statuses reconciled to workstream evidence."
 }
