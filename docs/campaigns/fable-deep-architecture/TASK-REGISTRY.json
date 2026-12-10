@@ -49,9 +49,9 @@
    "WS02": 3,
    "WS03": 12,
    "WS04": 21,
-   "WS05": 6,
+   "WS05": 7,
    "WS06": 8,
-   "WS07": 24,
+   "WS07": 23,
    "WS08": 14,
    "WS09": 14,
    "WS10": 3,
@@ -1010,9 +1010,9 @@
     "db/schema.rb (finance_transactions",
     "app/models/finance/transaction.rb"
    ],
-   "workstream": "WS07",
+   "workstream": "WS05",
    "status": "assigned",
-   "notes": "OfficialAccountSync drops lifecycle. catalog.rb at HEAD lists superseded_by_id/source_currency/settlement_fx/confirmed_fx: partially addressed or always present, not verified. Owner decision OD-A2 (do not run the sync) stands",
+   "notes": "Moved from WS07: WS05 claimed app/services/official_account_sync at 12:05. OfficialAccountSync drops lifecycle. catalog.rb at HEAD lists superseded_by_id/source_currency/settlement_fx/confirmed_fx: partially addressed or always present, not verified. Owner decision OD-A2 (do not run the sync) stands",
    "head_check": "uncertain: catalog.rb carries lifecycle columns; behaviour not re-run"
   },
   {

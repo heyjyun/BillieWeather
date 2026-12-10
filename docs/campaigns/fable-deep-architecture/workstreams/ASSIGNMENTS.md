@@ -70,10 +70,11 @@ workstreams / conflicts" in your WS file; the coordination agent moves it. Do no
 | PWA-220 | low | uncertain | Rate-limit per-address key is normalized differently from the account email; targeted lock-out and mail-bom... | ad2b1acb claims shared email key normalization, but NIGHTLY_REVIEW.md still lists PWA-220 as open in code. WS04 must re-verify at HEAD. |
 | PWA-222 | low | fixed-earlier ad2b1acb | Retention job does not cover rate-limit rows, and email_verifications of deleted accounts survive until the... | rate-limit window retention; email_verifications of deleted accounts not re-checked |
 
-## WS05: Cloud/local transfer contract (6 items)
+## WS05: Cloud/local transfer contract (7 items)
 
 | Id | Severity | Status | Title | Note |
 | --- | --- | --- | --- | --- |
+| PWA-023 | high | assigned | Admin account transfer (OfficialAccountSync) drops the multi-currency lifecycle: settled_into rows revive, ... | Moved from WS07: WS05 claimed app/services/official_account_sync at 12:05. OfficialAccountSync drops lifecycle. catalog.rb at HEAD lists superseded_by_id/source_currency/settlement_fx/confirmed_fx: partially addressed or always present, not verified. Owner decision OD-A2 (do not run the sync) stands Head check: uncertain: catalog.rb carries lifecycle columns; behaviour not re-run |
 | F5 (brief) | medium (P3) | assigned | Cloud/local statement transfer drops lifecycle and FX denomination | Owner decision O5. store.ts shared with WS03 and WS10. Related PWA-201, PWA-196, PWA-024, PWA-025. |
 | O5 | owner decision | assigned | Owner decision: transfer contract for non-posted and foreign-currency rows |  |
 | PWA-024 | medium | assigned | Native Overview / NextStep / AI context / commands count cancelled entries and use recorded instead of sett... | device Overview/NextStep/AI context count cancelled entries: required once the transfer carries lifecycle (audit FT-7). Files overlap WS03 (store.ts) and WS11 (Overview reads) |
@@ -94,12 +95,11 @@ workstreams / conflicts" in your WS file; the coordination agent moves it. Do no
 | PWA-052 | low | fixed-earlier 1525e3ad | Legacy budget spending uses case-sensitive category match while BudgetHistory/BudgetScopes uses LOWER(): cl... | follow-up 6cccec71 |
 | PWA-068 | low | fixed-earlier 1917b5f7 | Budget 'month start day' input: invalid value is shown as current and the failed save is swallowed |  |
 
-## WS07: Transaction lifecycle, settlement, invariants (24 items)
+## WS07: Transaction lifecycle, settlement, invariants (23 items)
 
 | Id | Severity | Status | Title | Note |
 | --- | --- | --- | --- | --- |
 | PWA-022 (brief) | high | assigned | Net worth / available funds (Fx::Portfolio) ignore currency-subledger postings: raw pocket only, no tail, u... | confirmed by audit V1 (medium after review). Still present at HEAD by reading fx/portfolio.rb: no subledger read Head check: still present: fx/portfolio.rb has no AccountCurrencyLedger/subledger read (native_balances.rb has one) |
-| PWA-023 | high | assigned | Admin account transfer (OfficialAccountSync) drops the multi-currency lifecycle: settled_into rows revive, ... | OfficialAccountSync drops lifecycle. catalog.rb at HEAD lists superseded_by_id/source_currency/settlement_fx/confirmed_fx: partially addressed or always present, not verified. Owner decision OD-A2 (do not run the sync) stands Head check: uncertain: catalog.rb carries lifecycle columns; behaviour not re-run |
 | PWA-046 | high | assigned | Cash-flow forecast deducts every past unposted recurring occurrence again (forecast_only / confirm_before_r... | recurring occurrence identity in the forecast (audit FT-3). cash_flow_forecast.rb is also a WS11 hot path: short claims Head check: probably still present: occurrence_dates adds rule.due_dates(today) (overdue, unposted) to the window; only already-posted dates are filtered |
 | PWA-191 (brief) | high | assigned | Device sync poison pill: a local refund linked to a web copy makes every later download abort when the webs... | named for WS07 in the brief, but the fix is in client files (ledger.ts refund candidates, webSync download) that WS03 edits: see CONFLICT-REGISTER.md C-01 Head check: not confirmed by grep (webSync.ts has no refund handling); audit V3 E1 confirmed it with an SQLite reproduction. Treat as open |
 | PWA-195 (brief) | high | assigned | Receipt match supersedes a receipt entry that has a confirmed settlement without reversing it: the retired ... | same file and lines as WS02's supersede-path invalidation (receipt_reconciler.rb) Head check: latent per audit V3 E2 (no normal path creates the state); receipt_reconciler.rb has no settlement reversal. Treat as open |
