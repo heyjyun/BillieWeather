@@ -100,6 +100,23 @@ only partly gone, or a closely related path still shows it), REGRESSED (a later 
 written for this report are in `patches/vl2/` (and `patches/vl/` for the phase-1 ones); each runs against an export
 of `468f69e1`.
 
+### 3.1 Ops, release and push tooling (rows 1-14), verified by helper `claude-b2962c5e-vl2-a` (Opus, `claude-opus-5-5`)
+
+Scripts in `patches/vl2/a/`; each takes an export path. Throwaway repositories only.
+
+| Row | Verdict | Evidence |
+| --- | --- | --- |
+| 1 `main-commit` path normalisation (`0bd92ee8`) | **INCOMPLETE** | `row01_main_commit_paths.sh`: at `468f69e1` the wrapper committed a claimed file through 9 other spellings (`app/../app/x.rb`, `app//x.rb`, globs, `.`, `:(top)`/`:/`/`:(icase)` pathspec magic, an absolute path through the `/tmp` symlink); `36dc80ac` (campaign) refuses all of them. **Still open at HEAD:** a migration is committed without the `db/schema.rb` claim when named as a directory (`db/migrate`, `db`, `db/`, `db/migrate/`, or `migrate` from inside `db/`); the claims hook has no migration rule (VL2-2). |
+| 2 `migrate` needs the regression (`edb1ba61`) | **CONFIRMED** | In `NEEDS_REGRESSION` at HEAD; its test passes. |
+| 3 destructive-migration classifier (`3d290f84`) | **INCOMPLETE** | `row03_migration_safety.py` (repo Ruby through `mise exec`): 59 of 65 destructive forms caught, including every splat/braced form. Missed: `add_column … null: false, default: nil`; `null: (false)`, `null: !true`, `null: CONST`; `add_column :t, :pk, :primary_key`; `add_column … if_not_exists: true` followed by a unique `add_index` on existing data. Unchanged at HEAD (VL2-3). |
+| 4 build inputs (`822acb66`) | **CONFIRMED** | Both paths still in `build-release.sh` at HEAD. |
+| 5 dirty tooling refused (`641fca8e`) | **INCOMPLETE** at `468f69e1`; fixed at HEAD by `24e2a292` | `row05_ignored_pyc.sh`: a gitignored `ops/__pycache__/infrastructure.cpython-313.pyc` with the source's mtime and size passed the clean check and ran when `release_db` was imported. At HEAD stages run from an export with no `__pycache__`, and extra files are flagged. Residual: read-only stages of commits from before the pinning still use the git-status check. |
+| 6-7 push/commit secret scan (`d6709b22`) | **INCOMPLETE** | Phase 1 VL-4 (reused). |
+| 8 pushed-blob size (`d6709b22`) | **CONFIRMED** | `row08_push_blob_size.sh`: added-then-deleted blob, one only on a merged side branch (non-ASCII path), one dropped in the merge, a different blob on an allowlisted path, 6.5 MB of zeros: all refused at both commits. Note: with `push.followTags`, annotated tag messages go out unscanned. |
+| 9 allowlist strips only the match (`d6709b22`) | **CONFIRMED** | `row09_secret_guard_allow.sh`: fixture plus key on one line refused in staged, range and tree modes. At `468f69e1`, `tree` mode on macOS let a key through on a line with a Latin-1 or invalid UTF-8 byte (`sed: RE error: illegal byte sequence`); fixed at HEAD by `b7f12f57`. |
+| 10-13 release classification, rollback target, recovery guidance, Stable backups (`1ad9ad45`) | **CONFIRMED** | Diff reviewed; `test_release_policy`, `test_deploy_prod`, `test_release_recovery`, `test_stable_backups` pass at `468f69e1` and at `24e2a292`/`85fe44a1`. |
+| 14 Worker strips `X-Request-Id` (`88bb96b5`) | **INCOMPLETE** | `row14_worker_request_id.mjs`: case variants and duplicates are stripped, but `X_Request_Id` and `x-request_id` are forwarded; `row14_puma_underscore.rb` (Puma 8.1.2 + `ActionDispatch::RequestId`): `X_Request_Id: forged` becomes the request id. Not verified: whether Cloudflare and Google's front end pass underscore header names (needs a live check, not run). VL2-4. |
+
 ### 3.4 Universal Client (rows 35-38), verified by vl2
 
 | Row | Repair | Verdict | Evidence |
@@ -141,6 +158,26 @@ A Fable item leaves the queue only on a CONFIRMED verdict here.
 | `47ac267f` a trashed bank row is not brought back by an overlapping statement (PWA-030 device half) | import/dedupe | **CONFIRMED** | `universalImport`, finance-core `ledger`: 74/74; tsc clean. Removing a statement hard-deletes its rows, so a removed statement can still be imported again. |
 | `3975e550` skipped-test reporter, hook limits (WS12) | tests | **CONFIRMED** (with the residual in section 2) | |
 
+### 4.2 Ops and CI commits, verified by helper `claude-b2962c5e-vl2-a`
+
+| Commit | Verdict | Evidence |
+| --- | --- | --- |
+| `36dc80ac` claim/release path normalisation | **CONFIRMED** (row-1 residual VL2-2) | claims hook test passes; 9 bypass spellings refused. |
+| `adafea7e` ops tests in CI | **CONFIRMED** | read-only token, `persist-credentials: false`; it knowingly leaves out `ops/cloudflare/test_*.py` because of the baseline `test_activate` drift (section 1.1). |
+| `32626c1c` actions pinned, tokens read-only | **CONFIRMED** for its scope | every write grant has a reason; the O6 leftover workflows stay unpinned. Not verified: that each pinned SHA exists upstream (needs network: `git ls-remote https://github.com/<action>`). |
+| `f888d8ad` Brakeman baseline | **CONFIRMED by review** | 40 entries, each with a note; Dangerous Send and `permit!` entries spot-checked (false positives). Brakeman itself not run (not installed; needs network). |
+| `24e2a292` release stages from a git-archive export | **CONFIRMED** | 74 passed. |
+| `b7f12f57` secret guard fails closed | **CONFIRMED** | `test_git_sync` 16 passed; claims hook ok. |
+| `fe2b88b8` dev-update lock handover | **PROBLEM (transient, fixed later)** | left `test_migration_safety::DevUpdateWiringTest` red until `5f7d0016`. Separately: `reclaim()` with 4 racing runs can end with 2 builders (hypothesis from code reading, not reproduced); the `test_a_commit_cannot_loosen…` subtests fail on this machine because the mise shim falls back to Ruby 2.6 without a global mise Ruby (fragile test, passes with `MISE_RUBY_VERSION=4.0.10`). |
+| `6118abb6` kernel lock for main-commit | **CONFIRMED** | lock test and claims hook test pass. |
+| `85fe44a1` Production migration gate journal | **CONFIRMED** | 79 passed. A forged or stale journal cannot skip the regression or backup gates (`migrate_gates` and release.sh check them before the journal is read); another commit cannot resume (commit and backup sha256 in the file name, checked). Residuals: a resume skips the "Production changed since the backup" check for that commit and backup for good; the count-only check misses deletes outnumbered by inserts. |
+| `5f7d0016` archive to a file before extracting | **CONFIRMED** | |
+| `f5c7a77e` dev-update waits under load, freeze | **CONFIRMED** with notes | a freeze has no expiry and no alert (visible only in `status`); after `unfreeze` nothing builds until the next commit or a manual `run`. |
+| `4ffe8524` tag-release read-only token | **CONFIRMED**, one claim in the message is wrong | the untrusted action itself sets the `tag` output, so it can still trigger the release and Docker jobs (`secrets: inherit`); they now get only a read-only token and no other secret is referenced. Low impact. |
+| `da04d69f` agent-run completion | **CONFIRMED** | `test_agent_run.sh` 10/10. |
+
+Ops suite at HEAD `2ccb1937` (helper a): pytest 252 passed / 3 failed (the env-fragile Ruby shim subtests above), shell tests pass, node 68/68.
+
 ### 4.3 Sonnet backlog commits (lead request: clean export, shown failing before the fix)
 
 | Commit | Verdict | Evidence |
@@ -168,6 +205,30 @@ Pending.
 - **Suggested repair**: `rescue ArgumentError, TypeError` (Date::Error is a subclass), or return nil when
   `value.length > 128` before parsing; add the long-input case to `iso_date_test.rb`.
 
+
+### VL2-2 (MEDIUM) A migration can be committed without the `db/schema.rb` claim by naming its directory: owner WS12
+
+`ops/main-commit.sh commit <label> -m m db/migrate` (also `db`, `db/`, `db/migrate/`, or `migrate` from inside `db/`)
+commits a new migration while another session holds `db/schema.rb`; the claims hook has no migration rule.
+Reproduction: `patches/vl2/a/row01_main_commit_paths.sh <export> wrapper|hooks`. Repair: expand directory arguments
+to the files they contain before the migration rule, and give the hook the same rule.
+
+### VL2-3 (MEDIUM) Destructive-migration classifier misses six forms: owner WS12
+
+`ops/migration_safety.rb` classifies as additive: `add_column … null: false, default: nil`; `null: (false)`,
+`null: !true`, `null: CONST`; `add_column :t, :pk, :primary_key`; `add_column … if_not_exists: true` followed by a
+unique `add_index` over existing rows. Each can fail or rewrite on populated tables and would be applied by
+dev-update without review. Reproduction: `patches/vl2/a/row03_migration_safety.py`. Repair: treat any `null:` value
+other than the literal `true` and any `:primary_key` type as destructive, and a unique index on an existing table as
+needing review.
+
+### VL2-4 (LOW-MEDIUM, needs a live check) The Worker forwards `X_Request_Id`, which Rails adopts: owner WS12 (Worker on the Production Mac: patch only)
+
+Row 14's strip compares exact names case-insensitively; `X_Request_Id` / `x-request_id` pass, and Puma maps `_` to
+`HTTP_X_REQUEST_ID`, so `ActionDispatch::RequestId` adopts the forged id (Login History rows and log tags). Whether
+Cloudflare and Google's front end deliver underscore header names to the origin is not verified (live check).
+Reproduction: `patches/vl2/a/row14_worker_request_id.mjs`, `row14_puma_underscore.rb`. Repair: strip any header whose
+`_`→`-` normalised name is on the list, or drop `HTTP_X_REQUEST_ID` in Rails unless it came from the edge.
 
 ## 7. Resources left for cleanup
 
