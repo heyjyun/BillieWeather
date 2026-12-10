@@ -135,4 +135,19 @@ class RecurringHandlersTest < ActiveSupport::TestCase
     action.execute(outcome)
     assert_equal [first, second], @user.finance_transactions.where(recurring_rule_id: rule.id).order(:recurring_on).pluck(:recurring_on)
   end
+
+  # Review of PWA-050: the picker must use the same scope as the already_posted guard and the unique index, so a
+  # soft-deleted entry for the first date makes confirm skip to the next date instead of refusing.
+  test "recurring.confirm skips a due date whose entry is soft-deleted" do
+    first = @user.finance_today.prev_month
+    rule = @user.finance_recurring_rules.create!(name: "Phone", frequency: "monthly", interval: 1, start_on: first,
+      template: {"kind" => "expense", "amount" => "45", "account_id" => @checking.id})
+    @user.finance_transactions.create!(bank_account: @checking, booked_on: first, description: "Phone", amount: "-45",
+      category: Finance::Transaction::UNCATEGORIZED, kind: "expense", entry_origin: "recurring", recurring_rule: rule,
+      recurring_on: first, deleted_at: Time.current)
+    second = Finance::Domain.next_occurrence(first, first, "monthly", 1)
+
+    outcome = handler(RecurringConfirm).prepare(command("recurring.confirm", {"rule" => "Phone"}))
+    assert_equal second, outcome.data[:date]
+  end
 end

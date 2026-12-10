@@ -18,8 +18,8 @@ module BillieCommand
         due = rule.due_dates(today)
         raise Refused, "nothing_due" if due.empty?
         # RecurringPoster can post earlier dates and stop at a pending smart_match date without advancing next_on, so
-        # the first due date may already be posted: target the first one with no live linked transaction.
-        date = due.find { |on| !Finance::Transaction.live.where(user_id: user.id, recurring_rule_id: rule.id, recurring_on: on).exists? }
+        # the first due date may already be posted: target the first one with no linked transaction row of any status (same scope as the guard and the unique index).
+        date = due.find { |on| !Finance::Transaction.where(user_id: user.id, recurring_rule_id: rule.id, recurring_on: on).exists? }
         raise Refused, "already_posted" unless date
         raise Refused, "already_posted" if Finance::Transaction.where(user_id: user.id, recurring_rule_id: rule.id, recurring_on: date).exists?
         amount = (rule.template.is_a?(Hash) && rule.template["amount"]) ? money(BigDecimal(rule.template["amount"].to_s)) : nil
