@@ -45,7 +45,7 @@ What the Rails sign-up does, and what this service reproduces in **one transacti
 | `create_default_team`: team "Your Team", membership `role_ids ["admin"]` + `user_email`, `current_team_id` | Same rows; `ability_cache = {}`; timestamps UTC without zone |
 | `finance_owner_uid` | Left to the database default `gen_random_uuid()` |
 | `lockable` (20 attempts) | Google linking counts failures in `users.failed_attempts`; refuses at the limit (Rails then locks and emails the unlock link) |
-| `GoogleSignIn` rules | Same: verified email only, `sub` is the identity, linking needs the password, refused for 2FA / locked / differently linked / agent accounts |
+| `GoogleSignIn` rules | Same: verified email only, `sub` is the identity, linking needs the password, refused for locked / differently linked / agent accounts |
 
 Verified by `tests/test_compat.py` (with `IDENTITY_RAILS_COMPAT=1`): accounts created here are
 loaded by the real Rails app, which confirms `valid?`, `valid_password?`, `active_for_authentication?`,
@@ -150,8 +150,8 @@ Google identity for an account, it signs a **sign-in assertion** that the app ex
   environment**, and Rails requires `env` to equal its own environment (`BILLIE_DB_ENV`), so a Development
   assertion is refused by Production even if keys were mixed up.
 - Rails pins the algorithm, checks signature, `aud`, `env`, `exp - iat <= 120 s` (10 s leeway), that the
-  user still exists with this `google_uid` and email and may sign in, refuses two-factor accounts
-  (`403 authentication_code_required`), and then claims the `jti` once in the shared cache (`unless_exist`).
+  user still exists with this `google_uid` and email and may sign in (agent and locked accounts are refused),
+  and then claims the `jti` once in the shared cache (`unless_exist`).
 - One assertion per flow: `/complete` (new account) and `/link` (existing account, after its password)
   return it directly; an already linked identity calls `/assertion`. Each of these moves the flow to
   `completed`, and a further `/assertion` answers `409 assertion_used`.
@@ -160,10 +160,9 @@ Google identity for an account, it signs a **sign-in assertion** that the app ex
 - New accounts: `/complete` no longer needs a password. Without one, a random 48-character password is
   hashed (like `Devise.friendly_token(48)` in Rails `GoogleSignIn`); the person signs in with Google or
   sets a password with the website's reset. A password that is sent is validated (and HIBP-checked) as before.
-- Already linked accounts: refused for two-factor, agent and locked accounts (`outcome: unavailable`,
-  `failure: otp_required | account_unavailable | locked`), as the website's `GoogleSignIn` does; a
-  two-factor account signs in with email, password and code. `/assertion` re-checks this at issue time.
-  Linking rules are unchanged (password required; refused for 2FA, locked, agent and differently linked accounts).
+- Already linked accounts: refused for agent and locked accounts (`outcome: unavailable`,
+  `failure: account_unavailable | locked`), as the website's `GoogleSignIn` does (two-factor was removed). `/assertion` re-checks this at issue time.
+  Linking rules are unchanged (password required; refused for locked, agent and differently linked accounts).
 - No Google path sends email.
 
 ## API (v1)

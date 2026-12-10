@@ -8,6 +8,7 @@ from .config import get_settings
 from .database_target import connection_options
 from . import job_guard
 from .db import Database
+from .ratelimit import PostgresRateLimiter
 from .registration import purge_registrations, utcnow
 
 
@@ -35,6 +36,9 @@ def main(argv: list[str] | None = None) -> int:
             job_guard.enforce()  # re-check the lease before every commit and external side effect
             print(f"Job ownership verified (epoch {epoch}).")
         deleted = purge_registrations(db, utcnow())
+        limiter = PostgresRateLimiter(db, settings.hmac_key)
+        while limiter.cleanup():  # expired rate_limit_windows, one batch at a time (cleanup never raises)
+            pass
     except job_guard.Refused as error:  # lease lost mid-job: the transaction was rolled back
         print(f"Identity retention aborted without commit: {error}")
         return job_guard.refused_exit_code()

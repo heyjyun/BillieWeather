@@ -31,10 +31,55 @@ from .ratelimit import PostgresRateLimiter, RateLimited, RateLimiter
 from .registration import RegistrationInput, RegistrationService
 from . import schema_version
 from .schema import compatibility_problems, identity_schema_ready
-from .validation import PASSWORD_MAX, PASSWORD_MIN
+from .validation import PASSWORD_MAX, PASSWORD_MIN, normalize_email
 
 log = logging.getLogger("identity_api")
 MAX_BODY_BYTES = 16 * 1024
+
+
+class _BodyTooLarge(Exception):
+    pass
+
+
+class BodyLimitMiddleware:
+    """Enforces MAX_BODY_BYTES while the body streams, so chunked bodies (no Content-Length) are bounded too."""
+
+    def __init__(self, app):  # noqa: ANN001
+        self.app = app
+
+    async def __call__(self, scope, receive, send):  # noqa: ANN001
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        received = 0
+        started = False
+        rejected = False
+
+        async def limited_receive():
+            nonlocal received, started, rejected
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > MAX_BODY_BYTES and not started:
+                    # Answer now: FastAPI turns an exception raised while reading the body into a 400.
+                    rejected = True
+                    await JSONResponse({"error": "payload_too_large"}, status_code=413)(scope, receive, send)
+                    started = True
+                    raise _BodyTooLarge
+            return message
+
+        async def tracking_send(message):  # noqa: ANN001
+            nonlocal started
+            if rejected:
+                return  # the 413 is already sent; drop whatever the aborted handler tries to say
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracking_send)
+        except _BodyTooLarge:
+            pass
 
 
 @dataclass
@@ -179,6 +224,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type", "Accept"], max_age=600,
     )
 
+    app.add_middleware(BodyLimitMiddleware)  # inside guard: its 413 still gets the security headers
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         started = time.perf_counter()
@@ -270,7 +317,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         require_email_registration()
         limit(request, "register_ip")
         if body.email:
-            limit(request, "register_email", body.email.strip().lower())
+            limit(request, "register_email", normalize_email(body.email))
         website = request.headers.get("origin") in {"https://billieweather.com", "https://api.billieweather.com"}
         if website or body.accepted_policy_version is not None:
             if not settings.billie_web_policy_version or not settings.requires_email_verification:

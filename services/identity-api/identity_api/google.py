@@ -10,10 +10,9 @@ so another app that registers the same scheme learns nothing.
 Account rules are the website's (app/services/google_sign_in.rb):
 - Only a verified Google email is accepted; the Google `sub` is the identity, never the email alone.
 - A Google identity already linked -> the account exists; the app gets a sign-in assertion (refused for
-  two-factor, locked or agent accounts, as GoogleSignIn#verify_login_allowed! does on the website: a
-  two-factor account signs in with email, password and code).
+  locked or agent accounts, as GoogleSignIn#verify_login_allowed! does on the website).
 - An existing account with that email -> linking requires that account's password (and is refused
-  for two-factor, locked, agent or differently linked accounts, as on the website).
+  for locked, agent or differently linked accounts, as on the website).
 - Otherwise a new account is created (nickname required, Country / Region optional). The BillieWeather password is
   optional: without one a random Devise-compatible password is set, as GoogleSignIn does on the website.
   Google profile names are not stored.
@@ -104,7 +103,11 @@ class GoogleClient:
             raise ProviderError("provider_unreachable") from None
         if response.status_code != 200:
             raise ProviderError("token_exchange_failed")
-        id_token = response.json().get("id_token")
+        try:
+            payload = response.json()
+        except ValueError:
+            raise ProviderError("token_exchange_failed") from None
+        id_token = payload.get("id_token") if isinstance(payload, dict) else None
         if not isinstance(id_token, str):
             raise ProviderError("token_exchange_failed")
         return self.verify_id_token(id_token, nonce)
