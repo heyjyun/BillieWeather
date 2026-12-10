@@ -17,8 +17,10 @@ git init -q "$scratch"
 cd "$scratch"
 git config user.email test@example.com
 git config user.name "Claims Hook Test"
-mkdir -p .githooks ops
+mkdir -p .githooks ops/lib
 cp "$repo_root/.githooks/pre-commit" .githooks/pre-commit
+# The hook refuses to commit without the secret guard (PWA-177), so the scratch repository carries it too.
+cp "$repo_root/ops/lib/secret-guard.sh" ops/lib/secret-guard.sh; cp "$repo_root/ops/git-sync.allow" ops/git-sync.allow
 cp "$repo_root/ops/main-commit.sh" ops/main-commit.sh
 chmod +x .githooks/pre-commit ops/main-commit.sh
 git config core.hooksPath .githooks

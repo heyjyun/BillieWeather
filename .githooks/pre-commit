@@ -3,8 +3,15 @@
 # Owner-authorized exceptions: one branch name per line in
 #   $(git rev-parse --git-common-dir)/billie-coordination/allowed-branches
 # The repository is public: every commit, on any branch, passes the shared secret and private-data guard first.
+# Fail closed (PWA-177): the guard used to be skipped when the file was missing or had lost its executable bit, so
+# a checkout in that state committed without any check. It is run through bash, and a missing guard refuses.
 guard="$(git rev-parse --show-toplevel)/ops/lib/secret-guard.sh"
-if [[ -x "$guard" ]]; then "$guard" staged || exit 1; fi
+if [[ ! -f "$guard" ]]; then
+  echo "BillieWeather: ops/lib/secret-guard.sh is missing, so this commit cannot be checked for secrets; refusing." >&2
+  echo "Restore it (git checkout HEAD -- ops/lib/secret-guard.sh) and commit again." >&2
+  exit 1
+fi
+bash "$guard" staged || exit 1
 branch="$(git symbolic-ref --quiet --short HEAD || true)"
 if [[ "$branch" == main ]]; then
   # File-claims policy (AGENTS.md "Working alongside other sessions"): a commit may not touch a path

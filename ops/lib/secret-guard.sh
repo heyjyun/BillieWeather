@@ -26,11 +26,30 @@ LEGACY_PATHS='^(log/\.keep|tmp/\.keep|coverage/README\.txt|\.env\.example|billie
 SELF_ALLOW=ops/git-sync.allow
 ALLOW="$(grep -vE '^(#|$)' ops/git-sync.allow 2>/dev/null || true)"
 allow() { if [[ -n "$ALLOW" ]]; then grep -vE -f <(printf '%s\n' "$ALLOW") || true; else cat; fi; }
+# A pattern the regular-expression engine refuses must stop the guard, not switch it off: grep would print nothing,
+# and "nothing matched" reads as "nothing to report" (one bad line in ops/git-sync.allow used to pass everything).
+if [[ -n "$ALLOW" ]]; then
+  while IFS= read -r a; do
+    rc=0; printf 'x\n' | grep -E -e "$a" >/dev/null 2>&1 || rc=$?
+    (( rc <= 1 )) || { echo "secret-guard: ops/git-sync.allow has a pattern this grep refuses (nothing was checked): $a" >&2; exit 2; }
+  done <<<"$ALLOW"
+fi
 # Content exceptions remove only the text they match, never the whole line: a line that holds a reviewed fixture
-# and a real key still reports the key. Each exception becomes `s<SOH>pattern<SOH> <SOH>g` (the same ERE engine as
-# grep -E; the space keeps the remainder from joining into a new match).
-ALLOW_SED="$(if [[ -n "$ALLOW" ]]; then printf '%s\n' "$ALLOW" | while IFS= read -r a; do printf 's\001%s\001 \001g\n' "$a"; done; fi)"
-unallowed() { if [[ -n "$ALLOW_SED" ]]; then sed -E "$ALLOW_SED"; else cat; fi; }
+# and a real key still reports the key. The matched text comes from `grep -oE`, the same engine and syntax that
+# finds the credentials, on macOS and on the Linux CI runner alike (this used to go through `sed -E`, a second
+# engine whose behaviour on GNU was never checked); each match is then cut out literally and replaced by a space,
+# which keeps the remainder from joining into a new match. Prints the line without its reviewed text; if the
+# exceptions cannot be applied, prints the line unchanged, so the finding is reported.
+unallowed() {  # $1 line
+  local l="$1" found piece rc=0
+  if [[ -n "$ALLOW" ]]; then
+    found="$(printf '%s\n' "$l" | grep -oE -f <(printf '%s\n' "$ALLOW"))" || rc=$?
+    if (( rc == 0 )); then
+      while IFS= read -r piece; do [[ -z "$piece" ]] || l="${l//"$piece"/ }"; done <<<"$found"
+    fi
+  fi
+  printf '%s\n' "$l"
+}
 
 paths() {  # stdin: file names → prints refused ones
   grep -E "$FORBIDDEN" | grep -vE "$LEGACY_PATHS" | allow || true
@@ -42,7 +61,7 @@ lines() {  # stdin: unified diff → prints "<file>: <rule>" for each added line
 unreviewed() {  # stdin: "<file>\t<n>:+<line>" candidates → "<file>: <rule>" unless only reviewed exceptions matched
   while IFS=$'\t' read -r f l; do
     [[ "$f" == "$SELF_ALLOW" ]] && continue   # the reviewed exception list quotes the fixtures it allows
-    printf '%s\n' "$l" | unallowed | grep -qE "$SECRETS" || continue
+    unallowed "$l" | grep -qE "$SECRETS" || continue
     echo "$f: line looks like a credential (value not shown)"
   done
 }
