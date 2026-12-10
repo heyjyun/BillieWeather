@@ -274,21 +274,25 @@ module Finance
       def spent = @by_category.values.sum(0.to_d)
 
       def subtree(category)
-        names = @tree.subtree(category).to_set
-        @by_category.sum(0.to_d) { |name, value| names.include?(name) ? value : 0 }
+        names = folded_subtree(category)
+        @by_category.sum(0.to_d) { |name, value| names.include?(name.to_s.downcase) ? value : 0 }
       end
 
       def unplanned(categories)
-        covered = categories.compact.flat_map { |category| @tree.subtree(category) }.to_set
-        @by_category.sum(0.to_d) { |name, value| covered.include?(name) ? 0 : value }
+        covered = categories.compact.flat_map { |category| folded_subtree(category).to_a }.to_set
+        @by_category.sum(0.to_d) { |name, value| covered.include?(name.to_s.downcase) ? 0 : value }
       end
 
       def income = income_by_category.values.sum(0.to_d)
 
+      # Spending is matched to categories case-insensitively (spending_scope), so a row stored with another case
+      # still belongs to its category here instead of showing up as unplanned.
+      def folded_subtree(category) = @tree.subtree(category).map { |name| name.to_s.downcase }.to_set
+
       # The income-side mirror of `subtree`, for a revenue & expense line's actual (§6.7).
       def income_subtree(category)
-        names = @tree.subtree(category).to_set
-        income_by_category.sum(0.to_d) { |name, value| names.include?(name) ? value : 0 }
+        names = folded_subtree(category)
+        income_by_category.sum(0.to_d) { |name, value| names.include?(name.to_s.downcase) ? value : 0 }
       end
 
       def income_by_category
