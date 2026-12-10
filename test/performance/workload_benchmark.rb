@@ -1,6 +1,7 @@
 require "test_helper"
 require "json"
 require "csv"
+require "support/billie_method_stub"
 require_relative "support/synthetic_ledger"
 require_relative "support/probe"
 require_relative "support/workload"
@@ -10,14 +11,15 @@ require_relative "support/workload"
 # by the previous one:
 #
 #   TEST_ENV_NUMBER=<tag> PERF_TX=100000 PERF_LABEL=after bin/rails test test/performance/workload_benchmark.rb
-#   PERF_ONLY=export_csv,export_xlsx,receipts,forecast   chooses the sections (default: all)
-#   PERF_RUNS=5                                          repetitions for latency percentiles
+#   PERF_ONLY=export_csv,export_xlsx,receipts,forecast,snapshots,budget   chooses sections (default: all)
+#   PERF_RUNS=5                                          repetitions per receipt size for latency percentiles
 #   PERF_DUMP=/some/dir                                  also writes each exported file there
 #
 # Everything runs inside the test transaction on a deterministic synthetic ledger. Results are appended to
 # tmp/perf/workload-<label>.jsonl. Wall time is reported next to round trips, allocated objects and peak
 # resident memory because the machine is shared: compare the counts first.
 class WorkloadBenchmark < ActionDispatch::IntegrationTest
+  include BillieMethodStub
   include Devise::Test::IntegrationHelpers
   include BillieModules::SignInWithFullSidebar
 
@@ -31,7 +33,9 @@ class WorkloadBenchmark < ActionDispatch::IntegrationTest
   def wanted?(name) = @only.nil? || @only.include?(name)
 
   def record(section, data)
-    row = {section: section, label: @label, commit: `git rev-parse --short HEAD 2>/dev/null`.strip, load: BilliePerf::Workload.load_average, at: Time.now.utc.iso8601}.merge(data)
+    commit = ENV["PERF_COMMIT"].presence || `git rev-parse --short HEAD 2>/dev/null`.strip.presence
+    row = {section: section, label: @label, commit: commit, load: BilliePerf::Workload.load_average,
+      at: Time.at(Process.clock_gettime(Process::CLOCK_REALTIME)).utc.iso8601}.merge(data)
     directory = Rails.root.join("tmp/perf")
     FileUtils.mkdir_p(directory)
     File.open(directory.join("workload-#{@label}.jsonl"), "a") { |file| file.puts(JSON.generate(row)) }
@@ -76,6 +80,7 @@ class WorkloadBenchmark < ActionDispatch::IntegrationTest
       get path
       etag = response.headers["ETag"]
       samples = (1..@runs).map do
+        ActiveRecord::Base.connection.clear_query_cache
         memory = nil
         sample = nil
         memory = BilliePerf::Workload.peak_memory do
@@ -86,11 +91,13 @@ class WorkloadBenchmark < ActionDispatch::IntegrationTest
         end
         [sample, memory]
       end
+      ActiveRecord::Base.connection.clear_query_cache
       revisit = BilliePerf::Probe.measure do
         get path, headers: (etag ? {"If-None-Match" => etag} : {})
         [response.status, response.body.bytesize]
       end
       steady = samples.last.first
+      assert_equal [200, size], [steady.status, steady.bytes]
       record("receipt_file", blob_bytes: size, status: steady.status, queries: steady.queries, allocations: steady.allocations,
         wall_p50: BilliePerf::Probe.percentile(samples.map { |sample, _| sample.wall_ms }, 50).round(1),
         malloc_mb: samples.map { |_, memory| memory[:malloc_mb] }.max, rss_growth_mb: samples.map { |_, memory| memory[:growth_mb] }.max,
@@ -106,18 +113,57 @@ class WorkloadBenchmark < ActionDispatch::IntegrationTest
     BilliePerf::SyntheticLedger.new(user: @user, transactions: transactions, accounts: 10).generate!
     sign_in @user
     get "/app/forecast?engine=linear"
-    fits = BilliePerf::Workload.count_prophet_fits do
-      samples = (1..@runs).map do
+    cache = ActiveSupport::Cache::MemoryStore.new
+    stub_method(Rails, :cache, cache) do
+      income = Finance::Transaction.where(user: @user, kind: "income").order(booked_on: :desc).first!
+      %w[cold unchanged income_only].each do |state|
+        income.update!(amount: income.amount + 1) if state == "income_only"
+        sample = nil
         ActiveRecord::Base.connection.clear_query_cache
-        BilliePerf::Probe.measure do
-          get "/app/forecast"
-          [response.status, response.body.bytesize]
+        fits = BilliePerf::Workload.count_prophet_fits do
+          sample = BilliePerf::Probe.measure do
+            get "/app/forecast"
+            [response.status, response.body.bytesize]
+          end
         end
+        assert_equal 200, sample.status
+        record("forecast_page", state: state, transactions: transactions, queries: sample.queries,
+          writes: sample.writes, wall_ms: sample.wall_ms.round, allocations: sample.allocations,
+          prophet_fits: fits, cache_store: cache.class.name)
       end
-      steady = samples.last
-      @forecast_row = {transactions: transactions, status: steady.status, queries: steady.queries, writes: steady.writes,
-                       wall_p50: BilliePerf::Probe.percentile(samples.map(&:wall_ms), 50).round, allocations: steady.allocations}
     end
-    record("forecast_page", @forecast_row.merge(prophet_fits_per_view: fits.fdiv(@runs).round(2), cache_store: Rails.cache.class.name))
+  end
+
+  test "distinct forecast shapes captured on the same day" do
+    skip "not selected" unless wanted?("snapshots")
+    forecast = {days: 30, method: :linear, requested_engine: :linear, currency: "USD", income_adjustment: 0, expense_adjustment: 0}
+    sample = BilliePerf::Probe.measure do
+      60.times { |i| Finance::ForecastSnapshotter.capture!(user: @user, forecast: forecast.merge(income_adjustment: i)) }
+      [200, 0]
+    end
+    record("snapshots", shapes: 60, retained: Finance::ForecastSnapshot.for_user(@user).count,
+      queries: sample.queries, writes: sample.writes, wall_ms: sample.wall_ms.round)
+  end
+
+  test "budget maintenance over a synthetic ledger and three active monthly budgets" do
+    skip "not selected" unless wanted?("budget")
+    travel_to Time.utc(2026, 11, 30, 18)
+    transactions = Integer(ENV.fetch("PERF_TX", "1000"))
+    BilliePerf::SyntheticLedger.new(user: @user, transactions: transactions, accounts: 10).generate!
+    actions = Finance::BudgetActions.new(@user)
+    %w[Travel Shopping Groceries].each do |category|
+      budget = actions.create(scope: "category:#{category}", amount: "200", period: "month").budget
+      budget.update_columns(created_at: Time.utc(2026, 8, 15))
+    end
+    %w[first repeat].each do |run|
+      totals = nil
+      sample = BilliePerf::Probe.measure do
+        totals = Finance::BudgetMaintenanceJob.perform_now(@user.id)
+        [200, 0]
+      end
+      assert_equal 0, totals.fetch(:failures)
+      record("budget", run: run, transactions: transactions, budgets: 3, totals: totals,
+        queries: sample.queries, writes: sample.writes, wall_ms: sample.wall_ms.round)
+    end
   end
 end
