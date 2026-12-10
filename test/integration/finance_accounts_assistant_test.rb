@@ -85,6 +85,17 @@ class FinanceAccountsAssistantTest < ActionDispatch::IntegrationTest
     assert_equal before, Finance::BankAccount.maximum(:updated_at)
   end
 
+  # PWA-026: a mixed list nets what is owed against what is held (ledger-signed), never adds it. Same fixture and
+  # figures as clients/universal/test/accountAssistant.test.ts "totals net a mixed list" (parity).
+  test "find totals net liabilities against assets; liabilities totals what is owed" do
+    usd = read("accounts.find").dig("data", "totals").find { |t| t["currency"] == "USD" }
+    assert_equal({"currency" => "USD", "amount" => "984.60", "unknown" => 1, "count" => 3}, usd, "1200.00 held - 215.40 owed; the wallet stays unknown")
+    cards = read("accounts.find", {"type" => "credit_card"}).dig("data", "totals")
+    assert_equal [{"currency" => "USD", "amount" => "-215.40", "unknown" => 0, "count" => 1}], cards, "a card alone nets to a negative balance"
+    owed = read("accounts.liabilities")
+    assert_equal [{"currency" => "USD", "amount" => "215.40", "unknown" => 0, "count" => 1}], owed.dig("data", "totals")
+  end
+
   test "possible duplicates are found by institution, type and last four digits" do
     account(@user, "BoA checking", "checking", 50, bank_name: "Bank of America", last4: "4821")
     found = read("accounts.duplicates")

@@ -128,9 +128,12 @@ module Finance
          archived: account.archived?}
       end
 
-      def totals(list)
+      # Per-currency totals. Ledger-signed by default, so a mixed list nets what is owed against what is held
+      # (PWA-026: summing `shown` added card debt to cash). `owed: true` totals the amount owed, for a list of
+      # liabilities only. Mirrored by readAccounts in clients/universal/src/accounts/localBackend.ts.
+      def totals(list, owed: false)
         list.group_by { |a| currency_of(a) }.sort_by { |code, _| (code == profile_currency) ? "" : code }.map do |code, group|
-          known = group.filter_map { |a| shown(a) }
+          known = group.filter_map { |a| owed ? shown(a) : balances[a.id] }
           {currency: code, amount: (decimal(known.sum) if known.any?), unknown: group.size - known.size, count: group.size}
         end
       end
@@ -153,7 +156,7 @@ module Finance
         list = accounts.ordered.reject(&:archived?).select(&:liability?)
         list = list.select { |a| a.display_type == args["type"] || BankAccount::SUBTYPES[a.display_type] == args["type"] } if args["type"].present?
         rows = list.map { |a| describe(a) }
-        sums = totals(list)
+        sums = totals(list, owed: true)
         summary = if list.empty?
           message("liabilities_none", "No liability accounts.")
         else
