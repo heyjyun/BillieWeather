@@ -7,8 +7,9 @@ import type { TransferStatement } from "./store";
 
 const ENDPOINT = `${API_ORIGIN}/api/client/v1/finance/statements`;
 
-/** Sends one statement. `created` is false when the cloud already had that file. */
-export async function uploadStatement(token: string, statement: TransferStatement): Promise<{ id: number; created: boolean }> {
+/** Sends one statement. `created` is false when the cloud already had that file, or already had
+ *  every one of its rows (the server then creates no statement, so `id` is null). */
+export async function uploadStatement(token: string, statement: TransferStatement): Promise<{ id: number | null; created: boolean }> {
   let response: Response;
   try {
     response = await fetch(ENDPOINT, {
@@ -41,6 +42,9 @@ export async function uploadStatement(token: string, statement: TransferStatemen
   const json = (await response.json().catch(() => ({}))) as { id?: number; created?: boolean; error?: string };
   if (response.status === 401) throw new AccountError("unauthorized");
   if (response.status === 429) throw new AccountError("rate_limited");
+  // 409 means two different things: every row is already in the cloud (nothing to add, so the
+  // statement is skipped like an identical file), or the book currencies differ (a real error).
+  if (response.status === 409 && json.error === "all_duplicates") return { id: null, created: false };
   if (response.status === 409) throw new AccountError("invalid", "currency_mismatch");
   if (!response.ok) throw new AccountError("unknown");
   return { id: Number(json.id), created: json.created === true };
