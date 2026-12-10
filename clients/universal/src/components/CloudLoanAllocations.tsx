@@ -10,6 +10,7 @@ import {
   deliverCloudLoans,
   discardCloudLoan,
   enqueueCloudLoan,
+  requeueCloudLoan,
   queuedCloudLoans,
   refreshCloudLoans,
 } from "../services/loanAllocationQueue";
@@ -30,6 +31,9 @@ const messages = {
     "Could not complete this action. Check your connection and amounts.",
     "Website financing",
     "Website fixed assets",
+    "The website could not process this split. It is kept here: send it again or discard it.",
+    "Send again",
+    "Discard split",
   ],
   "zh-CN": [
     "网站贷款还款",
@@ -45,6 +49,9 @@ const messages = {
     "未能完成操作，请检查连接和金额。",
     "网站融资工具",
     "网站固定资产",
+    "网站暂时无法处理这笔分摊。它已保留在此：可以重新发送或放弃。",
+    "重新发送",
+    "放弃分摊",
   ],
   "zh-TW": [
     "網站貸款還款",
@@ -60,6 +67,9 @@ const messages = {
     "無法完成操作，請確認連線和金額。",
     "網站融資工具",
     "網站固定資產",
+    "網站暫時無法處理這筆分攤。它已保留在此：可以重新傳送或捨棄。",
+    "重新傳送",
+    "捨棄分攤",
   ],
   ja: [
     "ウェブのローン返済",
@@ -75,6 +85,9 @@ const messages = {
     "接続と入力金額を確認してください。",
     "ウェブの融資管理",
     "ウェブの固定資産",
+    "ウェブ側でこの内訳を処理できませんでした。ここに保存されています。再送信するか破棄してください。",
+    "再送信",
+    "内訳を破棄",
   ],
   ko: [
     "웹 대출 상환",
@@ -90,6 +103,9 @@ const messages = {
     "연결과 입력 금액을 확인하세요.",
     "웹 금융 관리",
     "웹 고정 자산",
+    "웹사이트가 이 배분을 처리하지 못했습니다. 여기에 보관되어 있습니다. 다시 보내거나 삭제하세요.",
+    "다시 보내기",
+    "배분 삭제",
   ],
   es: [
     "Pagos de préstamos de la web",
@@ -105,6 +121,9 @@ const messages = {
     "Revisa la conexión y los importes.",
     "Financiación web",
     "Activos fijos web",
+    "La web no pudo procesar este desglose. Se conserva aquí: vuelve a enviarlo o descártalo.",
+    "Enviar de nuevo",
+    "Descartar desglose",
   ],
 };
 
@@ -222,13 +241,27 @@ export function CloudLoanAllocations() {
             <div key={card.event_id}>
               <p>
                 {card.day} · {card.loan} · {card.payment} {card.currency} ·{" "}
-                {state === "conflict" ? m[7] : m[6]}
+                {state === "conflict" ? m[7] : state === "held" ? m[13] : m[6]}
               </p>
               <small>
                 {c.interest}: {command.interest} · {m[3]}: {command.fees ?? "0"}{" "}
                 · {m[4]}: {command.escrow ?? "0"}
               </small>
-              {state === "conflict" ? (
+              {state === "held" && (
+                <button
+                  type="button"
+                  disabled={busy || offline}
+                  onClick={() =>
+                    void action(async () => {
+                      await requeueCloudLoan(store, owner, card.event_id, command.client_key);
+                      await deliverCloudLoans(store, owner, getToken, { force: true });
+                    })
+                  }
+                >
+                  {m[14]}
+                </button>
+              )}
+              {state !== "queued" ? (
                 <button
                   type="button"
                   disabled={busy}
@@ -243,14 +276,14 @@ export function CloudLoanAllocations() {
                     )
                   }
                 >
-                  {m[8]}
+                  {state === "held" ? m[15] : m[8]}
                 </button>
               ) : (
                 <button
                   type="button"
                   disabled={busy || offline}
                   onClick={() =>
-                    void action(() => deliverCloudLoans(store, owner, getToken))
+                    void action(() => deliverCloudLoans(store, owner, getToken, { force: true }))
                   }
                 >
                   {m[2]}
