@@ -1,6 +1,8 @@
 module Finance
   # Check user-controlled provider inputs separately from API authorization headers.
   module ProviderPrivacy
+    # FX snapshot ids are SHA-256 hex digests; a long digit run inside one is not a card number.
+    DIGEST = /\b[0-9a-f]{64}\b/i
     NUMBER = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/
     CREDENTIAL = %r{
       -----BEGIN\s[A-Z\s]*PRIVATE\sKEY----- |
@@ -14,7 +16,7 @@ module Finance
     }ix
 
     def self.sensitive?(text)
-      NUMBER.match?(text) || CREDENTIAL.match?(text)
+      NUMBER.match?(text.to_s.gsub(DIGEST, " ")) || CREDENTIAL.match?(text)
     end
   end
 end

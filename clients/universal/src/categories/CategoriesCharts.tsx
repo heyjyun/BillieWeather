@@ -61,9 +61,11 @@ export function CategoriesDonut({ rows, c, money, currency, onSelect }: {
       </svg>
       <ul className="cat-legend">
         {arcs.map((arc) => (
-          <li key={arc.category} onClick={() => arc.category !== "__other" && onSelect(arc.category)} style={{ cursor: arc.category === "__other" ? "default" : "pointer" }}>
-            <i style={{ background: arc.color }} aria-hidden="true" /> {arc.category === "__other" ? "—" : arc.category}
-            <span className="cat-legend-amount">{money(arc.amount, currency)} ({Math.round((arc.amount / total) * 100)}%)</span>
+          <li key={arc.category}>
+            <button type="button" className="cat-legend-item" disabled={arc.category === "__other"} onClick={() => onSelect(arc.category)}>
+              <i style={{ background: arc.color }} aria-hidden="true" /> {arc.category === "__other" ? "—" : arc.category}
+              <span className="cat-legend-amount">{money(arc.amount, currency)} ({Math.round((arc.amount / total) * 100)}%)</span>
+            </button>
           </li>
         ))}
       </ul>

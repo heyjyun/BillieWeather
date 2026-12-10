@@ -212,6 +212,7 @@
   },
   "library": {
    "label": "Report Library",
+   "generateFailed": "Billie could not generate a custom report for this request. Showing the closest matches instead.",
    "search": "Search reports",
    "searchPlaceholder": "Search, or describe the report you want",
    "personal": "Personal",
@@ -597,6 +598,7 @@
   },
   "library": {
    "label": "Biblioteca de informes",
+   "generateFailed": "Billie no pudo generar un informe personalizado para esta solicitud. Se muestran las coincidencias más cercanas.",
    "search": "Buscar informes",
    "searchPlaceholder": "Busca o describe el informe que quieres",
    "personal": "Personal",
@@ -982,6 +984,7 @@
   },
   "library": {
    "label": "レポートライブラリ",
+   "generateFailed": "この依頼に合わせたレポートを生成できませんでした。近い候補を表示しています。",
    "search": "レポートを検索",
    "searchPlaceholder": "検索するか、欲しいレポートを文章で入力",
    "personal": "個人",
@@ -1367,6 +1370,7 @@
   },
   "library": {
    "label": "보고서 라이브러리",
+   "generateFailed": "이 요청에 맞는 맞춤 보고서를 생성하지 못했습니다. 가장 가까운 결과를 표시합니다.",
    "search": "보고서 검색",
    "searchPlaceholder": "검색하거나 원하는 보고서를 설명해 보세요",
    "personal": "개인",
@@ -1752,6 +1756,7 @@
   },
   "library": {
    "label": "报表库",
+   "generateFailed": "Billie 无法为此请求生成自定义报表，已显示最接近的结果。",
    "search": "搜索报表",
    "searchPlaceholder": "搜索，或描述你想要的报表",
    "personal": "个人",
@@ -2137,6 +2142,7 @@
   },
   "library": {
    "label": "報表庫",
+   "generateFailed": "Billie 無法為此請求產生自訂報表，已顯示最接近的結果。",
    "search": "搜尋報表",
    "searchPlaceholder": "搜尋，或描述你想要的報表",
    "personal": "個人",

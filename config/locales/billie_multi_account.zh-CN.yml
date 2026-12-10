@@ -29,8 +29,7 @@ zh-CN:
       removed: 已从此设备移除该账户。
       signed_out_current: 你已退出该账户，其他账户仍保持登录。
       signed_out_all: 你已退出此设备上的所有账户。
-      limit_reached:
-        other: 此设备最多可保持 %{count} 个账户登录。请先移除一个。
+      limit_reached: 此设备最多可保持 %{count} 个账户登录。请先移除一个。
       not_available: 该账户未在此设备上登录。
       rate_limited: 账户切换过于频繁，请稍等一分钟后重试。
       choose_title: 选择账户

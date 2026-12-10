@@ -124,6 +124,14 @@ const VISUALIZED_VIEWS = new Set<BudgetView>(["table", "pie", "bar", "timeline",
 const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (match, key: string) => (key in vars ? String(vars[key]) : match));
 const indent = (label: string, depth = 0) => `${"   ".repeat(depth)}${label}`;
 
+/** Formats a date-only "YYYY-MM-DD" in the viewer's calendar. `new Date("YYYY-MM-DD")` parses as UTC midnight,
+ * which toLocaleDateString shows as the previous day west of UTC; parse the parts as a local date instead. */
+export function formatDateOnly(value: string, locale: Locale): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return new Date(value).toLocaleDateString(locale);
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString(locale);
+}
+
 /** Builds a notification's display text from its `kind` template and whichever of `amount`/`threshold`/
  * `date` that kind's payload carries (Finance::BudgetNotifications#evaluate writes only the fields its
  * kind uses; `amount` crosses the wire as a decimal-string major-unit amount, same as everywhere else). */
@@ -132,7 +140,7 @@ function notificationMessage(item: NotificationItem, kinds: Record<string, strin
   const vars: Record<string, string | number> = { budget: item.budgetLabel };
   if (amount !== undefined) vars.amount = money(decimalToCents(amount));
   if (threshold !== undefined) vars.threshold = threshold;
-  if (date !== undefined) vars.date = new Date(date).toLocaleDateString(locale);
+  if (date !== undefined) vars.date = formatDateOnly(date, locale);
   return fill(kinds[item.kind] ?? item.kind, vars);
 }
 

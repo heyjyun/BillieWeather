@@ -48,6 +48,8 @@
 .cat-donut-hole { fill: var(--bw-panel-bg, #fff); }
 .cat-legend { list-style: none; margin: 0; padding: 0; flex: 1 1 14rem; }
 .cat-legend li { display: flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0; }
+.cat-legend-item { display: flex; align-items: center; gap: 0.4rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.cat-legend-item:disabled { cursor: default; }
 .cat-legend i { width: 0.7rem; height: 0.7rem; border-radius: 0.2rem; display: inline-block; flex-shrink: 0; }
 .cat-legend-amount { margin-inline-start: auto; opacity: 0.85; }
 

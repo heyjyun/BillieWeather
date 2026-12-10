@@ -62,8 +62,7 @@ ja:
         spending_summary: 今月、お金の大半は何に使われましたか？
         explain_transaction: この取引について知っておくべきことは？
       next_step:
-        uncategorized_transactions:
-          other: "未分類の取引が%{count}件あります。整理を手伝ってもらえますか？"
+        uncategorized_transactions: "未分類の取引が%{count}件あります。整理を手伝ってもらえますか？"
         spending_exceeds_income: 最近、支出が収入を上回っています。まず何を確認すべきですか？
         top_category: "今月は%{category}が最大の支出でした。これは普段どおりですか？"
         getting_started: これまでの私の家計について何がわかりますか？

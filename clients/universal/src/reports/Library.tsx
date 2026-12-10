@@ -3,7 +3,7 @@
 // their accounting basis disclosed. Search filters by keyword and, for a described request, uses the
 // shared deterministic resolver (Level 0/1; workstream F) — never a model unless the backend offers
 // Level 2 and the person asks.
-import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { studio } from "@billie/reporting";
 import type { ReportsBackend, ResolveOutcome } from "./backend";
 import { resolveRequest, type LoadFont } from "./deps";
@@ -63,6 +63,9 @@ export function Library({ backend, features, loadFont, onOpenInBuilder, business
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const searchId = useId();
+  // Monotonic id of the latest describe request: a slower, older generateDefinition() must never overwrite
+  // a newer submit's result (or one the person has since typed past), so only the matching id may apply.
+  const requestSeq = useRef(0);
   const available = useMemo(() => studio.availableTemplates(features), [features]);
   const index = useMemo(() => new Map(available.map((entry) => [entry.id, searchText(entry, t)])), [available, t]);
   const terms = query.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
@@ -73,19 +76,22 @@ export function Library({ backend, features, loadFont, onOpenInBuilder, business
   const business = ordered.filter((entry) => entry.audience === "business");
   const businessAvailable = available.some((entry) => entry.audience === "business");
 
-  useEffect(() => { setOutcome(null); }, [query]);
+  useEffect(() => { requestSeq.current += 1; setOutcome(null); }, [query]);
+  useEffect(() => () => { requestSeq.current += 1; }, []);
 
   function describe(event: FormEvent) {
     event.preventDefault();
     const text = query.trim();
     if (!text) return;
+    const requestId = ++requestSeq.current;
+    setStatus("");
     const result = resolveRequest(text, { locale: t.locale, today: backend.today(), features }) as ResolveOutcome;
     setOutcome(result);
     if (result.matched?.kind === "system_template") backend.signal("template_selected", { templateId: result.matched.id });
     if (result.level === 2 && backend.generateDefinition) {
       backend.generateDefinition({ text, locale: t.locale, context: { templates: available.map((entry) => entry.id) } })
-        .then((generated) => { if (generated) setOutcome(generated); })
-        .catch(() => undefined);
+        .then((generated) => { if (requestId === requestSeq.current && generated) setOutcome(generated); })
+        .catch(() => { if (requestId === requestSeq.current) setStatus(t.c.library.generateFailed); });
     }
   }
 

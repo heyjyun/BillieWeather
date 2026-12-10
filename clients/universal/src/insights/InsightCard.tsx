@@ -4,6 +4,9 @@ import type {InsightCardData, InsightRating} from "./types";
 import type {InsightsCopy} from "../i18n/insights";
 import {FeedbackControls} from "./FeedbackControls";
 
+// Web gets its copy from Rails (data-copy JSON), which may predate `actionFailed`.
+const FALLBACK_ACTION_FAILED = "That didn't work. Please try again.";
+
 interface Props {
   card: InsightCardData;
   copy: InsightsCopy;
@@ -27,12 +30,14 @@ export function InsightCard({card, copy, locale, onEvent, onRate, onWithdrawRati
   const [commandState, setCommandState] = useState<PanelState | null>(null);
   const [commandBusy, setCommandBusy] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [actionError, setActionError] = useState(false);
   const p = PANEL_STRINGS[locale] ?? PANEL_STRINGS.en;
   const dismissed = card.action_state === "dismissed";
   const hasExecutableAction = Boolean(card.recommended_action?.steps?.length);
 
   useEffect(() => {
-    if (!dismissed) void onEvent("opened");
+    // Telemetry only: a failed "opened" event is not worth interrupting the person for, but must not be an unhandled rejection.
+    if (!dismissed) void Promise.resolve(onEvent("opened")).catch(() => undefined);
     // Only once per card, when it first mounts already-visible — not on every re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card.id]);
@@ -41,7 +46,18 @@ export function InsightCard({card, copy, locale, onEvent, onRate, onWithdrawRati
 
   function revealWhy() {
     setShowWhy(true);
-    if (!reviewedEvidence) { setReviewedEvidence(true); void onEvent("evidence_reviewed"); }
+    if (!reviewedEvidence) { setReviewedEvidence(true); void Promise.resolve(onEvent("evidence_reviewed")).catch(() => undefined); }
+  }
+
+  // Dismiss/Later are user-visible actions: the page only removes the card after the call resolves, so on
+  // failure the card stays and the person is told, instead of the click silently doing nothing.
+  async function runCardEvent(kind: "deferred" | "dismissed") {
+    setActionError(false);
+    try {
+      await onEvent(kind);
+    } catch {
+      setActionError(true);
+    }
   }
 
   // Proposes this card's steps through BillieCommand::Gateway#propose — the exact same preview/
@@ -115,11 +131,12 @@ export function InsightCard({card, copy, locale, onEvent, onRate, onWithdrawRati
         <button type="button" className="bw-chat-clear" onClick={() => (showWhy ? setShowWhy(false) : revealWhy())}>
           {copy.whyAmISeeingThis}
         </button>
-        <button type="button" className="bw-chat-clear" onClick={() => void onEvent("deferred")}>{copy.later}</button>
-        <button type="button" className="bw-chat-clear" onClick={() => void onEvent("dismissed")}>{copy.dismiss}</button>
+        <button type="button" className="bw-chat-clear" onClick={() => void runCardEvent("deferred")}>{copy.later}</button>
+        <button type="button" className="bw-chat-clear" onClick={() => void runCardEvent("dismissed")}>{copy.dismiss}</button>
       </div>
       <FeedbackControls card={card} copy={copy} onRate={onRate} onWithdraw={onWithdrawRating} />
       </div>
+      {actionError ? <p className="fic-action-failed" role="alert">{copy.actionFailed ?? FALLBACK_ACTION_FAILED}</p> : null}
 
       {commandState && commandState.phase === "confirm" && commandState.confirmation ? (
         <div className="fic-action-confirm" data-confirm>

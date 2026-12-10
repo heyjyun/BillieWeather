@@ -62,8 +62,7 @@ ko:
         spending_summary: 이번 달 돈을 가장 많이 쓴 곳은?
         explain_transaction: 이 거래에 대해 알아야 할 점은?
       next_step:
-        uncategorized_transactions:
-          other: "분류되지 않은 거래가 %{count}건 있어요. 정리하는 걸 도와줄 수 있나요?"
+        uncategorized_transactions: "분류되지 않은 거래가 %{count}건 있어요. 정리하는 걸 도와줄 수 있나요?"
         spending_exceeds_income: 최근 지출이 수입을 넘어섰어요. 먼저 무엇을 확인해야 할까요?
         top_category: "이번 달 가장 큰 지출은 %{category}였어요. 저에게는 평소와 같은 건가요?"
         getting_started: 지금까지 제 재정 상태에 대해 무엇을 알려줄 수 있나요?

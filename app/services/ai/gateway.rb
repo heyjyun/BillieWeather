@@ -41,6 +41,7 @@ module Ai
           usage_event_ids << reservation.id
         rescue Error => error
           error.provider_name = target.name
+          error.usage_event_ids = usage_event_ids
           UsageMeter.blocked!(user: user, target: target, task: request.task, error: error)
           last_error = error
           next if index < targets.length - 1 && %i[unsupported unavailable].include?(error.code)
@@ -63,6 +64,7 @@ module Ai
         rescue Error => error
           Rails.cache.write(circuit_key(target), true, expires_in: 15.seconds) if %i[unavailable timeout].include?(error.code)
           error.provider_name = target.name
+          error.usage_event_ids = usage_event_ids
           UsageMeter.finish!(user: user, reservation: reservation, target: target, error: error, duration_ms: elapsed(started), attempts: adapter.attempts)
           last_error = error
           raise unless !emitted && %i[unavailable timeout].include?(error.code) && index < targets.length - 1

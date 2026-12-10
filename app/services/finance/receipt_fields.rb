@@ -6,6 +6,23 @@ module Finance
 
     module_function
 
+    # Same comma rule as the clients (clients/universal/src/services/receipt.ts amountCents), but strict:
+    # "12,50" is 12.50 (one comma, 1-2 final digits, no "."); "1,234" and "1,234.56" group thousands
+    # (every group exactly 3 digits); anything else ("1,2,3", "12,5000", "1.234,56") stays unreadable
+    # so it is rejected as amount_invalid instead of guessed.
+    def plain_amount(text)
+      clean = text.delete_prefix("$")
+      return clean unless clean.include?(",")
+      sign, digits = clean.match(/\A([+-]?)(.*)\z/).captures
+      if digits.match?(/\A\d+,\d{1,2}\z/)
+        "#{sign}#{digits.tr(",", ".")}"
+      elsif digits.match?(/\A\d{1,3}(,\d{3})+(\.\d+)?\z/)
+        "#{sign}#{digits.delete(",")}"
+      else
+        clean
+      end
+    end
+
     def clean(user, fields)
       fields = fields.to_h.stringify_keys.slice(*Receipt::EDITABLE)
       errors = []
@@ -27,7 +44,7 @@ module Finance
           (value.nil? || value.to_s.match?(/\A[0-2]\d:[0-5]\d\z/)) ? value : errors << "purchased_at_time_invalid"
         when *MONEY
           next cleaned[name.to_sym] = nil if value.nil?
-          amount = BigDecimal(value.to_s.delete(",").delete_prefix("$"), exception: false)
+          amount = BigDecimal(plain_amount(value.to_s), exception: false)
           if amount&.finite? && amount == amount.round(2) && amount.abs < 10**13
             %w[total tip discount].include?(name) ? amount.abs : amount
           else

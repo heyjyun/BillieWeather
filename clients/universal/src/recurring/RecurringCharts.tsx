@@ -117,8 +117,10 @@ function CurrencyCharts({ rows, c, fmt, today, onSelectCategory }: ChartProps) {
           </svg>
           <ul className="rb-donut-legend">
             {arcs.map((arc) => (
-              <li key={arc.category} onClick={() => onSelectCategory(arc.category === "—" ? null : arc.category)}>
-                <i style={{ background: arc.color }} /> {arc.category} — {fmt.money(String(arc.value), rows[0]?.currency ?? "USD")}
+              <li key={arc.category}>
+                <button type="button" className="rb-donut-legend-item" onClick={() => onSelectCategory(arc.category === "—" ? null : arc.category)}>
+                  <i style={{ background: arc.color }} aria-hidden="true" /> {arc.category} — {fmt.money(String(arc.value), rows[0]?.currency ?? "USD")}
+                </button>
               </li>
             ))}
           </ul>

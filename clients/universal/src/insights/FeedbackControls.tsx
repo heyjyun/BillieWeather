@@ -32,6 +32,7 @@ export function FeedbackControls({card, copy, onRate, onWithdraw}: Props) {
   const [reasons, setReasons] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const reasonList = picking === "helpful" ? POSITIVE_REASONS : NEGATIVE_REASONS;
   const reasonLabels = picking === "helpful" ? copy.positiveReasons : copy.negativeReasons;
@@ -49,13 +50,18 @@ export function FeedbackControls({card, copy, onRate, onWithdraw}: Props) {
   async function submit() {
     if (!picking || busy) return;
     setBusy(true);
+    setFailed(false);
     try {
       await onRate(picking, reasons, note);
       setPicking(null);
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
   }
+
+  const errorNote = failed ? <p className="fic-action-failed" role="alert">{copy.actionFailed ?? "That didn't work. Please try again."}</p> : null;
 
   if (card.feedback && picking === null) {
     return (
@@ -63,7 +69,8 @@ export function FeedbackControls({card, copy, onRate, onWithdraw}: Props) {
         <ThumbIcon down={card.feedback.rating !== "helpful"} filled />
         <span className="bw-caption">{card.feedback.rating === "helpful" ? copy.helpful : copy.notHelpful}</span>
         <button type="button" className="bw-chat-clear" onClick={() => startPicking(card.feedback!.rating === "helpful" ? "not_helpful" : "helpful")}>{copy.changeRating}</button>
-        <button type="button" className="bw-chat-clear" disabled={busy} onClick={() => { setBusy(true); onWithdraw().finally(() => setBusy(false)); }}>{copy.withdrawRating}</button>
+        <button type="button" className="bw-chat-clear" disabled={busy} onClick={() => { setBusy(true); setFailed(false); Promise.resolve(onWithdraw()).catch(() => setFailed(true)).finally(() => setBusy(false)); }}>{copy.withdrawRating}</button>
+        {errorNote}
       </div>
     );
   }
@@ -84,6 +91,7 @@ export function FeedbackControls({card, copy, onRate, onWithdraw}: Props) {
           <button type="button" className="bw-button bw-button-dark" disabled={busy} onClick={submit}>{copy.submit}</button>
           <button type="button" className="bw-chat-clear" onClick={() => setPicking(null)}>{copy.cancel}</button>
         </div>
+        {errorNote}
       </div>
     );
   }

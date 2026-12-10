@@ -62,8 +62,7 @@ zh-CN:
         spending_summary: 这个月我的钱主要花在哪里？
         explain_transaction: 关于这笔交易我需要了解什么？
       next_step:
-        uncategorized_transactions:
-          other: "我有 %{count} 笔未分类的交易，可以帮我整理一下吗？"
+        uncategorized_transactions: "我有 %{count} 笔未分类的交易，可以帮我整理一下吗？"
         spending_exceeds_income: 我最近的支出超过了收入，应该先看看什么？
         top_category: "这个月 %{category} 是我最大的支出，这对我来说正常吗？"
         getting_started: 到目前为止，你能告诉我关于我财务状况的什么信息？

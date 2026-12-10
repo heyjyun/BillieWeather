@@ -19,6 +19,8 @@ export interface InsightsCopy {
   submit: string;
   cancel: string;
   freshnessAsOf: string;
+  /** Shown when dismiss/later/rate/withdraw fails. Optional: Web copy comes from Rails and may predate it. */
+  actionFailed?: string;
   priority: {high: string; medium: string; low: string};
   learningConfirmedTitle: string;
   learningPendingTitle: string;
@@ -53,6 +55,7 @@ const en: InsightsCopy = {
   submit: "Submit feedback",
   cancel: "Cancel",
   freshnessAsOf: "As of",
+  actionFailed: "That didn't work. Please try again.",
   priority: {high: "High priority", medium: "Medium priority", low: "Low priority"},
   learningConfirmedTitle: "What Billie has confirmed",
   learningPendingTitle: "Still learning",
@@ -103,6 +106,7 @@ const es: InsightsCopy = {
   submit: "Enviar valoración",
   cancel: "Cancelar",
   freshnessAsOf: "Actualizado el",
+  actionFailed: "No se pudo completar la acción. Inténtalo de nuevo.",
   priority: {high: "Prioridad alta", medium: "Prioridad media", low: "Prioridad baja"},
   learningConfirmedTitle: "Lo que Billie ha confirmado",
   learningPendingTitle: "Aún aprendiendo",
@@ -153,6 +157,7 @@ const ja: InsightsCopy = {
   submit: "フィードバックを送信",
   cancel: "キャンセル",
   freshnessAsOf: "更新日",
+  actionFailed: "操作に失敗しました。もう一度お試しください。",
   priority: {high: "優先度：高", medium: "優先度：中", low: "優先度：低"},
   learningConfirmedTitle: "Billie が確認したこと",
   learningPendingTitle: "学習中",
@@ -203,6 +208,7 @@ const ko: InsightsCopy = {
   submit: "피드백 제출",
   cancel: "취소",
   freshnessAsOf: "기준일",
+  actionFailed: "작업에 실패했습니다. 다시 시도해 주세요.",
   priority: {high: "우선순위 높음", medium: "우선순위 보통", low: "우선순위 낮음"},
   learningConfirmedTitle: "Billie가 확인한 내용",
   learningPendingTitle: "학습 중",
@@ -253,6 +259,7 @@ const zhCN: InsightsCopy = {
   submit: "提交反馈",
   cancel: "取消",
   freshnessAsOf: "更新于",
+  actionFailed: "操作失败，请重试。",
   priority: {high: "高优先级", medium: "中优先级", low: "低优先级"},
   learningConfirmedTitle: "Billie 已确认的内容",
   learningPendingTitle: "仍在学习",
@@ -303,6 +310,7 @@ const zhTW: InsightsCopy = {
   submit: "提交回饋",
   cancel: "取消",
   freshnessAsOf: "更新於",
+  actionFailed: "操作失敗，請重試。",
   priority: {high: "高優先順序", medium: "中優先順序", low: "低優先順序"},
   learningConfirmedTitle: "Billie 已確認的內容",
   learningPendingTitle: "仍在學習",
