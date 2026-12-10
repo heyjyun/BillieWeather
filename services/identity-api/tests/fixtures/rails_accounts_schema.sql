@@ -72,6 +72,7 @@ CREATE TABLE public.users (
     unlock_token character varying,
     locked_at timestamp(6) without time zone,
     google_uid character varying,
+    password_chosen_at timestamp(6) without time zone,
     usage_region character varying(2),
     usage_region_pending boolean DEFAULT false NOT NULL,
     nickname character varying(40),

@@ -24,7 +24,8 @@ Local SQLite (financial data) never leaves the device during registration.
 | `config.py` | Environment settings; production refuses unsafe values |
 | `schema.py` + `migrations/` | Additive `identity` schema migrations; Rails schema compatibility check |
 | `accounts.py` | The only code that touches Rails tables: account creation (user + team + admin membership), Google linking, failed-attempt counting |
-| `registration.py` | Email/password sign-up, one-click emailed link, status, resend, cancel |
+| `registration.py` | Email/password sign-up: emailed link and code, proof by the registering client, status, resend, cancel |
+| `devices.py` | Fixed-vocabulary label of the device that started a sign-up |
 | `google.py` | Google OAuth (code + PKCE + nonce), ID-token verification, app polling, linking |
 | `assertions.py` | Ed25519 single-use sign-in assertions for Rails `POST /api/client/v1/session/google` |
 | `passwords.py` | Devise-compatible bcrypt, Have I Been Pwned check |
@@ -60,19 +61,22 @@ and their Devise passwords link Google.
 
 ## Email verification design
 
-Rails has no `:confirmable`, so a `users` row can sign in as soon as it exists. Therefore the
-Rails row is created **only after** the emailed one-click link is used. Until then the sign-up lives in
-`identity.pending_registrations`. Full design, including the scanner-safe link page:
+Rails has no `:confirmable`, so a `users` row can sign in as soon as it exists. Therefore the Rails row is
+created **only after** the client that started the sign-up has itself proven the mailbox and then asked to
+finish. Until then the sign-up lives in `identity.pending_registrations`. Full design and threat model:
 [docs/architecture/email-verification.md](../../docs/architecture/email-verification.md).
 
-- The link token (256 bits) is stored only as an HMAC digest, is single use, and expires 24 hours after
-  it was sent. Using it creates the account atomically; a replay answers `409 link_used`.
-- Using a link never signs anyone in. The registering client polls `/status` with its secret and signs in
-  through Rails with the password it holds, so someone who starts a sign-up for another person's address
-  never gets a session from that person's click.
-- Resend: 60 s apart, 5 emails in total, only the newest link works. Per-IP and per-address windows on top.
+- A registration is verified only by a request that carries both the registration secret (held by the client
+  that registered) and proof of the mailbox: the link token (the link opened in the browser that started the
+  sign-up) or the 8-digit code from the email (typed into the client that started it). A link opened anywhere
+  else changes nothing and shows the code, the starting device and the starting time.
+- The link token (256 bits) and the code derived from it are stored only as HMAC digests and expire 24 hours
+  after they were sent. Five wrong codes end the registration.
+- Verifying never creates the account and never signs anyone in. The registering client calls `/complete`
+  and then signs in through Rails with the password it holds.
+- Resend: 60 s apart, 5 emails in total, only the newest link and code work. Per-IP and per-address windows on top.
 - No enumeration: an address that already has an account gets the same 202 response; the owner
-  receives a "you already have an account" email with no link.
+  receives a "you already have an account" email with no link and no code.
 - Only HMAC-SHA256 digests of secrets and tokens are stored; the password hash is erased when the
   registration ends; `purge()` deletes old rows.
 

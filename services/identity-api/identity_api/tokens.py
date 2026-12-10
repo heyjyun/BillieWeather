@@ -23,6 +23,14 @@ def new_code() -> str:
     return f"{secrets.randbelow(10**CODE_DIGITS):0{CODE_DIGITS}d}"
 
 
+def derive_code(key: bytes, purpose: str, value: str) -> str:
+    """A CODE_DIGITS-digit code that only someone holding `value` (a 256-bit secret) and the key can compute.
+    The sign-up code is derived from the link token, so the email's link and the email's code are one proof in
+    two forms, and the link page can show the code without it ever being stored."""
+    number = int.from_bytes(hmac.new(key, f"{purpose}\x00{value}".encode(), hashlib.sha256).digest()[:8], "big")
+    return f"{number % 10**CODE_DIGITS:0{CODE_DIGITS}d}"
+
+
 def normalize_code(value: object) -> str:
     return re.sub(r"[\s\-]", "", str(value or ""))
 

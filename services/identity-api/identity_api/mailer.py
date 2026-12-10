@@ -129,8 +129,9 @@ class MemoryMailer:
 
 # --- messages -------------------------------------------------------------------------------
 
-def verification_message(to: str, url: str, hours: int, locale: str | None) -> Message:
-    rendered = email_templates.signup_link(url, hours, locale)
+def verification_message(to: str, url: str, hours: int, locale: str | None, *, code: str | None = None,
+                         device: str | None = None, started_at=None) -> Message:  # noqa: ANN001
+    rendered = email_templates.signup_link(url, hours, locale, code=code, device=device, started_at=started_at)
     return Message(to=to, subject=rendered.subject, text=rendered.text, html=rendered.html, kind="signup_link")
 
 

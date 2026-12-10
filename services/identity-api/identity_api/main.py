@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict
 
-from . import logs
+from . import devices, logs
 from .config import Settings, get_settings
 from .db import Database
 from .assertions import AssertionSigner, load_private_key
@@ -28,7 +28,7 @@ from .origin_guard import OriginGuardMiddleware
 from .standby import Fenced, StandbyMiddleware
 from .standby import message as standby_message
 from .ratelimit import PostgresRateLimiter, RateLimited, RateLimiter
-from .registration import RegistrationInput, RegistrationService
+from .registration import VERIFICATION, RegistrationInput, RegistrationService
 from . import schema_version
 from .schema import compatibility_problems, identity_schema_ready
 from .validation import PASSWORD_MAX, PASSWORD_MIN, normalize_email
@@ -141,14 +141,23 @@ class RegisterBody(Body):
     nickname: str | None = None
     locale: str | None = None
     accepted_policy_version: str | None = None
+    # "app" from the BillieWeather apps (their web views carry no browser name); only labels the device.
+    client: str | None = None
 
 
 class SecretBody(Body):
     registration_secret: str | None = None
 
 
+class CodeBody(SecretBody):
+    code: str | None = None
+
+
 class VerifyBody(Body):
     token: str | None = None
+    # Sent only by the browser that started the registration; without them the link verifies nothing.
+    registration_id: str | None = None
+    registration_secret: str | None = None
 
 
 class FlowStartBody(Body):
@@ -302,8 +311,9 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                 # Passwordless "Sign in with Google": this service can sign assertions for Rails.
                 "google_sign_in": svc().google.client is not None and svc().google.signer is not None,
                 "password": {"min": PASSWORD_MIN, "max": PASSWORD_MAX},
-                # Email sign-up is verified by a single-use emailed link (no typed codes).
-                "verification": "link", "resend_interval": 60,
+                # Email sign-up is verified by the registering client itself: the emailed link opened in the
+                # browser that started it, or the emailed code typed into the client that started it.
+                "verification": VERIFICATION, "resend_interval": 60,
                 # Lets a development client say "not emailed, see the outbox" instead of "we emailed".
                 "mail_delivery": settings.mail_delivery if settings.production and settings.mail_delivery == "unavailable" else
                                  "postmark" if settings.production else settings.mail_delivery,
@@ -324,7 +334,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                 raise ApiError(403, "registration_closed")
             if body.accepted_policy_version != settings.billie_web_policy_version:
                 raise ApiError(422, "policy_acceptance_required")
-        result = svc().registrations.register(RegistrationInput(**body.model_dump()))
+        result = svc().registrations.register(RegistrationInput(
+            **body.model_dump(exclude={"client"}), client_label=devices.label(request.headers.get("user-agent"), body.client)))
         if result.get("status") == "created":  # verification bypass: the account exists now
             response.status_code = 201
         return result
@@ -332,11 +343,22 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     @app.post("/v1/registrations/verify", status_code=201)
     def verify(body: VerifyBody, request: Request):
         """The emailed link. POST only (with a JSON body, so cross-site requests need CORS preflight): following
-        the link with GET only loads the website page, so link scanners cannot consume it."""
+        the link with GET only loads the website page. 201 `verified` only when the request also carries the id
+        and secret of the same registration (the browser that started it); otherwise 200 `code_required` and
+        nothing changes."""
         require_ready()
         require_email_registration()
         limit(request, "verify_ip")
-        return svc().registrations.verify(body.token)
+        result = svc().registrations.verify(body.token, body.registration_id, body.registration_secret)
+        return result if result["status"] == "verified" else JSONResponse(result, status_code=200)
+
+    @app.post("/v1/registrations/{registration_id}/verify-code")
+    def verify_code(registration_id: str, body: CodeBody, request: Request):
+        """The registering client submits the code from the email or the link page."""
+        require_ready()
+        require_email_registration()
+        limit(request, "verify_ip")
+        return svc().registrations.verify_code(registration_id, body.registration_secret, body.code)
 
     @app.post("/v1/registrations/{registration_id}/status")
     def status(registration_id: str, body: SecretBody, request: Request):

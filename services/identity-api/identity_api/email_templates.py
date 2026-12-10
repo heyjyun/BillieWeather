@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from html import escape
 
+from . import devices
+
 SENDER_NAME = "BillieWeather"
 SUPPORT_EMAIL = "support@billieweather.com"
 SITE = "billieweather.com"
@@ -50,6 +52,11 @@ COPY: dict[str, dict[str, str]] = {
         "link_expiry": "For your security, this link expires in {hours} hours and can only be used once.",
         "link_fallback": "If the button doesn't work, copy and paste this link into your browser:",
         "link_ignore": "If you didn't create a BillieWeather account, you can safely ignore this email.",
+        "link_code_label": "Verification code",
+        "link_code_intro": "Signing up in the app or on another device? Enter this code where you started the sign-up:",
+        "link_started": "This sign-up was started from {device} on {time} (UTC).",
+        "link_started_unknown": "This sign-up was started on {time} (UTC).",
+        "link_code_warning": "Never share this code or forward this email. BillieWeather will never ask you for the code. Without it, nobody else can create an account with your address.",
         "footer_tagline": "BillieWeather · Your finances, made clearer.",
         "footer_privacy": "Privacy Policy",
         "footer_terms": "Terms of Service",
@@ -71,6 +78,11 @@ COPY: dict[str, dict[str, str]] = {
         "link_expiry": "为了你的安全，此链接将在 {hours} 小时后失效，且只能使用一次。",
         "link_fallback": "如果按钮无法使用，请将以下链接复制到浏览器中打开：",
         "link_ignore": "如果你没有注册 BillieWeather 账户，可以放心忽略这封邮件。",
+        "link_code_label": "验证码",
+        "link_code_intro": "在应用或其他设备上注册？请在你开始注册的地方输入此验证码：",
+        "link_started": "此次注册于 {time}（UTC）从 {device} 发起。",
+        "link_started_unknown": "此次注册于 {time}（UTC）发起。",
+        "link_code_warning": "请勿向任何人透露此验证码或转发这封邮件。BillieWeather 绝不会向你索要验证码。没有它，其他人无法用你的邮箱创建账户。",
         "footer_tagline": "BillieWeather · 让你的财务更清晰。",
         "footer_privacy": "隐私政策",
         "footer_terms": "服务条款",
@@ -92,6 +104,11 @@ COPY: dict[str, dict[str, str]] = {
         "link_expiry": "為了你的安全，此連結將在 {hours} 小時後失效，且只能使用一次。",
         "link_fallback": "如果按鈕無法使用，請將以下連結複製到瀏覽器中開啟：",
         "link_ignore": "如果你沒有註冊 BillieWeather 帳戶，可以放心忽略這封郵件。",
+        "link_code_label": "驗證碼",
+        "link_code_intro": "在應用程式或其他裝置上註冊？請在你開始註冊的地方輸入此驗證碼：",
+        "link_started": "此次註冊於 {time}（UTC）從 {device} 發起。",
+        "link_started_unknown": "此次註冊於 {time}（UTC）發起。",
+        "link_code_warning": "請勿向任何人透露此驗證碼或轉寄這封郵件。BillieWeather 絕不會向你索取驗證碼。沒有它，其他人無法用你的信箱建立帳戶。",
         "footer_tagline": "BillieWeather · 讓你的財務更清晰。",
         "footer_privacy": "隱私權政策",
         "footer_terms": "服務條款",
@@ -113,6 +130,11 @@ COPY: dict[str, dict[str, str]] = {
         "link_expiry": "セキュリティのため、このリンクの有効期限は {hours} 時間で、一度しか使用できません。",
         "link_fallback": "ボタンが機能しない場合は、次のリンクをコピーしてブラウザに貼り付けてください：",
         "link_ignore": "BillieWeather アカウントを作成した覚えがない場合は、このメールを無視してください。",
+        "link_code_label": "確認コード",
+        "link_code_intro": "アプリや別のデバイスで登録していますか？登録を始めた画面でこのコードを入力してください：",
+        "link_started": "この登録は {time}（UTC）に {device} から開始されました。",
+        "link_started_unknown": "この登録は {time}（UTC）に開始されました。",
+        "link_code_warning": "このコードを誰にも教えず、このメールを転送しないでください。BillieWeather がコードを尋ねることはありません。コードがなければ、他の人があなたのアドレスでアカウントを作成することはできません。",
         "footer_tagline": "BillieWeather · お金のことを、もっと明快に。",
         "footer_privacy": "プライバシーポリシー",
         "footer_terms": "利用規約",
@@ -134,6 +156,11 @@ COPY: dict[str, dict[str, str]] = {
         "link_expiry": "보안을 위해 이 링크는 {hours}시간 후에 만료되며 한 번만 사용할 수 있습니다.",
         "link_fallback": "버튼이 작동하지 않으면 아래 링크를 복사해 브라우저에 붙여 넣으세요:",
         "link_ignore": "BillieWeather 계정을 만들지 않았다면 이 이메일은 무시하셔도 됩니다.",
+        "link_code_label": "인증 코드",
+        "link_code_intro": "앱이나 다른 기기에서 가입 중이신가요? 가입을 시작한 화면에 이 코드를 입력하세요:",
+        "link_started": "이 가입은 {time}(UTC)에 {device}에서 시작되었습니다.",
+        "link_started_unknown": "이 가입은 {time}(UTC)에 시작되었습니다.",
+        "link_code_warning": "이 코드를 누구에게도 알려 주거나 이 이메일을 전달하지 마세요. BillieWeather는 절대 코드를 요구하지 않습니다. 코드가 없으면 다른 사람이 회원님의 주소로 계정을 만들 수 없습니다.",
         "footer_tagline": "BillieWeather · 더 명확한 재정 관리.",
         "footer_privacy": "개인정보 처리방침",
         "footer_terms": "서비스 약관",
@@ -155,6 +182,11 @@ COPY: dict[str, dict[str, str]] = {
         "link_expiry": "Por tu seguridad, este enlace caduca en {hours} horas y solo puede usarse una vez.",
         "link_fallback": "Si el botón no funciona, copia y pega este enlace en tu navegador:",
         "link_ignore": "Si no creaste una cuenta de BillieWeather, puedes ignorar este correo.",
+        "link_code_label": "Código de verificación",
+        "link_code_intro": "¿Te registras en la app o en otro dispositivo? Introduce este código donde empezaste el registro:",
+        "link_started": "Este registro se inició desde {device} el {time} (UTC).",
+        "link_started_unknown": "Este registro se inició el {time} (UTC).",
+        "link_code_warning": "No compartas este código ni reenvíes este correo. BillieWeather nunca te pedirá el código. Sin él, nadie más puede crear una cuenta con tu dirección.",
         "footer_tagline": "BillieWeather · Tus finanzas, más claras.",
         "footer_privacy": "Política de privacidad",
         "footer_terms": "Términos del servicio",
@@ -180,17 +212,40 @@ class Rendered:
     html: str
 
 
-def signup_link(url: str, hours: int, locale: str | None, year: int | None = None) -> Rendered:
-    """One-click verification email. `url` carries the single-use token in its fragment."""
+def signup_link(url: str, hours: int, locale: str | None, year: int | None = None, *, code: str | None = None,
+                device: str | None = None, started_at: datetime | None = None) -> Rendered:
+    """The sign-up verification email. `url` carries the single-use token in its fragment; `code` is the same
+    proof in typed form, for the device that started the sign-up when the link is opened somewhere else.
+    `device` is a devices.label() value (fixed vocabulary), shown so the reader can recognise their own attempt."""
     lang = resolve_locale(locale)
     copy = COPY[lang]
     expiry = copy["link_expiry"].format(hours=hours)
-    text = _text(lang, [copy["link_heading"], copy["link_tagline"], copy["link_intro"],
-                        f"{copy['link_button']}:\n{url}", expiry, copy["link_ignore"]], year)
-    blocks = [_lead(copy["link_tagline"]), _paragraph(copy["link_intro"]), _button(copy["link_button"], url),
-              _paragraph(expiry), _muted(copy["link_fallback"]), _url_box(url), _muted(copy["link_ignore"])]
+    paragraphs = [copy["link_heading"], copy["link_tagline"], copy["link_intro"], f"{copy['link_button']}:\n{url}"]
+    blocks = [_lead(copy["link_tagline"]), _paragraph(copy["link_intro"]), _button(copy["link_button"], url)]
+    if code:
+        shown = f"{code[:4]} {code[4:]}"
+        paragraphs += [f"{copy['link_code_intro']}\n{copy['link_code_label']}: {shown}"]
+        blocks += [_paragraph(copy["link_code_intro"]), _code_box(copy["link_code_label"], shown)]
+    if started_at is not None:
+        started = _started(copy, device, started_at)
+        paragraphs.append(started)
+        blocks.append(_muted(started))
+    paragraphs.append(expiry)
+    blocks += [_paragraph(expiry), _muted(copy["link_fallback"]), _url_box(url)]
+    if code:
+        paragraphs.append(copy["link_code_warning"])
+        blocks.append(_muted(copy["link_code_warning"]))
+    paragraphs.append(copy["link_ignore"])
+    blocks.append(_muted(copy["link_ignore"]))
     html = _layout(lang, copy["link_subject"], copy["link_preheader"], copy["link_heading"], blocks, year)
-    return Rendered(subject=copy["link_subject"], text=text, html=html)
+    return Rendered(subject=copy["link_subject"], text=_text(lang, paragraphs, year), html=html)
+
+
+def _started(copy: dict[str, str], device: str | None, started_at: datetime) -> str:
+    app, system = devices.names(device)
+    name = " · ".join(part for part in (app, system) if part)
+    time = started_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M")
+    return copy["link_started"].format(device=name, time=time) if name else copy["link_started_unknown"].format(time=time)
 
 
 def existing_account(locale: str | None, year: int | None = None) -> Rendered:
@@ -241,6 +296,15 @@ def _button(label: str, url: str) -> str:
         f'<a class="bw-btn" href="{escape(url)}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;'
         f'font-size:16px;line-height:20px;font-weight:600;color:{_L["button_text"]};text-decoration:none;border-radius:8px;'
         f'background-color:{_L["button_bg"]};">{escape(label)}</a></td></tr></table>'
+    )
+
+
+def _code_box(label: str, code: str) -> str:
+    return (
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;">'
+        f'<tr><td class="bw-code" align="center" aria-label="{escape(label)}" style="background-color:{_L["muted_surface"]};border-radius:8px;'
+        f'padding:14px 12px;font-family:{escape(MONO_STACK)};font-size:24px;line-height:30px;font-weight:600;letter-spacing:3px;'
+        f'color:{_L["text"]};">{escape(code)}</td></tr></table>'
     )
 
 

@@ -57,6 +57,29 @@ def email_exists(conn: psycopg.Connection, email: str) -> bool:
     return conn.execute("SELECT 1 FROM public.users WHERE lower(email) = %s", (email,)).fetchone() is not None
 
 
+_provenance_column: bool | None = None
+
+
+def has_password_provenance(conn: psycopg.Connection) -> bool:
+    """Whether Rails already has users.password_chosen_at (migration 20261210040000). This service may be
+    released before or after that migration; once the column is seen it is never looked for again."""
+    global _provenance_column
+    if not _provenance_column:
+        _provenance_column = conn.execute(
+            "SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' "
+            "AND column_name = 'password_chosen_at'"
+        ).fetchone() is not None
+    return _provenance_column
+
+
+def mark_password_chosen(conn: psycopg.Connection, user_id: int) -> None:
+    """A person just chose or correctly typed this account's password (docs/architecture/account-reauthentication.md).
+    Rails asks for the password before an irreversible action only when this is set; NULL means "not known" and
+    is never guessed."""
+    if has_password_provenance(conn):
+        conn.execute(f"UPDATE public.users SET password_chosen_at = {UTC_NOW} WHERE id = %s", (user_id,))
+
+
 def create_account(
     conn: psycopg.Connection,
     *,
@@ -66,11 +89,15 @@ def create_account(
     nickname: str | None,
     locale: str | None,
     google_uid: str | None = None,
+    password_chosen: bool = False,
 ) -> CreatedAccount:
     """Must run inside a transaction; raises EmailTaken / GoogleIdentityTaken on a unique conflict.
 
     A blank usage_region creates the account with no Country / Region (NULL + usage_region_pending).
-    The region is an optional preference; the account has full access without it."""
+    The region is an optional preference; the account has full access without it.
+
+    `password_chosen`: a person typed the password behind `encrypted_password`. False (the default, and the only
+    honest value for a generated password) leaves users.password_chosen_at NULL."""
     region = usage_region or None
     try:
         with conn.transaction():  # savepoint: a unique violation leaves the outer transaction usable
@@ -81,6 +108,8 @@ def create_account(
                 "RETURNING id, finance_owner_uid",
                 (email, encrypted_password, nickname, region, region is None, locale, google_uid),
             ).fetchone()
+            if password_chosen:
+                mark_password_chosen(conn, user["id"])
     except psycopg.errors.UniqueViolation as error:
         constraint = getattr(error.diag, "constraint_name", "") or ""
         if "google_uid" in constraint:

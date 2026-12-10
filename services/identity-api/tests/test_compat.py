@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from conftest import VALID, complete, token_from, verify
+from conftest import VALID
+from registration_helpers import complete, token_from, verify
 from identity_api import regions
 from identity_api.passwords import hash_password, verify_password
 from identity_api.schema import compatibility_problems
@@ -64,7 +65,7 @@ def test_python_rows_match_the_shape_rails_writes(client, mail, sql):
     """Column-by-column comparison with a row created by `User.create!` + `create_default_team`
     (captured from Rails 8 / Bullet Train 1.45 on this schema)."""
     started = client.post("/v1/registrations", json={**VALID, "nickname": "Ref", "usage_region": "XG", "locale": None}).json()
-    verify(client, token_from(mail))
+    verify(client, token_from(mail), started)
     complete(client, started)
     user = sql.execute("SELECT * FROM public.users").fetchone()
     rails_defaults = {
@@ -102,7 +103,7 @@ def test_rails_accepts_and_signs_in_python_created_accounts(client, make_client,
     accounts = []
     for email, password, region in (("compat-one@example.org", "a unique passphrase", "JP"), ("compat-two@example.org", "密码 pässwörd 🙂 long", "XG")):
         started = client.post("/v1/registrations", json={**VALID, "email": email, "password": password, "password_confirmation": password, "usage_region": region})
-        assert verify(client, token_from(mail)).status_code == 201
+        assert verify(client, token_from(mail), started).status_code == 201
         assert complete(client, started.json()).status_code == 201
         accounts.append({"email": email, "password": password})
     # 3. Google account (with its app password).

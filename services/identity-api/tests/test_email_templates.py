@@ -1,5 +1,6 @@
 """Identity API email design: shared tokens, both bodies, all six languages, the one-click link, escaping."""
 import json
+from datetime import datetime, timedelta, timezone
 import re
 from html import escape
 from html.parser import HTMLParser
@@ -13,12 +14,14 @@ from identity_api.validation import LOCALES
 
 TOKENS_JSON = Path(__file__).resolve().parents[3] / "docs" / "design" / "transactional-email-tokens.json"
 URL = "https://billieweather.com/users/verify-email#token=AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE"
+STARTED = datetime(2026, 11, 17, 14, 3, tzinfo=timezone(timedelta(hours=9)))  # 05:03 UTC
 HEX = re.compile(r"#[0-9A-Fa-f]{6}\b")
 
 
 def rendered_all():
     for locale in LOCALES:
         yield locale, signup_link(URL, 24, locale, 2026)
+        yield locale, signup_link(URL, 24, locale, 2026, code="04827719", device="chrome/windows", started_at=STARTED)
         yield locale, existing_account(locale)
 
 
@@ -150,3 +153,27 @@ class _Checker(HTMLParser):
     def feed(self, data):
         super().feed(data)
         self.close()
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_signup_email_carries_the_code_where_it_started_and_the_warning(locale):
+    copy = COPY[locale]
+    message = signup_link(URL, 24, locale, 2026, code="04827719", device="billie_app/ios", started_at=STARTED)
+    for body in (message.text, message.html):
+        assert "0482 7719" in body
+        assert "2026-11-17 05:03" in body  # always UTC, said so in the sentence
+        assert "BillieWeather app · iPhone / iPad" in body
+    assert copy["link_code_intro"] in message.text and copy["link_code_warning"] in message.text
+    assert escape(copy["link_code_warning"]) in message.html
+    assert "0482" not in message.subject
+    assert "{device}" in copy["link_started"] and "{time}" in copy["link_started"] and "{time}" in copy["link_started_unknown"]
+    assert "UTC" in copy["link_started"] and "UTC" in copy["link_started_unknown"]
+    # An unknown device is not described at all rather than guessed.
+    unknown = signup_link(URL, 24, locale, 2026, code="04827719", device=None, started_at=STARTED)
+    assert copy["link_started_unknown"].format(time="2026-11-17 05:03") in unknown.text
+
+
+def test_the_device_in_the_email_is_never_free_text():
+    message = signup_link(URL, 24, "en", 2026, code="04827719", device='<b>Call 555</b>/windows"', started_at=STARTED)
+    assert "555" not in message.text + message.html and "<b>Call" not in message.html
+    assert "This sign-up was started on 2026-11-17 05:03 (UTC)." in message.text
