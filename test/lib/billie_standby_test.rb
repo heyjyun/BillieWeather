@@ -91,6 +91,28 @@ class BillieStandbyTest < ActiveSupport::TestCase
     assert BillieStandby.background_writes_allowed?({})
   end
 
+  test "a lazily enumerated body in write mode still runs inside the fence epoch, and closes inside it" do
+    seen = []
+    lazy = lambda do |_env|
+      body = Enumerator.new { |out| seen << [:each, BillieWriteFence.epoch]; out << "ok" }
+      body.define_singleton_method(:close) { seen << [:close, BillieWriteFence.epoch] }
+      [200, {"content-type" => "text/event-stream"}, body]
+    end
+    app = BillieOriginGuard.new(BillieStandby.new(lazy, process_env: {"BILLIE_STANDBY_ROLE" => "standby"}), env: {"BILLIE_ORIGIN_AUTH_SECRET" => SECRET})
+    env = Rack::MockRequest.env_for("https://billieweather.com/finance", method: "POST")
+    edge("x-billie-standby" => "write", "x-billie-epoch" => "12").each { |name, value| env["HTTP_#{name.upcase.tr("-", "_")}"] = value }
+    _, _, body = app.call(env)
+    assert_nil BillieWriteFence.epoch, "the epoch is request-scoped"
+    chunks = []
+    body.each { |chunk| chunks << chunk } # as the server does: each with a block, then close
+    body.close
+    assert_equal ["ok"], chunks
+    assert_equal [[:each, 12], [:close, 12]], seen
+    assert_nil BillieWriteFence.epoch
+    refute body.respond_to?(:to_ary), "an enumerator body is not advertised as an array"
+    assert_equal ["x"], BillieStandby::FencedBody.new(["x"], 3).to_ary
+  end
+
   test "a read-only error or a fence refusal inside the app becomes 503" do
     boom = ->(_env) { raise ActiveRecord::ReadOnlyError, "write" }
     fenced = ->(_env) { raise BillieWriteFence::Fenced }

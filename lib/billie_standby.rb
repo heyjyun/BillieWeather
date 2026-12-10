@@ -102,7 +102,34 @@ class BillieStandby
 
   def write(env, state)
     return @app.call(env) if SAFE.include?(env["REQUEST_METHOD"]) # reads are never fenced
-    BillieWriteFence.with_epoch(state.epoch) { @app.call(env) }
+    status, headers, body = BillieWriteFence.with_epoch(state.epoch) { @app.call(env) }
+    [status, headers, FencedBody.new(body, state.epoch)]
+  end
+
+  # A lazily enumerated body (Billie Command's server-sent events) does its work after @app.call has returned,
+  # when the fence epoch above is already gone; its writes would then skip the fence. The server enumerates and
+  # closes the body on this same thread, so the epoch is re-established around each, to_ary and close.
+  class FencedBody
+    def initialize(body, epoch)
+      @body = body
+      @epoch = epoch
+    end
+
+    def each(&block) = BillieWriteFence.with_epoch(@epoch) { @body.each(&block) }
+
+    def close
+      BillieWriteFence.with_epoch(@epoch) { @body.close } if @body.respond_to?(:close)
+    end
+
+    def to_ary = BillieWriteFence.with_epoch(@epoch) { @body.to_ary }
+    def to_path = @body.to_path
+
+    def respond_to?(name, include_all = false)
+      case name.to_sym
+      when :to_ary, :to_path then @body.respond_to?(name, include_all)
+      else super
+      end
+    end
   end
 
   def websocket?(env) = env["HTTP_UPGRADE"].to_s.casecmp?("websocket")
