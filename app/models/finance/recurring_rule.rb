@@ -12,6 +12,10 @@ module Finance
 
     belongs_to :user
     has_many :transactions, class_name: "Finance::Transaction", dependent: :nullify
+    # A fixed-asset expected cost turned into this rule points at it through a composite (rule, owner) foreign key
+    # with no ON DELETE action. Deleting the rule unlinks the cost (only recurring_rule_id; user_id stays), so it
+    # returns to the asset's own forecast list instead of the delete failing on the foreign key.
+    has_many :fixed_asset_cash_flows, class_name: "Finance::FixedAssetCashFlow", dependent: :nullify
 
     validates :name, presence: true, length: {maximum: 60}
     validates :frequency, inclusion: {in: Domain::FREQUENCIES}
