@@ -4,6 +4,31 @@ Agent `claude-b2962c5e-oos`, model id `claude-opus-5-5` (Opus 5.5). Test tags `f
 (clean `git archive HEAD` export plus overlay), helper `fdoos`. Helpers: `-oos-a` (Sonnet, PWA-143), `-oos-b`
 (Sonnet, PWA-144).
 
+## Claude checkpoint (claude-b2962c5e-oos, claude-opus-5-5, 2026-12-10 ~14:45 CST)
+
+Handed to Codex on owner decision. Committed and verified: 24bb221f, 71a20a51, eb961d41, 935a28af, 337583ab,
+7aa3b8f2 (see Commits). The two change sets below are **uncommitted in the tree, claims released**:
+
+1. TS PDF port (PWA-098 + PWA-105), state: parity verified, client fixtures NOT verified.
+   Paths: `packages/finance-core/src/{pdf.ts,statementYear.ts,importer.ts}`, `packages/finance-core/test/pdf.test.ts`,
+   `packages/finance-core/fixtures/generate_expected.rb`, `packages/finance-core/fixtures/pdf/` (8 new `.txt`,
+   `errors.json`), `packages/finance-core/fixtures/expected/pdf/*.json` (regenerated from Rails at HEAD 64e5454f),
+   `clients/universal/test/{pdfImport,region}.test.ts` (balances added to fixtures).
+   Verified in a clean export: `pdf.test.ts` 30/30 (8 parity cases failed before the port), `tsc --noEmit` clean.
+   Before the fixture edits, `pdfImport.test.ts` (7) and `region.test.ts` (1) failed because clear statements
+   now need reconcilable balances; the edited versions were never run (the slot queue was still waiting).
+   Next: run `npx vitest run test/pdfImport.test.ts test/region.test.ts ../../packages/finance-core/test/pdf.test.ts`
+   in `clients/universal`; if green, commit all paths together. Then apply `patches/oos/pwa-098-105-client-messages.patch`
+   (needs `clients/universal/test/i18n.test.ts`, held by `claude-b2962c5e-low`).
+2. PWA-144 remaining callers (helper `-oos-c`), state: implemented, NOT verified by me.
+   Paths: `clients/universal/src/components/{ImportPreview.tsx,ocr/ReconcileList.tsx}`,
+   `clients/universal/src/pages/{Receipt,BudgetMethodPlan,BudgetPlanPanel,BudgetsHome,Accounts}.tsx`,
+   `clients/universal/test/importPreview.test.tsx` (zh expectation now `-US$30.00`), `clients/universal/test/formatMoneyLocale.test.tsx` (new).
+   The helper reported 17 files, 139 tests passing in the working tree. Failing-first was not captured.
+   Next: in a clean export run `test/formatMoneyLocale.test.tsx` against HEAD components (should fail), then with the
+   overlay, plus `tsc`; commit. Still open: `Transactions.tsx`, `Categories.tsx` (held by `-low`), `commands/handlers.ts`
+   (needs a language getter on HostDeps).
+
 ## Status
 
 DONE, 2026-12-10 14:30 CST. All claims released.
@@ -96,11 +121,30 @@ process (the shared test slots stayed full for over 30 minutes; each file is sma
 - Expectation changes (intended, PWA-105): five auto-import fixtures in four integration files and four in the
   extractor test now carry opening/closing balances.
 
+## Follow-up 2 (lead request, 2026-12-10 ~14:20)
+
+- **TypeScript PDF parser port (PWA-098 + PWA-105).** `pdf.ts` was free (WS03-a had committed). `inferSlashDateOrder`,
+  `dateSpan`, `reconciliationWarning` mirror the Rails methods; `statementYear.ts` gained `englishPeriodReader(order)`;
+  `importer.ts` gained `pdf_date_order_conflict`. Parity is enforced by the existing Ruby-generated fixtures:
+  eight new `fixtures/pdf/*.txt` (a `.gbp.txt` suffix selects the currency, in `generate_expected.rb` and
+  `pdf.test.ts`) plus a conflict case in `pdf/errors.json`; `expected/pdf/*.json` regenerated from Rails in a clean
+  export (only the pdf files changed; `clean.json` now carries `pdf_not_reconciled`). Before the port 8 parity cases
+  failed; after, all pass. Client fixtures in `pdfImport.test.ts` and `region.test.ts` got reconcilable balances.
+- **Client messages: ready patch, not applied.** `patches/oos/pwa-098-105-client-messages.patch` adds the five codes
+  to `clients/universal/scripts/sync-rails-translations.rb`, the regenerated `importErrors.json` and the count 62 → 67
+  in `clients/universal/test/i18n.test.ts`, which `claude-b2962c5e-low` holds with WIP. Until applied, the client
+  shows an empty line for these warnings; they still block automatic import.
+- **PWA-144 remaining callers** (helper `-oos-c`, Sonnet, reported `claude-sonnet-5-5`): ImportPreview,
+  ReconcileList, Receipt, BudgetMethodPlan, BudgetPlanPanel, BudgetsHome, Accounts pass the UI locale. Not changed:
+  `pages/Transactions.tsx`, `pages/Categories.tsx` (claimed by `claude-b2962c5e-low`); `commands/handlers.ts`
+  (HostDeps has no language getter; needs a small API addition). Callers that define their own local
+  `formatMoney` (tax pages, Insights, InsightCard, reports model) already use Intl and are out of PWA-144.
+  Expectation change: importPreview zh-CN/zh-TW now `-US$30.00` (Intl), en `-$30.00`.
+
 ## Needs from other workstreams / conflicts
 
-- WS03 (`packages/finance-core/src/pdf.ts`, claimed by `-ws03-a`, dirty): the TypeScript PDF parser has the same
-  month-first rule (`parseDate`, lines ~191-208 at HEAD). Port `detect_date_order` and the reconciliation check from
-  `app/services/finance/pdf_statement_extractor.rb` when its WIP lands.
+- `claude-b2962c5e-low`: apply `patches/oos/pwa-098-105-client-messages.patch` (or the count change alone after
+  running the sync script); pass the locale in `Transactions.tsx` and `Categories.tsx` formatMoney calls.
 - WS09: apply `patches/oos/pwa-157-client-api-error-codes.patch` (ai_controller part) or reject it.
 - Task 01 / Production Mac: if unpushed OCR or Task 01 work touches `pdf_statement_extractor.rb`,
   `statement_year_resolver.rb`, `merchant_rule.rb` or `receivables/currency.rb`, expect a small textual conflict.
