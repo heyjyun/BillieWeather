@@ -1,0 +1,22 @@
+# Owner decisions: Fable deep architecture and pre-Fable campaigns
+
+One list for the owner. Each entry: the decision, the recommendation, and what waits on it. Engineering choices
+are not listed here; they are recorded in the workstream files. Workstream files may hold more detail; this list
+is refreshed by the lead.
+
+| # | Decision | Recommendation | What waits on it |
+| --- | --- | --- | --- |
+| D1 (O2) | Push local `main` to GitHub (`ops/git-sync.sh push main`). It is a fast-forward: 0 behind, ~100 ahead of `origin/main` (27 commits from the Opus nightly review, 24 earlier local commits, and today's campaign commits). The Production Mac's checkout could not be inspected from here; the reconciliation procedure is in `CONFLICT-REGISTER.md` ("Reconciliation status 2026-12-10"). | Push once the verification lead's final full-suite run at HEAD is recorded in `PRE-FABLE-VERIFICATION.md`, and after checking the Production Mac has no unpushed commits (it pushes first if it does). | Every fix exists only in this clone. |
+| D2 | Production release of any of this work. Releases are pinned and composed on the Production Mac (`ops/release.sh`, overlay model), and today's commits include additive migrations (Rails, identity-api, SQLite). | Separate decision after D1, through the normal release gate; not before the C11 stability window of the local-production migration has closed. | Nothing in Production changes until then. |
+| D3 (O3) | Google Cloud OAuth client changes for the device-bound Google sign-in (client type, redirect URIs). Exact steps: `docs/infrastructure/GOOGLE_SIGN_IN.md`. | Approve once the F1 work is verified. | The old unbound flow stays the only one Production can use. |
+| D4 (O1) | Keep platform OAuth disabled; authorize revoking existing `Platform::Application` / `oauth_access_*` rows in Production (a prepared dry-run-first task). | Keep disabled; authorize the revocation. | Tokens issued before the fix stay valid. |
+| D5 (O4) | Closed budget periods and late data: grace period before closing, or restatement rows. Both are being implemented behind a setting. | Choose the default; the safe default never rewrites closed history. | Only the default value. |
+| D6 (O5) | Superseded by the owner's instruction for this campaign (prefer lossless transfer). Listed so the nightly entry is closed. | None. | Nothing. |
+| D7 (O6) | Delete the leftover Bullet Train workflows. Evidence and a ready patch: `patches/ws12/`. | Delete them. | A third-party action from a movable branch with write access stays in CI. |
+| D8 (O7) | Keep paranoid sign-in and capture-token revocation on password change. | Keep both. | Nothing. |
+| D9 (O8) | `users.password_chosen_at` and reauthentication columns (committed as additive migration `e681a454`); confirm the rule for existing accounts whose credential history is unknown (they must give a stronger proof, not a guessed backfill). | Approve. | Applying the migration in Production. |
+| D10 (OD-A2) | OfficialAccountSync: disable the admin action until the transfer fix is released, or note only. | Disable until released. | Running an official-account sync risks posting non-posted rows. |
+| D11 (OD-A3..A6) | Pin Node in `mise.toml`; delete dead code `Finance::FeedbackLoops`, `CUSTOM_CATEGORY_MAX`; remove three unused npm dependencies; Spanish number separators. | Yes to all four (see `docs/audits/project-wide-audit/OWNER-DECISIONS.md`). | Small cleanups only. |
+| D12 (OD-A8) | Task 01 stale claims (`claude-eeacfe1b`, on the Production Mac). | Resume Task 01 or authorize `admin-release` there. | Shared finance files on the other Mac. |
+| D13 | Fable: start a separate Fable session with `FABLE-MASTER-PROMPT.md` (the pre-Fable campaign does not launch Fable on its own). Alternatively authorize this session to resume its twelve paused Fable agents, which kept their context. | Start the separate session with the master prompt once `FABLE-TASK-REGISTRY.json` shows the remaining Fable items; resuming the paused agents is cheaper but duplicates what Opus has since finished unless they first re-read the records. | The items marked `requires_fable`. |
+| D14 | Schedule the jobs that were implemented but are not scheduled anywhere (journal reconciliation, credit hold reaper and grant expiry, budget maintenance). Prepared steps: `docs/operations/SCHEDULED_JOBS.md`. | Schedule on the Production Mac after release. | Self-healing of missed journal posts and stranded credit holds. |
