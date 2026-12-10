@@ -18,11 +18,16 @@ public/reports-studio/fonts/NotoSansCJK-Report-Regular.ttf	449ee32aefb69bc373557
 # $1 path $2 git ref to resolve the blob at (the "new" side of a diff range, e.g. HEAD) →
 # exit 0 when that exact path+blob is allowlisted, 1 otherwise.
 git_sync_large_file_allowed() {
-  local f="$1" ref="$2" path blob
+  git_sync_large_blob_allowed "$1" "$(git rev-parse "$2:$1" 2>/dev/null)"
+}
+
+# $1 path $2 blob OID (as pushed, from `git rev-list --objects`) → exit 0 when that exact pair is allowlisted.
+git_sync_large_blob_allowed() {
+  local f="$1" oid="$2" path blob
+  [[ -n "$oid" ]] || return 1
   while IFS=$'\t' read -r path blob; do
     [[ -n "$path" && "$path" == "$f" ]] || continue
-    [[ -n "$blob" ]] || continue
-    [[ "$(git rev-parse "$ref:$f" 2>/dev/null)" == "$blob" ]] && return 0
+    [[ -n "$blob" && "$blob" == "$oid" ]] && return 0
   done <<<"$LARGE_FILE_ALLOWLIST"
   return 1
 }

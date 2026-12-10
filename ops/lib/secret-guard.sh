@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Secret and private-data guard for the public BillieWeather repository. One set of rules, used by:
 #   .githooks/pre-commit           ops/lib/secret-guard.sh staged         (every commit, including ops/main-commit.sh)
-#   ops/git-sync.sh check|push     ops/lib/secret-guard.sh range <range>  (what a push would publish)
+#   ops/git-sync.sh check|push     ops/lib/secret-guard.sh range <range>  (what a push would publish, commit by commit)
 #   .github/workflows/secret-scan  ops/lib/secret-guard.sh range|tree     (CI, so the public repo is checked too)
 #   by hand                        ops/lib/secret-guard.sh tree           (every tracked file as it is now)
 #
@@ -26,18 +26,30 @@ LEGACY_PATHS='^(log/\.keep|tmp/\.keep|coverage/README\.txt|\.env\.example|billie
 SELF_ALLOW=ops/git-sync.allow
 ALLOW="$(grep -vE '^(#|$)' ops/git-sync.allow 2>/dev/null || true)"
 allow() { if [[ -n "$ALLOW" ]]; then grep -vE -f <(printf '%s\n' "$ALLOW") || true; else cat; fi; }
+# Content exceptions remove only the text they match, never the whole line: a line that holds a reviewed fixture
+# and a real key still reports the key. Each exception becomes `s<SOH>pattern<SOH> <SOH>g` (the same ERE engine as
+# grep -E; the space keeps the remainder from joining into a new match).
+ALLOW_SED="$(if [[ -n "$ALLOW" ]]; then printf '%s\n' "$ALLOW" | while IFS= read -r a; do printf 's\001%s\001 \001g\n' "$a"; done; fi)"
+unallowed() { if [[ -n "$ALLOW_SED" ]]; then sed -E "$ALLOW_SED"; else cat; fi; }
 
 paths() {  # stdin: file names → prints refused ones
   grep -E "$FORBIDDEN" | grep -vE "$LEGACY_PATHS" | allow || true
 }
 lines() {  # stdin: unified diff → prints "<file>: <rule>" for each added line that looks like a credential
   awk '/^\+\+\+ b\//{f=substr($0,7); next} /^\+\+\+ /{next} /^\+/{print f "\t" NR ":" $0}' |
-    while IFS=$'\t' read -r f l; do
-      [[ "$f" == "$SELF_ALLOW" ]] && continue   # the reviewed exception list quotes the fixtures it allows
-      printf '%s\n' "$l" | grep -qE "$SECRETS" || continue
-      printf '%s\n' "$l" | allow | grep -q . || continue
-      echo "$f: line looks like a credential (value not shown)"
-    done
+    { grep -E "$SECRETS" || true; } | unreviewed
+}
+unreviewed() {  # stdin: "<file>\t<n>:+<line>" candidates → "<file>: <rule>" unless only reviewed exceptions matched
+  while IFS=$'\t' read -r f l; do
+    [[ "$f" == "$SELF_ALLOW" ]] && continue   # the reviewed exception list quotes the fixtures it allows
+    printf '%s\n' "$l" | unallowed | grep -qE "$SECRETS" || continue
+    echo "$f: line looks like a credential (value not shown)"
+  done
+}
+commit_diff() {  # $1 commit, then git diff options → that commit's own changes (against its first parent)
+  local k="$1"; shift
+  if git rev-parse -q --verify "$k^1^{commit}" >/dev/null; then git diff "$@" "$k^1" "$k"
+  else git diff-tree --root -r --no-commit-id "$@" "$k"; fi
 }
 report() {  # $1 label, $2 path findings, $3 content findings
   local bad=0
@@ -54,15 +66,18 @@ case "${1:-}" in
       echo "Remove the file or value, keep secrets outside the checkout (docs/security/CREDENTIALS.md)." >&2
       echo "A reviewed false positive goes in ops/git-sync.allow." >&2; exit 1; } ;;
   range)
+    # Every commit's own patch, not the end-to-end diff: a value added in one commit and removed in a later one
+    # is still published in history.
     r="${2:?range}"
-    p="$(git diff --name-only --diff-filter=ACMR "$r" | paths)"
-    c="$(git diff -U0 --no-color --no-ext-diff --diff-filter=ACMR "$r" | lines)"
+    commits="$(git rev-list --reverse "$r")"
+    p="$(for k in $commits; do commit_diff "$k" --name-only --diff-filter=ACMR; done | paths | sort -u)"
+    c="$(for k in $commits; do commit_diff "$k" -U0 --no-color --no-ext-diff --diff-filter=ACMR; done | lines)"
     report "not publishable" "$p" "$c" ;;
   tree)
     p="$(git ls-files | paths)"
     c="$(git grep -nIE "$SECRETS" -- . 2>/dev/null | while IFS= read -r m; do
           f="${m%%:*}"; rest="${m#*:}"; n="${rest%%:*}"; printf '%s\t%s:+%s\n' "$f" "$n" "${rest#*:}"; done |
-        while IFS=$'\t' read -r f l; do [[ "$f" == "$SELF_ALLOW" ]] && continue; printf '%s\n' "$l" | allow | grep -q . && echo "$f: line looks like a credential (value not shown)"; done || true)"
+        unreviewed || true)"
     report "tracked" "$p" "$c" ;;
   *) sed -n 2,7p "$0"; exit 2 ;;
 esac
