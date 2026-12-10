@@ -25,11 +25,13 @@ rails_paths=(
   esbuild.config.js postcss.config.js postcss_mailer_config tailwind.config.js
   docs/legal/PRIVACY_POLICY.md docs/legal/TERMS_OF_SERVICE.md
   app bin config db lib public vendor/assets vendor/demo_studio_library packages ops/cloud-run/rails.Dockerfile
+  # The build recipe and the source packer are build inputs too: a change to either alone must rebuild.
+  ops/cloud-run/cloudbuild.yaml ops/cloud-run/source.sh
   # source.sh includes these client inputs in the Rails image's browser asset build.
   clients/universal/{package.json,package-lock.json,ocrAssets.ts,vite.rails-ocr.config.ts,src/railsOcr.ts,src/services/pdfText.ts,src/services/ocr}
 )
 identity_paths=(services/identity-api/identity_api services/identity-api/pyproject.toml
-  services/identity-api/uv.lock ops/cloud-run/identity.Dockerfile)
+  services/identity-api/uv.lock ops/cloud-run/identity.Dockerfile ops/cloud-run/cloudbuild.yaml ops/cloud-run/source.sh)
 
 rails_commit=$revision
 identity_commit=$revision
