@@ -106,10 +106,16 @@ describe("multi-currency local ledger", () => {
         ({ remoteId, remoteStatementId: 501, bookedOn: "2026-11-02", description: `ZXQ WEB ${remoteId}`, amountCents, category: "Shopping" as const, taxReview: false, excluded: false, lifecycle, sourceCurrency:"USD" });
       const settled = webLifecycle({ bank_posting_status: "posted", settlement_status: "settled", reconciliation_status: "reconciled", original_amount: "-100.0",
         original_currency: "EUR", settled_amount: "-108.5", settled_currency: "USD", settled_on: "2026-11-04",settlement_allocations:[{settled_amount:"-108.50",settled_currency:"USD",original_amount:"-100.00",
-          settlement_date:"2026-11-04",rate:"1.085",rate_from:"EUR",rate_source:"derived"}] });
-      const odd = webLifecycle({ bank_posting_status: "lost", settlement_status: "unsettled", settled_amount: "1e3", settled_currency: "USD", original_amount: 12.5 });
+          settlement_date:"2026-11-04",rate:"1.085",rate_from:"EUR",rate_source:"derived"}] })!;
+      const odd = webLifecycle({ bank_posting_status: "pending", settlement_status: "unsettled", settled_amount: "1e3", settled_currency: "USD", original_amount: 12.5 });
       expect(webLifecycle({ amount: "-1.00" })).toBeUndefined();
-      expect(odd).toMatchObject({ bankPostingStatus: "posted", settlementStatus: "unsettled", settledAmount: null, settledCurrency: null, originalAmount: null });
+      expect(odd).toMatchObject({ bankPostingStatus: "pending", settlementStatus: "unsettled", settledAmount: null, settledCurrency: null, originalAmount: null });
+      // PWA-201: a status this build does not know is refused (null), never guessed as "posted".
+      expect(webLifecycle({ bank_posting_status: "voided", settlement_status: "unsettled" })).toBeNull();
+      expect(webLifecycle({ bank_posting_status: "posted", settlement_status: "written_off" })).toBeNull();
+      expect(webLifecycle({ bank_posting_status: "posted", reconciliation_status: 7 })).toBeNull();
+      // An absent field (an older server) keeps the documented default.
+      expect(webLifecycle({ bank_posting_status: "pending" })).toMatchObject({ settlementStatus: "not_required", reconciliationStatus: "unreconciled" });
       const data: WebData = { currency: "USD", rules: [],
         statements: [{ remoteId: 501, filename: "web.csv", currency: "USD", sha256: "e".repeat(64), transactionCount: 2, closingBalanceCents: null, closingBalanceOn: null, importedAt: "2026-11-05T00:00:00Z" }],
         transactions: [row(9101, -10000, settled), row(9102, -2000, undefined)] };
@@ -126,7 +132,7 @@ describe("multi-currency local ledger", () => {
       // The settled row moves its account by the settled amount, not the recorded one.
       const [account] = (await store.ledger.accounts()).filter((a) => a.entryCount > 0);
       expect(account.balanceCents).toBe(-10850 - 2000);
-      const evidence=webLifecycle({bank_posting_status:"posted",settlement_status:"not_required",settled_into_id:9101});
+      const evidence=webLifecycle({bank_posting_status:"posted",settlement_status:"not_required",settled_into_id:9101})!;
       await store.applyWebData({...data,transactions:[data.transactions[0],row(9102,-2000,evidence)]});
       expect((await store.transactions()).map(t=>t.description)).toEqual(["ZXQ WEB 9101"]);
       await store.applyWebData({...data,transactions:[row(9102,-2000,evidence)]});

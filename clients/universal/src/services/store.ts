@@ -109,7 +109,9 @@ export interface WebData {
   knowledge?: unknown;
   currency: Currency | null;
   statements: Array<{ remoteId: number; filename: string; currency: Currency; sha256: string; transactionCount: number; closingBalanceCents: number | null; closingBalanceOn: string | null; importedAt: string }>;
-  transactions: Array<{ remoteId: number; remoteStatementId: number; bookedOn: string; description: string; amountCents: number; category: Category; taxReview: boolean; excluded: boolean; kind?: string; originalDescription?: string; sourceCurrency?: string | null; fx?: FxEvidence; lifecycle?: WebLifecycle }>;
+  transactions: Array<{ remoteId: number; remoteStatementId: number; bookedOn: string; description: string; amountCents: number; category: Category; taxReview: boolean; excluded: boolean; kind?: string; originalDescription?: string; sourceCurrency?: string | null; fx?: FxEvidence; lifecycle?: WebLifecycle;
+    /** The row carries a status this build does not know (webSync.webLifecycle): keep any stored copy unchanged, add nothing. */
+    refused?: true }>;
   rules: MerchantRule[];
   /** The person's own categories on the website (older servers send none). */
   categories?: string[];
@@ -1613,7 +1615,7 @@ export class FinanceStore {
     // same statement, an overlapping export) are not added a second time (audit A-04). The decision is
     // finance-core's detectDuplicates, the rule every import path and Rails share: only automatic
     // duplicates are left out; possible duplicates and genuine identical purchases are kept.
-    const fresh = incoming.filter((transaction) => !existingTx.has(transaction.remoteId));
+    const fresh = incoming.filter((transaction) => !transaction.refused && !existingTx.has(transaction.remoteId));
     const storedHere = fresh.length > 0
       ? await this.db.select<Row>("SELECT id, booked_on, amount_cents, COALESCE(original_description, description) AS description, account_key, bank_reference FROM transactions WHERE remote_id IS NULL AND deleted_at IS NULL AND entry_origin <> 'manual'")
       : [];
@@ -1629,6 +1631,7 @@ export class FinanceStore {
     const retired: unknown[][] = [];
     for (const transaction of incoming) {
       seen.add(transaction.remoteId);
+      if (transaction.refused) continue; // seen, so a stored copy is not deleted as absent; nothing is guessed
       const row = existingTx.get(transaction.remoteId);
       if (!row && alreadyStored.has(transaction.remoteId)) {
         result.duplicateTransactionsSkipped += 1;

@@ -425,6 +425,35 @@ describe("syncFromWeb merges dimensions end to end", () => {
     expect(row.tags).toEqual(["Reimbursable"]);
   });
 
+  // PWA-201: a lifecycle status this build does not know is refused, never guessed as posted spending. The rest
+  // of the download still applies, a stored copy keeps its stored lifecycle (it is not deleted as absent), and a
+  // new row waits for a build that knows the value.
+  it("refuses rows with an unknown lifecycle status without aborting the sync or deleting the stored copy", async () => {
+    const { store } = await newStore();
+    let status = "posted";
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input).replace(`${API_ORIGIN}/api/client/v1/finance`, "");
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+      if (url === "") return json({ currency: "USD", version: `v-${status}`, statement_count: 1, transaction_count: 3 });
+      if (url === "/statements") return json({ statements: [{ id: 501, filename: "w.csv", currency: "USD", sha256: "c".repeat(64), transaction_count: 3, closing_balance: null, closing_balance_on: null, imported_at: "2026-01-01T00:00:00Z" }] });
+      if (url === "/rules") return json({ rules: [] });
+      const row = (id: number, amount: string, bank_posting_status: string, settlement_status = "not_required") => ({ id, statement_id: 501, booked_on: "2026-01-05", description: `ROW ${id}`, amount,
+        category: "Shopping", tax_review: false, excluded: false, bank_posting_status, settlement_status, reconciliation_status: "unreconciled" });
+      const rows = status === "posted" ? [row(7001, "-5.0", "posted"), row(7002, "-7.0", "pending")]
+        : [row(7001, "-5.0", status), row(7002, "-7.0", "posted"), row(7003, "-900.0", status), row(7004, "-3.0", "posted", "written_off")];
+      if (url === "/transactions?after_id=0") return json({ transactions: rows, next_after_id: null });
+      return new Response("{}", { status: 404 });
+    });
+    expect(await syncFromWeb(store, "tok")).toMatchObject({ status: "updated", result: { transactionsAdded: 2 } });
+    status = "voided";
+    expect(await syncFromWeb(store, "tok")).toMatchObject({ status: "updated", result: { transactionsAdded: 0, transactionsRemoved: 0 } });
+    expect(await store.sql.select("SELECT remote_id, bank_posting_status, settlement_status FROM transactions ORDER BY remote_id")).toEqual([
+      { remote_id: 7001, bank_posting_status: "posted", settlement_status: "not_required" },
+      { remote_id: 7002, bank_posting_status: "posted", settlement_status: "not_required" },
+    ]);
+    expect((await store.ledger.report("month", {}, null, "USD")).expenseMinor).toBe(1200);
+  });
+
   it("downloads /categories and each /transactions page once per sync, and again on the next sync", async () => {
     const { store } = await newStore();
     const counts = new Map<string, number>();
