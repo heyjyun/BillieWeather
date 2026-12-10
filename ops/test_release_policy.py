@@ -37,11 +37,15 @@ class Repo:
         return run(self.path, "rev-parse", "HEAD")
 
 
-def record_deploy(audit, commit, at="2026-12-01T06:54:46Z", result="passed"):
+PRODUCTION_EVIDENCE = "Cloud Run Production 9c0c8ab352a3: rails billie-prod-rails-00020-abc"
+
+
+def record_deploy(audit, commit, at="2026-12-01T06:54:46Z", result="passed", stage="deploy",
+                  evidence=PRODUCTION_EVIDENCE):
     folder = Path(audit) / commit
     folder.mkdir(parents=True, exist_ok=True)
     with open(folder / "gates.jsonl", "a") as gates:
-        gates.write(json.dumps({"stage": "deploy", "result": result, "at": at, "evidence": "x"}) + "\n")
+        gates.write(json.dumps({"stage": stage, "result": result, "at": at, "evidence": evidence}) + "\n")
 
 
 class ClassifyTest(unittest.TestCase):
@@ -101,6 +105,29 @@ class ClassifyTest(unittest.TestCase):
         failed = self.repo.commit({"README.md": "y"})
         record_deploy(self.audit, failed, at="2026-12-03T00:00:00Z", result="failed")
         self.assertEqual(self.classify(failed)["base"], self.live)
+
+    def test_only_cloud_run_production_evidence_makes_a_base(self):
+        # Newer passed `deploy` lines without the Cloud Run Production evidence (Render era, private candidate)
+        # never become the base, even when they are newer ancestors.
+        render = self.repo.commit({"db/migrate/20261202000000_r.rb": "m"})
+        record_deploy(self.audit, render, at="2026-12-02T00:00:00Z", evidence="render dep-abc live")
+        candidate = self.repo.commit({"README.md": "candidate"})
+        record_deploy(self.audit, candidate, at="2026-12-03T00:00:00Z",
+                      evidence="private candidate billie-prod-rails-00021-xyz (no traffic)")
+        release = self.repo.commit({"README.md": "release"})
+        result = self.classify(release)
+        self.assertEqual(result["base"], self.live)
+        self.assertEqual(result["class"], "database")
+        self.assertEqual(result["reasons"], ["db/migrate/20261202000000_r.rb"])
+        # A passed verify-deploy with the Cloud Run Production evidence counts like a deploy.
+        record_deploy(self.audit, candidate, at="2026-12-04T00:00:00Z", stage="verify-deploy",
+                      evidence="Cloud Run Production 1234abcd (re-verified after deploy): ...")
+        self.assertEqual(self.classify(release)["base"], candidate)
+        self.assertEqual(self.classify(release)["class"], "application")
+        # Other passed stages with the same evidence text do not.
+        later = self.repo.commit({"README.md": "later"})
+        record_deploy(self.audit, release, at="2026-12-05T00:00:00Z", stage="identity")
+        self.assertEqual(self.classify(later)["base"], candidate)
 
     def test_explicit_base_must_be_an_ancestor(self):
         other = run(self.repo.path, "commit-tree", "-m", "orphan", run(self.repo.path, "write-tree"))

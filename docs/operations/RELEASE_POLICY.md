@@ -8,8 +8,9 @@ the owner instructs to release owns that release from push to verification.
 ## Two release classes
 
 `ops/release.sh classify <commit>` (`ops/release_policy.py`) compares the release commit with the **base**. The
-base is the newest commit that passed the Production `deploy` gate in `~/BillieWeather-Releases/audit` and is an
-ancestor of the release. Every commit in between counts, so a migration that was committed but never deployed
+base is the newest commit whose `deploy` (or `verify-deploy`) gate passed in `~/BillieWeather-Releases/audit` with
+Cloud Run Production evidence (`Cloud Run Production …`) and is an ancestor of the release; Render-era deploys and
+private candidates never count as the base. Every commit in between counts, so a migration that was committed but never deployed
 still makes the next release a database release.
 
 | Class | When | Backup | Restore rehearsal | GPG unlock |

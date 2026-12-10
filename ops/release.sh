@@ -306,9 +306,9 @@ stage_stable_acceptance() {
   [[ "$version" == "${tag#v}" ]] || { echo "installed Stable is $version, not ${tag#v}"; return 1; }
   stable_check_identity "$app" "$COMMIT" "$BILLIE_PROD_API_URL" "$BILLIE_PROD_IDENTITY_URL" || return 1
   stable_scan_bundle "$app" || return 1
-  backup="$(ls -1t "$backups" 2>/dev/null | grep -v -- '-replaced-by-rollback$' | head -1)"
-  [[ -n "$backup" && -f "$backups/$backup/backup.json" ]] || { echo "no pre-install Stable backup in $backups"; return 1; }
-  echo "Stable ${tag#v} installed at $app: embedded commit ${COMMIT:0:12}, Production origins only, bundle scans clean; rollback → ops/install-stable.sh --rollback $backups/$backup"
+  backup="$(stable_latest_backup "$backups" || true)"
+  [[ -n "$backup" ]] || { echo "no pre-install Stable backup in $backups"; return 1; }
+  echo "Stable ${tag#v} installed at $app: embedded commit ${COMMIT:0:12}, Production origins only, bundle scans clean; rollback → ops/install-stable.sh --rollback $backup"
 }
 
 stage_acceptance() {
@@ -378,13 +378,23 @@ stage_recovery() {
     verified="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["recovery_evidence"]["backup"])' "$file.rehearsal-${COMMIT:0:12}.json" 2>/dev/null || true)"
   fi
   [[ -f "$file" && -f "$verified.verified.json" ]] || { echo "verified backup missing"; return 1; }
-  local previous=""
-  [[ -f "$AUDIT/cloud-run-release.json" ]] && previous="$(python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["previous"]; print(", ".join(s["service"] + " -> " + s["revision"] for s in p.values()))' "$AUDIT/cloud-run-release.json")"
+  # Rollback target: the serving revisions this release replaced, from the verified rollout record or, after a
+  # rollout that stopped part-way, from the record deploy_prod.py writes before its first PATCH.
+  local previous="" record
+  for record in "$AUDIT/cloud-run-release.json" "$AUDIT/cloud-run-previous.json"; do
+    [[ -f "$record" ]] || continue
+    previous="$(python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["previous"]; print(" ".join(k + "=" + s["revision"] for k, s in sorted(p.items()) if s.get("revision")))' "$record" 2>/dev/null || true)"
+    [[ -n "$previous" ]] && break
+  done
+  # A traffic rollback also serves the old revision's environment (it can reopen registration or drop the reviewed
+  # administrators), so the guidance is the compliance check first and update-traffic only on its COMPLIANT verdict
+  # (docs/operations/ROLLBACK.md). Nothing here calls gcloud.
+  local backend="backend → FIRST python3 -B ops/cloud-run/rollback_check.py check ${previous:-rails=<revision> identity=<revision> (previous serving revisions: rollback_check.py candidates)}; then by verdict per service: COMPLIANT → gcloud run services update-traffic billie-prod-<service> --project billieweather --region us-east5 --to-revisions=<revision>=100; REDEPLOY → in-place gcloud run services update billie-prod-<service> --image <that revision's image digest> (keeps the current environment), never update-traffic; REFUSED → do not roll back, roll forward with a fix; re-verify with rollback_check.py serving (docs/operations/ROLLBACK.md; schema is additive, older code runs on it)"
   # The app's rollback is part of this record only when this commit was installed as Stable; Web/backend
   # recovery never waits for a desktop install.
   local stable="Stable → not installed for this release (no app rollback; the desktop chain records its own in stable-acceptance)"
   passed install && stable="Stable → ops/install-stable.sh --rollback"
-  echo "rollback: backend → gcloud run services update-traffic <service> --to-revisions=<revision>=100 for ${previous:-<previous serving revisions, see cloud-run-release.json>} (schema is additive, older code runs on it); database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $verified (latest encrypted backup $file); $stable"
+  echo "rollback: $backend; database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $verified (latest encrypted backup $file); $stable"
 }
 
 case "$STAGE" in

@@ -97,7 +97,8 @@ case "${1:-}" in
   --initialize-empty-ledger)
     archive_empty_ledger ;;
   --rollback)
-    b="${2:-$BACKUPS/$(ls -1t "$BACKUPS" 2>/dev/null | grep -v -- '-replaced-by-rollback$' | head -1)}"
+    b="${2:-$(stable_latest_backup "$BACKUPS" app || true)}"
+    [[ -n "$b" ]] || die "no Stable backup with an app in $BACKUPS"
     [[ -d "$b/BillieWeather.app" ]] || die "no app in backup $b"
     running && die "quit BillieWeather first (Cmd+Q), then run this again"
     say "restoring $(basename "$b")"

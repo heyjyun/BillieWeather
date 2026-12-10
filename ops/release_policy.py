@@ -3,8 +3,8 @@
 
   classify COMMIT [--base SHA] [--audit DIR] [--json]
       Print "database" or "application" for a release commit, with the reasons. The base is the most recent
-      commit that passed the Production `deploy` gate (from the release audit folder) and is an ancestor of
-      COMMIT, unless --base is given. Without a usable base the release is classified "database".
+      commit that passed the Production `deploy` (or `verify-deploy`) gate with Cloud Run Production evidence
+      (from the release audit folder) and is an ancestor of COMMIT, unless --base is given. Without a usable base the release is classified "database".
   recovery-evidence [--backups DIR] [--max-age-days N]
       Print the newest backup whose full-restore verification and restore rehearsal both passed, if it is
       recent enough to stand in for a new rehearsal of an application release (JSON on success, exit 1 if none).
@@ -67,8 +67,21 @@ def is_database_path(path: str) -> bool:
     return any(fnmatch.fnmatchcase(path, pattern) for pattern in DATABASE_PATTERNS)
 
 
+# Same prefix as PRODUCTION_DEPLOY_EVIDENCE in ops/release.sh: only a deploy (or verify-deploy) that verified the
+# Cloud Run Production serving line counts. A Render-era deploy, a private candidate or any other passed `deploy`
+# line without that evidence is not proof of what Production runs, so it never becomes the base.
+PRODUCTION_DEPLOY_EVIDENCE = "Cloud Run Production "
+BASELINE_STAGES = ("deploy", "verify-deploy")
+
+
+def is_production_deploy(event: dict) -> bool:
+    return (event.get("stage") in BASELINE_STAGES and event.get("result") == "passed"
+            and str(event.get("evidence", "")).startswith(PRODUCTION_DEPLOY_EVIDENCE))
+
+
 def deployed_base(commit: str, audit: Path) -> str | None:
-    """The newest commit with a passed Production deploy gate that is an ancestor of `commit`."""
+    """The newest commit with a passed, Cloud Run-verified Production deploy (or verify-deploy) gate that is an
+    ancestor of `commit`."""
     best: tuple[str, str] | None = None
     if not audit.is_dir():
         return None
@@ -81,7 +94,7 @@ def deployed_base(commit: str, audit: Path) -> str | None:
                 event = json.loads(line)
             except ValueError:
                 continue
-            if event.get("stage") == "deploy" and event.get("result") == "passed":
+            if isinstance(event, dict) and is_production_deploy(event):
                 at = str(event.get("at", ""))
                 if best is None or at > best[0]:
                     if subprocess.run(["git", "merge-base", "--is-ancestor", folder.name, commit], cwd=ROOT).returncode == 0:

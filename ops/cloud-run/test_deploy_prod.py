@@ -157,3 +157,43 @@ def test_mail_delivery_setting_is_rails_only_default_off_and_reversible():
         with pytest.raises(ValueError):
             deploy_prod.configs(settings(mail_delivery=bad), IMAGES)
     assert "BILLIE_MAIL_DELIVERY" in env_guard.protected()
+
+
+def test_the_previous_serving_revisions_are_recorded_before_the_first_patch(tmp_path, monkeypatch):
+    """A rollout that fails after the Rails PATCH still leaves the rollback target on disk. All Google calls are stubs."""
+    commit = "a" * 40
+    folder = tmp_path / "audit" / commit
+    folder.mkdir(parents=True)
+    backup = tmp_path / "production-20261210T000000Z.dump.gpg"
+    folder.joinpath("gates.jsonl").write_text("".join(
+        deploy_prod.json.dumps({"stage": stage, "result": "passed", "evidence": str(backup) if stage == "backup" else "x"}) + "\n"
+        for stage in ("preflight", "backup", "rehearse", "migrate")))
+    Path(f"{backup}.production-{commit[:12]}.json").write_text(
+        deploy_prod.json.dumps({"commit": commit, "result": "passed", "approval": "auto-test"}))
+    settings_file = tmp_path / "settings.json"
+    settings_file.write_text(deploy_prod.json.dumps(settings()))
+    monkeypatch.setenv("BILLIE_RELEASE_APPROVAL", "auto-test")
+    monkeypatch.setattr(sys, "argv", ["deploy_prod.py", commit, str(settings_file), commit, commit,
+                                      "--audit", str(tmp_path / "audit")])
+    monkeypatch.setattr(deploy_prod.subprocess, "check_output", lambda command, text=True:
+                        f"rails {commit}\nidentity {commit}\n" if command[-1] == "--plan" else
+                        f"rails {IMAGES['rails']}\nidentity {IMAGES['identity']}\n")
+    monkeypatch.setattr(deploy_prod, "make_get", lambda: None)
+    live = {kind: {"service": f"billie-prod-{kind}", "revision": f"billie-prod-{kind}-00019-old", "settled": True,
+                   "traffic": 100, "image": IMAGES[kind], "digest": DIGEST} for kind in deploy_prod.SERVICES}
+    monkeypatch.setattr(deploy_prod.release_verify, "live_state", lambda kind, get: live[kind])
+    monkeypatch.setattr(deploy_prod, "approved_web_policy", lambda root, commit: "v1")
+    out = folder / "cloud-run-previous.json"
+
+    def deploy(*args):
+        assert out.is_file(), "the rollback target must exist before the first PATCH"
+        raise RuntimeError("billie-prod-identity PATCH failed after billie-prod-rails was updated")
+
+    monkeypatch.setattr(deploy_prod, "deploy", deploy)
+    with pytest.raises(RuntimeError):
+        deploy_prod.main()
+    recorded = deploy_prod.json.loads(out.read_text())
+    assert recorded["commit"] == commit
+    assert recorded["previous"] == live
+    assert out.stat().st_mode & 0o777 == 0o600
+    assert not (folder / "cloud-run-release.json").exists()

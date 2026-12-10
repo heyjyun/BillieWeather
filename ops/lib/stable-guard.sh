@@ -70,3 +70,20 @@ JS
 )" || { echo "could not read the identity report"; return 1; }
   [[ -z "$problems" ]] || { echo "$problems"; return 1; }
 }
+
+# $1 backups folder (~/BillieWeather-Backups), $2 "app" to require a restorable app bundle → prints the newest
+# Stable backup folder made by ops/install-stable.sh's backup_now, or nothing (status 1). That folder also holds
+# production/ database dumps and other directories that change often, so "newest by mtime" is not a Stable
+# backup: only <YYYYMMDD-HHMMSS>-<version>[-label] folders with backup.json count, newest by their timestamp
+# name, and the aside copies a rollback keeps (-replaced-by-rollback) never do. Covered by ops/test_stable_backups.py.
+stable_latest_backup() {
+  local dir="$1" need_app="${2:-}" name
+  [[ -d "$dir" ]] || return 1
+  while IFS= read -r name; do
+    [[ "$name" =~ ^[0-9]{8}-[0-9]{6}- && "$name" != *-replaced-by-rollback ]] || continue
+    [[ -d "$dir/$name" && ! -L "$dir/$name" && -f "$dir/$name/backup.json" ]] || continue
+    [[ -z "$need_app" || -d "$dir/$name/BillieWeather.app" ]] || continue
+    echo "$dir/$name"; return 0
+  done < <(ls -1 "$dir" 2>/dev/null | LC_ALL=C sort -r)
+  return 1
+}

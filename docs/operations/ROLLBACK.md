@@ -49,7 +49,11 @@ always pick the target with `rollback_check.py candidates` and check it; never b
 
 ## Procedure (for the release owner, under an owner instruction)
 
-1. `rollback_check.py check rails=<target> identity=<target>`; stop unless COMPLIANT (or follow REDEPLOY).
+1. `rollback_check.py check rails=<target> identity=<target>`; stop unless COMPLIANT (or follow REDEPLOY). The
+   revisions a release replaced are in `<audit>/<commit>/cloud-run-previous.json` (written by `deploy_prod.py`
+   before its first change, so it exists even after a rollout that stopped part-way) and in
+   `cloud-run-release.json`; `ops/release.sh recovery` records this check command with them, and the
+   `update-traffic` command only as the COMPLIANT branch.
 2. Roll back each service, then confirm 100% traffic on the intended revision.
 3. Re-verify: `rollback_check.py serving`, `python3 -B ops/production_features.py check https://api.billieweather.com`,
    `python3 -B ops/admin_access.py check https://api.billieweather.com`, and the registration checks of
@@ -58,4 +62,4 @@ always pick the target with `rollback_check.py candidates` and check it; never b
    a database restore is a separate, explicit decision using the migrate report's Neon restore point.
 5. Re-point the scheduled jobs (SCHEDULED_JOBS.md) and record the rollback in the release audit.
 
-Tests: `ops/cloud-run/test_rollback_check.py` (offline).
+Tests: `ops/cloud-run/test_rollback_check.py`, `ops/test_release_recovery.py` (offline).

@@ -358,6 +358,10 @@ def main():
         print(f"plan {kind}: {how}", flush=True)
     get = make_get()
     previous = {kind: release_verify.live_state(kind, get) for kind in SERVICES} if not args.private_service else {}
+    if previous:
+        # Recorded before the first PATCH: a rollout that fails part-way (after the Rails update, before Identity
+        # or before verification) still leaves the serving revisions it replaced as the rollback target.
+        record_previous(args.audit / args.commit / "cloud-run-previous.json", args.commit, previous)
     images = dict(line.split() for line in subprocess.check_output(command, text=True).splitlines())
     deploy(settings, images, args.private_service, approved_web_policy(root, args.commit))
     if args.private_service:
@@ -374,6 +378,11 @@ def main():
     out.write_text(json.dumps(record, indent=2) + "\n")
     os.chmod(out, 0o600)
     print(release_verify.summary(record), flush=True)
+
+
+def record_previous(path, commit, previous):
+    path.write_text(json.dumps({"commit": commit, "recorded_before_rollout": True, "previous": previous}, indent=2) + "\n")
+    os.chmod(path, 0o600)
 
 
 def make_get():
