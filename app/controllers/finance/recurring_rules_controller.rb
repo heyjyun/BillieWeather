@@ -225,8 +225,8 @@ module Finance
       when "ended" then scope = scope.where(paused: false).where("end_on IS NOT NULL AND end_on < ?", finance_today)
       end
       scope = scope.where("template ->> 'personal_or_business' = ?", params[:personal_or_business]) if params[:personal_or_business].present?
-      if params[:tag].present?
-        scope = scope.where("template ->> 'tag_names' ILIKE ?", "%#{params[:tag]}%")
+      if params[:tag].is_a?(String) && params[:tag].present?
+        scope = scope.where("template ->> 'tag_names' ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(params[:tag])}%")
       end
       if params[:currency].present?
         account_ids = current_user.finance_bank_accounts.where(currency: params[:currency]).pluck(:id).map(&:to_s)

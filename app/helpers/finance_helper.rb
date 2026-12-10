@@ -287,7 +287,7 @@ module FinanceHelper
   def local_report_time(time, user)
     return "—" if time.blank?
     zone = ActiveSupport::TimeZone[user.time_zone.to_s] || ActiveSupport::TimeZone["UTC"]
-    time.in_time_zone(zone).strftime("%B %-d, %Y, %-l:%M %p %Z")
+    l(time.in_time_zone(zone), format: t("billie.helpers.report_time_format"))
   end
 
   # "12%" of the combined bar; "<1%" for something tiny but not empty.

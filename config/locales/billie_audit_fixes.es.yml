@@ -1,0 +1,24 @@
+{
+  "es": {
+    "billie": {
+      "registration": {
+        "web_closed": "Crea tu cuenta en la app de BillieWeather. Verifica tu correo electrónico antes de que exista la cuenta."
+      },
+      "knowledge": {
+        "verify": "He verificado esta categoría para futuras transacciones coincidentes",
+        "changed": "Tus registros cambiaron. Vuelve a ejecutar el análisis.",
+        "pattern": "Patrón mensual",
+        "net_outflow": "El gasto superó los ingresos en ambos meses.",
+        "spending_growth": "El gasto aumentó entre los dos meses."
+      },
+      "ledger": {
+        "recurring": {
+          "destination_amount_help": "Obligatorio cuando las dos cuentas usan monedas distintas."
+        }
+      },
+      "helpers": {
+        "report_time_format": "%-d de %B de %Y, %H:%M %Z"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "en": {
+    "billie": {
+      "registration": {
+        "web_closed": "Create your account in the BillieWeather app. It verifies your email address before the account exists."
+      },
+      "knowledge": {
+        "verify": "I verified this category for future matching transactions",
+        "changed": "Your records changed. Please run the analysis again.",
+        "pattern": "Monthly pattern",
+        "net_outflow": "Spending exceeded income in both months.",
+        "spending_growth": "Spending increased between the two months."
+      },
+      "ledger": {
+        "recurring": {
+          "destination_amount_help": "Required when the two accounts use different currencies."
+        }
+      },
+      "helpers": {
+        "report_time_format": "%B %-d, %Y, %-l:%M %p %Z"
+      }
+    }
+  }
+}

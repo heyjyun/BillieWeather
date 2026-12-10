@@ -7,7 +7,7 @@ class PublicRegistrationClosedTest < ActionDispatch::IntegrationTest
   include CommunitySupportHelpers
 
   PASSWORD = "Gr33nCloud!Rain&2026"
-  MAILTO = "mailto:yzhou63@chicagobooth.edu?subject=BillieWeather%20Trial%20Account%20Request"
+  MAILTO = "mailto:#{PublicRegistration::TRIAL_EMAIL}?subject=BillieWeather%20Trial%20Account%20Request"
 
   setup do
     @google_environment = ENV.values_at("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
@@ -55,7 +55,7 @@ class PublicRegistrationClosedTest < ActionDispatch::IntegrationTest
       assert_select "#registration-closed[data-registration=closed]"
       assert_select ".bw-auth-badge", "Private Beta"
       assert_select "h1#signup-title", "Public registration is temporarily closed"
-      assert_select ".bw-auth-center", text: "BillieWeather is currently available by invitation only. To request a trial account, please contact yzhou63@chicagobooth.edu."
+      assert_select ".bw-auth-center", text: "BillieWeather is currently available by invitation only. To request a trial account, please contact #{PublicRegistration::TRIAL_EMAIL}."
       assert_select "button.bw-button-locked[disabled][aria-disabled=true]", text: "Sign up" do
         assert_select "svg[aria-hidden=true]"
       end
@@ -75,7 +75,7 @@ class PublicRegistrationClosedTest < ActionDispatch::IntegrationTest
         assert_select "html[lang=?]", locale
         assert_select ".bw-auth-badge", badge
         assert_select "a[data-request-trial][href=?]", MAILTO
-        assert_includes response.body, "yzhou63@chicagobooth.edu"
+        assert_includes response.body, PublicRegistration::TRIAL_EMAIL
         assert_no_match(/translation missing/i, response.body)
       end
     end
@@ -168,7 +168,7 @@ class PublicRegistrationClosedTest < ActionDispatch::IntegrationTest
       get new_user_registration_path
       assert_response :success
       ['id="registration-closed"', 'class="bw-auth-badge"', 'bw-button-locked" disabled aria-disabled="true"',
-        'href="mailto:yzhou63@chicagobooth.edu?subject=BillieWeather%20Trial%20Account%20Request"', 'href="/users/sign_in"']
+        %(href="#{MAILTO}"), 'href="/users/sign_in"']
         .each { |marker| assert_includes response.body, marker }
       ["<form data-register", 'id="verified-registration"', "data-identity="].each { |marker| refute_includes response.body, marker }
       token = response.body[/<meta name="csrf-token" content="([^"]*)"/, 1]

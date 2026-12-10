@@ -1,0 +1,24 @@
+{
+  "zh-CN": {
+    "billie": {
+      "registration": {
+        "web_closed": "请在 BillieWeather 应用中创建账户。账户创建前，应用会先验证你的邮箱地址。"
+      },
+      "knowledge": {
+        "verify": "我已核实此分类，供今后匹配的交易使用",
+        "changed": "你的记录已更改，请重新运行分析。",
+        "pattern": "月度规律",
+        "net_outflow": "两个月的支出都超过了收入。",
+        "spending_growth": "两个月之间支出有所增加。"
+      },
+      "ledger": {
+        "recurring": {
+          "destination_amount_help": "两个账户币种不同时必填。"
+        }
+      },
+      "helpers": {
+        "report_time_format": "%Y年%-m月%-d日 %H:%M %Z"
+      }
+    }
+  }
+}

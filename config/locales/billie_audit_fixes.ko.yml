@@ -1,0 +1,24 @@
+{
+  "ko": {
+    "billie": {
+      "registration": {
+        "web_closed": "BillieWeather 앱에서 계정을 만들어 주세요. 계정이 만들어지기 전에 앱이 이메일 주소를 확인합니다."
+      },
+      "knowledge": {
+        "verify": "이 분류를 확인했습니다. 이후 일치하는 거래에 사용합니다",
+        "changed": "기록이 변경되었습니다. 분석을 다시 실행해 주세요.",
+        "pattern": "월별 패턴",
+        "net_outflow": "두 달 모두 지출이 수입을 초과했습니다.",
+        "spending_growth": "두 달 사이에 지출이 늘었습니다."
+      },
+      "ledger": {
+        "recurring": {
+          "destination_amount_help": "두 계좌의 통화가 다르면 필수입니다."
+        }
+      },
+      "helpers": {
+        "report_time_format": "%Y년 %-m월 %-d일 %H:%M %Z"
+      }
+    }
+  }
+}

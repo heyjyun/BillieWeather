@@ -1,0 +1,24 @@
+{
+  "zh-TW": {
+    "billie": {
+      "registration": {
+        "web_closed": "請在 BillieWeather 應用程式中建立帳戶。帳戶建立前，應用程式會先驗證你的電子郵件地址。"
+      },
+      "knowledge": {
+        "verify": "我已確認此分類，供日後相符的交易使用",
+        "changed": "你的記錄已變更，請重新執行分析。",
+        "pattern": "月度規律",
+        "net_outflow": "兩個月的支出都超過了收入。",
+        "spending_growth": "兩個月之間支出有所增加。"
+      },
+      "ledger": {
+        "recurring": {
+          "destination_amount_help": "兩個帳戶幣別不同時必填。"
+        }
+      },
+      "helpers": {
+        "report_time_format": "%Y年%-m月%-d日 %H:%M %Z"
+      }
+    }
+  }
+}

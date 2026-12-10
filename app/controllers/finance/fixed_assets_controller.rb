@@ -469,7 +469,7 @@ module Finance
       raw = params.fetch(:initial, {}).permit(:current_value, :valued_on, :source, :method, :range_low, :range_high, :confidence, :comparable_count, :evidence)
       evidence = begin
         JSON.parse(raw[:evidence].to_s)
-      rescue
+      rescue JSON::ParserError
         []
       end.then { |list| list.is_a?(Array) ? list.first(FixedAssets::ValuationEngine::MAX_COMPARABLES).select { |r| r.is_a?(Hash) } : [] }
       money = ->(v) { (x = FixedAssets::Input.money(v)).is_a?(BigDecimal) ? x : nil }

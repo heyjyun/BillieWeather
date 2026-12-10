@@ -6,6 +6,8 @@ module Finance
   # Uncategorized transactions (with the AI's proposed subcategories to approve or dismiss).
   class CategoriesController < BaseController
     DETAIL_LIMIT = 100
+    # Same cap as the ledger batch action: one bulk-tag request touches at most this many transactions.
+    MAX_BULK_TAG_TRANSACTIONS = 500
     # Review-queue outcomes other than Apply (#accept_review, unchanged): Dismiss ("I saw this, don't
     # ask again for this one" — no learning), Later (hidden until it elapses, not a learning signal
     # either) and Reject ("that category guess is wrong" — a real negative signal; see
@@ -356,7 +358,7 @@ module Finance
     # Bulk-applies one tag to every selected transaction in one action (not one request per row).
     def apply_tag
       tag = current_user.finance_tags.find(params[:id])
-      ids = Array(params[:transaction_ids]).map(&:to_i)
+      ids = Array(params[:transaction_ids]).first(MAX_BULK_TAG_TRANSACTIONS).map(&:to_i)
       scope = current_user.finance_transactions.live.where(id: ids)
       applied = scope.pluck(:id).count { |id| TransactionTag.find_or_create_by(transaction_id: id, tag_id: tag.id) }
       render json: {tag: tag.name, applied: applied}

@@ -1,0 +1,24 @@
+{
+  "ja": {
+    "billie": {
+      "registration": {
+        "web_closed": "アカウントは BillieWeather アプリで作成してください。アカウントが作られる前に、アプリがメールアドレスを確認します。"
+      },
+      "knowledge": {
+        "verify": "この分類を確認しました。今後の一致する取引に使います",
+        "changed": "記録が変更されました。もう一度分析を実行してください。",
+        "pattern": "月次パターン",
+        "net_outflow": "両月とも支出が収入を上回りました。",
+        "spending_growth": "2か月の間で支出が増えました。"
+      },
+      "ledger": {
+        "recurring": {
+          "destination_amount_help": "2つの口座の通貨が異なる場合は必須です。"
+        }
+      },
+      "helpers": {
+        "report_time_format": "%Y年%-m月%-d日 %H:%M %Z"
+      }
+    }
+  }
+}

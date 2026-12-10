@@ -191,7 +191,8 @@ module Finance
     # tools is allowed for this person is decided by the same policy; nothing is called here.
     def ai_available?
       Ai::Router.available?(current_user, Ai::Tasks::AGENT, tools: true)
-    rescue
+    rescue => error
+      Rails.logger.warn("[accounts] ai_available? failed: #{error.class}: #{error.message.to_s.truncate(200)}")
       false
     end
 
