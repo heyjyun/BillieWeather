@@ -36,7 +36,10 @@ Window log: `~/BillieWeather-Backups/production/cutover/cutover-log.txt` (outsid
 1. C11 stability window (24 h, until ~2026-12-11 01:00 UTC): sync batches every 30 min, hourly fx / identity-retention, daily backup +
    offsite, `readiness.sh --phase post --neon-read`, no Cloud Run job executions, coordinator stays epoch 1 writer local.
 2. Owner smoke test C9 step 2 (sign in, read encrypted settings, one reversible non-financial write) and step 6 (Stable app sign-in).
-3. C12: standby images from release 809bbc38 (`build_standby.py --execute`), `deploy_standby.py` (try 8 vCPU / 32 GiB / max 3; fall back
+3. C12: standby images BUILT 2026-12-10 09:25 UTC (build only, nothing deployed): rails@sha256:27884b30…, identity@sha256:db17cc82…,
+   tagged `809bbc38d0ef…` plus base/overlay tags; `deploy_standby.py --release 809bbc38… --target-spec` dry run OK (no-traffic, tag standby).
+   Note: target spec puts both services at 8 vCPU/32 GiB = 64 GiB > the 40 GiB regional quota, so expect the fallback on at least one.
+   Remaining after C11 ends (~2026-12-11 01:00 UTC): `deploy_standby.py` (try 8 vCPU / 32 GiB / max 3; fall back
    on quota), runtime-grants.sql in the grants transaction, `standby_verify.py`, `schema_compat.py record-cloud`.
 4. Failover/failback drill (owner decision B) after C12.
 5. Non-blocking: Neon 29 release-restore branches (owner decision), Free downgrade NO-GO (NEON_BRANCH_ARCHIVE.md); Cloud Run quota (owner
