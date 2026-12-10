@@ -1,6 +1,17 @@
 require "application_system_test_case"
 
 class ApplicationPlatformSystemTest < ApplicationSystemTestCase
+  # The platform API pages answer 404 unless the switch is on (config/initializers/doorkeeper.rb). The system
+  # test server runs in this process, so it sees the variable.
+  setup do
+    @previous_platform_oauth = ENV["BILLIE_PLATFORM_OAUTH"]
+    ENV["BILLIE_PLATFORM_OAUTH"] = "enabled"
+  end
+
+  teardown do
+    @previous_platform_oauth.nil? ? ENV.delete("BILLIE_PLATFORM_OAUTH") : ENV["BILLIE_PLATFORM_OAUTH"] = @previous_platform_oauth
+  end
+
   device_test "visitors can sign-up and manage team members with subscriptions #{billing_enabled? ? "enabled" : "disabled"}" do
     be_invited_to_sign_up
 

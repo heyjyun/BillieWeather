@@ -24,7 +24,8 @@
 
   <% unless disable_developer_menu? %>
     <%= render 'account/shared/menu/subsection', title: t('menus.main.labels.developers'), expand: expand do %>
-      <%= render 'account/platform/applications/menu_item' %>
+      <%# The platform API is off unless BILLIE_PLATFORM_OAUTH=enabled (config/initializers/doorkeeper.rb). %>
+      <%= render 'account/platform/applications/menu_item' if BilliePlatformOAuth.enabled? %>
       <%= render 'account/webhooks/outgoing/endpoints/menu_item' if webhooks_enabled? %>
     <% end %>
   <% end %>

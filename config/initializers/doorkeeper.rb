@@ -515,40 +515,44 @@ Doorkeeper.configure do
   # realm "Doorkeeper"
 end
 
-# Platform OAuth (PWA-184). Nothing in BillieWeather uses Bullet Train's platform OAuth API, and its
-# authorization-code flow let any signed-in user mint a token for another signed-in user's account. The
-# authorization endpoints (/oauth/authorize, /oauth/authorize/native) and the authorization_code grant at
-# /oauth/token answer 404 unless BILLIE_PLATFORM_OAUTH=enabled. The gem's routes and all OAuth data stay as
-# they are, so this is reversed by setting the variable. Token revocation and introspection keep working.
+# Platform OAuth (PWA-184, owner decision O1). Nothing in BillieWeather uses Bullet Train's platform API: the apps
+# use /api/client/v1 with their own session tokens and the website uses its pages. The authorization-code flow
+# let any signed-in user mint a token for another signed-in user's account, tokens made on the "API" page never
+# expire, and /api/v1 accepted them even after they were revoked. So the whole surface answers 404 unless
+# BILLIE_PLATFORM_OAUTH=enabled:
+#
+#   - every Doorkeeper endpoint: /oauth/authorize(/native), /oauth/token (all grant types), /oauth/revoke,
+#     /oauth/introspect, /oauth/token/info, /oauth/applications, /oauth/authorized_applications
+#   - /api/v1/** (Api::V1::ApplicationController includes the gate) and /api/v1/openapi.yaml
+#   - the pages that provision applications and tokens: /account/**/platform/applications, .../access_tokens,
+#     and /testing/provision
+#
+# Routes and rows stay, so tokens issued earlier are inert while the switch is off and nothing is deleted;
+# setting the variable restores the surface. Revoking the stored rows is a separate, owner-run step:
+# `bin/rails billie:platform_oauth:revoke` (lib/tasks/platform_oauth.rake).
+#
+# `resource_owner_from_credentials` above belongs to the password grant, which `grant_flows` does not list, so
+# it is unreachable with the switch on or off.
 module BilliePlatformOAuth
   def self.enabled? = ENV["BILLIE_PLATFORM_OAUTH"] == "enabled"
 
-  module AuthorizationGate
-    extend ActiveSupport::Concern
+  # Answers before any callback runs. A before_action is not enough: Bullet Train's controllers prepend their
+  # resource loading (CanCan), which would authenticate the token and stamp it as used ahead of a gate callback.
+  module Gate
+    private def process_action(*)
+      return head(:not_found) unless BilliePlatformOAuth.enabled?
 
-    included do
-      prepend_before_action :billie_platform_oauth_gate
-    end
-
-    private def billie_platform_oauth_gate
-      head :not_found unless BilliePlatformOAuth.enabled?
-    end
-  end
-
-  module TokenGate
-    extend ActiveSupport::Concern
-
-    included do
-      prepend_before_action :billie_platform_oauth_gate, only: :create
-    end
-
-    private def billie_platform_oauth_gate
-      head :not_found if params[:grant_type].to_s == "authorization_code" && !BilliePlatformOAuth.enabled?
+      super
     end
   end
 end
 
 Rails.application.config.to_prepare do
-  Doorkeeper::AuthorizationsController.include(BilliePlatformOAuth::AuthorizationGate)
-  Doorkeeper::TokensController.include(BilliePlatformOAuth::TokenGate)
+  [
+    Doorkeeper::ApplicationController, # authorizations, applications, authorized applications
+    Doorkeeper::ApplicationMetalController, # tokens (create, revoke, introspect), token info
+    Account::Platform::ApplicationsController,
+    Account::Platform::AccessTokensController,
+    Api::OpenApiController
+  ].each { |controller| controller.include(BilliePlatformOAuth::Gate) unless controller.include?(BilliePlatformOAuth::Gate) }
 end
