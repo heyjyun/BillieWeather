@@ -1,0 +1,48 @@
+diff --git a/ops/local-production/backup/backup.py b/ops/local-production/backup/backup.py
+index 9948598..038c870 100644
+--- a/ops/local-production/backup/backup.py
++++ b/ops/local-production/backup/backup.py
+@@ -232,14 +232,25 @@ def run_backup(dry):
+             # globals (roles, no passwords), encrypted separately
+             g = subprocess.run([b.tool("pg_dumpall"), "--globals-only", "--no-role-passwords", "--no-password"], stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, env=env)
++            # A set is the dump, its globals, the manifest and the sidecar (offsite.py uploads only complete sets and
++            # reports the newest complete one). So the globals are written like the dump: to a .partial name, renamed
++            # only when gpg succeeded, and a failure fails the backup instead of leaving a set that looks finished
++            # locally, is never copied offsite, and may hold a truncated globals file.
+             gfile = b.BACKUPS / ("production-%s.globals.sql.gpg" % ts)
+-            if g.returncode == 0:
+-                e = subprocess.run(["gpg", "--batch", "--yes", "--trust-model", "always", "--encrypt", "--recipient", fpr, "--output", str(gfile)],
++            gpart = b.BACKUPS / ("production-%s.globals.sql.gpg.partial" % ts)
++            try:
++                if g.returncode != 0:
++                    raise Failure("backup-failed", "pg_dumpall --globals-only failed: " + g.stderr.decode("utf-8", "replace").strip()[-200:])
++                e = subprocess.run(["gpg", "--batch", "--yes", "--trust-model", "always", "--encrypt", "--recipient", fpr, "--output", str(gpart)],
+                                    input=g.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+-                if e.returncode != 0:
+-                    gfile = None
+-            else:
+-                gfile = None
++                if e.returncode != 0 or not gpart.exists() or gpart.stat().st_size == 0:
++                    raise Failure("backup-failed", "encrypting the globals failed: " + e.stderr.decode("utf-8", "replace").strip()[-200:])
++                os.replace(str(gpart), str(gfile))
++            finally:
++                try:
++                    gpart.unlink()
++                except OSError:
++                    pass
+             lp = subprocess.run(["gpg", "--batch", "--list-packets", "--list-only", str(part)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+             if lp.returncode != 0 or part.stat().st_size == 0:
+                 raise Failure("backup-failed", "encrypted file is not a valid OpenPGP message")
+@@ -267,6 +278,11 @@ def run_backup(dry):
+                 part.unlink()
+             except OSError:
+                 pass
++            if not (b.BACKUPS / ("production-%s.manifest.json" % ts)).exists():   # failed after the globals were written
++                try:
++                    (b.BACKUPS / ("production-%s.globals.sql.gpg" % ts)).unlink()
++                except OSError:
++                    pass
+             scratch.cleanup()
+     finally:
+         src.close()

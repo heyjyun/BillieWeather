@@ -1,0 +1,20 @@
+diff --git a/ops/local-production/agent/billie_agent/agent.py b/ops/local-production/agent/billie_agent/agent.py
+index e032d7f..35f1616 100644
+--- a/ops/local-production/agent/billie_agent/agent.py
++++ b/ops/local-production/agent/billie_agent/agent.py
+@@ -202,6 +202,15 @@ class Agent:
+             try:
+                 fs = fence.state(self.cfg)                 # fence state first, then the LSN (read after the fence)
+                 sealed = fs["sealed"]
++                if fs["read_only"]:
++                    # Someone else closed the fence (the watchdog racing a renewal, `billie-agent fence close`, a
++                    # failback, a cluster restart that starts read-only). A renewal only extends the deadline of an
++                    # open gate, so without this the agent would hold the lease, report the gate open and leave the
++                    # database read-only until it is restarted. Record the truth: the next granted lease reopens it.
++                    with self.lock:
++                        if self.gate_open is True:
++                            self.gate_open = False
++                            self.log("fence-closed-externally", closed_at=fs.get("closed_at"))
+                 if not self.sync.running() and util.mono() >= getattr(self, "lsn_retry_at", 0.0):
+                     with db.connect(self.cfg.pg_dsn) as c:
+                         commit = db.last_local_commit_lsn(c, self.cfg.sync_slot, self.cfg.sync_publication)

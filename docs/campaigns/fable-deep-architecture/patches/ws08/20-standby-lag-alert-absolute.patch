@@ -1,0 +1,98 @@
+diff --git a/ops/local-production/agent/billie_agent/config.py b/ops/local-production/agent/billie_agent/config.py
+index 3d3f6a1..8201e64 100644
+--- a/ops/local-production/agent/billie_agent/config.py
++++ b/ops/local-production/agent/billie_agent/config.py
+@@ -79,6 +79,8 @@ class Config:
+         self.sync_source_url = g("BILLIE_SYNC_SOURCE_URL", "")
+         self.sync_interval_s = _int("BILLIE_SYNC_INTERVAL", 1800)
+         self.sync_max_interval_s = _int("BILLIE_SYNC_MAX_INTERVAL", 6 * 3600)
++        # Standby lag past this is a critical sync-lag notification, whatever the adaptive interval (PWA-169).
++        self.sync_lag_alert_s = _int("BILLIE_SYNC_LAG_ALERT_S", 2 * 3600)
+         self.sync_timeout_s = _int("BILLIE_SYNC_TIMEOUT", 1800)
+         self.neon_cu = _float("BILLIE_NEON_CU", 0.25)                       # min CU of the Free endpoint
+         self.neon_cu_hours_month = _float("BILLIE_NEON_CU_HOURS_MONTH", 100.0)
+diff --git a/ops/local-production/agent/billie_agent/sync_sched.py b/ops/local-production/agent/billie_agent/sync_sched.py
+index 26ff22a..1c7e95e 100644
+--- a/ops/local-production/agent/billie_agent/sync_sched.py
++++ b/ops/local-production/agent/billie_agent/sync_sched.py
+@@ -543,8 +543,13 @@ class SyncScheduler:
+         retry = min(300, self.s["interval_s"]) if rc not in (0, 4) else self.s["interval_s"]
+         self.s["next_due"] = now + retry
+         last_ok = float(self.s.get("last_success_unix") or 0)
+-        if last_ok and now - last_ok > 3 * self.s["interval_s"]:
+-            self.notify.notify("sync-lag", "Neon standby last synced %d min ago" % ((now - last_ok) // 60), "warning", key="age")
++        # PWA-169 (WS08): the budget back-off can stretch the interval to sync_max_interval_s (6 h), and an alert at
++        # 3 x the current interval could then stay silent for 18 h. The lag that matters (the standby RPO) has an
++        # absolute bound, sync_lag_alert_s: past it the alert is critical whatever the interval is.
++        lag = now - last_ok if last_ok else 0
++        if last_ok and (lag > 3 * self.s["interval_s"] or lag > self.cfg.sync_lag_alert_s):
++            level = "critical" if lag > self.cfg.sync_lag_alert_s else "warning"
++            self.notify.notify("sync-lag", "Neon standby last synced %d min ago" % (lag // 60), level, key="age:%s" % level)
+         self.log("sync-done", rc=rc, seconds=res.get("seconds"), applied_lsn=self.s.get("applied_lsn"),
+                  interval_s=self.s["interval_s"])
+         self.save()
+diff --git a/ops/local-production/tests/test_sync_lag_alert.py b/ops/local-production/tests/test_sync_lag_alert.py
+new file mode 100644
+index 0000000..a2092d4
+--- /dev/null
++++ b/ops/local-production/tests/test_sync_lag_alert.py
+@@ -0,0 +1,59 @@
++"""PWA-169 (WS08): the sync-lag alert has an absolute bound. Run like test_agent_units.py:
++
++    services/identity-api/.venv/bin/python -m unittest discover -s ops/local-production/tests -p 'test_sync_lag_alert.py' -v
++"""
++import shutil
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++import agent_testlib as T  # noqa: E402
++
++sys.path.insert(0, str(T.AGENT_DIR))
++from billie_agent import config, sync_sched  # noqa: E402
++
++
++class Notes:
++    def __init__(self):
++        self.recs = []
++
++    def notify(self, kind, message, severity="warning", key=None, **d):
++        self.recs.append((kind, severity))
++
++
++class LagAlert(unittest.TestCase):
++    def setUp(self):
++        self.tmp = Path(tempfile.mkdtemp())
++        self.cfg = config.Config({"BILLIE_PROD_BASE": str(self.tmp), "BILLIE_SYNC_TARGET_URL": "postgresql://x@127.0.0.1:1/x",
++                                  "BILLIE_AGENT_PG_DSN": "host=/nonexistent port=1 dbname=x"})
++        self.cfg.state.mkdir(parents=True)
++        self.n = Notes()
++        failing = [sys.executable, "-c", "import sys; print('{\"ok\": false, \"run_once\": {\"rc\": 1}}'); sys.exit(1)"]
++        self.s = sync_sched.SyncScheduler(self.cfg, self.n, lambda *a, **k: None, lambda: (True, ""), failing)
++        self.s.next_slot_check = 1e18
++
++    def tearDown(self):
++        shutil.rmtree(self.tmp, ignore_errors=True)
++
++    def run_failed_session(self, now):
++        self.s.tick(now=now)
++        self.s.proc.wait(10)
++        self.s.tick(now=now + 1)
++
++    def test_backed_off_interval_does_not_silence_a_three_hour_lag(self):
++        now = 1_800_000_000.0
++        self.s.s.update(interval_s=6 * 3600, last_success_unix=now - 3 * 3600, next_due=0)
++        self.run_failed_session(now)
++        self.assertIn(("sync-lag", "critical"), self.n.recs)       # 3 h > 2 h absolute bound, although 3 h < 3 x 6 h
++
++    def test_short_lag_under_the_base_interval_stays_quiet(self):
++        now = 1_800_000_000.0
++        self.s.s.update(interval_s=1800, last_success_unix=now - 1200, next_due=0)
++        self.run_failed_session(now)
++        self.assertNotIn("sync-lag", [k for k, _ in self.n.recs])
++
++
++if __name__ == "__main__":
++    unittest.main()

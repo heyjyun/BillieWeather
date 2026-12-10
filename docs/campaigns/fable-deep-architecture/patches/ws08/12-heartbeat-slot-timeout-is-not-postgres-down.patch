@@ -1,0 +1,31 @@
+diff --git a/ops/local-production/agent/billie_agent/agent.py b/ops/local-production/agent/billie_agent/agent.py
+index 40ff967..e032d7f 100644
+--- a/ops/local-production/agent/billie_agent/agent.py
++++ b/ops/local-production/agent/billie_agent/agent.py
+@@ -202,7 +202,7 @@ class Agent:
+             try:
+                 fs = fence.state(self.cfg)                 # fence state first, then the LSN (read after the fence)
+                 sealed = fs["sealed"]
+-                if not self.sync.running():
++                if not self.sync.running() and util.mono() >= getattr(self, "lsn_retry_at", 0.0):
+                     with db.connect(self.cfg.pg_dsn) as c:
+                         commit = db.last_local_commit_lsn(c, self.cfg.sync_slot, self.cfg.sync_publication)
+                         applied = db.applied_lsn_local(c, self.cfg.sync_slot)
+@@ -213,7 +213,16 @@ class Agent:
+                 self.log("heartbeat-db-read-failed", error=type(e).__name__)
+                 body.pop("last_local_commit_lsn", None)
+                 body.pop("neon_applied_lsn", None)
+-                health["postgres"] = False
++                if type(e).__name__ in ("QueryCanceled", "ObjectInUse"):
++                    # The slot could not be read in time: peeking decodes the whole backlog (about 8 s per 500,000
++                    # pending row changes) and runs into the 10 s statement timeout, or another session holds the
++                    # slot. PostgreSQL is up (the ping above succeeded). Reporting postgres:false here would make the
++                    # coordinator fail a healthy primary over to read-only after 5 minutes, with no way back because
++                    # the catch-up needs the same peek. Omit the LSNs (the coordinator reads that as "position
++                    # unknown, do not promote") and leave the slot alone for a while so the applier can drain it.
++                    self.lsn_retry_at = util.mono() + 300.0
++                else:
++                    health["postgres"] = False
+         with self.lock:
+             if sealed is None:
+                 sealed = self.gate_open is False and self.sealed_lsn is not None

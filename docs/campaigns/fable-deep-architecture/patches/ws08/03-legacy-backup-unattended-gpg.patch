@@ -1,0 +1,31 @@
+diff --git a/ops/backup-daily.sh b/ops/backup-daily.sh
+index 715e93b..9db6a36 100755
+--- a/ops/backup-daily.sh
++++ b/ops/backup-daily.sh
+@@ -73,6 +73,18 @@ prune() {  # $1 directory; delete backup sets older than RETENTION days, always
+   done < <(ls -1t "$dir"/production-*Z.dump "$dir"/production-*Z.dump.gpg 2>/dev/null)
+ }
+ 
++# N-H2 (WS08): `run` encrypts first and then verify-backup DECRYPTS with the passphrase-protected backup key. launchd
++# gives no terminal, so release_db.py uses --pinentry-mode error and decryption works only while gpg-agent still
++# caches the passphrase (default-cache-ttl 10 min). Every other unattended run made a full Production dump and then
++# failed at verification. Probe the key first, before any dump, and say what to do.
++gpg_unattended_probe() {
++  [[ -t 0 ]] && return 0
++  local probe
++  probe="$(printf 'billie-backup-probe' | gpg --batch --trust-model always --recipient "$RECIPIENT" --encrypt 2>/dev/null \
++    | gpg --batch --pinentry-mode error --decrypt 2>/dev/null)" || true
++  [[ "$probe" == "billie-backup-probe" ]] || alert "unattended run cannot decrypt for verification (backup key passphrase not cached in gpg-agent); run 'ops/backup-daily.sh run' in a Terminal, or retire this legacy job (PWA-171)"
++}
++
+ run() {
+   LOCK="$HOME_DIR/run.lock"; local final
+   local lock="$LOCK"
+@@ -86,6 +98,7 @@ run() {
+   command -v gpg >/dev/null || alert "gpg not on PATH"
+   [[ -n "$RECIPIENT" ]] || alert "configure an owner-controlled backup encryption recipient first"
+   [[ -z "$OFFSITE" ]] || alert "remove the off-site destination before creating a backup"
++  gpg_unattended_probe
+   final="$("$PY" "$HERE/release_db.py" backup "$DAILY" --recipient "$RECIPIENT" | tail -1)" || alert "encrypted dump failed"
+   [[ -f "$final" && "$final" == *.gpg ]] || alert "encrypted dump missing"
+   "$PY" "$HERE/release_db.py" verify-backup "$final" || alert "verification restore failed"

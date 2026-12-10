@@ -1,0 +1,23 @@
+diff --git a/ops/local-production/bin/run-service b/ops/local-production/bin/run-service
+index 8cbb506..29b4161 100755
+--- a/ops/local-production/bin/run-service
++++ b/ops/local-production/bin/run-service
+@@ -124,6 +124,18 @@ case "$svc" in
+     [[ -n "$PGBIN" ]] || { log "PostgreSQL 18 binaries not found (brew install postgresql@18)"; exit 1; }
+     [[ -f "$BASE/pgdata/PG_VERSION" ]] || exit_unconfigured "pgdata not initialised (database/cluster.sh init)"
+     mkdir -p "$BASE/run" "$BASE/logs/postgres"
++    # Gate closed by default after boot (FAILOVER_PROTOCOL.md 7.4). The agent opens the fence with ALTER SYSTEM RESET,
++    # which survives a crash or power loss, so the cluster would come back accepting writes before any lease exists
++    # (and stay so if the agent cannot start). With a coordinator configured, start read-only: the agent reopens the
++    # fence on its next granted lease. Without one (pre-cutover standalone mode) nothing changes.
++    if [[ -n "${BILLIE_COORDINATOR_HMAC_KEY:-}" || -s "${BILLIE_COORDINATOR_HMAC_KEY_FILE:-$BASE/secrets/coordinator-hmac-key}" ]]; then
++      auto="$BASE/pgdata/postgresql.auto.conf"
++      tmpauto="$(umask 077; mktemp "$BASE/pgdata/.billie-auto.XXXXXX")"
++      { if [[ -f "$auto" ]]; then grep -v '^[[:space:]]*default_transaction_read_only[[:space:]]*=' "$auto" || true; fi
++        echo "default_transaction_read_only = 'on'"; } >"$tmpauto"
++      mv -f "$tmpauto" "$auto"
++      log "write fence closed for start (default_transaction_read_only = on until the agent holds a lease)"
++    fi
+     log "starting postgres 18 on 127.0.0.1:$PG_PORT"
+     exec "$PGBIN/postgres" -D "$BASE/pgdata" ;;
+   rails)

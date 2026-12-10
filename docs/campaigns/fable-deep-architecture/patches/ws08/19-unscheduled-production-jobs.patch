@@ -1,0 +1,44 @@
+diff --git a/ops/local-production/agent/billie_agent/jobs.py b/ops/local-production/agent/billie_agent/jobs.py
+index 3170ca1..2c4de30 100644
+--- a/ops/local-production/agent/billie_agent/jobs.py
++++ b/ops/local-production/agent/billie_agent/jobs.py
+@@ -49,6 +49,12 @@ SCHEDULES = {
+     "command-retention": ("daily", (4, 41)),
+     "insight-outcomes": ("hourly", 17),
+     "receivables-sweep": ("daily", (5, 23)),
++    # PWA-016 (WS08): jobs that had no Production schedule on either runtime after the local-first cutover. Inert until
++    # the owner adds them to BILLIE_AGENT_JOB_LIST. Budget maintenance closes periods on each person's own local day,
++    # so it runs hourly (idempotent: a rerun is a no-op).
++    "forecast-learning": ("daily", (5, 29)),
++    "budget-maintenance": ("hourly", 13),
++    "scheduled-reviews": ("daily", (6, 7)),
+ }
+ MAX_ATTEMPTS = 3
+ RETRY_S = 600
+diff --git a/ops/local-production/services.d/job b/ops/local-production/services.d/job
+index b36d5a1..5800589 100755
+--- a/ops/local-production/services.d/job
++++ b/ops/local-production/services.d/job
+@@ -1,10 +1,10 @@
+ #!/bin/bash
+-# services.d/job <fx|identity-retention|privacy-retention|command-retention|insight-outcomes|receivables-sweep>: one scheduled Production job, started by the agent only
++# services.d/job <fx|identity-retention|privacy-retention|command-retention|insight-outcomes|receivables-sweep|forecast-learning|budget-maintenance|scheduled-reviews>: one scheduled Production job, started by the agent only
+ # while this Mac holds the write lease (agent/billie_agent/jobs.py documents the BILLIE_JOB_* environment).
+ # Commands follow docs/campaigns/local-first-production/APP_CHANGES.md section 4 (job guard first). The agent's environment already carries the run-service
+ # configuration (defaults, secrets/*.env, PGPASSFILE).
+ set -euo pipefail
+-job="${1:?usage: job <fx|identity-retention|privacy-retention|command-retention|insight-outcomes|receivables-sweep>}"
++job="${1:?usage: job <fx|identity-retention|privacy-retention|command-retention|insight-outcomes|receivables-sweep|forecast-learning|budget-maintenance|scheduled-reviews>}"
+ BASE="${BILLIE_PROD_BASE:-/Library/BillieWeather/production}"
+ PG_PORT="${BILLIE_PROD_PG_PORT:-5433}"
+ DB_NAME="${BILLIE_PROD_DB_NAME:-billie_production}"
+@@ -44,6 +44,9 @@ case "$job" in
+   command-retention) rails_env; exec bundle exec rake billie:job:guard billie:release:check billie:command:retention ;;
+   insight-outcomes) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:insight_outcomes_sweep ;;
+   receivables-sweep) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:receivables_sweep ;;
++  forecast-learning) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:forecast_outcomes_sweep ;;
++  budget-maintenance) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:budget_maintenance ;;
++  scheduled-reviews) rails_env; exec bundle exec rake billie:job:guard billie:release:check finance:scheduled_reviews ;;
+   identity-retention)
+     job_pgpass identity
+     export DATABASE_URL="${IDENTITY_DATABASE_URL:-postgresql://billie_identity_runtime@127.0.0.1:$PG_PORT/$DB_NAME}"

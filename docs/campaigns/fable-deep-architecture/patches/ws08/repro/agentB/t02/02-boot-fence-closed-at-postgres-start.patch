@@ -1,0 +1,56 @@
+--- a/ops/local-production/bin/run-service
++++ b/ops/local-production/bin/run-service
+@@ -124,6 +124,20 @@
+     [[ -n "$PGBIN" ]] || { log "PostgreSQL 18 binaries not found (brew install postgresql@18)"; exit 1; }
+     [[ -f "$BASE/pgdata/PG_VERSION" ]] || exit_unconfigured "pgdata not initialised (database/cluster.sh init)"
+     mkdir -p "$BASE/run" "$BASE/logs/postgres"
++    # Fail closed at every postmaster start (FAILOVER_PROTOCOL.md 7.4: "the gate is closed by default after boot").
++    # The agent opens the gate with ALTER SYSTEM RESET, which is persisted in postgresql.auto.conf; after a power loss
++    # or a crash with the gate open PostgreSQL would come back writable with no lease, no agent and no watchdog. So
++    # every start is fenced here, and only the agent (a granted lease) opens it again (fence.open_gate, or the
++    # heartbeat's reopen when PostgreSQL restarted under a lease that is still valid). Skipped when a postmaster already
++    # answers on the port (this start will fail on the lock file; the running server's file must not be touched).
++    if ! "$PGBIN/pg_isready" -q -h 127.0.0.1 -p "$PG_PORT" -t 1; then
++      auto="$BASE/pgdata/postgresql.auto.conf"
++      ( umask 077
++        { grep -v '^[[:space:]]*default_transaction_read_only[[:space:]]*=' "$auto" 2>/dev/null || true
++          echo "default_transaction_read_only = 'on'"; } >"$auto.fence.$$"
++        mv -f "$auto.fence.$$" "$auto" ) || { log "refusing to start postgres: could not write the boot fence"; exit 1; }
++      log "write fence closed for this start (default_transaction_read_only = on); the agent opens it under a lease"
++    fi
+     log "starting postgres 18 on 127.0.0.1:$PG_PORT"
+     exec "$PGBIN/postgres" -D "$BASE/pgdata" ;;
+   rails)
+--- a/ops/local-production/agent/billie_agent/fence.py
++++ b/ops/local-production/agent/billie_agent/fence.py
+@@ -180,6 +180,12 @@
+     write_gate_file(gate_file, gate_doc(epoch, deadline_unix))
+ 
+ 
++def read_only(cfg):
++    """True when a fresh plain session is read-only (the cluster default the runtime roles get)."""
++    with db.connect(cfg.pg_dsn, rw=False) as c:
++        return c.execute("SELECT current_setting('default_transaction_read_only')").fetchone()[0] == "on"
++
++
+ def state(cfg):
+     """Current fence state as seen by a fresh session: {'read_only': bool, 'sealed': bool, ...}."""
+     with db.connect(cfg.pg_dsn, rw=False) as c:
+--- a/ops/local-production/agent/billie_agent/agent.py
++++ b/ops/local-production/agent/billie_agent/agent.py
+@@ -296,7 +296,14 @@
+                 return
+             if self.gate_open is True:
+                 try:
+-                    fence.renew(self.cfg, epoch, remaining - self.lead, deadline_unix=deadline_unix - self.lead)
++                    if fence.read_only(self.cfg) and self.lease.valid(self.lead + 2.0):
++                        # PostgreSQL was restarted while this lease held: every postmaster start is fenced
++                        # (bin/run-service). The lease was granted just now, so open the gate again.
++                        fence.open_gate(self.cfg, epoch, remaining - self.lead, log=self.log, deadline_unix=deadline_unix - self.lead)
++                        self.sealed_lsn = None
++                        self.log("fence-reopened", reason="postgres restarted fenced under a valid lease", epoch=epoch)
++                    else:
++                        fence.renew(self.cfg, epoch, remaining - self.lead, deadline_unix=deadline_unix - self.lead)
+                 except Exception as e:
+                     self.log("fence-renew-failed", error=type(e).__name__)
+                 return

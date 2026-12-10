@@ -1,0 +1,56 @@
+diff --git a/ops/local-production/agent/billie_agent/failback.py b/ops/local-production/agent/billie_agent/failback.py
+index fc25d32..6cf1413 100644
+--- a/ops/local-production/agent/billie_agent/failback.py
++++ b/ops/local-production/agent/billie_agent/failback.py
+@@ -212,9 +212,21 @@ class Failback:
+         try:
+             fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o640)
+         except FileExistsError:
+-            raise FailbackError("another failback holds %s" % lock)
++            # A failback that was killed or lost power never reaches its `finally`: the lock would block every later
++            # run and keep the agent's sync, jobs and gate paused for good. Take it over only when its owner is gone.
++            if not self._lock_is_stale(lock):
++                raise FailbackError("another failback holds %s" % lock)
++            self.step("taking over the lock of a failback that is no longer running")
++            try:
++                lock.unlink()
++            except OSError:
++                pass
++            try:
++                fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o640)
++            except FileExistsError:
++                raise FailbackError("another failback holds %s" % lock)
+         with os.fdopen(fd, "w") as fh:
+-            fh.write(json.dumps({"pid": os.getpid(), "epoch": epoch, "at": util.iso()}))
++            fh.write(json.dumps({"pid": os.getpid(), "epoch": epoch, "at": util.iso(), "boot": util.boot_id()}))
+         try:
+             return self._run(epoch, live, new_db, old_db, schemas, has_fence, drain_s)
+         except Exception as e:
+@@ -227,6 +239,27 @@ class Failback:
+             except OSError:
+                 pass
+ 
++    @staticmethod
++    def _lock_is_stale(lock, min_age_s=60):
++        """True only when the lock names a process that no longer exists in this boot (or names none and is old)."""
++        try:
++            age = time.time() - os.stat(str(lock)).st_mtime
++        except OSError:
++            return False
++        info = util.read_json(lock, None)
++        pid = info.get("pid") if isinstance(info, dict) else None
++        if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
++            return age > min_age_s             # created but never written: only an old one is abandoned
++        if isinstance(info.get("boot"), str) and info["boot"] != util.boot_id():
++            return True                        # written before a reboot
++        try:
++            os.kill(pid, 0)
++        except ProcessLookupError:
++            return True
++        except OSError:
++            return False                       # exists (another account): not ours to take
++        return False
++
+     def _run(self, epoch, live, new_db, old_db, schemas, has_fence, drain_s):
+         cfg, ns = self.cfg, self.ns
+         res = fence.close(cfg, "failback reconciliation", log=self.log)

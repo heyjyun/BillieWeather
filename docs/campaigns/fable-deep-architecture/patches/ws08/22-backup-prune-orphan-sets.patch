@@ -1,0 +1,81 @@
+diff --git a/ops/local-production/backup/backup.py b/ops/local-production/backup/backup.py
+index 038c870..3525729 100644
+--- a/ops/local-production/backup/backup.py
++++ b/ops/local-production/backup/backup.py
+@@ -149,6 +149,17 @@ def prune(dry=False):
+         except (ValueError, OSError):
+             continue
+         sets[ts] = (when, verified)
++    # PWA-172 (WS08): a run that dies between renaming the dump and writing its manifest leaves a dump with no
++    # manifest. restore.py refuses it (no manifest), so it is an unverified set: removed like one once it is past
++    # retention (it used to stay forever, because only manifests were listed).
++    for f in b.BACKUPS.glob("production-*.dump.gpg"):
++        ts = f.name[len("production-"):-len(".dump.gpg")]
++        if ts in sets:
++            continue
++        try:
++            sets[ts] = (b.parse_stamp(ts), False)
++        except ValueError:
++            continue
+     newest = max((t for t, (_, v) in sets.items() if v), default=None)
+     cutoff = b.now_utc().timestamp() - RETENTION * 86400
+     removed = []
+diff --git a/ops/local-production/tests/test_backup_prune_orphans.py b/ops/local-production/tests/test_backup_prune_orphans.py
+new file mode 100644
+index 0000000..d4a8dc9
+--- /dev/null
++++ b/ops/local-production/tests/test_backup_prune_orphans.py
+@@ -0,0 +1,53 @@
++"""PWA-172 (WS08): retention also removes an orphan dump (no manifest) once it is past retention. No PostgreSQL or gpg
++needed. Run: services/identity-api/.venv/bin/python -m unittest discover -s ops/local-production/tests -p 'test_backup_prune_orphans.py'"""
++import datetime
++import importlib
++import json
++import os
++import shutil
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++BACKUP = Path(__file__).resolve().parents[1] / "backup"
++
++
++class PruneOrphans(unittest.TestCase):
++    def setUp(self):
++        self.d = Path(tempfile.mkdtemp(prefix="prune"))
++        self.saved = dict(os.environ)
++        os.environ.update(BILLIE_BACKUP_DIR=str(self.d), BILLIE_BACKUP_RETENTION_DAYS="30")
++        sys.path.insert(0, str(BACKUP))
++        for name in ("bkcommon", "backup"):
++            sys.modules.pop(name, None)
++        self.backup = importlib.import_module("backup")
++
++    def tearDown(self):
++        os.environ.clear(); os.environ.update(self.saved)
++        sys.path.remove(str(BACKUP))
++        shutil.rmtree(self.d, ignore_errors=True)
++
++    def make(self, days_ago, manifest=True, verified=True):
++        ts = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days_ago)).strftime("%Y%m%dT%H%M%SZ")
++        (self.d / ("production-%s.dump.gpg" % ts)).write_text("x")
++        (self.d / ("production-%s.sha256" % ts)).write_text("x")
++        if manifest:
++            (self.d / ("production-%s.manifest.json" % ts)).write_text(json.dumps({"verified": {"ok": verified}}))
++        return ts
++
++    def test_orphan_dump_past_retention_is_removed_and_a_recent_one_kept(self):
++        kept = self.make(1)
++        old_orphan = self.make(50, manifest=False)
++        young_orphan = self.make(2, manifest=False)
++        removed, newest = self.backup.prune()
++        self.assertEqual(newest, kept)
++        self.assertIn(old_orphan, removed)
++        self.assertFalse((self.d / ("production-%s.dump.gpg" % old_orphan)).exists())
++        self.assertFalse((self.d / ("production-%s.sha256" % old_orphan)).exists())
++        self.assertTrue((self.d / ("production-%s.dump.gpg" % young_orphan)).exists())
++        self.assertTrue((self.d / ("production-%s.dump.gpg" % kept)).exists())
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,36 @@
+diff --git a/ops/local-production/campaign/supervise.sh b/ops/local-production/campaign/supervise.sh
+index b3226d1..0a842ae 100755
+--- a/ops/local-production/campaign/supervise.sh
++++ b/ops/local-production/campaign/supervise.sh
+@@ -34,6 +34,23 @@ idle_minutes() {
+   echo $(( ($(date +%s) - newest) / 60 ))
+ }
+ 
++# PWA-179 (WS08): transcript idleness is not inactivity. A lead that waits on a long foreground operation (a copy, a
++# rehearsal, a deploy) writes nothing to its transcript, and a second headless session must not start beside it.
++# Busy when (a) $RT/BUSY names a live pid (a lead or script writes `echo $$ > $RT/BUSY` before a long operation and
++# removes it after; a stale file with a dead pid is ignored), or (b) a known Production operation is running from this
++# checkout. BUSY_PATTERNS (extended regex, matched against full command lines) overrides the default list.
++BUSY_PATTERNS=${BUSY_PATTERNS:-"c4_copy|deploy_standby|release\.sh (deploy|install)|failback|cutover|backup\.py|restore\.py"}
++operation_busy() {
++  local pid
++  if [[ -f "$RT/BUSY" ]]; then
++    pid=$(tr -dc 0-9 <"$RT/BUSY")
++    [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null && { echo "BUSY pid $pid"; return 0; }
++  fi
++  pid=$(pgrep -f -- "$REPO/.*($BUSY_PATTERNS)|ops/.*($BUSY_PATTERNS)" 2>/dev/null | grep -vx "$$" | head -1)
++  [[ -n "$pid" ]] && { echo "operation pid $pid: $(ps -o command= -p "$pid" 2>/dev/null | cut -c1-120)"; return 0; }
++  return 1
++}
++
+ pass() {
+   local st; st=$(status)
+   case "$st" in COMPLETED|BLOCKED) log "state=$st, supervisor exiting"; return 9;; esac
+@@ -51,6 +68,7 @@ pass() {
+   fi
+   local idle; idle=$(idle_minutes)
+   if (( idle < IDLE_MIN )); then log "lead active (idle ${idle}m)"; echo RUNNING >"$RT/state"; return 0; fi
++  local busy; if busy=$(operation_busy); then log "lead idle ${idle}m but an operation is running ($busy), not launching"; echo RUNNING >"$RT/state"; return 0; fi
+   local n; n=$(date +%Y%m%dT%H%M%S); local out="$RT/runs/$n.json"
+   log "lead idle ${idle}m, starting headless continuation $n"; echo RECOVERING >"$RT/state"
+   ( cd "$REPO" && CLAUDE_CONFIG_DIR="$CFG" exec /usr/bin/caffeinate -i -s /usr/bin/perl -e 'alarm shift; exec @ARGV' "$TMO" \

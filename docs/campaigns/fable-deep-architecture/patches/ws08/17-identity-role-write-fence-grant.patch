@@ -1,0 +1,14 @@
+diff --git a/ops/local-production/sync/fence.sql b/ops/local-production/sync/fence.sql
+index 01200e5..9f99795 100644
+--- a/ops/local-production/sync/fence.sql
++++ b/ops/local-production/sync/fence.sql
+@@ -20,3 +20,9 @@ INSERT INTO billie_release.write_fence (id, epoch, writer) VALUES (1, 0, 'none')
+ -- It cannot insert or delete, so the single row cannot be removed to disable the fence.
+ GRANT USAGE ON SCHEMA billie_release TO billie_rails_runtime;
+ GRANT SELECT, UPDATE ON billie_release.write_fence TO billie_rails_runtime;
++-- Identity on Cloud Run connects as billie_identity_runtime (identity_api/db.py refuses any other role) and runs the same
++-- check in every write transaction of failover-write mode (identity_api/standby.py check_fence) and in the Cloud
++-- retention job (identity_api/job_guard.py verify_fence). Without this grant those fail with "permission denied",
++-- which is neither Fenced nor Refused: every Identity write answers 500 while Cloud owns writes.
++GRANT USAGE ON SCHEMA billie_release TO billie_identity_runtime;
++GRANT SELECT, UPDATE ON billie_release.write_fence TO billie_identity_runtime;

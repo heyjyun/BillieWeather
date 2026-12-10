@@ -1,0 +1,83 @@
+diff --git a/ops/local-production/agent/billie_agent/jobs.py b/ops/local-production/agent/billie_agent/jobs.py
+index e837753..3170ca1 100644
+--- a/ops/local-production/agent/billie_agent/jobs.py
++++ b/ops/local-production/agent/billie_agent/jobs.py
+@@ -139,6 +139,7 @@ class JobRunner:
+         self.proc = None
+         self.cur = None          # (name, period, epoch, started)
+         self.term_at = None
++        self.orphan_term_at = None
+         self.lease_path = cfg.state / LEASE_FILE
+         self._lease_sig = None   # (epoch, writable) last published
+         self._lease_at = 0.0     # monotonic time of the last write
+@@ -202,10 +203,52 @@ class JobRunner:
+                 self.proc.terminate()
+             self.term_at = self.term_at or time.time()
+ 
++    def _orphan(self, now, is_open, epoch, blocked):
++        """A job started by an earlier agent process that died without stopping it (SIGKILL, crash). Jobs run in their
++        own session, so they outlive the agent; jobs.json records the running job. True while it is still alive: no job
++        is started next to it, and it is terminated like any running job when the gate closes or the epoch changes."""
++        rec = self.s.get("running")
++        if not isinstance(rec, dict):
++            return False
++        try:
++            pid = int(rec.get("pid") or 0)
++        except (TypeError, ValueError):
++            pid = 0
++        alive = False
++        if pid > 1 and rec.get("boot") == util.boot_id():
++            try:
++                os.killpg(pid, 0)
++                alive = True
++            except OSError:       # gone, or the id now belongs to another account's process group
++                alive = False
++        if not alive:
++            name = rec.get("name")
++            if name in self.s and isinstance(self.s[name], dict):
++                self.s[name]["next_try"] = now + RETRY_S      # outcome unknown: retry later, attempts already counted
++            self.s.pop("running", None)
++            self.orphan_term_at = None
++            self.log("job-orphan-gone", job=name, period=rec.get("period"), pid=pid)
++            self.save()
++            return False
++        if not is_open or epoch != rec.get("epoch") or blocked:
++            sig = signal.SIGTERM
++            if self.orphan_term_at is None:
++                self.orphan_term_at = time.time()
++                self.log("job-terminate", job=rec.get("name"), reason="orphan of an earlier agent process", pid=pid)
++            elif time.time() - self.orphan_term_at > 30:
++                sig = signal.SIGKILL
++            try:
++                os.killpg(pid, sig)
++            except OSError:
++                pass
++        return True
++
+     def tick(self, blocked=False, now=None):
+         now = self.clock() if now is None else now
+         self.sync_lease(now)
+         is_open, epoch, remaining = self.gate()
++        if self.proc is None and self._orphan(now, is_open, epoch, blocked):
++            return
+         if self.proc is not None:
+             if self.proc.poll() is None:
+                 if not is_open or epoch != self.cur[2] or blocked:
+@@ -245,6 +288,9 @@ class JobRunner:
+         self.term_at = None
+         js = self.s[name]
+         js["attempts"] = js.get("attempts", 0) + 1
++        # survives an agent crash: the next agent process must not start a job next to this one (see _orphan)
++        self.s["running"] = {"name": name, "period": key, "epoch": epoch, "pid": self.proc.pid, "boot": util.boot_id(),
++                             "started": util.iso(now)}
+         self.log("job-start", job=name, period=key, epoch=epoch)
+         self.save()
+ 
+@@ -252,6 +298,7 @@ class JobRunner:
+         rc = self.proc.returncode
+         name, key, epoch, started = self.cur
+         self.proc, self.cur = None, None
++        self.s.pop("running", None)
+         js = self.s.setdefault(name, {})
+         js["last_rc"], js["last_run"], js["last_epoch"] = rc, util.iso(now), epoch
+         if rc == 0 and not self.term_at:
