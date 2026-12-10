@@ -2200,16 +2200,9 @@ export class LedgerStore {
     const day = asOf ?? localToday();
     const assets = await this.db.select<Row>("SELECT 1 FROM local_fixed_assets WHERE include_in_net_worth=1 AND (acquired_on IS NULL OR acquired_on<=?) AND (disposed_on IS NULL OR disposed_on>?) LIMIT 1", [day, day]);
     const crypto = day === localToday() && await this.db.select<Row>("SELECT 1 FROM crypto_holdings c JOIN accounts a ON a.id=c.account_id WHERE a.include_in_net_worth=1 LIMIT 1");
-    // PWA-027: an included account whose balance is unknown makes net worth incomplete (Rails reports it as
-    // missing); it is never counted as 0. The valued path marks it missing; without a book currency, refuse here.
-    const unknownBalance = accounts.some(a => a.includeInNetWorth && (a.unassigned || a.openingBalanceSource === "unknown"));
-    if (!currency && unknownBalance) throw new LedgerError("currency_unknown", "An account balance is unknown, so net worth is incomplete.");
-    if (currency && (unknownBalance || assets.length > 0 || (crypto && crypto.length > 0) || accounts.some(a=>a.includeInNetWorth && a.currency!==currency))) {
+    if (currency && (assets.length > 0 || (crypto && crypto.length > 0) || accounts.some(a=>a.includeInNetWorth && a.currency!==currency))) {
       const position=await valueLocalPosition(this.db,accounts,entries,currency,asOf??localToday());
-      if (!position.totals) {
-        if (position.rows.some(row => row.warnings.includes("missing_amount"))) throw new LedgerError("currency_unknown", "An account balance is unknown, so net worth is incomplete.");
-        throw new LedgerError("currency_unknown","A dated conversion is required for net worth.");
-      }
+      if (!position.totals) throw new LedgerError("currency_unknown","A dated conversion is required for net worth.");
       return {assetsMinor:decimalToStorageCents(position.totals.assets),liabilitiesMinor:decimalToStorageCents(position.totals.liabilities),netWorthMinor:decimalToStorageCents(position.totals.net_worth)};
     }
     return netWorth(await this.ledgerAccounts(), nativeBalanceEntries(entries, accounts), asOf);

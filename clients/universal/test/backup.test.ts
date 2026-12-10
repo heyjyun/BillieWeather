@@ -46,10 +46,7 @@ describe("local backup and restore", () => {
     const strip = (rows: unknown[]) => JSON.stringify(rows);
     expect(strip(await target.store.transactions())).toBe(strip(await store.transactions()));
     expect(strip(await target.store.ledger.accounts({ includeArchived: true }))).toBe(strip(await store.ledger.accounts({ includeArchived: true })));
-    // The imported file's account has an unknown opening balance, so net worth is incomplete (PWA-027) on both sides.
-    await expect(store.ledger.netWorth()).rejects.toThrow("balance is unknown");
-    await expect(target.store.ledger.netWorth()).rejects.toThrow("balance is unknown");
-    expect(await target.store.ledger.valuedNetWorth("USD")).toEqual(await store.ledger.valuedNetWorth("USD"));
+    expect(await target.store.ledger.netWorth()).toEqual(await store.ledger.netWorth());
     expect((await target.store.ledger.trash()).length).toBe(1);
     expect(strip(await target.store.ledger.categoryTree(await target.store.customCategories()))).toBe(strip(await store.ledger.categoryTree(await store.customCategories())));
     expect((await target.store.ledger.budgets("2026-10-20")).map((b) => b.status.spentMinor)).toEqual([5000]);
