@@ -15,7 +15,7 @@ go. **[PROD]** changes Production state (reversible unless noted). Every step li
 REPO=~/Documents/Develop/BillieWeather            # the checkout on main
 BASE=/Library/BillieWeather/production
 BP=$REPO/ops/local-production/bin/billie-production
-REL=0ba77f79b2c4fab99290688789384916492be989       # composite release id = git tree id of the overlay manifest (release/overlay.json)
+REL=809bbc38d0effad9f83fb2408be72f4137c5e58f       # composite release id = git tree id of the overlay manifest (release/overlay.json)
 PGBIN=/opt/homebrew/opt/postgresql@18/bin
 ART=~/BillieWeather-Backups/production/cutover     # encrypted artifacts, 0700
 ```
@@ -24,7 +24,7 @@ ART=~/BillieWeather-Backups/production/cutover     # encrypted artifacts, 0700
 
 Production serves `9127f5ea` on Cloud Run (Task 01 hold). The Mac and the new standby images run **`9127f5ea` + the infrastructure overlay only**:
 base `9127f5ea`, overlay `a58a0fc4` (app side of local-first Production, docs excluded), tooling `ops/local-production` pinned at `c3da4951`
-(without `campaign/`, `release/`, `cutover/`). Release id `9b45c25a46256dd71360fe55041376a236a6a8e2` is the tree id, deterministic, and
+(without `campaign/`, `release/`, `cutover/`). Release id (currently `809bbc38d0effad9f83fb2408be72f4137c5e58f`: base 9127f5ea + overlays a58a0fc4, 867a10d1, 06706cb6, 9cde4bcd, cdb4af9f, tooling c93d74f4; see release/overlay.json) is the tree id, deterministic, and
 `db/` plus the Identity migrations are byte-identical to the base (no new migration, so Neon, Cloud Run and the Mac share one schema).
 `main` carries later commits and Task 01 migrations: none of them is in the release. Any change to the manifest changes the id and fails
 `expected_tree`, which forces a review. Compose and verify (read-only, scratch, no refs):

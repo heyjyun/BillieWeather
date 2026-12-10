@@ -5,6 +5,43 @@ Machine-readable status: `state.json` next to this file. Runtime supervisor stat
 `~/.billieweather-dev/campaigns/claude-582ff47d/` (supervisor) and the superseded
 `~/.billieweather-dev/campaigns/claude-2070f229/` (STOP + SUPERSEDED, do not resume).
 
+## CUTOVER DONE 2026-12-10 00:48 UTC (18:48 CST): the Mac mini is the Production primary
+Window log: `~/BillieWeather-Backups/production/cutover/cutover-log.txt` (outside Git). Sequence (CUTOVER.md):
+- C0 no running Cloud Run job executions; rollback targets rails `billie-prod-rails-00029-xm8`, identity `billie-prod-identity-00023-9m4`.
+- C1 Scheduler fx, identity-retention, privacy-retention paused (all 5 PAUSED; they stay paused while the Mac owns writes).
+- C2 encrypted Neon safety dump `neon-pre-freeze-20261210T003404Z.dump.gpg` (sha256 a650520b…0553), decrypt/list check, offsite copy.
+- C3 Worker freeze 8ceeda50 (writes and pages 503 `x-billie-edge: write-freeze`); drain: 0 active app transactions on Neon (2 samples).
+- C4 `c4_copy.py --execute --swap`: 171 tables, 39,170 rows, 0 mismatched, schema fingerprint equal, 154 sequences, 249 FKs 0 orphans,
+  grants equal, marker ok; artifact `neon-final-20261210T003746Z.dump.gpg`. C4→C5 gate: cluster PASS, schema PASS.
+  (Two live dry runs before the window found and fixed the write_fence ACL defect, d02385d4.)
+- C5 services up. Fixed live: release `log/`,`tmp/` not writable by `_billieprod` (Rails EACCES on log/avo.log) → deploy now does it (2971f5f0).
+- C6 sync-role grants on the new DB, publication + slot `billie_neon_standby` (created in an admin session: the DB default is read-only
+  until the lease opens the gate), `sync verify` 171 tables / 39,170 rows 0 mismatched.
+- C7 tunnel: launchd PATH lacked Homebrew (cloudflared "not installed") → fixed (5d25b7ee); 4 connections; origin guard 403 without the
+  origin credential on non-health paths, 200 with it.
+- C8 first deploy failed closed (Worker required the optional Access token) → R8 rollback to 8ceeda50 → fix 5d25b7ee → deploy b253f1d3:
+  coordinator epoch 1, writer local, mode normal, lease granted, gate open.
+- C9 freeze lifted, Worker **bf8a80cd**: api `/up` 200, id `/health` 200, apex 200, account without token 401; a tagged public request
+  appears in the local Rails log and not in Cloud Run logs. Owner sign-in / reversible write smoke test (step 2) is the owner's.
+- C10 sync first batch ok; local jobs fx and identity-retention failed once (job script used a removed pgpass path) → fixed (dcb75dec),
+  retried rc=0 under epoch 1. Agent backups needed the recipient + public keyring for `_billiepg` → `secrets/backup.env`
+  (GNUPGHOME=$BASE/state/gnupg, public key only) + `billie-production backup-key` (2971f5f0). Backup production-20261210T010003Z
+  (172 tables, 39,171 rows, restore-verified) and offsite ok. Agent restarted twice (gate closed ~2 s each).
+- Release recomposed to **809bbc38** (tooling c93d74f4; app files identical to 0ba77f79) and switched without restart; schema gate
+  "applied". Post readiness (`--phase post --neon-read`): PASS 13, FAIL 0 → READY.
+- Rollback still available: R9 (re-freeze, sync run-once + verify, stop, comment primaries, deploy, resume Scheduler). Cloud Run revisions
+  untouched until C12.
+
+## Next actions (execution queue)
+1. C11 stability window (24 h, until ~2026-12-11 01:00 UTC): sync batches every 30 min, hourly fx / identity-retention, daily backup +
+   offsite, `readiness.sh --phase post --neon-read`, no Cloud Run job executions, coordinator stays epoch 1 writer local.
+2. Owner smoke test C9 step 2 (sign in, read encrypted settings, one reversible non-financial write) and step 6 (Stable app sign-in).
+3. C12: standby images from release 809bbc38 (`build_standby.py --execute`), `deploy_standby.py` (try 8 vCPU / 32 GiB / max 3; fall back
+   on quota), runtime-grants.sql in the grants transaction, `standby_verify.py`, `schema_compat.py record-cloud`.
+4. Failover/failback drill (owner decision B) after C12.
+5. Non-blocking: Neon 29 release-restore branches (owner decision), Free downgrade NO-GO (NEON_BRANCH_ARCHIVE.md); Cloud Run quota (owner
+   console); GPG secret key offline escrow (owner).
+
 ## Takeover 2026-12-09 16:53 (lead `claude-582ff47d`)
 - The previous lead `claude-2070f229` hit its 5-hour limit (last message 16:15 CST, "resets 6:30pm America/Chicago"). No process
   of it was alive. Its supervisor (pid 98003, tmux `billie-lfp-supervisor`) was stopped; its runtime now holds `STOP` and `SUPERSEDED`.
@@ -26,21 +63,13 @@ Machine-readable status: `state.json` next to this file. Runtime supervisor stat
 | G3 public env | PASS | readiness |
 | G4 tunnel files | PASS (connector not started) | readiness |
 | G5 patches | DONE | ecd3db93 (deploy --from-dir, Worker WRITE_FREEZE) |
-| G6 deploy composite 9b45c25a | release PASS; schema BLOCKED until C4 import (deploy gate ran "unverified" on the empty DB) | releases/current |
+| G6 deploy composite | PASS: 0ba77f79 at the window, now 809bbc38; schema PASS after C4 | releases/current |
 | G7 Neon fence | PASS (`billie_release.write_fence` epoch 0 writer none); pre-fence dump `neon-pre-fence-20261209T231931Z.dump.gpg` decrypted by the owner | readiness with sync.env sourced |
 | G8 sync credentials | PASS pre-window: `billie_sync_source` (LOGIN REPLICATION, SELECT only), BILLIE_SYNC_SOURCE_URL + TARGET_URL in sync.env; publication/slot at C6 | G8 report |
 | G9 Worker legacy | PASS: live 4c1d8ea2 with COORDINATOR DO + cron, rollback 69069a23 | wrangler |
-| G10 local backup | RUNNING | |
-| G11 dress rehearsal | RUNNING (scratch 04:21 copy, Rails :3100 / Identity :8200) | |
-| G12 go/no-go | PENDING | |
-
-## Next actions (execution queue; supervisor runs take the first eligible item)
-1. G10: finish local backup + scratch restore + offsite check (running, sub-label `-g10`).
-2. G11: finish dress rehearsal (running, `-g11`). Then hand PostgreSQL to launchd (`billie-production restart postgres` after stopping the manual instance), check every service plist starts from releases/current with jobs fenced (no lease = read-only).
-3. G12: readiness with sync.env sourced; expected non-PASS rows only slot, coordinator (legacy), schema/cluster marker (cleared by C4).
-4. Window C0–C9 per CUTOVER.md (pause schedulers, safety backup, Worker freeze, Neon→Mac copy + verify incl. schema PASS, services, slot/publication, tunnel, coordinator activation, edge flip, smoke tests). Rollback per step.
-5. Post-cutover: Cloud Run standby redeploy from 9b45c25a, sync lag check, failover/failback drill (owner decision B), backups daily, docs, push.
-6. Separate, non-blocking: Neon branch cleanup + Free downgrade (team-compass shares the org); Cloud Run 8 vCPU/32 GiB quota (owner console request).
+| G10 local backup | PASS (production-20261209T235426Z restore-verified + offsite) | readiness |
+| G11 dress rehearsal | PASS (scratch; Puma fork + grants defects fixed b06c3bae, d73108f0) | |
+| G12 go/no-go | PASS (only expected pre-C4 rows) → window run 2026-12-10 00:31–00:58 UTC | cutover-log.txt |
 
 ## Takeover 2026-12-09 15:25 (lead `claude-2070f229`)
 Owner approved D1–D6 (commit pending changes; compensating Neon sync while Cloud is read-only; block promotion on

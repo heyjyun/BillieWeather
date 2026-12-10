@@ -1,1 +1,15 @@
-{"campaign": "local-first-production", "lead": "claude-582ff47d", "previous_leads": ["claude-002f0a8f", "claude-2070f229"], "status": "RUNNING", "waiting_auth": [], "privileged_setup": "DONE (accounts, /Library/BillieWeather/production, 8 LaunchDaemons, sudoers verified 2026-12-09)", "updated": "2026-12-09T16:55:00-06:00"}
+{
+ "campaign": "local-first-production",
+ "lead": "claude-582ff47d",
+ "previous_leads": [
+  "claude-002f0a8f",
+  "claude-2070f229"
+ ],
+ "status": "CUTOVER_DONE_STABILITY_WINDOW",
+ "waiting_auth": [],
+ "privileged_setup": "DONE (accounts, /Library/BillieWeather/production, 8 LaunchDaemons, sudoers verified 2026-12-09)",
+ "updated": "2026-12-09T19:20:00-06:00",
+ "primary": "mac-mini (epoch 1, writer local) since 2026-12-10T00:48Z",
+ "release": "809bbc38d0effad9f83fb2408be72f4137c5e58f",
+ "worker_version": "bf8a80cd-4c24-4be0-bd1c-909b98e3e197"
+}

@@ -14,7 +14,7 @@
     "ops/local-production/"
   ],
   "tooling": {
-    "commit": "cdb4af9f",
+    "commit": "c93d74f4",
     "path": "ops/local-production",
     "exclude": [
       "ops/local-production/campaign",
@@ -28,5 +28,5 @@
     "services/identity-api/identity_api/schema.py"
   ],
   "allow_schema_change": false,
-  "expected_tree": "0ba77f79b2c4fab99290688789384916492be989"
+  "expected_tree": "809bbc38d0effad9f83fb2408be72f4137c5e58f"
 }
