@@ -246,7 +246,9 @@ export interface WebSyncSettings {
 }
 
 // Children precede their parents. The append-only journals honor the existing audit_purge guard.
-const financialTables = [
+// test/dataTablesCoverage.test.ts fails when a migration adds a table missing here and in BACKUP_TABLES (unless it allowlists it).
+export const financialTables = [
+  "report_exports", "report_snapshots", "report_definitions",
   "local_loan_terms", "local_asset_loans", "local_asset_valuations", "local_fixed_assets",
   "local_journal_entries", "local_business_book", "tag_rule_pending", "tag_rule_suppressions", "tag_rules",
   "credit_facility_instruments", "credit_facility_profiles", "settlement_allocations", "settlements", "recurring_match_members",

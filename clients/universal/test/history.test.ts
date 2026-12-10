@@ -565,6 +565,7 @@ describe("upgrade from version 9", () => {
       account_categories: [],
       account_tags: [],
       crypto_holdings: [],
+      report_definitions: [], report_snapshots: [], report_exports: [],
       transactions: upgraded,
       settings: [...(before.settings as string[]), JSON.stringify({ key: "category_seed", value: "legacy" })].sort(),
     });

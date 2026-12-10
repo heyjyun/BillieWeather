@@ -31,6 +31,8 @@ export const BACKUP_TABLES = [
   "recurring_rules", "account_currency_ledgers", "payment_instruments", "credit_facility_instruments", "account_display_preferences", "statements", "transactions", "settlements", "settlement_allocations", "recurring_match_members", "tag_rules", "tag_rule_suppressions", "tag_rule_pending", "transaction_tags", "transaction_links",
   "custom_categories", "category_meta", "categories", "merchant_rules", "budgets", "budget_plans", "import_templates", "organize_runs", "audit_events", "fx_snapshots", "fx_currency_balances", "fx_transaction_evidence",
   "local_journal_entries", "local_business_book",
+  // Report Studio (migration 0035). A backup from an older build has none of these: restoring it leaves them empty.
+  "report_definitions", "report_snapshots", "report_exports",
 ] as const;
 
 /**
@@ -66,9 +68,13 @@ const LEGACY_CATEGORY_STATEMENTS: readonly SqlStatement[] = [
   { sql: "INSERT INTO settings (key, value) SELECT 'category_seed', 'legacy' WHERE EXISTS (SELECT 1 FROM categories)" },
 ];
 
-/** Settings that describe the device copy, not the book: never restored (a restored copy gets its own). */
+/**
+ * Settings that describe the device copy, not the book: never restored (a restored copy gets its own).
+ * `web_sync_skip` (cloud statements the person removed from this book, by file hash) is book data, like
+ * `web_sync_enabled`: it is restored, so a restored book does not download those statements again.
+ */
 const DEVICE_SETTINGS = new Set(["baie_knowledge", "report_id", "owner_account_id", "web_sync_version", "web_sync_checked_at", "website_tag_rule_book",
-  "website_account_categories", "website_account_tags", "website_user_institutions", "website_market_prices", "last_synced_at", "audit_purge", "web_sync_skip"]);
+  "website_account_categories", "website_account_tags", "website_user_institutions", "website_market_prices", "last_synced_at", "audit_purge"]);
 
 // A copied pending online command could post twice or execute for a different book.
 const CLOUD_LOAN_INTENT = "cloud_loan_allocation:";
