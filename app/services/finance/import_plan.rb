@@ -67,7 +67,7 @@ module Finance
     end
 
     # Inserts the planned rows for `statement` and records suggested duplicate links. Returns the new ids.
-    def insert!(statement)
+    def insert!(statement, settle: true)
       now = Time.current
       ids = []
       @rows.each_slice(500) do |batch|
@@ -85,21 +85,26 @@ module Finance
         TransactionLink.create!(user: @user, link_type: "duplicate_of", from_transaction_id: ids[index], to_transaction_id: existing_id,
           status: "suggested", decided_by: "auto")
       end
-      # Deduplicate against receipts (one purchase, one entry): bank rows that arrive for purchases already
-      # captured from a receipt are matched; exact matches set the receipt entry aside, others wait for a person.
-      open_receipts = @batch ? @batch.open_receipts? : Receipt.where(user_id: @user.id, status: Receipt::OPEN_STATUSES).exists?
-      ReceiptReconciler.new(@user, actor: "import").after_import(ids) if ids.any? && open_receipts
-      # Entries awaiting the bank's settlement (foreign-currency purchases recorded before the statement) get their
-      # confirmed settlement attached instead of a second expense (docs/architecture/multi-currency-ledger.md §5).
-      # Entries a person typed in the account's own currency are offered for matching with the bank's row (PWA-028).
-      if ids.any? && Settlements::Reconciler.candidates?(@user, account_id: @bank_account&.id)
-        Settlements::Reconciler.new(@user, actor: "import").after_import(ids)
-      end
+      # A versioned restore carries its own settlement and review decisions.
+      reconcile_import!(ids) if settle && ids.any?
       @batch&.inserted!(statement, @rows, ids)
       ids
     end
 
     private
+
+    def reconcile_import!(ids)
+      # Deduplicate against receipts (one purchase, one entry): bank rows that arrive for purchases already
+      # captured from a receipt are matched; exact matches set the receipt entry aside, others wait for a person.
+      open_receipts = @batch ? @batch.open_receipts? : Receipt.where(user_id: @user.id, status: Receipt::OPEN_STATUSES).exists?
+      ReceiptReconciler.new(@user, actor: "import").after_import(ids) if open_receipts
+      # Entries awaiting the bank's settlement (foreign-currency purchases recorded before the statement) get their
+      # confirmed settlement attached instead of a second expense (docs/architecture/multi-currency-ledger.md §5).
+      # Entries a person typed in the account's own currency are offered for matching with the bank's row (PWA-028).
+      if Settlements::Reconciler.candidates?(@user, account_id: @bank_account&.id)
+        Settlements::Reconciler.new(@user, actor: "import").after_import(ids)
+      end
+    end
 
     def stored_rows
       return @batch.stored_rows(@bank_account&.id, @dates) if @batch

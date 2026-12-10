@@ -68,6 +68,20 @@ class ClientApiTransferContractTest < ActionDispatch::IntegrationTest
     assert_equal 1, Finance::Transaction.where(user_id: @user.id).pending_settlement.count
   end
 
+  test "restoring a version 2 book leaves open destination receipts for review" do
+    lines = ["CORNER BISTRO", "12 Main St", "11/16/2026 7:10 PM", "PASTA 40.00", "SUBTOTAL 40.00",
+      "TAX 3.60", "TOTAL 43.60", "VISA **** 4321"].map { |text| {text: text, confidence: 0.99} }
+    receipt = Finance::ReceiptIngestion.call(user: @user, source: "app", lines: lines).receipt
+    assert receipt.confident?
+    status = receipt.status
+    entry = row("CORNER BISTRO #22", "-43.60", on: "2026-11-16")
+    upload([entry])
+    assert_response :created
+    assert_equal status, receipt.reload.status
+    assert_empty receipt.confirmed_matches
+    assert_equal BigDecimal("-43.60"), stored(entry[:uuid]).amount
+  end
+
   test "version 1 uploads from older apps are stored exactly as before" do
     rows = LIFECYCLE_ROWS.call(self)
     upload(rows, version: nil)

@@ -276,7 +276,7 @@ module Finance
       # Stores the planned rows of `plan` (a Finance::ImportPlan built from `plan_rows`) for `statement`, then the
       # version 2 facts. Returns the summary for the response.
       def store!(plan, statement, account)
-        ids = insert!(plan, statement)
+        ids = plan.insert!(statement, settle: false)
         apply!(ids, account)
         # The destination's own automation runs last, on facts that are already complete: an uploaded bank row may
         # settle an entry that was waiting in the cloud, exactly as a website import of the same file would.
@@ -286,24 +286,6 @@ module Finance
           @summary[:auto_settled] = Transaction.where(id: ids).where.not(settled_into_id: nil).count - before
         end
         @summary
-      end
-
-      # ImportPlan#insert! without its settlement reconciler: the device states which rows are settled and by what,
-      # so the recorder must record those settlements before any automatic matching looks at the new rows.
-      # (app/services/finance/import_plan.rb belongs to another workstream; when it offers a way to insert without
-      # reconciling, call that instead.)
-      def insert!(plan, statement)
-        now = Time.current
-        ids = []
-        plan.rows.each_slice(500) do |batch|
-          result = Transaction.insert_all!(batch.map { |attributes| attributes.merge(user_id: @user.id, statement_id: statement.id, created_at: now, updated_at: now) }, returning: [:id])
-          ids.concat(result.rows.flatten)
-        end
-        plan.flagged.each do |index, existing_id|
-          TransactionLink.create!(user: @user, link_type: "duplicate_of", from_transaction_id: ids[index], to_transaction_id: existing_id, status: "suggested", decided_by: "auto")
-        end
-        ReceiptReconciler.new(@user, actor: "import").after_import(ids) if ids.any? && Receipt.where(user_id: @user.id, status: Receipt::OPEN_STATUSES).exists?
-        ids
       end
 
       # Tags, settlements, relationships and the reconciliation state of the inserted rows.
