@@ -171,3 +171,9 @@ auto-importing (PWA-105, audit's expected behaviour). To revert, drop the `pdf_n
   dropped row is caught, one without balances goes to review.
 
 CX-B18 的导入预览、西班牙语金额基线 1 项失败、英语 1 项通过。最终单独导出覆盖 13 个客户端文件，102 项通过，TypeScript 通过。交易筛选、类别汇总和命令执行时的语言也已接入。
+
+### 本轮本地复验 · PWA-098、102–105
+
+六种语言各有 68 条导入错误，含旧补丁要求的全部五个 PDF 文案键。当前测试还覆盖后加的日期冲突类型；归档的 67 键补丁仅作来源记录。`89c05504` 将缺少实测置信度的收据留给用户确认，保留已识别的文字和金额。Rails 与 TypeScript 共享夹具覆盖有分数和无分数两种输入。可识别为旧设备文字或 PDF 文字的历史结果同样需确认。更早记录若缺乏来源，不能反推当时分数是否实测。`1c103fdf` 调低只共享一个普通首词的商户匹配。
+
+PWA-103 的合成商户 “Harbor North Books” 和 “Harbor North Dental” 均被现行 `Finance::Categorizer.merchant_key` 编为 `harbor north`。已接受的 ADR-004 与 ADR-010 规定新规则按个人、商户或交易对手范围匹配，保留旧键的读取和用户显式升级方式。两个商户只有模糊旧键时，现有记录不能证明用户原意；任何转换均须保留旧规则并由用户确认范围。此项交付为设计，未迁移历史规则。

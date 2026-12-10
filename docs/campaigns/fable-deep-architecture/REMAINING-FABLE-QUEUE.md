@@ -1,21 +1,16 @@
 # Remaining design queue (formerly the Fable queue; Codex-owned since 2026-12-10)
 
-**Update for the full Codex takeover (2026-12-10 ~14:50 CST).** The owner transferred the whole campaign to Codex, including
-the items below. They are now tasks `CX-D01`..`CX-D07` in `CODEX-TASK-REGISTRY.json`, state READY_FOR_CODEX (D05 and D07 are
-BLOCKED by owner decisions). Nothing here assumes Fable is needed. Codex may return an item to Fable only under section 3;
-that is the "escalate" path.
+本次移交由所有者明确交给 Codex。以下状态按本地交付范围记录。
 
-## 0. Mapping and states
-
-| Item | Registry id | State | Gate |
-| --- | --- | --- | --- |
-| 1 Carrying-value revaluation (F2, J6) | `CX-D01` | READY_FOR_CODEX after `CX-B01` lands | outbox committed and green |
-| 2 Server change feed with writer epoch (PWA-077/200, FT-6) | `CX-D02` | READY_FOR_CODEX after `CX-D04` and `CX-B01` | epoch semantics from item 4; D8 |
-| 3 Valuation contract (PWA-001/036/040, FT-2) | `CX-D03` | READY_FOR_CODEX (design now; implementation waits for Task 01 reconciliation `CX-X03`) | other-Mac files |
-| 4 Failover availability and epoch (PWA-170/015/L8/168) | `CX-D04` | READY_FOR_CODEX (simulations first, `CX-A15`) | `cb16a715` verified (`CX-A04`); alert channel is an owner choice |
-| 5 Grounding of model figures (PWA-088/089) | `CX-D05` | BLOCKED | owner decision on the FIE V2 branch |
-| 6 One rollover model (PWA-048/049) | `CX-D06` | READY_FOR_CODEX, optional (recommend dropping) | none |
-| 7 Durable job backend (PWA-017) | `CX-D07` | BLOCKED | owner picks infrastructure |
+| 设计 | 本地交付 | 剩余依赖 |
+| --- | --- | --- |
+| D01 外币持仓账面价值 | 812d403b；两项合成验收描述待实施行为 | 账面价值再估值实施 |
+| D02 变更订阅与写入代次 | 408f1856；既有契约与未来验收分开 | 服务端持久订阅、保留期 |
+| D03 估值 | ecd8829b；4 日及 400 日报价验收 | D18 报价时效及 X03 跨机文件 |
+| D04 故障切换时限与代次 | 61a43b7f；临时双库演练与时间预算 | 迁移负责人补丁与告警目标 |
+| D05 模型财务数字的出处 | 已核对本地引用 | 另一台 Mac 的 FIE V2 接口和版本 |
+| D06 预算结转 | 100f017d；自动预算结转与手工信封分开定义 | D5 关账政策 |
+| D07 安全通知作业 | 当前运行方式见 WS04 | D16(e) 持久队列选择 |
 
 Previous text (written for a partial handoff) follows; read "Concurrency with Codex" as "concurrency between Codex agents".
 
