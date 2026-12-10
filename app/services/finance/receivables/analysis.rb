@@ -234,8 +234,9 @@ module Finance
         @rates ||= {}
         return @rates[from] if @rates.key?(from)
         @sheet ||= Fx::Store.new.latest(on: @as_of)
-        converted = (Fx::Valuation.new(snapshot: @sheet, on: @as_of).convert(amount: BigDecimal(1), from: from, to: @currency)[:converted_amount] if @sheet)
-        @rates[from] = converted&.to_d
+        # The exact rate, not one unit's rounded conversion (PWA-002, same as Receivables::Currency).
+        result = (Fx::Valuation.new(snapshot: @sheet, on: @as_of).convert(amount: BigDecimal(1), from: from, to: @currency) if @sheet)
+        @rates[from] = (BigDecimal(result[:rate].to_s) if result&.dig(:converted_amount))
       rescue => error
         Rails.logger.warn("Receivables conversion unavailable (#{error.class}).")
         @rates[from] = nil

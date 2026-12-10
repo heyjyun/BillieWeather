@@ -28,7 +28,7 @@ module Finance
         return BigDecimal(amount.to_s) if from == @to
         rate = rate_for(from, on)
         return nil unless rate
-        (BigDecimal(amount.to_s) * rate).round(2)
+        (BigDecimal(amount.to_s) * rate).round(Fx::Registry::UNITS.fetch(@to, 2))
       end
 
       private
@@ -37,8 +37,10 @@ module Finance
         key = [from, on]
         return @rates[key] if @rates.key?(key)
         sheet = Fx::Store.new.latest(on: on)
-        converted = (Fx::Valuation.new(snapshot: sheet, on: on).convert(amount: BigDecimal(1), from: from, to: @to)[:converted_amount] if sheet)
-        @rates[key] = converted&.to_d
+        # The exact rate (PWA-002): converted_amount of one unit is rounded to the target's minor unit,
+        # so 1 JPY became 0.01 USD and every JPY total was overstated by about half.
+        result = (Fx::Valuation.new(snapshot: sheet, on: on).convert(amount: BigDecimal(1), from: from, to: @to) if sheet)
+        @rates[key] = (BigDecimal(result[:rate].to_s) if result&.dig(:converted_amount))
       rescue => error
         Rails.logger.warn("Receivables conversion unavailable (#{error.class}).")
         @rates[key] = nil
