@@ -17,7 +17,31 @@ type QueueRow = {
   card: CloudPendingLoan;
   command: AllocationCommand;
   state: "queued" | "conflict";
+  /** Why a command became a conflict: `http_<status>` or `server_error` (attempts used up). */
+  reason?: string;
+  /** Deliveries the server failed (5xx or an unreadable receipt); bounded by MAX_SERVER_ATTEMPTS. */
+  attempts?: number;
 };
+/** A command the server keeps failing stops holding up the rest after this many tries. */
+export const MAX_SERVER_ATTEMPTS = 5;
+/**
+ * How a failed delivery is handled:
+ * - "stop": the network, an expired login (401), a timeout or rate limit (408/425/429). Nothing is wrong with
+ *   the command; every command after it would fail the same way. It stays queued and the run ends.
+ * - "server": a 5xx or an unreadable receipt. Retried (the client_key makes a replay safe), but counted.
+ * - "conflict": any other 4xx (400, 403, 404, 409, 413, 422, ...). The server will never accept this command
+ *   as sent; it becomes a conflict the person can discard, and the rest of the queue is still delivered.
+ */
+function failureKind(error: unknown): "stop" | "server" | "conflict" {
+  if (error instanceof LoanAllocationResponseError) {
+    if ([401, 408, 425, 429].includes(error.status)) return "stop";
+    if (error.status >= 500) return "server";
+    if (error.status >= 400) return "conflict";
+    return "server";
+  }
+  if (error instanceof SyntaxError || (error instanceof Error && error.message === "invalid_cloud_loan_receipt")) return "server";
+  return "stop";
+}
 const prefix = (owner: string) =>
   "cloud_loan_allocation:" + encodeURIComponent(owner) + ":";
 const cache = (owner: string) => prefix(owner) + "review";
@@ -164,15 +188,26 @@ export async function deliverCloudLoans(
         },
       ]);
     } catch (error) {
-      if (
-        error instanceof LoanAllocationResponseError &&
-        [404, 409, 422].includes(error.status)
-      ) {
+      const kind = failureKind(error);
+      // Lost response, expired login or unavailable network retains the original command.
+      if (kind === "stop") throw error;
+      const attempts = (row.attempts ?? 0) + 1;
+      if (kind === "server" && attempts < MAX_SERVER_ATTEMPTS) {
+        // Probably the server, not this command: keep it first in line for the next run.
         await store.sql.execute(
-          "UPDATE settings SET value=json_set(value,'$.state','conflict') WHERE key=? AND json_extract(value,'$.command.client_key')=?",
-          [queueKey, request],
+          "UPDATE settings SET value=json_set(value,'$.attempts',?) WHERE key=? AND json_extract(value,'$.command.client_key')=?",
+          [attempts, queueKey, request],
         );
-      } else throw error; // Lost response, expired login or unavailable network retains the original command.
+        throw error;
+      }
+      const reason =
+        kind === "conflict" && error instanceof LoanAllocationResponseError
+          ? "http_" + error.status
+          : "server_error";
+      await store.sql.execute(
+        "UPDATE settings SET value=json_set(value,'$.state','conflict','$.reason',?,'$.attempts',?) WHERE key=? AND json_extract(value,'$.command.client_key')=?",
+        [reason, attempts, queueKey, request],
+      );
     }
   }
 }
