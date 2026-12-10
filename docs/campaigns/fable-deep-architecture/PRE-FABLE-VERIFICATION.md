@@ -117,6 +117,30 @@ Scripts in `patches/vl2/a/`; each takes an export path. Throwaway repositories o
 | 10-13 release classification, rollback target, recovery guidance, Stable backups (`1ad9ad45`) | **CONFIRMED** | Diff reviewed; `test_release_policy`, `test_deploy_prod`, `test_release_recovery`, `test_stable_backups` pass at `468f69e1` and at `24e2a292`/`85fe44a1`. |
 | 14 Worker strips `X-Request-Id` (`88bb96b5`) | **INCOMPLETE** | `row14_worker_request_id.mjs`: case variants and duplicates are stripped, but `X_Request_Id` and `x-request_id` are forwarded; `row14_puma_underscore.rb` (Puma 8.1.2 + `ActionDispatch::RequestId`): `X_Request_Id: forged` becomes the request id. Not verified: whether Cloudflare and Google's front end pass underscore header names (needs a live check, not run). VL2-4. |
 
+### 3.2 Rails and identity repairs (rows 15-34), verified by helper `claude-b2962c5e-vl2-b` (Opus, `claude-opus-5-5`)
+
+Every target commit is in `468f69e1`, and `git diff 468f69e1 HEAD` over the files they touched is empty, so each verdict
+holds at HEAD. Tests in `patches/vl2/b/` (Rails: copy to `test/vl2b/`; pytest: `services/identity-api/tests/`), DB
+`untitled_application_testfdv2b`. Rows 16, 17, 19, 21, 24: section 3.5.
+
+| Row | Verdict | Evidence |
+| --- | --- | --- |
+| 15 fenced streaming bodies | **CONFIRMED** (latent gap, WS08) | `vl2b_fenced_body_test.rb` 6/7: epoch restored after a mid-stream exception, `close` stays fenced, BodyProxy and fibers keep the epoch, a lazy write against a fence owned elsewhere raises `Fenced` with 0 rows; `ActionController::Live` threads copy the epoch. Gap: `FencedBody` hides `#call`, so a Rack 3 callable-only streaming body would break in write mode; no app code uses one. |
+| 18 NUL/oversized passwords refused | **INCOMPLETE** (WS04) | `vl2b_nul_password_paths_test.rb`: app API, nested/overlong website passwords and account deletion are 4xx, but `PATCH /app/settings/password` and `PUT /users/password` (reset) with a NUL new password give 500 (`ArgumentError: string contains null byte`, `settings_controller.rb:80`). VL2-5. |
+| 20 assertion not logged | **CONFIRMED** | `finance_parameter_logging_test` passes; no other path logs it. |
+| 22 recurring-rule FK on deletion | **CONFIRMED** | `vl2b_recurring_rule_fk_paths_test.rb` 4/4 (DataDeletion, `User#destroy`, AccountDeletion with a linked rule). |
+| 23 receivable dates in book time zone | **CONFIRMED** (minor residue, WS07) | `ReceivableCollectionEvent.record!` still defaults `effective_on` to UTC for match/recommendation events; only promise kinds are read by date, so no effect today. |
+| 25 scheduled review | **CONFIRMED** | diff read; `scheduled_review_test` passes. |
+| 26 commentary payload cap | **INCOMPLETE** (WS09) | `vl2b_commentary_payload_test.rb`: 16 KB cap holds, deep/multibyte/invalid UTF-8 input refused without 500. Defect: truncation re-serialises the whole payload per dropped row (quadratic): a crafted 2.2 MB body took 7.1 s and 10.6 s vs 0.03 s (machine swapping, load recorded in `fdv2/b/`); at 30/min/user this is CPU amplification. VL2-6. |
+| 27 privacy retention partial failure | **CONFIRMED** (minor) | `vl2b_privacy_retention_partial_test.rb` 2/2; a non-ActiveRecord error (e.g. Timeout) still aborts the whole run. |
+| 28 admin credit replay | **INCOMPLETE** (WS09) | `vl2b_admin_credit_replay_test.rb`: replays never re-issue and write one audit each. Defect: the audit is written after `adjust!` commits, outside its transaction; if `AuditEvent.record!` fails the balance moves (77→70) with 0 audits and the replay returns `replayed=true` and skips the audit for good. VL2-7. |
+| 29 concurrent writers counted | **CONFIRMED** (by review) | test is weak (`update_all` branches count as success with 0 rows; threshold one half); not re-run. |
+| 30 budget security | **CONFIRMED** | budget history/notifications tests 34 runs, 0 failures; `budgetSecurity.test.ts` 7/7. |
+| 31 identity NUL/72-byte passwords | **CONFIRMED** | NUL refused anywhere (also after byte 72), 129+ chars `too_long`, multibyte truncates at 72 bytes like Ruby, NUL in Google link `verify_password` is False. |
+| 32 policy version change mid-registration | **CONFIRMED** (note) | change before verify → `link_expired`, before complete → 410; app-started registrations record no acceptance, as designed. |
+| 33 registration address lock | **REGRESSED** (WS04) | `test_vl2b_identity_races.py`: `complete()` takes the row `FOR UPDATE` and then the address advisory lock, `verify()` the reverse. With a 1 s widening sleep injected into `_load` by the test: (a) re-clicking the link while the client completes → `['DeadlockDetected','completed']`; (b) two verified registrations for one address completed at once → same. VL2-8. |
+| 34 docstring | **CONFIRMED** | docstring only. |
+
 ### 3.4 Universal Client (rows 35-38), verified by vl2
 
 | Row | Repair | Verdict | Evidence |
@@ -229,6 +253,34 @@ Row 14's strip compares exact names case-insensitively; `X_Request_Id` / `x-requ
 Cloudflare and Google's front end deliver underscore header names to the origin is not verified (live check).
 Reproduction: `patches/vl2/a/row14_worker_request_id.mjs`, `row14_puma_underscore.rb`. Repair: strip any header whose
 `_`→`-` normalised name is on the list, or drop `HTTP_X_REQUEST_ID` in Rails unless it came from the edge.
+
+### VL2-5 (MEDIUM) A NUL in a new website password is a 500: owner WS04
+
+`PATCH /app/settings/password` and `PUT /users/password` with a NUL byte in the new password raise
+`ArgumentError: string contains null byte` (bcrypt via `User#password=`; `settings_controller.rb:80`). No secret leaks;
+it is an unhandled 500 and an error-tracker entry. Reproduction: `patches/vl2/b/vl2b_nul_password_paths_test.rb`.
+Repair: a `User` validation (or a guard before assignment) refusing control bytes, as row 18 did for the app API.
+
+### VL2-6 (MEDIUM) Commentary payload truncation is quadratic: owner WS09
+
+The 16 KB cap is enforced by dropping one row at a time and serialising the whole payload again each time. A 2.2 MB
+crafted request took 7-11 s of CPU (0.03 s for a normal one). Reproduction:
+`patches/vl2/b/vl2b_commentary_payload_test.rb`. Repair: refuse a body above a byte limit before parsing, or truncate
+by accumulating row sizes once.
+
+### VL2-7 (MEDIUM, audit) An admin credit adjustment can commit without its audit, and the replay never writes it: owner WS09
+
+The audit write follows `adjust!`'s commit in a separate step; a failure there leaves the balance changed and no
+audit, and the idempotent replay answers `replayed=true` without auditing. Reproduction:
+`patches/vl2/b/vl2b_admin_credit_replay_test.rb`. Repair: write the audit inside the `adjust!` transaction.
+
+### VL2-8 (HIGH, regression in a nightly repair) Identity registration `complete()` and `verify()` deadlock: owner WS04
+
+Row 33 inverted the lock order: `complete()` locks the registration row, then the address advisory lock; `verify()`
+takes them the other way. A re-clicked verification link during completion, or two verified registrations for one
+address completed together, deadlock; PostgreSQL aborts one (`DeadlockDetected`, a 500 for that user). Reproduction:
+`patches/vl2/b/test_vl2b_identity_races.py` (widens the window with a 1 s sleep in `_load`; a timing race, not
+observed in the wild). Repair: take the advisory lock before `_load`'s `FOR UPDATE` in `complete()`.
 
 ## 7. Resources left for cleanup
 
