@@ -51,8 +51,10 @@ class Finance::PdfStatementExtractorTest < ActiveSupport::TestCase
   test "the statement year is detected from the period so no year has to be typed" do
     draft = extract(finance_statement_pdf([
       "Statement Period: 10/01/2025 - 10/31/2025",
+      "Opening balance 100.00",
       "10/05 Coffee -4.50",
-      "10/20 Salary +1,000.00"
+      "10/20 Salary +1,000.00",
+      "Closing balance 1,095.50"
     ]))
     assert_equal ["2025-10-05", "2025-10-20"], draft.rows.map { |row| row["booked_on"] }
     assert_equal ["-4.50", "+1000.00"], draft.rows.map { |row| row["amount"] }
@@ -63,8 +65,10 @@ class Finance::PdfStatementExtractorTest < ActiveSupport::TestCase
   test "statements spanning December and January get the right year for each row" do
     draft = extract(finance_statement_pdf([
       "Statement Period: 12/15/2025 - 01/14/2026",
+      "Opening balance 100.00",
       "12/20 Gift shop -30.00",
-      "01/05 Refund +10.00"
+      "01/05 Refund +10.00",
+      "Closing balance 80.00"
     ]))
     assert_equal ["2025-12-20", "2026-01-05"], draft.rows.map { |row| row["booked_on"] }
     assert draft.auto_importable?
@@ -74,14 +78,17 @@ class Finance::PdfStatementExtractorTest < ActiveSupport::TestCase
     draft = extract(finance_statement_pdf([
       "Statement Period: 10/01/2025 - 10/31/2025",
       "Printed on 11/05/2026",
-      "10/05 Coffee -4.50"
+      "Opening balance 10.00",
+      "10/05 Coffee -4.50",
+      "Closing balance 5.50"
     ]))
     assert_equal "2025-10-05", draft.rows.first["booked_on"]
     assert draft.auto_importable?
   end
 
   test "a clear statement is auto importable but any unclear amount needs review" do
-    clear = extract(finance_statement_pdf(["Statement Period: 10/01/2025 - 10/31/2025", "10/05 Coffee -4.50"]))
+    clear = extract(finance_statement_pdf(["Statement Period: 10/01/2025 - 10/31/2025", "Opening balance 10.00",
+      "10/05 Coffee -4.50", "Closing balance 5.50"]))
     assert clear.auto_importable?
     unclear = Finance::StatementDraft.new(rows: [{"booked_on" => "2025-10-05", "description" => "Coffee", "amount" => ""}],
       warnings: Finance::PdfStatementExtractor::GENERIC_NOTICES.dup)
@@ -172,6 +179,103 @@ class Finance::PdfStatementExtractorTest < ActiveSupport::TestCase
     assert Finance::PdfStatementExtractor.new(user: other, file: upload(pdf), currency: "USD").call.persisted?
   end
 
+  # PWA-098: slash dates were always read month-first.
+  test "day-first dates proven by the statement period are read day-first" do
+    draft = extract(finance_statement_pdf([
+      "Statement period 01/03/2025 to 31/03/2025",
+      "Opening balance 100.00",
+      "03/03/2025 TESCO STORES -12.50",
+      "15/03/2025 Salary +40.00",
+      "Closing balance 127.50"
+    ]), currency: "GBP")
+    assert_equal ["2025-03-03", "2025-03-15"], draft.rows.map { |row| row["booked_on"] }
+    assert_empty draft.actionable_warnings
+    assert draft.auto_importable?
+  end
+
+  test "short day-first dates take the year from a day-first statement period" do
+    draft = extract(finance_statement_pdf([
+      "Statement period 01/10/2025 to 31/10/2025",
+      "05/10 Coffee -4.50",
+      "07/10 Lunch -9.00"
+    ]), currency: "GBP")
+    assert_equal ["2025-10-05", "2025-10-07"], draft.rows.map { |row| row["booked_on"] }
+  end
+
+  test "dates that could be day-first or month-first are flagged instead of guessed silently" do
+    draft = extract(finance_statement_pdf([
+      "Opening balance 100.00",
+      "03/04/2025 TESCO STORES -12.50",
+      "Closing balance 87.50"
+    ]), currency: "GBP")
+    assert_equal "2025-04-03", draft.rows.first["booked_on"], "a GBP statement defaults to day-first for review"
+    assert draft.actionable_warnings.any? { |warning| warning.include?("day-first or month-first") }
+    refute draft.auto_importable?
+
+    us = extract(finance_statement_pdf(["03/04/2025 Coffee -1.00"]))
+    assert_equal "2025-03-04", us.rows.first["booked_on"]
+    refute us.auto_importable?
+  end
+
+  test "the spread of the dates decides the order when no day is above twelve" do
+    draft = extract(finance_statement_pdf([
+      "Opening balance 100.00",
+      "03/01/2025 Coffee -1.00",
+      "03/04/2025 Lunch -2.00",
+      "03/09/2025 Books -3.00",
+      "Closing balance 94.00"
+    ]))
+    assert_equal ["2025-03-01", "2025-03-04", "2025-03-09"], draft.rows.map { |row| row["booked_on"] }
+    assert draft.auto_importable?
+  end
+
+  test "a statement that mixes day-first and month-first dates is refused" do
+    error = assert_raises(Finance::PdfStatementExtractor::ImportError) do
+      extract(finance_statement_pdf(["13/01/2025 Coffee -1.00", "01/14/2025 Lunch -2.00"]))
+    end
+    assert_includes error.message, "day-first and month-first"
+  end
+
+  # PWA-105: a statement whose rows do not add up to its own balances must not import unseen.
+  test "rows that do not reconcile with the opening and closing balance need review" do
+    draft = extract(finance_statement_pdf([
+      "Statement Period: 10/01/2025 - 10/31/2025",
+      "Opening balance 1,000.00",
+      "10/05 Coffee -4.50",
+      "Oct 9 Rent -800.00",
+      "10/20 Salary +1,000.00",
+      "Closing balance 1,195.50"
+    ]))
+    assert_equal 2, draft.rows.length
+    assert draft.actionable_warnings.any? { |warning| warning.include?("do not add up") }
+    refute draft.auto_importable?
+  end
+
+  test "rows that reconcile with the balances import automatically, for cards in either sign convention" do
+    bank = extract(finance_statement_pdf([
+      "Statement Period: 10/01/2025 - 10/31/2025",
+      "Beginning balance $1,000.00",
+      "10/05 Coffee -4.50",
+      "10/20 Salary +1,000.00",
+      "Ending balance $1,995.50"
+    ]))
+    assert bank.auto_importable?, bank.actionable_warnings.inspect
+    card = extract(finance_statement_pdf([
+      "Statement Period: 11/01/2025 - 11/30/2025",
+      "Previous balance 500.00",
+      "11/05 Store -50.00",
+      "11/20 Payment thank you +500.00",
+      "New balance 50.00"
+    ]))
+    assert card.auto_importable?, card.actionable_warnings.inspect
+  end
+
+  test "a statement with no balances to check the rows against needs review" do
+    draft = extract(finance_statement_pdf(["Statement Period: 10/01/2025 - 10/31/2025", "10/05 Coffee -4.50"]))
+    assert draft.actionable_warnings.any? { |warning| warning.include?("could not be checked") }
+    refute draft.auto_importable?
+  end
+
   private
 
   def upload(raw)
@@ -180,7 +284,12 @@ class Finance::PdfStatementExtractorTest < ActiveSupport::TestCase
     io
   end
 
-  def extract(raw, year: nil)
-    Finance::PdfStatementExtractor.new(user: @user, file: upload(raw), currency: "USD", year: year).call
+  def extract(raw, year: nil, currency: "USD")
+    user = @user
+    if currency != "USD"
+      user = create(:user)
+      Finance::Profile.create!(user: user, currency: currency)
+    end
+    Finance::PdfStatementExtractor.new(user: user, file: upload(raw), currency: currency, year: year).call
   end
 end

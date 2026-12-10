@@ -13,7 +13,9 @@ module Finance
     # Wording that usually sits next to the statement period or closing date.
     PERIOD_LABEL = /statement\s+(?:period|date)|billing\s+(?:period|cycle)|closing\s+date|period\s+(?:ending|covered)|for\s+the\s+period|(?:through|thru)\b|\bending\b/i
     ISO_DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/
-    US_DATE = %r{\b(\d{1,2})/(\d{1,2})/(\d{4})\b}
+    # Slash dates are read in the statement's own order (`order:` :mdy or :dmy, see
+    # PdfStatementExtractor#detect_date_order); month-first unless told otherwise.
+    SLASH_DATE = %r{\b(\d{1,2})/(\d{1,2})/(\d{4})\b}
     LONG_DATE = /\b(#{MONTHS.join("|")})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i
     # Dates far in the future (promotions, maturity dates) must not move the year.
     FUTURE_ALLOWANCE_DAYS = 45
@@ -21,8 +23,9 @@ module Finance
 
     attr_reader :end_date
 
-    def initialize(text, today: Date.current)
+    def initialize(text, today: Date.current, order: :mdy)
       @today = today
+      @order = order
       lines = text.to_s.lines
       labelled = labelled_dates(lines)
       if labelled.any?
@@ -66,7 +69,10 @@ module Finance
     def dates_in(text)
       dates = []
       text.scan(ISO_DATE) { |y, m, d| dates << build(y, m, d) }
-      text.scan(US_DATE) { |m, d, y| dates << build(y, m, d) }
+      text.scan(SLASH_DATE) do |first, second, y|
+        month, day = (@order == :dmy) ? [second, first] : [first, second]
+        dates << build(y, month, day)
+      end
       text.scan(LONG_DATE) { |mon, d, y| dates << build(y, MONTHS.index(mon.downcase[0, 3]) + 1, d) }
       dates.compact
     end

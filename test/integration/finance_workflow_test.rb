@@ -233,7 +233,8 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
 
   test "a clear PDF imports automatically without asking for a year or a review" do
     sign_in @user
-    pdf = finance_statement_pdf(["Statement Period: 10/01/2025 - 10/31/2025", "10/05 Salary +1,000.00", "10/20 Grocery market -25.50"])
+    pdf = finance_statement_pdf(["Statement Period: 10/01/2025 - 10/31/2025", "Opening balance 100.00", "10/05 Salary +1,000.00",
+      "10/20 Grocery market -25.50", "Closing balance 1,074.50"])
     upload_pdf(pdf) do |file|
       assert_no_difference "Finance::StatementDraft.count" do
         assert_difference "Finance::Transaction.count", 2 do

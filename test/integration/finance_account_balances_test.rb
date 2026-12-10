@@ -217,7 +217,7 @@ class FinanceAccountBalancesTest < ActionDispatch::IntegrationTest
   test "a PDF and CSV for one account share the same balance contribution" do
     csv_statement = import_statement(bank: "Chase", number: "1234561111", balance: "300.00", date: "2026-09-30", name: "sep.csv")
     pdf = finance_statement_pdf(["Chase", "Checking Account Number: ****1111",
-      "Statement Period: 10/01/2026 - 10/31/2026", "10/05 Coffee -5.00", "Ending Balance $450.00"])
+      "Statement Period: 10/01/2026 - 10/31/2026", "Beginning Balance $455.00", "10/05 Coffee -5.00", "Ending Balance $450.00"])
     Tempfile.create(["billie-account", ".pdf"]) do |file|
       file.binmode
       file.write(pdf)

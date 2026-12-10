@@ -33,6 +33,19 @@ module Finance
     CLOSING_BALANCE = /\b(?:ending|closing)\s+balance\b[^\d()+-]*?(?<amount>[-+]?\(?\s*[$£€¥]?\s*[-+]?#{NUMBER_TOKEN}\)?)(?:\s*(?<mark>CR|DR)\b)?/i
     DATE_PREFIX = /\A(?<date>#{DATE_TOKEN})\s+(?<rest>.+)\z/
     TRAILING_MONEY = /(?<!\S)(?<token>#{MONEY_TOKEN})\s*\z/i
+    # Balances used to check that the extracted rows are complete (PWA-105). A card's "previous" and "new"
+    # balance count here, unlike CLOSING_BALANCE, because only the change between them is compared.
+    OPENING_BALANCE = /\b(?:(?:beginning|opening|starting|previous)\s+balance|balance\s+(?:brought\s+)?forward)\b[^\d()+-]*?(?<amount>[-+]?\(?\s*[$£€¥]?\s*[-+]?#{NUMBER_TOKEN}\)?)(?:\s*(?<mark>CR|DR)\b)?/i
+    END_BALANCE = /\b(?:ending|closing|new)\s+balance\b[^\d()+-]*?(?<amount>[-+]?\(?\s*[$£€¥]?\s*[-+]?#{NUMBER_TOKEN}\)?)(?:\s*(?<mark>CR|DR)\b)?/i
+    # Slash dates are day-first or month-first depending on the issuer (PWA-098). The order is
+    # inferred per statement; when nothing in the statement decides it, this currency hint picks the
+    # order shown for review and the draft is flagged so it never imports without a person.
+    MONTH_FIRST_CURRENCIES = %w[USD CAD].freeze
+    SLASH_PAIR = %r{\A(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\z}
+    FULL_SLASH_DATE = %r{(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])}
+    # A statement's own dates span at most about a quarter; the wrong order usually spreads them over months.
+    ORDER_SPAN_LIMIT_DAYS = 100
+    ORDER_SPAN_MARGIN_DAYS = 31
     SUMMARY_DESCRIPTION = /\A(?:(?:beginning|opening|ending|closing|available|current|previous)\s+(?:daily\s+)?balance|balance\s+(?:forward|brought forward)|total\s+(?:credits|debits|deposits|withdrawals|payments))\b/i
 
     # `year` is an optional override. Normally the year is detected from the PDF.
@@ -166,7 +179,8 @@ module Finance
       ]
       normalized_text = text.encode("UTF-8", invalid: :replace, undef: :replace)
         .tr("\u00A0\u2212", " -").gsub(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/, "")
-      @resolver = StatementYearResolver.new(normalized_text)
+      @date_order, date_order_ambiguous = detect_date_order(normalized_text)
+      @resolver = StatementYearResolver.new(normalized_text, order: @date_order)
       @account_identity = StatementAccountIdentity.from_pdf(text: normalized_text)
       @closing_balance = detect_closing_balance(normalized_text)
       @closing_balance_on = (@closing_balance && @resolver.confident?) ? @resolver.end_date : nil
@@ -212,6 +226,11 @@ module Finance
         end
         rows << {"booked_on" => booked_on.iso8601, "description" => rest, "amount" => amount}
       end
+      if date_order_ambiguous
+        warnings << I18n.t("billie.backend.pdf_date_order_assumed_#{@date_order}", date: date_order_ambiguous)
+      end
+      reconciliation = reconciliation_warning(normalized_text, rows)
+      warnings << reconciliation if reconciliation
       if @used_partial_dates
         if @year
           warnings << I18n.t("billie.backend.pdf_assumed_year", year: @year)
@@ -242,22 +261,106 @@ module Finance
     end
 
     def parse_date(value, number)
-      if /\A\d{1,2}\/\d{1,2}\z/.match?(value)
-        @used_partial_dates = true
-        month, day = value.split("/").map(&:to_i)
-        year = @year || @resolver.year_for(month, day)
-        raise ArgumentError unless year
-        value = "#{value}/#{year}"
-      end
       date = if value.include?("-")
         Date.strptime(value, "%Y-%m-%d")
       else
-        Date.strptime(value, "%m/%d/%Y")
+        first, second, year = SLASH_PAIR.match(value).captures
+        month, day = (@date_order == :dmy) ? [second.to_i, first.to_i] : [first.to_i, second.to_i]
+        if year.nil?
+          @used_partial_dates = true
+          year = @year || @resolver.year_for(month, day)
+          raise ArgumentError unless year
+        end
+        Date.new(year.to_i, month, day)
       end
       raise ArgumentError unless date.year.between?(1900, 2100)
       date
     rescue ArgumentError
       raise ImportError, I18n.t("billie.backend.pdf_invalid_row_date", row: number)
+    end
+
+    # [order, ambiguous_example]: :mdy or :dmy, and the first date that could be read either way when
+    # nothing in the statement settled the order (nil when it was settled). Evidence, strongest first:
+    # a day above 12 in either position (the statement period counts), then the spread of the row dates.
+    # A statement with day-first and month-first proof at once is refused rather than half-guessed.
+    def detect_date_order(text)
+      row_dates = []
+      full_dates = []
+      text.each_line do |line|
+        match = DATE_PREFIX.match(line.strip)
+        next unless match
+        row_dates << match[:date]
+        second = /\A#{DATE_TOKEN}(?=\s)/o.match(match[:rest].strip)
+        full_dates << second[0] if second
+      end
+      text.scan(FULL_SLASH_DATE) { |first, second, year| full_dates << "#{first}/#{second}/#{year}" }
+      pairs = (row_dates + full_dates).filter_map { |value| SLASH_PAIR.match(value)&.captures&.first(2)&.map(&:to_i) }
+      day_first = pairs.find { |first, second| first > 12 && first <= 31 && second.between?(1, 12) }
+      month_first = pairs.find { |first, second| second > 12 && second <= 31 && first.between?(1, 12) }
+      if day_first && month_first
+        raise ImportError, I18n.t("billie.backend.pdf_date_order_conflict",
+          first: day_first.join("/"), second: month_first.join("/"))
+      end
+      return [:dmy, nil] if day_first
+      return [:mdy, nil] if month_first
+
+      hint = MONTH_FIRST_CURRENCIES.include?(@currency) ? :mdy : :dmy
+      # Only dates that change a row matter: the row dates, and full dates when a short row date takes
+      # its year from them.
+      row_pairs = row_dates.filter_map { |value| SLASH_PAIR.match(value)&.captures }
+      relevant = row_pairs.any? { |captures| captures[2].nil? } ? pairs : row_pairs.map { |captures| captures.first(2).map(&:to_i) }
+      either_way = relevant.find { |first, second| first != second }
+      return [hint, nil] unless either_way
+
+      spans = {mdy: date_span(row_dates, :mdy), dmy: date_span(row_dates, :dmy)}
+      narrow, wide = spans.min_by(2) { |_, span| span || Float::INFINITY }
+      if narrow[1] && narrow[1] <= ORDER_SPAN_LIMIT_DAYS && (wide[1].nil? || wide[1] - narrow[1] >= ORDER_SPAN_MARGIN_DAYS)
+        return [narrow[0], nil]
+      end
+      [hint, either_way.join("/")]
+    end
+
+    # Days covered by the row dates read in `order`, ignoring the year and wrapping at the year end so a
+    # December-January statement is short. nil when a date is impossible in that order.
+    def date_span(values, order)
+      days = values.map do |value|
+        if value.include?("-")
+          year, month, day = value.split("-").map(&:to_i)
+        else
+          first, second = SLASH_PAIR.match(value).captures.first(2).map(&:to_i)
+          month, day = (order == :dmy) ? [second, first] : [first, second]
+        end
+        return nil unless Date.valid_date?(2000, month, day)
+        Date.new(2000, month, day).yday
+      end.uniq.sort
+      return 0 if days.length < 2
+      gaps = days.each_cons(2).map { |a, b| b - a } << (days.first + 366 - days.last)
+      366 - gaps.max
+    end
+
+    # nil when the rows reconcile with the statement's opening and ending balance; otherwise the
+    # actionable warning that keeps the draft out of automatic import (PWA-105). A card statement
+    # shows what is owed, so either direction of the change is accepted.
+    def reconciliation_warning(text, rows)
+      return nil if rows.empty? || rows.any? { |row| row["amount"].blank? }
+      opening = unique_balance(text, OPENING_BALANCE)
+      ending = unique_balance(text, END_BALANCE)
+      return I18n.t("billie.backend.pdf_not_reconciled") unless opening && ending
+      total = rows.sum { |row| BigDecimal(row["amount"]) }
+      return nil if opening + total == ending || opening - total == ending
+      I18n.t("billie.backend.pdf_rows_do_not_reconcile", total: total.to_s("F"), change: (ending - opening).to_s("F"))
+    end
+
+    def unique_balance(text, pattern)
+      found = text.each_line.filter_map do |line|
+        match = pattern.match(line.gsub(/#{DATE_TOKEN}/o, " "))
+        next unless match
+        token = match[:amount]
+        negative = token.include?("(") || token.include?("-") || match[:mark].to_s.casecmp?("DR")
+        number = BigDecimal(token.gsub(/[^\d.]/, ""))
+        negative ? -number : number
+      end
+      (found.uniq.length == 1 && found.first.abs < 10**13) ? found.first : nil
     end
 
     def signed_amount(token)

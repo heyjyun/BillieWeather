@@ -52,7 +52,8 @@ class FinanceLocalizedWorkflowTest < ActionDispatch::IntegrationTest
   end
 
   test "Chinese PDF extraction keeps automatic import classification and review confirmation intact across languages" do
-    clear_pdf = finance_statement_pdf(["Statement Period: 10/01/2025 - 10/31/2025", "10/05 Salary +1,000.00", "10/20 Grocery market -25.50"])
+    clear_pdf = finance_statement_pdf(["Statement Period: 10/01/2025 - 10/31/2025", "Opening balance 100.00", "10/05 Salary +1,000.00",
+      "10/20 Grocery market -25.50", "Closing balance 1,074.50"])
     with_upload(clear_pdf, "clear.pdf", "application/pdf") do |file|
       assert_no_difference "@user.finance_statement_drafts.count" do
         assert_difference "@user.finance_transactions.count", 2 do
@@ -178,7 +179,8 @@ class FinanceLocalizedWorkflowTest < ActionDispatch::IntegrationTest
       assert_select "html[lang='#{locale}']"
       assert_select "[role='alert']", text: (locale == "ja") ? /[\p{Hiragana}\p{Katakana}]/ : /\p{Hangul}/
 
-      clear_pdf = finance_statement_pdf(["Statement Period: 10/01/2025 - 10/31/2025", "10/05 Salary +1,000.00", "10/20 Grocery market -25.50"])
+      clear_pdf = finance_statement_pdf(["Statement Period: 10/01/2025 - 10/31/2025", "Opening balance 100.00", "10/05 Salary +1,000.00",
+      "10/20 Grocery market -25.50", "Closing balance 1,074.50"])
       with_upload(clear_pdf, "international.pdf", "application/pdf") do |file|
         assert_no_difference "@user.finance_statement_drafts.count" do
           assert_difference "@user.finance_transactions.count", 2 do

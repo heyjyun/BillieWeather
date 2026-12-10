@@ -64,7 +64,7 @@ class FinanceBatchUploadTest < ActionDispatch::IntegrationTest
   test "mixed CSV and PDF uploads import clear files while retaining unclear PDF rows for review" do
     files = [
       csv_file("bank.csv", "Date,Description,Amount\n2026-11-01,Rent,-900.00\n"),
-      pdf_file("clear.pdf", ["2026-11-02 Salary +4200.00"]),
+      pdf_file("clear.pdf", ["Opening balance 0.00", "2026-11-02 Salary +4200.00", "Closing balance 4,200.00"]),
       pdf_file("review.pdf", ["2026-11-03 Grocery market 25.50"])
     ]
     with_uploads(files) do |uploads|
