@@ -74,6 +74,44 @@
         { "account": null, "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "reference": null }
       ],
       "expected": ["duplicate"]
+    },
+    {
+      "name": "a row the person moved to the trash is still the stored copy (PWA-030)",
+      "existing": [
+        { "id": 1, "account": "A", "date": "2026-10-03", "amountMinor": -12000, "description": "ZXQ GROCERY #12", "reference": null, "trashed": true },
+        { "id": 2, "account": "A", "date": "2026-10-09", "amountMinor": -8000, "description": "ZXQ OUTFITTERS", "reference": "TX-77", "trashed": true }
+      ],
+      "incoming": [
+        { "account": "A", "date": "2026-10-03", "amountMinor": -12000, "description": "ZXQ GROCERY #12", "reference": null },
+        { "account": "A", "date": "2026-10-09", "amountMinor": -8000, "description": "ZXQ OUTFITTERS", "reference": null },
+        { "account": "A", "date": "2026-10-20", "amountMinor": -4500, "description": "ZXQ CINEMA", "reference": null }
+      ],
+      "expected": ["duplicate", "duplicate", "new"]
+    },
+    {
+      "name": "live rows explain incoming rows before a trashed one; occurrences still count",
+      "existing": [
+        { "id": 1, "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "reference": null, "trashed": true },
+        { "id": 2, "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "reference": null }
+      ],
+      "incoming": [
+        { "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "reference": null },
+        { "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "reference": null },
+        { "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "reference": null }
+      ],
+      "expected": ["duplicate", "duplicate", "new"]
+    },
+    {
+      "name": "a trashed row is never a possible duplicate (unknown account, merchant written differently)",
+      "existing": [
+        { "id": 1, "account": null, "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "reference": null, "trashed": true },
+        { "id": 2, "account": "A", "date": "2026-10-09", "amountMinor": -8000, "description": "ZXQ OUTFITTERS #4471 SEATTLE", "reference": null, "trashed": true }
+      ],
+      "incoming": [
+        { "account": "A", "date": "2026-10-05", "amountMinor": -350, "description": "ZXQ COFFEE", "reference": null },
+        { "account": "A", "date": "2026-10-09", "amountMinor": -8000, "description": "ZXQ OUTFITTERS", "reference": null }
+      ],
+      "expected": ["new", "new"]
     }
   ]
 }
