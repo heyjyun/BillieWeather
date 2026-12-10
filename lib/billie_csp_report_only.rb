@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "set"
 
 # The strict website policy, sent as Content-Security-Policy-Report-Only on every HTML page (PWA-059), and the
 # endpoint that receives the browsers' violation reports.
@@ -15,7 +16,7 @@ require "json"
 # Reports: POST /csp-reports (no route; answered here). One log line per report, "[csp-report] ...", holding the
 # directive, the blocked origin or keyword, the page path and the source file and line. Query strings and
 # fragments are dropped (they can carry reset and invitation tokens), every field is length-limited and
-# printable, the body is capped, and at most LIMIT lines are written per minute per process. Always 204.
+# printable, the body is capped, and at most LIMIT distinct lines are written per minute per process. Always 204.
 class BillieCspReportOnly
   HEADER = "content-security-policy-report-only"
   REPORT_PATH = "/csp-reports"
@@ -29,7 +30,7 @@ class BillieCspReportOnly
     @identity_url = identity_url
     @mutex = Mutex.new
     @window = 0
-    @count = 0
+    @seen = Set.new
   end
 
   def call(env)
@@ -75,7 +76,7 @@ class BillieCspReportOnly
     reports(raw).first(5).each { |report| log(report) } if raw.bytesize <= MAX_BODY
     [204, {"cache-control" => "no-store"}, []]
   rescue => e
-    logger&.warn("[csp-report] unreadable (#{e.class})")
+    log_once("unreadable (#{e.class})")
     [204, {"cache-control" => "no-store"}, []]
   end
 
@@ -89,21 +90,26 @@ class BillieCspReportOnly
   end
 
   def log(report)
-    return unless allowed?
-
-    logger&.warn("[csp-report] directive=#{text(report["effective-directive"] || report["effectiveDirective"] || report["violated-directive"])} " \
+    line = (report["line-number"] || report["lineNumber"]).to_i.clamp(0, 2_147_483_647)
+    log_once("directive=#{text(report["effective-directive"] || report["effectiveDirective"] || report["violated-directive"])} " \
       "blocked=#{location(report["blocked-uri"] || report["blockedURL"])} " \
       "page=#{location(report["document-uri"] || report["documentURL"])} " \
-      "source=#{location(report["source-file"] || report["sourceFile"])}:#{(report["line-number"] || report["lineNumber"]).to_i}")
+      "source=#{location(report["source-file"] || report["sourceFile"])}:#{line}")
   end
 
-  def allowed?
-    @mutex.synchronize do
-      window = Process.clock_gettime(Process::CLOCK_MONOTONIC).to_i / 60
-      @window, @count = window, 0 if window != @window
-      (@count += 1) <= LIMIT
+  def log_once(message)
+    log = @mutex.synchronize do
+      window = report_window
+      if window != @window
+        @window = window
+        @seen.clear
+      end
+      @seen.size < LIMIT && @seen.add?(message)
     end
+    logger&.warn("[csp-report] #{message}") if log
   end
+
+  def report_window = Process.clock_gettime(Process::CLOCK_MONOTONIC).to_i / 60
 
   # A URL without its query string and fragment, or a keyword such as "inline" or "eval".
   def location(value)

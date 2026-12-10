@@ -50,6 +50,34 @@ class BillieCspReportOnlyTest < ActiveSupport::TestCase
     assert_includes lines[1], "directive=img-src blocked=https://i.example/a.png page=https://a.example/q source=https://a.example/s.js:3"
   end
 
+  test "matching sanitized violations are logged once per minute while distinct pages stay visible" do
+    app = middleware
+    window = 20
+    app.stub(:report_window, -> { window }) do
+      report = ->(page) { {"csp-report" => {"effective-directive" => "style-src", "blocked-uri" => "inline", "document-uri" => "https://a.example/#{page}"}}.to_json }
+
+      assert_equal 204, post_report(app, report.call("settings?view=appearance")).first
+      assert_equal 204, post_report(app, report.call("settings?view=notifications")).first
+      assert_equal 204, post_report(app, report.call("accounts")).first
+      assert_equal 2, @log.string.lines.grep(/csp-report/).size
+
+      window += 1
+      assert_equal 204, post_report(app, report.call("settings")).first
+      assert_equal 3, @log.string.lines.grep(/csp-report/).size
+    end
+  end
+
+  test "distinct page violations share the existing per-minute logging limit" do
+    app = middleware
+    app.stub(:report_window, 20) do
+      (1..BillieCspReportOnly::LIMIT + 1).each do |page|
+        report = {"csp-report" => {"effective-directive" => "style-src", "document-uri" => "https://a.example/pages/#{page}"}}
+        assert_equal 204, post_report(app, report.to_json).first
+      end
+      assert_equal BillieCspReportOnly::LIMIT, @log.string.lines.grep(/csp-report/).size
+    end
+  end
+
   test "hostile bodies are answered 204 and cannot forge or flood the log" do
     app = middleware
     assert_equal 204, post_report(app, "not json").first
