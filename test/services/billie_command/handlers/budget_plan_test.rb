@@ -33,6 +33,37 @@ class BillieCommandBudgetPlanTest < ActiveSupport::TestCase
     g.events.log.last[:event]
   end
 
+  test "undo does not revive a rollover that expired before a command" do
+    @budget.allocations.create!(label: "Food", planned_amount: 60)
+    actions = Finance::BudgetActions.new(@user)
+    travel_to Time.utc(2026, 11, 20, 18) do
+      assert actions.set_envelope_rollover(@budget.id, label: "Food", amount: "5").ok
+    end
+
+    travel_to Time.utc(2026, 12, 20, 18) do
+      completed = confirm("budget.set_envelope_rollover", label: "Food", amount: "12")
+      assert_equal "12.0", @budget.reload.method_inputs.dig("envelope_rollover", "Food")
+      assert_equal "command.undone", undo(completed)
+      assert_empty @budget.reload.method_inputs.fetch("envelope_rollover")
+    end
+  end
+
+  test "undo refuses an envelope rollover after its custom period ends" do
+    @user.update!(time_zone: "UTC")
+    Finance::Book.default_for(@user).update!(month_start_day: 15)
+    @budget.allocations.create!(label: "Food", planned_amount: 60)
+    completed = nil
+    travel_to Time.utc(2026, 12, 14, 23, 59) do
+      completed = confirm("budget.set_envelope_rollover", label: "Food", amount: "12")
+    end
+
+    travel_to Time.utc(2026, 12, 15, 0, 1) do
+      assert_equal "command.failed", undo(completed)
+      assert_equal "2026-11-15", @budget.reload.method_inputs.dig("envelope_rollover_periods", "Food")
+      assert_empty @budget.envelope_rollover_for(Date.new(2026, 12, 15), 15)
+    end
+  end
+
   test "confirmed transfers preserve the envelope total and undo restores both sides" do
     confirm("budget.allocate", label: "Food", amount: "40.22")
     confirm("budget.allocate", label: "Travel", amount: "30.78")

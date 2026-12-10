@@ -50,10 +50,14 @@ module BillieCommand
         raise Refused, "no_effect" if changes.all? { |change| change[:before] == change[:after] }
 
         label = budget_label(budget)
+        versions = {"budget:#{budget.id}" => version_of(budget)}
+        if %w[budget.set_envelope_rollover budget.remove_allocation].include?(intent)
+          versions["budget_period:#{budget.id}"] = envelope_period(budget).iso8601
+        end
         Outcome.new(card: {type: "change", entity: "budget", label: label, currency: base_currency, changes: changes},
           operations: [{op: "update", target: {kind: "budget", id: budget.id.to_s, label: label},
                         before: changes.to_h { |c| [c[:field], c[:before]] }, after: changes.to_h { |c| [c[:field], c[:after]] }}],
-          versions: {"budget:#{budget.id}" => version_of(budget)},
+          versions: versions,
           data: {intent: intent, id: budget.id, params: params.except(*AMOUNT_PARAMS).merge(amounts.transform_values { |v| money(v) }),
                  switch: switch, category: category, before: undo_state(intent, params, budget)})
       end
@@ -90,6 +94,15 @@ module BillieCommand
       private
 
       def actions = @actions ||= Finance::BudgetActions.new(user)
+
+      def month_start = @month_start ||= Finance::Book.default_for(user).month_start_day
+
+      def envelope_period(budget) = budget.period_window(today, month_start).fetch(:from)
+
+      def envelope_rollover_state(budget, label)
+        period = envelope_period(budget)
+        {"rollover" => budget.envelope_rollover_for(period, month_start)[label], "rollover_period" => period.iso8601}
+      end
 
       # The single amount parser for preview and execution (S5): a clarification hash when the text is not a
       # plain positive amount.
@@ -198,7 +211,7 @@ module BillieCommand
         when "budget.set_envelope_rollover"
           label = params.fetch("label")
           return Outcome.new(clarifications: [clarification("label", "budget_line_unknown", options: line_options(budget))]) unless budget.allocations.exists?(label: label)
-          previous = budget.method_inputs.dig("envelope_rollover", label)
+          previous = envelope_rollover_state(budget, label)["rollover"]
           value = (params["direction"] == "overspent") ? -amount : amount
           [{field: label, before: previous && money(previous), after: money(value)}]
         else raise Refused, "budget_invalid"
@@ -237,14 +250,13 @@ module BillieCommand
           row && {"amount" => money(row.planned_amount), "category" => row.category, "kind" => row.kind}
         when "budget.remove_allocation"
           row = budget.allocations.find_by(label: params["label"])
-          row && {"amount" => money(row.planned_amount), "category" => row.category, "kind" => row.kind,
-                  "rollover" => budget.method_inputs.dig("envelope_rollover", row.label)}
+          row && {"amount" => money(row.planned_amount), "category" => row.category, "kind" => row.kind}.merge(envelope_rollover_state(budget, row.label))
         when "budget.change_method" then {"method" => budget.planning_method}
         when "budget.apply_percentage_preset"
           {"percentages" => budget.method_inputs.fetch("percentages", {}), "meta" => budget.method_inputs.fetch("percentage_meta", {})}
         when "budget.set_funding_basis" then {"basis" => budget.funding_basis}
         when "budget.set_components" then {"components" => budget.components}
-        when "budget.set_envelope_rollover" then {"rollover" => budget.method_inputs.dig("envelope_rollover", params["label"])}
+        when "budget.set_envelope_rollover" then envelope_rollover_state(budget, params["label"])
         end
       end
 
@@ -270,7 +282,9 @@ module BillieCommand
           return false unless before
           label = payload["label"]
           ok = actions.allocate(id, label: label, amount: before["amount"], category: before["category"], kind: before["kind"]).ok
-          ok &&= actions.set_envelope_rollover(id, label: label, amount: before["rollover"]).ok if before["rollover"]
+          if before["rollover"] && before["rollover_period"] == envelope_period(budget).iso8601
+            ok &&= actions.set_envelope_rollover(id, label: label, amount: before["rollover"]).ok
+          end
           ok
         when "budget.change_method" then actions.change_method(id, method: before["method"]).ok
         when "budget.apply_percentage_preset"
@@ -283,7 +297,8 @@ module BillieCommand
         when "budget.set_funding_basis" then actions.set_funding_basis(id, basis: before["basis"]).ok
         when "budget.set_components" then Array(before["components"]).any? && actions.set_components(id, components: before["components"]).ok
         when "budget.set_envelope_rollover"
-          actions.set_envelope_rollover(id, label: payload["label"], amount: before&.dig("rollover") || "0").ok
+          return false unless before&.dig("rollover_period") == envelope_period(budget).iso8601
+          actions.set_envelope_rollover(id, label: payload["label"], amount: before["rollover"] || "0").ok
         else false
         end
       end

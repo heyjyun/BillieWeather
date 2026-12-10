@@ -53,9 +53,10 @@ export async function loadBudgetActuals(store: FinanceStore, id: number, on = lo
 
 /** A retry against the same revision cannot post a second transfer. The budget limit and prior
  * document are checked by the write itself, on the same transaction used for device undo/redo. */
-export async function editBudgetPlan(store: FinanceStore, id: number, current: StoredPlan, edit: PlanEdit) {
-  const needsActuals = edit.operation === "transfer" && envelopeMethod(current.plan);
-  const ctx: PlanContext = { limit: current.limit, tree: await store.ledger.categoryIndex(), actuals: needsActuals ? await loadBudgetActuals(store, id) : undefined };
+export async function editBudgetPlan(store: FinanceStore, id: number, current: StoredPlan, edit: PlanEdit, on = localToday()) {
+  const needsActuals = edit.operation === "rollover" || (edit.operation === "transfer" && envelopeMethod(current.plan));
+  const actuals = needsActuals ? await loadBudgetActuals(store, id, on) : undefined;
+  const ctx: PlanContext = { limit: current.limit, tree: actuals?.tree ?? await store.ledger.categoryIndex(), actuals };
   const next = planWithEdit(current.plan, edit, ctx);
   const document = JSON.stringify(next);
   if (document === JSON.stringify(current.plan)) return current;

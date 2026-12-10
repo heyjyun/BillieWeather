@@ -109,6 +109,26 @@ it("envelopes move only unspent money and zero-based plans activate only when ba
   expect(zero.current.plan.status).toBe("active");
 });
 
+it("applies saved and legacy envelope carry only in the period in which it was set", async () => {
+  const book = await methodBook("envelope", 10000);
+  await book.store.ledger.setMonthStartDay(15);
+  const allocation = await book.edit({ operation: "allocate", allocation: { label: "Food", amountCents: 5000 } });
+  const edit = { operation: "rollover", label: "Food", amountCents: -750 } as const;
+  const saved = await editBudgetPlan(book.store, book.id, allocation, edit, "2026-12-14");
+  expect(saved.plan.envelopeRolloverPeriods).toEqual({ Food: "2026-11-15" });
+
+  const rolloverPlan = async (on: string, plan = saved.plan) => {
+    const actuals = await loadBudgetActuals(book.store, book.id, on);
+    return budgetMethodStatus(plan, saved.limit, actuals) as ReturnType<typeof import("../../../packages/finance-core/src/budget/methods").envelopePlan>;
+  };
+  expect((await rolloverPlan("2026-12-14")).envelopes[0].availableMinor).toBe(4250);
+  expect((await rolloverPlan("2026-12-15")).envelopes[0].availableMinor).toBe(5000);
+
+  const legacy = { ...saved.plan, envelopeRolloverPeriods: undefined, revisions: [{ at: "2026-12-13T12:00:00.000Z", edit }] };
+  expect((await rolloverPlan("2026-12-14", legacy)).envelopes[0].availableMinor).toBe(4250);
+  expect((await rolloverPlan("2026-12-15", legacy)).envelopes[0].availableMinor).toBe(5000);
+});
+
 it("percentage presets split exactly, income basis is never invented, goals and hybrids follow their rules", async () => {
   const pct = await methodBook("percentage", 100001);
   await expect(pct.edit({ operation: "allocate", allocation: { label: "X", amountCents: 1 } })).rejects.toThrow("not_for_method");

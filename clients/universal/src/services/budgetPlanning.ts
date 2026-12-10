@@ -59,6 +59,7 @@ export type BudgetPlan = {
   contributions?: { on: string; amountCents: number }[];
   plannedContributionCents?: number | null;
   envelopeRollover?: Record<string, number>;
+  envelopeRolloverPeriods?: Record<string, string>;
   components?: HybridComponent[];
   limit?: { amountCents: number; window: LimitWindow };
   revisions: { at: string; edit: PlanEdit }[];
@@ -145,10 +146,28 @@ function categoryLines(plan: BudgetPlan, ctx: PlanContext) {
     plannedMinor: line.amountCents, actualMinor: subtreeSpent(ctx.actuals, line.category) }));
 }
 
+function envelopeRolloverFor(plan: BudgetPlan, actuals?: BudgetActuals): Record<string, number> {
+  const stored = plan.envelopeRollover ?? {};
+  if (!actuals) return stored;
+  const dates = new Map<string, string>();
+  for (const { at, edit } of plan.revisions) {
+    if (edit.operation === "rollover" && plan.envelopeRolloverPeriods?.[edit.label] === undefined) dates.set(edit.label, at);
+  }
+  return Object.fromEntries(Object.entries(stored).filter(([label]) => {
+    const period = plan.envelopeRolloverPeriods?.[label];
+    if (period !== undefined) return period === actuals.from;
+    const date = new Date(dates.get(label) ?? "");
+    if (!Number.isFinite(date.valueOf())) return false;
+    const day = localToday(date);
+    return day >= actuals.from && day <= actuals.to;
+  }));
+}
+
 function envelopeLines(plan: BudgetPlan, ctx: PlanContext) {
   const tree = ctx.tree ?? ctx.actuals?.tree;
+  const rollover = envelopeRolloverFor(plan, ctx.actuals);
   return plan.allocations.map((line) => ({ label: line.label, category: line.category ?? null, ancestors: ancestorsOf(tree, line.category),
-    allocatedMinor: line.amountCents, rolloverMinor: plan.envelopeRollover?.[line.label] ?? 0, spentMinor: subtreeSpent(ctx.actuals, line.category) }));
+    allocatedMinor: line.amountCents, rolloverMinor: rollover[line.label] ?? 0, spentMinor: subtreeSpent(ctx.actuals, line.category) }));
 }
 
 // zero_based is never combined with revenue_expense (COMPATIBLE in hybrid.ts), so a zero_based plan's
@@ -295,6 +314,7 @@ function applyEdit(before: BudgetPlan, edit: PlanEdit, ctx: PlanContext): Budget
       if (!next.allocations.some((row) => row.label === edit.label)) throw new Error("unknown_line");
       next.allocations = next.allocations.filter((row) => row.label !== edit.label);
       if (next.envelopeRollover) delete next.envelopeRollover[edit.label];
+      if (next.envelopeRolloverPeriods) delete next.envelopeRolloverPeriods[edit.label];
       break;
     }
     case "transfer": {
@@ -390,13 +410,17 @@ function applyEdit(before: BudgetPlan, edit: PlanEdit, ctx: PlanContext): Budget
       if (next.method !== "hybrid" || !planComponents(next).includes("simple")) throw new Error("not_for_method");
       next.limit = { amountCents: edit.amountCents, window: edit.window };
       break;
-    case "rollover":
+    case "rollover": {
       if (!envelopeMethod(next)) throw new Error("not_for_method");
       if (!next.allocations.some((row) => row.label === edit.label)) throw new Error("unknown_line");
-      if (!Number.isSafeInteger(edit.amountCents) || Math.abs(edit.amountCents) >= 10 ** 15) throw new Error("invalid");
-      next.envelopeRollover = { ...(next.envelopeRollover ?? {}), [edit.label]: edit.amountCents };
-      if (edit.amountCents === 0) delete next.envelopeRollover[edit.label];
+      if (!ctx.actuals || !Number.isSafeInteger(edit.amountCents) || Math.abs(edit.amountCents) >= 10 ** 15) throw new Error("invalid");
+      const rollover = { ...envelopeRolloverFor(next, ctx.actuals), [edit.label]: edit.amountCents };
+      if (edit.amountCents === 0) delete rollover[edit.label];
+      const period = ctx.actuals.from;
+      next.envelopeRollover = rollover;
+      next.envelopeRolloverPeriods = Object.fromEntries(Object.keys(rollover).map((label) => [label, period]));
       break;
+    }
     case "method":
       if (!PLANNING_METHODS.includes(edit.method)) throw new Error("invalid");
       next.method = edit.method;
