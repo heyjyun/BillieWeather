@@ -295,6 +295,13 @@ module MigrationSafety
         end
         list = list[0...-1]
       end
+      # Options the classifier cannot read statically (`**opts`, `**{force: :cascade}`, a braced trailing hash,
+      # `*args`, `&block`) could hide force:, null: false, unique: true and the like: fail closed.
+      if opts.key?(:__unknown__) || list.last.is_a?(Prism::HashNode) ||
+         list.any? { |a| a.is_a?(Prism::SplatNode) || a.is_a?(Prism::BlockArgumentNode) } ||
+         node.block.is_a?(Prism::BlockArgumentNode)
+        flag(node, "options not statically known in #{describe(node)}")
+      end
       [list, opts]
     end
 

@@ -214,6 +214,14 @@ class MigrationSafetyTest(unittest.TestCase):
     def test_create_table_force_drops_an_existing_table(self):
         self.assertReview(migration("create_table :users, force: :cascade do |t|\n  t.string :x\nend\n"), "force")
 
+    def test_options_hidden_in_a_splat_or_braced_hash_need_review(self):
+        for body in ("create_table :users, **{force: :cascade} do |t|\n  t.string :x\nend\n",
+                     "create_table(:users, {force: :cascade}) do |t|\n  t.string :x\nend\n",
+                     "add_column :users, :tier, :string, **{null: false}\n",
+                     "add_index :users, :email, **{unique: true}\n",
+                     "add_index :users, *[:email]\n"):
+            self.assertReview(migration(body), "options not statically known")
+
     def test_change_table_with_removals(self):
         for op, reason in [("t.remove :legacy", "removes a column"), ("t.rename :a, :b", "renames a column"),
                            ("t.change :a, :bigint", "changes a column"), ("t.remove_index :a", "removes an index"),
