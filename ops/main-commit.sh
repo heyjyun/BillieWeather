@@ -22,9 +22,11 @@
 # State lives in the shared git directory (one copy for every worktree), never in the tree:
 #   $(git rev-parse --git-common-dir)/billie-coordination/{claims.tsv,git.lock.d/}
 set -euo pipefail
-# Paths are given relative to where the command runs; claims and commits store them repo-relative.
+# Paths are given relative to where the command runs (or absolute); claims and commits store them repo-relative and
+# canonical (no ".", "..", doubled or trailing slashes), so two spellings of one path always collide.
 PREFIX="$(git rev-parse --show-prefix 2>/dev/null || true)"
 cd "$(dirname "$0")/.."
+TOP="$(pwd -P)"
 die() { printf 'main-commit: %s\n' "$*" >&2; exit 1; }
 
 COMMON="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
@@ -49,24 +51,61 @@ acquire() {  # $1 owner — mkdir is atomic; a lock whose holder process is gone
   trap 'rm -rf "$LOCK"' EXIT
 }
 
-norm() {
-  local p="$1" top
-  if [[ "$p" == /* ]]; then top="$(pwd -P)/"; p="${p#"$top"}"; else p="$PREFIX${p#./}"; fi
-  while [[ "$p" == *"/./"* ]]; do p="${p/\/.\//\/}"; done
-  echo "${p%/}"
+canon() {  # $1 path from the repository root → CANON (canonical); status 1 when it leaves or is the repository itself
+  local seg old_ifs="$IFS"; local -a out=()
+  CANON=""
+  set -f; IFS=/
+  for seg in $1; do
+    case "$seg" in
+      '' | .) ;;
+      ..) if (( ${#out[@]} == 0 )); then set +f; IFS="$old_ifs"; return 1; fi; unset "out[$(( ${#out[@]} - 1 ))]" ;;
+      *) out+=("$seg") ;;
+    esac
+  done
+  CANON="${out[*]-}"; set +f; IFS="$old_ifs"
+  [[ -n "$CANON" ]]
+}
+from_root() {  # $1 path as typed → prints it relative to the repository root (not yet canonical); status 1 when outside
+  local p="$1" logical; logical="$(pwd)"
+  if [[ "$p" == /* ]]; then
+    if [[ "$p" == "$TOP" || "$p" == "$TOP"/* ]]; then p="${p#"$TOP"}"
+    elif [[ "$p" == "$logical" || "$p" == "$logical"/* ]]; then p="${p#"$logical"}"
+    else return 1; fi
+    printf '%s\n' "${p#/}"
+  else
+    printf '%s\n' "$PREFIX$p"
+  fi
+}
+exists_here() { [[ -e "$1" || -L "$1" ]] || [[ -n "$(git --literal-pathspecs ls-files -- "$1" 2>/dev/null | head -1)" ]]; }
+PATHS=()
+normalize() {  # "$@" paths as typed → PATHS (repo-relative, canonical). Runs in this shell, so a refusal stops the command.
+  local p r alt
+  PATHS=()
+  for p in "$@"; do
+    [[ -n "$p" ]] || die "an empty path was given"
+    r="$(from_root "$p")" || die "$p is outside this repository ($TOP)"
+    canon "$r" || die "$p is outside this repository, or is the whole repository: name files or directories inside it"
+    r="$CANON"
+    # Run from a subdirectory with a path typed from the repository root, the path would be recorded with the
+    # directory doubled (sub/sub/x) and the real file left unclaimed. Refuse instead of guessing.
+    if [[ -n "$PREFIX" && "$p" != /* ]] && ! exists_here "$r"; then
+      if canon "$p" && alt="$CANON" && { exists_here "$alt" || [[ "$alt/" == "$PREFIX"* || "$alt" == "${PREFIX%/}"/* ]]; }; then
+        die "$p does not exist under ${PREFIX%/}/ (it would be recorded as $r). Paths are relative to the current directory: use ${alt#"${PREFIX}"} here, or run from the repository root with $alt"
+      fi
+    fi
+    PATHS+=("$r")
+  done
 }
 overlaps() { [[ "$1" == "$2" || "$1" == "$2"/* || "$2" == "$1"/* ]]; }
-holder() {  # $1 path, $2 owner → prints a conflicting claim's owner, if any
-  local p c o
-  p="$(norm "$1")"
+holder() {  # $1 normalized path, $2 owner → prints a conflicting claim's owner, if any
+  local p="$1" c o
   while IFS=$'\t' read -r c o _; do
     [[ -n "$c" && "$o" != "$2" ]] && overlaps "$p" "$c" && { echo "$o ($c)"; return 0; }
   done <"$CLAIMS"
   return 0
 }
-holds() {  # $1 path, $2 owner → true if owner has a claim covering path
-  local p c o
-  p="$(norm "$1")"
+holds() {  # $1 normalized path, $2 owner → true if owner has a claim covering path
+  local p="$1" c o
   while IFS=$'\t' read -r c o _; do
     [[ "$o" == "$2" ]] && { [[ "$p" == "$c" || "$p" == "$c"/* ]]; } && return 0
   done <"$CLAIMS"
@@ -86,18 +125,24 @@ case "$cmd" in
   claims) [[ -s "$CLAIMS" ]] && column -t -s $'\t' "$CLAIMS" || echo "no active claims" ;;
   claim)
     owner="${1:?owner}"; shift; (( $# )) || die "name at least one path"
+    normalize "$@"; set -- "${PATHS[@]}"
     acquire "$owner"
     for p in "$@"; do
       h="$(holder "$p" "$owner")"; [[ -z "$h" ]] || die "$p is claimed by $h — coordinate first"
     done
-    for p in "$@"; do holds "$p" "$owner" || printf '%s\t%s\t%s\n' "$(norm "$p")" "$owner" "$(date '+%F %T')" >>"$CLAIMS"; done
+    for p in "$@"; do holds "$p" "$owner" || printf '%s\t%s\t%s\n' "$p" "$owner" "$(date '+%F %T')" >>"$CLAIMS"; done
     echo "claimed by $owner: $*" ;;
   release)
     owner="${1:?owner}"; shift
     acquire "$owner"
     tmp="$CLAIMS.tmp.$$"
     if (( $# )); then
-      keep="$(printf '%s\n' "$@" | while read -r p; do norm "$p"; done)"
+      # A claim is released by its path as typed here, or exactly as `claims` lists it (so a claim recorded with a
+      # doubled or outside path by an older version of this script can still be released by its owner).
+      keep="$(for p in "$@"; do
+        printf '%s\n' "$p"
+        if r="$(from_root "$p")" && canon "$r"; then printf '%s\n' "$CANON"; fi
+      done)"
       KEEP="$keep" awk -F'\t' -v o="$owner" 'BEGIN{n=split(ENVIRON["KEEP"],a,"\n");for(i=1;i<=n;i++)r[a[i]]=1} !($2==o && ($1 in r))' "$CLAIMS" >"$tmp"
     else
       awk -F'\t' -v o="$owner" '$2!=o' "$CLAIMS" >"$tmp"
@@ -113,8 +158,8 @@ case "$cmd" in
     acquire "$acting"
     min_age_hours="${BILLIE_ADMIN_RELEASE_MIN_AGE_HOURS:-6}"
     now_epoch="$(date +%s)"
-    for p in "$@"; do
-      pn="$(norm "$p")"
+    normalize "$@"; set -- "${PATHS[@]}"
+    for pn in "$@"; do
       ts="$(awk -F'\t' -v p="$pn" -v o="$stale" '$1==p && $2==o {print $3; exit}' "$CLAIMS")"
       [[ -n "$ts" ]] || die "$pn is not claimed by $stale (nothing to recover)"
       claim_epoch="$(date -j -f '%F %T' "$ts" +%s 2>/dev/null || date -d "$ts" +%s 2>/dev/null || echo 0)"
@@ -124,7 +169,7 @@ case "$cmd" in
       fi
     done
     tmp="$CLAIMS.tmp.$$"
-    keep="$(for p in "$@"; do norm "$p"; done)"
+    keep="$(printf '%s\n' "$@")"
     KEEP="$keep" awk -F'\t' -v o="$stale" 'BEGIN{n=split(ENVIRON["KEEP"],a,"\n");for(i=1;i<=n;i++)r[a[i]]=1} !($2==o && ($1 in r))' "$CLAIMS" >"$tmp"
     mv "$tmp" "$CLAIMS"
     printf '%s\t%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$acting" "$stale" "$*" "$reason" >>"$STATE/claim-recovery-audit.log"
@@ -133,10 +178,10 @@ case "$cmd" in
     owner="${1:?owner}"; shift
     [[ "${1:-}" == -m && -n "${2:-}" ]] || die "usage: commit <owner> -m <message> <path>..."
     msg="$2"; shift 2; (( $# )) || die "name the exact paths to commit; whole-tree commits are refused"
+    # Normalise once (quoted, so paths with spaces survive). The paths are repo-relative and canonical from here
+    # on, and the shell already runs at the repository root: a/../b can no longer slip past a claim on b.
+    normalize "$@"; set -- "${PATHS[@]}"
     acquire "$owner"; on_main
-    # Normalise once (quoted, so paths with spaces survive). The paths are repo-relative from here on and the
-    # shell already runs at the repository root, so PREFIX is cleared: holder/holds/norm must not re-apply it.
-    paths=(); for p in "$@"; do paths+=("$(norm "$p")"); done; set -- "${paths[@]}"; PREFIX=""
     for p in "$@"; do
       h="$(holder "$p" "$owner")"; [[ -z "$h" ]] || die "$p is claimed by $h — not committing another session's work"
       case "$p" in
@@ -147,10 +192,11 @@ case "$cmd" in
             die "SQLite migrations need a claim on clients/universal/src-tauri/migrations first" ;;
       esac
     done
-    git add -A -- "$@"
-    git diff --cached --quiet -- "$@" && die "nothing to commit in: $*"
+    # Literal pathspecs: "a [1].txt" names that file, not every file its brackets would match as a pattern.
+    git --literal-pathspecs add -A -- "$@"
+    git --literal-pathspecs diff --cached --quiet -- "$@" && die "nothing to commit in: $*"
     # --only: commit just these paths; anything another session staged stays staged and uncommitted.
-    git commit --only -m "$msg" -- "$@"
+    git --literal-pathspecs commit --only -m "$msg" -- "$@"
     git log -1 --format='committed %h on main: %s' ;;
   lock)
     owner="${1:?owner}"; shift; [[ "${1:-}" == -- ]] && shift; (( $# )) || die "usage: lock <owner> -- <command...>"

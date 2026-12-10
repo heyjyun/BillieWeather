@@ -34,11 +34,11 @@ ops/main-commit.sh claim codex-example one.txt >/dev/null
 # 1. A bare `git commit` touching the claimed path must be refused.
 echo changed >one.txt
 git add one.txt
-if git commit -q -m "bypass attempt" 2>/tmp/claims-hook-test-err.$$; then
+if git commit -q -m "bypass attempt" 2>"$scratch.err"; then
   fail "bare commit over a claimed path was allowed"
 fi
-grep -q "file-claims policy" /tmp/claims-hook-test-err.$$ || fail "rejection message missing expected text"
-rm -f /tmp/claims-hook-test-err.$$
+grep -q "file-claims policy" "$scratch.err" || fail "rejection message missing expected text"
+rm -f "$scratch.err"
 git reset -q HEAD -- one.txt
 git checkout -q -- one.txt
 
@@ -77,5 +77,66 @@ ops/main-commit.sh claim someone-else db/schema.rb >/dev/null
 (cd db && ../ops/main-commit.sh commit someone-else -m "migration with schema claim" migrate/1_m.rb >/dev/null) ||
   fail "wrapper run from db/ refused a migration whose author holds the db/schema.rb claim"
 git config core.hooksPath .githooks
+
+# 6. `claim` and `release` normalise paths the same way `commit` does (WS04 hit this on 2026-12-10: a claim made
+#    from services/identity-api with a path typed from the repository root was recorded as
+#    services/identity-api/services/identity-api/..., and the real file stayed unclaimed).
+claims="$(git rev-parse --git-common-dir)/billie-coordination/claims.tsv"
+claimed() { awk -F'\t' -v p="$1" -v o="$2" '$1==p && $2==o {f=1} END {exit !f}' "$claims"; }
+mkdir -p svc/api/app
+echo a >svc/api/app/a.py; echo b >svc/api/app/b.py
+git add svc; git commit -q -m "service files"
+# 6a. From the subdirectory, a path relative to that directory is recorded once, repo-relative.
+(cd svc/api && ../../ops/main-commit.sh claim ws-a app/a.py >/dev/null) || fail "claim from a subdirectory was refused"
+claimed svc/api/app/a.py ws-a || fail "claim from a subdirectory was not recorded as svc/api/app/a.py"
+# 6b. From the subdirectory, a path typed from the repository root is refused, and nothing doubled is recorded.
+if (cd svc/api && ../../ops/main-commit.sh claim ws-a svc/api/app/b.py 2>"$scratch/err"); then
+  fail "a root-relative path given inside a subdirectory was accepted (it would be recorded with the directory doubled)"
+fi
+grep -q "relative to the current directory" "$scratch/err" || fail "the doubled-prefix refusal does not explain itself"
+! grep -q "svc/api/svc/api" "$claims" || fail "a doubled path was recorded"
+# 6c. The same for a file that does not exist yet (claims are made before files are created).
+if (cd svc/api && ../../ops/main-commit.sh claim ws-a svc/api/app/new.py 2>/dev/null); then
+  fail "a root-relative path to a new file given inside a subdirectory was accepted"
+fi
+(cd svc/api && ../../ops/main-commit.sh claim ws-a app/new.py >/dev/null) || fail "claiming a new file from a subdirectory was refused"
+claimed svc/api/app/new.py ws-a || fail "a new file claimed from a subdirectory was not recorded repo-relative"
+# 6d. Paths outside the repository, and the repository itself, are refused.
+for outside in /etc/passwd ../outside.txt svc/../../outside.txt . svc/..; do
+  if ops/main-commit.sh claim ws-a "$outside" 2>/dev/null; then fail "claim accepted '$outside'"; fi
+done
+if (cd svc/api && ../../ops/main-commit.sh claim ws-a ../../../outside.txt 2>/dev/null); then fail "claim accepted a path above the repository"; fi
+! grep -q "outside\|passwd" "$claims" || fail "an outside path was recorded"
+# 6e. Every spelling of one path is the same claim: ./, //, a/../b, trailing slash, absolute.
+ops/main-commit.sh claim ws-a "./svc//api/../api/app/b.py" >/dev/null || fail "a path with . and .. was refused"
+claimed svc/api/app/b.py ws-a || fail "a path with . and .. was not recorded canonically"
+if ops/main-commit.sh claim ws-b "$PWD/svc/api/app/b.py" 2>/dev/null; then fail "an absolute spelling slipped past another session's claim"; fi
+if ops/main-commit.sh claim ws-b "sub/../svc/api/app/b.py" 2>/dev/null; then fail "an a/../b spelling slipped past another session's claim"; fi
+if ops/main-commit.sh claim ws-b svc/ 2>/dev/null; then fail "a parent directory with a trailing slash slipped past a claim inside it"; fi
+# 6f. commit: an a/../b spelling cannot commit a file another session claims (hooks off: the wrapper's own check).
+git config core.hooksPath /nonexistent-hooks
+echo changed >svc/api/app/b.py
+if ops/main-commit.sh commit ws-b -m "dotdot collision" "sub/../svc/api/app/b.py" 2>/dev/null; then
+  fail "wrapper committed a claimed file given as sub/../path"
+fi
+git checkout -q -- svc/api/app/b.py
+git config core.hooksPath .githooks
+# 6g. release: by the path as typed in a subdirectory, and by the exact string `claims` shows (legacy doubled claims).
+(cd svc/api && ../../ops/main-commit.sh release ws-a app/a.py >/dev/null)
+! claimed svc/api/app/a.py ws-a || fail "release from a subdirectory did not release the claim"
+printf 'svc/api/svc/api/app/a.py\tws-a\t2026-12-10 12:00:00\n/etc/hosts\tws-a\t2026-12-10 12:00:00\n' >>"$claims"
+(cd svc/api && ../../ops/main-commit.sh release ws-a svc/api/svc/api/app/a.py >/dev/null)
+ops/main-commit.sh release ws-a /etc/hosts >/dev/null
+! grep -q "svc/api/svc/api\|/etc/hosts" "$claims" || fail "a legacy doubled or outside claim could not be released by its listed path"
+claimed svc/api/app/b.py ws-a || fail "releasing named paths released other claims too"
+# 6h. A path with a space and a glob character is claimed and committed as one path.
+mkdir -p "dir with space"; echo x >"dir with space/a [1].txt"; echo y >"dir with space/a 1.txt"
+git add "dir with space"; git commit -q -m "odd names"
+ops/main-commit.sh claim ws-a "dir with space/a [1].txt" >/dev/null || fail "a path with a space was refused"
+claimed "dir with space/a [1].txt" ws-a || fail "a path with a space was not recorded whole"
+echo changed >"dir with space/a [1].txt"; echo untouched-change >"dir with space/a 1.txt"
+ops/main-commit.sh commit ws-a -m "odd name" "dir with space/a [1].txt" >/dev/null || fail "committing a path with a space and brackets failed"
+[[ "$(git show --name-only --format= HEAD)" == "dir with space/a [1].txt" ]] || fail "the odd-name commit contains other paths: $(git show --name-only --format= HEAD)"
+git checkout -q -- "dir with space/a 1.txt"
 
 echo "ok: claims hook test passed"
