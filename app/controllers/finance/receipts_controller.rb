@@ -2,6 +2,8 @@ module Finance
   # Capture (scan, upload, drag and drop, typed details), review and matching decisions for receipts.
   # Every query is scoped to current_user; decisions go through Finance::ReceiptReconciler (locked, audited).
   class ReceiptsController < BaseController
+    include PrivateFileDelivery
+
     MAX_FILES = 10
     # The only reconciler methods a match decision may call (also the route's constraint, config/routes.rb).
     DECISIONS = {"confirm" => :confirm, "reject" => :reject, "undo" => :undo, "reconsider" => :reconsider}.freeze
@@ -80,14 +82,15 @@ module Finance
       redirect_to finance_receipt_path(@receipt), alert: ledger_errors(error.codes)
     end
 
-    # The original file, from private storage, only for its owner. Images and PDFs only; never cached.
+    # The original file, from private storage, only for its owner. Images and PDFs only; streamed, and kept by
+    # the browser only under revalidation (PrivateFileDelivery).
     def file
       return head :not_found unless @receipt.file.attached?
       blob = @receipt.file.blob
       return head :not_found unless Receipt::CONTENT_TYPES.include?(blob.content_type)
       response.headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
       response.headers["X-Content-Type-Options"] = "nosniff"
-      send_data blob.download, type: blob.content_type, disposition: (params[:download] ? "attachment" : "inline"), filename: blob.filename.to_s
+      send_private_blob(blob, disposition: (params[:download] ? "attachment" : "inline"))
     end
 
     def record = act(:record!, :recorded)

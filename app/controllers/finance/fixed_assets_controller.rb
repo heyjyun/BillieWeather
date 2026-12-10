@@ -5,6 +5,8 @@ module Finance
   # current_user; another person's asset is a 404. Valuations, loans, income and costs, transaction links
   # and custom categories are in FixedAssetRecordsController.
   class FixedAssetsController < BaseController
+    include PrivateFileDelivery
+
     FIELDS = %w[name category custom_category_id usage currency ownership_percent location acquired_on purchase_price acquisition_costs
       depreciation_method useful_life_months residual_value include_in_net_worth note archived_at disposed_on disposal_price disposal_costs
       asset_type asset_use financing_status details accounting valuation_refresh valuation_auto_apply disposal_method].freeze
@@ -332,7 +334,7 @@ module Finance
       return head :not_found unless FixedAsset::DOCUMENT_TYPES.include?(blob.content_type)
       response.headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
       response.headers["X-Content-Type-Options"] = "nosniff"
-      send_data blob.download, type: blob.content_type, disposition: (params[:download] ? "attachment" : "inline"), filename: blob.filename.to_s
+      send_private_blob(blob, disposition: (params[:download] ? "attachment" : "inline"))
     end
 
     def detach
