@@ -474,7 +474,8 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
             await store.sql.execute("DELETE FROM settings WHERE key = 'owner_account_id'");
             throw new BackupError("other_account", "This snapshot belongs to another account.");
           }
-          await store.sql.execute("DELETE FROM settings WHERE key IN ('report_id', 'web_sync_version', 'web_sync_checked_at', 'last_synced_at', 'web_sync_skip')");
+          // web_sync_skip stays: the statements removed from this book must not come back with the next download.
+          await store.sql.execute("DELETE FROM settings WHERE key IN ('report_id', 'web_sync_version', 'web_sync_checked_at', 'last_synced_at')");
           if (ownerKey) await store.setOwner(ownerKey);
           const name0 = await store.databaseName();
           await store.setDatabaseName(`${name0 ?? "BillieWeather"} (${new Date().toISOString().slice(0, 10)})`);

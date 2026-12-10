@@ -203,6 +203,29 @@ describe("local backup and restore", () => {
     expect(await target.store.hasContent()).toBe(false);
   });
 
+  it("restores the cloud statements removed from the book, so the next download does not bring them back", async () => {
+    const { store, db } = await newStore();
+    await store.setWebSyncEnabled(true);
+    await store.applyWebData({
+      currency: "USD", rules: [],
+      statements: [{ remoteId: 501, filename: "web.csv", currency: "USD", sha256: "d".repeat(64), transactionCount: 1, closingBalanceCents: null, closingBalanceOn: null, importedAt: "2026-04-01T00:00:00Z" }],
+      transactions: [{ remoteId: 9001, remoteStatementId: 501, bookedOn: "2026-03-01", description: "ZXQ WEB", amountCents: -100, category: "Shopping", taxReview: false, excluded: false }],
+    });
+    await store.removeStatement((await store.statements())[0].id);
+    expect([...await store.skippedHashes()]).toEqual(["d".repeat(64)]);
+    const target = await emptyDatabase();
+    await restoreInto(target.driver, await readBackup(await serializeBackup(await createBackup(sqljsDriver(db)))));
+    expect([...await target.store.skippedHashes()]).toEqual(["d".repeat(64)]);
+    expect((await target.store.webSyncSettings()).enabled).toBe(true);
+    // The restored book does not take the removed statement again from the website.
+    await target.store.applyWebData({
+      currency: "USD", rules: [],
+      statements: [{ remoteId: 501, filename: "web.csv", currency: "USD", sha256: "d".repeat(64), transactionCount: 1, closingBalanceCents: null, closingBalanceOn: null, importedAt: "2026-04-01T00:00:00Z" }],
+      transactions: [{ remoteId: 9001, remoteStatementId: 501, bookedOn: "2026-03-01", description: "ZXQ WEB", amountCents: -100, category: "Shopping", taxReview: false, excluded: false }],
+    });
+    expect(await target.store.statements()).toEqual([]);
+  });
+
   it("excludes device settings by column name when a backup reorders its columns", async () => {
     const backup = await createBackup((await populated()).driver);
     const settings = backup.tables.settings;

@@ -31,7 +31,7 @@ vi.mock("../src/services/platform", async () => {
       const file = `billieweather-${slot}.db`;
       if (files.has(file)) throw new Error("occupied");
       const driver = make();
-      await driver.execute("INSERT INTO settings (key, value) VALUES ('database_name', 'Snapshot'), ('owner_account_id', ?), ('report_id', 'old-device-copy')", [snapshotOwner]);
+      await driver.execute("INSERT INTO settings (key, value) VALUES ('database_name', 'Snapshot'), ('owner_account_id', ?), ('report_id', 'old-device-copy'), ('web_sync_skip', '[\"zxq-removed\"]')", [snapshotOwner]);
       await driver.execute("INSERT INTO categories (name, kind, created_at, updated_at) VALUES ('Private category', 'expense', '2026-11-01', '2026-11-01')");
       files.set(file, driver);
     },
@@ -68,4 +68,6 @@ it("gives an authorized snapshot copy a new metadata identity", async () => {
   expect(await restored.owner()).toBe("id:bob");
   expect(await restored.peekReportId()).toBeNull();
   expect(await restored.customCategories()).toEqual(["Private category"]);
+  // Cloud statements removed from the book stay removed in the copy (book data, not device state).
+  expect([...await restored.skippedHashes()]).toEqual(["zxq-removed"]);
 });
