@@ -103,8 +103,11 @@ describe.skipIf(!browserAvailable)("Tesseract WebAssembly in Chromium (real engi
   }, 120_000);
 
   afterAll(async () => {
-    await browser?.close();
-    await server?.close();
+    try {
+      await browser?.close();
+    } finally {
+      await server?.close();
+    }
     if (scores.length > 0) {
       const report = table(scores);
       writeFileSync(join(tmpdir(), "billie-ocr-tesseract-chromium.txt"), `${report}\n`);

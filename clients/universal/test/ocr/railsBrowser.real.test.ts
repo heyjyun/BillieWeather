@@ -1,4 +1,4 @@
-// Start a disposable Rails test server with the browser OCR bundle (bin/build-web-ocr) and
+// Start a disposable Rails test server with BILLIE_OCR_ENABLED=1, the browser OCR bundle (bin/build-web-ocr), and
 // FactoryBot.create(:onboarded_user, email: "reader-fixture@example.invalid") in its isolated
 // test database. Set BILLIE_TEST_RAILS_OCR_ORIGIN to that server's ephemeral loopback origin.
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
@@ -75,7 +75,7 @@ describe.skipIf(!origin)("packaged local OCR on the Rails receipt and statement 
     await Promise.all([page.waitForURL(url => url.pathname !== "/users/sign_in"), page.locator("form#new_user [type=submit]").click()]);
   }, 30_000);
 
-  afterAll(async () => { await browser?.close(); });
+  afterAll(async () => { await browser?.close(); }, 120_000);
 
   async function read(kind: "receipt" | "statement", filename: string, mimeType: string, buffer: Buffer) {
     await page.goto(origin + "/app/" + kind + "s");
