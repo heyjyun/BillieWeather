@@ -110,7 +110,11 @@ describe.skipIf(!browserAvailable)("Tesseract WebAssembly in Chromium (real engi
       writeFileSync(join(tmpdir(), "billie-ocr-tesseract-chromium.txt"), `${report}\n`);
       console.log(`Tesseract (Chromium) results\n${report}`);
     }
-  });
+    // Vitest's default hook limit is 10 s, and Google Chrome (what `channel: "chrome"` starts where Playwright's own
+    // Chromium is not installed) sometimes takes longer than that to exit: 0.2-11.9 s over 15 runs at load 70-135 on
+    // 10 cores (2026-12-10), four of them over 10 s. The file then failed with "Hook timed out in 10000ms" after all
+    // 13 tests had passed. Nothing is asserted here; the limit only bounds a hang, like beforeAll's.
+  }, 120_000);
 
   const run = (files: string[], currency: string, script?: string) => page.evaluate(([f, c, s]) => (window as unknown as { runOcr: (...args: unknown[]) => Promise<unknown> }).runOcr(f, c, s), [files, currency, script] as const) as Promise<Run>;
 

@@ -75,6 +75,11 @@ export default defineConfig({
     // With 10 s they failed whenever other jobs loaded the Mac (load 40 on 10 cores, 2026-12-05), and a timed-out
     // test kept running into the next one's shared state (manualMode). The limit only bounds a hang.
     testTimeout: 30_000,
+    // The same reasoning for beforeAll/afterAll hooks (database, browser and server start and stop), which
+    // otherwise keep Vitest's 10 s default and fail a file whose tests all passed.
+    hookTimeout: 30_000,
+    // Vitest's own defaults, then the list of skipped tests (test/skippedTestsReporter.ts, PWA-117).
+    reporters: ["default", ...(process.env.GITHUB_ACTIONS === "true" ? ["github-actions"] : []), "./test/skippedTestsReporter.ts"],
     environment: "node",
     include: ["test/**/*.test.{ts,tsx}", "../../packages/*/test/**/*.test.{ts,tsx}"],
     root: fileURLToPath(new URL(".", import.meta.url)),
