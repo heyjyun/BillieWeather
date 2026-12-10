@@ -173,15 +173,18 @@ duplicate is created, an error is shown).
 
 ## 9. What needs a server change feed (FT-6)
 
-The fingerprint is a hash of counts, `max(updated_at)` and the tag-assignment pairs. Three properties cannot
-be had without a server-side change counter:
+The fingerprint includes an order-independent aggregate of each table's row IDs and update timestamps
+along with counts, newest timestamps and tag-assignment pairs. A change stamped by a slower clock still
+changes the fingerprint when the edited row's timestamp changes, even if the table's newest timestamp
+stays the same (PWA-200). Each tracked table supplies its count, newest timestamp and aggregate together.
+Updating to this fingerprint format causes one full download for an existing device.
+
+Two limitations still require a server-side change counter:
 
 1. **Cost.** Any change downloads and re-diffs the whole ledger (PWA-077). A delta needs "everything after
    cursor C", which needs a per-user monotonic sequence written in the same transaction as every finance
    write, including bulk and raw-SQL writers.
-2. **Clock skew (PWA-200).** `max(updated_at)` does not move when a writer whose clock is behind edits a row.
-   Two writers exist during failover between the Mac primary and the Cloud Run standby.
-3. **Explicit tombstones.** Deletion is inferred from absence in a complete download. That is sound only
+2. **Explicit tombstones.** Deletion is inferred from absence in a complete download. That is sound only
    because pagination refuses truncated or looping sequences; a delta cannot infer absence.
 
 Required from the server, in this order: (a) a per-user change sequence plus an epoch that changes when the
