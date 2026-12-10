@@ -3,27 +3,47 @@
 # transaction records, learned rules, learning-run costs and sign-in timestamps remain available.
 # Scheduled daily in Production as the `billie-prod-privacy-retention` Cloud Run job (docs/operations/SCHEDULED_JOBS.md).
 # Sign-in retention runs first and on its own, so a problem in the AI step can never hold back the five-year rule.
+#
+# One person's failure never holds back the others: their cleanup rolls back on its own, it is logged (internal id
+# only), the run continues, and a PartialFailure is raised at the end (with the counts) so the scheduled job fails and
+# is retried.
 class PrivacyRetention
+  class PartialFailure < StandardError
+    attr_reader :result, :failures
+
+    def initialize(result, failures)
+      @result, @failures = result, failures
+      super("AI usage retention failed for #{failures} account(s)")
+    end
+  end
+
   def self.call(now: Time.current, env: ENV)
     login = LoginEvents::Retention.call(now: now, env: env)
     usage_cutoff = now - 90.days
     deleted = 0
+    failures = 0
 
     # AI request and learning writers use the account lock. Recheck the age under the
     # same lock so overlapping cleanup runs also leave references and counts consistent.
     expired_events = Ai::UsageEvent.where(created_at: ...usage_cutoff)
     User.where(id: expired_events.select(:user_id)).select(:id).find_each do |candidate|
-      User.transaction do
-        next unless User.where(id: candidate.id).lock.pick(:id)
+      removed = User.transaction(requires_new: true) do
+        next 0 unless User.where(id: candidate.id).lock.pick(:id)
         expired = expired_events.where(user_id: candidate.id)
         ids = expired.select(:id)
         Finance::KnowledgeRevision.where(origin_usage_event_id: ids).update_all(origin_usage_event_id: nil)
         Finance::LearningRun.where(usage_event_id: ids).update_all(usage_event_id: nil)
         # Classification outcome metadata has a cascading FK. Its underlying ledger entries remain.
-        deleted += expired.delete_all
+        expired.delete_all
       end
+      deleted += removed.to_i
+    rescue ActiveRecord::ActiveRecordError => error
+      failures += 1
+      Rails.logger.warn("[privacy_retention] user #{candidate.id} failed: #{error.class}")
     end
 
-    {ai_usage_events_removed: deleted}.merge(login)
+    result = {ai_usage_events_removed: deleted}.merge(login)
+    raise PartialFailure.new(result, failures) if failures.positive?
+    result
   end
 end

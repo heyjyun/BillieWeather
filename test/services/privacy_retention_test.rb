@@ -1,6 +1,9 @@
 require "test_helper"
+require_relative "../support/billie_method_stub"
 
 class PrivacyRetentionTest < ActiveSupport::TestCase
+  include BillieMethodStub
+
   def usage_event(user, at)
     user.ai_usage_events.create!(route: "managed", provider: "baie", task: "chat",
       status: "ok", cost_micros: 700, created_at: at)
@@ -61,5 +64,37 @@ class PrivacyRetentionTest < ActiveSupport::TestCase
     event = usage_event(user, Time.current)
     assert AccountDeletion.new(user, password: password, confirmation: user.email).call
     refute Ai::UsageEvent.exists?(event.id)
+  end
+
+  test "one account's database error does not stop the others; the run then fails so the scheduler retries" do
+    now = Time.utc(2026, 11, 30, 12)
+    failing, healthy = create(:onboarded_user), create(:onboarded_user)
+    failing_event = usage_event(failing, now - 91.days)
+    healthy_event = usage_event(healthy, now - 91.days)
+    original = Finance::KnowledgeRevision.method(:where)
+    calls = 0
+    where = ->(*args, **kwargs) {
+      calls += 1
+      raise ActiveRecord::StatementInvalid, "synthetic failure" if calls == 1
+      original.call(*args, **kwargs)
+    }
+    logs = StringIO.new
+    previous_logger = Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(logs)
+    error = stub_method(Finance::KnowledgeRevision, :where, where) do
+      assert_raises(PrivacyRetention::PartialFailure) { PrivacyRetention.call(now: now, env: {}) }
+    end
+    assert_equal 1, error.failures
+    assert_equal 1, error.result[:ai_usage_events_removed]
+    first, second = [failing, healthy].sort_by(&:id)
+    assert Ai::UsageEvent.exists?(user_id: first.id), "the failed account's cleanup rolled back"
+    refute Ai::UsageEvent.exists?(user_id: second.id), "the next account was still cleaned up"
+    assert_includes logs.string, "[privacy_retention] user #{first.id} failed: ActiveRecord::StatementInvalid"
+    refute_includes logs.string, first.email
+    # The retry finishes the job.
+    assert_equal 1, PrivacyRetention.call(now: now, env: {})[:ai_usage_events_removed]
+    refute Ai::UsageEvent.exists?(id: [failing_event.id, healthy_event.id])
+  ensure
+    Rails.logger = previous_logger if previous_logger
   end
 end
