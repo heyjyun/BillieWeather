@@ -21,4 +21,41 @@ class Finance::ScheduledReviewTest < ActiveSupport::TestCase
     assert_nil preference.reload.last_review
     assert_nil Finance::ScheduledReview.refresh(user, now: now)
   end
+
+  test "a view whose stored review is current takes no row lock; only a new period locks to write" do
+    user = create(:onboarded_user, time_zone: "Central Time (US & Canada)")
+    now = Time.utc(2026, 11, 2, 4)
+    user.create_ai_preference!(review_cadence: "daily")
+    locks = ->(&block) {
+      sql = []
+      callback = ->(*, payload) { sql << payload[:sql] if payload[:sql].to_s.include?("FOR UPDATE") }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record", &block)
+      sql.size
+    }
+    first = nil
+    assert_operator locks.call { first = Finance::ScheduledReview.refresh(user, now: now) }, :>, 0
+    assert_equal "2026-10-31", first["to"]
+    assert_equal 0, locks.call { assert_equal first, Finance::ScheduledReview.refresh(user, now: now + 1.hour) }
+    # The next local day is a new period: it is computed and written under the lock.
+    second = nil
+    assert_operator locks.call { second = Finance::ScheduledReview.refresh(user, now: now + 1.day) }, :>, 0
+    assert_equal "2026-11-01", second["to"]
+  end
+
+  test "a cadence change made while the snapshot was computed is honored when writing" do
+    user = create(:onboarded_user, time_zone: "Central Time (US & Canada)")
+    preference = user.create_ai_preference!(review_cadence: "daily")
+    original = Finance::Snapshot.instance_method(:to_h)
+    changed = false
+    Finance::Snapshot.define_method(:to_h) do
+      Ai::Preference.where(id: preference.id).update_all(review_cadence: "monthly") unless changed
+      changed = true
+      original.bind_call(self)
+    end
+    review = Finance::ScheduledReview.refresh(user, now: Time.utc(2026, 11, 2, 4))
+    assert_equal ["monthly", "2026-10-01", "2026-10-31"], review.values_at("cadence", "from", "to")
+    assert_equal review, preference.reload.last_review
+  ensure
+    Finance::Snapshot.define_method(:to_h, original) if original
+  end
 end
