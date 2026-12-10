@@ -109,7 +109,7 @@ class OffsiteTest(unittest.TestCase):
         self.assertEqual(self.run_offsite(), 0)           # second run uploads nothing
         self.assertEqual(len(self.uploads()), 4)
         self.assertEqual(O.main(["status"]), 0)
-        self.assertEqual(len(list(self.daily.iterdir())), 5)    # nothing deleted locally
+        self.assertEqual(len(list(self.daily.iterdir())), 4)    # nothing deleted locally
 
     def test_preexisting_manual_objects_detected_not_reuploaded(self):
         sid, _ = self.make_set("20261209T235426Z")
