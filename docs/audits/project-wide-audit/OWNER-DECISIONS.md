@@ -60,3 +60,12 @@ authorize `admin-release`. The audit never releases another session's claims.
 Applied as recommended: commit 081aab7d on main. No branches.
 ## OD-A2 status
 Pending: the audit defaults to note-only. The action stays usable until you decide.
+
+## OD-A9: Ship the audit fixes to Production? (recorded 2026-12-10)
+The migration lead will **not** add `081aab7d` / `82243f10` to the Production release on its own: the manifest admits only infrastructure overlays,
+and shipping app fixes is a Production change you have not authorized. It is tracked as an owner decision in
+docs/campaigns/local-first-production/STATE.md "Next actions" item 6 (commit 2ebb70ca).
+- **Option A (recommended): approve both as overlays.** They get a scratch rehearsal before C12, so the standby images match. Production then gets
+  the receipt "12,50"→1250 fix, the budget transfer replay fix, the Ask Billie false refusal fix and the inline-retry 500 fix, among others.
+- **Option B: wait for the next normal release.** Production keeps these defects until then. All of them are rare or user-visible, and none corrupts stored data
+  silently, except "12,50" typed on the web receipt form.
