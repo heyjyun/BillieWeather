@@ -58,7 +58,9 @@ async function dump(sql: SqlDriver) {
   const present = new Set((await sql.select<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")).map((row) => row.name));
   for (const table of BACKUP_TABLES) {
     if (table === "audit_events" || !present.has(table)) continue;
-    const rows = await sql.select<Record<string, unknown>>(`SELECT * FROM ${table}`);
+    // Replaying a write creates a fresh cache revision even when every ledger row is restored.
+    const where = table === "settings" ? " WHERE key <> 'local_transaction_view_revision'" : "";
+    const rows = await sql.select<Record<string, unknown>>(`SELECT * FROM ${table}${where}`);
     result[table] = rows.map((row) => { const { updated_at: _time, ...rest } = row; return JSON.stringify(rest); }).sort();
   }
   return result;
