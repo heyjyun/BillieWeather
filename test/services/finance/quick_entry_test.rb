@@ -30,6 +30,12 @@ class Finance::QuickEntryTest < ActiveSupport::TestCase
     end
   end
 
+  test "parses full-width amounts without folding the description" do
+    assert_equal({kind: "expense", amount: "12.34", description: "Ｃａｆé"}, Finance::QuickEntry.parse("支出　１２．３４　Ｃａｆé"))
+    assert_equal({kind: "income", amount: "5.6", description: "Ａ社"}, Finance::QuickEntry.parse("received ５，6 from Ａ社"))
+    assert_nil Finance::QuickEntry.parse("spent １２．３４５ lunch")
+  end
+
   test "rejects malformed input" do
     [nil, 5, "", "lunch 12", "gasto lunch", "gasto 0 almuerzo", "spent 12", "spent 1,234.50 lunch", "x" * 196,
      "spent 5 #{"d" * 161}", "gastos 5 a"].each do |input|
