@@ -1,6 +1,6 @@
 {
  "campaign": "fable-deep-architecture",
- "maintained_by": "claude-b2962c5e-coord (coordination agent, model claude-fable-5-2)",
+ "maintained_by": "claude-b2962c5e-coord2 (coordination agent, Sonnet); earlier passes claude-b2962c5e-coord",
  "generated": "2026-12-10",
  "base_commit": "468f69e1",
  "how_to_read": {
@@ -71,13 +71,13 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "high (P0)",
    "workstream": "WS01",
-   "status": "assigned",
+   "status": "fixed-uncommitted",
    "files": [
     "services/identity-api/identity_api/google.py",
     "app/services/client_api/google_assertion.rb",
     "clients/universal/src-tauri"
    ],
-   "notes": "Head check: google.py contains no loopback/binding code at 468f69e1: open. Owner decision O3."
+   "notes": "Head check: google.py contains no loopback/binding code at 468f69e1: open. Owner decision O3. | pass2: WS01.md says F1 variants 1 and 2 fixed, nothing committed yet; owner decisions O3 (no change needed) and release"
   },
   {
    "id": "F2",
@@ -102,13 +102,13 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "medium (P2)",
    "workstream": "WS04",
-   "status": "assigned",
+   "status": "partly-fixed-here 42806550, e6dd964e",
    "files": [
     "services/identity-api/identity_api/registration.py",
     "app/controllers (verify-email pages)",
     "clients/universal sign-up UI"
    ],
-   "notes": "Related PWA-220 (anti-enumeration)."
+   "notes": "Related PWA-220 (anti-enumeration). | pass2: app and website both prove mailbox ownership; WS04 record missing"
   },
   {
    "id": "F4",
@@ -116,14 +116,14 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "medium-high (P2)",
    "workstream": "WS06",
-   "status": "assigned",
+   "status": "partly-fixed-here 6eef3936",
    "files": [
     "app/models/finance/category.rb",
     "app/services/finance/budget_scopes.rb",
     "app/services/finance/budget_history.rb",
     "clients/universal/src/budget/scopes.ts"
    ],
-   "notes": "category.rb is shared with WS02 (invalidation calls). Owner decision O4. Related PWA-048, PWA-049."
+   "notes": "category.rb is shared with WS02 (invalidation calls). Owner decision O4. Related PWA-048, PWA-049. | pass2: migration for restatements committed; services uncommitted (WS06.md says fixed, uncommitted)"
   },
   {
    "id": "F5",
@@ -254,11 +254,11 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "low",
    "workstream": "WS03",
-   "status": "assigned",
+   "status": "fixed-here 65318669",
    "files": [
     "clients/universal/src-tauri/migrations"
    ],
-   "notes": "Needs a forward SQLite migration: claim the directory, next free number after 0037."
+   "notes": "Needs a forward SQLite migration: claim the directory, next free number after 0037. | pass2: SQLite 0038 + parity test"
   },
   {
    "id": "N-OPS-1",
@@ -440,10 +440,11 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "medium",
    "workstream": "WS07",
-   "status": "assigned",
+   "status": "fixed-uncommitted",
    "files": [
     "app/models/finance/recurring_rule.rb"
-   ]
+   ],
+   "notes": "pass2: WS07.md"
   },
   {
    "id": "N-SEC-1",
@@ -486,10 +487,11 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "low",
    "workstream": "WS12",
-   "status": "assigned",
+   "status": "fixed-here 40a2b4b3",
    "files": [
     "clients/universal/test/dashboardOverview.test.tsx"
-   ]
+   ],
+   "notes": "pass2: dashboardOverview.test clock pinned"
   },
   {
    "id": "N-TEST-2",
@@ -567,10 +569,11 @@
    "source": "NIGHTLY_REVIEW.md (2026-12-10, untracked)",
    "severity": "hypothesis",
    "workstream": "WS03",
-   "status": "assigned",
+   "status": "partly-fixed-here 8eddaf10, 11fa2dfc",
    "files": [
     "clients/universal/src/services"
-   ]
+   ],
+   "notes": "pass2: device outbox and replay tests; WS03 record not committed"
   },
   {
    "id": "N-H4",
@@ -837,8 +840,8 @@
    ],
    "other_campaign": "Task 01 finance materialization (claude-eeacfe1b) owns db/schema.rb; coordinate the migration claim",
    "workstream": "WS07",
-   "status": "assigned",
-   "notes": "needs a Rails migration (FK SET NULL (col)): claim db/schema.rb; Task 01 may hold schema changes on the other Mac"
+   "status": "partly-fixed-uncommitted",
+   "notes": "needs a Rails migration (FK SET NULL (col)): claim db/schema.rb; Task 01 may hold schema changes on the other Mac | pass2: application side; FK constraint change is a patch (owner decision); WS10 deletion paths needed"
   },
   {
    "id": "PWA-014",
@@ -1097,7 +1100,8 @@
     "app/services/finance/import_plan.rb"
    ],
    "workstream": "WS07",
-   "status": "assigned"
+   "status": "fixed-uncommitted",
+   "notes": "pass2: WS07.md"
   },
   {
    "id": "PWA-029",
@@ -1124,7 +1128,8 @@
     "clients/universal/src/services/store.ts"
    ],
    "workstream": "WS07",
-   "status": "assigned"
+   "status": "fixed-uncommitted (Rails half)",
+   "notes": "pass2: device half owned by WS03 (lead decision)"
   },
   {
    "id": "PWA-031",
@@ -2274,8 +2279,8 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "WS07",
-   "status": "assigned",
-   "notes": "receipt_matcher.rb same_receipt rule; receipt_reconciler.rb is shared with WS02"
+   "status": "fixed-here aec92d62",
+   "notes": "receipt_matcher.rb same_receipt rule; receipt_reconciler.rb is shared with WS02 | pass2: committed; WS07 record"
   },
   {
    "id": "PWA-100",
@@ -2483,7 +2488,8 @@
    ],
    "other_campaign": "Local-first Production migration (release tooling is read-only for this campaign); only the workflow file would change",
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "fixed-here adafea7e",
+   "notes": "pass2"
   },
   {
    "id": "PWA-113",
@@ -2496,7 +2502,8 @@
     ".github/workflows/security-and-identity.yml"
    ],
    "workstream": "WS12",
-   "status": "assigned"
+   "status": "fixed-here f888d8ad",
+   "notes": "pass2: new Brakeman warnings fail CI; 40 baselined"
   },
   {
    "id": "PWA-114",
@@ -3183,8 +3190,8 @@
    ],
    "other_campaign": "db/schema.rb is Task 01 claimed (migration needs coordination)",
    "workstream": "WS07",
-   "status": "assigned",
-   "notes": "needs an idempotency key column: Rails migration"
+   "status": "partly-fixed-here 94830659",
+   "notes": "needs an idempotency key column: Rails migration | pass2: additive migration committed (client request id per invoice); controller/model use per WS07.md"
   },
   {
    "id": "PWA-157",
@@ -3498,8 +3505,8 @@
    ],
    "other_campaign": "migration for ops/local-production,ops/cloudflare paths (workflow itself is unowned)",
    "workstream": "WS12",
-   "status": "assigned",
-   "notes": "workflows only; the ops/local-production tests themselves are migration-owned"
+   "status": "fixed-here adafea7e",
+   "notes": "workflows only; the ops/local-production tests themselves are migration-owned | pass2"
   },
   {
    "id": "PWA-175",
@@ -3594,8 +3601,8 @@
     ".github/workflows/upgrade-bullet-train.yml"
    ],
    "workstream": "WS12",
-   "status": "assigned",
-   "notes": "includes owner decision O6 (workflow deletion is prepare-only)"
+   "status": "partly-fixed-here 32626c1c, 3177d9e4",
+   "notes": "includes owner decision O6 (workflow deletion is prepare-only) | pass2: actions pinned, tokens read-only; workflow deletion is a patch only (O6)"
   },
   {
    "id": "PWA-181",
@@ -3831,8 +3838,8 @@
     "app/models/finance/transaction.rb"
    ],
    "workstream": "WS07",
-   "status": "assigned",
-   "notes": "same file and lines as WS02's supersede-path invalidation (receipt_reconciler.rb)",
+   "status": "fixed-uncommitted",
+   "notes": "same file and lines as WS02's supersede-path invalidation (receipt_reconciler.rb) | pass2: WS07.md says fixed here (Rails), not committed",
    "head_check": "latent per audit V3 E2 (no normal path creates the state); receipt_reconciler.rb has no settlement reversal. Treat as open"
   },
   {
@@ -3891,7 +3898,8 @@
     "clients/universal/src/services/localSettlements.ts"
    ],
    "workstream": "WS07",
-   "status": "assigned"
+   "status": "fixed-uncommitted (Rails half)",
+   "notes": "pass2: device half owned by WS03 (lead decision), WS07 need listed"
   },
   {
    "id": "PWA-200",
@@ -4306,5 +4314,6 @@
    "status": "assigned",
    "notes": "thin Google concurrency tests: add with the F1 redesign"
   }
- ]
+ ],
+ "last_refreshed": "2026-12-10 pass 2, HEAD 80f71fd9"
 }

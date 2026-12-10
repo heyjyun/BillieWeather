@@ -65,3 +65,23 @@ from commit subjects and claims, not from a recorded decision.
 | WS10 | One client data manifest (`dataManifest.ts`) decides backup, restore, deletion and ownership for every table and settings key; backups name their account. Rails twin `config/data_lifecycle.yml` (claimed) | from commits (`dd903ea9`) | `docs/architecture/data-lifecycle.md` (claimed) |
 | WS11 | Report export by streaming (`report_streaming_test.rb`); workload benchmark harness | from claims | `workstreams/WS11.md` (not written) |
 | WS12 | CI runs the ops tests on every push (`adafea7e`); a new Brakeman warning fails CI, 40 existing ones baselined (`f888d8ad`); actions pinned, tokens read-only (`32626c1c`); workflow deletion prepared as a patch only (`3177d9e4`); `main-commit.sh` claim/release normalise paths (`36dc80ac`) | from commits; record not updated since `0231d67c` | `workstreams/WS12.md`, `patches/ws12/` |
+
+## Pass 2: 2026-12-10 12:35 CST (HEAD `80f71fd9`)
+
+Campaign-level decisions by the lead, recorded this pass: new `finance_*` tables are classified by a one-line edit to
+`lib/billie_finance_signal.rb` (merge point with the other Mac); WS03 owns the device half and WS07 the Rails half of
+PWA-191 / PWA-199 / PWA-030; WS12 may edit Production release tooling in `ops/cloud-run` that the previous campaign
+already changed, while `ops/local-production`, `ops/cloudflare` and standby files are patches only.
+
+| WS | Decision | Status | Pointer |
+| --- | --- | --- | --- |
+| WS01 | Bind the Google flow to the device with a verifier and a one-time code redeemed at `/code`; loopback delivery on desktop; a bound flow is `verified` only after redemption; the result and legacy callback pages name the account; Rails pins the assertion issuer; `GOOGLE_LEGACY_POLLING_FLOW` left unset. O3: no Google Cloud change needed | recorded (uncommitted file) | `workstreams/WS01.md`, `docs/architecture/google-sign-in-binding.md` |
+| WS03 | Two forks (A: tag length, constraint parity, FX archive; B: upload queues). Change-feed design (PWA-077/200) needs a server change counter | recorded, no decisions section yet | `workstreams/WS03.md` (uncommitted) |
+| WS04 | Password provenance and reauthentication columns (`e681a454`, O8); app signs up with an emailed code, a website link verifies only in the starting browser and elsewhere shows a code, device and time (`e6dd964e`); platform OAuth revocation service | from commits and claims; no record | `docs/architecture/account-reauthentication.md`, `email-verification.md` |
+| WS06 | D1 and D2 as pass 1 (name-keyed categories rewritten transactionally; restatements, grace period as alternative); both O4 policies implemented, default `restatement` | recorded | `workstreams/WS06.md` |
+| WS07 | `Finance::Lifecycle` has no journal hook (WS02 tracks writes); undo of a batch delete goes through restore; a recorded entry matched to a bank row keeps its state when the statement is deleted; PWA-013 FK change is prepared as a patch, not a migration (not additive) | recorded | `workstreams/WS07.md`, `patches/ws07/` |
+| WS08 | none recorded (patches in `patches/ws08/`, `docs/architecture/FAILOVER_WRITE_INVARIANTS.md` untracked) | from files | none |
+| WS09 | Request deadline (`app/services/ai/deadline.rb`), credit metering and maintenance jobs; `origin` and interpret-only result kept one day (`c0ebef3c`) | from files | none |
+| WS10 | As pass 1; data manifest decides backup, restore, deletion and ownership | recorded | `workstreams/WS10.md` (`7fac0627`) |
+| WS11 | Export by keyset inside one read-only REPEATABLE READ transaction (no new index); XLSX keeps caxlsx except the Transactions rows (spool), byte-identical to the old output; forecast admission control in the service (`billieforecast/gate.py`, bounded queue, deadline header, prediction reuse `03be4dcc`) | recorded | `workstreams/WS11.md` |
+| WS12 | Release stages run from a verified git-archive export of the release commit; the dirty-tooling bypass is gone (`24e2a292`) | from commit | `workstreams/WS12.md` |

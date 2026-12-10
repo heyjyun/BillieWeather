@@ -248,7 +248,44 @@ nested claims by different labels. No commit touched another campaign's paths si
 | C-18 | contract check | WS05, WS07 | WS05 inserts version 2 rows itself to avoid `Settlements::Reconciler#after_import` inside `ImportPlan#insert!` (WS07's file), and asks WS07 for `insert!(statement, settle: false)` | WS07 answers in WS07.md. Until then two insert paths exist for statement rows: both must go through `DuplicateDetector` and `Finance::Lifecycle` the same way | open |
 | C-19 | record gap | WS01, WS04, WS08, WS09, WS10, WS11 | No record file on disk at 12:28, with product commits already on `main` from WS04 (`42806550`), WS09 (`c0ebef3c`), WS10 (`dd903ea9`). WS03.md and WS06.md exist but are uncommitted | Each commits its WS file now (brief: "update and commit it at every milestone") | open |
 
-### Decisions wanted from the lead (all passes)
+### Pass 2: 2026-12-10 12:35 CST (HEAD `80f71fd9`, coordinator `claude-b2962c5e-coord2`)
+
+Lead decisions recorded this pass (they close L-1, L-2, L-3): **(L-1)** new `finance_*` tables are classified with a
+one-line edit to `lib/billie_finance_signal.rb` (the merge point with the other Mac; each addition is listed here);
+**(L-2)** WS03 owns the device half of PWA-191 / PWA-199 / PWA-030, WS07 the Rails half; **(L-3)** WS12 may edit
+Production release tooling in `ops/cloud-run` that the previous campaign already changed; files under
+`ops/local-production`, `ops/cloudflare` and standby tooling are patches only.
+
+Changes since pass 1: 6 commits (`80f71fd9` WS11 record, `e681a454` WS04 password/reauth columns, `03be4dcc` forecast
+gate, `24e2a292` WS12 release export). WS01, WS03 and WS06 records now exist on disk (uncommitted). No duplicate Rails
+timestamps, SQLite numbers (`0038` highest) or identity numbers (`0009`). `db/schema.rb` `version:` is `2026_12_10_090000`
+and is the highest timestamp present. No nested claims. Commit `24e2a292` touched `ops/cloud-run/{build-release.sh,
+deploy_prod.py,release_verify.py,source.sh}` (WS12, now permitted by L-3). Nothing else touched another campaign's paths.
+
+| Id | State | Note and proposed resolution |
+| --- | --- | --- |
+| C-01 | resolved by L-2 | WS07.md accepts it (its "Needs" lists the three device items for WS03). WS03.md does not mention them yet: WS03 adds them to its record |
+| C-02 | open, 25+ min | WS11 still holds `cash_flow_forecast.rb` (since 12:04); WS07.md has no need for it (PWA-046/047 are delegated to its `fd07b` fork, `recurring_forecast_occurrences.rb` is untracked). Proposal: WS11 commits or releases at its next milestone; WS07's fork claims it afterwards. If it is not released by pass 3, escalate |
+| C-05 | open, 30 min | WS09 still holds `docs/operations/SCHEDULED_JOBS.md`. Proposal: WS09 commits its rows and releases; WS02/WS06/WS08 append one row each afterwards |
+| C-07 | resolved by L-1 | `lib/billie_finance_signal.rb` is modified in the tree (WS02 holds it, +2/-1 lines). Additions to merge by hand later: `finance_budget_period_restatements` (WS06, committed), WS02's two outbox tables (uncommitted) |
+| C-12 | resolved by L-3 | WS12's cloud-run edits are accepted; WS12 lists each file in WS12.md for the merge with the other Mac |
+| C-13 | open, WS04 holds `db/schema.rb` since 12:16 (about 19 min) | WS04's migration is now committed (`e681a454`) but its claim stands, so WS02 (`020000`) and WS07 (`070000`, still unclaimed) wait. `db/schema.rb` is modified in the tree (WS04 hunk at line 3064 or a partial one). Proposal: WS04 commits `schema.rb` if its change is finished and releases now; then WS02, then WS07 (WS07 claims the migration file first). Escalate at pass 3 if WS04 still holds it |
+| C-14 | open, 25 min | WS04 holds `client_api/v1/finance_controller.rb` since 12:10 (not committed). Proposal as pass 1: WS04 commits, then WS05, then WS03 |
+| C-15 | watch | WS06 holds `store.ts` since 12:25 (about 5 min). WS05 and WS03 wait |
+| C-16 | partly resolved | All WS06 and WS07 untracked files are now covered by claims. Remaining under no claim: `clients/universal/test/ocr/zzProbeFd12.real.test.ts` (WS12 probe by tag). WS12 deletes it when its measurement ends and never commits it |
+| C-17 | resolved | WS07.md states `Finance::Lifecycle` has no journal hook and WS07 adds no raw SQL writes. Still open for WS05 (`TransferContract::Upload#insert!`, `reconcile!` uses `update_columns`, which is tracked, but WS07 asks for `Lifecycle.suggestion!`) and for WS10's erasure paths |
+| C-18 | open | WS07.md has no answer yet about `ImportPlan#insert!(statement, settle: false)` that WS05 needs. WS07 answers in its file |
+| C-19 | partly resolved | Records on disk: WS01, WS02, WS03, WS05, WS06, WS07, WS10, WS11, WS12. Committed: WS02, WS05, WS07 (stale since `edb8014c`; "last update 14:10" is ahead of the clock), WS10, WS11, WS12 (stale since `0231d67c`, but it has since committed seven product commits). Uncommitted: WS01, WS03, WS06. **Missing: WS04** (commits `42806550`, `e681a454`, `e6dd964e`), **WS08** (uncommitted lib changes, patches dir), **WS09** (`c0ebef3c`, `20261210090000`, large claims) |
+| C-20 | new, cross-workstream need | WS07 asks WS10 to clear `matched_transaction_id` / delete `finance_forecast_snapshots` and `finance_forecast_assumptions` in `Finance::DataDeletion#delete_records!` (PWA-013). WS10 owns the file; WS10.md has no answer yet. Also WS07 asks WS05 to replace the `update_columns` in `transfer_contract.rb#reconcile!` |
+| C-21 | new, cross-workstream need | WS01 needs WS04's files `registration.ts`, `Register.tsx` and `privacy.test.ts` (Google flow calls: `startGoogle`, `redeemGoogle`, `openGoogle`). WS04 has committed to `Register.tsx` territory (`42806550`) and has no record file, so nobody has accepted the need. Proposal: WS04 reads WS01.md "Needs" and either applies the listed change or releases those three files to WS01; both sides review each other's contract (brief) |
+| C-22 | new, contract | WS11 (forecast service honours `X-Billie-Deadline-Ms`) asks WS09 to pass its remaining request budget; WS09 has `app/services/ai/deadline.rb` untracked. Proposal: WS09 records whether it adopts the header |
+| C-23 | note | Claims count: ws04 holds 80, ws07 63. Large claim sets lengthen conflicts; request that each releases files it no longer edits |
+
+### Decisions made by the lead (recorded pass 2)
+
+- L-1, L-2, L-3 as above. Their text under "Decisions wanted" below is kept for history and is closed.
+
+### Decisions wanted from the lead (all passes; L-1 to L-3 closed in pass 2)
 
 - **L-1 (X-1 / C-07):** ratify or replace the practice of one-line `EXCLUDED` additions to Task 01's
   `lib/billie_finance_signal.rb`.
