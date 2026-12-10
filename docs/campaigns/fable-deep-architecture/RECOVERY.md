@@ -99,3 +99,9 @@ No branches or worktrees, no push, no deploy, no Production or Neon access, no c
 已验证本机 CLI 支持 `codex resume` 和 `codex exec resume` 指定原线程。主线程 ID 为 `01a261dd-daff-7251-85af-7f878790f1ce`。本轮开启了同线程持续目标；额度重置和守护进程重启后的自动唤醒尚未实测。本次工具集提供自动化查询和更新，未提供创建本机同线程定时任务的操作。恢复时先核对进程、任务登记、认领与槽位，再决定是否续作。原暂停包保持完整，新一轮私有日志及恢复材料见状态板。
 
 第二轮恢复包位于本机私有目录 `~/.billieweather-dev/campaigns/codex-resume-20261210.GZdQzS/wave2.vjWlBR/`，含以 a4788ff5 为前提的 main 增量 bundle、已跟踪改动、暂存差异及未跟踪文件包。bundle verify 与七项 SHA-256 均已通过。该包是一次采样，后续提交以 Git 和登记表为准；原始移交包仍可用于恢复前提提交。
+
+### 从原完整备份恢复本轮提交
+
+`~/.billieweather-dev/campaigns/codex-full-access-handoff-20261210/main.bundle` 含 `a4788ff5` 的完整历史。本轮私有目录 `~/.billieweather-dev/campaigns/codex-resume-20261210.GZdQzS/` 内每个 wave 子目录含该基线之后的 main 增量、HEAD、暂存差异、工作区差异、未跟踪文件及认领快照。恢复到隔离位置时，先导入完整 bundle 的 main，再导入增量；校验 HEAD 及七项 SHA-256，依次核对 staged.diff、tracked.diff 和 untracked.tgz，最后才与当前 checkout 的认领及状态比对。
+
+已用无工作树的临时裸库独立恢复至 `fad8e04d`，复查对象连通性、增量的先决提交及临时索引中的两层差异；wave4.6jfxzJ 的 7 项校验全部通过。恢复验证保留于本机私有目录的 wave4-restore.log。备份与日志仅在本机。CLI 的同线程恢复已核对，守护进程重启、额度重置后的无人值守唤醒均未做真实端到端演练。
