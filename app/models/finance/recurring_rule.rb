@@ -50,8 +50,16 @@ module Finance
       return [] if paused
       last = [today, end_on].compact.min
       # Anchored on start_on so month-end days do not drift (Jan 31 -> Feb 28 -> Mar 31).
+      # Enumeration starts at the first occurrence on or after next_on (not at start_on), so the 120-date window
+      # bounds the work, not the rule's whole history: an old daily rule still has due dates.
       from = next_on || start_on
-      cap(Domain.occurrences(start_on, last, frequency, interval, 5000).select { |date| date >= from }.first(120))
+      current = (from <= start_on) ? start_on : Domain.next_occurrence(start_on, from - 1, frequency, interval)
+      dates = []
+      while current <= last && dates.length < 120
+        dates << current
+        current = Domain.next_occurrence(start_on, current, frequency, interval)
+      end
+      cap(dates)
     end
 
     def upcoming(count = 3, from: user.finance_today, through: nil)
