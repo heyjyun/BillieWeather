@@ -146,6 +146,7 @@
         "pdf_date_order_assumed_mdy": "%{date} 这类日期既可读作日在前，也可读作月在前，账单中也无法判断。已按月在前（月/日）读取，确认前请逐一核对日期。",
         "pdf_date_order_assumed_dmy": "%{date} 这类日期既可读作日在前，也可读作月在前，账单中也无法判断。已按日在前（日/月）读取，确认前请逐一核对日期。",
         "pdf_date_order_conflict": "此 PDF 同时包含日在前和月在前的日期（例如 %{first} 和 %{second}），无法安全读取日期。请改用 CSV 导出。",
+        "pdf_date_order_apparent_conflict": "PDF 其他位置的日期（%{date}）使用不同的日月顺序。确认前请逐一核对交易日期。",
         "pdf_not_reconciled": "无法用账单的期初和期末余额核对这些行。确认前请将交易笔数和合计与原件比对。",
         "pdf_rows_do_not_reconcile": "提取的行与账单余额对不上：合计为 %{total}，但余额变动为 %{change}。可能有行缺失或读错，确认前请与原件比对。",
         "pdf_amount_currency": "金额的货币符号与 %{currency} 不符，请先转换币种再填写。",

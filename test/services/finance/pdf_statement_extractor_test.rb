@@ -217,16 +217,45 @@ class Finance::PdfStatementExtractorTest < ActiveSupport::TestCase
     refute us.auto_importable?
   end
 
-  test "the spread of the dates decides the order when no day is above twelve" do
-    draft = extract(finance_statement_pdf([
+  test "monthly dates require review even when one reading spans fewer days" do
+    us = extract(finance_statement_pdf([
       "Opening balance 100.00",
-      "03/01/2025 Coffee -1.00",
-      "03/04/2025 Lunch -2.00",
-      "03/09/2025 Books -3.00",
-      "Closing balance 94.00"
+      "01/05/2025 Transfer in +10.00",
+      "02/05/2025 Transfer in +10.00",
+      "03/05/2025 Transfer in +10.00",
+      "Closing balance 130.00"
     ]))
-    assert_equal ["2025-03-01", "2025-03-04", "2025-03-09"], draft.rows.map { |row| row["booked_on"] }
-    assert draft.auto_importable?
+    gb = extract(finance_statement_pdf([
+      "Opening balance 100.00",
+      "05/01/2025 Standing order -10.00",
+      "05/02/2025 Standing order -10.00",
+      "05/03/2025 Standing order -10.00",
+      "Closing balance 70.00"
+    ]), currency: "GBP")
+
+    [[us, :mdy, "1/5"], [gb, :dmy, "5/1"]].each do |draft, order, example|
+      assert_equal ["2025-01-05", "2025-02-05", "2025-03-05"], draft.rows.map { |row| row["booked_on"] }
+      assert_includes draft.actionable_warnings, I18n.t("billie.backend.pdf_date_order_assumed_#{order}", date: example)
+      refute draft.auto_importable?
+    end
+  end
+
+  test "a different date order in a footer or transaction description requires review" do
+    [
+      ["10/05 Hotel ref 25/09/2025 -50.00", [], "25/09/2025"],
+      ["10/05 Hotel -50.00", ["Printed 25/11/2025 page 1"], "25/11/2025"]
+    ].each do |transaction, footer, reference|
+      draft = extract(finance_statement_pdf([
+        "Statement Period: 10/01/2025 - 10/31/2025",
+        "Opening balance 100.00",
+        transaction,
+        "Closing balance 50.00",
+        *footer
+      ]))
+      assert_equal ["2025-10-05"], draft.rows.map { |row| row["booked_on"] }
+      assert_includes draft.actionable_warnings, I18n.t("billie.backend.pdf_date_order_apparent_conflict", date: reference)
+      refute draft.auto_importable?
+    end
   end
 
   test "a statement that mixes day-first and month-first dates is refused" do

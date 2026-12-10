@@ -42,10 +42,10 @@ module Finance
     # order shown for review and the draft is flagged so it never imports without a person.
     MONTH_FIRST_CURRENCIES = %w[USD CAD].freeze
     SLASH_PAIR = %r{\A(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\z}
-    FULL_SLASH_DATE = %r{(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])}
-    # A statement's own dates span at most about a quarter; the wrong order usually spreads them over months.
-    ORDER_SPAN_LIMIT_DAYS = 100
-    ORDER_SPAN_MARGIN_DAYS = 31
+    FULL_SLASH_DATE = %r{(?<![\d/])\d{1,2}/\d{1,2}/\d{4}(?![\d/])}
+    PERIOD_LABEL_PREFIX = /\A(?:statement\s+(?:period|date)|billing\s+(?:period|cycle)|closing\s+date|period\s+(?:ending|covered)|for\s+the\s+period|(?:through|thru|ending))\b[\s:.-]*/i
+    PERIOD_RANGE = /\A#{DATE_TOKEN}\s*(?:through|thru|to|[-–—])\s*#{DATE_TOKEN}\z/io
+    PERIOD_DATE_LINE = /\A#{DATE_TOKEN}\z/o
     SUMMARY_DESCRIPTION = /\A(?:(?:beginning|opening|ending|closing|available|current|previous)\s+(?:daily\s+)?balance|balance\s+(?:forward|brought forward)|total\s+(?:credits|debits|deposits|withdrawals|payments))\b/i
 
     # `year` is an optional override. Normally the year is detected from the PDF.
@@ -179,7 +179,7 @@ module Finance
       ]
       normalized_text = text.encode("UTF-8", invalid: :replace, undef: :replace)
         .tr("\u00A0\u2212", " -").gsub(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/, "")
-      @date_order, date_order_ambiguous = detect_date_order(normalized_text)
+      @date_order, date_order_ambiguous, conflicting_reference_date = detect_date_order(normalized_text)
       @resolver = StatementYearResolver.new(normalized_text, order: @date_order)
       @account_identity = StatementAccountIdentity.from_pdf(text: normalized_text)
       @closing_balance = detect_closing_balance(normalized_text)
@@ -189,7 +189,7 @@ module Finance
         next unless match
         date_text = match[:date]
         rest = match[:rest].strip
-        next if /\A(?:through|to|[-–—])\s*#{DATE_TOKEN}\z/io.match?(rest)
+        next if PERIOD_RANGE.match?(line.strip)
         if SUMMARY_DESCRIPTION.match?(rest)
           warnings << I18n.t("billie.backend.pdf_skipped_balance")
           next
@@ -228,6 +228,9 @@ module Finance
       end
       if date_order_ambiguous
         warnings << I18n.t("billie.backend.pdf_date_order_assumed_#{@date_order}", date: date_order_ambiguous)
+      end
+      if conflicting_reference_date
+        warnings << I18n.t("billie.backend.pdf_date_order_apparent_conflict", date: conflicting_reference_date)
       end
       reconciliation = reconciliation_warning(normalized_text, rows)
       warnings << reconciliation if reconciliation
@@ -279,63 +282,51 @@ module Finance
       raise ImportError, I18n.t("billie.backend.pdf_invalid_row_date", row: number)
     end
 
-    # [order, ambiguous_example]: :mdy or :dmy, and the first date that could be read either way when
-    # nothing in the statement settled the order (nil when it was settled). Evidence, strongest first:
-    # a day above 12 in either position (the statement period counts), then the spread of the row dates.
-    # A statement with day-first and month-first proof at once is refused rather than half-guessed.
+    # Only booked-on dates and statement-period dates can prove the order. Other dates can
+    # prompt review, but may be unrelated references printed in a different format.
     def detect_date_order(text)
-      row_dates = []
-      full_dates = []
-      text.each_line do |line|
-        match = DATE_PREFIX.match(line.strip)
-        next unless match
-        row_dates << match[:date]
-        second = /\A#{DATE_TOKEN}(?=\s)/o.match(match[:rest].strip)
-        full_dates << second[0] if second
+      lines = text.lines.map(&:strip)
+      dates = lines.each_with_index.flat_map do |line, index|
+        if (label = PERIOD_LABEL_PREFIX.match(line))
+          period = label.post_match
+          following = lines[index + 1].to_s
+          if period.empty? && (PERIOD_RANGE.match?(following) || PERIOD_DATE_LINE.match?(following))
+            period = following
+          end
+          period.scan(FULL_SLASH_DATE)
+        elsif PERIOD_RANGE.match?(line)
+          line.scan(FULL_SLASH_DATE)
+        elsif (row = DATE_PREFIX.match(line)) && !SUMMARY_DESCRIPTION.match?(row[:rest].strip)
+          [row[:date]]
+        else
+          []
+        end
       end
-      text.scan(FULL_SLASH_DATE) { |first, second, year| full_dates << "#{first}/#{second}/#{year}" }
-      pairs = (row_dates + full_dates).filter_map { |value| SLASH_PAIR.match(value)&.captures&.first(2)&.map(&:to_i) }
-      day_first = pairs.find { |first, second| first > 12 && first <= 31 && second.between?(1, 12) }
-      month_first = pairs.find { |first, second| second > 12 && second <= 31 && first.between?(1, 12) }
+      pairs = dates.filter_map { |date| slash_pair(date) }
+      day_first = pairs.find { |pair| unambiguous_order(pair) == :dmy }
+      month_first = pairs.find { |pair| unambiguous_order(pair) == :mdy }
       if day_first && month_first
         raise ImportError, I18n.t("billie.backend.pdf_date_order_conflict",
           first: day_first.join("/"), second: month_first.join("/"))
       end
-      return [:dmy, nil] if day_first
-      return [:mdy, nil] if month_first
-
-      hint = MONTH_FIRST_CURRENCIES.include?(@currency) ? :mdy : :dmy
-      # Only dates that change a row matter: the row dates, and full dates when a short row date takes
-      # its year from them.
-      row_pairs = row_dates.filter_map { |value| SLASH_PAIR.match(value)&.captures }
-      relevant = row_pairs.any? { |captures| captures[2].nil? } ? pairs : row_pairs.map { |captures| captures.first(2).map(&:to_i) }
-      either_way = relevant.find { |first, second| first != second }
-      return [hint, nil] unless either_way
-
-      spans = {mdy: date_span(row_dates, :mdy), dmy: date_span(row_dates, :dmy)}
-      narrow, wide = spans.min_by(2) { |_, span| span || Float::INFINITY }
-      if narrow[1] && narrow[1] <= ORDER_SPAN_LIMIT_DAYS && (wide[1].nil? || wide[1] - narrow[1] >= ORDER_SPAN_MARGIN_DAYS)
-        return [narrow[0], nil]
+      proven_order = unambiguous_order(day_first || month_first) if day_first || month_first
+      order = proven_order || (MONTH_FIRST_CURRENCIES.include?(@currency) ? :mdy : :dmy)
+      ambiguous = pairs.find { |first, second| first != second && first.between?(1, 12) && second.between?(1, 12) } unless proven_order
+      opposite_order = order == :mdy ? :dmy : :mdy
+      conflicting_reference = text.scan(FULL_SLASH_DATE).find do |date|
+        unambiguous_order(slash_pair(date)) == opposite_order
       end
-      [hint, either_way.join("/")]
+      [order, ambiguous&.join("/"), conflicting_reference]
     end
 
-    # Days covered by the row dates read in `order`, ignoring the year and wrapping at the year end so a
-    # December-January statement is short. nil when a date is impossible in that order.
-    def date_span(values, order)
-      days = values.map do |value|
-        if value.include?("-")
-          year, month, day = value.split("-").map(&:to_i)
-        else
-          first, second = SLASH_PAIR.match(value).captures.first(2).map(&:to_i)
-          month, day = (order == :dmy) ? [second, first] : [first, second]
-        end
-        return nil unless Date.valid_date?(2000, month, day)
-        Date.new(2000, month, day).yday
-      end.uniq.sort
-      return 0 if days.length < 2
-      gaps = days.each_cons(2).map { |a, b| b - a } << (days.first + 366 - days.last)
-      366 - gaps.max
+    def slash_pair(date)
+      SLASH_PAIR.match(date)&.captures&.first(2)&.map(&:to_i)
+    end
+
+    def unambiguous_order(pair)
+      first, second = pair
+      return :dmy if first.between?(13, 31) && second.between?(1, 12)
+      :mdy if second.between?(13, 31) && first.between?(1, 12)
     end
 
     # nil when the rows reconcile with the statement's opening and ending balance; otherwise the

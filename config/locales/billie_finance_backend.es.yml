@@ -146,6 +146,7 @@
         "pdf_date_order_assumed_mdy": "Fechas como %{date} pueden leerse con el día o con el mes primero, y el extracto no indica cuál. Se han leído con el mes primero (mes/día). Comprueba todas las fechas antes de confirmar.",
         "pdf_date_order_assumed_dmy": "Fechas como %{date} pueden leerse con el día o con el mes primero, y el extracto no indica cuál. Se han leído con el día primero (día/mes). Comprueba todas las fechas antes de confirmar.",
         "pdf_date_order_conflict": "Este PDF mezcla fechas con el día primero y con el mes primero (por ejemplo %{first} y %{second}), así que sus fechas no pueden leerse con seguridad. Usa una exportación CSV.",
+        "pdf_date_order_apparent_conflict": "Otra fecha del PDF (%{date}) presenta el día y el mes en un orden diferente. Comprueba todas las fechas de las transacciones antes de confirmar.",
         "pdf_not_reconciled": "No se han podido comprobar las filas con un saldo inicial y final del extracto. Compara el número de transacciones y los totales con el original antes de confirmar.",
         "pdf_rows_do_not_reconcile": "Las filas extraídas no cuadran con los saldos del extracto: suman %{total}, pero el saldo cambia en %{change}. Puede faltar una fila o haberse leído mal; compara con el original antes de confirmar.",
         "pdf_amount_currency": "el símbolo de moneda del importe no corresponde a %{currency}. Convierte la moneda antes de introducir un importe.",
