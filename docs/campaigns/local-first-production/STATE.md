@@ -41,6 +41,10 @@ Window log: `~/BillieWeather-Backups/production/cutover/cutover-log.txt` (outsid
 4. Failover/failback drill (owner decision B) after C12.
 5. Non-blocking: Neon 29 release-restore branches (owner decision), Free downgrade NO-GO (NEON_BRANCH_ARCHIVE.md); Cloud Run quota (owner
    console); GPG secret key offline escrow (owner).
+6. OWNER DECISION (not shipped; the release manifest admits infrastructure overlays only): audit app fixes that would matter in
+   Production if added as overlays: 82243f10 (journal_source inline retry escaping after_commit -> 500 after a committed write) and
+   081aab7d (receipt amount "12,50" read as 1250; budget transfer replay). No migrations in either. Adding them changes the release id,
+   needs a scratch rehearsal, a redeploy of the Mac release and a standby rebuild (C12). Details: docs/audits/project-wide-audit/MIGRATION-COORDINATION.md.
 
 ## Takeover 2026-12-09 16:53 (lead `claude-582ff47d`)
 - The previous lead `claude-2070f229` hit its 5-hour limit (last message 16:15 CST, "resets 6:30pm America/Chicago"). No process
