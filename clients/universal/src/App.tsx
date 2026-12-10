@@ -13,6 +13,7 @@ import { SignedOut } from "./pages/SignedOut";
 import { AccountMenu } from "./components/AccountMenu";
 import { ModeProvider, useMode, type Mode } from "./hooks/useMode";
 import { SyncStatus } from "./components/SyncStatus";
+import { SyncNotices } from "./components/SyncNotices";
 import { ConnectionStatus } from "./components/ConnectionStatus";
 import { NextStep } from "./components/NextStep";
 import { HistoryControls } from "./components/HistoryControls";
@@ -366,6 +367,7 @@ function Shell() {
         <CommandCenter go={go} />
         <ConnectionStatus />
         <SyncStatus />
+        <SyncNotices />
         <Suspense fallback={<div className="bw-boot"><StatusIndicator>{m.boot.opening}</StatusIndicator></div>}>
         {section && page !== "dashboard" && (
           <div className="bw-section-tabs" id="transactions-tabs">
