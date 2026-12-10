@@ -8,7 +8,38 @@ Status: **IN PROGRESS**. Last update 2026-12-10 13:10 CST.
 
 ## 1. Baseline at `468f69e1` (completing phase 1)
 
-Pending.
+Phase 1 (`VERIFICATION-REPORT.md`) ran every suite in the export `…/scratchpad/fdv/base` (and `…/fdv/opsbase` for the
+ops tests) but stopped before filling in the Rails and identity rows and before classifying the failures. Its logs
+(`…/scratchpad/fdv/logs/`) were read for this table; the reruns marked "vl2" were made by this agent. Load is the
+1-minute load average on the 12-core machine.
+
+| Suite | Tests | Fail | Err | Skip | Duration | Load | Source |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Rails full suite (`bin/rails test`, DB `untitled_application_testfdv`) | 4177 (1 032 720 assertions) | 0 | 0 | 5 | 51 min 50 s | 22 → 2 | phase-1 log `rails_full.log` |
+| identity-api pytest (`bw_identity_fdv_test`) | 306 | 0 | 0 | 1 (`IDENTITY_RAILS_COMPAT` not set) | 7 min 14 s | — | phase-1 `identity2.log` |
+| ops Python (`ops/test_*.py`, `ops/cloud-run`) | 220 (+41 subtests) | 0 | 0 | 0 | 21.6 s | 10 | phase 1 |
+| ops shell (`ops/test_main_commit_claims_hook.sh`) | 1 script | 0 | 0 | 0 | 0.9 s | 14 | phase 1 |
+| Cloudflare `node --test` (all files) | 69 | 0 | 0 | 1 | 0.2 s | 14 | phase 1 |
+| Cloudflare + local-production pytest | 261 | 3 → **1** | 0 | 57 | 4 min | 50 → 132 | phase 1; vl2 rerun with history |
+| billieforecast pytest | 55 | 0 | 0 | 3 | 3.7 s | 14 | phase 1 |
+| Universal Client `tsc --noEmit` | pass | | | | 15 s | 10 | phase 1 |
+| Universal Client vitest, run 1 (symlinked `node_modules`) | 4549 / 399 files | 1 | 0 | 25 | 508 s | 10 → 65 | phase 1 |
+| Universal Client vitest, run 2 (cloned `node_modules`) | 4549 / 399 files | 12 (11 files) → **0** | 0 | 25 | 1354 s | 60 → 26 (peak ~67) | phase 1; vl2 rerun |
+| `packages/*` tests | inside the vitest runs (`include: ../../packages/*/test/**`) | | | | | | |
+| Native shell `cargo test --locked -j 3` (WS12 toolchain, rustc 1.94.0) | 73 (69 lib + 4 `vision_worker`) | 0 | 0 | 0 | 211 s with build | 46 → 84 | phase 1 |
+
+### 1.1 Failures, classified
+
+| Failure | Class | Evidence |
+| --- | --- | --- |
+| vitest run 2: 12 tests in 11 files (`docintel/learning/apply`, `learning/simulation`, `safety/safety`, `security/fuzz` "1 MB of letters" 5428 ms > 5000 ms, `featureLibrary`, `manualBookkeeping`, `manualMode` ×2, `reports/generalReport`, `sidebarLayout`, `transactionsList`, `universalImport` 20 000 rows "within time") | **Flaky under load** (wall-clock budgets and the 30 s test timeout) | vl2 reran exactly those 11 files alone in the same export at 13:06 with load 72: **169/169 passed**, 88 s (`fdv2/logs/vitest_rerun11.log`). Run 1 of the same sources at lower load had none of them. |
+| vitest run 1: `test/ocr/browser.real.test.ts > scanned-statement.pdf` "Invalid workerSrc type" | **Environment** (export recipe) | Symlinked `clients/universal/node_modules`; passes with an APFS clone (phase-1 VL-5). |
+| `ops/cloudflare/test_activate.py::test_config_has_no_secrets_and_points_at_run_app` | **Deterministic baseline** (test drift) | `5d25b7ee` added `PRIMARY_ORIGIN_ZONE`, `RAILS_PRIMARY_ORIGIN`, `IDENTITY_PRIMARY_ORIGIN` to `wrangler.toml` without updating the test. Fails identically in a full-history repository (`fdv2/opshist`). Owner: the local-first migration lead on the Production Mac (ops/cloudflare is theirs; not WS-owned here). |
+| `ops/local-production/tests/test_migration_upgrade.py::test_dry_run_plan_with_migrations_changes_nothing`, `test_schema_compat.py::test_deploy_gate_refuses_new_migrations_it_cannot_confirm` | **Environment** | `opsbase` is a one-commit repository; both tests read Git history (`<sha>~1`, `rev-list --before`). In `fdv2/opshist` (full history of `468f69e1`) they pass: 47 passed, 1 failed (the drift above). |
+| Rails: 5 skips | expected | 2 Bullet Train scaffolding skips, `BudgetLifecycleTest` (`custom_range` not persisted, documented), 2 `GitSyncGuardTest` (no `.git` in an export). |
+
+Not run at the baseline (by rule or no tooling): `npx vite build` (CONTRIBUTING lists it; build output only), any app
+bundle, live services, `IDENTITY_RAILS_COMPAT=1` (needs a Rails schema in the identity database).
 
 ## 2. OCR browser test flake (`test/ocr/browser.real.test.ts`)
 
@@ -16,7 +47,25 @@ Pending.
 
 ## 3. Independent verification of the Opus nightly repairs (NIGHTLY_REVIEW.md §3 rows 1-38)
 
-Pending.
+Verdicts: CONFIRMED (the stated defect is gone and adversarial variants hold), INCOMPLETE (the stated defect is
+only partly gone, or a closely related path still shows it), REGRESSED (a later commit undid it). Adversarial tests
+written for this report are in `patches/vl2/` (and `patches/vl/` for the phase-1 ones); each runs against an export
+of `468f69e1`.
+
+### 3.4 Universal Client (rows 35-38), verified by vl2
+
+| Row | Repair | Verdict | Evidence |
+| --- | --- | --- | --- |
+| 35 | Report Studio tables are book data (`530b0829`) | **CONFIRMED** | `patches/vl2/row35_38_book_data.test.ts` (3/3 at `468f69e1`): a book holding only one `report_definitions` row counts as occupied, so another account cannot claim it; "delete all data" leaves 0 report definitions/snapshots/exports; an encrypted backup round trip restores the definition. At HEAD the lists are generated from `dataManifest.ts` (`dd903ea9`), whose test fails for any unclassified table. |
+| 36 | Dimension sync: delete-and-recreate, swaps, over-long tags (`4ba8a979`) | **CONFIRMED** | `patches/vl2/row36_dimension_sync.test.ts` (5/5 at `468f69e1`): a three-way rotation keeps local ids and converges in one sync; a letter-case swap converges; delete-and-recreate combined with a swap in one download; a rename onto an unlinked local tag's name is skipped and counted, then lands once that tag is gone; a repeated download is a no-op. `65318669` later widened tags to 60 characters (section 4). |
+| 37 | One failing loan-allocation command blocks the outbox (`78b22740`) | **INCOMPLETE** at `468f69e1`; completed by `9374bb23` | Code reading of `78b22740`: a 5xx still `throw`s out of `deliverCloudLoans`, so the commands behind it wait for up to `MAX_SERVER_ATTEMPTS` (5) runs, and after the fifth a command the website never refused becomes a `conflict` that can only be discarded (a valid split is lost unless the person re-enters it). The campaign commit `9374bb23` ("review of 78b22740") fixes both: later commands are delivered in the same run, server failures back off (`retry_at`) and end in a `held` state that can be re-sent with the same `client_key`. See section 4 for its verification. |
+| 38 | Removed statements come back after restore or snapshot (`30cb76d6`) | **CONFIRMED** for the stated paths | Same test file: `web_sync_skip` survives an encrypted backup round trip; the snapshot path keeps it (`useFinance.tsx`, and `snapshotOwnership.test.tsx` passes at the baseline). Adjacent path not covered by the repair: "delete all data" at `468f69e1` still dropped `web_sync_skip`, so with download on the removed statements came back; `dd903ea9` (campaign) keeps it. |
+
+### 3.5 Carried over from phase 1 (Fable verification lead, `claude-fable-5-2`)
+
+Rows 6-7 **INCOMPLETE** (VL-4: eleven ways past the push/commit secret scan), 16 **CONFIRMED**, 17 **CONFIRMED**,
+19 **INCOMPLETE** (VL-1: a revoked or expired platform OAuth token still authenticates `/api/v1`), 21 **CONFIRMED**,
+24 **CONFIRMED**. Evidence in `VERIFICATION-REPORT.md` §2-3; not repeated.
 
 ## 4. Verification of this campaign's commits (`468f69e1..HEAD`)
 
