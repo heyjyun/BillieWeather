@@ -290,6 +290,20 @@ END $$;"""
         with self.assertRaises(c4_copy.Fail):
             c4_copy.review_guard(out + "REVOKE ALL ON TABLE public.t FROM neon_superuser;\n")
 
+    def test_filter_drops_acl_for_objects_the_dump_excludes(self):
+        # Live C4 dry run 2026-12-10: after G7 created billie_release.write_fence on Neon, its GRANTs reached the ACL file
+        # while the dump excludes the table, and the ACL transaction failed. The filter must drop them (and billie_standby).
+        import c4_copy
+        text = ("GRANT SELECT,UPDATE ON TABLE billie_release.write_fence TO billie_rails_runtime;\n"
+                "ALTER TABLE billie_release.write_fence OWNER TO neondb_owner;\n"
+                "GRANT USAGE ON SCHEMA billie_standby TO billie_rails_runtime;\n"
+                "GRANT SELECT ON TABLE billie_release.target TO billie_rails_runtime;\n"
+                "GRANT USAGE ON SCHEMA billie_release TO billie_rails_runtime;\n")
+        self.assertEqual(c4_copy.filter_acl(text).splitlines(),
+                         ["GRANT SELECT ON TABLE billie_release.target TO billie_rails_runtime;",
+                          "GRANT USAGE ON SCHEMA billie_release TO billie_rails_runtime;"])
+        self.assertIn("billie_release.write_fence", c4_copy.Q_GRANTS)
+
 
 if __name__ == "__main__":
     unittest.main()

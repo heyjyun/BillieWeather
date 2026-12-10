@@ -15,7 +15,7 @@ go. **[PROD]** changes Production state (reversible unless noted). Every step li
 REPO=~/Documents/Develop/BillieWeather            # the checkout on main
 BASE=/Library/BillieWeather/production
 BP=$REPO/ops/local-production/bin/billie-production
-REL=9b45c25a46256dd71360fe55041376a236a6a8e2       # composite release id = git tree id of the overlay manifest (release/overlay.json)
+REL=0ba77f79b2c4fab99290688789384916492be989       # composite release id = git tree id of the overlay manifest (release/overlay.json)
 PGBIN=/opt/homebrew/opt/postgresql@18/bin
 ART=~/BillieWeather-Backups/production/cutover     # encrypted artifacts, 0700
 ```

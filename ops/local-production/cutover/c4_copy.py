@@ -44,6 +44,11 @@ EXCLUDED_TABLES = (("billie_release", "write_fence"),)
 EXPECT_ENV, EXPECT_TARGET = "production", "billieweather-production-sparkling-sun-34139417"
 ACL_KEEP = re.compile(r"^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) |^ALTER .* OWNER TO .*;$")
 ACL_INTERNAL = re.compile(r"cloud_admin|neon_")
+# ACL lines for objects the data dump excludes must not be applied (the object does not exist in the copy). Derived from
+# EXCLUDED_TABLES and the excluded schema so the dump and the ACL filter cannot drift apart (found by the live C4 dry run:
+# GRANT ... ON billie_release.write_fence failed after G7 created that table on Neon).
+ACL_EXCLUDED = re.compile(r"\bbillie_standby\b|" + "|".join(
+    r"\b%s\.%s\b" % (re.escape(s), re.escape(t)) for s, t in EXCLUDED_TABLES))
 SESSION = ("SET TimeZone='UTC'; SET DateStyle='ISO,MDY'; SET IntervalStyle='postgres'; SET extra_float_digits=1;\n")
 HERE = os.path.dirname(os.path.abspath(__file__))
 SYNC = os.path.join(HERE, "..", "sync", "neon_sync.py")
@@ -253,7 +258,7 @@ def filter_acl(text):
     """The C4 filter: keep ACL/owner lines, drop Neon-internal roles, map neondb_owner -> billie_migrator."""
     out = []
     for line in text.splitlines():
-        if ACL_KEEP.search(line) and not ACL_INTERNAL.search(line):
+        if ACL_KEEP.search(line) and not ACL_INTERNAL.search(line) and not ACL_EXCLUDED.search(line):
             out.append(line.replace("neondb_owner", "billie_migrator"))
     return "\n".join(out) + ("\n" if out else "")
 
@@ -312,7 +317,8 @@ Q_DIGEST_GEN = ("SELECT format('SELECT %%L, count(*), md5(COALESCE(string_agg(md
 Q_GRANTS = ("SELECT CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(x.grantee) END, count(*) "
             "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
             "CROSS JOIN LATERAL aclexplode(c.relacl) x WHERE c.relkind IN ('r','p') AND n.nspname IN (%s) "
-            "GROUP BY 1 ORDER BY 1" % sql_list(SCHEMAS))
+            "AND n.nspname || '.' || c.relname NOT IN (%s) "
+            "GROUP BY 1 ORDER BY 1" % (sql_list(SCHEMAS), sql_list("%s.%s" % t for t in EXCLUDED_TABLES)))
 Q_SEQ_GEN = ("SELECT format('SELECT %%L, %%L::bigint, (SELECT max(%%I) FROM %%I.%%I);', s.nspname || '.' || sq.relname, "
              "(SELECT last_value FROM pg_sequences ps WHERE ps.schemaname = s.nspname AND ps.sequencename = sq.relname), "
              "a.attname, tn.nspname, t.relname) "
