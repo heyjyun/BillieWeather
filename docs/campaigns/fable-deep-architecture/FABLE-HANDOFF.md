@@ -1,7 +1,7 @@
 # Fable handoff: nine assignments (F1-F9)
 
 Written by `claude-b2962c5e-handoff` (Opus 5.5) for the next Fable session. Pass 1: 2026-12-10 13:10 CST,
-HEAD `a6306a4c`. Pass 2 (after the pre-Fable triage sections land in the WS files) updates statuses, commits and
+HEAD `a6306a4c`; pass 1.5 at 14:15 CST from the first four triage sections (WS01, WS04, WS08, WS12). Pass 2 (after the pre-Fable triage sections land in the WS files) updates statuses, commits and
 WIP lists; until then the WS file's `## Pre-Fable triage` section, when present, is more current than this file.
 Machine-readable twin: [FABLE-TASK-REGISTRY.json](FABLE-TASK-REGISTRY.json). The lead writes
 `FABLE-MASTER-PROMPT.md` from this file.
@@ -42,15 +42,15 @@ rule L-1).
 
 | F | Topic | Priority | WS | Design written | Now (Opus) | Fable part | Fable readiness |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F1 | Google OAuth security architecture | P0 | WS01 | yes (`google-sign-in-binding.md`, untracked) | client glue, commit server/Rails/native, review | adversarial review of the mobile and web delivery paths only | review-only; can start now |
+| F1 | Google OAuth security architecture | P0 | WS01 | yes (`google-sign-in-binding.md`) | **done**: `75fd0e8d`, `37ab112d` (reviewed) | none | nothing for Fable |
 | F2 | Journal consistency engine | P0 | WS02 | yes (`journal-consistency.md`, untracked) | finish, review, commit outbox + migration `020000` | carrying-value revaluation when an earlier-dated source changes (J6 for non-functional positions) | can start now (design only, no conflict with Opus files) |
 | F3 | Distributed client synchronization | P0 | WS03 | yes (`sync-contract.md`, untracked) | PWA-191/192/193/197/198 merge rules, device halves of PWA-199/030, FX archive | server change feed + epoch (FT-6, PWA-077, PWA-200) | can start now (design only) |
-| F4 | Registration and credential security | P1 | WS04 | yes (`email-verification.md`, `account-reauthentication.md`) | identity commit, O8 reauth, platform OAuth, CSP | none required; optional: single account-creation authority (PWA-217/218) | no Fable work needed now |
+| F4 | Registration and credential security | P1 | WS04 | yes (`email-verification.md`, `account-reauthentication.md`) | **done**: `66285ae4`, `f9408598`, `52f89e97`; O8 in review | PWA-017 job backend (fold into F8) | low; no separate session |
 | F5 | Lossless cloud/local transfer | P1 | WS05 | yes (`financial-transfer-contract.md`, untracked) | finish v2, PWA-023 official sync | none required now; v3 limits later | no Fable work needed now |
 | F6 | Budget engine and historical integrity | P1 | WS06 | yes (`budget-engine.md` §9-§10) | finish Rails side, wiring | none required; optional: one rollover model (PWA-048/049, FT-8) | no Fable work needed now |
 | F7 | Lifecycle and settlement integrity | P1 | WS07 | yes (`transaction-lifecycle.md`, untracked) | finish and commit WS07 + three sub-agent outputs | valuation contract (PWA-001/036/040, FT-2) | blocked on Task 01 reconciliation; design-only start possible |
-| F8 | Local production / cloud standby consistency | P0 | WS08 | partly (`FAILOVER_WRITE_INVARIANTS.md`, untracked); **no WS08.md** | write WS08.md, review and commit default-deny fence | epoch gate wiring, Neon read-only role default, boot fence, sync epoch coupling | can start now; output is patches only for ops paths |
-| F9 | AI command and credits architecture | P1 | WS09 | yes (`billie-command.md` §4a, `ai-runtime.md` §9, `billie-credits-api.md`) | finish and commit WS09 + credits fork | grounding of model-produced figures (PWA-088/089) | blocked on FIE V2 owner decision; design-only start possible |
+| F8 | Local production / cloud standby consistency | P0 | WS08 | yes (`FAILOVER_WRITE_INVARIANTS.md`; WS08.md now written) | review + commit default-deny fence; patch series 01-22 prepared | PWA-170 lease/hysteresis, PWA-168 alerting, PWA-015, epoch semantics for F3, L8 decision | can start now; ops changes are patches only |
+| F9 | AI command and credits architecture | P1 | WS09 | yes (`billie-command.md` §4a, `ai-runtime.md` §9, `billie-credits-api.md`) | credits committed (`48032c45`, `336c0e21`, `4f7195b9`), `f1e44cc2`, `07b83a2c`; rest WIP | grounding of model-produced figures (PWA-088/089) | blocked on FIE V2 owner decision; design-only start possible |
 
 ## Concurrency and launch order
 
@@ -67,94 +67,45 @@ Fable parts touch few files, because most are design-first. Shared surfaces:
 
 Parallel sets (Fable, at most three at a time per brief rule 10 for sub-agents of one session):
 
-1. **Start immediately, in parallel:** F8 (fence and epoch), F3 (change feed; depends on F8's epoch semantics,
-   so it starts with the contract and reads F8's notes before fixing the cursor format), F2 (carrying-value
-   revaluation; financial-only, disjoint files).
-2. **Then, or alongside if capacity allows:** F1 (read-only security review; cheap), F7 valuation contract as a
-   design document only (implementation waits for the Task 01 reconciliation with the other Mac).
+1. **Start immediately, in parallel:** F8 (lease/hysteresis, alerting, fence hold bound, epoch), F3 (change feed;
+   depends on F8's epoch semantics, so it starts with the contract and reads F8's notes before fixing the cursor
+   format), F2 (carrying-value revaluation; financial-only, disjoint files).
+2. **Then:** F7 valuation contract as a design document only (implementation waits for the Task 01
+   reconciliation with the other Mac). F1 needs nothing (done by Opus, pass 1.5).
 3. **Only after an owner decision:** F9 grounding (FIE V2 decision), F4 optional single account-creation authority.
 4. F5 and F6 have no Fable part now. They return to the Fable queue only if the pre-Fable triage records an
    escalation.
 
-Recommended launch order by risk: F8 → F3 → F2 → F1 → F7 → F9. (F1 is P0 but its design is done and needs only a
-review; F8's open items are the only P0 design questions left.)
+Recommended launch order by risk: F8 → F3 → F2 → F7 → F9. F1 and F4 are done by Opus (pass 1.5); F5 and F6
+have no Fable part unless their triage escalates one.
 
 ---
 
-## F1. Google OAuth security architecture (P0, WS01)
+## F1. Google OAuth security architecture (P0, WS01): DONE by Opus, nothing for Fable
 
-**Problem (confirmed).** The app's Google flow gives the assertion or account creation to whoever holds the
-`code_verifier`. A consent completed in any browser yields a session for the attacker who started the flow
-(device-code phishing), or a new account with the victim's Gmail and the attacker's password. Both variants were
-reproduced by WS01 with failing tests at `8948051d`.
+**Status (pass 1.5, 14:10 CST).** Fixed and committed by the pre-Fable sub-lead (`claude-b2962c5e-ws01`, Opus 5.5)
+against the Fable design `docs/architecture/google-sign-in-binding.md`: `75fd0e8d` (device binding end to end:
+identity `google.py`/`main.py`/`config.py`/`assertions.py`, migration `0008`, Tauri loopback listener, client
+`googleFlow.ts`/`registration.ts`/`Register.tsx`/`Login.tsx`), `37ab112d` (Rails pins `iss`, N-SEC-1), record
+`be2877cf`. Independent Opus review APPROVE WITH NITS; its findings M1 (`/begin` requires the `Origin` of the flow's
+`return_to`, so another site cannot plant the binding cookie) and L1 (per-request 3 s deadline in the loopback
+listener) were fixed before commit. Tests (providers MOCKED): attack variants reproduce at HEAD-before (8 failed),
+`test_google_binding.py` 38 passed, identity suite 406 passed / 1 skipped, Rails 35 runs 0 failures, `cargo test
+google_loopback` 5 passed, vitest 170 passed. Details: WS01.md "Pre-Fable triage".
 
-**Evidence at HEAD.**
-- `services/identity-api/identity_api/google.py:176-189` `start` returns `authorization_url` to any caller.
-- `google.py:194-236` `callback` accepts any browser presenting `state`, exchanges, sets `status = 'verified'`.
-- `google.py:275-284` `status` returns `outcome` and `email` to the verifier holder.
-- `google.py:297` `complete`, `:339` `link`, `:372` `assertion`: verifier is the only proof.
-- `app/services/client_api/google_assertion.rb:97` accepts any non-empty `iss` (N-SEC-1).
+**Original problem and evidence** (before `75fd0e8d`): `google.py:176-189` `start`, `:194-236` `callback`,
+`:275-284` `status` revealing outcome and email, `:297/:339/:372` verifier-only `complete`/`link`/`assertion`;
+`google_assertion.rb:97` any non-empty `iss`.
 
-**Current architecture.** Identity-api polling flow (`/v1/google/flows`, `main.py:375-395`), Rails exchanges the
-signed assertion for an app session.
+**Fable part: none.** The sub-lead records "nothing is left for Fable in WS01". The optional review of the phone
+private-use scheme proposed in pass 1 is withdrawn: the independent review covered the binding paths, and the
+remaining open items are owner inputs, not design uncertainty. Not verified anywhere: a real Google account, a real
+Tauri shell, the phone app-link path on a device, a Windows build.
 
-**Done today (design decided, WS01, Fable).** `docs/architecture/google-sign-in-binding.md` (untracked): PKCE held by
-the client; callback relays the code to the consenting device; `POST /flows/{id}/code` is the only path to
-`verified`; desktop loopback (RFC 8252 §7.3) via `src-tauri/src/google_loopback.rs`; phones private-use scheme
-`billieweather://google/callback`; browser same-tab with HttpOnly cookie from `POST /begin`; legacy flow off by
-default (`GOOGLE_LEGACY_POLLING_FLOW=false`); Rails pins `iss`. O3 answered: no Google Cloud change needed.
-Committed: none. WIP (label `claude-b2962c5e-ws01`, 21 paths): `google.py`, `main.py`, `config.py`, `assertions.py`,
-`ratelimit.py`, migration `0008_google_flow_binding.sql`, `tests/test_google_binding.py` (37 pass after fix),
-`google_assertion.rb`, `client_api_google_session_test.rb`, `google_loopback.rs`, `lib.rs`, `googleFlow.ts` (+ test),
-`Login.tsx`, `GOOGLE_SIGN_IN.md`.
-
-**Now (Opus).** Client glue in WS04's files (`registration.ts`, `Register.tsx`, `privacy.test.ts`; exact list in
-WS01.md "Needs"); full identity suite in a clean export; second-agent review; commit; add `snapshot::snapshot_delete`
-to `lib.rs` for WS10 in the same window. Also WS04's request: `google.py` passes `password_chosen=bool(password)` and
-calls `mark_password_chosen` after `link`.
-
-**Fable part (optional, review-only).** Criterion: fundamentally uncertain security architecture, limited to two
-delivery paths the WS01 tests cannot cover: (a) the phone private-use scheme, which any other app can register on
-Android and iOS (RFC 8252 §8.1: interception of the redirect); WS01 relies on PKCE, but in this design the code is
-relayed and redeemed with the verifier held by the starting app, so the question is whether an intercepting app on
-the victim's phone, started by the attacker, gains anything; (b) the browser path's cookie binding under
-cross-site navigation and the residual "victim pastes the failed `127.0.0.1` URL to the attacker" (WS01.md). The
-output is a written verdict and, if a hole exists, failing tests. No redesign unless a hole is shown.
-
-**Reproduction.** `cd services/identity-api && IDENTITY_TEST_DATABASE_URL=postgresql://localhost/bw_identity_fd01_test uv run pytest tests/test_google_binding.py` (fails at HEAD without the WIP overlay; passes with it).
-
-**Tests.** `tests/test_google_binding.py`, `test_google.py`, `test_assertions.py`, `test_hardening_g7.py`;
-`test/integration/client_api_google_session_test.rb`; `cargo test google_loopback`; `npx vitest run test/googleFlow.test.ts`.
-
-**Invariants.** A flow yields an assertion or account only after `/code` succeeds with verifier + state + code from
-the starting client; `status` reveals nothing before that; the result page names the account; Rails accepts only
-the pinned issuer.
-
-**Dependencies.** WS04 shares `main.py`/`config.py`/`accounts.py`/`schema.py`; identity migration numbers `0008`
-(WS01), `0009` (WS04). Release needs a normal release (identity migrations are `schema_paths`), owner-authorized.
-
-**Acceptance.** NIGHTLY_REVIEW.md F1 criteria; Fable review verdict recorded in WS01.md.
-
-**Owner decisions.** Release Identity + Rails with the fix (procedure in `GOOGLE_SIGN_IN.md` "Device binding");
-check Production `PUBLIC_URL` (issuer pin); keep `GOOGLE_LEGACY_POLLING_FLOW` unset; claimed HTTPS links later need
-Apple Team ID / Android signing fingerprint.
-
-**Sub-workstreams.** Client glue (Sonnet), identity commit + review (Opus), delivery-path review (Fable, optional).
-
-**Fable prompt.**
-
-> You are the Fable reviewer for F1 (Google sign-in device binding) in /Users/jyunzhou/Documents/Developing/BillieWeather.
-> Read docs/campaigns/fable-deep-architecture/AGENT-BRIEF.md, then FABLE-HANDOFF.md §F1, then workstreams/WS01.md
-> (including any "Pre-Fable triage" section) and docs/architecture/google-sign-in-binding.md. The design is decided
-> and implemented (committed or in the tree under claude-b2962c5e-ws01); do not restart it. Your task is an
-> adversarial review of two delivery paths only: (a) the phone private-use scheme `billieweather://google/callback`
-> against redirect interception by another app (RFC 8252 §8.1), given that the code is relayed and redeemed at
-> `POST /v1/google/flows/{id}/code` with the starting client's verifier and state; (b) the browser same-tab path
-> (HttpOnly cookie from `/begin`, code in the fragment) and the residual pasted-loopback-URL case. For each, state
-> whether an attacker who started the flow can obtain an assertion or create an account, with the exact message
-> sequence. If you find a hole, write a failing test in services/identity-api/tests/test_google_binding.py (claim
-> it first under label claude-b2962c5e-ws01-fable) and a minimal fix proposal in WS01.md; otherwise record the
-> verdict in WS01.md under "Fable review". Do not change Google Cloud, Production or any credential.
+**Owner decisions.** O3: no Google Cloud change. Releasing Identity with `75fd0e8d` hides the Google button in
+installed Stable apps until a new Stable build ships (recommended: release Identity, Rails and a new Stable build
+together, leave `GOOGLE_LEGACY_POLLING_FLOW` unset). Production Rails issuer `https://id.billieweather.com` must equal
+Identity's `PUBLIC_URL`; the Render fallback needs `BILLIE_IDENTITY_ASSERTION_ISSUERS`.
 
 ---
 
@@ -257,6 +208,8 @@ WIP (labels `claude-b2962c5e-ws03`, `-ws03-a`, `-ws03-b`): `webSyncApply.ts` (ne
 `fx_controller.rb`, `SyncNotices.tsx`, tests `webSyncMerge.test.ts`, `webSyncScale.test.ts`,
 `client_api_sync_contract_test.rb`, `fx_controller_test.rb`; `patches/ws03/fx-history-wiring.md`.
 
+**Committed since pass 1:** `decf7c89` (PWA-199 device half, SQLite `0039`), `47ac267f` (PWA-030 device half), `3fe826e7` (0038 test).
+
 **Now (Opus).** Finish and commit PWA-191/192/193/197/198 per `sync-contract.md` §2-§5, device halves of PWA-199
 (0039) and PWA-030 (WS07.md "Needs"), PWA-035 FX archive, settings keys classified in WS10's `dataManifest.ts`;
 review; commit; commit `sync-contract.md` and WS03.md.
@@ -310,43 +263,30 @@ manifests, WS06 (download never edits budgets). Shared hot files `store.ts`, `le
 
 ---
 
-## F4. Registration and credential security (P1, WS04)
+## F4. Registration and credential security (P1, WS04): DONE by Opus except O8 (in review) and PWA-017
 
-**Problem (confirmed with a failing test at `8948051d`).** Pre-account takeover: an attacker registers the victim's
-address; the victim's link click verifies the attacker's registration; the attacker completes it with their own
-password (NIGHTLY F3). Related: account deletion without password for accounts that chose one and later linked
-Google (O8, N-ACCTDEL); platform OAuth tokens (O1); `/api/v1` cookie without CSRF; minimal CSP.
+**Status (pass 1.5, 14:40 CST).** Committed by the pre-Fable sub-lead (`claude-b2962c5e-ws04`, Opus 5.5) against the
+Fable designs (`email-verification.md`, `account-reauthentication.md`): `66285ae4` (identity side of the
+pre-account-takeover fix: verified only by the client holding the secret together with the link token or the
+8-digit code; migration `0009`; `password_chosen_at` on sign-up), earlier `e6dd964e` (website), `42806550` (app),
+`e681a454` (Rails columns); `f9408598` (PWA-215), `52f89e97` (PWA-217 decided: audit-only); record `f432a359`.
+Independent Opus review APPROVE WITH NITS (N1 fixed). Identity suite 408 passed / 1 skipped in clean exports;
+attack tests fail at HEAD-before. O8 / N-ACCTDEL (reauthentication before irreversible actions): change set
+complete (184 Rails runs, 0 failures in export), independent review and commit pending; WS04's hunk for
+`ClientApi::V1::FinanceController#destroy_all` is saved as `patches/ws04-wip/client_api_finance_controller_reauth.patch`.
 
-**Evidence at HEAD.** `services/identity-api/identity_api/registration.py:191,219` (secret to the registering
-client), `:248-279` `verify` (one click → `verified`, supersedes others), `:303` `complete` (secret only);
-`app/services/account_deletion.rb:20` `password_required?`.
+**Original evidence** (before `66285ae4`): `registration.py:191,219` secret to the registering client, `:248-279`
+`verify` (one click verifies and supersedes), `:303` `complete` (secret only); `account_deletion.rb:20`.
 
-**Done today (design decided and partly committed, WS04, Fable).** Registration becomes `verified` only when one
-request carries both the registration secret and mailbox proof (link token or 8-digit code `HMAC(key, token)`);
-contract in `docs/architecture/email-verification.md`; reauthentication in `account-reauthentication.md` (untracked).
-Committed: `e6dd964e` (website), `42806550` (app code entry), `e681a454` (Rails columns `password_chosen_at`,
-`reauth_*`), `81eb249d` (record). WIP (label `claude-b2962c5e-ws04`, 86 paths): identity `registration.py`,
-`tokens.py`, `devices.py`, `mailer.py`, `email_templates.py`, `accounts.py`, migration `0009_registration_client_proof.sql`,
-tests (`test_registration_ownership.py` 22 pass in scratch); main.py edit scripted at
-`/private/tmp/claude-501/s/392641121415/scratchpad/fd04/apply_main.py`; reauthentication (`recent_authentication.rb`,
-`google_reauthentication.rb`, views, locales), platform OAuth revocation (`platform_oauth_revocation.rb`, rake),
-CSP report-only (`lib/billie_csp_report_only.rb`), `api_v1_session_cookie_test.rb`.
+**Fable part (reserved by the sub-lead).** PWA-017: `AccountSecurityDeliveryJob` runs on the in-process `:async`
+queue in Production (lost on restart). Criterion: cross-subsystem trade-off with several plausible long-lived
+solutions. Making it durable means choosing a Production job backend (Sidekiq/Redis or a database queue) gated by
+the standby/lease job guard (F8, `lib/billie_job_guard.rb`), and new infrastructure is an owner decision. Low
+severity (informational notices only). Best handled inside F8 as part of "Production job backend". Optional and not
+urgent: PWA-218 (account-creation logic duplicated in identity-api and Rails).
 
-**Now (Opus).** Everything listed: commit identity side after WS01 frees `main.py`, reauthentication, platform
-OAuth isolation and revocation procedure (prepare only), CSP, review sub-agent B/C outputs, second-agent review.
-
-**Fable part.** None required. Optional, after an owner decision: PWA-217/218 (identity-api and Rails duplicate
-account-creation and lockout logic, kept aligned by tests only). Criterion: cross-subsystem trade-off with several
-plausible long-lived solutions (identity-api as sole authority; Rails as authority with identity as a front;
-shared specification with contract tests). Not urgent; no prompt now.
-
-**Tests.** `tests/test_registration_ownership.py`, `test_registration.py`, `test_verification_bypass.py`,
-`test_accounts_password_provenance.py`; Rails `email_verification_page_test`, `web_sign_up_verification_test`,
-`sensitive_action_reauthentication_test`, `platform_oauth_isolation_test`, `platform_oauth_revocation_test`;
-vitest `register.test.tsx`.
-
-**Owner decisions.** O1 (revoke platform OAuth rows: Production data operation), O7, O8 backfill (none chosen:
-NULL = unknown), release of identity migration `0009`. Accepted residual: PWA-220 per-address cap.
+**Owner decisions.** O1 (revoke platform OAuth rows: Production data operation), O7, O8 (no backfill: NULL =
+unknown), release of identity migration `0009`; accepted residual PWA-220 (per-address cap); PWA-017 backend choice.
 
 ---
 
@@ -398,6 +338,8 @@ one transactional rewrite, "a reference follows the entries it counted", nothing
 `6d2c30c5` (device side). WIP (label `claude-b2962c5e-ws06`): `budget_category_references.rb`, `budget_close_policy.rb`,
 `budget_restatements.rb`, `budget_period_restatement.rb`, `budget_history.rb`, `budget_scopes.rb`, `category.rb`,
 `budget_period.rb`, `budget_maintenance_job.rb`, finance-core `src/budget`, fixtures and tests.
+
+**Committed since pass 1:** `75e74783` (PWA-003: TS budget engine in exact minor units).
 
 **Now (Opus).** Finish and commit Rails side, tests (`budget_category_references_test.rb`, `budget_restatements_test.rb`,
 finance-core `budgetCategoryRewrite.test.ts`, `budgetRestatement.test.ts`), review; PWA-048/049 (FT-8, Opus by the
@@ -465,64 +407,83 @@ with this clone (CONFLICT-REGISTER part B).
 
 ## F8. Local production and cloud standby consistency (P0, WS08)
 
-**Problem (partly confirmed by simulation).** Write ownership between the Mac primary (PostgreSQL 18) and the Neon +
-Cloud Run standby is enforced by the application for most cloud paths; several paths escaped the fence (GET that
-writes, request threads, in-process async jobs, console/rake on standby); the runtime role can move the fence row
-backwards; the epoch gate exists but nothing calls it; after an unclean stop PostgreSQL is writable before the
-agent closes the fence. Operations gaps: PWA-166/167/168/169/170 (alerts, RPO, SPOF, break-glass).
+**Status (pass 1.5, 14:40 CST).** The pre-Fable helper `claude-b2962c5e-ws08-a` (Opus 5.5) wrote WS08.md (it did not
+exist), reviewed every Fable WIP hunk of the default-deny fence and judged it complete and correct, added the
+empty-lease fix, and prepared an ordered patch series for the migration lead. **Nothing is committed yet**
+("ready to commit, see the sub-lead hand-off"). Rails fence tests 71 runs / 352 assertions / 0 failures in the live
+tree and in a clean export; identity with patch 02 309 passed; ops/local-production series 10-22 adds 3 tests that
+fail on HEAD and pass patched, with pre-existing environment failures unchanged. Not run: `two_cluster_sim.py` and
+the repro suites against the final series. Details: WS08.md "Pre-Fable triage".
 
-**Evidence at HEAD.** `lib/billie_write_fence.rb:32` (`FOR SHARE` check), `:59` `with_epoch`, `:68` `check!`,
-`:89` `begin_db_transaction` (fenced only when an epoch is in context); `lib/billie_standby.rb:46,71`. The
-simulation and its 19 scenarios (14 PASS, 5 BOUNDARY) are in `FAILOVER_WRITE_INVARIANTS.md` ("L7", "L8", "L9",
-"N5", "N6b").
+**Problem.** Write ownership between the Mac primary (PostgreSQL 18) and the Neon + Cloud Run standby: on Cloud,
+several paths escaped the fence (GET that writes, request threads, in-process async jobs, console/rake); the runtime
+role can move the fence row backwards; the local epoch gate is not called (L8); PostgreSQL is writable after an
+unclean stop before the agent runs (L9); operations gaps PWA-166/167/168/169/170.
 
-**Done today (WS08, Fable).** Invariants I1-I6 and the default-deny contract in
-`docs/architecture/FAILOVER_WRITE_INVARIANTS.md` (untracked). **There is no WS08.md** (claimed, never written).
-WIP (label `claude-b2962c5e-ws08`): `lib/billie_write_fence.rb` (+75), `lib/billie_standby.rb`,
-`lib/billie_job_guard.rb` (lease re-read at BEGIN), `config/initializers/zz_billie_standby.rb`,
-`zz_billie_job_guard.rb`, tests `billie_write_fence_escape_test.rb` (13 tests), `billie_standby_test.rb`,
-`billie_job_guard_test.rb`; patches `patches/ws08/01-neon-fence-hardening.{md,sql}` (monotonic trigger; role
-read-only default), simulation `patches/ws08/sim/two_cluster_sim.py`.
+**Evidence at HEAD.** `lib/billie_write_fence.rb:32` (`FOR SHARE` check), `:59` `with_epoch`, `:68` `check!`, `:89`
+`begin_db_transaction` (fenced only with an epoch in context); `lib/billie_standby.rb:46,71`. Simulation results:
+`FAILOVER_WRITE_INVARIANTS.md` (L7-L9, N5, N6b).
 
-**Now (Opus).** Write WS08.md from the doc and the diff (scope, decisions, tests, owner decisions); run the three
-Rails tests and the simulation in disposable clusters; second-agent review of default deny (it changes behaviour of
-every standby process); commit; collect schedule lines from WS02/WS06/WS09 into one patch (K10). These lib files
-are also patched by the migration lead (CONFLICT-REGISTER part A): keep the diff small and list it.
+**Design written (Fable).** `docs/architecture/FAILOVER_WRITE_INVARIANTS.md` (I1-I6, default-deny contract; the
+helper added the SPOF table for PWA-170). WIP (label `claude-b2962c5e-ws08`): `lib/billie_{write_fence,standby,job_guard}.rb`,
+`config/initializers/zz_billie_{standby,job_guard}.rb`, `test/lib/billie_{write_fence_escape,standby,job_guard}_test.rb`.
+Patches in `patches/ws08/` (migration lead or owner applies; nothing applied): `01` monotonic fence trigger (safe),
+`01b` Neon role read-only default (gated), `02` identity rate-limit writes under the fence (needs WS01's
+`ratelimit.py`), `03` legacy backup (WS12's file), `10`-`22` agent/failback/heartbeat/backup/supervisor fixes,
+including `14-postgres-starts-read-only` (the L9 boot fence) and `19` unscheduled Production jobs (PWA-016).
 
-**Fable part.** Criterion: complex distributed-state consistency. (1) Wire the epoch gate (`assert_write_epoch`,
-L8) or establish that the session default plus coordinator is sufficient: local web requests currently have no
-application epoch check. (2) The Neon role default `default_transaction_read_only = on` (patch 01 part 2) requires
-every fenced write outside a transaction (`update_all`, `insert_all`, cache-store counters, identity autocommit
-rate-limit counters) to be wrapped; decide the application change and prove no write path fails in failover-write.
-(3) Boot-time fence after an unclean stop (L9; cluster start script is migration-owned). (4) The epoch semantics F3's
-cursor will consume. (5) Break-glass promotion when the Mac is down under FileVault (PWA-167): procedure only. All
-ops changes are patches in `patches/ws08/`; real failover and routing are owner-only.
+**Now (Opus).** Second-agent review and commit of the default-deny fence (high impact: every standby process becomes
+read-only unless fenced); apply patch 02 with WS01's sub-lead; run `two_cluster_sim.py` and the repro suites
+against the series in a test slot.
+
+**Fable parts.**
+1. **PWA-170 lease length and hysteresis before fencing** (reserved by the sub-lead). Criterion: cross-subsystem
+   trade-off with several plausible long-lived solutions: a 90 s lease and about 65 s of failed heartbeats close the
+   fence and terminate every client backend; availability versus split-brain risk; coordinator (Cloudflare) outage
+   is a single point of failure.
+2. **PWA-168 off-machine alerting** (reserved). Same criterion: coordinator e-mail binding, dead-man check on backup
+   age in the heartbeat, third-party push, or Cloud-side alerting on heartbeat content; the channel is an owner
+   choice and enabling it is a Production configuration change. Prepare the design and patches only.
+3. **PWA-015 long fenced transactions** (reserved): `FOR SHARE` on the Neon fence row held across network I/O and
+   whole-job batches delays the failback bump; bound it together with the migration lead's fence-wait, the FX
+   single-flight contract and WS09's retention job.
+4. **Epoch semantics for the sync change feed** (from pass 1, with F3): what a cursor may rely on across failover and
+   failback (logical replication Mac → Neon; epoch bump at failback). Criterion: complex distributed-state
+   consistency. Run with F3.
+5. Not reserved by the sub-lead, listed for decision: the local epoch gate (L8: `assert_write_epoch` is called by
+   nothing; local web requests rely on the session default) and the application change that makes patch `01b`
+   safe (wrap fenced writes issued outside a transaction: `update_all`, `insert_all`, cache-store counters,
+   identity autocommit counters). Opus can implement the wrapping if the write paths can be enumerated with a
+   test; Fable decides L8 (whether the session default plus coordinator suffices). Also PWA-017 (F4): the
+   Production job backend under the job guard belongs here.
 
 **Invariants.** I1-I6 (`FAILOVER_WRITE_INVARIANTS.md`).
 
-**Dependencies.** Migration lead `claude-582ff47d` (owns `ops/local-production/**`, `fence.py`, schedules; C11
-window until ~2026-12-11 01:00 UTC); F3 (epoch in cursor); F2/F6/F9 jobs under the job guard; WS11 request timeout
-vs streamed bodies.
+**Dependencies.** Migration lead `claude-582ff47d` (owns `ops/local-production/**`, `fence.py`, schedules; C11 window
+until about 2026-12-11 01:00 UTC); F3 (epoch in cursor); F2/F6/F9 jobs under the job guard; WS09 retention
+(PWA-015); the agent scheduler supports only hourly/daily cadences (WS09's 15-minute credits reaper needs a
+scheduler change).
 
-**Owner decisions.** Apply patch 01 part 1 (trigger, safe) on Neon; part 2 only after the application change;
-GPG key escrow (PWA-166); off-machine alerting (PWA-168).
+**Owner decisions** (WS08.md): patch `01b` timing (recommended after the application wraps autocommit fenced writes);
+PWA-016 job list on the Production Mac after patch 19 (run each task once under `billie:job:guard` on a Development
+copy first); PWA-171 retire the legacy backup (recommended); PWA-168 alerting channel; PWA-166 GPG key escrow.
 
 **Fable prompt.**
 
-> You are the Fable agent for F8 (write ownership between the local primary and the cloud standby) in
-> /Users/jyunzhou/Documents/Developing/BillieWeather. Read AGENT-BRIEF.md, FABLE-HANDOFF.md §F8,
-> docs/architecture/FAILOVER_WRITE_INVARIANTS.md, docs/campaigns/fable-deep-architecture/patches/ws08/ (patch 01
-> and sim/two_cluster_sim.py), docs/campaigns/local-first-production/FAILOVER_PROTOCOL.md (read only), and
-> workstreams/WS08.md if the pre-Fable sub-lead has written it. The default-deny fence in lib/billie_write_fence.rb,
-> billie_standby.rb and billie_job_guard.rb is being reviewed and committed by Opus; build on it. Decide and
-> specify: (1) whether and where the epoch gate (assert_write_epoch, boundary L8) must be called on the local side;
-> (2) the application change that makes the Neon role default `default_transaction_read_only = on` safe (wrap
-> fenced writes issued outside a transaction, including cache-store and identity rate-limit counters), with a
-> test that enumerates such write paths; (3) the boot-time fence after an unclean stop (L9) as a patch for the
-> migration lead; (4) the epoch semantics a sync change-feed cursor (F3) may rely on; (5) a break-glass procedure
-> for PWA-167. Extend the invariants doc, add scenarios to the simulation, write Rails tests, and put every change
-> to ops/local-production, ops/cloudflare or the fence SQL in patches/ws08/ only. Use label
-> claude-b2962c5e-ws08-fable. Never touch a live database, Neon, Cloudflare or the Production Mac.
+> You are the Fable agent for F8 (write ownership and availability between the local primary and the cloud
+> standby) in /Users/jyunzhou/Documents/Developing/BillieWeather. Read AGENT-BRIEF.md, FABLE-HANDOFF.md §F8 and §F3,
+> workstreams/WS08.md (especially "Pre-Fable triage" and "Remaining risks"), docs/architecture/FAILOVER_WRITE_INVARIANTS.md,
+> docs/campaigns/fable-deep-architecture/patches/ws08/ (01, 01b, 10-22 and sim/two_cluster_sim.py), and
+> docs/campaigns/local-first-production/FAILOVER_PROTOCOL.md (read only). The default-deny fence and the patch
+> series are done by Opus; build on them, do not redo them. Decide and specify: (1) PWA-170 lease length and
+> hysteresis before the fence closes, weighing availability against split-brain and the coordinator as a single
+> point of failure; (2) PWA-168 off-machine alerting, as options with a recommendation for the owner's channel
+> choice; (3) PWA-015 a bound on how long a fenced transaction may hold the Neon fence row FOR SHARE; (4) whether
+> the local epoch gate (assert_write_epoch, boundary L8) must be called, and where; (5) the epoch guarantees a sync
+> change-feed cursor (F3) may rely on across failover and failback. Extend the invariants doc, add simulation
+> scenarios, write Rails tests where the change is in this repository, and put every change to
+> ops/local-production, ops/cloudflare or fence SQL in patches/ws08/ only. Label claude-b2962c5e-ws08-fable; claim
+> before editing. Never touch Neon, Cloudflare, Cloud Run or the Production Mac.
 
 ---
 
@@ -545,6 +506,8 @@ metering contract, maintenance). Committed: `c0ebef3c` (migration `090000`). WIP
 `app/jobs/billie_credits/`, `ask_billie*.rb`, `reports/commentary.rb`, `SCHEDULED_JOBS.md`, `commandApi.ts`, tests
 (`gateway_confirm_integrity_test.rb`, `deadline_test.rb`, `open_holds_test.rb`, `ledger_property_test.rb`,
 `metering_test.rb`, `concurrency_test.rb`, `ask_billie_in_flight_test.rb`, `commentary_test.rb`, BAIE F-1 assertion).
+
+**Committed since pass 1:** `48032c45` (N-CRED-1 revocation with open holds), `336c0e21` (N-CRED-2 maintenance, not scheduled), `4f7195b9` (metering exactly-once), `f1e44cc2` (PWA-183), `07b83a2c` (N-AI-2 client retry). The scheduler supports only hourly/daily cadences (WS08), so the 15-minute reaper needs a migration-lead change.
 
 **Now (Opus).** Finish, review (credits fork and Sonnet `commandApi.ts` outputs are unreviewed), commit, release
 `SCHEDULED_JOBS.md` (C-05), credits maintenance schedule line into WS08's patch; WS11's `X-Billie-Deadline-Ms`

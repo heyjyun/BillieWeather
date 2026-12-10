@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-10T13:15:00-06:00",
- "pass": 1,
+ "generated": "2026-12-10T14:15:00-06:00",
+ "pass": 1.5,
  "author": "claude-b2962c5e-handoff (claude-opus-5-5)",
  "head": "a6306a4c",
  "note": "Twin of FABLE-HANDOFF.md. 'now_opus' parts are done by pre-Fable sub-leads; only 'fable_parts' go to Fable. Statuses refresh in pass 2 from each WS file's Pre-Fable triage section.",
@@ -8,7 +8,6 @@
   "F8",
   "F3",
   "F2",
-  "F1",
   "F7",
   "F9"
  ],
@@ -19,12 +18,10 @@
    "F2"
   ],
   [
-   "F1",
-   "F7"
+   "F7 (design only)"
   ],
   [
-   "F9 (after owner decision)",
-   "F4 optional"
+   "F9 (after owner decision)"
   ]
  ],
  "tasks": [
@@ -33,27 +30,21 @@
    "title": "Google OAuth security architecture",
    "priority": "P0",
    "workstream": "WS01",
-   "status": "design-done; implementation WIP (uncommitted)",
+   "status": "done (Opus, reviewed)",
    "design_docs": [
     "docs/architecture/google-sign-in-binding.md (untracked)",
     "docs/infrastructure/GOOGLE_SIGN_IN.md (modified)"
    ],
-   "commits": [],
+   "commits": [
+    "75fd0e8d",
+    "37ab112d",
+    "be2877cf"
+   ],
    "wip": {
     "claim_labels": [
      "claude-b2962c5e-ws01"
     ],
-    "paths": [
-     "services/identity-api/identity_api/{google,main,config,assertions,ratelimit}.py",
-     "services/identity-api/identity_api/migrations/0008_google_flow_binding.sql",
-     "services/identity-api/tests/test_google_binding.py",
-     "app/services/client_api/google_assertion.rb",
-     "test/integration/client_api_google_session_test.rb",
-     "clients/universal/src-tauri/src/{google_loopback,lib}.rs",
-     "clients/universal/src/services/googleFlow.ts",
-     "clients/universal/test/googleFlow.test.ts",
-     "clients/universal/src/pages/Login.tsx"
-    ],
+    "paths": [],
     "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
    },
    "tests": [
@@ -84,21 +75,9 @@
     "Keep GOOGLE_LEGACY_POLLING_FLOW unset",
     "O3 answered: no Google Cloud change"
    ],
-   "now_opus": [
-    "client glue in registration.ts/Register.tsx/privacy.test.ts",
-    "full identity suite in clean export",
-    "second-agent review",
-    "commit",
-    "google.py password_chosen for WS04"
-   ],
-   "fable_parts": [
-    {
-     "part": "adversarial review of phone private-use scheme and browser cookie path",
-     "criterion": "fundamentally uncertain security architecture",
-     "optional": true
-    }
-   ],
-   "fable_readiness": "review-only; can start now"
+   "now_opus": [],
+   "fable_parts": [],
+   "fable_readiness": "nothing for Fable"
   },
   {
    "id": "F2",
@@ -187,7 +166,10 @@
     "11fa2dfc",
     "8eddaf10",
     "9e606b77",
-    "9374bb23"
+    "9374bb23",
+    "decf7c89",
+    "47ac267f",
+    "3fe826e7"
    ],
    "wip": {
     "claim_labels": [
@@ -256,7 +238,7 @@
    "title": "Registration and credential security",
    "priority": "P1",
    "workstream": "WS04",
-   "status": "design-done; partly committed; identity side WIP",
+   "status": "done (Opus, reviewed) except O8 (review pending)",
    "design_docs": [
     "docs/architecture/email-verification.md",
     "docs/architecture/account-reauthentication.md (untracked)"
@@ -265,20 +247,18 @@
     "e6dd964e",
     "42806550",
     "e681a454",
-    "81eb249d"
+    "66285ae4",
+    "f9408598",
+    "52f89e97",
+    "f432a359"
    ],
    "wip": {
     "claim_labels": [
      "claude-b2962c5e-ws04"
     ],
     "paths": [
-     "services/identity-api/identity_api/{registration,tokens,devices,mailer,email_templates,accounts}.py",
-     "services/identity-api/identity_api/migrations/0009_registration_client_proof.sql",
-     "services/identity-api/tests/test_registration_ownership.py",
-     "/private/tmp/claude-501/s/392641121415/scratchpad/fd04/apply_main.py",
-     "app/services/{recent_authentication,platform_oauth_revocation}.rb",
-     "lib/billie_csp_report_only.rb",
-     "lib/tasks/platform_oauth.rake"
+     "O8 reauthentication change set (see WS04.md)",
+     "docs/campaigns/fable-deep-architecture/patches/ws04-wip/client_api_finance_controller_reauth.patch"
     ],
     "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
    },
@@ -310,20 +290,16 @@
     "release identity migration 0009"
    ],
    "now_opus": [
-    "commit identity side after main.py free",
-    "reauthentication",
-    "platform OAuth isolation",
-    "CSP",
-    "review sub-agents B/C"
+    "O8 independent review and commit"
    ],
    "fable_parts": [
     {
-     "part": "single account-creation authority (PWA-217/218)",
+     "part": "PWA-017 durable Production job backend for AccountSecurityDeliveryJob under the job guard (fold into F8)",
      "criterion": "cross-subsystem trade-off with several plausible long-lived solutions",
      "optional": true
     }
    ],
-   "fable_readiness": "no Fable work needed now"
+   "fable_readiness": "low; no separate session"
   },
   {
    "id": "F5",
@@ -400,7 +376,8 @@
    ],
    "commits": [
     "6eef3936",
-    "6d2c30c5"
+    "6d2c30c5",
+    "75e74783"
    ],
    "wip": {
     "claim_labels": [
@@ -532,7 +509,7 @@
    "title": "Local production and cloud standby consistency",
    "priority": "P0",
    "workstream": "WS08",
-   "status": "invariants doc + fence WIP; no WS08.md",
+   "status": "WS08.md written; fence reviewed, not committed; patch series prepared",
    "design_docs": [
     "docs/architecture/FAILOVER_WRITE_INVARIANTS.md (untracked)",
     "docs/campaigns/fable-deep-architecture/patches/ws08/01-neon-fence-hardening.md"
@@ -546,7 +523,10 @@
      "lib/{billie_write_fence,billie_standby,billie_job_guard}.rb",
      "config/initializers/{zz_billie_standby,zz_billie_job_guard}.rb",
      "test/lib/{billie_write_fence_escape,billie_standby,billie_job_guard}_test.rb",
-     "docs/campaigns/fable-deep-architecture/patches/ws08/"
+     "docs/campaigns/fable-deep-architecture/patches/ws08/",
+     "patches/ws08/01b-neon-role-read-only-default.sql",
+     "patches/ws08/02-22 (*.patch + *.md)",
+     "patches/ws08/repro/"
     ],
     "snapshot": "~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/"
    },
@@ -572,23 +552,42 @@
     "F9"
    ],
    "owner_decisions": [
-    "Apply patch 01 part 1 (trigger) on Neon",
-    "part 2 only after app change",
-    "GPG key escrow PWA-166",
-    "off-machine alerting PWA-168"
+    "patch 01b timing",
+    "PWA-016 job list after patch 19",
+    "PWA-171 retire legacy backup",
+    "PWA-168 alert channel",
+    "PWA-166 GPG key escrow"
    ],
    "now_opus": [
-    "write WS08.md",
-    "run tests + simulation",
-    "second-agent review of default deny",
-    "commit",
-    "collect schedule patch (K10)"
+    "second-agent review and commit of default-deny fence",
+    "apply patch 02 with WS01",
+    "run two_cluster_sim.py and repro suites"
    ],
    "fable_parts": [
     {
-     "part": "epoch gate wiring (L8), Neon read-only role default (wrap out-of-transaction writes), boot-time fence (L9), epoch semantics for F3, break-glass PWA-167",
+     "part": "PWA-170 lease length/hysteresis before fencing",
+     "criterion": "cross-subsystem trade-off with several plausible long-lived solutions",
+     "optional": false
+    },
+    {
+     "part": "PWA-168 off-machine alerting (owner chooses channel)",
+     "criterion": "cross-subsystem trade-off with several plausible long-lived solutions",
+     "optional": false
+    },
+    {
+     "part": "PWA-015 bound on fenced transactions holding the Neon fence row",
+     "criterion": "cross-subsystem trade-off with several plausible long-lived solutions",
+     "optional": false
+    },
+    {
+     "part": "epoch semantics for the F3 change-feed cursor",
      "criterion": "complex distributed-state consistency",
      "optional": false
+    },
+    {
+     "part": "local epoch gate L8 decision; app wrapping for patch 01b (Opus if enumerable)",
+     "criterion": "complex distributed-state consistency",
+     "optional": true
     }
    ],
    "fable_readiness": "can start now; ops changes are patches only"
@@ -605,7 +604,12 @@
     "docs/architecture/billie-credits-api.md (Durable accounting semantics)"
    ],
    "commits": [
-    "c0ebef3c"
+    "c0ebef3c",
+    "48032c45",
+    "336c0e21",
+    "4f7195b9",
+    "f1e44cc2",
+    "07b83a2c"
    ],
    "wip": {
     "claim_labels": [
