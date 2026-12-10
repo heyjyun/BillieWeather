@@ -33,15 +33,19 @@
    "PWA-142"
   ],
   "status_counts": {
-   "assigned": 123,
-   "index": 1,
-   "open": 33,
-   "fixed-earlier": 42,
+   "assigned": 94,
    "checked-clean": 65,
    "disputed": 1,
-   "refuted": 2,
-   "partly-fixed": 2,
+   "fixed-earlier": 42,
+   "fixed-here": 20,
+   "fixed-uncommitted": 5,
    "handed-to-migration": 1,
+   "index": 1,
+   "open": 29,
+   "partly-fixed": 2,
+   "partly-fixed-here": 7,
+   "partly-fixed-uncommitted": 1,
+   "refuted": 2,
    "uncertain": 1
   },
   "per_workstream_counts": {
@@ -948,8 +952,8 @@
     "docs/architecture/budget-engine.md"
    ],
    "workstream": "WS06",
-   "status": "assigned",
-   "notes": "Rails/TS budget engine twin, float arithmetic hypothesis",
+   "status": "partly-fixed-here cfde7dfc",
+   "notes": "Rails/TS budget engine twin, float arithmetic hypothesis | CX-A14 复核了期末预测负半分：-1 / 0.4 从错误的 -2 修正为 Rails 一致的 -3；finance-core money 与 budgetMinorUnits 14 项通过。预算引擎其它浮点路径仍需单独处理。详见 WS06.md。",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
@@ -1160,8 +1164,8 @@
    ],
    "other_campaign": "partial: run-service and jobs.py are owned by local-first-production (claude-582ff47d); app side is unowned",
    "workstream": "WS02",
-   "status": "assigned",
-   "notes": "F2 safety net: scheduled reconcile or durable repair marker. The job schedule file ops/local-production/agent/billie_agent/jobs.py is migration-owned: prepare a patch under patches/ only",
+   "status": "partly-fixed-here b9584266",
+   "notes": "F2 safety net: scheduled reconcile or durable repair marker. The job schedule file ops/local-production/agent/billie_agent/jobs.py is migration-owned: prepare a patch under patches/ only | CX-B01 独立复验：45 项/600 断言；与相邻集成 88 项/4533 断言。详见 WS02.md。 | CX-B01 added durable outbox repair work and passed independent 45-item/600-assertion checks; Production sweep scheduling remains an owner decision. Keep this partial. See WS02.md.",
    "pre_fable": {
     "class": "requires-Fable",
     "detail": "requires-Fable",
@@ -1395,9 +1399,8 @@
     "test/services/finance/multi_currency/lifecycle_test.rb"
    ],
    "workstream": "WS07",
-   "status": "assigned",
-   "notes": "confirmed by audit V1 (medium after review). Still present at HEAD by reading fx/portfolio.rb: no subledger read",
-   "head_check": "still present: fx/portfolio.rb has no AccountCurrencyLedger/subledger read (native_balances.rb has one)",
+   "status": "fixed-here 204b476a",
+   "notes": "confirmed by audit V1 (medium after review). Still present at HEAD by reading fx/portfolio.rb: no subledger read | CX-B09：最终 161 项/2777 断言通过；另有独立 B03/B09 组合 40 项/423 断言。详见 WS07.md。",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
@@ -1419,9 +1422,8 @@
     "app/models/finance/transaction.rb"
    ],
    "workstream": "WS05",
-   "status": "assigned",
-   "notes": "Moved from WS07: WS05 claimed app/services/official_account_sync at 12:05. OfficialAccountSync drops lifecycle. catalog.rb at HEAD lists superseded_by_id/source_currency/settlement_fx/confirmed_fx: partially addressed or always present, not verified. Owner decision OD-A2 (do not run the sync) stands",
-   "head_check": "uncertain: catalog.rb carries lifecycle columns; behaviour not re-run",
+   "status": "fixed-here 01fe0a6d",
+   "notes": "Moved from WS07: WS05 claimed app/services/official_account_sync at 12:05. OfficialAccountSync drops lifecycle. catalog.rb at HEAD lists superseded_by_id/source_currency/settlement_fx/confirmed_fx: partially addressed or always present, not verified. Owner decision OD-A2 (do not run the sync) stands | CX-B03：36 项/408 断言；与 B09 独立组合 40 项/423 断言。详见 WS05.md。",
    "pre_fable": {
     "class": "requires-Fable",
     "detail": "requires-Fable",
@@ -1447,8 +1449,8 @@
     "clients/universal/src/components/NextStep.tsx"
    ],
    "workstream": "WS05",
-   "status": "assigned",
-   "notes": "device Overview/NextStep/AI context count cancelled entries: required once the transfer carries lifecycle (audit FT-7). Files overlap WS03 (store.ts) and WS11 (Overview reads)",
+   "status": "fixed-here 3abe1961",
+   "notes": "device Overview/NextStep/AI context count cancelled entries: required once the transfer carries lifecycle (audit FT-7). Files overlap WS03 (store.ts) and WS11 (Overview reads) | CX-B04：93 项 Vitest 与 TypeScript 检查通过；C01 集成复验通过。详见 WS05.md。",
    "pre_fable": {
     "class": "requires-Fable",
     "detail": "requires-Fable",
@@ -1468,8 +1470,8 @@
     "clients/universal/src/services/store.ts"
    ],
    "workstream": "WS05",
-   "status": "assigned",
-   "notes": "import dedupe set differs between Rails and device: decides what a transfer treats as duplicate",
+   "status": "fixed-here dddb8bc1",
+   "notes": "import dedupe set differs between Rails and device: decides what a transfer treats as duplicate | CX-C01：69 Rails 项/500 断言、51 客户端项、137 finance-core Vitest 与 TypeScript 检查通过。详见 WS03.md。",
    "pre_fable": {
     "class": "requires-Fable",
     "detail": "requires-Fable",
@@ -1575,8 +1577,8 @@
     "clients/universal/src/services/store.ts"
    ],
    "workstream": "WS07",
-   "status": "fixed-uncommitted (Rails half)",
-   "notes": "pass2: device half owned by WS03 (lead decision)",
+   "status": "fixed-here 0a7f9fea",
+   "notes": "pass2: device half owned by WS03 (lead decision) | CX-B06：Rails 与客户端共用去重案例；独立 WIP 复验 8 Rails 项/90 断言及 62 TS 项通过。详见 WS03.md。",
    "pre_fable": {
     "class": "fixed-here",
     "detail": "fixed-here 47ac267f (device half; website half unverified)",
@@ -1686,8 +1688,8 @@
     "docs/architecture/global-currency-fx.md"
    ],
    "workstream": "WS03",
-   "status": "assigned",
-   "notes": "client FX archive of 32 sheets; touches fxCache.ts and the client_api FX endpoint",
+   "status": "fixed-here f30e8856",
+   "notes": "client FX archive of 32 sheets; touches fxCache.ts and the client_api FX endpoint | CX-B05：8 Rails 项/90 断言、63 Vitest 项与 TypeScript 检查通过；含长离线与历史分页。详见 WS03.md。",
    "pre_fable": {
     "class": "requires-Fable",
     "detail": "requires-Fable",
@@ -1942,9 +1944,8 @@
    ],
    "other_campaign": "FIE V2 (branch fie-v2-forecast, app/services/finance/forecasting/extractor.rb) reuses the same logic; main's cash_flow_forecast.rb itself is unclaimed",
    "workstream": "WS07",
-   "status": "assigned",
-   "notes": "recurring occurrence identity in the forecast (audit FT-3). cash_flow_forecast.rb is also a WS11 hot path: short claims",
-   "head_check": "probably still present: occurrence_dates adds rule.due_dates(today) (overdue, unposted) to the window; only already-posted dates are filtered",
+   "status": "fixed-here 8fc7c70e",
+   "notes": "recurring occurrence identity in the forecast (audit FT-3). cash_flow_forecast.rb is also a WS11 hot path: short claims | CX-B08：独立最终复验 179 项/1813 断言通过。详见 WS07.md。",
    "pre_fable": {
     "class": "fixed-here",
     "detail": "fixed-here 01fb7026 (part 1 only; later parts open)",
@@ -1966,8 +1967,8 @@
    ],
    "other_campaign": "FIE V2 may replace this forecast path (fie-v2-forecast); check its extractor for the same seam",
    "workstream": "WS07",
-   "status": "assigned",
-   "notes": "same file as PWA-046",
+   "status": "fixed-here 8fc7c70e",
+   "notes": "same file as PWA-046 | CX-B08：独立最终复验 179 项/1813 断言通过。详见 WS07.md。",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
@@ -2698,13 +2699,14 @@
    ],
    "other_campaign": "db/schema.rb is claimed by Task 01 (index addition would need coordination)",
    "workstream": "WS11",
-   "status": "assigned",
+   "status": "fixed-here 92a581a9",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
     "evidence": "assigned to WS11, not reported fixed; unverified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-B13：5 项/42 断言；50,000 行输入前后 CSV 哈希一致。详见 WS11.md。"
   },
   {
    "id": "PWA-081",
@@ -3117,14 +3119,14 @@
    "other_campaign": "OCR campaign (statement path) / A07 import audit overlap: app/services/finance/pdf_statement_extractor.rb is not in the OCR claim list but is named in the OCR s",
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "PDF statement extraction (OCR/import campaign area); verified PARTIAL, low: documented month-first limitation",
-   "status": "open",
-   "head_check": "still present: pdf_statement_extractor.rb:255 strptime %m/%d/%Y; verified low by the audit",
+   "status": "fixed-here e1073064",
    "pre_fable": {
     "class": "blocked-by-other-campaign",
     "detail": "blocked-by-other-campaign",
     "evidence": "OCR campaign (statement path) / A07 import audit overlap: app/services/finance/pdf_statement_extract",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-A10/B17：修复提交 e1073064；独立集成验证 Rails 23 项/105 断言、72 Vitest 项及 TypeScript 检查通过。详见 OOS.md。"
   },
   {
    "id": "PWA-099",
@@ -3187,13 +3189,14 @@
    ],
    "other_campaign": "OCR product-integration campaign (receipts/reconciliation) - app/services/finance/receipt_*.rb",
    "workstream": "WS07",
-   "status": "assigned",
+   "status": "fixed-here 71d6a262",
    "pre_fable": {
     "class": "fixed-here",
     "detail": "fixed-here bbb441dc",
     "evidence": "commit subject names PWA-101",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-A12：149 项/779 断言通过，覆盖旧版提取复核提示。详见 workstream check-in。"
   },
   {
    "id": "PWA-102",
@@ -3272,13 +3275,14 @@
    "other_campaign": "OCR campaign (statement path) / A07 import audit",
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "PDF statement completeness check (OCR/import area); hypothesis",
-   "status": "open",
+   "status": "fixed-here d009abd7",
    "pre_fable": {
     "class": "blocked-by-other-campaign",
     "detail": "blocked-by-other-campaign",
     "evidence": "OCR campaign (statement path) / A07 import audit",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-B17：独立集成验证 Rails 23 项/105 断言、72 Vitest 项及 TypeScript 检查通过。详见 OOS.md。"
   },
   {
    "id": "PWA-106",
@@ -4119,13 +4123,14 @@
    ],
    "workstream": "out of campaign scope",
    "out_of_scope_reason": "formatMoney locale and minor units: belongs to the Task 01 currency-precision plan (docs/campaigns/task-01/CURRENCY-PRECISION.md)",
-   "status": "open",
+   "status": "fixed-here 7488908c",
    "pre_fable": {
     "class": "requires-owner",
     "detail": "requires-owner",
     "evidence": "out of campaign scope: formatMoney locale and minor units: belongs to the Task 01 currency-precision plan (docs/campaigns/t",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-A11/B18：负零修复 e45c6d4a；调用方提交 7488908c。独立复验 14 项 finance-core 测试、22 个调用方 Vitest 项与 TypeScript 检查通过；工作流报告 295 项及 102 项分别通过。详见 OOS.md。"
   },
   {
    "id": "PWA-145",
@@ -4204,13 +4209,14 @@
     "clients/universal/src/i18n/en.ts"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open",
+   "status": "fixed-here 020a8154",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation: skipped by LOW agent, WS04 holds the locale files",
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-B19：TypeScript 检查及 51 项/7 文件测试通过。详见 LOW.md。"
   },
   {
    "id": "PWA-149",
@@ -4426,7 +4432,8 @@
     "detail": "requires-owner",
     "evidence": "out of campaign scope: API-wide error envelope unification: improvement; WS03/WS05 keep their own endpoints consistent",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-C09 e278887c 修复本地化文案被当作错误码的一个回归（42 项/244 断言通过）；API 错误 envelope 的其它来源仍未收敛，故保持 open。"
   },
   {
    "id": "PWA-158",
@@ -5944,5 +5951,5 @@
    }
   }
  ],
- "last_refreshed": "2026-12-10 pre-Fable pass 2, HEAD 824f9c7d"
+ "last_refreshed": "2026-12-10 Codex incremental pass, HEAD f6c7093d; all 271 IDs enumerated against current campaign tasks; evidence-backed commits updated, unresolved and unrelated findings retained."
 }
