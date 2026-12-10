@@ -314,7 +314,11 @@ export function varianceAnalysis(input: VarianceInput): VarianceResult {
   const varianceMinor = input.actualMinor - input.plannedMinor;
   const variancePercent = input.plannedMinor !== 0 ? percentOf(varianceMinor, input.plannedMinor) : null;
   const isForecastReliable = input.periodElapsedRatio > 0;
-  const forecastEndOfPeriodMinor = isForecastReliable ? Math.round(input.actualMinor / input.periodElapsedRatio) : input.actualMinor;
+  let forecastEndOfPeriodMinor = input.actualMinor;
+  if (isForecastReliable) {
+    const { digits, places } = decimalOf(input.periodElapsedRatio);
+    forecastEndOfPeriodMinor = mulDivRound(input.actualMinor, 10n ** BigInt(places), digits);
+  }
   return {
     plannedMinor: input.plannedMinor,
     actualMinor: input.actualMinor,

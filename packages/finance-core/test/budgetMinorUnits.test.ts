@@ -70,3 +70,11 @@ describe("budget engine minor-unit exactness (PWA-003)", () => {
     expect(exact.unallocatedMinor).toBe(0);
   });
 });
+
+it("rounds a half-cent pace forecast away from zero for spending and refunds", () => {
+  for (const actual of [-1, 1]) {
+    const result = varianceAnalysis({ plannedMinor: 10, actualMinor: actual, periodElapsedRatio: 0.4 });
+    expect(result.forecastEndOfPeriodMinor).toBe(actual * 3);
+    expect(result.forecastVarianceMinor).toBe(actual * 3 - 10);
+  }
+});

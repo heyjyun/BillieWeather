@@ -43,10 +43,10 @@ export const hasErrors = (issues: readonly MethodIssue[]): boolean => issues.som
 export const sumMinor = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
 
 /** round(a * b / d), half away from zero, exact. */
-export function mulDivRound(a: number, b: number, d: number): number {
-  if (d === 0) throw new RangeError("division by zero");
+export function mulDivRound(a: number, b: number | bigint, d: number | bigint): number {
   let numerator = BigInt(a) * BigInt(b);
   let denominator = BigInt(d);
+  if (denominator === 0n) throw new RangeError("division by zero");
   if (denominator < 0n) { numerator = -numerator; denominator = -denominator; }
   const negative = numerator < 0n;
   const magnitude = negative ? -numerator : numerator;
