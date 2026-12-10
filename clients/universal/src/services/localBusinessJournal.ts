@@ -11,7 +11,11 @@ interface Tx { id: number; uuid: string; account_id: number; description: string
 interface Pair { uuid: string; from_transaction_id: number; to_transaction_id: number; transfer_fee_cents: number | null }
 interface Allocation { uuid: string; account_id: number; transaction_id: number; settled_amount: string; settled_currency: string; settlement_date: string; fee_amount: string | null; members: number }
 interface Category { name: string; parent: string | null; system_key: string | null; kind: string }
-interface Book { functional_currency: string; revision: number }
+interface Book { functional_currency: string; revision: number; checkpoint: string | null; generation: string | null }
+const JOURNAL_BOOK = `SELECT functional_currency, revision,
+  (SELECT value FROM settings WHERE key='local_journal_checkpoint') AS checkpoint,
+  (SELECT value FROM settings WHERE key='local_journal_generation') AS generation
+  FROM local_business_book WHERE id=1`;
 const invert = (value: string) => value.startsWith("-") ? value.slice(1) : "-" + value.replace(/^\+/, "");
 const units = (value: string, code: string) => {
   // Database numerics may contain insignificant trailing zeroes.
@@ -95,10 +99,26 @@ function proportional(n: number, v: number, d: number) {
   return Number(sign*(2n*r>b || (2n*r===b && q%2n===1n) ? q+1n:q));
 }
 
+function pendingAtRevision(book: Book): string[] | null {
+  if (!book.checkpoint) return null;
+  try {
+    const cached = JSON.parse(book.checkpoint) as { revision?: unknown; currency?: unknown; generation?: unknown; pending?: unknown } | null;
+    if (cached && cached.revision === book.revision && cached.currency === book.functional_currency &&
+        cached.generation === book.generation && Array.isArray(cached.pending) &&
+        cached.pending.every((key) => typeof key === "string")) return cached.pending;
+  } catch {
+    // The journal remains readable when an old or damaged checkpoint has to be rebuilt.
+  }
+  return null;
+}
+
 async function reconcile(db: SqlDriver) {
-  if (!(await db.select<Book>("SELECT id FROM local_business_book WHERE id=1")).length) return {currency:null, pending:[] as string[]};
+  const [current] = await db.select<Book>(JOURNAL_BOOK);
+  if (!current) return {currency:null, pending:[] as string[]};
+  const cachedPending = pendingAtRevision(current);
+  if (cachedPending) return {currency:current.functional_currency, pending:cachedPending};
   const snapshot = await db.snapshot<unknown>([
-    {sql:"SELECT functional_currency,revision FROM local_business_book WHERE id=1"},
+    {sql:JOURNAL_BOOK},
     {sql:"SELECT id,uuid,name,currency,opening_balance_cents,COALESCE(opening_balance_on,substr(created_at,1,10)) AS day FROM accounts"},
     {sql:`SELECT t.id,t.uuid,t.account_id,t.description,t.category,t.kind,t.amount_cents,t.booked_on,t.settlement_status,e.settlement_allocations AS downloaded,
        CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END AS currency
@@ -108,7 +128,7 @@ async function reconcile(db: SqlDriver) {
     {sql:`SELECT s.uuid,s.account_id,a.transaction_id,a.settled_amount,s.settled_currency,s.settlement_date,s.fee_amount,
        count(*) OVER (PARTITION BY s.id) AS members FROM settlements s JOIN settlement_allocations a ON a.settlement_id=s.id WHERE s.status='confirmed' ORDER BY s.id,a.id`},
     {sql:"SELECT name,parent,system_key,kind FROM categories"},
-    {sql:"SELECT * FROM local_journal_entries ORDER BY id"}
+    {sql:"SELECT * FROM local_journal_entries WHERE id IN (SELECT MAX(id) FROM local_journal_entries GROUP BY source_key) ORDER BY id"}
   ]);
   const [book] = snapshot[0] as Book[];
   if (!book) return {currency:null,pending:[] as string[]};
@@ -176,12 +196,21 @@ async function reconcile(db: SqlDriver) {
     track(lines);
   }
   for (const [key,old] of latest) if (!sync.has(key) && old.entry_kind==="posting") reverse(old);
-  if (writes.length) {
-    // A source edit or concurrent posting invalidates the entire conversion. Removing all book data makes this insert fail too.
-    await db.transaction([{sql:`INSERT INTO local_business_book(id,functional_currency,revision)
+  // Validate even when there are no postings: an input changed during this pass must
+  // not be covered by its checkpoint. Posting triggers update revision before we save it.
+  await db.transaction([
+    {sql:`INSERT INTO local_business_book(id,functional_currency,revision)
         VALUES (1,?,CASE WHEN EXISTS(SELECT 1 FROM local_business_book WHERE id=1) THEN 0 ELSE -1 END)
-        ON CONFLICT(id) DO UPDATE SET revision=CASE WHEN revision=? THEN revision ELSE -1 END`,params:[target,book.revision]},...writes]);
-  }
+        ON CONFLICT(id) DO UPDATE SET revision=CASE
+          WHEN revision=? AND functional_currency=? AND
+            (SELECT value FROM settings WHERE key='local_journal_generation') IS ?
+          THEN revision ELSE -1 END`,params:[target,book.revision,target,book.generation]},
+    ...writes,
+    {sql:`INSERT INTO settings(key,value)
+        SELECT 'local_journal_checkpoint',json_object('revision',revision,'currency',functional_currency,'generation',?,'pending',json(?))
+        FROM local_business_book WHERE id=1
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value`, params:[book.generation, JSON.stringify(pending)]},
+  ]);
   return {currency:target,pending};
 }
 

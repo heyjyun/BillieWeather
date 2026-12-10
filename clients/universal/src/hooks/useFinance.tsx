@@ -95,7 +95,7 @@ async function readFinance(store: FinanceStore) {
   await drainTagRules(store.sql);
   await syncLocalBusinessJournal(store.sql);
   const [transactions, statements, rules, currency, settings, categories, accounts, merchants, projects, tags] = await Promise.all([
-    store.transactions(), store.statements(), store.rules(), store.currency(),
+    store.refreshTransactions(), store.statements(), store.rules(), store.currency(),
     store.webSyncSettings(), store.categoryRows(), store.ledger.accounts({ includeArchived: true }),
     store.ledger.dimensions("merchant", { includeArchived: true }), store.ledger.dimensions("project", { includeArchived: true }), store.ledger.dimensions("tag", { includeArchived: true }),
   ]);
@@ -107,6 +107,8 @@ async function readFinance(store: FinanceStore) {
 const APP_OPENED_AT = new Date().toISOString();
 
 const FinanceContext = createContext<FinanceContextValue | null>(null);
+type FinanceBook = Pick<FinanceContextValue, "store" | "accounts" | "currency" | "refresh" | "ownerKey" | "activeDatabaseId">;
+const FinanceBookContext = createContext<FinanceBook | null>(null);
 
 /**
  * `ownerKey`: the signed-in account's owner key (services/databases.ts ownerKeyFor); `emailKey` the
@@ -204,11 +206,13 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
     syncing.current.add(store);
     const publish = (next: SyncState) => { if (activeStore.current === store) setSync(next); };
     let owned = false;
+    let settingsOnly = false;
     try {
       if (ownerKey && (await store.owner()) !== ownerKey) return;
       owned = true;
       publish({ status: "checking" });
       const outcome = await syncFromWeb(store, token, { force });
+      settingsOnly = outcome.status !== "updated";
       publish(outcome.status === "updated" ? { status: "updated", result: outcome.result } : { status: outcome.status });
     } catch (caught) {
       if (caught instanceof AccountError && caught.code === "unauthorized") {
@@ -222,7 +226,19 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
       }
     } finally {
       try {
-        if (owned) await load(store);
+        if (owned && activeStore.current === store) {
+          // An unchanged version only records the time of the check. A failed apply may
+          // already have written data, so that path still reloads the book.
+          if (settingsOnly) {
+            const settings = await store.webSyncSettings();
+            if (activeStore.current === store) {
+              setSyncEnabledState(settings.enabled);
+              setLastChecked(settings.checkedAt);
+            }
+          } else {
+            await load(store);
+          }
+        }
       } catch {
         publish({ status: "failed" });
       } finally {
@@ -375,12 +391,25 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
   }, [claim, ownerKey, openById, commitRegistry, start, failOpen]);
 
   const categoryTree = useMemo(() => new CategoryTree(data.categories), [data.categories]);
+  // A failed read reports the database fault without making the caller retry
+  // its already committed operation.
+  const refresh = useCallback(async () => {
+    if (!state) return;
+    try {
+      await load(state.store);
+    } catch (reason) {
+      if (activeStore.current === state.store) failOpen(reason);
+    }
+  }, [state, load, failOpen]);
+
+  const book = useMemo<FinanceBook | null>(() => state ? {
+    store: state.store, accounts: data.accounts, currency: data.currency, refresh, ownerKey, activeDatabaseId: state.activeId,
+  } : null, [state, data.accounts, data.currency, refresh, ownerKey]);
+
   const value = useMemo<FinanceContextValue | null>(
     () => state ? {
       ...data, ...state, categoryTree, sync, syncEnabled, lastChecked,
-      // Called after a change was saved. If the book cannot be read back, saying so is the truth; reporting
-      // the saved change as failed would invite saving it twice.
-      refresh: () => load(state.store).catch((reason: unknown) => { if (activeStore.current === state.store) failOpen(reason); }),
+      refresh,
       syncNow: async (force = true) => {
         await runSync(state.store, force);
         void reportMetadata();
@@ -530,7 +559,7 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
         if (id === state.activeId) await activate(remaining[0].id);
       },
     } : null,
-    [data, state, categoryTree, registry, sync, syncEnabled, lastChecked, databaseName, reporting, reportMetadata, load, runSync, activate, openById, commitRegistry, failOpen, ownerKey, emailKey, aliases],
+    [data, state, categoryTree, registry, sync, syncEnabled, lastChecked, databaseName, reporting, reportMetadata, refresh, load, runSync, activate, openById, commitRegistry, failOpen, ownerKey, emailKey, aliases],
   );
 
   if (claim) {
@@ -559,7 +588,7 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
       </div>
     );
   }
-  if (!value) return <div className="bw-boot"><StatusIndicator>{m.boot.opening}</StatusIndicator></div>;
+  if (!value || !book) return <div className="bw-boot"><StatusIndicator>{m.boot.opening}</StatusIndicator></div>;
   if (value.persistent && !databaseName) {
     return (
       <NameDatabase
@@ -570,13 +599,22 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
       />
     );
   }
-  return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;
+  return <FinanceContext.Provider value={value}>
+    <FinanceBookContext.Provider value={book}>{children}</FinanceBookContext.Provider>
+  </FinanceContext.Provider>;
 }
 
 export function useFinance(): FinanceContextValue {
   const value = useContext(FinanceContext);
   if (!value) throw new Error("useFinance must be used inside FinanceProvider");
   return value;
+}
+
+/** Active book fields for account readers that do not need sync state or settings. */
+export function useFinanceBook(): FinanceBook {
+  const book = useContext(FinanceBookContext);
+  if (!book) throw new Error("useFinanceBook must be used inside FinanceProvider");
+  return book;
 }
 
 /** The open book's category tree, or null outside a FinanceProvider (previews and isolated components). */

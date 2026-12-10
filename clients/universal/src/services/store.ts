@@ -112,6 +112,7 @@ const TRANSACTIONS_SQL = `SELECT t.*, CASE WHEN e.transaction_id IS NOT NULL THE
   FROM transactions t LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id LEFT JOIN statements s ON s.id=t.statement_id
   LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id
   WHERE t.deleted_at IS NULL AND t.settled_into_id IS NULL ORDER BY t.booked_on DESC, t.id DESC`;
+const TRANSACTION_VIEW_REVISION = "SELECT value FROM settings WHERE key = 'local_transaction_view_revision'";
 /** Imported statements only: the hidden manual-entries container (ledger.ts) is not a statement to people. */
 const REAL_STATEMENTS = "COALESCE(source_format, '') <> 'manual'";
 
@@ -361,6 +362,21 @@ export class FinanceStore {
 
   async statements(): Promise<Statement[]> {
     return (await this.db.select<Row>(`SELECT * FROM statements WHERE ${REAL_STATEMENTS} ORDER BY id`)).map(toStatement);
+  }
+
+  private transactionView?: { revision: string; rows: Transaction[] };
+
+  /**
+   * The provider can reuse the last read across unrelated edits. SQLite updates the token
+   * with every source of the view, including dimension names and statement currency.
+   */
+  async refreshTransactions(): Promise<Transaction[]> {
+    const [current] = await this.db.select<Row>(TRANSACTION_VIEW_REVISION);
+    if (this.transactionView && current?.value === this.transactionView.revision) return this.transactionView.rows;
+    const [[version], rows] = await this.db.snapshot<Row>([{ sql: TRANSACTION_VIEW_REVISION }, { sql: TRANSACTIONS_SQL }]);
+    const transactions = rows.map(toTransaction);
+    this.transactionView = typeof version?.value === "string" ? { revision: version.value, rows: transactions } : undefined;
+    return transactions;
   }
 
   /** Every live entry (imported and manual). Entries in the trash are left out. */
