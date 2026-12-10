@@ -1,5 +1,7 @@
 # Conflict register: Fable deep architecture campaign
 
+> **RESOURCE ALERT (coordination pass 2, 2026-12-10 13:57 CST):** load averages 39.7 / 47.3 / 59.1 on 12 cores (threshold 20, above it for at least 50 minutes), swap 4405 of 6144 MB, 50 ruby/pytest/vitest/cargo processes, 3 test slots held. Sub-leads should cap concurrent heavy suites (fewer helpers) until load falls below 20. Reported to the lead.
+
 Maintained by the coordination agent (`claude-b2962c5e-coord`). Part A and part B are written from repository
 records only: nothing on the Production Mac, GitHub settings or any live service was inspected, and `git fetch` was
 last run by the lead at 2026-12-10 11:55 CST. Part C is refreshed on every coordination pass.
@@ -322,3 +324,11 @@ What must be compared or transferred when the owner reconciles (nothing here is 
 5. Task 01 files edited today: `lib/billie_finance_signal.rb` (modified, +2/-1, the `EXCLUDED` addition; decision L-1), `app/models/finance/*`, `app/services/finance/fx/portfolio.rb`, `app/services/finance/materialization*`; Task 01 owns them, so every edit must be merged with its latest version from the Production Mac.
 6. `ops/cloud-run/**` edits (WS12, L-3) and `ops/release_db.py` (modified, uncommitted): compare against the Production Mac's `ops/` which the migration lead edits routinely; the Cloud Run, Cloudflare and release tooling there is live.
 7. Uncommitted WIP: about 304 modified or untracked paths under Fable claims; the snapshot is `~/.billieweather-dev/campaigns/claude-b2962c5e/wip-20261210T1302/`. Only committed work travels with a push.
+
+### Pass 4 (coordination pass 2): 2026-12-10 13:58 CST (HEAD `824f9c7d`)
+
+- Hotspots held more than 20 minutes: `finance_controller.rb` by ws04 (since 12:10, 108 min; C-14 still open, WS03 and WS05 still need it), `store.ts` by ws03-a (since 12:38, 80 min; ws03-a now holds 3 paths, so this is probably stale). Released since pass 1: `db/schema.rb` (unclaimed), `src-tauri/migrations`, `base_controller.rb`, identity `main.py` (not in the claims list any more).
+- Migrations: no duplicate number anywhere. Rails `110000` was committed (824f9c7d) while `20261210020000` (WS02 journal outbox) and `20261210070000` (WS07) are still untracked: they are older timestamps, so a later commit sorts before `110000` and `schema.rb` version stays `110000`; harmless, but each needs `db/schema.rb` updated by its committer. SQLite `0039` and identity `0008`, `0009` still untracked.
+- Unclaimed untracked files: `packages/finance-core/test/budgetMinorUnits.test.ts` (probably WS06; its sub-lead should claim or commit) and `NIGHTLY_REVIEW.md` (intentional, never staged).
+- Doubled prefixes: none.
+- Conflicts between agents: none new. The LOW agent skipped PWA-148 (WS04 holds the locale files): WS04 sub-lead to take it. VL2-1: `03f9ba9e` regresses over-long date parameters into a 500.

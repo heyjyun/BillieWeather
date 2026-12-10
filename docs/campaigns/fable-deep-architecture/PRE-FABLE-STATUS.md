@@ -1,18 +1,25 @@
 # Pre-Fable status
 
-Maintained by `claude-b2962c5e-coord3` (Sonnet 5.5). Pass 1: 2026-12-10 13:10 CST, HEAD `7ca7b6fd`, 96 commits ahead of `origin/main`, 0 behind.
+Maintained by `claude-b2962c5e-coord3` (Sonnet 5.5). Pass 2 refreshed the dashboard at 13:58 CST (HEAD `824f9c7d`); the sections below are from pass 1 (13:10 CST, HEAD `7ca7b6fd`), 96 commits ahead of `origin/main`, 0 behind.
 Tree: about 304 modified or untracked paths (Fable WIP, uncommitted).
 
-## Parallel execution dashboard (pass 1, 13:10 CST, HEAD `a6306a4c`)
+## Parallel execution dashboard (pass 2, 13:58 CST, HEAD `824f9c7d`)
 
-- Agents launched: 12 Fable workstream agents plus 4 Fable helpers (ws03-a, ws03-b, ws09-a, ws11-a) and Fable coordinators/verifier, all stopped 12:55; pre-Fable: lead (Opus), 6 triage sub-leads, verification lead (`vl`, and a `vl2` claim now), handoff agent, coordination (this, Sonnet). Peak Fable concurrency was about 20 (12 workstreams + helpers + vl + coordinators).
-- Running now, by evidence: claims show `vl2` and `coord3` newly active; recent commits `bb01b232` (lead brief) and `a6306a4c` (verification skeleton). No `-x` helper label holds a claim yet and no triage sub-lead has committed. 46 claude-related processes are visible, so launches are in progress; the exact count of running agents cannot be read from claims.
-- Models: Fable (paused) 16+, Opus 5.5 about 9 (lead, 6 sub-leads, vl, handoff), Sonnet 1 (coord3), Haiku 0.
-- Active tasks: implementation, none committed yet by sub-leads; verification, `PRE-FABLE-VERIFICATION.md` skeleton only (`a6306a4c`). Completed: 46 campaign commits since `468f69e1`; registry classified. Queued: all 107 needs-investigation and 27 requires-Fable items. Blocked: C-14, C-13 (see below).
-- File ownership: every Fable claim (about 377 paths, 16 Fable labels) still stands; the sub-lead for a pair of workstreams works under that pair's labels.
-- Test status: no suite result recorded by the verification lead yet. A baseline lives in VERIFICATION-REPORT.md (untracked, vl).
-- Resource contention (13:06): load averages 18.4 / 10.4 / 19.2 (12 cores), swap 4787 of 6144 MB used (78%, 1357 MB free), 18 ruby/pytest/vitest/cargo processes, test-slot directory holds 1 entry. Not yet above the load-20 threshold, but swap is close to full: new heavy suites should wait for a slot. Re-check next pass; if load stays above 20 or swap grows, it goes to the top of CONFLICT-REGISTER.md.
-- Remaining Fable assignments: 27 requires-Fable registry items (WS01, 02, 03, 05, 06, 08 design workstreams). Under the owner routing amendment (bb01b232) the sub-leads may reclassify these to Opus with written reasons.
+- Running by evidence (claims and commits since 13:05): `vl2` (verification, commits at 13:07 to 13:55), `handoff` (55b524a8), `oos` / `oos-a` / `oos-b` (out-of-scope-item agents; 31 claims), `ws12-a`, `ws06-x` (first `-x` helper), WS01 sub-lead (75fd0e8d, be2877cf, f9408598, 52f89e97), WS02+07, WS03+05, WS06+10, WS09+11 sub-leads (commits 13:22 to 13:55), a LOW agent (03f9ba9e, 5e72e57b, 22488a4f). Pass-1 labels `ws03-a`, `ws11-a`, `ws09-a` no longer or barely hold claims. 50 test processes (ruby, pytest, vitest, cargo) were live at 13:57.
+- Models: Fable 0 (paused). Opus: lead, 6 sub-leads, vl2, handoff and their helpers; Sonnet: coord3, oos and LOW agents likely; models of helpers cannot be read from claims.
+- Commits since pass 1 (`a0ad5590`): 37, by workstream:
+  - WS01: `75fd0e8d` (F1), `37ab112d` (N-SEC-1), `be2877cf` (record), `f9408598`, `52f89e97` (PWA-215, 217)
+  - WS02/07: `decf7c89` (PWA-199), `47ac267f` (PWA-030), `824f9c7d` (PWA-018, index migration 110000)
+  - WS03: `07b83a2c` (N-AI-2 command retry), `3fe826e7` (migration0038 test)
+  - WS04: `66285ae4` (email sign-up verified by the starting client)
+  - WS09: `f1e44cc2` (PWA-183). WS10: `4599f1d8` (privacy-policy proposal only, not a fix), `5a135c29` (N-PERF-4 streaming)
+  - WS11: `3d1818f9`, `53de9713`. WS12: `4ffe8524`, `f179bed5` (O6), `3975e550`, `da04d69f`, `f5c7a77e`, `5f7d0016`, `85fe44a1`
+  - Cross-tenant sweep `15efc62d` (PWA-116). LOW: `03f9ba9e`, `5e72e57b`, `22488a4f`
+  - Verification: `93bf11ed`, `7c62d835`, `93213678`, `d7940c55`, `ccaee9fd`, `81991a6b`. Records: `2ccb1937`, `4db288e6`, `55b524a8`
+- Verification result so far: VL2-1, `03f9ba9e` regresses over-long date params into a 500 (reproduction attached; needs a repair by the LOW or WS07 agent); OCR browser test residual `railsBrowser.real.test.ts` (30 s hook default).
+- Claims: about 360 across 22 labels. Biggest: ws07 68, ws04 64, ws09 28, ws12 25, ws10 25, ws06 22, oos 20, ws02 19, ws03 17.
+- Resource contention (13:57): **load averages 39.7 / 47.3 / 59.1 on 12 cores (above the 20 threshold, sustained for 50 minutes)**, swap 4405 of 6144 MB used (72%, down from 78%), 50 test processes, 3 entries in `.test-slots`. Written at the top of CONFLICT-REGISTER.md.
+- Remaining Fable assignments: 26 requires-Fable registry items (one reclassified); see FABLE-HANDOFF.md for the lead's split.
 
 ## Agents
 
@@ -53,7 +60,7 @@ Hygiene: no doubled-prefix labels (`claude-b2962c5e-claude-...`) found. Untracke
 
 ## Task registry (class from the pre-Fable pass; field `pre_fable` per task)
 
-fixed-earlier 42, fixed-here 10, superseded (checked clean, refuted, info) 74, needs-investigation 107, requires-Fable 27, requires-owner 3, blocked-by-other-campaign 7, confirmed-for-immediate-repair 0. 270 findings plus the index entry. The classification is mechanical (commit subjects, registry status, workstream design split); nothing was re-verified against code, so needs-investigation and requires-Fable are defaults, not findings. The triage agents should promote items to confirmed-for-immediate-repair when they verify them.
+Pass 2: fixed-earlier 42, fixed-here 30, superseded (checked clean, refuted, info) 74, needs-investigation 88, requires-Fable 26, requires-owner 3, blocked-by-other-campaign 7, confirmed-for-immediate-repair 0. 270 findings plus the index entry. The classification is mechanical (commit subjects, registry status, workstream design split); nothing was re-verified against code, so needs-investigation and requires-Fable are defaults, not findings. The triage agents should promote items to confirmed-for-immediate-repair when they verify them.
 
 ## Open blockers
 
