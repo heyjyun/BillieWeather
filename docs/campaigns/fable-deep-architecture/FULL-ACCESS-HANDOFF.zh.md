@@ -1,6 +1,6 @@
 # BillieWeather 工程交接 · 2026-12-10
 
-本文件是本地开发 Mac 上 Deep Architecture、Security & Financial Integrity 活动的接手入口。所有 12 个工作流和原 Fable 设计任务均已移交。所有者要求本轮安全暂停。新会话应先读取本文件、下面所指的工作流检查点和登记表，再接续现有实现。
+这是原活动的接手入口。2026-12-10 已从 `a4788ff5` 恢复，十二个工作流继续在本地 `main` 上推进。下文保留首次暂停的历史上下文。接续当前状态时，请使用同一线程和 checkout，先核对 `CODEX-TRANSFER-STATUS.md` 最新验证轮、`CODEX-TASK-REGISTRY.json` 的逐项结论及 `RECOVERY.md` 的最新恢复包。暂停时列出的产品 WIP 已提交；仍留在工作树的历史材料见 `CLAUDE-CHECKPOINT.md` 第 4 节。
 
 ## 如何开始
 

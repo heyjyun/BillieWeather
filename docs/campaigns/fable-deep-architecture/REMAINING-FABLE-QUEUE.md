@@ -181,3 +181,5 @@ tests another provider needs:
 Set the registry state to BLOCKED with `owner_decision` "return to Fable" (not the owner's decision to take, only to start the
 Fable session with `FABLE-MASTER-PROMPT.md`), keep all work on `main`, and continue with independent tasks. Do not return a task
 merely because it is hard or the context is long.
+
+D05 接口依赖已在本地逐项核对。本机可见 `app/services/ai/grounding.rb`，仓库引用只有 `main` 和 `origin/main`，没有另一台 Mac 的 FIE V2 实现。收到该实现的提交或接口清单后，才能比对金额、来源、币种、日期及四舍五入的归属，并决定哪些测试可沿用现有实现。D07 的队列选择和重启后的验收条件见 WS04。
