@@ -76,7 +76,8 @@ module ClientApi
           end
         end
       rescue Finance::AskBillie::InvalidQuestion, Finance::AskBillieGlobal::InvalidQuestion, Ai::Error => error
-        render json: {error: error.message}, status: :unprocessable_entity
+        code = error.is_a?(Ai::Error) ? error.code.to_s : "invalid_question"
+        render json: {error: code, message: error.message}, status: :unprocessable_entity
       end
 
       private

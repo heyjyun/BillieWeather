@@ -34,7 +34,7 @@ module ClientApi
         insight.update!(action_state: EVENT_ACTION_STATE[kind]) if EVENT_ACTION_STATE.key?(kind)
         render json: card_json(insight.reload)
       rescue ActiveRecord::RecordInvalid => error
-        render json: {error: error.message}, status: :unprocessable_entity
+        render json: {error: "invalid", fields: error.record.errors.attribute_names.map(&:to_s)}, status: :unprocessable_entity
       end
 
       def update_rating
