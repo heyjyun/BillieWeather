@@ -2,6 +2,9 @@ class SessionsController < Devise::SessionsController
   include Sessions::ControllerBase
 
   layout "billie"
+  # Declared before the other prepended callbacks so that it runs after them (rate limit, CSRF check) and before
+  # Bullet Train's callbacks, which can authenticate the posted password.
+  prepend_before_action :refuse_unusable_password, only: :create
   # Password guessing from one address: 10 a minute is far above any person, and Devise lockable still limits
   # attempts per account. prepend: Bullet Train's callbacks read current_user, which can authenticate the posted
   # password, so the limit must run before them or a throttled request would still sign in.
@@ -38,6 +41,22 @@ class SessionsController < Devise::SessionsController
   end
 
   private
+
+  # bcrypt raises on a NUL byte, so such a password would end in a 500. It can never be right: answer exactly as
+  # for any wrong password (Warden's failure app re-renders the form; Login History records the failure as usual).
+  def refuse_unusable_password
+    password = params.dig(:user, :password)
+    return unless password.is_a?(String) && password.include?("\0")
+    # Runs before set_locale: choose from visitor preferences only, as restart_sign_in does.
+    throw :warden, auth_options.merge(message: :invalid, locale: visitor_locale)
+  end
+
+  # A failed sign-in re-renders the form through #new (Devise's recall), which builds a User from the posted
+  # parameters. The form never shows the password again, and assigning it would hash it a second time (and raise
+  # on a password bcrypt cannot hash), so #new leaves it out.
+  def sign_in_params
+    (action_name == "new") ? super.except(:password) : super
+  end
 
   def sign_in_rate_limited
     prevent_sign_in_caching

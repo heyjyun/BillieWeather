@@ -104,7 +104,9 @@ Devise.setup do |config|
   # It will change confirmation, password recovery and other workflows
   # to behave the same regardless if the e-mail provided was right or wrong.
   # Does not affect registerable.
-  # config.paranoid = true
+  # BillieWeather: on, so neither the sign-in form, the reset/unlock/confirmation forms nor the time a wrong
+  # sign-in takes tells whether an address has an account (unknown addresses are hashed too).
+  config.paranoid = true
 
   # By default Devise will store the user in session. You can skip storage for
   # particular strategies by setting this option.
@@ -307,3 +309,16 @@ Devise.setup do |config|
   # so you need to do it manually. For the users scope, it would be:
   # config.omniauth_path_prefix = '/my_engine/users/auth'
 end
+
+# A password containing a NUL byte can never match a stored one (bcrypt cannot hash it, so no account can
+# have one), but bcrypt raises ArgumentError on it, which turned a wrong password into a 500. Every caller of
+# valid_password? (app sign-in, account deletion, password change) gets a plain "no" instead. The website's
+# sign-in form refuses such a password before Devise sees it (SessionsController#refuse_unusable_password),
+# because paranoid mode also hashes the password of an unknown address.
+module BillieNulSafePassword
+  def valid_password?(password)
+    return false if password.is_a?(String) && password.include?("\0")
+    super
+  end
+end
+Devise::Models::DatabaseAuthenticatable.prepend(BillieNulSafePassword)

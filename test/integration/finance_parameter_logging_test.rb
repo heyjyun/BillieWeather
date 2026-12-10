@@ -16,4 +16,12 @@ class FinanceParameterLoggingTest < ActiveSupport::TestCase
     assert_equal "macos", result["platform"]
     assert_equal 7, result["sequence"]
   end
+
+  test "sign-in credentials from Google are redacted" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    result = filter.filter("assertion" => "synthetic-assertion", "id_token" => "synthetic.jwt.value", "locale" => "en")
+    assert_equal "[FILTERED]", result["assertion"]
+    assert_equal "[FILTERED]", result["id_token"]
+    assert_equal "en", result["locale"]
+  end
 end

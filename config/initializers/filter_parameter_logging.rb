@@ -7,6 +7,9 @@ Rails.application.config.filter_parameters += [
   :model, :family, :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   :file, :description, :current_balance, :content, :rows, :amount, :bank_account, :account_number, :account_last4,
   :code, :state, :credential, :google_uid, :items,
+  # A Google sign-in assertion (ClientApi::GoogleAssertion) is a single-use bearer credential. (`id_token` is already
+  # covered by :token.)
+  :assertion,
   # Transaction search words ("pharmacy", a payee name) describe someone's spending.
   :search, :suggestion,
   # A new Ask Billie question may describe private finances even before the service validates it.

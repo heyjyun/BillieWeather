@@ -62,16 +62,20 @@ class AuthenticationSystemTest < ApplicationSystemTestCase
     click_button "Send reset link"
     assert_selector "#user_email:invalid"
 
+    # Devise paranoid mode: an unknown address gets the same answer as a real one, so the form does not reveal
+    # which addresses have an account.
+    paranoid_notice = "If your email address exists in our database, you will receive a password recovery link"
     fill_in "user_email", with: "not.andrew.culver@gmail.com"
     click_button "Send reset link"
-    assert_current_path user_password_path
-    assert_selector "[role='alert']", text: "Email address not found"
+    assert_text paranoid_notice
+    assert_no_text "not found"
 
+    click_link "Forgot your password?"
     perform_enqueued_jobs do
       clear_emails
       fill_in "user_email", with: user.email
       click_button "Send reset link"
-      assert_text("You will receive an email with instructions on how to reset your password in a few minutes.")
+      assert_text paranoid_notice
     end
 
     open_email user.email

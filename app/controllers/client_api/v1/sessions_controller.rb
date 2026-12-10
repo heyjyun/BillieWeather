@@ -20,6 +20,9 @@ module ClientApi
 
         @login_method = "app_password"
         password_ok = false
+        # An unknown address costs one bcrypt comparison too, so the response time does not reveal which
+        # addresses have an account.
+        compare_dummy_password(password) unless user
         unless user&.valid_for_authentication? { password_ok = user.valid_password?(password) }
           # "locked" is revealed only to someone who proved the password; otherwise a locked address would be
           # distinguishable from an unknown one (account-existence oracle).
@@ -59,6 +62,14 @@ module ClientApi
         else
           render json: {error: error.code}, status: :unauthorized
         end
+      end
+
+      # Same cost as checking a real account's password (Devise's own comparison and stretches). A password bcrypt
+      # cannot hash (a NUL byte) is refused by valid_password? without hashing, for known and unknown addresses alike.
+      DUMMY_PASSWORD_DIGEST = Concurrent::Delay.new { Devise::Encryptor.digest(User, SecureRandom.hex(32)) }
+      private def compare_dummy_password(password)
+        return if password.include?("\0")
+        Devise::Encryptor.compare(User, DUMMY_PASSWORD_DIGEST.value, password)
       end
 
       # Same rule as the website: an account Devise considers inactive (locked, or an unconfirmed
