@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Transaction } from "@billie/shared-types";
 import { Dashboard } from "../src/pages/Dashboard";
 import { I18nProvider } from "../src/i18n";
@@ -10,7 +10,10 @@ import { CategoryTree } from "@billie/finance-core";
 const finance = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("../src/hooks/useFinance", () => ({ useFinance: () => finance.current, useOptionalCategoryTree: () => null }));
 vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ account: null, getToken: () => null }) }));
-afterEach(cleanup);
+// The Overview opens on "This month" and greets by the hour, both read from the device clock. The clock is
+// pinned (the date only; timers stay real for waitFor) so the same assertions run on every day, hour and zone.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 15, 9, 0) }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 function txn(id: number, description: string, amountCents: number, kind: Transaction["kind"], accountId: number, bookedOn: string): Transaction {
   return { id, statementId: 1, description, amountCents, kind, accountId, bookedOn, category: kind === "income" ? "Income" : "Shopping",
@@ -57,10 +60,16 @@ it("filters accounts and custom dates, with interactive month figures calculated
   await waitFor(() => expect(switchDatabase).toHaveBeenCalledWith("two"));
 });
 
-it("hides the Ledger choice for one ledger, opens on This month, and remembers a chosen range", async () => {
+// Local 23:30 on the last day of a month is already the next month in UTC for zones behind UTC, and local 00:30
+// on the first is still the previous month in UTC for zones ahead of it: a month taken from the UTC date fails
+// one of the two wherever the suite runs. February also checks the month's own last day.
+it.each([
+  ["Jan 31 23:30", new Date(2027, 0, 31, 23, 30), "Good evening! · Jan 1, 2027 – Jan 31, 2027 · USD"],
+  ["Feb 1 00:30", new Date(2027, 1, 1, 0, 30), "Good evening! · Feb 1, 2027 – Feb 28, 2027 · USD"],
+  ["Feb 29 09:00", new Date(2028, 1, 29, 9, 0), "Good morning! · Feb 1, 2028 – Feb 29, 2028 · USD"],
+])("hides the Ledger choice for one ledger, opens on This month of the device's local date (%s), and remembers a chosen range", async (_at, now, heading) => {
+  vi.setSystemTime(now);
   localStorage.clear();
-  const today = new Date();
-  const thisMonth = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(today);
   finance.current = {
     store: { ledger: { recurringRules: async () => [] } }, categoryTree: new CategoryTree([]), transactions: data, statements: [], currency: "USD", ownerKey: "owner-1",
     accounts: [{ id: 1, name: "Checking" }], activeDatabaseId: "one", databaseIds: ["one"], databaseName: "MacBook Air",
@@ -71,7 +80,7 @@ it("hides the Ledger choice for one ledger, opens on This month, and remembers a
   expect(screen.queryByText("MacBook Air")).toBeNull();
   expect(screen.getByRole("group", { name: "Financial filters" })).toBeTruthy();
   expect((screen.getByLabelText("Date range") as HTMLSelectElement).value).toBe("this_month");
-  expect(screen.getByRole("heading", { level: 1 }).parentElement!.textContent).toContain(thisMonth.split(" ")[0]);
+  expect(screen.getByRole("heading", { level: 1 }).parentElement!.textContent).toBe(`Financial Overview${heading}`);
   // The account, currency and range controls keep accessible names without visible labels.
   for (const name of ["Account", "Currency", "Date range"]) expect(screen.getByLabelText(name).closest("label")!.querySelector(".fo-sr")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Date range"), { target: { value: "last_year" } });
