@@ -450,3 +450,12 @@ Mac reached 25-83 during the run; rerun timing failures alone before classifying
 (HEAD at handover: `a9c9a079`; recompute with the loop in section 8 for later commits.)
 
 Recompute: `for c in $(git log --format=%h 468f69e1..HEAD); do git show --name-only --format= $c | grep -qv '^docs/' && ! grep -q $c PRE-FABLE-VERIFICATION.md && git log -1 --oneline $c; done`.
+
+## Codex verification on December 10
+
+| Set | Evidence | Verdict |
+| --- | --- | --- |
+| CX-A01 | Isolated 115dd3a5, synthetic registration and simulated Google flows. Identity 30 passed, one warning. Rails 3 passed, 25 assertions. | Partial. Remaining identity paths and real device coverage open. |
+| CX-A10 / B17 | Monthly USD/GBP examples silently changed dates before repair. Footer references aborted the draft. Rails e1073064 passed 149 tests. Client integration overlay matched Ruby on fixtures and passed Rails 23/105, Vitest 72/72 and tsc. | Repair verified, client d009abd7. |
+| CX-B19 | Archive a6f6ab5e with exactly the LOW overlay, Node 24, tsc and seven Vitest files. | 51/51 passed, 020a8154. |
+| CX-B10 | On 115dd3a5 four new commentary tests failed without the fix, including 719 JSON serializations for 720 rows. Five focused suites passed 39/39 with the WS09 overlay. On 56bb4695 plus overlay, a frozen-clock test selected the wrong request by timestamp; exact UUID fixed the test, 627/627 passed. | 56bb4695 and 8cc346a0 committed; separate BAIE suite outstanding. |
