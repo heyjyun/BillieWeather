@@ -108,7 +108,15 @@ function keysInSource(): Map<string, string> {
   };
   for (const file of sources()) {
     const text = readFileSync(file, "utf8");
+    // SQL fragments over the key column live in files that never name the table (pendingCloudWrites.ts).
+    for (const match of text.matchAll(/\bkey\s+(?:NOT\s+)?IN\s*\(((?:\s*'[a-z][a-z_.:]*'\s*,?)+)\)/g)) for (const item of match[1].matchAll(/'([^']+)'/g)) add(item[1], file);
+    for (const match of text.matchAll(/\bkey\s+GLOB\s+'([a-z][a-z_.:]*\*)'/g)) add(match[1], file);
     if (!/\bsettings\b|[sS]etting\(/.test(text)) continue;
+    // A key built from a literal prefix: "account_capture:" + id, "website_" + kind, `tax_snapshot:${year}`.
+    // Only on lines that say they are about a key or the settings table (other code builds ids the same way).
+    for (const line of text.split("\n").filter((l) => /\w[kK]ey\b|\bkey\b|\bsettings\b|[sS]etting\(/.test(l))) {
+      for (const match of line.matchAll(/["`]([a-z][a-z_.]*[:._])["`]\s*\+|`([a-z][a-z_.]*[:._])\$\{/g)) add(match[1] ?? match[2], file);
+    }
     // SQL comparisons of the key column: key = 'x', key GLOB 'x:*', key LIKE 'x.%', key IN ('a', 'b').
     for (const match of text.matchAll(/\bkey\s*(?:=|<>|GLOB|LIKE)\s*'([^'?$]+)'/g)) add(match[1], file);
     for (const match of text.matchAll(/\bkey\s+(?:NOT\s+)?IN\s*\(((?:\s*'[^']+'\s*,?)+)\)/g)) for (const item of match[1].matchAll(/'([^']+)'/g)) add(item[1], file);
@@ -129,16 +137,26 @@ function keysInSource(): Map<string, string> {
 const NOT_SETTINGS = new Set([
   "billie.", // localStorage keys (device preferences; see docs/architecture/data-lifecycle.md)
   "response_style", // the part after "assistant.state." (assistantPreferences.ts styleKey)
+  // Literals on key-related lines that are parts of other identifiers, not settings keys:
+  "modules.groups.", // i18n message keys
+  "occurrence:", "command:", // the part after "loan_repayment:" / "cloud_loan_allocation:<owner>:"
+  "http_", // error codes
+  "uncategorized_", "opening:", "settlement:", "downloaded:", "txn:", "link:", // journal source keys (local_journal_entries)
+  "statement:", // history group ids
+  "id:", // owner keys
 ]);
 
 describe("data manifest: settings keys", () => {
   it("classifies every settings key the source names", () => {
     const keys = [...keysInSource()].filter(([key]) => ![...NOT_SETTINGS].some((prefix) => key.startsWith(prefix)));
     // The scan must keep finding the keys we know are there (or it is silently testing nothing).
-    for (const known of ["owner_account_id", "web_sync_skip", "budget_template:", "loan_repayment:", "tax_snapshot:", "reports_sync_cursor", "assistant.pending.", "cloud_loan_allocation:", "website_market_prices", "report_id"]) {
+    for (const known of ["owner_account_id", "web_sync_skip", "budget_template:", "loan_repayment:", "tax_snapshot:", "reports_sync_cursor", "assistant.pending.", "cloud_loan_allocation:", "website_market_prices", "report_id", "account_capture:", "website_account_tags", "website_"]) {
       expect(keys.map(([key]) => key), `scan lost ${known}`).toContain(known);
     }
-    const unclassified = keys.filter(([key]) => !settingRule(key) && !settingRule(`${key}x`)).map(([key, file]) => `${key} (${file})`);
+    // A literal that ends in a separator is a prefix: it is classified when a prefix rule covers it, or when it
+    // only ever completes to exact keys that are ("website_" + kind).
+    const completes = (key: string) => /[:._]$/.test(key) && SETTING_RULES.some((rule) => !rule.key.endsWith("*") && rule.key.startsWith(key));
+    const unclassified = keys.filter(([key]) => !settingRule(key) && !settingRule(`${key}x`) && !completes(key)).map(([key, file]) => `${key} (${file})`);
     // Add a SETTING_RULES entry in src/services/dataManifest.ts: class (does it travel with a backup?), content, survivesDelete.
     expect(unclassified, "settings keys missing from SETTING_RULES").toEqual([]);
   });
