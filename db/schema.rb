@@ -3064,6 +3064,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_090000) do
     t.string "revoke_reason", limit: 32
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "reauth_purpose", limit: 40
+    t.datetime "reauth_verified_at"
     t.index ["token_digest"], name: "index_user_sessions_on_token_digest", unique: true
     t.index ["user_id", "revoked_at"], name: "index_user_sessions_on_user_id_and_revoked_at"
     t.check_constraint "(revoked_at IS NULL) = (revoke_reason IS NULL)", name: "user_sessions_revocation"
@@ -3113,6 +3115,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_090000) do
     t.datetime "managed_ai_consented_at"
     t.string "ask_billie_financial_access", limit: 10
     t.datetime "ask_billie_financial_access_at"
+    t.datetime "password_chosen_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["finance_owner_uid"], name: "index_users_on_finance_owner_uid", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true, where: "(google_uid IS NOT NULL)"
