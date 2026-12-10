@@ -17,6 +17,14 @@ class FinanceReceivableInvoiceTest < ActiveSupport::TestCase
     assert_equal "USD", @invoice.currency
   end
 
+  # PWA-161: payments.amount is numeric(15,2), so 10.005 used to be stored as 10.01 while the event recorded 10.005.
+  test "a payment with more than two decimals is refused, never rounded" do
+    error = assert_raises(Finance::ReceivableInvoice::InvalidOperation) { @invoice.record_payment!(amount: "10.005", received_on: Date.new(2026, 11, 1)) }
+    assert_equal "invalid_amount", error.message
+    assert_empty @invoice.payments.reload
+    assert_equal BigDecimal("10.5"), @invoice.record_payment!(amount: "10.50", received_on: Date.new(2026, 11, 1)).amount
+  end
+
   test "overpayment, non-positive amounts and payments on closed invoices are refused" do
     assert_raises(Finance::ReceivableInvoice::InvalidOperation) { @invoice.record_payment!(amount: "100.01", received_on: Date.new(2026, 11, 1)) }
     assert_raises(Finance::ReceivableInvoice::InvalidOperation) { @invoice.record_payment!(amount: "0", received_on: Date.new(2026, 11, 1)) }

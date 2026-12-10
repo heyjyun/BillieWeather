@@ -83,7 +83,9 @@ module Finance
         lock!
         raise InvalidOperation, "not_open" unless open?
         value = BigDecimal(amount.to_s)
-        raise InvalidOperation, "invalid_amount" unless value.positive? && value <= outstanding
+        # payments.amount is numeric(15,2): more decimals would be rounded silently (PWA-161), so refuse them as
+        # statement uploads do.
+        raise InvalidOperation, "invalid_amount" unless value.positive? && value <= outstanding && value == value.round(2)
         date = received_on.is_a?(Date) ? received_on : Date.iso8601(received_on.to_s)
         raise InvalidOperation, "before_issue" if date < issued_on
         had_promise = promise_active?
