@@ -21,7 +21,7 @@ function refuseSnapshot(owner: string | null, name: string): void {
 export function BackupPanel() {
   const { m, t } = useI18n();
   const x = m.ledger.backup;
-  const { store, databaseName, ownerKey, claimSlotForRestore, adoptRestored, openSnapshot } = useFinance();
+  const { store, databaseName, ownerKey, ownerAliases, claimSlotForRestore, adoptRestored, openSnapshot } = useFinance();
   const [passphrase, setPassphrase] = useState("");
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<{ bytes: Uint8Array } | null>(null);
@@ -58,7 +58,7 @@ export function BackupPanel() {
       const slot = await claimSlotForRestore();
       if (!slot) throw new BackupError("verify_failed", "no slot");
       const name = t("ledger.backup.restoredName", { name: content.book.name ?? "BillieWeather" }).slice(0, 60);
-      await restoreInto(slot.store.sql, content, { owner: ownerKey, name });
+      await restoreInto(slot.store.sql, content, { owner: ownerKey, ownerAliases, name });
       await adoptRestored(slot.id);
       setPending(null);
       setRestorePass("");

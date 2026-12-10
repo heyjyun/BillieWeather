@@ -15,25 +15,31 @@ import type { SqlDriver, SqlStatement } from "./store";
 import { pendingCloudWrite } from "./pendingCloudWrites";
 import { randomId } from "./ids";
 import { LOCAL_SCHEMA_VERSION } from "./migrations";
+import { contentSettingsSql, settingTravels, stationarySettingsSql, tablesWhere } from "./dataManifest";
 
 export const BACKUP_FORMAT = "billieweather-backup";
-export const BACKUP_VERSION = 1;
+/**
+ * The file format version this build writes. Readers accept every version up to their own and answer
+ * "made by a newer version" to anything later, so a change that an older build could misread bumps it.
+ * - 1: tables + row/total manifest + SHA-256 of the tables.
+ * - 2 (2026-12): adds `owner` (a digest of the account the book belonged to), covered by the checksum.
+ *   Builds from before version 2 answered "damaged" to a table or column they did not know; from version 2
+ *   on that is "made by a newer version" as well (docs/architecture/data-lifecycle.md, "Backup format").
+ */
+export const BACKUP_VERSION = 2;
+const READABLE_VERSIONS: readonly number[] = [1, 2];
 /** The local schema version these backups describe: derived from the migration files (migrations.ts). */
 export { LOCAL_SCHEMA_VERSION };
 
 type Row = Record<string, unknown>;
 type Cell = string | number | null;
 
-/** Tables restored in this order (parents before children, so foreign keys always resolve). */
-export const BACKUP_TABLES = [
-  "settings", "user_institutions", "account_categories", "accounts", "merchants", "projects", "tags", "account_tags", "crypto_holdings", "credit_facility_profiles",
-  "local_fixed_assets", "local_asset_valuations", "local_asset_loans", "local_loan_terms",
-  "recurring_rules", "account_currency_ledgers", "payment_instruments", "credit_facility_instruments", "account_display_preferences", "statements", "transactions", "settlements", "settlement_allocations", "recurring_match_members", "tag_rules", "tag_rule_suppressions", "tag_rule_pending", "transaction_tags", "transaction_links",
-  "custom_categories", "category_meta", "categories", "merchant_rules", "budgets", "budget_plans", "import_templates", "organize_runs", "audit_events", "fx_snapshots", "fx_currency_balances", "fx_transaction_evidence",
-  "local_journal_entries", "local_business_book",
-  // Report Studio (migration 0035). A backup from an older build has none of these: restoring it leaves them empty.
-  "report_definitions", "report_snapshots", "report_exports",
-] as const;
+/**
+ * Tables restored in this order (parents before children, so foreign keys always resolve): every table the
+ * data manifest marks `backup` (dataManifest.ts, in restore order). A backup from an older build lacks the
+ * tables that build did not have: restoring it leaves them empty.
+ */
+export const BACKUP_TABLES: readonly string[] = tablesWhere((rule) => rule.backup);
 
 /**
  * What migration 0011 does to a book from before the category tree, for restoring such a backup into a
@@ -69,16 +75,12 @@ const LEGACY_CATEGORY_STATEMENTS: readonly SqlStatement[] = [
 ];
 
 /**
- * Settings that describe the device copy, not the book: never restored (a restored copy gets its own).
- * `web_sync_skip` (cloud statements the person removed from this book, by file hash) is book data, like
- * `web_sync_enabled`: it is restored, so a restored book does not download those statements again.
+ * Which settings travel with a backup is decided key by key in the data manifest (SETTING_RULES): book data,
+ * book preferences and removal records do (`web_sync_skip`: a restored book must not download the removed
+ * statements again); the owner, this copy's device identity and sync positions, mirrors of website data and
+ * commands waiting to be sent do not (a copied pending command could post twice or run for another book).
  */
-const DEVICE_SETTINGS = new Set(["baie_knowledge", "report_id", "owner_account_id", "web_sync_version", "web_sync_checked_at", "website_tag_rule_book",
-  "website_account_categories", "website_account_tags", "website_user_institutions", "website_market_prices", "last_synced_at", "audit_purge"]);
-
-// A copied pending online command could post twice or execute for a different book.
-const CLOUD_LOAN_INTENT = "cloud_loan_allocation:";
-const portableSettings = `key NOT IN (${[...DEVICE_SETTINGS].map(key => `'${key}'`).join(", ")}) AND key NOT GLOB '${CLOUD_LOAN_INTENT}*'`;
+const portableSettings = `NOT ${stationarySettingsSql("key")}`;
 
 export interface BackupManifest {
   rows: Record<string, number>;
@@ -93,9 +95,14 @@ export interface BackupContent {
   schemaVersion: number;
   createdAt: string;
   book: { uuid: string | null; name: string | null; currency: string | null };
+  /**
+   * Version 2: `ownerDigest` of the account whose book this is, or null for a book that had no owner
+   * (signed out). Absent in version 1 files. A restore into another account is refused.
+   */
+  owner?: string | null;
   tables: Record<string, { columns: string[]; rows: Cell[][] }>;
   manifest: BackupManifest;
-  /** SHA-256 (hex) of JSON.stringify(tables). */
+  /** SHA-256 (hex) of JSON.stringify(tables) (version 1), or of JSON.stringify([tables, owner]) (version 2). */
   checksum: string;
 }
 
@@ -129,18 +136,31 @@ const b64 = (bytes: Uint8Array) => {
 const unb64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const safeInteger = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value);
+const newer = () => new BackupError("newer_version", "This backup was made by a newer version of BillieWeather.");
+
+/**
+ * What a backup records about its owner: a digest, so an unencrypted file does not carry the account id.
+ * It guards against restoring one account's book into another by mistake; it is not a secret.
+ */
+export const ownerDigest = (ownerKey: string) => sha256(`billieweather-backup-owner\n${ownerKey}`);
+/** The checksum a backup document of this version must carry. */
+export const backupChecksum = (content: Pick<BackupContent, "version" | "tables" | "owner">) =>
+  sha256(content.version >= 2 ? JSON.stringify([content.tables, content.owner ?? null]) : JSON.stringify(content.tables));
 
 /** Validate before any write, even when an internal caller did not use readBackup. */
 async function verifyContent(value: unknown): Promise<BackupContent> {
   if (!record(value) || value.format !== BACKUP_FORMAT) throw new BackupError("not_a_backup", "This is not a BillieWeather backup file.");
-  if (Number(value.version) > BACKUP_VERSION || Number(value.schemaVersion) > LOCAL_SCHEMA_VERSION) throw new BackupError("newer_version", "This backup was made by a newer version of BillieWeather.");
+  if (Number(value.version) > BACKUP_VERSION || Number(value.schemaVersion) > LOCAL_SCHEMA_VERSION) throw newer();
   const damaged = () => new BackupError("damaged", "The backup file is incomplete or damaged.");
-  if (value.version !== BACKUP_VERSION || !safeInteger(value.schemaVersion) || value.schemaVersion < 1 || !record(value.tables) || !record(value.manifest) || !record(value.book) ||
+  const version = value.version;
+  if (!READABLE_VERSIONS.includes(version as number) || (version === 1 ? Object.hasOwn(value, "owner") : !(value.owner === null || (typeof value.owner === "string" && /^[0-9a-f]{64}$/.test(value.owner)))) || !safeInteger(value.schemaVersion) || value.schemaVersion < 1 || !record(value.tables) || !record(value.manifest) || !record(value.book) ||
       typeof value.createdAt !== "string" || !Number.isFinite(Date.parse(value.createdAt)) || typeof value.checksum !== "string") throw damaged();
   const manifest = value.manifest;
   if (!record(manifest.rows) || !safeInteger(manifest.transactionsAmountCents) || !safeInteger(manifest.openingBalancesCents)) throw damaged();
+  const unknown: string[] = [];
   for (const [name, table] of Object.entries(value.tables)) {
-    if (!(BACKUP_TABLES as readonly string[]).includes(name) || !record(table) || !Array.isArray(table.columns) || !Array.isArray(table.rows)) throw damaged();
+    if (!BACKUP_TABLES.includes(name)) unknown.push(name);
+    if (!/^[a-z][a-z0-9_]{0,62}$/.test(name) || !record(table) || !Array.isArray(table.columns) || !Array.isArray(table.rows)) throw damaged();
     const columns = table.columns;
     if (columns.length === 0 || !columns.every((column) => typeof column === "string") || new Set(columns).size !== columns.length) throw damaged();
     if (!table.rows.every((row) => Array.isArray(row) && row.length === columns.length && row.every((cell) => cell === null || typeof cell === "string" || (typeof cell === "number" && Number.isFinite(cell))))) throw damaged();
@@ -150,7 +170,9 @@ async function verifyContent(value: unknown): Promise<BackupContent> {
   }
   if (!["settings", "statements", "transactions"].every((name) => Object.hasOwn(value.tables as object, name)) ||
       Object.keys(manifest.rows).some((name) => !Object.hasOwn(value.tables as object, name))) throw damaged();
-  if ((await sha256(JSON.stringify(value.tables))) !== value.checksum) throw damaged();
+  if ((await backupChecksum(value as unknown as BackupContent)) !== value.checksum) throw damaged();
+  // An intact file with a table this build has never heard of was written by a build that has it.
+  if (unknown.length) throw newer();
   return value as unknown as BackupContent;
 }
 
@@ -186,9 +208,11 @@ export async function createBackup(db: SqlDriver): Promise<BackupContent> {
   const existing = await tableNames(db);
   const names = BACKUP_TABLES.filter((table) => existing.has(table));
   const columns = await Promise.all(names.map((table) => columnsOf(db, table)));
-  const captured = await db.snapshot<Row>(names.map((table) => ({
+  // The owner is read in the same transaction as the rows it owns.
+  const [ownerRows, ...captured] = await db.snapshot<Row>([{ sql: "SELECT value FROM settings WHERE key = 'owner_account_id'" }, ...names.map((table) => ({
     sql: `SELECT * FROM ${table}${table === "settings" ? ` WHERE ${portableSettings}` : ""} ORDER BY rowid`,
-  })));
+  }))]);
+  const owner = ownerRows[0]?.value ? await ownerDigest(String(ownerRows[0].value)) : null;
   const tables: BackupContent["tables"] = {};
   names.forEach((table, index) => {
     tables[table] = { columns: columns[index], rows: captured[index].map((row) => columns[index].map((column) => (row[column] === undefined ? null : (row[column] as Cell)))) };
@@ -199,14 +223,14 @@ export async function createBackup(db: SqlDriver): Promise<BackupContent> {
   };
   return {
     format: BACKUP_FORMAT, version: BACKUP_VERSION, schemaVersion: LOCAL_SCHEMA_VERSION, createdAt: new Date().toISOString(),
-    book: { uuid: setting("book_uuid"), name: setting("database_name"), currency: setting("currency") },
+    book: { uuid: setting("book_uuid"), name: setting("database_name"), currency: setting("currency") }, owner,
     // Compute the manifest from the captured rows, rather than a second read that can disagree
     // when background sync changes the database while the backup is being assembled.
     tables, manifest: {
       rows: Object.fromEntries(Object.entries(tables).map(([name, table]) => [name, table.rows.length])),
       transactionsAmountCents: tables.transactions.rows.reduce((sum, row) => sum + Number(row[tables.transactions.columns.indexOf("amount_cents")]), 0),
       openingBalancesCents: tables.accounts?.rows.reduce((sum, row) => sum + Number(row[tables.accounts.columns.indexOf("opening_balance_cents")]), 0) ?? 0,
-    }, checksum: await sha256(JSON.stringify(tables)),
+    }, checksum: await backupChecksum({ version: BACKUP_VERSION, tables, owner }),
   };
 }
 
@@ -251,9 +275,9 @@ export async function readBackup(bytes: Uint8Array, passphrase?: string | null):
     throw new BackupError("not_a_backup", "This is not a BillieWeather backup file.");
   }
   if (!record(parsed) || parsed.format !== BACKUP_FORMAT) throw new BackupError("not_a_backup", "This is not a BillieWeather backup file.");
-  if (Number(parsed.version) > BACKUP_VERSION) throw new BackupError("newer_version", "This backup was made by a newer version of BillieWeather.");
+  if (Number(parsed.version) > BACKUP_VERSION) throw newer();
   if (parsed.encrypted) {
-    if (parsed.version !== BACKUP_VERSION || parsed.kdf?.name !== "PBKDF2" || parsed.kdf.hash !== "SHA-256" || !safeInteger(parsed.kdf.iterations) ||
+    if (!READABLE_VERSIONS.includes(parsed.version as number) || parsed.kdf?.name !== "PBKDF2" || parsed.kdf.hash !== "SHA-256" || !safeInteger(parsed.kdf.iterations) ||
         parsed.kdf.iterations < 100_000 || parsed.kdf.iterations > 1_000_000 || parsed.cipher?.name !== "AES-GCM" ||
         typeof parsed.kdf.salt !== "string" || typeof parsed.cipher.iv !== "string" || typeof parsed.data !== "string") {
       throw new BackupError("damaged", "The encrypted backup header is invalid.");
@@ -273,28 +297,49 @@ export async function readBackup(bytes: Uint8Array, passphrase?: string | null):
   return verifyContent(parsed);
 }
 
+export interface RestoreOptions {
+  /** The signed-in account: becomes the new copy's owner, and must be the backup's owner when the backup names one. */
+  owner?: string | null;
+  /** Other keys of the same account (its `email:` key from before the server sent an id). */
+  ownerAliases?: readonly string[];
+  name?: string | null;
+  /**
+   * Restore a backup that names another account anyway. No screen offers this; it exists for a support
+   * procedure where the person proves both accounts are theirs (docs/architecture/data-lifecycle.md).
+   */
+  allowOtherAccount?: boolean;
+}
+
 /**
  * Writes a verified backup into an EMPTY database (a new slot). Device-specific settings are not
  * restored; `owner` becomes the new copy's owner. After writing, counts and totals are compared with
  * the manifest: on any difference the database is emptied again and BackupError("verify_failed") is thrown.
  */
-export async function restoreInto(db: SqlDriver, content: BackupContent, options: { owner?: string | null; name?: string | null } = {}): Promise<BackupManifest> {
+export async function restoreInto(db: SqlDriver, content: BackupContent, options: RestoreOptions = {}): Promise<BackupManifest> {
   content = await verifyContent(content);
+  // One account's book is never attached to another account. A version 1 file names no owner and a book
+  // made signed out has none: those restore for whoever holds the file, as before.
+  if (options.owner && content.owner && !options.allowOtherAccount) {
+    const mine = await Promise.all([options.owner, ...(options.ownerAliases ?? [])].map(ownerDigest));
+    if (!mine.includes(content.owner)) throw new BackupError("other_account", "This backup belongs to another account.");
+  }
   const existing = await tableNames(db);
   // A new slot may already hold the default categories it was seeded with when it opened: not content.
   const seeded = (await db.select<Row>("SELECT value FROM settings WHERE key = 'category_seed'"))[0]?.value === "defaults";
-  const setup = new Set([...DEVICE_SETTINGS, ...(seeded ? ["category_seed"] : [])]);
   for (const table of BACKUP_TABLES) {
     if (!existing.has(table)) continue;
-    const where = table === "settings" ? ` WHERE key NOT IN (${[...setup].map(() => "?").join(", ")}) OR ${pendingCloudWrite}` : table === "categories" && seeded ? " WHERE system_key IS NULL" : "";
-    const used = await db.select<Row>(`SELECT 1 FROM ${table}${where} LIMIT 1`, table === "settings" ? [...setup] : []);
+    // Settings: anything that would travel with a backup, an unsent command, or content of any other kind.
+    const where = table === "settings" ? ` WHERE (${portableSettings}${seeded ? " AND key <> 'category_seed'" : ""}) OR ${contentSettingsSql("key")} OR ${pendingCloudWrite}`
+      : table === "categories" && seeded ? " WHERE system_key IS NULL" : "";
+    const used = await db.select<Row>(`SELECT 1 FROM ${table}${where} LIMIT 1`);
     if (used.length) throw new BackupError("target_not_empty", "Backups are restored into a new, empty database only.");
   }
   // Schema compatibility is checked before inserting anything; silently discarding a column or
   // table could lose financial evidence while still producing matching row counts and sums.
   for (const [table, data] of Object.entries(content.tables)) {
     const target = new Set(existing.has(table) ? await columnsOf(db, table) : []);
-    if (data.columns.some((column) => !target.has(column))) throw new BackupError("damaged", "The backup schema is not supported.");
+    // (A column this build does not have can only come from a build that has it.)
+    if (data.columns.some((column) => !target.has(column))) throw newer();
   }
   // Everything below is ONE database transaction, including the verification: the new slot ends
   // up holding exactly the backup, or nothing at all. There is no half-restored state to clean up.
@@ -308,7 +353,7 @@ export async function restoreInto(db: SqlDriver, content: BackupContent, options
     let rows = data.rows;
     if (table === "settings") rows = rows.filter(row => {
       const key = String(row[data.columns.indexOf("key")]);
-      return !DEVICE_SETTINGS.has(key) && !key.startsWith(CLOUD_LOAN_INTENT);
+      return settingTravels(key);
     });
     const perBatch = Math.max(1, Math.floor(900 / Math.max(1, keep.length)));
     for (let start = 0; start < rows.length; start += perBatch) {

@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { MIGRATIONS_DIR, newStore } from "./helpers";
-import { BACKUP_TABLES, createBackup, readBackup, restoreInto, serializeBackup } from "../src/services/backup";
+import { BACKUP_TABLES, backupChecksum, createBackup, readBackup, restoreInto, serializeBackup } from "../src/services/backup";
 import { financialTables } from "../src/services/store";
 import { sqljsDriver } from "../src/services/sqljsDriver";
 
@@ -68,8 +68,7 @@ describe("data table coverage", () => {
       delete older.tables[table];
       delete older.manifest.rows[table];
     }
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(older.tables)));
-    older.checksum = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    older.checksum = await backupChecksum(older);
     const target = await newStore();
     await restoreInto(sqljsDriver(target.db), await readBackup(await serializeBackup(older)));
     expect(await target.store.databaseName()).toBe("ZXQ Older");

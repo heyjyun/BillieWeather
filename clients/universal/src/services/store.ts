@@ -1,5 +1,6 @@
 import type { AllocationFacts } from "../../../../packages/finance-core/src/amounts";
 import { pendingCloudWrite } from "./pendingCloudWrites";
+import { contentQueries, contentSettingsSql, survivingSettingsSql } from "./dataManifest";
 import { protectLocalSettlement } from "./localSettlements";
 // All reads and writes of local financial data. Talks only to the on-device SQLite
 // database through `SqlDriver` (Tauri's SQL plugin in the app, sql.js in tests and the
@@ -246,7 +247,8 @@ export interface WebSyncSettings {
 }
 
 // Children precede their parents. The append-only journals honor the existing audit_purge guard.
-// test/dataTablesCoverage.test.ts fails when a migration adds a table missing here and in BACKUP_TABLES (unless it allowlists it).
+// DELETE order for "delete all data". Which tables belong here is decided in dataManifest.ts (`deletion: "financial"`);
+// test/dataManifest.test.ts fails when this list and the manifest disagree, or when a migration adds an unclassified table.
 export const financialTables = [
   "report_exports", "report_snapshots", "report_definitions",
   "local_loan_terms", "local_asset_loans", "local_asset_valuations", "local_fixed_assets",
@@ -1233,10 +1235,12 @@ export class FinanceStore {
       { sql: "INSERT INTO settings (key, value) VALUES ('audit_purge', '1') ON CONFLICT (key) DO UPDATE SET value = '1'" },
       ...CLEAR_HISTORY,
       ...financialTables.map((table) => ({ sql: `DELETE FROM ${table}` })),
-      // The owner stays: an emptied database still belongs to the same account.
+      // The owner stays: an emptied database still belongs to the same account. So do the settings the data
+      // manifest marks `survivesDelete`: the name, whether website download is on, and the record of the cloud
+      // statements removed from this book (with download still on, forgetting it would bring them all back).
       options.forgetName
         ? { sql: "DELETE FROM settings WHERE key <> $1", params: ["owner_account_id"] }
-        : { sql: "DELETE FROM settings WHERE key NOT IN ($1, $2, $3)", params: ["web_sync_enabled", "database_name", "owner_account_id"] },
+        : { sql: `DELETE FROM settings WHERE NOT ${survivingSettingsSql("key")}` },
     ]);
     // Reclaim freed pages so deleted rows do not linger in the database file.
     try {
@@ -1248,12 +1252,8 @@ export class FinanceStore {
 
   /** Any user content makes a slot occupied, including books with only rules or dimensions. */
   async hasContent(): Promise<boolean> {
-    const queries = financialTables.map(table => {
-      if (table === "categories") return "SELECT 1 FROM categories WHERE system_key IS NULL";
-      if (table === "account_categories") return "SELECT 1 FROM account_categories WHERE built_in_key IS NULL";
-      return `SELECT 1 FROM ${table}`;
-    });
-    const rows = await this.db.select<Row>(`${queries.join(" UNION ALL ")} UNION ALL SELECT 1 FROM settings WHERE key IN ('database_name', 'currency', 'book_uuid') OR ${pendingCloudWrite} LIMIT 1`);
+    // Which tables and which settings count is decided in the data manifest (dataManifest.ts).
+    const rows = await this.db.select<Row>(`${contentQueries().join(" UNION ALL ")} UNION ALL SELECT 1 FROM settings WHERE ${contentSettingsSql("key")} OR ${pendingCloudWrite} LIMIT 1`);
     return rows.length > 0;
   }
 

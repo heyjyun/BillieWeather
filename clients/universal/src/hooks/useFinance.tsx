@@ -4,6 +4,7 @@ import { StatusIndicator } from "../components/Interaction";
 import type { Currency, MerchantRule, Statement, Transaction } from "@billie/shared-types";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BackupError } from "../services/backup";
+import { stationarySettingsSql } from "../services/dataManifest";
 import { AccountError } from "../services/account";
 import { declinedSlots, declineSlot, fileForSlot, freeSlot, freeSlots, loadRegistry, MAX_DATABASES, openFailure, ownership, saveRegistry, slotsOfOthers, type Registry } from "../services/databases";
 import { focusIsLost } from "./useFocus";
@@ -78,6 +79,8 @@ interface FinanceContextValue extends FinanceData {
   /** The signed-in account's owner key (null in tests without an account). */
   ownerKey: string | null;
   /** A free slot for a restored copy (never one listed for another account), or null. */
+  /** Other keys of the signed-in account (its `email:` key from before the server sent an id). */
+  ownerAliases: readonly string[];
   claimSlotForRestore: () => Promise<{ id: string; store: FinanceStore } | null>;
   /** Adds a slot that now holds a restored database to this account's list. */
   adoptRestored: (id: string) => Promise<void>;
@@ -254,6 +257,9 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
     if (verdict === "upgrade" && hasContent) return "ask";
     if (verdict === "mine") return "use";
     if (verdict === "upgrade" || verdict === "claim") {
+      // Another account's database without content is free to take, but not with what that account left in
+      // it: downloaded mirrors of its website data and its preferences are no content, and still not ours.
+      if (verdict === "claim" && recorded !== null) await store.deleteAllData({ forgetName: true });
       await store.setOwner(ownerKey);
       return "use";
     }
@@ -437,6 +443,7 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
         }
       },
       ownerKey,
+      ownerAliases: aliases,
       claimSlotForRestore: async () => {
         if (!state.persistent) return null;
         const exclude = new Set([...slotsOfOthers(ownerKey, aliases), ...(ownerKey ? declinedSlots(ownerKey) : [])]);
@@ -467,15 +474,21 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
           const opened = await openDatabase(slot.file);
           const store = recordedStore(new FinanceStore(opened.driver));
           const recorded = await store.owner();
-          if (ownerKey && recorded && recorded !== ownerKey && recorded !== emailKey) {
+          // A copy from before owners were recorded names nobody. It is this account's only when the slot it
+          // was copied from is one of this account's databases now; otherwise its data could be anyone's.
+          const unowned = !recorded && !registryRef.current.entries.some((entry) => name.startsWith(`${entry.file}.pre-v`)) && await store.hasContent();
+          if (ownerKey && ((recorded && recorded !== ownerKey && recorded !== emailKey) || unowned)) {
             // Only this just-created disposable copy is cleared; its source snapshot is untouched.
             // Without an owner the emptied file is free again for a new database or a restore.
             await store.deleteAllData({ forgetName: true });
             await store.sql.execute("DELETE FROM settings WHERE key = 'owner_account_id'");
             throw new BackupError("other_account", "This snapshot belongs to another account.");
           }
-          // web_sync_skip stays: the statements removed from this book must not come back with the next download.
-          await store.sql.execute("DELETE FROM settings WHERE key IN ('report_id', 'web_sync_version', 'web_sync_checked_at', 'last_synced_at')");
+          // The copy keeps what a backup would keep (dataManifest.ts): book data and removal records such as
+          // web_sync_skip, so removed statements do not come back with the next download. It gets its own device
+          // identity and sync positions, and it does not inherit commands waiting to be sent or website mirrors:
+          // a copied pending command would be sent a second time.
+          await store.sql.execute(`DELETE FROM settings WHERE ${stationarySettingsSql("key")} AND key <> 'owner_account_id'`);
           if (ownerKey) await store.setOwner(ownerKey);
           const name0 = await store.databaseName();
           await store.setDatabaseName(`${name0 ?? "BillieWeather"} (${new Date().toISOString().slice(0, 10)})`);

@@ -3,7 +3,7 @@ import initSqlJs from "sql.js";
 import { migrate, newStore, fixtureBytes } from "./helpers";
 import { sqljsDriver } from "../src/services/sqljsDriver";
 import { FinanceStore } from "../src/services/store";
-import { BackupError, backupFileName, createBackup, isEncryptedBackup, manifestOf, readBackup, restoreInto, serializeBackup } from "../src/services/backup";
+import { BackupError, backupChecksum, backupFileName, createBackup, isEncryptedBackup, manifestOf, readBackup, restoreInto, serializeBackup } from "../src/services/backup";
 import { importFile } from "../src/services/importFile";
 
 async function populated() {
@@ -177,7 +177,7 @@ describe("local backup and restore", () => {
     const backup = await createBackup((await populated()).driver);
     const index = backup.tables.transactions.columns.indexOf("account_id");
     backup.tables.transactions.rows[0][index] = 999999;
-    backup.checksum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(backup.tables))))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    backup.checksum = await backupChecksum(backup);
     const target = await emptyDatabase();
     await expect(restoreInto(target.driver, backup)).rejects.toMatchObject({ code: "verify_failed" });
     expect(await target.store.transactions()).toEqual([]);
@@ -197,7 +197,7 @@ describe("local backup and restore", () => {
     data.rows[0][index] = 1.5;
     data.rows[1][index] = 2.5;
     backup.manifest.transactionsAmountCents = data.rows.reduce((sum, row) => sum + Number(row[index]), 0);
-    backup.checksum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(backup.tables))))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    backup.checksum = await backupChecksum(backup);
     const target = await emptyDatabase();
     await expect(restoreInto(target.driver, backup)).rejects.toMatchObject({ code: "damaged" });
     expect(await target.store.hasContent()).toBe(false);
@@ -233,11 +233,12 @@ describe("local backup and restore", () => {
     settings.columns.reverse();
     settings.rows = settings.rows.map((row) => [...row].reverse());
     backup.manifest.rows.settings = settings.rows.length;
-    backup.checksum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(backup.tables))))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    backup.checksum = await backupChecksum(backup);
     const target = await emptyDatabase();
-    await restoreInto(target.driver, backup, { owner: "id:new-owner" });
+    // Restored by the account the book belongs to (another account is refused: test/dataLifecycle.test.ts).
+    await restoreInto(target.driver, backup, { owner: "id:00000000-0000-4000-8000-000000000001" });
     expect(await target.store.peekReportId()).toBeNull();
-    expect(await target.store.owner()).toBe("id:new-owner");
+    expect(await target.store.owner()).toBe("id:00000000-0000-4000-8000-000000000001");
   });
 
 });
