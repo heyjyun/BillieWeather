@@ -269,6 +269,19 @@ Prepared step, to carry out in the same owner-authorized operation that turns th
 On local Production (the Mac mini) the equivalent is a launchd timer that runs the same rake task under the write
 lease; that tooling belongs to the migration lead and is not prepared here.
 
+## Four maintenance tasks awaiting activation (CX-C10)
+
+The entries below describe the application entry points on local main. Choose the active Production runtime, approved release and timer with the migration lead (CX-E07). On the local writer, use the migration lead's lease-enforced job runner. On Cloud Run, follow the pinned-image, runtime-role and trigger procedure in the credits section. Configure a single active trigger per task and check the job result before enabling its timer. Pause the trigger if the writer lease or expected database identity cannot be established.
+
+| Task | Entry point after release check | Proposed UTC cadence and acceptance |
+| --- | --- | --- |
+| Business journal | `finance:accounting:sweep AUDIT=20` | Hourly at minute 29. Compare `finance:accounting:status` before and after. Check the waiting and failing marker counts, audited books and any drift. Missing FX evidence can leave a book waiting. |
+| Credit holds and grant expiry | `billie:credits:maintenance` | Every 15 minutes when credits are enabled. Use the reconciliation and partial-run checks above. Both expiry operations share this invocation. |
+| Budget periods | `finance:budget_maintenance` | Once daily. Confirm the budget-close policy (D5), then check counts for transitions, restatements, closed periods, notifications and failures. Each owner uses their finance-local date. Retry a partial run after the cause is corrected. |
+| Forecast snapshot retention | `finance:forecast_snapshots:prune` | Once daily in report mode. Record eligible count and zero deletions. The default is 400 days and a 50,000-row per-run limit. Enabling deletion requires separate approval of retention and `APPLY=1`. Check eligible and deleted counts after each run. |
+
+A paused timer stops future invocations. It cannot undo previously posted journal entries, credit events, period-close revisions or snapshot deletions. Retain the first run's counts and released commit alongside the scheduler record. The forecast learning sweep described above reconciles outcomes and has a different entry point.
+
 ## Re-pointing after a release
 
 Jobs run a pinned image digest. After a Rails or Identity rollout, re-render from the live service and update:
