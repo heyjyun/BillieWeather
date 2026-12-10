@@ -15,6 +15,7 @@ import { categoryLabel, useI18n } from "../i18n";
 import { LedgerError, type EntryDetail } from "../services/ledger";
 import { useDraftState, useMode } from "../hooks/useMode";
 import { randomId } from "../services/ids";
+import { fold } from "../services/searchFold";
 import type { TransactionIntent } from "../App";
 
 /** Rows added to the page at a time: every row has its own category menu, so thousands at once are slow to open. */
@@ -70,27 +71,42 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
   const L = m.ledger.list;
   const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.unassigned ? m.ledger.accounts.unassigned : a.name])), [accounts, m]);
 
-  useEffect(() => { void store.ledger.suspectIncome().then(setSuspects); }, [store, transactions]);
+  // Reads from the local database: a newer edit must not be overwritten by an older, slower query, and a
+  // failed read clears the result instead of leaving the previous one on screen as current (PWA-070).
+  useEffect(() => {
+    let live = true;
+    void store.ledger.suspectIncome().then((value) => { if (live) setSuspects(value); }).catch(() => { if (live) setSuspects([]); });
+    return () => { live = false; };
+  }, [store, transactions]);
   // Entries the bank has not posted (or settled) yet carry a small marker (multi-currency-ledger.md §7).
   const [unposted, setUnposted] = useState<Map<number, EntryStatus>>(new Map());
-  useEffect(() => { void unpostedEntries(store.sql).then(setUnposted); }, [store, transactions]);
-  useEffect(() => { if (view === "trash") void store.ledger.trash().then(setTrash); }, [view, store, transactions]);
+  useEffect(() => {
+    let live = true;
+    void unpostedEntries(store.sql).then((value) => { if (live) setUnposted(value); }).catch(() => { if (live) setUnposted(new Map()); });
+    return () => { live = false; };
+  }, [store, transactions]);
+  useEffect(() => {
+    if (view !== "trash") return;
+    let live = true;
+    void store.ledger.trash().then((value) => { if (live) setTrash(value); }).catch(() => { if (live) setTrash([]); });
+    return () => { live = false; };
+  }, [view, store, transactions]);
 
   const visible = useMemo(() => {
     // A command's filter uses the same matching as the command's own count.
     const base = commandFilter ? matchTransactions(transactions, { ...commandFilter, category: filter === "all" ? undefined : filter }, categoryTree) : transactions;
     // A category filter means the category and everything below it.
     const inFilter = filter === "all" ? null : subtreeMatcher(categoryTree, filter);
-    const q = query.trim().toLowerCase();
-    const d = dimension.trim().toLowerCase();
+    const q = fold(query.trim());
+    const d = fold(dimension.trim());
     return base.filter((transaction) => (commandFilter || inFilter === null || inFilter(transaction.category))
-      && (commandFilter || !q || transaction.description.toLowerCase().includes(q) || (transaction.originalDescription ?? "").toLowerCase().includes(q) || (transaction.note ?? "").toLowerCase().includes(q))
+      && (commandFilter || !q || fold(transaction.description).includes(q) || fold(transaction.originalDescription).includes(q) || fold(transaction.note).includes(q))
       && (!manualTools || kind === "all" || transaction.kind === kind)
       && (accountFilter === "all" || transaction.accountId === accountFilter)
       && (!commandFilter?.activity || (isCounted(transaction) && (commandFilter.activity === "counted" ||
         (kindOf(transaction) === "income") === (commandFilter.activity === "income"))))
       && (!commandFilter?.currency || codeFor(transaction) === commandFilter.currency)
-      && (!manualTools || !d || [transaction.merchant, transaction.project, ...(transaction.tags ?? [])].some((value) => (value ?? "").toLowerCase().includes(d))));
+      && (!manualTools || !d || [transaction.merchant, transaction.project, ...(transaction.tags ?? [])].some((value) => fold(value).includes(d))));
   }, [transactions, query, filter, commandFilter, kind, accountFilter, dimension, manualTools, codeFor]);
   // Back to the first rows whenever the filters change (not after editing a row).
   const filterKey = JSON.stringify([query, filter, kind, accountFilter, dimension, commandFilter, manualTools]);

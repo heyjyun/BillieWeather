@@ -260,7 +260,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
       )}
 
       <section className="rb-summary" aria-label={c.summary.income}>
-        <select className="rb-period-select" value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label="Period">
+        <select className="rb-period-select" value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label={c.a11y.period}>
           {(["this_month", "next_month", "quarter", "annual", "custom"] as Period[]).map((p) => <option key={p} value={p}>{c.periods[p]}</option>)}
         </select>
         {period === "custom" && (
@@ -343,7 +343,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
         </details>
       </div>
 
-      <nav className="bw-segmented rb-view-nav" aria-label="View">
+      <nav className="bw-segmented rb-view-nav" aria-label={c.a11y.view}>
         {(["list", "calendar", "chart"] as ViewStyle[]).map((v) => (
           <button type="button" key={v} aria-current={viewStyle === v} className={viewStyle === v ? "is-active" : undefined} onClick={() => setViewStyle(v)}>
             {c.views[v]}

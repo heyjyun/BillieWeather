@@ -12,6 +12,7 @@ const en = {
   nav: { all: "All", income: "Income", expense: "Expenses", transfer: "Transfers" },
   expenseGroups: { bills: "Bills", subscriptions: "Subscriptions", insurance: "Insurance", loans: "Loans", taxes: "Taxes" },
   views: { list: "List", calendar: "Calendar", chart: "Chart" },
+  a11y: { previousMonth: "Previous month", nextMonth: "Next month", period: "Period", view: "View", incomeVsExpenses: "Income vs expenses by month", expenseBreakdown: "Expense breakdown by category", expenseTrend: "Expense trend" },
   periods: { this_month: "This month", next_month: "Next month", quarter: "Quarterly", annual: "Annual estimate", custom: "Custom period" },
   summary: {
     income: "Recurring Income", expenses: "Recurring Expenses", transfers: "Recurring Transfers", netCashFlow: "Net Recurring Cash Flow",
@@ -115,6 +116,7 @@ const zhCN: PageMessages = {
   nav: { all: "全部", income: "收入", expense: "支出", transfer: "转账" },
   expenseGroups: { bills: "账单", subscriptions: "订阅", insurance: "保险", loans: "贷款", taxes: "税费" },
   views: { list: "列表", calendar: "日历", chart: "图表" },
+  a11y: { previousMonth: "上个月", nextMonth: "下个月", period: "期间", view: "视图", incomeVsExpenses: "月度收入与支出", expenseBreakdown: "按分类的支出构成", expenseTrend: "支出趋势" },
   periods: { this_month: "本月", next_month: "下月", quarter: "按季度", annual: "年度预估", custom: "自定义区间" },
   summary: {
     income: "定期收入", expenses: "定期支出", transfers: "定期转账", netCashFlow: "定期净现金流",
@@ -213,6 +215,7 @@ const zhTW: PageMessages = {
   nav: { all: "全部", income: "收入", expense: "支出", transfer: "轉帳" },
   expenseGroups: { bills: "帳單", subscriptions: "訂閱", insurance: "保險", loans: "貸款", taxes: "稅務" },
   views: { list: "列表", calendar: "行事曆", chart: "圖表" },
+  a11y: { previousMonth: "上個月", nextMonth: "下個月", period: "期間", view: "檢視", incomeVsExpenses: "每月收入與支出", expenseBreakdown: "依分類的支出組成", expenseTrend: "支出趨勢" },
   periods: { this_month: "本月", next_month: "下月", quarter: "按季", annual: "年度預估", custom: "自訂區間" },
   summary: {
     income: "定期收入", expenses: "定期支出", transfers: "定期轉帳", netCashFlow: "定期淨現金流",
@@ -311,6 +314,7 @@ const ja: PageMessages = {
   nav: { all: "すべて", income: "収入", expense: "支出", transfer: "振替" },
   expenseGroups: { bills: "請求", subscriptions: "サブスクリプション", insurance: "保険", loans: "ローン", taxes: "税金" },
   views: { list: "リスト", calendar: "カレンダー", chart: "グラフ" },
+  a11y: { previousMonth: "前の月", nextMonth: "次の月", period: "期間", view: "表示", incomeVsExpenses: "月別の収入と支出", expenseBreakdown: "カテゴリ別の支出内訳", expenseTrend: "支出の推移" },
   periods: { this_month: "今月", next_month: "来月", quarter: "四半期ごと", annual: "年間見積もり", custom: "期間を指定" },
   summary: {
     income: "定期収入", expenses: "定期支出", transfers: "定期振替", netCashFlow: "定期純キャッシュフロー",
@@ -409,6 +413,7 @@ const ko: PageMessages = {
   nav: { all: "전체", income: "수입", expense: "지출", transfer: "이체" },
   expenseGroups: { bills: "청구서", subscriptions: "구독", insurance: "보험", loans: "대출", taxes: "세금" },
   views: { list: "목록", calendar: "달력", chart: "차트" },
+  a11y: { previousMonth: "이전 달", nextMonth: "다음 달", period: "기간", view: "보기", incomeVsExpenses: "월별 수입 및 지출", expenseBreakdown: "카테고리별 지출 구성", expenseTrend: "지출 추이" },
   periods: { this_month: "이번 달", next_month: "다음 달", quarter: "분기별", annual: "연간 추정", custom: "사용자 지정 기간" },
   summary: {
     income: "정기 수입", expenses: "정기 지출", transfers: "정기 이체", netCashFlow: "정기 순현금흐름",
@@ -507,6 +512,7 @@ const es: PageMessages = {
   nav: { all: "Todos", income: "Ingresos", expense: "Gastos", transfer: "Transferencias" },
   expenseGroups: { bills: "Facturas", subscriptions: "Suscripciones", insurance: "Seguros", loans: "Préstamos", taxes: "Impuestos" },
   views: { list: "Lista", calendar: "Calendario", chart: "Gráfico" },
+  a11y: { previousMonth: "Mes anterior", nextMonth: "Mes siguiente", period: "Periodo", view: "Vista", incomeVsExpenses: "Ingresos y gastos por mes", expenseBreakdown: "Desglose de gastos por categoría", expenseTrend: "Tendencia de gastos" },
   periods: { this_month: "Este mes", next_month: "Próximo mes", quarter: "Trimestral", annual: "Estimación anual", custom: "Período personalizado" },
   summary: {
     income: "Ingresos recurrentes", expenses: "Gastos recurrentes", transfers: "Transferencias recurrentes", netCashFlow: "Flujo de caja recurrente neto",

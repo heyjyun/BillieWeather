@@ -244,7 +244,7 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
     let live = true;
     void Promise.all([accountEvidence(store, today), statementObservations(store, today)]).then(([dates, observed]) => {
       if (live) setEvidence({ dates, differs: new Set(observed.map((row) => Number(row.id))) });
-    }).catch(() => {});
+    }).catch(() => { if (live) setEvidence({ dates: new Map(), differs: new Set() }); });
     return () => { live = false; };
   }, [store, accounts, today]);
   useEffect(() => {
@@ -260,7 +260,7 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
     let live = true;
     const known = accounts.map((a) => ({ id: a.id, currency: a.currency, balanceCents: a.unassigned || a.openingBalanceSource === "unknown" ? null : a.balanceCents }));
     void Promise.all([localNativeBalances(store.sql, known, today), readCurrencyDisplayModes(store.sql)])
-      .then(([natives, modes]) => { if (live) setSubledgers({ natives, modes }); }).catch(() => {});
+      .then(([natives, modes]) => { if (live) setSubledgers({ natives, modes }); }).catch(() => { if (live) setSubledgers({ natives: new Map(), modes: new Map() }); });
     return () => { live = false; };
   }, [store, accounts, today, editing]);
   const rows = accounts.map((account) => {

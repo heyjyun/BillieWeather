@@ -10,6 +10,7 @@
 //   positive amount owed.
 // - Net worth, assets and liabilities count every account marked "include in net worth",
 //   archived or not; archiving only hides an account. Liquid assets count active accounts only.
+import { fold } from "../services/searchFold";
 import { group as overviewGroup, position, type Holding, type Position } from "../overview/model";
 
 export const GROUPS = ["liquid", "financial", "liabilities", "other"] as const;
@@ -153,11 +154,12 @@ export function matches(row: AccountRow, filters: Filters, today: string, labels
   if (filters.currency && row.currency !== filters.currency) return false;
   if (filters.origin && row.origin !== filters.origin) return false;
   if (filters.status && statusOf(row, today) !== filters.status) return false;
-  const words = filters.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const words = fold(filters.query).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const haystack = [row.name, row.institution, row.last4, row.type, labels.type[row.type], labels.group[groupOf(row)], row.currency]
-    .filter(Boolean).join(" ").toLocaleLowerCase();
-  return words.every((word) => haystack.includes(word.replace(/^[•.*]+/, "")));
+    .filter(Boolean).join(" ");
+  const folded = fold(haystack);
+  return words.every((word) => folded.includes(word.replace(/^[•.*]+/, "")));
 }
 
 export function compare(key: SortKey, dir: "asc" | "desc", typeOrder: readonly string[], locale: string) {

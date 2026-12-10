@@ -80,7 +80,7 @@ function CurrencyCharts({ rows, c, fmt, today, onSelectCategory }: ChartProps) {
     <div className="rb-charts">
       <section className="bw-panel rb-chart-panel">
         <h3>{c.summary.income} / {c.summary.expenses}</h3>
-        <svg viewBox={`0 0 ${left + monthly.length * (barWidth * 2 + gap)} ${chartHeight + 24}`} role="img" aria-label="Income vs expenses by month">
+        <svg viewBox={`0 0 ${left + monthly.length * (barWidth * 2 + gap)} ${chartHeight + 24}`} role="img" aria-label={c.a11y.incomeVsExpenses}>
           {monthly.map(([key, v], i) => {
             const x = left + i * (barWidth * 2 + gap);
             const incomeH = (v.income / maxMonthly) * chartHeight;
@@ -99,7 +99,7 @@ function CurrencyCharts({ rows, c, fmt, today, onSelectCategory }: ChartProps) {
       <section className="bw-panel rb-chart-panel">
         <h3>{c.list.category}</h3>
         <div className="rb-donut-row">
-          <svg viewBox="0 0 160 160" role="img" aria-label="Expense breakdown by category">
+          <svg viewBox="0 0 160 160" role="img" aria-label={c.a11y.expenseBreakdown}>
             {arcs.map((arc) => {
               const [x1, y1] = point(arc.start);
               const [x2, y2] = point(arc.end);
@@ -129,7 +129,7 @@ function CurrencyCharts({ rows, c, fmt, today, onSelectCategory }: ChartProps) {
 
       <section className="bw-panel rb-chart-panel">
         <h3>{c.summary.expenses} trend</h3>
-        <svg viewBox={`0 0 ${left + subscriptionTrend.length * 40} 100`} role="img" aria-label="Expense trend">
+        <svg viewBox={`0 0 ${left + subscriptionTrend.length * 40} 100`} role="img" aria-label={c.a11y.expenseTrend}>
           <polyline className="rb-trend-line" fill="none"
             points={subscriptionTrend.map((p, i) => `${left + i * 40},${80 - (p.value / maxMonthly) * 70}`).join(" ")} />
           {subscriptionTrend.map((p, i) => (

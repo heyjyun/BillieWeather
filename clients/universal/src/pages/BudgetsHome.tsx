@@ -19,6 +19,7 @@ import {
   BUDGET_TEMPLATES, BUDGET_VIEWS, searchTemplates, templatesByCategory, TEMPLATE_CATEGORIES,
   type BudgetTemplate, type BudgetView, type TemplateCategory,
 } from "../../../../packages/finance-core/src/budget/templates";
+import { fold } from "../services/searchFold";
 import "./budgetsHome.css";
 
 /** System templates are English canonical data (finance-core); clients localize by id, falling back to
@@ -272,8 +273,8 @@ export function BudgetsHome({ backend, slots, initial, initialDraft = null, star
   const personal = useMemo(() => {
     const items = snapshot?.templates ?? [];
     if (category && category !== "custom") return [];
-    const needle = query.trim().toLowerCase();
-    return needle ? items.filter((item) => `${item.name} ${item.description ?? ""}`.toLowerCase().includes(needle)) : items;
+    const needle = fold(query.trim());
+    return needle ? items.filter((item) => fold(`${item.name} ${item.description ?? ""}`).includes(needle)) : items;
   }, [snapshot?.templates, query, category]);
   const filtered = Boolean(query.trim() || category);
   const visibleTemplates = showAllTemplates || filtered ? results : results.slice(0, INITIAL_TEMPLATE_COUNT);

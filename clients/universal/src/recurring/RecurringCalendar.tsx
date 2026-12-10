@@ -56,9 +56,9 @@ export function RecurringCalendar({ rows, c, fmt, locale, today }: { rows: RuleR
   return (
     <div className="rb-calendar">
       <div className="rb-calendar-nav">
-        <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={prevMonth} aria-label="Previous month">‹</button>
+        <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={prevMonth} aria-label={c.a11y.previousMonth}>‹</button>
         <strong>{monthLabel}</strong>
-        <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={nextMonth} aria-label="Next month">›</button>
+        <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={nextMonth} aria-label={c.a11y.nextMonth}>›</button>
       </div>
       <div className="rb-calendar-grid rb-calendar-weekdays">
         {weekdayLabels.map((w) => <div key={w} className="rb-calendar-weekday">{w}</div>)}
