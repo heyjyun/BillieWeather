@@ -6,6 +6,10 @@ on:
   workflow_call:
   workflow_dispatch:
 
+# Least privilege (PWA-180): the token only reads the repository. The lint job adds checks: write for its annotations.
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-24.04 # Ruby (.ruby-version) has no prebuilt for ubuntu-26.04
@@ -20,7 +24,7 @@ jobs:
       contents: read
     steps:
       - name: Standard Ruby
-        uses: standardrb/standard-ruby-action@v1.5.0
+        uses: standardrb/standard-ruby-action@eecb3f730879f5b8830705348c2961e5aa26de78 # v1.5.0
         with:
           autofix: false
         env:

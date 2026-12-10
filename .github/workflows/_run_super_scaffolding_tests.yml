@@ -16,6 +16,11 @@ on:
         type: boolean
         default: false
 
+# Bullet Train leftover, kept until owner decision O6 (see docs/campaigns/fable-deep-architecture/patches/ws12).
+# Least privilege meanwhile (PWA-180): the token only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   calculate_matrix:
     name: 🏗️ Generate Test List
