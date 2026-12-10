@@ -317,7 +317,8 @@ module Finance
     def spending_scope(from, to, tree)
       return BudgetScopes.new(user, tree: tree).relation(scope_document, window: {from: from, to: to}) if compound_scope?
       entries = Transaction.included.expense_kind.where(user_id: user_id, booked_on: from..to)
-      entries = entries.where(category: tree.with_children(category)) if category.present?
+      # Case-insensitive, like BudgetScopes (which BudgetHistory uses for the same budget), so both report the same spending.
+      entries = entries.where("LOWER(finance_transactions.category) IN (?)", tree.with_children(category).map(&:downcase)) if category.present?
       entries = entries.where(project_id: project_id) if project_id
       entries
     end
