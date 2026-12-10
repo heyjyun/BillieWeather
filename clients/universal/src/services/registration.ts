@@ -89,11 +89,17 @@ export interface IdentityConfig {
   codeVerification: boolean;
 }
 
-export async function fetchIdentityConfig(): Promise<IdentityConfig> {
-  const json = await call<{ registration_open: boolean; google_available: boolean; google_sign_in?: boolean; email_registration_open?: boolean; email_verification?: string; verification?: string;
+/** Google is offered only through a flow bound to this device (docs/architecture/google-sign-in-binding.md):
+ * `delivery` is this client's way of receiving the code (googleFlow.ts googleDelivery()), and the service must
+ * list it in `google.deliveries`. The legacy keys `google_available` / `google_sign_in` describe the unbound flow
+ * kept for old builds and are ignored here, so an older service simply shows no Google button. */
+export async function fetchIdentityConfig(delivery: GoogleDelivery): Promise<IdentityConfig> {
+  const json = await call<{ registration_open: boolean; google?: { deliveries?: unknown; sign_in?: unknown }; email_registration_open?: boolean; email_verification?: string; verification?: string;
     password: { min: number; max: number }; mail_delivery?: MailDelivery }>("/config", "GET");
-  return { registrationOpen: json.registration_open, googleAvailable: json.google_available, passwordMin: json.password.min, passwordMax: json.password.max,
-    mailDelivery: json.mail_delivery ?? null, googleSignIn: json.google_available && json.google_sign_in === true,
+  const deliveries = Array.isArray(json.google?.deliveries) ? json.google.deliveries : [];
+  const googleAvailable = deliveries.includes(delivery);
+  return { registrationOpen: json.registration_open, googleAvailable, passwordMin: json.password.min, passwordMax: json.password.max,
+    mailDelivery: json.mail_delivery ?? null, googleSignIn: googleAvailable && json.google?.sign_in === true,
     emailRegistrationOpen: json.registration_open && json.email_registration_open !== false && json.email_verification !== "unavailable",
     codeVerification: json.verification === "link_code" };
 }
@@ -190,9 +196,23 @@ export async function completeRegistration(pending: PendingRegistration): Promis
   return { email: json.email };
 }
 
-// --- Google (system browser + PKCE-style verifier held only by this app) ------------------------
+// --- Google (PKCE verifier held only by this app; the code returns to this device) ---------------
+// docs/architecture/google-sign-in-binding.md. Google gets this app's own S256 challenge, so the code it hands
+// out is worth nothing without the verifier kept here. How the code comes back (loopback listener, app link,
+// browser round trip) lives in services/googleFlow.ts, which the pages wire to startGoogle / redeemGoogle /
+// cancelGoogle; this file does not import it (test/privacy.test.ts pins its imports).
 
-export interface GoogleFlow { id: string; verifier: string; authorizationUrl: string }
+/** How the authorization code returns to this client (the same values as googleFlow.ts GoogleDelivery). */
+export type GoogleDelivery = "loopback" | "app" | "browser";
+/** Where the code should return, prepared before the flow is created (googleFlow.ts prepareDelivery). */
+export interface GoogleDestination { delivery: GoogleDelivery; loopbackPort?: number; returnTo?: string }
+
+/** Kept in memory (and, for the browser round trip only, in the tab's session storage by googleFlow.ts).
+ * `authorizationUrl` + `pageUrl`: loopback and app; `beginUrl`: browser. */
+export interface GoogleFlow {
+  id: string; verifier: string; state: string; delivery: GoogleDelivery;
+  authorizationUrl?: string; pageUrl?: string; beginUrl?: string; loopbackPort?: number;
+}
 export type GoogleOutcome = "new_account" | "link_required" | "already_linked" | "unavailable";
 export interface GoogleStatus {
   status: "started" | "verified" | "cancelled" | "failed" | "completed" | "expired"; outcome?: GoogleOutcome; email?: string; failure?: string;
@@ -208,12 +228,43 @@ const toResult = (json: { email: string; assertion?: unknown }): GoogleResult =>
 
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-export async function startGoogle(locale: string): Promise<GoogleFlow> {
+const text = (value: unknown): value is string => typeof value === "string" && value.length > 0;
+/** An address of the identity service itself: https, or this build's own (development) identity origin. */
+const serviceUrl = (value: unknown): value is string => {
+  if (!text(value)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.origin === IDENTITY_ORIGIN;
+  } catch {
+    return false;
+  }
+};
+
+/** Starts a flow bound to this device. `where` comes from googleFlow.ts prepareDelivery(); the caller releases it
+ * (abandonDelivery) when this throws. Anything but a complete device-bound answer (an older service answers without
+ * `state`) is `google_unavailable`: the unbound flow is never used. */
+export async function startGoogle(locale: string, where: GoogleDestination): Promise<GoogleFlow> {
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-  const json = await call<{ flow_id: string; authorization_url: string }>("/google/flows", "POST", { code_challenge: challenge, code_challenge_method: "S256", locale });
-  if (!json.authorization_url.startsWith("https://accounts.google.com/")) throw new RegistrationError("google_unavailable");
-  return { id: json.flow_id, verifier, authorizationUrl: json.authorization_url };
+  const json = await call<{ flow_id?: unknown; state?: unknown; delivery?: unknown; authorization_url?: unknown; page_url?: unknown; begin_url?: unknown }>("/google/flows", "POST", {
+    code_challenge: challenge, code_challenge_method: "S256", locale, delivery: where.delivery, loopback_port: where.loopbackPort, return_to: where.returnTo });
+  if (!text(json.flow_id) || !text(json.state) || json.delivery !== where.delivery) throw new RegistrationError("google_unavailable");
+  const flow: GoogleFlow = { id: json.flow_id, verifier, state: json.state, delivery: where.delivery };
+  if (where.delivery === "browser") {
+    if (!serviceUrl(json.begin_url)) throw new RegistrationError("google_unavailable");
+    return { ...flow, beginUrl: json.begin_url };
+  }
+  if (!text(json.authorization_url) || !json.authorization_url.startsWith("https://accounts.google.com/") || !serviceUrl(json.page_url)) throw new RegistrationError("google_unavailable");
+  // Google must receive THIS app's challenge and the flow's state; otherwise the code could not be bound to this app.
+  const sent = new URL(json.authorization_url).searchParams;
+  if (sent.get("code_challenge") !== challenge || sent.get("state") !== json.state) throw new RegistrationError("google_unavailable");
+  return { ...flow, authorizationUrl: json.authorization_url, pageUrl: json.page_url, ...(where.delivery === "loopback" ? { loopbackPort: where.loopbackPort } : {}) };
+}
+
+/** The binding check: the code that reached this device, with this app's verifier and the flow's state. Answers the
+ * flow's status (`verified` with the outcome once Google accepted the code). */
+export async function redeemGoogle(flow: GoogleFlow, state: string, code: string): Promise<GoogleStatus> {
+  return call<GoogleStatus>(`/google/flows/${segment(flow.id)}/code`, "POST", { code_verifier: flow.verifier, state, code });
 }
 
 export async function googleStatus(flow: GoogleFlow): Promise<GoogleStatus> {

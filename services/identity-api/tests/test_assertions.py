@@ -37,8 +37,9 @@ def decode(token: str, issuer: str = "http://identity.test") -> dict:
 
 
 def test_config_reports_passwordless_sign_in(signing, client):
-    assert signing.get("/v1/config").json()["google_sign_in"] is True
-    assert client.get("/v1/config").json()["google_sign_in"] is False  # no key configured
+    assert signing.get("/v1/config").json()["google"]["sign_in"] is True
+    assert client.get("/v1/config").json()["google"]["sign_in"] is False  # no key configured
+    assert signing.get("/v1/config").json()["google_sign_in"] is False  # what pre-binding app builds read: legacy flow off
 
 
 def test_first_google_sign_in_creates_the_account_without_a_password(signing, google, sql):
@@ -198,7 +199,7 @@ def mailless(make_client, settings, google):
 def test_without_postmark_google_signs_up_and_in_and_email_registration_is_unavailable(mailless, google, sql, mail, tmp_path):
     config = mailless.get("/v1/config").json()
     assert config["registration_open"] is True and config["email_registration_open"] is False and config["email_verification"] == "unavailable"
-    assert config["google_sign_in"] is True and config["mail_delivery"] == "unavailable"
+    assert config["google"]["sign_in"] is True and config["mail_delivery"] == "unavailable"
     from conftest import VALID
     for path, body in (("/v1/registrations", VALID), ("/v1/registrations/verify", {"token": "A" * 43}),
                        ("/v1/registrations/00000000-0000-0000-0000-000000000000/resend", {"registration_secret": "x"})):

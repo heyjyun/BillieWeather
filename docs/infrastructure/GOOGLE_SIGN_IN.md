@@ -9,9 +9,64 @@ system-browser flow for the apps. There is no Firebase Auth and no second user s
 | Surface | Flow | OAuth client used by |
 | --- | --- | --- |
 | Website (Production, Development) | "Sign in with Google" redirect (OmniAuth `google_oauth2`) plus Google Identity Services One Tap / FedCM, whose ID token is verified by Rails | Rails |
-| macOS Dev, macOS Stable, Windows (shared `clients/universal`) | the app opens Google in the **system browser** through Identity (`/v1/google/flows`, PKCE + state + nonce) and polls; Identity then signs a 60-second, single-use Ed25519 assertion that Rails exchanges at `POST /api/client/v1/session/google` for the normal app session | Identity |
+| macOS Dev, macOS Stable, Windows (shared `clients/universal`) | the app starts a flow at Identity (`/v1/google/flows`, PKCE held by the app + state + nonce) and opens Google in the **system browser**. Identity's callback forwards the browser, with the authorization code, to the app's listener on `127.0.0.1` on the same computer; the app redeems the code with its verifier (`/flows/{id}/code`). Identity then signs a 60-second, single-use Ed25519 assertion that Rails exchanges at `POST /api/client/v1/session/google` for the normal app session | Identity |
+| iOS, Android (same codebase; not shipped yet) | as above, but the code returns through the `billieweather://google/callback` link | Identity |
+| Universal Client in a browser (`npm run dev` preview) | as above, but the tab itself goes to Google through `POST /flows/{id}/begin` (HttpOnly cookie) and the code returns to the page that started | Identity |
 
-The apps never contain a Google client secret or the assertion private key.
+The apps never contain a Google client secret or the assertion private key. Design and threat model:
+[docs/architecture/google-sign-in-binding.md](../architecture/google-sign-in-binding.md).
+
+## Device binding of the app flow (finding F1): what the owner has to do
+
+The app flow used to be finishable by a consent given on any device (an attacker could start a flow, send someone
+the genuine Google link, and receive a session for that person's account). The fix is in `main`; it takes effect
+in an environment when that environment's Identity and Rails run a commit that contains it.
+
+**Google Cloud Console: no change is required.** The client type stays "Web application" and the redirect URI
+stays `{PUBLIC_URL}/v1/google/callback`. Do not add loopback or custom-scheme redirect URIs and do not create a
+"Desktop app" client: the code is relayed to the device by Identity, so Google only ever sees the existing URI.
+(Owner decision O3 of the nightly review is therefore answered "not needed".)
+
+**Environment variables**
+
+| Variable | Service | Default | Meaning |
+| --- | --- | --- | --- |
+| `GOOGLE_LEGACY_POLLING_FLOW` | Identity | `false` | `true` accepts the old, **unbound** flow of app builds from before this fix. Leave it unset. While it is `true`, F1 is open in that environment; Identity logs `google_legacy_polling_flow_on` at startup |
+| `BILLIE_IDENTITY_ASSERTION_ISSUERS` | Rails | unset | Comma-separated origins allowed as assertion issuer. Unset: `https://id.billieweather.com` in Production, `http://localhost:8100` in Development (or `BILLIE_IDENTITY_PUBLIC_URL` if that is set). Set it only if Identity's `PUBLIC_URL` is something else |
+
+Nothing else changes: same client ID and secret, same assertion key pair, same CORS origins.
+
+**Before the release, check one thing:** Identity's `PUBLIC_URL` in Production must be exactly
+`https://id.billieweather.com` (it is what Identity signs into `iss`, and Rails now refuses any other issuer).
+`ops/cloud-run/service.py` sets it that way for Cloud Run. On the local-first Production host, read it from the
+Identity service environment; if it differs, set `BILLIE_IDENTITY_ASSERTION_ISSUERS` on Rails to that value in
+the same release.
+
+**Rollout order**
+
+1. Release Identity and Rails together from one commit, as usual (the Identity migration
+   `0008_google_flow_binding` is additive: five nullable or defaulted columns on `identity.oauth_flows`; apply it
+   with the normal `release-migrate` step before the new Identity starts). From this moment the attack is closed:
+   Identity refuses the old flow with `426 client_update_required`, and `/v1/config` reports
+   `google_available: false` to old app builds, which hide their Google button. Password sign-in, the website's
+   own Google sign-in and One Tap are not affected.
+2. Build and install the apps from the same or a later commit (Dev app through the normal Development update,
+   Stable through `ops/release-build.sh`). New builds use the bound flow and show the Google button again.
+3. Verify with a real Google account in the Dev app: sign in, confirm the browser tab ends on a page that names
+   your BillieWeather account, and confirm `POST /v1/google/flows` without `delivery` answers 426
+   (`curl -s -X POST {identity}/v1/google/flows -H 'Content-Type: application/json' -d '{"code_challenge":"'$(printf a%.0s {1..43})'","code_challenge_method":"S256"}'`).
+
+**If old Stable installs must keep Google sign-in between steps 1 and 2** (not recommended; today's installed
+base is the owner's own devices): set `GOOGLE_LEGACY_POLLING_FLOW=true` on Identity in step 1 and remove it after
+step 2. To turn the unbound path off again: unset the variable (or set it to `false`) and restart Identity. Flows
+started under it stop working at that moment.
+
+**Rollback:** redeploy the previous Identity and Rails images. The new columns are ignored by old code (rows it
+creates default to `legacy`), so the migration does not need to be reverted. Rolling back reopens F1.
+
+**What a release does not prove:** the bound flow has been verified against a mocked Google only (service tests,
+native listener tests, client tests). The first real-account sign-in in the Dev app is step 3 above. The phone
+path (`billieweather://google/callback`) has never run on a device.
 
 ## Google Auth Platform settings (Console → Google Auth Platform)
 

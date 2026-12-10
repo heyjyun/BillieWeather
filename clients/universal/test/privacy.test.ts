@@ -410,19 +410,25 @@ describe("data isolation", () => {
     const paths = [...source.matchAll(/call<[^(]*\(\s*(`[^`]*`|"[^"]*")/g)].map((match) => match[1]).sort();
     expect(paths).toEqual([
       '"/config"', '"/google/flows"', '"/registrations"',
-      "`/google/flows/${segment(flow.id)}/assertion`", "`/google/flows/${segment(flow.id)}/cancel`", "`/google/flows/${segment(flow.id)}/complete`", "`/google/flows/${segment(flow.id)}/link`",
+      "`/google/flows/${segment(flow.id)}/assertion`", "`/google/flows/${segment(flow.id)}/cancel`", "`/google/flows/${segment(flow.id)}/code`", "`/google/flows/${segment(flow.id)}/complete`", "`/google/flows/${segment(flow.id)}/link`",
       "`/google/flows/${segment(flow.id)}/status`", "`/registrations/${segment(pending.id)}/cancel`", "`/registrations/${segment(pending.id)}/complete`",
       "`/registrations/${segment(pending.id)}/resend`", "`/registrations/${segment(pending.id)}/status`",
       "`/registrations/${segment(pending.id)}/verify-code`",
     ].sort());
     // Every key any request body may carry.
     const bodies = [...source.matchAll(/"POST",\s*\{([^}]*)\}/g)].map((match) => match[1]);
-    expect(bodies.length).toBe(12);
+    expect(bodies.length).toBe(13);
     const keys = new Set(bodies.flatMap((body) => body.split(",").map((part) => part.split(":")[0].trim()).filter(Boolean)));
-    expect([...keys].sort()).toEqual(["client", "code", "code_challenge", "code_challenge_method", "code_verifier", "email", "locale", "nickname", "password", "password_confirmation", "registration_secret", "usage_region"].sort());
+    // Google (docs/architecture/google-sign-in-binding.md): where the code returns (delivery, loopback_port,
+    // return_to) and the binding check (state + code with the verifier). Never a token or a Google profile field.
+    expect([...keys].sort()).toEqual(["client", "code", "code_challenge", "code_challenge_method", "code_verifier", "delivery", "email", "locale", "loopback_port", "nickname", "password", "password_confirmation", "registration_secret", "return_to", "state", "usage_region"].sort());
     // Only the Create Account and Sign In screens use it (Sign In: "Sign in with Google").
     const callers = all.filter((file) => file !== REGISTRATION && /services\/registration"/.test(readFileSync(file, "utf8")));
     expect(callers.sort()).toEqual([join(ROOT, "src/pages/Login.tsx"), join(ROOT, "src/pages/Register.tsx")]);
+    // How Google's code returns to this device (googleFlow.ts): no network code of its own, wired only by the same two pages.
+    const GOOGLE_FLOW = join(ROOT, "src/services/googleFlow.ts");
+    expect(readFileSync(GOOGLE_FLOW, "utf8")).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|api\/client\/v1|@billie\/|\bFinanceStore\b/);
+    expect(all.filter((file) => /services\/googleFlow"/.test(readFileSync(file, "utf8"))).sort()).toEqual([join(ROOT, "src/pages/Login.tsx"), join(ROOT, "src/pages/Register.tsx")]);
     // No website sign-up detour remains.
     expect(all.filter((file) => /users\/sign_up/.test(readFileSync(file, "utf8")))).toEqual([]);
   });

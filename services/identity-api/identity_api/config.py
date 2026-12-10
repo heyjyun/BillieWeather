@@ -85,6 +85,11 @@ class Settings(BaseSettings):
     # environment; Rails holds only the public key (BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY). Never logged.
     google_assertion_private_key: str = Field("", repr=False)
 
+    # The pre-binding Google flow of old app builds (this service exchanges the code and the app polls). It is NOT
+    # bound to the device that started it: a consent given anywhere finishes it for whoever started it (nightly
+    # review F1). Off by default; set true only to bridge old installed apps during a staged rollout, then remove.
+    google_legacy_polling_flow: bool = False
+
     # Number of reverse proxies in front of the app that append to X-Forwarded-For (Render: 1).
     trusted_proxy_hops: int = 0
 

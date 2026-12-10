@@ -11,6 +11,7 @@ mod chatgpt;
 #[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
 mod cloud_api;
 mod device;
+mod google_loopback;
 mod identity;
 #[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
 mod local_ai;
@@ -105,6 +106,7 @@ pub fn run() {
             Ok(())
         })
         .manage(ocr::VisionJobs::default())
+        .manage(google_loopback::Loopback::default())
         .plugin(sql.build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -173,6 +175,10 @@ pub fn run() {
             #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             local_ai::local_ai_remove_token,
             device::device_name,
+            google_loopback::google_loopback_start,
+            google_loopback::google_loopback_wait,
+            google_loopback::google_loopback_finish,
+            google_loopback::google_loopback_cancel,
             identity::device_identity,
             ocr::ocr_capabilities,
             ocr::ocr_prepare,

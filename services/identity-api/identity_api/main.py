@@ -6,14 +6,16 @@ from __future__ import annotations
 
 import logging
 import time
+import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from urllib.parse import parse_qs
 
 import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict
 
 from . import devices, logs
@@ -21,7 +23,7 @@ from .config import Settings, get_settings
 from .db import Database
 from .assertions import AssertionSigner, load_private_key
 from .errors import ApiError
-from .google import GoogleClient, GoogleFlows, callback_page
+from .google import DELIVERIES, FLOW_TTL, CallbackResult, GoogleClient, GoogleFlows, callback_page
 from .mailer import Mailer, build_mailer
 from .passwords import PwnedChecker
 from .origin_guard import OriginGuardMiddleware
@@ -164,10 +166,19 @@ class FlowStartBody(Body):
     code_challenge: str | None = None
     code_challenge_method: str | None = None
     locale: str | None = None
+    # How the authorization code returns to this client (google.py): loopback / app / browser. Absent: legacy.
+    delivery: str | None = None
+    loopback_port: int | None = None
+    return_to: str | None = None
 
 
 class VerifierBody(Body):
     code_verifier: str | None = None
+
+
+class FlowCodeBody(VerifierBody):
+    state: str | None = None
+    code: str | None = None
 
 
 class FlowCompleteBody(VerifierBody):
@@ -179,6 +190,14 @@ class FlowCompleteBody(VerifierBody):
 
 class FlowLinkBody(VerifierBody):
     password: str | None = None
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 def client_ip(request: Request, hops: int) -> str:
@@ -195,6 +214,9 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     logs.configure(settings.log_level)
     if not settings.email_registration_available:
         log.warning("email_unavailable mail_delivery=unavailable (email sign-up off; Google sign-up and sign-in keep working)")
+    if settings.google_legacy_polling_flow:
+        log.warning("google_legacy_polling_flow_on env=%s (UNBOUND Google flow accepted: a consent given on any device finishes it; "
+                    "turn GOOGLE_LEGACY_POLLING_FLOW off once old app builds are retired)", settings.identity_env)
     if not settings.requires_email_verification:
         log.warning("verification_bypass_on mode=%s env=%s allowlisted=%d (accounts are created with UNVERIFIED email)",
                     settings.email_verification_mode, settings.identity_env, len(settings.bypass_allowlist))
@@ -307,9 +329,15 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         return {"registration_open": settings.registration_enabled,
                 # Email/password sign-up (needs Postmark in production); Google sign-up does not.
                 "email_registration_open": settings.registration_enabled and settings.email_registration_available,
-                "google_available": svc().google.client is not None,
-                # Passwordless "Sign in with Google": this service can sign assertions for Rails.
-                "google_sign_in": svc().google.client is not None and svc().google.signer is not None,
+                # These two are what app builds from before the device binding read. They are true only while the
+                # unbound legacy flow is switched on (GOOGLE_LEGACY_POLLING_FLOW), so an old build hides its Google
+                # button instead of offering a flow this service refuses.
+                "google_available": svc().google.client is not None and svc().google.legacy_enabled,
+                "google_sign_in": svc().google.client is not None and svc().google.signer is not None and svc().google.legacy_enabled,
+                # Device-bound Google flows (docs/architecture/google-sign-in-binding.md). `sign_in`: this service
+                # can sign the assertions Rails exchanges for a session (passwordless "Sign in with Google").
+                "google": {"deliveries": list(DELIVERIES) if svc().google.client is not None else [],
+                           "sign_in": svc().google.client is not None and svc().google.signer is not None},
                 "password": {"min": PASSWORD_MIN, "max": PASSWORD_MAX},
                 # Email sign-up is verified by the registering client itself: the emailed link opened in the
                 # browser that started it, or the emailed code typed into the client that started it.
@@ -398,20 +426,60 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     def google_start(body: FlowStartBody, request: Request):
         require_ready()
         limit(request, "google_start_ip")
-        return svc().google.start(body.code_challenge, body.code_challenge_method, body.locale)
+        return svc().google.start(body.code_challenge, body.code_challenge_method, body.locale, body.delivery, body.loopback_port, body.return_to)
+
+    PAGE_CSP = {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}
+
+    def google_page(result, status: int | None = None) -> HTMLResponse:  # noqa: ANN001
+        ok = result.page in ("done", "cancelled", "handoff")
+        return HTMLResponse(callback_page(result.page, result.locale, result.email, result.link), status_code=status or (200 if ok else 400), headers=PAGE_CSP)
+
+    @app.post("/v1/google/flows/{flow_id}/begin")
+    async def google_begin(flow_id: str, request: Request):
+        """The web client's own browser, as a top-level form POST (never fetch): sets the binding cookie and goes to
+        Google. POST, so the standby treats it as the write it is and link previews cannot begin a flow."""
+        require_ready()
+        limit(request, "google_start_ip")
+        form = parse_qs((await request.body()).decode("utf-8", "replace"))
+        state = (form.get("state") or [None])[0]
+        google = svc().google
+        try:
+            url, secret = google.begin(flow_id, state, request.cookies.get(google.cookie_name(flow_id)) if _is_uuid(flow_id) else None,
+                                       request.headers.get("origin"))
+        except ApiError:
+            return google_page(CallbackResult(page="expired"))
+        response = RedirectResponse(url, status_code=303)
+        if secret is not None:
+            secure = settings.public_origin.startswith("https://")
+            response.set_cookie(google.cookie_name(flow_id), secret, max_age=int(FLOW_TTL.total_seconds()), path="/", secure=secure,
+                                httponly=True, samesite="lax")
+        return response
+
+    @app.post("/v1/google/flows/{flow_id}/code")
+    def google_code(flow_id: str, body: FlowCodeBody, request: Request):
+        require_ready()
+        limit(request, "google_finish_ip")
+        return svc().google.redeem(flow_id, body.code_verifier, body.state, body.code)
+
+    @app.get("/v1/google/flows/{flow_id}/page", response_class=HTMLResponse)
+    def google_flow_page(flow_id: str, token: str | None = None):
+        if not svc().ready:
+            return google_page(CallbackResult(page="failed"))
+        return google_page(svc().google.page(flow_id, token))
 
     @app.get("/v1/google/callback", response_class=HTMLResponse)
     def google_callback(request: Request, state: str | None = None, code: str | None = None, error: str | None = None):
-        page, locale = ("failed", None)
+        result = CallbackResult(page="failed")
         if svc().ready:
             try:
                 limit(request, "google_finish_ip")
-                page, locale = svc().google.callback(state, code, error)
+                result = svc().google.callback(state, code, error, dict(request.cookies))
             except RateLimited:
-                page = "failed"
-        status = 200 if page in ("done", "cancelled") else 400
-        return HTMLResponse(callback_page(page, locale), status_code=status, headers={
-            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"})
+                pass
+        if result.redirect:
+            # The code goes back to the device this browser runs on: the app's loopback listener or the web client.
+            return RedirectResponse(result.redirect, status_code=302)
+        return google_page(result)
 
     @app.post("/v1/google/flows/{flow_id}/status")
     def google_status(flow_id: str, body: VerifierBody, request: Request):

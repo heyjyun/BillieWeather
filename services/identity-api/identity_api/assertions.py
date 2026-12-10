@@ -6,7 +6,8 @@ session at `POST /api/client/v1/session/google`. Rails holds only the Ed25519 pu
 verify an assertion but never mint one.
 
 Claims: iss (this service's public origin), aud "billieweather-client-session", sub (users.id),
-google_uid, email, env (IDENTITY_ENV), iat, exp = iat + 60, jti (random, single use in Rails).
+google_uid, email, env (IDENTITY_ENV), iat, exp = iat + 60, jti (random, single use in Rails), binding
+(how the Google flow was bound to the device: loopback / app / browser, or legacy for the unbound flow).
 Each environment has its own key pair and `env` claim, so a Development assertion is refused by
 Production even if the keys were ever mixed up.
 """
@@ -58,9 +59,11 @@ class AssertionSigner:
     def __repr__(self) -> str:  # never shows the key
         return f"AssertionSigner(kid={self._kid}, env={self.environment})"
 
-    def sign(self, *, user_id: int, google_uid: str, email: str) -> dict:
+    def sign(self, *, user_id: int, google_uid: str, email: str, binding: str | None = None) -> dict:
         now = int(self.clock())
         claims = {"iss": self.issuer, "aud": AUDIENCE, "sub": str(user_id), "google_uid": google_uid, "email": email,
                   "env": self.environment, "iat": now, "exp": now + LIFETIME_SECONDS, "jti": secrets.token_urlsafe(24)}
+        if binding:
+            claims["binding"] = binding  # how the flow was bound to the device (google.py: loopback / app / browser / legacy)
         token = jwt.encode(claims, self._key, algorithm=ALGORITHM, headers={"kid": self._kid, "typ": "JWT"})
         return {"assertion": token, "assertion_expires_at": claims["exp"]}

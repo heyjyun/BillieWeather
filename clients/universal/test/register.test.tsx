@@ -15,6 +15,9 @@ const signIn = vi.fn();
 vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ signIn }) }));
 const openExternal = vi.fn(async (_url: string) => undefined);
 vi.mock("../src/services/session", () => ({ openExternal: (url: string) => openExternal(url) }));
+// MOCKED native shell for the Google tests (desktop loopback listener, src-tauri/src/google_loopback.rs).
+const invoke = vi.fn();
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (command: string, args?: unknown) => invoke(command, args) }));
 
 const { SignedOut } = await import("../src/pages/SignedOut");
 const { Register, validateEmailSignUp } = await import("../src/pages/Register");
@@ -30,7 +33,7 @@ const requests: Array<{ path: string; body: Record<string, unknown> }> = [];
 
 function fakeIdentity(extra: Record<string, Handler> = {}) {
   routes = {
-    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 8, max: 128 }, verification: "link" } }),
+    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google: { deliveries: ["loopback", "app", "browser"], sign_in: false }, password: { min: 8, max: 128 }, verification: "link" } }),
     "POST /v1/registrations": (_p, body) => ({ status: 202, body: { registration_id: ID, registration_secret: "s3cret", email: String(body.email).trim().toLowerCase(), verification: "link", resend_available_at: new Date(Date.now() + 60_000).toISOString(), resends_remaining: 4, expires_at: "2026-11-18T12:00:00Z" } }),
     [`POST /v1/registrations/${ID}/status`]: () => ({ status: 200, body: verification }),
     [`POST /v1/registrations/${ID}/resend`]: () => ({ status: 202, body: { resend_available_at: new Date(Date.now() + 60_000).toISOString(), resends_remaining: 3, expires_at: "z" } }),
@@ -217,7 +220,7 @@ describe("email registration", () => {
   });
 
   it("says plainly that the link was not emailed when the identity service writes to a local outbox", async () => {
-    fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 8, max: 128 }, mail_delivery: "outbox" } }) });
+    fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google: { deliveries: ["loopback", "app", "browser"], sign_in: false }, password: { min: 8, max: 128 }, mail_delivery: "outbox" } }) });
     show("en");
     await waitFor(() => expect(requests.some((r) => r.path === "GET /v1/config")).toBe(true));
     await verifyAndWait();
@@ -322,7 +325,7 @@ describe("email registration with a code (identity service says verification: li
   const withCodes = (extra: Record<string, Handler> = {}) => {
     wrongLeft = 5;
     fakeIdentity({
-      "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 8, max: 128 }, verification: "link_code" } }),
+      "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google: { deliveries: ["loopback", "app", "browser"], sign_in: false }, password: { min: 8, max: 128 }, verification: "link_code" } }),
       "POST /v1/registrations": (_p, body) => ({ status: 202, body: { registration_id: ID, registration_secret: "s3cret", email: String(body.email).trim().toLowerCase(), verification: "link_code", code_attempts_remaining: 5,
         resend_available_at: new Date(Date.now() + 60_000).toISOString(), resends_remaining: 4, expires_at: "2026-11-18T12:00:00Z" } }),
       [`POST /v1/registrations/${ID}/verify-code`]: (_p, body) => {
@@ -523,7 +526,7 @@ describe("email registration with a code (identity service says verification: li
 
 describe("email verification switched off on the identity service", () => {
   const created = () => fakeIdentity({
-    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: false, password: { min: 8, max: 128 }, email_verification: "disabled" } }),
+    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google: { deliveries: [], sign_in: false }, password: { min: 8, max: 128 }, email_verification: "disabled" } }),
     "POST /v1/registrations": (_p, body) => ({ status: 201, body: { status: "created", email: String(body.email).trim().toLowerCase(), nickname: null, email_verified: false } }),
   });
 
@@ -584,13 +587,24 @@ describe("account service status", () => {
 describe("Google", () => {
   const flowId = "22222222-2222-4222-8222-222222222222";
   let status: Record<string, unknown>;
+  let authorizationUrl = "";
+  // The desktop app (MOCKED shell): the code returns through the loopback listener. Here it never arrives, and the
+  // fake service's /status answers what each test sets (the binding itself is covered in googleSignIn.test.tsx).
+  beforeEach(() => {
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    invoke.mockReset();
+    invoke.mockImplementation(async (command: string) => command === "google_loopback_start" ? 51000 : command === "google_loopback_wait" ? new Promise(() => undefined) : undefined);
+  });
+  afterEach(() => { delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__; });
   beforeEach(() => {
     status = { status: "started" };
     fakeIdentity({
       "POST /v1/google/flows": (_p, body) => {
         expect(body.code_challenge_method).toBe("S256");
         expect(String(body.code_challenge)).toMatch(/^[A-Za-z0-9_-]{43}$/);
-        return { status: 201, body: { flow_id: flowId, authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?state=x", expires_at: "z" } };
+        expect(body).toMatchObject({ delivery: "loopback", loopback_port: 51000 });
+        authorizationUrl = `https://accounts.google.com/o/oauth2/v2/auth?state=st&code_challenge=${String(body.code_challenge)}`;
+        return { status: 201, body: { flow_id: flowId, state: "st", delivery: "loopback", authorization_url: authorizationUrl, page_url: `${IDENTITY_ORIGIN}/v1/google/flows/${flowId}/page?token=t`, expires_at: "z" } };
       },
       [`POST /v1/google/flows/${flowId}/status`]: (_p, body) => { expect(String(body.code_verifier).length).toBeGreaterThanOrEqual(43); return { status: 200, body: status }; },
       [`POST /v1/google/flows/${flowId}/complete`]: () => ({ status: 201, body: { status: "created", email: "g@example.org" } }),
@@ -604,7 +618,7 @@ describe("Google", () => {
     fireEvent.click(await screen.findByRole("button", { name: en.googleButton }));
     expect(await screen.findByRole("heading", { name: en.googleFlow.waiting })).toBeTruthy();
     // The system browser opens Google; no WebView, no Google page inside the app.
-    expect(openExternal).toHaveBeenCalledWith("https://accounts.google.com/o/oauth2/v2/auth?state=x");
+    expect(openExternal).toHaveBeenCalledWith(authorizationUrl);
   }
 
   it("new account: Google verifies the email, the person sets the region and an app password, then signs in", async () => {
@@ -660,6 +674,7 @@ describe("Google", () => {
     fireEvent.click(screen.getByRole("button", { name: en.googleFlow.cancel }));
     expect((await screen.findByRole("alert")).textContent).toBe(en.googleFlow.cancelled);
     expect(requests.some((r) => r.path === `POST /v1/google/flows/${flowId}/cancel`)).toBe(true);
+    expect(invoke).toHaveBeenCalledWith("google_loopback_cancel", undefined);
   });
 
   it("failure at Google is explained", async () => {
@@ -669,7 +684,7 @@ describe("Google", () => {
   });
 
   it("the Google button is hidden when the service has no Google client", async () => {
-    fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: false, password: { min: 8, max: 128 } } }) });
+    fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google: { deliveries: [], sign_in: false }, password: { min: 8, max: 128 } } }) });
     show();
     await waitFor(() => expect(requests.some((r) => r.path === "GET /v1/config")).toBe(true));
     expect(screen.queryByRole("button", { name: en.googleButton })).toBeNull();

@@ -57,19 +57,44 @@ def gclient(make_client, settings, google):
 
 
 class AppFlow:
-    """What the app does: verifier in memory, challenge to the server, browser to Google, then poll."""
+    """What the desktop app does: PKCE verifier in memory, a listener on 127.0.0.1, the system browser to Google.
+    Google sends the browser back to this service, which forwards it to the listener; the app then redeems the
+    code with its verifier and sends the browser tab to the result page."""
 
-    def __init__(self, http):
+    PORT = 49200
+
+    def __init__(self, http, **start):
         self.http = http
         self.verifier = tokens.new_verifier()
-        started = http.post("/v1/google/flows", json={"code_challenge": tokens.s256(self.verifier), "code_challenge_method": "S256", "locale": "zh-CN"})
+        body = {"code_challenge": tokens.s256(self.verifier), "code_challenge_method": "S256", "locale": "zh-CN",
+                "delivery": "loopback", "loopback_port": self.PORT, **start}
+        started = http.post("/v1/google/flows", json=body)
         assert started.status_code == 201, started.text
-        self.flow_id = started.json()["flow_id"]
-        self.url = urlparse(started.json()["authorization_url"])
+        self.started = started.json()
+        self.flow_id = self.started["flow_id"]
+        self.state = self.started.get("state")
+        self.url = urlparse(self.started["authorization_url"])
         self.query = {key: value[0] for key, value in parse_qs(self.url.query).items()}
+        self.redeemed = None
+
+    def browser_returns(self, browser=None, **params):
+        """Google redirects a browser to this service: the raw response (a redirect to the listener, or a page)."""
+        return (browser or self.http).get("/v1/google/callback", params={"state": self.query["state"], **params}, follow_redirects=False)
 
     def google_returns(self, **params):
-        return self.http.get("/v1/google/callback", params={"state": self.query["state"], **params})
+        """The whole return trip on the device that started the flow. Returns the page the browser tab ends on."""
+        relay = self.browser_returns(**params)
+        if relay.status_code != 302:
+            return relay  # this service had nothing to hand over (expired, cancelled, already used)
+        target = urlparse(relay.headers["location"])
+        assert (target.scheme, target.netloc, target.path) == ("http", f"127.0.0.1:{self.PORT}", "/google/callback")
+        received = {key: value[0] for key, value in parse_qs(target.query).items()}
+        assert received["state"] == self.state  # the app ignores a request that is not for its own flow
+        if "code" in received:
+            self.redeemed = self.post("code", state=received["state"], code=received["code"])
+        else:
+            self.post("cancel")
+        return self.http.get(self.started["page_url"])
 
     def post(self, action, **body):
         return self.http.post(f"/v1/google/flows/{self.flow_id}/{action}", json={"code_verifier": self.verifier, **body})
@@ -89,13 +114,16 @@ def test_authorization_request_uses_pkce_state_nonce_and_minimal_scope(gclient, 
     assert q["client_id"] == CLIENT_ID and q["redirect_uri"] == "http://identity.test/v1/google/callback"
     assert q["response_type"] == "code" and q["scope"] == "openid email" and q["code_challenge_method"] == "S256"
     assert len(q["state"]) >= 43 and len(q["nonce"]) >= 43 and len(q["code_challenge"]) == 43
-    assert q["code_challenge"] != tokens.s256(flow.verifier)  # the app's verifier never goes to Google
+    # PKCE is held by the app: Google gets the app's own challenge, so this service cannot redeem a code without the app.
+    assert q["code_challenge"] == tokens.s256(flow.verifier)
 
 
 def test_new_google_account_is_created_with_a_password_for_the_app(gclient, google, sql):
     flow = AppFlow(gclient)
     page = signed_in_to_google(google, flow)
     assert page.status_code == 200 and "验证完成" in page.text and 'href="billieweather://open"' in page.text
+    assert "BillieWeather 账户：person@gmail.com" in page.text  # the page names the account
+    assert google.exchanges[0]["code_verifier"] == flow.verifier
     assert "auth-code-123" not in page.text and "default-src 'none'" in page.headers["content-security-policy"]
     assert google.exchanges[0]["code_verifier"] and google.exchanges[0]["redirect_uri"] == "http://identity.test/v1/google/callback"
 
@@ -205,8 +233,9 @@ def test_linking_an_existing_account_requires_its_password(gclient, google, sql)
     assert sql.execute("SELECT failed_attempts FROM public.users").fetchone()["failed_attempts"] == 1  # shared with Devise lockout
     linked = flow.post("link", password="website password")
     assert linked.status_code == 200 and linked.json() == {"status": "linked", "email": "person@gmail.com"}
-    user = sql.execute("SELECT google_uid, failed_attempts FROM public.users").fetchone()
-    assert user == {"google_uid": "1098765", "failed_attempts": 0}
+    user = sql.execute("SELECT google_uid, failed_attempts, password_chosen_at FROM public.users").fetchone()
+    assert user["google_uid"] == "1098765" and user["failed_attempts"] == 0
+    assert user["password_chosen_at"] is not None  # the person just typed the account's password
 
 
 def test_link_attempts_are_limited(gclient, google, sql):

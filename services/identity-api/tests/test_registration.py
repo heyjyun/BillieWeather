@@ -530,7 +530,8 @@ def test_security_headers_and_cors(client):
     response = client.get("/v1/config")
     assert response.headers["cache-control"] == "no-store" and response.headers["x-content-type-options"] == "nosniff"
     assert response.headers["referrer-policy"] == "no-referrer"
-    assert response.json() == {"registration_open": True, "email_registration_open": True, "google_available": True, "google_sign_in": False,
+    assert response.json() == {"registration_open": True, "email_registration_open": True, "google_available": False, "google_sign_in": False,
+                               "google": {"deliveries": ["loopback", "app", "browser"], "sign_in": False},
                                "password": {"min": 8, "max": 128}, "verification": "link_code", "resend_interval": 60,
                                "mail_delivery": "memory", "email_verification": "required"}
 

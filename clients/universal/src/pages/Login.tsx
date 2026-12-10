@@ -6,8 +6,9 @@ import { API_ORIGIN, AccountError, websiteUrl } from "../services/account";
 import { openExternal } from "../services/session";
 import { BrandMark } from "../components/BrandMark";
 import { GoogleButton } from "../components/GoogleSignIn";
-import { cancelGoogle, fetchIdentityConfig, RegistrationError, startGoogle, type GoogleFlow } from "../services/registration";
-import { GoogleSignInFlow } from "./Register";
+import { cancelGoogle, fetchIdentityConfig, RegistrationError, type GoogleFlow } from "../services/registration";
+import { googleDelivery, stopCarrying } from "../services/googleFlow";
+import { GoogleSignInFlow, launchGoogle, useGoogleBrowserReturn } from "./Register";
 
 export function Login({ onCreateAccount, initialEmail = "", back, note }: {
   /** Multi-Account: a way out of the sign-in page (back to the current account or the chooser) and a short explanation. */
@@ -29,10 +30,12 @@ export function Login({ onCreateAccount, initialEmail = "", back, note }: {
   const form = useRef<HTMLFormElement>(null);
   // Passwordless "Sign in with Google", offered only when the identity service can sign assertions.
   const [googleReady, setGoogleReady] = useState(false);
-  const [flow, setFlow] = useState<GoogleFlow | null>(null);
+  // Back from Google in a plain browser (the "browser" delivery): resume that flow's waiting screen.
+  const resumed = useGoogleBrowserReturn();
+  const [flow, setFlow] = useState<GoogleFlow | null>(resumed);
   useEffect(() => {
     let cancelled = false;
-    fetchIdentityConfig().then((config) => { if (!cancelled) setGoogleReady(config.googleSignIn); }, () => undefined);
+    fetchIdentityConfig(googleDelivery()).then((config) => { if (!cancelled) setGoogleReady(config.googleSignIn); }, () => undefined);
     return () => { cancelled = true; };
   }, []);
 
@@ -41,9 +44,8 @@ export function Login({ onCreateAccount, initialEmail = "", back, note }: {
     setError(null);
     setRejected(false);
     try {
-      const started = await startGoogle(locale);
-      await openExternal(started.authorizationUrl); // the system browser, never a WebView
-      setFlow(started);
+      // Bound to this device: the system browser (never a WebView) on desktop and phones, this tab in a browser.
+      setFlow(await launchGoogle(locale));
     } catch (caught) {
       const registerErrors = m.register.errors as Record<string, string>;
       const code = caught instanceof RegistrationError ? caught.code : "unknown";
@@ -90,7 +92,7 @@ export function Login({ onCreateAccount, initialEmail = "", back, note }: {
         </div>
         {flow ? (
           <>
-            <button type="button" className="bw-link-button bw-register-back" onClick={() => { void cancelGoogle(flow); setFlow(null); }}>
+            <button type="button" className="bw-link-button bw-register-back" onClick={() => { void stopCarrying(flow); void cancelGoogle(flow); setFlow(null); }}>
               <span aria-hidden="true">←</span> {m.register.back}
             </button>
             <GoogleSignInFlow flow={flow} passwordless onExit={(message) => { setFlow(null); setError(message); }}

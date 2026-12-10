@@ -14,8 +14,9 @@ import { interpolate, LanguageSelect, useI18n } from "../i18n";
 import { GLOBAL_CITIZEN, OTHER, regionOptions, REGION_CODES } from "../services/regions";
 import {
   cancelGoogle, cancelRegistration, completeGoogle, completeRegistration, fetchIdentityConfig, googleAssertion, googleStatus, IDENTITY_ORIGIN, isAppClient, linkGoogle, type MailDelivery, normalizeRegistrationCode, RegistrationError,
-  registrationStatus, resendLink, startGoogle, startRegistration, verifyRegistrationCode, type GoogleFlow, type GoogleStatus, type PendingRegistration,
+  redeemGoogle, registrationStatus, resendLink, startGoogle, startRegistration, verifyRegistrationCode, type GoogleFlow, type GoogleStatus, type PendingRegistration,
 } from "../services/registration";
+import { abandonDelivery, carryBrowserReturn, carryReturn, googleDelivery, openGoogle, prepareDelivery, stopCarrying, takeBrowserReturn } from "../services/googleFlow";
 import { openExternal } from "../services/session";
 import { NICKNAME_MAX, normalizeNickname, validateNickname } from "../services/profile";
 import "./Register.css";
@@ -96,7 +97,9 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const { m, locale } = useI18n();
   const r = m.register;
   const { signIn } = useAccount();
-  const [step, setStep] = useState<Step>({ kind: "form" });
+  // Back from Google in a plain browser (the "browser" delivery): resume that flow's waiting screen.
+  const resumed = useGoogleBrowserReturn();
+  const [step, setStep] = useState<Step>(() => (resumed ? { kind: "google", flow: resumed } : { kind: "form" }));
   const [verification, setVerification] = useState<EmailVerification>({ kind: "idle" });
   const [values, setValues] = useState<SignUpValues>({ nickname: "", region: "", email: "", password: "", confirmation: "" });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -132,7 +135,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const checkService = useCallback(() => {
     let cancelled = false;
     setService("checking");
-    fetchIdentityConfig().then((config) => {
+    fetchIdentityConfig(googleDelivery()).then((config) => {
       if (cancelled) return;
       setGoogle(config.googleAvailable);
       setPasswordless(config.googleSignIn);
@@ -379,8 +382,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     reset();
     if (!op.begin("google")) return;
     try {
-      const flow = await startGoogle(locale);
-      await openExternal(flow.authorizationUrl);
+      const flow = await launchGoogle(locale);
       setStep({ kind: "google", flow });
     } catch (caught) {
       setError(errorText(caught));
@@ -407,7 +409,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const fieldProps = (field: string) => ({ field, errors: (fieldErrors[field] ?? []).map((problem) => fieldText(field, problem)) });
   const backButton = (
     <button type="button" className="bw-link-button bw-register-back" disabled={busy} onClick={() => {
-      if (step.kind === "google") void cancelGoogle(step.flow);
+      if (step.kind === "google") { void stopCarrying(step.flow); void cancelGoogle(step.flow); }
       onBack(step.kind === "created" ? step.email : undefined);
     }}>
       <span aria-hidden="true">←</span> {r.back}
@@ -645,6 +647,60 @@ function RegionField({ value, onChange, field, errors, disabled }: Omit<FieldBas
 
 // --- Google (shared with the sign-in page) --------------------------------------------------------
 
+/** What googleFlow.ts does with a code that reached this device: redeem it (the binding check), or cancel the flow
+ * when Google returned a refusal. The waiting screen (GoogleSignInFlow) reads the outcome from /status either way. */
+const googleCarrier = (flow: GoogleFlow) => ({ redeem: (state: string, code: string) => redeemGoogle(flow, state, code), cancel: () => cancelGoogle(flow) });
+
+/**
+ * Starts a Google flow bound to this device (docs/architecture/google-sign-in-binding.md) and opens Google:
+ * desktop and phones wait in the background for the code (loopback listener, app link) and open the system
+ * browser; a plain browser leaves this page for Google through the identity service and comes back to it
+ * (useGoogleBrowserReturn). Never falls back to an unbound flow: an older service is `google_unavailable`.
+ */
+export async function launchGoogle(locale: string): Promise<GoogleFlow> {
+  const prepared = await prepareDelivery().catch(() => { throw new RegistrationError("google_unavailable"); });
+  let flow: GoogleFlow;
+  try {
+    flow = await startGoogle(locale, prepared);
+  } catch (caught) {
+    await abandonDelivery(prepared);
+    throw caught;
+  }
+  try {
+    void carryReturn(flow, googleCarrier(flow));
+    await openGoogle(flow);
+  } catch {
+    await stopCarrying(flow);
+    void cancelGoogle(flow);
+    throw new RegistrationError("google_unavailable");
+  }
+  return flow;
+}
+
+type BrowserReturn = NonNullable<ReturnType<typeof takeBrowserReturn>>;
+// Read once per return (takeBrowserReturn removes it from the address and the tab's storage), kept here across
+// React's development double render, and released once handed to the identity service.
+let browserReturn: BrowserReturn | null = null;
+
+/** A plain browser that just came back from Google for a flow this tab started: that flow (its code is redeemed in
+ * the background), or null. Used by the Create Account and Sign In pages, whichever the app shows on return. */
+export function useGoogleBrowserReturn(): GoogleFlow | null {
+  if (!browserReturn) browserReturn = takeBrowserReturn();
+  const [taken] = useState(browserReturn);
+  useEffect(() => {
+    if (!taken || browserReturn !== taken) return;
+    browserReturn = null; // single use: later screens start fresh
+    const flow = asGoogleFlow(taken.flow);
+    if (flow) void carryBrowserReturn(taken, googleCarrier(flow));
+  }, [taken]);
+  return taken ? asGoogleFlow(taken.flow) : null;
+}
+
+/** The flow as openGoogle stored it in this tab (its verifier included), or null when the stored copy is unusable. */
+function asGoogleFlow(stored: BrowserReturn["flow"]): GoogleFlow | null {
+  return typeof stored.id === "string" && typeof stored.verifier === "string" && stored.id && stored.verifier ? stored : null;
+}
+
 type FlowStep =
   | { kind: "wait" }
   | { kind: "new"; email: string }
@@ -845,8 +901,8 @@ export function GoogleSignInFlow({ flow, passwordless, initialNickname = "", ini
         <p className="bw-muted">{r.googleFlow.waitingIntro}</p>
         <p className="bw-register-progress" role="status"><AnimatedLoading /> {r.googleFlow.waiting}</p>
         <div className="bw-register-actions">
-          <button type="button" className="bw-button bw-button-outline" onClick={() => void openExternal(flow.authorizationUrl)}>{r.googleFlow.reopen}</button>
-          <button type="button" className="bw-link-button" onClick={() => { void cancelGoogle(flow); onExit((passwordless ? gs : r.googleFlow).cancelled); }}>{r.googleFlow.cancel}</button>
+          {flow.delivery !== "browser" && <button type="button" className="bw-button bw-button-outline" onClick={() => void openGoogle(flow).catch(() => undefined)}>{r.googleFlow.reopen}</button>}
+          <button type="button" className="bw-link-button" onClick={() => { void stopCarrying(flow); void cancelGoogle(flow); onExit((passwordless ? gs : r.googleFlow).cancelled); }}>{r.googleFlow.cancel}</button>
         </div>
       </>
     );
