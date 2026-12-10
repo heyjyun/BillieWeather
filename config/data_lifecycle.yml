@@ -129,8 +129,10 @@ tables:
   finance_insight_events: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
   finance_insights: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
   finance_institution_connections: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_journal_dirty_sources: {owner: "via:finance_books", class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
   finance_journal_entries: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
   finance_journal_lines: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_journal_states: {owner: "via:finance_books", class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
   finance_knowledge_revisions: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
   finance_learning_events: {owner: "via:finance_learning_scopes", class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
   finance_learning_queues: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
