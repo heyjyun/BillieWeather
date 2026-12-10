@@ -107,6 +107,11 @@ the gate; there is no allowlist. Results go to `<audit>/regression.json` plus on
 `migrate`, `deploy`, `verify-deploy` and `acceptance` refuse to run unless the latest `regression` gate for the same commit
 passed **and** `regression.json` names that commit with `passed: true`. `migrate` was added on 2026-12-10: an
 irreversible Production schema change must not run ahead of a passing regression either.
+A failure found by the regression is fixed on `main` and the release moves to the new commit (a new regression),
+never by skipping. The run takes about 35 minutes. Tests: `ops/test_release_targets.py`.
+
+Rollback that keeps the private beta and administrators: [ROLLBACK.md](ROLLBACK.md).
+
 ## Commit-pinned release tooling (2026-12-10)
 
 A stage never executes this checkout's scripts. `ops/release.sh <stage> <commit>` first exports `ops/` and `bin/` of
