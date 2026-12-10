@@ -1,0 +1,28 @@
+--- a/app/controllers/client_api/v1/finance_controller.rb
++++ b/app/controllers/client_api/v1/finance_controller.rb
+@@ -35,7 +35,12 @@
+           # touches neither the entry nor the tag. Count plus an order-independent hash of the pairs, so a move to
+           # another tag (same count) changes the version too.
+           *Finance::TransactionTag.where(user_id: current_user.id)
+-            .pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(hashtextextended(transaction_id::text || ':' || tag_id::text, 0)::numeric), 0)::text"))
++            .pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(hashtextextended(transaction_id::text || ':' || tag_id::text, 0)::numeric), 0)::text")),
++          # Clock skew (PWA-200): `maximum(:updated_at)` does not move when a writer whose clock is behind (the Mac
++          # primary and the Cloud Run standby during a failover) edits a row to an earlier timestamp than the newest
++          # one. An order-independent hash of every (id, updated_at) pair changes whenever any row's timestamp
++          # changes, whichever clock wrote it. One extra aggregate per table; the count and maximum stay above.
++          *[statements, transactions, rules, categories, *dimensions, current_user.finance_tag_rules].map { |scope| revision_hash(scope) }
+         ]
+         render json: {
+           currency: profile&.currency,
+@@ -282,6 +287,11 @@
+ 
+       private
+ 
++      # Order-independent hash of a scope's (id, updated_at) pairs (PWA-200): independent of which clock wrote them.
++      def revision_hash(scope)
++        scope.pick(Arel.sql("COALESCE(SUM(hashtextextended(#{scope.klass.quoted_table_name}.id::text || ':' || #{scope.klass.quoted_table_name}.updated_at::text, 0)::numeric), 0)::text"))
++      end
++
+       def profile
+         @profile ||= Finance::Profile.find_by(user_id: current_user.id)
+       end
