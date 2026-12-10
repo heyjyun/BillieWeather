@@ -617,11 +617,39 @@ def migrate(commit, approval, path):
             raise OperationError(f"Gate not passed: {Path(gate).name}")
     approval = approval.strip() or f"auto-{commit[:12]}"  # audit label, not a gate
     env, facts, summary = identity_report()
-    compare(manifest["inventory"], facts, "Production changed since the backup")
-    if facts["rails_migrations"] != manifest["inventory"]["rails_migrations"]:
-        raise OperationError("Production migration history changed since the backup")
-    report = {"commit": commit, "approval": approval, "backup_sha256": manifest["sha256"], "before": summary, "steps": []}
-    report["restore_point"] = restore_point()
+    # Applying the migrations cannot be undone, and steps after it can fail (the Render settings, the checks). The
+    # journal is written before the first change and after every step, so a failure later still leaves a record of
+    # what Production is now, and running the gate again resumes instead of refusing with "Production changed since
+    # the backup" (which a migrated Production always has). Every step below is safe to repeat.
+    journal_path = f"{path}.production-{commit[:12]}.journal.json"
+    journal = migrate_journal(journal_path, commit, manifest["sha256"])
+    resumed = "rails-migrations" in journal.get("steps", [])
+    if resumed:
+        log(f"Resuming: Production was migrated for {commit[:12]} in an earlier attempt ({journal_path}); "
+            "repeating the remaining steps")
+        baseline = journal["before_tables"]
+    else:
+        compare(manifest["inventory"], facts, "Production changed since the backup")
+        if facts["rails_migrations"] != manifest["inventory"]["rails_migrations"]:
+            raise OperationError("Production migration history changed since the backup")
+        baseline = dict(facts["tables"])
+    report = {"commit": commit, "approval": approval, "backup_sha256": manifest["sha256"],
+              "before": journal["before"] if resumed else summary, "steps": [], "resumed": resumed}
+    # One restore point, taken before the migration: an attempt that resumes must not replace it with a later one.
+    report["restore_point"] = journal.get("restore_point") or restore_point()
+    journal.update({"commit": commit, "backup_sha256": manifest["sha256"], "approval": approval,
+                    "before": report["before"], "before_tables": baseline, "restore_point": report["restore_point"],
+                    "started_at": journal.get("started_at") or now(), "attempts": journal.get("attempts", 0) + 1,
+                    "result": "in-progress"})
+    journal.setdefault("steps", [])
+
+    def done(step):
+        report["steps"].append(step)
+        if step not in journal["steps"]:
+            journal["steps"].append(step)
+        write_private(journal_path, journal)
+
+    write_private(journal_path, journal)
     with tempfile.TemporaryDirectory(prefix="billie-release-src.") as work:
         source = snapshot(commit, Path(work) / "src")
         if application and any(pending_migrations(source, facts)):
@@ -631,7 +659,7 @@ def migrate(commit, approval, path):
         if not facts["marker"]:
             provision(owner_env, source, "production", PROD_TARGET, "marker")
             log("Production marker created (production / pinned target id)")
-        report["steps"].append("marker")
+        done("marker")
         env = ruby_env(os.environ, source)
         env.update({"BILLIE_DB_ENV": "production", "BILLIE_DB_HOST": PROD_DIRECT_HOST, "BILLIE_DB_NAME": PROD_DB,
                     "BILLIE_DB_TARGET_ID": PROD_TARGET, "RAILS_ENV": "production", "RAILS_LOG_LEVEL": "warn",
@@ -644,11 +672,11 @@ def migrate(commit, approval, path):
             tail = result.stdout.decode(errors="replace").strip().splitlines()[-6:]
             raise OperationError("Production migration failed: " + " / ".join(re.sub(r"postgres(ql)?://\S+", "<url>", l) for l in tail))
         report["migration_seconds"] = round((datetime.datetime.now() - started).total_seconds(), 2)
-        report["steps"].append("rails-migrations")
+        done("rails-migrations")
         log(f"Production Rails migrations applied in {report['migration_seconds']} s")
         identity_pins = {key: env[key] for key in ("BILLIE_DB_ENV", "BILLIE_DB_HOST", "BILLIE_DB_NAME", "BILLIE_DB_TARGET_ID")}
         report["identity_migrations_applied"] = identity_migrate(source, work, env["DATABASE_URL_UNPOOLED"], identity_pins, approval)
-        report["steps"].append("identity-migrations")
+        done("identity-migrations")
         log(f"Production Identity migrations applied: {report['identity_migrations_applied']}")
         roles = sql(env_ro(owner_env), "SELECT count(*) FROM pg_roles WHERE rolname IN ('billie_rails_runtime', 'billie_identity_runtime')")
         if roles == "0":
@@ -657,28 +685,65 @@ def migrate(commit, approval, path):
             # writes it only into that service's environment.
             provision(owner_env, source, "production", PROD_TARGET, "roles", {
                 "BILLIE_RAILS_RUNTIME_PASSWORD": rails_password, "BILLIE_IDENTITY_RUNTIME_PASSWORD": secrets.token_urlsafe(36)})
+            done("runtime-roles-created")
             pooled = PROD_DIRECT_HOST.replace(".", "-pooler.", 1)
             runtime_url = (f"postgresql://billie_rails_runtime:{quote(rails_password, safe='')}@{pooled}/{PROD_DB}"
                            "?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt")
             render_env_put("DATABASE_URL", runtime_url)
             del rails_password, runtime_url
             log("Runtime roles created; the Rails runtime URL went straight to Render")
-        report["steps"].append("runtime-roles")
+            done("runtime-url-delivered")
+        elif "runtime-roles-created" in journal["steps"] and "runtime-url-delivered" not in journal["steps"]:
+            # The password exists only in the attempt that failed. Production (Cloud Run) reads its own secret and
+            # is not affected; the Render fallback is, and the record says so instead of passing silently.
+            report["render_fallback_runtime_url"] = ("not delivered: an earlier attempt created the runtime roles and failed "
+                                                     "before Render accepted the URL; rotate the billie_rails_runtime "
+                                                     "password for the Render fallback")
+            log("WARNING: " + report["render_fallback_runtime_url"])
+        done("runtime-roles")
     for key, value in (("BILLIE_DB_HOST", PROD_DIRECT_HOST), ("BILLIE_DB_NAME", PROD_DB),
                        ("BILLIE_DB_TARGET_ID", PROD_TARGET), ("BILLIE_DB_ENV", "production"), ("BILLIE_MODULE_SYNC", "1")):
         render_env_put(key, value)
+    done("render-fallback-pins")
     _, after, after_summary = identity_report()
-    unchanged = [name for name, count in facts["tables"].items()
-                 if name not in {"public.schema_migrations", "identity.schema_migrations"} and after["tables"].get(name) != count]
-    if unchanged:
-        raise OperationError(f"Existing Production tables changed row counts: {unchanged[:5]}")
+    # Production stays in use while it is migrated, so tables grow between the two counts; that is recorded, not an
+    # error (it used to fail the gate after the migration, with no record). A table that lost rows or is gone is
+    # what a migration that destroys data looks like: the gate fails, and the journal says Production IS migrated.
+    bookkeeping = {"public.schema_migrations", "identity.schema_migrations"}
+    grown = {name: [count, after["tables"][name]] for name, count in baseline.items()
+             if name not in bookkeeping and after["tables"].get(name, -1) > count}
+    lost = {name: [count, after["tables"].get(name)] for name, count in baseline.items()
+            if name not in bookkeeping and after["tables"].get(name, -1) < count}
+    report["rows_added_since_backup"] = grown
+    if lost:
+        journal.update({"result": "needs-review", "rows_lost": lost})
+        write_private(journal_path, journal)
+        raise OperationError(
+            f"Production IS migrated to {commit[:12]} (record: {journal_path}), and existing tables lost rows or are "
+            f"gone: {dict(list(lost.items())[:5])}. Do not deploy; review the migration and the data. After the review, "
+            "a new backup and rehearsal re-baseline this gate")
     report["after"] = after_summary
     report["result"] = "passed"
     report["finished_at"] = now()
     write_private(f"{path}.production-{commit[:12]}.json", report)
+    journal.update({"result": "passed", "finished_at": report["finished_at"]})
+    journal.pop("rows_lost", None)
+    write_private(journal_path, journal)
     log(f"Production database at {after_summary['latest_rails_migration']} ({after_summary['rails_migrations']} migrations); "
         "existing rows unchanged")
     return report
+
+
+def migrate_journal(path, commit, backup_sha256):
+    """The record of an earlier attempt of this exact migration (same commit, same backup), or an empty one."""
+    try:
+        journal = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return {}
+    if (journal.get("commit") != commit or journal.get("backup_sha256") != backup_sha256
+            or not isinstance(journal.get("steps"), list)):
+        return {}
+    return journal
 
 
 def env_ro(env):
