@@ -10,7 +10,7 @@ vi.mock("../src/hooks/useFinance", () => ({ useFinance: () => state }));
 const { SyncStatus } = await import("../src/components/SyncStatus");
 
 const result = (overrides: Partial<WebSyncResult>): WebSyncResult => ({
-  statementsAdded: 0, statementsRemoved: 0, transactionsAdded: 0, transactionsUpdated: 0, transactionsRemoved: 0, skippedDuplicates: 0, duplicateTransactionsSkipped: 0, ...overrides,
+  statementsAdded: 0, statementsRemoved: 0, transactionsAdded: 0, transactionsUpdated: 0, transactionsRemoved: 0, skippedDuplicates: 0, duplicateTransactionsSkipped: 0, refused: 0, ...overrides,
 });
 const show = (r: WebSyncResult) => {
   state.sync = { status: "updated", result: r };

@@ -67,8 +67,10 @@ export const fetchReceivablesData = (token: string, signal?: AbortSignal): Promi
 // An absent status (an older server) takes the documented default. A status value this build does not know
 // (a newer server, e.g. "voided") is not guessed: webLifecycle answers null and the row is refused for this
 // download (PWA-201). Refusing the row, rather than failing the download, keeps the rest of the sync working;
-// applyWebData keeps a stored copy as it is (never deleted as absent) and adds a new row only once a build
-// that knows the value downloads it.
+// applyWebData counts it in WebSyncResult.refused, keeps a stored copy as it is (never deleted as absent) and
+// adds nothing for it. syncFromWeb then does not record the server version as checked, so every later automatic
+// sync downloads again (at the usual cadence) instead of answering upToDate; the row is added once a build that
+// knows the value downloads it.
 const DECIMAL = /^[+-]?\d{1,30}(?:\.\d{1,30})?$/;
 const text = (value: unknown, valid: (v: string) => boolean) => typeof value === "string" && valid(value) ? value : null;
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T | null =>
@@ -392,7 +394,10 @@ export async function syncFromWeb(store: FinanceStore, token: string, options: {
     // applied (applyWebData, just above) and dimensions that must already have a local id (applyWebDimensions,
     // just above) — this pass always runs last.
     if (!dimensions.unsupported) await applyWebTransactionDimensions(store, await fetchWebTransactionDimensions(token), localIdFor);
-    await store.markWebChecked(data.version);
+    // A download that refused rows (PWA-201) is not recorded as this server version: the next automatic sync, at
+    // its usual cadence, downloads again rather than answering upToDate, so a build that knows the status adds
+    // those rows without waiting for the website data to change.
+    await store.markWebChecked(data.version, { forgetVersion: result.refused > 0 });
     return { status: "updated", result };
   } finally {
     if (syncScope === scope) syncScope = null;

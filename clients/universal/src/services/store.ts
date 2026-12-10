@@ -152,6 +152,8 @@ export interface WebSyncResult {
   skippedDuplicates: number;
   /** Website rows not added because the same row is already stored from a file imported on this device (finance-core detectDuplicates). */
   duplicateTransactionsSkipped: number;
+  /** Website rows refused because they carry a lifecycle status this build does not know (PWA-201): nothing added or changed for them. */
+  refused: number;
 }
 
 /** One statement with all its transactions, as it travels between databases. */
@@ -1550,9 +1552,12 @@ export class FinanceStore {
     if (!enabled) await this.db.execute("DELETE FROM settings WHERE key = $1", ["web_sync_version"]);
   }
 
-  async markWebChecked(version: string | null): Promise<void> {
+  /** Records the check time and, given a version, that version as downloaded. `forgetVersion` drops the stored
+   * version instead, so the next automatic sync downloads again (a download that refused rows, PWA-201). */
+  async markWebChecked(version: string | null, options: { forgetVersion?: boolean } = {}): Promise<void> {
     await this.setSetting("web_sync_checked_at", now());
-    if (version) await this.setSetting("web_sync_version", version);
+    if (options.forgetVersion) await this.db.execute("DELETE FROM settings WHERE key = $1", ["web_sync_version"]);
+    else if (version) await this.setSetting("web_sync_version", version);
   }
 
   /**
@@ -1568,7 +1573,7 @@ export class FinanceStore {
     if (deviceCurrency && web.currency && deviceCurrency !== web.currency && web.statements.length > 0) {
       throw new StoreError("currency_mismatch", `Website data is in ${web.currency}; this device uses ${deviceCurrency}.`, { currency: deviceCurrency, web: web.currency });
     }
-    const result: WebSyncResult = { statementsAdded: 0, statementsRemoved: 0, transactionsAdded: 0, transactionsUpdated: 0, transactionsRemoved: 0, skippedDuplicates: 0, duplicateTransactionsSkipped: 0 };
+    const result: WebSyncResult = { statementsAdded: 0, statementsRemoved: 0, transactionsAdded: 0, transactionsUpdated: 0, transactionsRemoved: 0, skippedDuplicates: 0, duplicateTransactionsSkipped: 0, refused: 0 };
     const stamp = now();
 
     // The whole download is ONE transaction: categories, the account, statements, rows, removals and rules
@@ -1631,7 +1636,7 @@ export class FinanceStore {
     const retired: unknown[][] = [];
     for (const transaction of incoming) {
       seen.add(transaction.remoteId);
-      if (transaction.refused) continue; // seen, so a stored copy is not deleted as absent; nothing is guessed
+      if (transaction.refused) { result.refused += 1; continue; } // seen, so a stored copy is not deleted as absent; nothing is guessed
       const row = existingTx.get(transaction.remoteId);
       if (!row && alreadyStored.has(transaction.remoteId)) {
         result.duplicateTransactionsSkipped += 1;

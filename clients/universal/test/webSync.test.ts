@@ -23,13 +23,13 @@ const web = (overrides: Partial<WebData> = {}): WebData => ({
 describe("merging website data into the local database", () => {
   it("adds website statements, transactions, rules and the currency; a repeat download changes nothing", async () => {
     const { store } = await newStore();
-    expect(await store.applyWebData(web())).toEqual({ statementsAdded: 1, statementsRemoved: 0, transactionsAdded: 3, transactionsUpdated: 0, transactionsRemoved: 0, skippedDuplicates: 0, duplicateTransactionsSkipped: 0 });
+    expect(await store.applyWebData(web())).toEqual({ statementsAdded: 1, statementsRemoved: 0, transactionsAdded: 3, transactionsUpdated: 0, transactionsRemoved: 0, skippedDuplicates: 0, duplicateTransactionsSkipped: 0, refused: 0 });
     const [statement] = await store.statements();
     expect(statement).toMatchObject({ filename: "web-checking.csv", source: "web", closingBalanceCents: 120000 });
     expect((await store.transactions()).length).toBe(3);
     expect(await store.rules()).toEqual([{ merchantKey: "zed bakers", income: false, category: "Business" }]);
     expect(await store.currency()).toBe("USD");
-    expect(await store.applyWebData(web())).toEqual({ statementsAdded: 0, statementsRemoved: 0, transactionsAdded: 0, transactionsUpdated: 0, transactionsRemoved: 0, skippedDuplicates: 0, duplicateTransactionsSkipped: 0 });
+    expect(await store.applyWebData(web())).toEqual({ statementsAdded: 0, statementsRemoved: 0, transactionsAdded: 0, transactionsUpdated: 0, transactionsRemoved: 0, skippedDuplicates: 0, duplicateTransactionsSkipped: 0, refused: 0 });
   });
 
   it("applies website edits and deletions, but keeps categories changed on this device", async () => {
@@ -452,6 +452,29 @@ describe("syncFromWeb merges dimensions end to end", () => {
       { remote_id: 7002, bank_posting_status: "posted", settlement_status: "not_required" },
     ]);
     expect((await store.ledger.report("month", {}, null, "USD")).expenseMinor).toBe(1200);
+  });
+
+  // PWA-201 follow-up: a download that refused rows does not record the server version as checked, so the next
+  // automatic sync (same cadence, same server version) downloads again instead of answering upToDate; a build
+  // that knows the status then adds the rows without waiting for the server data to change.
+  it("does not mark a download with refused rows as up to date, so the next automatic sync downloads again", async () => {
+    const { store } = await newStore();
+    let summaries = 0, pages = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input).replace(`${API_ORIGIN}/api/client/v1/finance`, "");
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+      if (url === "") { summaries += 1; return json({ currency: "USD", version: "v-same", statement_count: 1, transaction_count: 2 }); }
+      if (url === "/statements") return json({ statements: [{ id: 601, filename: "r.csv", currency: "USD", sha256: "d".repeat(64), transaction_count: 2, closing_balance: null, closing_balance_on: null, imported_at: "2026-01-01T00:00:00Z" }] });
+      if (url === "/rules") return json({ rules: [] });
+      const row = (id: number, bank_posting_status: string) => ({ id, statement_id: 601, booked_on: "2026-01-05", description: `ROW ${id}`, amount: "-4.0",
+        category: "Shopping", tax_review: false, excluded: false, bank_posting_status, settlement_status: "not_required", reconciliation_status: "unreconciled" });
+      if (url === "/transactions?after_id=0") { pages += 1; return json({ transactions: [row(8001, "posted"), row(8002, "voided")], next_after_id: null }); }
+      return new Response("{}", { status: 404 });
+    });
+    expect(await syncFromWeb(store, "tok")).toMatchObject({ status: "updated", result: { transactionsAdded: 1, refused: 1 } });
+    expect((await store.webSyncSettings()).version).not.toBe("v-same");
+    expect(await syncFromWeb(store, "tok")).toMatchObject({ status: "updated", result: { transactionsAdded: 0, refused: 1 } });
+    expect([summaries, pages]).toEqual([2, 2]);
   });
 
   it("downloads /categories and each /transactions page once per sync, and again on the next sync", async () => {
