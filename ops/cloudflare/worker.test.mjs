@@ -47,7 +47,7 @@ test("forwards to the origin with auth, client IP and forwarded host; strips spo
     headers: {
       "cf-connecting-ip": "203.0.113.9", "x-forwarded-for": "1.2.3.4", [CLIENT_IP_HEADER]: "6.6.6.6",
       [ORIGIN_AUTH_HEADER]: "forged", "x-forwarded-host": "evil.example", authorization: "Bearer t", cookie: "a=b",
-      "proxy-authorization": "x", "cf-ray": "abc",
+      "proxy-authorization": "x", "cf-ray": "abc", "x-request-id": "forged-login-row",
     },
   }), env);
   const { url, init } = calls[0];
@@ -59,6 +59,7 @@ test("forwards to the origin with auth, client IP and forwarded host; strips spo
   assert.equal(h.get("x-forwarded-proto"), "https");
   assert.equal(h.get("x-forwarded-for"), null);
   assert.equal(h.get("proxy-authorization"), null);
+  assert.equal(h.get("x-request-id"), null);
   assert.equal(h.get("cf-ray"), null);
   assert.equal(h.get("authorization"), "Bearer t");
   assert.equal(h.get("cookie"), "a=b");

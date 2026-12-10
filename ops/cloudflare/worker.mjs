@@ -30,6 +30,8 @@ const STRIP_REQUEST = [
   "transfer-encoding", "forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip",
   "client-ip", "true-client-ip", ORIGIN_AUTH_HEADER, CLIENT_IP_HEADER, "x-serverless-authorization",
   "x-billie-standby", "x-billie-epoch", "x-billie-writer",
+  // Rails adopts a client X-Request-Id as request.request_id (log tags, Login History rows): the origin makes its own.
+  "x-request-id",
 ];
 export const STANDBY_HEADER = "x-billie-standby";
 export const EPOCH_HEADER = "x-billie-epoch";
