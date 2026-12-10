@@ -34,14 +34,14 @@
   ],
   "status_counts": {
    "assigned": 94,
-   "checked-clean": 65,
+   "checked-clean": 66,
    "disputed": 1,
    "fixed-earlier": 42,
-   "fixed-here": 20,
+   "fixed-here": 21,
    "fixed-uncommitted": 5,
    "handed-to-migration": 1,
    "index": 1,
-   "open": 29,
+   "open": 27,
    "partly-fixed": 2,
    "partly-fixed-here": 7,
    "partly-fixed-uncommitted": 1,
@@ -3773,13 +3773,14 @@
     "package.json"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open",
+   "status": "checked-clean",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-A17 isolated review found 21 packages spanning multiple majors; Yarn 4.2.2 dedupe --check identifies only a patch-level tinyglobby update (0.2.15 to 0.2.17). No compatible major merge exists under current declared ranges; root lock/resolutions were preserved and an immutable root install passed."
   },
   {
    "id": "PWA-129",
@@ -3981,13 +3982,14 @@
     "zapier/package.json"
    ],
    "workstream": "unassigned (low severity backlog)",
-   "status": "open",
+   "status": "fixed-here ec591781",
    "pre_fable": {
     "class": "needs-investigation",
     "detail": "needs-investigation",
     "evidence": "low severity backlog, unassigned, not verified at HEAD",
     "as_of": "2026-12-10 14:00 CST, HEAD 824f9c7d"
-   }
+   },
+   "notes": "CX-A17 pins zapier-platform-core 18.5.1 and mocha 11.7.5 from the existing lock. Isolated install, immutable reinstall and offline Zapier suite passed (4 tests); all 158 locked resolution/version pairs stayed identical. See LOW.md."
   },
   {
    "id": "PWA-139",
@@ -5951,5 +5953,5 @@
    }
   }
  ],
- "last_refreshed": "2026-12-10 Codex incremental pass, HEAD f6c7093d; all 271 IDs enumerated against current campaign tasks; evidence-backed commits updated, unresolved and unrelated findings retained."
+ "last_refreshed": "2026-12-10 Codex incremental pass, HEAD 9c079b70; 271 finding IDs reconciled with available commits, tests and workstream evidence."
 }
