@@ -26,6 +26,8 @@ class ClientApi::V1::AccountCategoriesControllerTest < ActionDispatch::Integrati
     post "/api/client/v1/account_categories/#{Finance::AccountCategory.create!(user_id: @user.id, name: "X").id}/move",
       params: {parent_id: grandchild.id}, headers: auth_headers
     assert_response :unprocessable_entity
+    # PWA-157: a stable code, not the model's internal exception text.
+    assert_equal({"error" => "invalid_move"}, response.parsed_body)
 
     account = Finance::BankAccount.create!(user: @user, manual: true, name: "A", account_type: "checking", currency: "USD", account_category_id: id, category_auto_assigned: false)
     delete "/api/client/v1/account_categories/#{id}", headers: auth_headers

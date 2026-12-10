@@ -1,0 +1,27 @@
+diff -ru a/app/controllers/client_api/v1/ai_controller.rb b/app/controllers/client_api/v1/ai_controller.rb
+--- a/app/controllers/client_api/v1/ai_controller.rb	2026-12-10 13:28:35
++++ b/app/controllers/client_api/v1/ai_controller.rb	2026-12-10 13:28:49
+@@ -76,7 +76,9 @@
+           end
+         end
+       rescue Finance::AskBillie::InvalidQuestion, Finance::AskBillieGlobal::InvalidQuestion, Ai::Error => error
+-        render json: {error: error.message}, status: :unprocessable_entity
++        # One envelope (PWA-157): a stable code in "error", the person-facing text in "message".
++        code = error.is_a?(Ai::Error) ? error.code.to_s : "invalid_question"
++        render json: {error: code, message: error.message}, status: :unprocessable_entity
+       end
+ 
+       private
+diff -ru a/app/controllers/client_api/v1/insight_cards_controller.rb b/app/controllers/client_api/v1/insight_cards_controller.rb
+--- a/app/controllers/client_api/v1/insight_cards_controller.rb	2026-12-10 13:28:35
++++ b/app/controllers/client_api/v1/insight_cards_controller.rb	2026-12-10 13:28:49
+@@ -34,7 +34,8 @@
+         insight.update!(action_state: EVENT_ACTION_STATE[kind]) if EVENT_ACTION_STATE.key?(kind)
+         render json: card_json(insight.reload)
+       rescue ActiveRecord::RecordInvalid => error
+-        render json: {error: error.message}, status: :unprocessable_entity
++        # A stable code and the invalid attributes (PWA-157), not the raw validation sentence.
++        render json: {error: "invalid", fields: error.record.errors.attribute_names.map(&:to_s)}, status: :unprocessable_entity
+       end
+ 
+       def update_rating

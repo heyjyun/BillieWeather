@@ -42,8 +42,9 @@ module ClientApi
         new_parent = params[:parent_id].present? ? current_user.finance_account_categories.find(params[:parent_id]) : nil
         @category.move_to!(new_parent)
         render json: category_json(@category)
-      rescue ArgumentError => e
-        render json: {error: e.message}, status: :unprocessable_entity
+      rescue ArgumentError
+        # A stable code (PWA-157); the model's message is internal English text, not an error code.
+        render json: {error: "invalid_move"}, status: :unprocessable_entity
       end
 
       def restore_defaults
