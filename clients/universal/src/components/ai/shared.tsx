@@ -9,7 +9,7 @@ import { AiProviderError } from "../../services/ai/contract";
 import { buildFinancialSummary, formatMinor, summaryText, type BudgetUse } from "../../services/ai/context";
 import { PROVIDER_INFO } from "../../services/ai/registry";
 import { readDeviceRoute, saveDeviceRoute, subscribeRoute, assignment, FEATURES, conversationTasks, isResearchTask, compatible, type Scope, type Feature, type StoredRoute } from "../../services/ai/router";
-import { currencyLookup, localSources } from "../../overview/local";
+import { countedCurrencyLookup, localSources } from "../../overview/local";
 import { useAccount } from "../../hooks/useAccount";
 import { useFinance } from "../../hooks/useFinance";
 import { categoryLabel, useI18n } from "../../i18n";
@@ -59,7 +59,7 @@ export function useFinancialSummary(scope: Scope = "insight", today = localToday
   }, [store, transactions]);
   return useMemo(() => {
     const base = currency ?? accounts.find((row) => row.currency)?.currency ?? "USD";
-    const currencyOf = currencyLookup(accounts, statements, base);
+    const currencyOf = countedCurrencyLookup(accounts, statements, base);
     const text = summaryText(buildFinancialSummary({ transactions, currency: base, today, currencyOf, budgets: budgets?.store === store ? budgets?.values : undefined, label: (name) => categoryLabel(m, name) }));
     return scope === "forecast" ? text + "\n" + (projection?.store === store ? projection?.text : "Local forecast unavailable.") : text;
   }, [scope, projection, store, transactions, accounts, statements, currency, budgets, today, m]);

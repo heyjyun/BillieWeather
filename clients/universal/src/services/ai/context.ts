@@ -4,7 +4,7 @@
 // the top spending categories and budget use. Never account names or numbers, raw transactions,
 // descriptions or merchants. Category names are user text, so digit runs, e-mail addresses and URLs
 // are removed from them.
-import { isCounted, kindOf } from "@billie/finance-core";
+import { basisCents, isCounted, kindOf } from "@billie/finance-core";
 import type { Transaction } from "@billie/shared-types";
 
 export interface BudgetUse { category: string | null; period: string; limitMinor: number; spentMinor: number }
@@ -78,12 +78,14 @@ export function buildFinancialSummary(input: SummaryInput): FinancialSummary {
     if (currencyOf(transaction) !== input.currency) { otherCurrency += 1; continue; }
     counted += 1;
     const row = rows.get(month)!;
-    if (kindOf(transaction) === "income") row.incomeMinor += transaction.amountCents;
+    // Counted at the spending basis (settled amount once settled), like the dashboard and Reports.
+    const amount = basisCents(transaction);
+    if (kindOf(transaction) === "income") row.incomeMinor += amount;
     else {
       // Expenses are negative and refunds positive: both move spending the same way as on the dashboard.
-      row.spendingMinor -= transaction.amountCents;
+      row.spendingMinor -= amount;
       const name = redactLabel(label(transaction.category));
-      categories.set(name, (categories.get(name) ?? 0) - transaction.amountCents);
+      categories.set(name, (categories.get(name) ?? 0) - amount);
     }
   }
   const totalSpending = [...categories.values()].reduce((sum, value) => sum + Math.max(0, value), 0);

@@ -86,6 +86,14 @@ export interface Transaction {
   /** Fields a person set; automation never changes them. */
   lockedFields?: string[];
   categorySource?: string;
+  /**
+   * Multi-currency lifecycle (docs/architecture/multi-currency-ledger.md §4). Absent on rows from sources that do
+   * not carry it. A cancelled row never counts; a settled row counts at its settled amount in its settled currency
+   * (finance-core spendingBasis).
+   */
+  bankPostingStatus?: string | null;
+  settledAmountCents?: number | null;
+  settledCurrency?: string | null;
 }
 
 /** "Remember my change": same merchant + same direction gets the same category. */

@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { organizeProposals, kindOf, localToday, resolvePeriod } from "@billie/finance-core";
+import { basisCents, isCounted, organizeProposals, kindOf, localToday, resolvePeriod } from "@billie/finance-core";
 import { mountNext, type NextFacts, type Suggestion } from "../../../../public/next-steps.mjs";
 import labels from "../../../../packages/shared-types/schema/assistant-copy.json";
 import { useAccount } from "../hooks/useAccount";
@@ -11,7 +11,7 @@ import type { Page, TransactionIntent } from "../App";
 import type { TransactionFilter } from "../commands/handlers";
 import { organizeRows } from "../services/organize";
 import { statementObservations } from "../services/statementObservations";
-import { localSources, currencyLookup } from "../overview/local";
+import { localSources, countedCurrencyLookup } from "../overview/local";
 
 type Go = (page: Page, focus?: string | null, filter?: TransactionFilter, intent?: TransactionIntent) => void;
 export function NextStep({page, focus, go}: {page: Page; focus: string | null; go: Go}) {
@@ -51,12 +51,12 @@ export function NextStep({page, focus, go}: {page: Page; focus: string | null; g
       if (!current || page === "settings") return;
       const day = localToday();
       const start = String(Number(day.slice(0,4)) - 1) + day.slice(4);
-      const code = currencyLookup(accounts, statements, currency || "USD");
+      const code = countedCurrencyLookup(accounts, statements, currency || "USD");
       const history = transactions.filter(t => code(t) === (currency || "USD") && !t.excluded && t.bookedOn >= start && t.bookedOn <= day);
       const months: Record<string,number> = {};
       for (const t of history) {
         const month = t.bookedOn.slice(0,7);
-        if (month < day.slice(0,7) && ["expense","refund"].includes(kindOf(t))) months[month] = (months[month] || 0) - t.amountCents;
+        if (month < day.slice(0,7) && isCounted(t) && ["expense","refund"].includes(kindOf(t))) months[month] = (months[month] || 0) - basisCents(t);
       }
       const [budgets, schedules, links] = await store.sql.snapshot<{n: number; name: string; kind: string}>([
         {sql:"SELECT COUNT(*) AS n FROM budgets"}, {sql:"SELECT name FROM recurring_rules"},

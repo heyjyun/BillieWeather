@@ -19,7 +19,7 @@ import {
   occurrences, periodBounds, signedAmount, totals, transferKind, transferLegs, type AccountType, type BudgetPeriod, type BudgetStatus, type CategoryKind,
   type EntryProblem, type Frequency, type LedgerAccount, type LedgerEntry, type TransactionKind, FREQUENCIES,
   normalizeCategoryName, CategoryTree, flatDefaultCategories, rollUpGroup, rollUpName, SYSTEM_KEYS, UNCATEGORIZED, type CategoryKindName, type CategoryNode, type CategoryRow,
-  convertFx, decimalToMinor, minorToDecimalString, centsToDecimalString, merchantKey,
+  convertFx, decimalToMinor, minorToDecimalString, centsToDecimalString, merchantKey, spendingBasis,
 } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
 import { randomId } from "./ids";
@@ -2172,13 +2172,14 @@ export class LedgerStore {
       const notRequired = (row.settlement_status ?? "not_required") === "not_required";
       const posting = String(row.bank_posting_status ?? "posted");
       const posts = notRequired ? posting === "posted" || posting === "reversed" : settled !== null;
-      const currency = row.settled_amount == null ? str(row.source_currency) : str(row.settled_currency);
+      const basis = spendingBasis({ amountMinor: Number(row.amount_cents), currency: str(row.source_currency), settledMinor: settled, settledCurrency: str(row.settled_currency), postingStatus: posting });
+      const currency = basis.currency;
       return {
       fx: {settlement: row.settlement ? JSON.parse(String(row.settlement)) : null, confirmed: row.confirmed ? JSON.parse(String(row.confirmed)) : null},
       currency, postingCurrency: currency, posts, postedMinor: notRequired ? (posts ? Number(row.amount_cents) : 0) : settled ?? 0,
-      id: Number(row.id), accountId: row.account_id === null ? null : Number(row.account_id), occurredOn: String(row.booked_on), amountMinor: settled ?? Number(row.amount_cents),
+      id: Number(row.id), accountId: row.account_id === null ? null : Number(row.account_id), occurredOn: String(row.booked_on), amountMinor: basis.amountMinor,
       kind: (isTransactionKind(row.kind) ? row.kind : "expense") as TransactionKind, category: String(row.category),
-      excluded: Number(row.excluded) === 1 || posting === "cancelled", deleted: row.deleted_at !== null || row.settled_into_id != null,
+      excluded: Number(row.excluded) === 1 || basis.cancelled, deleted: row.deleted_at !== null || row.settled_into_id != null,
       merchant: str(row.merchant), project: str(row.project), tags: row.tag_names ? String(row.tag_names).split("\u001f") : [],
       recurringRuleId: row.recurring_rule_id === null ? null : Number(row.recurring_rule_id), description: str(row.description),
       };

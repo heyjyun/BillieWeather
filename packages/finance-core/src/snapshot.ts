@@ -7,8 +7,43 @@ import type { Category, CategoryTotal, Currency, IsoDate, MonthlyTotal, Period, 
 export const kindOf = (transaction: Transaction): TransactionKind =>
   transaction.kind ?? (defaultKindOfName(transaction.category) === "transfer" ? "transfer" : transaction.amountCents > 0 ? "income" : "expense");
 
-/** Counted in income/expense totals: only income, expense and refund kinds, never excluded rows. */
-export const isCounted = (transaction: Transaction) => !transaction.excluded && ["income", "expense", "refund"].includes(kindOf(transaction));
+/**
+ * What a row contributes to income, expense and spending (docs/architecture/multi-currency-ledger.md §4; Rails
+ * Finance::Amounts::Sql BASIS_AMOUNT and currency, Finance::Transaction.included): the bank's confirmed settlement
+ * in its settled currency when there is one, else the recorded amount in the recorded currency. A cancelled row
+ * never counts. FinanceLedger#ledgerEntries and the Transaction readers below both use this one definition.
+ */
+export function spendingBasis(facts: {
+  amountMinor: number;
+  currency: string | null;
+  settledMinor?: number | null;
+  settledCurrency?: string | null;
+  postingStatus?: string | null;
+}): { amountMinor: number; currency: string | null; cancelled: boolean } {
+  const settled = facts.settledMinor ?? null;
+  return {
+    amountMinor: settled ?? facts.amountMinor,
+    currency: settled === null ? facts.currency : facts.settledCurrency ?? null,
+    cancelled: facts.postingStatus === "cancelled",
+  };
+}
+
+const basisOf = (transaction: Transaction, currency: string | null = null) =>
+  spendingBasis({ amountMinor: transaction.amountCents, currency, settledMinor: transaction.settledAmountCents,
+    settledCurrency: transaction.settledCurrency, postingStatus: transaction.bankPostingStatus });
+
+/** The amount a row counts at in totals (spendingBasis): the settled amount once settled, else the recorded one. */
+export const basisCents = (transaction: Transaction): number => basisOf(transaction).amountMinor;
+
+/** The currency of basisCents: the settled currency once settled, else `recorded` (the row's recorded currency). */
+export const basisCurrency = (transaction: Transaction, recorded: string | null): string | null => basisOf(transaction, recorded).currency;
+
+/** The bank cancelled the row: it never counts (Rails Finance::Transaction.included). */
+export const isCancelled = (transaction: Transaction): boolean => basisOf(transaction).cancelled;
+
+/** Counted in income/expense totals: only income, expense and refund kinds, never excluded or cancelled rows. */
+export const isCounted = (transaction: Transaction) =>
+  !transaction.excluded && !isCancelled(transaction) && ["income", "expense", "refund"].includes(kindOf(transaction));
 
 export function inPeriod(transaction: Transaction, period: Pick<Period, "startDate" | "endDate">): boolean {
   return (!period.startDate || transaction.bookedOn >= period.startDate) && (!period.endDate || transaction.bookedOn <= period.endDate);
@@ -39,14 +74,15 @@ export function buildSnapshot(input: {
     const month = `${transaction.bookedOn.slice(0, 7)}-01`;
     const entry = months.get(month) ?? { month, incomeCents: 0, expensesCents: 0, netCents: 0 };
     // Income and expense come from the kind; a refund (money in) reduces spending in its category.
+    const amountCents = basisCents(transaction);
     if (kindOf(transaction) === "income") {
-      incomeCents += transaction.amountCents;
-      entry.incomeCents += transaction.amountCents;
-      incomeCategories.set(transaction.category, (incomeCategories.get(transaction.category) ?? 0) + transaction.amountCents);
-    } else if (transaction.amountCents !== 0) {
-      expensesCents -= transaction.amountCents;
-      entry.expensesCents -= transaction.amountCents;
-      categories.set(transaction.category, (categories.get(transaction.category) ?? 0) - transaction.amountCents);
+      incomeCents += amountCents;
+      entry.incomeCents += amountCents;
+      incomeCategories.set(transaction.category, (incomeCategories.get(transaction.category) ?? 0) + amountCents);
+    } else if (amountCents !== 0) {
+      expensesCents -= amountCents;
+      entry.expensesCents -= amountCents;
+      categories.set(transaction.category, (categories.get(transaction.category) ?? 0) - amountCents);
     }
     entry.netCents = entry.incomeCents - entry.expensesCents;
     months.set(month, entry);

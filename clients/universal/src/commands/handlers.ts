@@ -5,7 +5,7 @@
 
 import type { ActionArguments, ActionHandler, Authorizer, DateRangeValue, EntityProvider, Message, MoneyValue } from "@nlae/core";
 import type { Category, MerchantRule, Transaction } from "@billie/shared-types";
-import { formatMoney, isCounted, isUncategorized, kindOf, merchantKey, normalizeCategoryName, subtreeMatcher, type CategoryTree } from "@billie/finance-core";
+import { basisCents, basisCurrency, formatMoney, isCounted, isUncategorized, kindOf, merchantKey, normalizeCategoryName, subtreeMatcher, type CategoryTree } from "@billie/finance-core";
 import type { FinanceStore, TransactionFlags } from "../services/store";
 import type { Account } from "../services/ledger";
 import { readQuickEntry, type QuickItem } from "./quickEntry";
@@ -73,9 +73,6 @@ const filterOf = (args: ActionArguments): TransactionFilter => ({
   amount: (args.amount as MoneyValue | undefined) ?? undefined,
 });
 
-/** Spending/income exactly as the dashboard counts it: by kind; excluded rows, transfers and card payments never count. */
-const counted = (t: Transaction) => isCounted(t);
-
 /**
  * Which accounts may record an entry, most suitable first — the same purposes as the server
  * (BillieCommand::Execution::EntityResolver::PURPOSES): loans, investment and receivable accounts never pay for a
@@ -141,6 +138,8 @@ async function withCompensation<T>(store: FinanceStore, ids: number[], apply: ()
 export function createHandlers(deps: HostDeps): Record<string, ActionHandler> {
   const currency = () => deps.data().currency ?? "USD";
   const matches = (args: ActionArguments) => matchTransactions(deps.data().transactions, filterOf(args), deps.data().categoryTree);
+  const counted = (args: ActionArguments, code: string) =>
+    matches(args).filter((row) => isCounted(row) && basisCurrency(row, row.sourceCurrency === undefined ? code : row.sourceCurrency) === code);
   const describe = (t: Transaction) => ({ kind: "transaction", id: String(t.id), label: `${t.bookedOn} · ${t.description}` });
 
   const readOnly = (op: string, label: string) => ({ operations: [{ op, target: { kind: "view", id: label, label } }] });
@@ -272,17 +271,19 @@ export function createHandlers(deps: HostDeps): Record<string, ActionHandler> {
     "finance.spending": {
       async prepare() { return readOnly("read", "spending"); },
       async execute(_p, args) {
-        const rows = matches(args).filter((t) => counted(t) && kindOf(t) !== "income");
-        const total = rows.reduce((sum, t) => sum - t.amountCents, 0);
-        return { summary: msg("spending_total", "Spent {amount} across {count} transaction(s).", { amount: money(total, currency()), count: rows.length }), data: { totalCents: total, count: rows.length } };
+        const code = currency();
+        const rows = counted(args, code).filter((t) => kindOf(t) !== "income");
+        const total = rows.reduce((sum, t) => sum - basisCents(t), 0);
+        return { summary: msg("spending_total", "Spent {amount} across {count} transaction(s).", { amount: money(total, code), count: rows.length }), data: { totalCents: total, count: rows.length } };
       },
     },
     "finance.income": {
       async prepare() { return readOnly("read", "income"); },
       async execute(_p, args) {
-        const rows = matches(args).filter((t) => counted(t) && kindOf(t) === "income");
-        const total = rows.reduce((sum, t) => sum + t.amountCents, 0);
-        return { summary: msg("income_total", "Received {amount} across {count} transaction(s).", { amount: money(total, currency()), count: rows.length }), data: { totalCents: total, count: rows.length } };
+        const code = currency();
+        const rows = counted(args, code).filter((t) => kindOf(t) === "income");
+        const total = rows.reduce((sum, t) => sum + basisCents(t), 0);
+        return { summary: msg("income_total", "Received {amount} across {count} transaction(s).", { amount: money(total, code), count: rows.length }), data: { totalCents: total, count: rows.length } };
       },
     },
     "transactions.categorize": {

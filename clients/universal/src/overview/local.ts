@@ -1,4 +1,4 @@
-import { convertFx, buildSnapshot, isCounted, kindOf, newestFirst } from "@billie/finance-core";
+import { basisCents, basisCurrency, convertFx, buildSnapshot, isCounted, kindOf, newestFirst } from "@billie/finance-core";
 import type { Transaction, Statement, Currency } from "@billie/shared-types";
 import type { useFinance } from "../hooks/useFinance";
 import type { Account, RecurringRule } from "../services/ledger";
@@ -22,6 +22,15 @@ export function currencyLookup(
     : tx.sourceCurrency ?? "";
 }
 
+/**
+ * The currency a row counts in for income/expense totals (finance-core spendingBasis; Rails OverviewData.in_currency):
+ * the settled currency once the bank settled it, else the recorded currency (currencyLookup).
+ */
+export function countedCurrencyLookup(...args: Parameters<typeof currencyLookup>) {
+  const recorded = currencyLookup(...args);
+  return (tx: Transaction) => basisCurrency(tx, recorded(tx)) ?? "";
+}
+
 export function localSources(
   finance: ReturnType<typeof useFinance>,
   scope: Scope,
@@ -29,7 +38,8 @@ export function localSources(
   label: (name: string) => string,
 ): Sources {
   const { transactions, statements, accounts, currency, categoryTree, store } = finance;
-  const code = currencyLookup(accounts, statements, currency ?? scope.currency);
+  const code = countedCurrencyLookup(accounts, statements, currency ?? scope.currency);
+  const recordedCode = currencyLookup(accounts, statements, currency ?? scope.currency);
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const scoped = transactions.filter(
     (t) => (!scope.account || String(t.accountId) === scope.account) && code(t) === scope.currency,
@@ -48,8 +58,8 @@ export function localSources(
       const day = grouped.get(tx.bookedOn) ?? { date: tx.bookedOn, income: 0, expenses: 0, counted: false };
       if (isCounted(tx)) {
         day.counted = true;
-        if (kindOf(tx) === "income") day.income += tx.amountCents;
-        else day.expenses -= tx.amountCents;
+        if (kindOf(tx) === "income") day.income += basisCents(tx);
+        else day.expenses -= basisCents(tx);
       }
       grouped.set(tx.bookedOn, day);
     }
@@ -105,7 +115,7 @@ export function localSources(
     const mixed = new Set<number>();
     for (const t of transactions) {
       if (t.accountId == null) continue;
-      if (code(t) !== (byId.get(t.accountId)?.currency ?? currency)) mixed.add(t.accountId);
+      if (recordedCode(t) !== (byId.get(t.accountId)?.currency ?? currency)) mixed.add(t.accountId);
       if (t.bookedOn > today) future.set(t.accountId, (future.get(t.accountId) ?? 0) + t.amountCents);
     }
     return {
@@ -162,7 +172,7 @@ export function localSources(
           name: tx.description,
           category: label(tx.category),
           account: byId.get(tx.accountId ?? -1)?.name ?? null,
-          amount: tx.amountCents,
+          amount: basisCents(tx),
         })),
     bills: async () =>
       (await store.ledger.recurringRules())

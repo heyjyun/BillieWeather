@@ -18,6 +18,7 @@ import { randomId } from "./ids";
 import { exportStatementRows, mergeFactsStatements, statementRefusal, type MergeStatement, type TransferLink, type TransferRefusal, type TransferRefusalReason, type TransferRow } from "./financialTransfer";
 import { CLEAR_HISTORY, History, recordingDriver, type HistoryAction } from "./history/history";
 import { LedgerError, MANUAL_CONTAINER_SHA } from "./ledger";
+import { decimalToStorageCents } from "./fxLedger";
 import { LoanGuardedLedgerStore } from "../recurring/loanLedger";
 // A cycle (webSyncApply imports this module); safe because neither module uses the other at load time.
 import { applyWebDownload } from "./webSyncApply";
@@ -97,6 +98,11 @@ const toTransaction = (row: Row): Transaction => ({
     merchant: (row.merchant_name as string | null | undefined) ?? null, project: (row.project_name as string | null | undefined) ?? null,
     tags: row.tag_names ? String(row.tag_names).split("\u001f") : [], note: (row.note as string | null | undefined) ?? null, time: (row.occurred_at_time as string | null | undefined) ?? null,
     lockedFields: parseList(row.user_locked_fields), categorySource: String(row.category_source ?? "legacy"),
+  } : {}),
+  ...("bank_posting_status" in row ? {
+    bankPostingStatus: row.bank_posting_status == null ? null : String(row.bank_posting_status),
+    settledAmountCents: row.settled_amount == null ? null : decimalToStorageCents(String(row.settled_amount)),
+    settledCurrency: row.settled_currency == null ? null : String(row.settled_currency),
   } : {}),
 });
 
