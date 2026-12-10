@@ -46,7 +46,10 @@ module Feedback
     validate :attachments_allowed
 
     # Any deletion path (the owner's Delete, account deletion) erases files and leaves a content-free tombstone.
-    before_destroy :erase_attachments!
+    # prepend: has_many_attached declares its attachments association (dependent: :destroy) above, and that
+    # callback would otherwise run first and remove the attachment rows without purging: the blob and the bytes
+    # in private storage stayed behind, and erase_attachments! then found nothing to erase (WS10).
+    before_destroy :erase_attachments!, prepend: true
     before_destroy { Signals.tombstones!(self, "deleted") }
 
     scope :owned_by, ->(user) { where(user_id: user.id) }

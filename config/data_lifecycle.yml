@@ -1,0 +1,211 @@
+# Data lifecycle manifest: what every table in db/schema.rb holds, whose it is, and what happens to it.
+# Rules and rationale: docs/architecture/data-lifecycle.md.
+#
+# Every table must have an entry. A new table without one fails test/models/data_lifecycle_manifest_test.rb; an
+# entry that disagrees with what "Delete my financial data" (Finance::DataDeletion) or "Delete my account"
+# (AccountDeletion) actually does fails test/services/data_lifecycle_deletion_test.rb, which writes a synthetic
+# row into every table straight from the schema and runs both.
+#
+# Fields
+#   owner             user_id | team_id | <another column that holds a user id> | via:<parent table> | none
+#                     ("none": shared or operator data that belongs to no one person)
+#   class             financial | derived | ai_content | ai_metadata | preference | device_registry | security |
+#                     credits | feedback | account | framework | global
+#   data_deletion     delete | keep | "n/a"     what "Delete my financial data" does. "keep" needs keep_reason.
+#   account_deletion  delete | "n/a"            what "Delete my account" does to the person's rows.
+#   retention         until_deleted, none, or a key of retention_policies below
+#   export            none, or a key of exports below
+#   files             the Active Storage attachment name, when rows of this table own files
+#   unseeded          why the deletion test cannot put a row here (it then relies on this declaration alone)
+#   note              anything a reader must know that the fields cannot say
+#
+# There is no complete "download everything" export of an account: `exports` lists the partial ones that exist.
+
+retention_policies:
+  ai_usage_90d: {constant: "PrivacyRetention::AI_USAGE_RETENTION", seconds: 7776000, job: "PrivacyRetention (daily, billie-prod-privacy-retention)"}
+  login_5y: {constant: "LoginEvents::Retention::DEFAULT_YEARS", value: 5, job: "LoginEvents::Retention, run by PrivacyRetention"}
+  session_90d: {constant: "UserSession::RETENTION", seconds: 7776000, job: "pruned when the person next signs in (UserSession)"}
+  command_180d: {constant: "BillieCommand::Observability::Retention::METADATA_DAYS", value: 180, job: "BillieCommand::RetentionJob (typed text and plans are erased after at most 30 days: PLAN_DAYS)"}
+  command_turn_ttl: {constant: "BillieCommand::Turn::DEFAULT_TTL_MINUTES", job: "BillieCommand::RetentionJob"}
+  cache_ttl: {constant: "BilliePostgresCacheStore", job: "each entry carries its own expires_at"}
+
+exports:
+  transactions_csv: "Finance::TransactionCsv"
+  assistant_history: "Finance::ConversationHistory"
+  tax: "Finance::TaxPreparationController"
+  report_studio: "Finance::ReportsStudioController"
+  login_history: "Admin::LoginHistoryController"
+
+tables:
+  account_onboarding_invitation_lists: {owner: team_id, class: account, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept}
+  action_mailbox_inbound_emails: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  action_text_rich_texts: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  active_storage_attachments: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  active_storage_blobs: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  active_storage_variant_records: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  addresses: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  ai_connections: {owner: user_id, class: preference, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "AI settings, not financial data (the monthly review cadence is reset)"}
+  ai_model_prices: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  ai_plans: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  ai_preferences: {owner: user_id, class: preference, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "AI settings, not financial data (the monthly review cadence is reset)"}
+  ai_subscriptions: {owner: user_id, class: preference, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "AI settings, not financial data (the monthly review cadence is reset)"}
+  ai_usage_events: {owner: user_id, class: ai_metadata, data_deletion: keep, account_deletion: delete, retention: ai_usage_90d, export: none, keep_reason: "usage metadata without messages or figures: removed after 90 days and on account deletion (Privacy Policy section 8); rows of the on-device route are deleted"}
+  billie_cache_entries: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: cache_ttl, export: none}
+  billie_command_eval_runs: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none, note: operator record; actor_id may name a deleted administrator (ids are never reused)}
+  billie_command_executions: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: command_180d, export: none}
+  billie_command_preferences: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  billie_command_requests: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: command_180d, export: none}
+  billie_command_retention_runs: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  billie_command_rule_events: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none, note: operator record; actor_id may name a deleted administrator (ids are never reused)}
+  billie_command_rules: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  billie_command_samples: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: command_180d, export: none}
+  billie_command_shadow_results: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: command_180d, export: none}
+  billie_command_turns: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: command_turn_ttl, export: none}
+  billie_credit_audit_events: {owner: user_id, class: credits, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the credit balance and its ledger belong to the account}
+  billie_credit_entries: {owner: "via:billie_credit_grants", class: credits, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the credit balance and its ledger belong to the account}
+  billie_credit_grants: {owner: "via:billie_credit_wallets", class: credits, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the credit balance and its ledger belong to the account}
+  billie_credit_operations: {owner: "via:billie_credit_wallets", class: credits, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the credit balance and its ledger belong to the account}
+  billie_credit_policy_versions: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  billie_credit_reservations: {owner: "via:billie_credit_wallets", class: credits, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the credit balance and its ledger belong to the account}
+  billie_credit_reward_claims: {owner: user_id, class: credits, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the credit balance and its ledger belong to the account}
+  billie_credit_wallets: {owner: user_id, class: credits, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the credit balance and its ledger belong to the account}
+  community_honors: {owner: user_id, class: account, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept}
+  community_payment_methods: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none, files: qr_code}
+  community_support_accesses: {owner: user_id, class: account, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept}
+  demo_studio_operators: {owner: user_id, class: account, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept}
+  demo_studio_workspaces: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none, note: operator tool with synthetic data; owner_user_id and workspace_user_id are set to NULL when either account is deleted}
+  feedback_learning_signals: {owner: user_id, class: feedback, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "the person's own contribution: withdrawn or deleted in Feedback, removed with the account"}
+  feedback_report_events: {owner: "via:feedback_reports", class: feedback, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "the person's own contribution: withdrawn or deleted in Feedback, removed with the account"}
+  feedback_reports: {owner: user_id, class: feedback, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "the person's own contribution: withdrawn or deleted in Feedback, removed with the account", files: attachments}
+  feedback_tombstones: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  finance_account_categories: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_account_currency_ledgers: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_account_display_preferences: {owner: user_id, class: preference, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_account_period_facts: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_account_tags: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_assistant_messages: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: assistant_history}
+  finance_audit_events: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_bank_accounts: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_books: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_budget_allocations: {owner: "via:finance_budgets", class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_budget_goals: {owner: "via:finance_budgets", class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_budget_notifications: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_budget_period_restatements: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_budget_periods: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_budget_revisions: {owner: "via:finance_budgets", class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_budget_templates: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_budgets: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_capture_tokens: {owner: user_id, class: security, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_categories: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_category_proposals: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_category_settings: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_change_log: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_classification_outcomes: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_command_executions: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_connected_accounts: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_connection_events: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_credit_facility_instruments: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_credit_facility_profiles: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_crypto_holdings: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_currency_balances: {owner: "via:finance_bank_accounts", class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_custom_categories: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_financing_scenarios: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_fixed_asset_cash_flows: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_fixed_asset_categories: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_fixed_asset_liabilities: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_fixed_asset_preferences: {owner: user_id, class: preference, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_fixed_asset_transactions: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_fixed_asset_valuations: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_fixed_assets: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none, files: documents}
+  finance_flow_period_facts: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_flow_valued_facts: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_flow_valued_periods: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_forecast_assumptions: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_forecast_feedbacks: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_forecast_outcomes: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_forecast_snapshots: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_fx_snapshots: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  finance_fx_sync_states: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  finance_insight_events: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_insights: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_institution_connections: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_journal_entries: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_journal_lines: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_knowledge_revisions: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_learning_events: {owner: "via:finance_learning_scopes", class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_learning_queues: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_learning_runs: {owner: "via:finance_learning_scopes", class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_learning_scopes: {owner: "via:finance_learning_queues", class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_ledger_accounts: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_loan_rate_periods: {owner: "via:finance_loan_servicing_profiles", class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_loan_servicing_profiles: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_loan_terms: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_local_database_audits: {owner: user_id, class: device_registry, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "describes the person's devices and their local databases, which this action does not touch"}
+  finance_local_database_reports: {owner: user_id, class: device_registry, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "describes the person's devices and their local databases, which this action does not touch"}
+  finance_local_devices: {owner: user_id, class: device_registry, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "describes the person's devices and their local databases, which this action does not touch"}
+  finance_market_prices: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  finance_materialization_epochs: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  finance_materialization_events: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_materialization_states: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_merchant_rules: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_merchants: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_module_preference_mutations: {owner: user_id, class: preference, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "a view preference, not financial data"}
+  finance_module_preferences: {owner: user_id, class: preference, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "a view preference, not financial data"}
+  finance_organize_runs: {owner: user_id, class: ai_content, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_payment_instruments: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_pending_accounting_posts: {owner: "via:finance_books", class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_profiles: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_projects: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_receipt_matches: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_receipts: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none, files: file}
+  finance_receivable_collection_events: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_receivable_customers: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_receivable_invoices: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_receivable_match_candidates: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_receivable_payments: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_receivable_prediction_feedbacks: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_receivable_prediction_snapshots: {owner: user_id, class: derived, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_recurring_match_members: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_recurring_rules: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_report_definitions: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_report_exports: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_report_signals: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_report_snapshots: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: report_studio}
+  finance_settlement_allocations: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_settlements: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_sidebar_orders: {owner: user_id, class: preference, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: "a view preference, not financial data"}
+  finance_statement_drafts: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_statements: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_tag_rule_suppressions: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_tag_rules: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_tags: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_transaction_links: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_transaction_tags: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  finance_transactions: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: transactions_csv}
+  finance_user_institutions: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  integrations_stripe_installations: {owner: team_id, class: framework, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept, unseeded: Bullet Train Stripe scaffold with no BillieWeather writer; a row would make account deletion fail closed (foreign key)}
+  invitations: {owner: team_id, class: account, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept}
+  legacy_authentication_states: {owner: user_id, class: security, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept}
+  login_events: {owner: user_id, class: security, data_deletion: keep, account_deletion: delete, retention: login_5y, export: login_history, keep_reason: the login and the workspace are kept}
+  login_history_access_events: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: login_5y, export: none, note: audit of who read login history; actor_id is set to NULL when the administrator's account is deleted}
+  memberships: {owner: user_id, class: account, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept, files: user_profile_photo}
+  oauth_access_grants: {owner: resource_owner_id, class: security, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept}
+  oauth_access_tokens: {owner: resource_owner_id, class: security, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept}
+  oauth_applications: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none, note: platform applications (BILLIE_PLATFORM_OAUTH); an account that is an application's agent cannot be deleted}
+  oauth_stripe_accounts: {owner: user_id, class: framework, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept, unseeded: Bullet Train Stripe scaffold with no BillieWeather writer; a row would make account deletion fail closed (foreign key)}
+  official_account_sync_runs: {owner: none, class: global, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none, note: operator audit of official-account synchronisation (WS05); keeps actor_id and account_id}
+  private_storage_files: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  scaffolding_absolutely_abstract_creative_concepts: {owner: team_id, class: framework, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept, unseeded: Bullet Train scaffold with no BillieWeather writer; a row would make workspace removal fail closed (foreign key)}
+  scaffolding_completely_concrete_tangible_things: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none, unseeded: Bullet Train scaffold with no BillieWeather writer; a row would make workspace removal fail closed (foreign key), files: file_field_value}
+  scaffolding_completely_concrete_tangible_things_assignments: {owner: "via:memberships", class: framework, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept, unseeded: Bullet Train scaffold with no BillieWeather writer; a row would make workspace removal fail closed (foreign key)}
+  tax_workspace_revisions: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: none}
+  tax_workspaces: {owner: user_id, class: financial, data_deletion: delete, account_deletion: delete, retention: until_deleted, export: tax}
+  teams: {owner: "via:memberships", class: account, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept}
+  user_sessions: {owner: user_id, class: security, data_deletion: keep, account_deletion: delete, retention: session_90d, export: none, keep_reason: the login and the workspace are kept}
+  users: {owner: id, class: account, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept, files: profile_photo}
+  webhooks_incoming_bullet_train_webhooks: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  webhooks_incoming_oauth_stripe_account_webhooks: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none}
+  webhooks_outgoing_deliveries: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none, unseeded: Bullet Train scaffold with no BillieWeather writer; a row would make workspace removal fail closed (foreign key)}
+  webhooks_outgoing_delivery_attempts: {owner: none, class: framework, data_deletion: "n/a", account_deletion: "n/a", retention: none, export: none, unseeded: Bullet Train scaffold with no BillieWeather writer; a row would make workspace removal fail closed (foreign key)}
+  webhooks_outgoing_endpoints: {owner: team_id, class: framework, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept, unseeded: Bullet Train scaffold with no BillieWeather writer; a row would make workspace removal fail closed (foreign key)}
+  webhooks_outgoing_events: {owner: team_id, class: framework, data_deletion: keep, account_deletion: delete, retention: until_deleted, export: none, keep_reason: the login and the workspace are kept, unseeded: Bullet Train scaffold with no BillieWeather writer; a row would make workspace removal fail closed (foreign key)}

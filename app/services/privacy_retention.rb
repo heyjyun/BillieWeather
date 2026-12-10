@@ -17,9 +17,12 @@ class PrivacyRetention
     end
   end
 
+  # Named in config/data_lifecycle.yml (retention policy `ai_usage_90d`).
+  AI_USAGE_RETENTION = 90.days
+
   def self.call(now: Time.current, env: ENV)
     login = LoginEvents::Retention.call(now: now, env: env)
-    usage_cutoff = now - 90.days
+    usage_cutoff = now - AI_USAGE_RETENTION
     deleted = 0
     failures = 0
 

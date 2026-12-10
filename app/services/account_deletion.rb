@@ -59,6 +59,10 @@ class AccountDeletion
         Account::Onboarding::InvitationList.where(team_id: team.id).delete_all
         team.destroy!
       end
+      # Feedback reports go with the account (config/data_lifecycle.yml). Their rows would also go by ON DELETE
+      # CASCADE, but that skips Feedback::Report's before_destroy, which erases the attached files and leaves a
+      # content-free tombstone: without this the files stay in private storage (WS10).
+      Feedback::Report.where(user_id: @user.id).find_each(&:destroy!)
       @user.reload.destroy!
       @deleted = true
     end
