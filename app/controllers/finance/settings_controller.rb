@@ -199,7 +199,9 @@ module Finance
       AccountCategory.restore_defaults!(@user) unless @user.finance_account_categories.exists?
       @account_categories = @user.finance_account_categories.ordered.includes(:children)
       @account_tags = @user.finance_tags.order(:name)
-      @account_deletion = AccountDeletion.new(@user)
+      web_session = UserWebSession.current(request.env["warden"])
+      @account_deletion = AccountDeletion.new(@user, user_session: web_session)
+      @data_deletion_reauthentication = RecentAuthentication::Check.new(@user, purpose: "financial_data_deletion", user_session: web_session)
       @database = DatabaseOverview.new(@user)
       # What the person's apps reported about their local databases (display only).
       # One card per device; only active records are part of a card. Review records (legacy or

@@ -72,12 +72,22 @@ class RegistrationsController < Devise::RegistrationsController
     email.is_a?(String) && email.strip.casecmp?(invitation.email.strip)
   end
 
+  # The invitation sign-up form: the person typed this password (users.password_chosen_at).
+  protected def build_resource(hash = {})
+    super
+    resource.password_chosen = true if action_name == "create"
+  end
+
   # Devise's stock DELETE /users destroys the account immediately. BillieWeather requires
   # explicit confirmation and refuses when team data is shared; see AccountDeletion.
   def destroy
     account = params[:user].respond_to?(:permit) ? params[:user].permit(:current_password, :confirm_email) : {}
-    deletion = AccountDeletion.new(resource, password: account[:current_password], confirmation: account[:confirm_email])
-    if deletion.call
+    deletion = AccountDeletion.new(resource, password: account[:current_password], confirmation: account[:confirm_email],
+      user_session: UserWebSession.current(warden))
+    deleted = deletion.call
+    # After a successful deletion the account's history is gone with it; a refused proof is kept.
+    RecentAuthentication.audit(deletion.reauthentication, request: request, user: resource) unless deleted
+    if deleted
       Devise.sign_out_all_scopes ? sign_out : sign_out(resource_name)
       redirect_to billie_home_path, status: :see_other, notice: t("billie.privacy.account.deleted")
     else

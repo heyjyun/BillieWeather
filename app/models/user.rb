@@ -90,6 +90,12 @@ class User < ApplicationRecord
   before_validation :normalize_cloud_database_name
   # In the same transaction as the new password: every app and browser signs in again.
   after_update -> { UserSession.revoke_all!(self, reason: "password_changed") }, if: :saved_change_to_encrypted_password?
+  # Password provenance (docs/architecture/account-reauthentication.md). password_chosen_at says a person chose or
+  # typed this password; NULL means "not known" (a password generated for a Google account, or a row from before
+  # the column). Any new password clears it unless the code path that set it marked it as the person's own.
+  attr_writer :password_chosen
+  before_save :record_password_provenance, if: :will_save_change_to_encrypted_password?
+  after_save -> { @password_chosen = nil }
   validates :usage_region, inclusion: {in: UsageRegion::CODES}, allow_nil: true
   validates :nickname, length: {maximum: NICKNAME_MAX}
   validates :nickname, presence: true, if: :nickname_required?
@@ -106,6 +112,27 @@ class User < ApplicationRecord
   def self.serialize_from_session(key, salt, secret = nil)
     user = super(key, salt)
     user if user && UserSession.active_for(secret, kind: "web", user: user)
+  end
+
+  # The reset form and the change-password forms (Settings, Bullet Train's account page): the person typed it.
+  def reset_password(new_password, new_password_confirmation)
+    self.password_chosen = true
+    super
+  ensure
+    @password_chosen = nil # a failed save must not mark a later, generated password as chosen
+  end
+
+  def update_with_password(params, *options)
+    self.password_chosen = true
+    super
+  ensure
+    @password_chosen = nil # a failed save must not mark a later, generated password as chosen
+  end
+
+  # A right password is proof that someone knows it, and nobody ever saw a generated one. So every password
+  # sign-in (website, apps) and every password confirmation settles the provenance of an older account.
+  def valid_password?(password)
+    super.tap { |valid| note_password_chosen if valid }
   end
 
   # BillieWeather does not ask for a legal name; people choose a nickname instead.
@@ -214,6 +241,20 @@ class User < ApplicationRecord
   # 🚅 add methods above.
 
   private
+
+  def record_password_provenance
+    return if will_save_change_to_password_chosen_at?
+    self.password_chosen_at = @password_chosen ? Time.current : nil
+  end
+
+  # Written once, outside validations and callbacks. Never fails the check it follows (read-only standby).
+  def note_password_chosen
+    return unless persisted? && password_chosen_at.nil? && !encrypted_password_changed?
+    # A savepoint: a refused write must not abort a transaction the check is part of.
+    self.class.transaction(requires_new: true) { update_columns(password_chosen_at: Time.current) }
+  rescue ActiveRecord::ActiveRecordError
+    nil
+  end
 
   def active_honor_kinds
     community_honors.loaded? ? community_honors.select(&:active?).map(&:kind) : community_honors.active.pluck(:kind)

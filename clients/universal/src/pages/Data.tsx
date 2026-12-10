@@ -61,7 +61,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
   const [cloud, setCloud] = useState<Cloud>({ status: "loading" });
   const [pending, setPending] = useState<Pending>(null);
   const [renaming, setRenaming] = useState<{ target: Target; value: string } | null>(null);
-  const [deleting, setDeleting] = useState<{ target: Target; typed: string } | null>(null);
+  const [deleting, setDeleting] = useState<{ target: Target; typed: string; password?: string } | null>(null);
   const [creating, setCreating] = useState<string | null>(null);
   const [from, setFrom] = useState<Target | "">("");
   const [to, setTo] = useState<Target | "">("");
@@ -142,7 +142,10 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
     } catch (error) {
       if (error instanceof AccountError && error.code === "unauthorized") return expire();
       const text = error instanceof StoreError && error.code === "currency_mismatch" ? d.currencyMismatch
-        : error instanceof AccountError && error.message === "currency_mismatch" ? d.currencyMismatch : d.actionFailed;
+        : error instanceof AccountError && error.message === "currency_mismatch" ? d.currencyMismatch
+        : error instanceof AccountError && error.message === "wrong_password" ? d.cloudPasswordWrong
+        : error instanceof AccountError && error.message === "locked" ? d.cloudPasswordLocked
+        : error instanceof AccountError && error.message === "reauthentication_required" ? d.cloudProofNeeded : d.actionFailed;
       setStatus({ tone: "error", text });
     } finally {
       try {
@@ -200,7 +203,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
     if (target === "cloud") {
       const token = getToken();
       if (!token) throw new AccountError("unauthorized");
-      await deleteCloudDatabase(token);
+      await deleteCloudDatabase(token, deleting.password ?? "");
       // Copies that came from the website stay on the devices as the devices' own data.
       for (const id of databaseIds) await (await openStore(id)).detachWebCopies();
     } else {
@@ -294,7 +297,9 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
   function deletePanel(target: Target, statements: number, transactionCount: number) {
     if (deleting?.target !== target) return null;
     const name = nameOf(target);
-    const ready = deleting.typed.trim().toLowerCase() === d.deletePhrase.toLowerCase();
+    const password = deleting.password ?? "";
+    // The cloud asks for the account password again: a signed-in app alone cannot erase everything.
+    const ready = deleting.typed.trim().toLowerCase() === d.deletePhrase.toLowerCase() && (target !== "cloud" || password.length > 0);
     const only = target !== "cloud" && databaseIds.length === 1;
     return (
       <div className="bw-confirm" role="group" aria-label={d.deleteDb}>
@@ -302,8 +307,15 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
         {only && <p>{d.lastDbNote}</p>}
         <label className="bw-field">
           <span>{t("data.typeToConfirm", { phrase: d.deletePhrase })}</span>
-          <input value={deleting.typed} autoComplete="off" disabled={busy} onChange={(e) => setDeleting({ target, typed: e.target.value })} />
+          <input value={deleting.typed} autoComplete="off" disabled={busy} onChange={(e) => setDeleting({ target, typed: e.target.value, password })} />
         </label>
+        {target === "cloud" && (
+          <label className="bw-field">
+            <span>{d.cloudPassword}</span>
+            <input type="password" value={password} autoComplete="current-password" disabled={busy} onChange={(e) => setDeleting({ target, typed: deleting.typed, password: e.target.value })} />
+            <small>{d.cloudPasswordHint}</small>
+          </label>
+        )}
         <div>
           <AsyncButton type="button" className="bw-button bw-button-danger bw-button-small" disabled={busy || !ready} onClick={confirmDelete} pending={op.active === "deleteDb"} loadingLabel={d.working}>{d.confirmDeleteDb}</AsyncButton>
           <button type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => setDeleting(null)}>{d.cancel}</button>

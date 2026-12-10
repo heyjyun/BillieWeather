@@ -1,0 +1,14 @@
+# Proof of a sign-in method before an irreversible action (RecentAuthentication).
+"zh-TW":
+  billie:
+    reauth:
+      wrong_password: "目前的密碼不正確,因此沒有刪除任何內容。"
+      locked: "密碼錯誤次數過多。您的帳戶已暫時鎖定,沒有刪除任何內容。"
+      required: "請先確認是您本人:輸入目前的密碼,或透過 Google 確認。沒有刪除任何內容。"
+      google_confirmed: "Google 已確認是您本人。請在 %{minutes} 分鐘內重新開啟刪除對話框並輸入您的電子郵件以完成操作。"
+      google_mismatch: "該 Google 帳號不是與此 BillieWeather 帳戶連結的帳號,因此未完成確認。"
+      google_ready: "已透過 Google 確認。請在 %{minutes} 分鐘內輸入您的電子郵件以完成操作。"
+      google_or_password: "確認是您本人:在下方輸入目前的密碼,或透過 Google 確認。"
+      google_needed: "刪除前請先透過 Google 確認是您本人。"
+      google_button: "透過 Google 確認"
+      password_needed: "目前無法使用 Google 登入。請在「設定 › 帳戶」中設定密碼(我們會以電子郵件寄送連結),然後在此輸入。"

@@ -1,0 +1,14 @@
+# Proof of a sign-in method before an irreversible action (RecentAuthentication).
+ja:
+  billie:
+    reauth:
+      wrong_password: "現在のパスワードが正しくないため、何も削除されませんでした。"
+      locked: "パスワードの誤りが多すぎます。アカウントは一時的にロックされ、何も削除されませんでした。"
+      required: "まずご本人であることを確認してください。現在のパスワードを入力するか、Google で確認してください。何も削除されませんでした。"
+      google_confirmed: "Google でご本人であることを確認しました。%{minutes} 分以内に、削除のダイアログをもう一度開いてメールアドレスを入力してください。"
+      google_mismatch: "その Google アカウントは、この BillieWeather アカウントに連携されているものではないため、確認されませんでした。"
+      google_ready: "Google で確認済みです。%{minutes} 分以内にメールアドレスを入力して完了してください。"
+      google_or_password: "ご本人確認: 下に現在のパスワードを入力するか、Google で確認してください。"
+      google_needed: "削除する前に、Google でご本人であることを確認してください。"
+      google_button: "Google で確認"
+      password_needed: "現在 Google ログインを利用できません。「設定 › アカウント」でパスワードを設定し(リンクをメールでお送りします)、ここに入力してください。"

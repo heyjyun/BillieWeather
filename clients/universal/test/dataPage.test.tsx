@@ -295,10 +295,13 @@ it("deleting the cloud database asks for the typed word first, then removes it; 
   expect((within(section).getByRole("button", { name: "Delete permanently" }) as HTMLButtonElement).disabled).toBe(true);
   expect(requests.some((r) => r.method === "DELETE")).toBe(false);
   fireEvent.change(within(section).getByLabelText(/To confirm/), { target: { value: "delete" } });
+  // The typed word is not enough for the cloud: the account password is asked for again and sent in the body.
+  expect((within(section).getByRole("button", { name: "Delete permanently" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(within(section).getByLabelText(/Your BillieWeather password/), { target: { value: "correct horse" } });
   await click(within(section).getByRole("button", { name: "Delete permanently" }));
   await screen.findByText("“BillieWeather cloud” was deleted.");
   expect(cloud.statements).toEqual([]);
-  expect(requests.filter((r) => r.method === "DELETE")).toEqual([{ method: "DELETE", path: "?confirm=delete", body: undefined }]);
+  expect(requests.filter((r) => r.method === "DELETE")).toEqual([{ method: "DELETE", path: "?confirm=delete", body: JSON.stringify({ current_password: "correct horse" }) }]);
   // The website copy on this device became its own data: it is still here.
   await waitFor(() => expect(fact(card("Home Mac"), "Statements")).toBe("2"));
   expect(within(list("Statements in “Home Mac”")).getByText("web.csv")).toBeTruthy();

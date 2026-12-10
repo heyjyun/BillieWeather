@@ -1,0 +1,14 @@
+<%# Proof of a sign-in method before an irreversible action (RecentAuthentication). The Google button is its own
+    POST form (the ordinary Google sign-in start, with the purpose); the password field lives in the action's form. %>
+<% if check.google_confirmed? %>
+  <p class="bw-modal-note" role="status" data-reauth-confirmed="<%= purpose %>"><%= t("billie.reauth.google_ready", minutes: RecentAuthentication::WINDOW.in_minutes.to_i) %></p>
+<% elsif reauthentication_google_available?(check) %>
+  <div class="bw-reauth" data-reauth-google="<%= purpose %>">
+    <p class="bw-caption"><%= t(check.password_offered? ? "billie.reauth.google_or_password" : "billie.reauth.google_needed") %></p>
+    <%= button_to user_google_oauth2_omniauth_authorize_path(reauth: purpose), method: :post, class: "bw-google-button", form: {class: "bw-google-form", data: {turbo: false}} do %>
+      <span class="bw-google-content"><span class="bw-google-label"><%= t("billie.reauth.google_button") %></span></span>
+    <% end %>
+  </div>
+<% elsif check.google_offered? && !check.password_offered? %>
+  <p class="bw-caption" data-reauth-password-needed="<%= purpose %>"><%= t("billie.reauth.password_needed") %></p>
+<% end %>

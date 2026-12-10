@@ -1,0 +1,14 @@
+# Proof of a sign-in method before an irreversible action (RecentAuthentication).
+en:
+  billie:
+    reauth:
+      wrong_password: "The current password is incorrect, so nothing was deleted."
+      locked: "Too many incorrect passwords. Your account is locked for now and nothing was deleted."
+      required: "Please confirm it's you first: type your current password, or confirm with Google. Nothing was deleted."
+      google_confirmed: "Google confirmed it's you. You have %{minutes} minutes to finish: open the delete dialog again and type your email."
+      google_mismatch: "That Google account is not the one connected to this BillieWeather account, so nothing was confirmed."
+      google_ready: "Confirmed with Google. Type your email to finish within %{minutes} minutes."
+      google_or_password: "Confirm it's you: type your current password below, or confirm with Google."
+      google_needed: "Confirm it's you with Google before deleting."
+      google_button: "Confirm with Google"
+      password_needed: "Google sign-in is unavailable right now. Choose a password under Settings › Account (we email you a link), then type it here."

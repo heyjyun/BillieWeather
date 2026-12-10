@@ -150,7 +150,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
   test "deleting financial data removes every finance record but keeps the login and other people's data" do
     sign_in @user
     other_before = finance_counts(@other)
-    delete finance_financial_data_path, params: {financial_data: {confirm_email: " #{@user.email.upcase} "}}
+    delete finance_financial_data_path, params: {financial_data: {confirm_email: " #{@user.email.upcase} ", current_password: PASSWORD}}
     assert_redirected_to finance_settings_category_path("privacy", anchor: "settings-privacy")
     assert_equal "Your financial data has been deleted. Your account is still active.", flash[:notice]
 
@@ -171,7 +171,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     # Insights are deleted after transactions, so this proves earlier deletes are rolled back.
     failing = ->(*) { raise ActiveRecord::StatementInvalid, "simulated" }
     stub_method(Finance::Insight, :where, failing) do
-      delete finance_financial_data_path, params: {financial_data: {confirm_email: @user.email}}
+      delete finance_financial_data_path, params: {financial_data: {confirm_email: @user.email, current_password: PASSWORD}}
     end
     assert_includes flash[:alert], "Nothing was removed"
     assert finance_counts(@user).values.all?(&:positive?)
@@ -179,7 +179,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
 
   test "signed-out visitors cannot delete anything" do
     assert_no_difference -> { Finance::Transaction.count } do
-      delete finance_financial_data_path, params: {financial_data: {confirm_email: @user.email}}
+      delete finance_financial_data_path, params: {financial_data: {confirm_email: @user.email, current_password: PASSWORD}}
     end
     assert_redirected_to new_user_session_path
     assert_no_difference -> { User.count } do
@@ -235,12 +235,15 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     assert finance_counts(@user).values.all?(&:positive?)
   end
 
-  test "Google sign-up accounts confirm with their email because they never saw a password" do
+  # Before 2026-12-10 a Google-linked account was deleted by the typed email alone. Now it needs a proof
+  # (test/integration/sensitive_action_reauthentication_test.rb covers the Google confirmation itself).
+  test "Google-linked accounts are not deleted by the typed email alone" do
     @user.update_columns(google_uid: "google-subject-delete")
     sign_in @user
-    get finance_settings_category_path("privacy")
-    assert_select "#privacy-delete-account input[name='user[current_password]']", count: 0
     delete user_registration_path, params: {user: {confirm_email: @user.email}}
+    assert User.exists?(@user.id)
+    assert_equal I18n.t("billie.reauth.required"), flash[:alert]
+    delete user_registration_path, params: {user: {confirm_email: @user.email, current_password: PASSWORD}}
     refute User.exists?(@user.id)
   end
 

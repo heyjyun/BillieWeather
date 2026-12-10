@@ -8,6 +8,15 @@ module Finance
         return redirect_to settings_anchor_path("settings-privacy"), status: :see_other, alert: t("billie.privacy.confirmation_mismatch")
       end
 
+      # A live session and the typed address are not enough to erase everything (RecentAuthentication).
+      reauthentication = RecentAuthentication::Check.new(current_user, purpose: "financial_data_deletion",
+        password: params.dig(:financial_data, :current_password), user_session: UserWebSession.current(request.env["warden"]))
+      passed = reauthentication.pass?
+      RecentAuthentication.audit(reauthentication, request: request, user: current_user, session_id: UserWebSession.current(request.env["warden"])&.id)
+      unless passed
+        return redirect_to settings_anchor_path("settings-privacy"), status: :see_other, alert: t("billie.reauth.#{reauthentication.error}")
+      end
+
       counts = DataDeletion.call(user: current_user)
       Rails.logger.info("Financial data deleted for user #{current_user.id}: #{counts.values.sum} rows")
       redirect_to settings_anchor_path("settings-privacy"), status: :see_other, notice: t("billie.privacy.data.deleted")

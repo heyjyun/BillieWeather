@@ -22,11 +22,19 @@
       <p class="bw-caption"><%= t("billie.privacy.data.kept") %></p>
       <p class="bw-caption"><%= t("billie.privacy.data.devices") %></p>
       <div class="bw-modal-note"><%= t("billie.privacy.export_first") %> <%= render "finance/shared/export_link", css: "bw-text-link" %></div>
+      <% data_reauth = @data_deletion_reauthentication %>
+      <%= render "finance/settings/sections/reauthentication", check: data_reauth, purpose: "financial_data_deletion" %>
       <%= form_with url: finance_financial_data_path, method: :delete, scope: :financial_data, data: {turbo: false}, class: "bw-form" do |form| %>
         <div class="bw-field">
           <%= form.label :confirm_email, t("billie.privacy.type_email", email: @user.email) %>
           <%= form.email_field :confirm_email, required: true, autocomplete: "off", value: nil %>
         </div>
+        <% if reauthentication_password_field?(data_reauth) %>
+          <div class="bw-field">
+            <%= form.label :current_password, t("billie.account.current_password"), for: "data_current_password" %>
+            <%= form.password_field :current_password, required: reauthentication_password_required?(data_reauth), autocomplete: "current-password", value: nil, id: "data_current_password" %>
+          </div>
+        <% end %>
         <%= form.submit t("billie.privacy.data.button"), class: "bw-button bw-button-danger" %>
       <% end %>
     </div>
@@ -54,15 +62,17 @@
           <%= t("billie.privacy.account.blocked") %> <%= blockers.to_sentence %>
         </div>
       <% else %>
+        <% account_reauth = @account_deletion.reauthentication %>
+        <%= render "finance/settings/sections/reauthentication", check: account_reauth, purpose: AccountDeletion::PURPOSE %>
         <%= form_with url: user_registration_path, method: :delete, scope: :user, data: {turbo: false}, class: "bw-form" do |form| %>
           <div class="bw-field">
             <%= form.label :confirm_email, t("billie.privacy.type_email", email: @user.email), for: "account_confirm_email" %>
             <%= form.email_field :confirm_email, required: true, autocomplete: "off", value: nil, id: "account_confirm_email" %>
           </div>
-          <% if @account_deletion.password_required? %>
+          <% if reauthentication_password_field?(account_reauth) %>
             <div class="bw-field">
               <%= form.label :current_password, t("billie.account.current_password"), for: "account_current_password" %>
-              <%= form.password_field :current_password, required: true, autocomplete: "current-password", value: nil, id: "account_current_password" %>
+              <%= form.password_field :current_password, required: reauthentication_password_required?(account_reauth), autocomplete: "current-password", value: nil, id: "account_current_password" %>
             </div>
           <% end %>
           <%= form.submit t("billie.privacy.account.button"), class: "bw-button bw-button-danger" %>

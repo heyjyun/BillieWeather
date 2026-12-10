@@ -1,7 +1,8 @@
 # "Delete my account". Bullet Train ships no user self-deletion workflow (its
 # Account::UsersController has no destroy action), so this sits behind Devise's own
 # DELETE /users endpoint (RegistrationsController#destroy) and adds what that endpoint lacks:
-# - explicit confirmation (typed email, plus the current password for password accounts),
+# - explicit confirmation: the typed email, plus a recent proof of one of the account's sign-in methods
+#   (RecentAuthentication: the current password, or a fresh Google confirmation for accounts with Google),
 # - a refusal when the person shares a team with anyone else, so shared team data is never
 #   deleted on one member's say-so,
 # - removal of the person's own one-member teams, which Bullet Train would otherwise leave
@@ -10,16 +11,17 @@
 class AccountDeletion
   attr_reader :error
 
-  def initialize(user, password: nil, confirmation: nil)
+  PURPOSE = "account_deletion"
+
+  # `user_session` is the website session making the request: a Google confirmation is recorded on it.
+  def initialize(user, password: nil, confirmation: nil, user_session: nil)
     @user = user
-    @password = password.to_s
     @confirmation = confirmation.to_s
+    @reauthentication = RecentAuthentication::Check.new(user, purpose: PURPOSE, password: password, user_session: user_session)
   end
 
-  # People who signed up with Google were given a random password they never saw.
-  def password_required?
-    @user.google_uid.blank?
-  end
+  # What the form offers; see RecentAuthentication for the rule.
+  attr_reader :reauthentication
 
   def shared_teams
     Team.joins(:memberships).where(memberships: {user_id: @user.id}).distinct.select do |team|
@@ -38,7 +40,7 @@ class AccountDeletion
 
   def call
     return fail_with(I18n.t("billie.privacy.confirmation_mismatch")) unless confirmed_email?
-    return fail_with(I18n.t("billie.privacy.account.wrong_password")) if password_required? && !@user.valid_password?(@password)
+    return fail_with(I18n.t("billie.reauth.#{@reauthentication.error}")) unless @reauthentication.pass?
     blocked = blockers
     return fail_with(blocked.to_sentence) if blocked.any?
 
@@ -63,6 +65,8 @@ class AccountDeletion
     return fail_with(I18n.t("billie.privacy.account.shared_team_generic")) unless @deleted
 
     Finance::DataDeletion.clear_cached_forecasts(@user.id)
+    # Pages of this account that are still open elsewhere stop receiving live updates now.
+    UserSession.disconnect_live_updates(@user)
     # The audit trail of a self-service deletion: the internal id and time only, no email or name.
     # Identity's own records for this id (email verification, confirmed registration, Google flow) are
     # erased by its scheduled retention job (docs/operations/SCHEDULED_JOBS.md), which keys on the id.

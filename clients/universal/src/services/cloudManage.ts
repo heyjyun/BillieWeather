@@ -21,6 +21,8 @@ async function call(path: string, method: "PATCH" | "DELETE", token: string, bod
   const json = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (response.status === 401) throw new AccountError("unauthorized");
   if (response.status === 429) throw new AccountError("rate_limited");
+  // A delete the server wants proof for: "reauthentication_required", "wrong_password" or "locked" (in the message).
+  if (response.status === 403 && typeof json.error === "string") throw new AccountError("invalid", json.error, 403);
   if (!response.ok) throw new AccountError("unknown");
   return json;
 }
@@ -31,7 +33,11 @@ export async function renameCloudDatabase(token: string, name: string): Promise<
   return (json.name as string | null | undefined) ?? null;
 }
 
-/** Permanently deletes everything in the cloud database. Call only after the typed confirmation. */
-export async function deleteCloudDatabase(token: string): Promise<void> {
-  await call("?confirm=delete", "DELETE", token);
+/**
+ * Permanently deletes everything in the cloud database. Call only after the typed confirmation.
+ * A session token alone is not enough for this: the server asks for the account password the person just
+ * typed (sent in the request body, never in the address) and answers 403 without a valid proof.
+ */
+export async function deleteCloudDatabase(token: string, currentPassword: string): Promise<void> {
+  await call("?confirm=delete", "DELETE", token, { current_password: currentPassword });
 }

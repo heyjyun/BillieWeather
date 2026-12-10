@@ -22,6 +22,11 @@ session row that already has an event. Rows go with the account (`ON DELETE CASC
 | Website success, every method (password, Google, One Tap, remember-me, password reset, demo, Demo Data Studio) | `LoginEvents::Trackable` wraps `User#update_tracked_fields!`, the call Devise's trackable hook makes once per sign-in, so the history and `sign_in_count` count the same events |
 | Website wrong password / locked / unknown address | Warden `before_failure`, only for `POST /users/sign_in` |
 | App password, app Google (success and failure) | `ClientApi::V1::SessionsController` |
+| Confirming an irreversible action (docs/architecture/account-reauthentication.md) | `RecentAuthentication.audit` (`password_reauth`, success and failure) and `GoogleReauthentication` (`google_reauth`, success and `identity_mismatch`) |
+
+Confirmations are history rows but not sign-ins: they open no session and Devise does not count them, so
+`LoginEvent.successful`, the Latest and View More pages and the per-account summary leave them out
+(`LoginEvent.sign_ins`). Search and export show them.
 
 A failed history write is logged (class name only) and never blocks a sign-in. Identity API never signs anyone in
 (it hands Rails a single-use assertion), so it needs no hook.

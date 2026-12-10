@@ -4,12 +4,15 @@
 # (new account), errors, invitations and the welcome email.
 module GoogleSignInCompletion
   extend ActiveSupport::Concern
+  # "Confirm with Google" before an irreversible action: the same verified identity, but nobody is signed in.
+  include GoogleReauthentication
 
   private
 
   # `auth` is the OmniAuth-shaped Hash: {"provider", "uid", "info" => {"email"}, "extra" => {"id_info"}}.
   # It must come only from a verified source (the OmniAuth strategy or GoogleIdTokenVerifier).
   def complete_google_sign_in(auth)
+    return complete_google_reauthentication(auth) if google_reauthentication_requested?
     session.delete(:pending_google_identity)
     session.delete(:pending_google_signup)
     service = GoogleSignIn.new(auth: auth, current_user: current_user,

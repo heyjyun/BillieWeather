@@ -208,7 +208,12 @@ class ClientApiFinanceTest < ActionDispatch::IntegrationTest
     assert_equal 1, Finance::Statement.where(user_id: @user.id).count
 
     @user.update!(cloud_database_name: "Family books")
+    # The token and the confirmation are not enough: the password the person just typed goes with it
+    # (RecentAuthentication; test/integration/sensitive_action_reauthentication_test.rb).
     delete "/api/client/v1/finance", params: {confirm: "delete"}, headers: @auth, as: :json
+    assert_response :forbidden
+    assert_equal 1, Finance::Statement.where(user_id: @user.id).count
+    delete "/api/client/v1/finance", params: {confirm: "delete", current_password: PASSWORD}, headers: @auth, as: :json
     assert_response :success
     assert_equal 0, Finance::Statement.where(user_id: @user.id).count
     assert_equal 0, Finance::Transaction.where(user_id: @user.id).count

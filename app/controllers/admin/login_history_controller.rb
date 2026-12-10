@@ -82,7 +82,8 @@ module Admin
         users = filter.match?(/\A\d+\z/) ? users.where(id: filter.to_i) :
           users.where("users.email ILIKE ?", "%#{User.sanitize_sql_like(filter.downcase)}%")
       end
-      stats = LoginEvent.where(user_id: users.select(:id)).group(:user_id).pluck(:user_id,
+      # Sign-in attempts only: confirmations of irreversible actions are not counted by Devise either.
+      stats = LoginEvent.sign_ins.where(user_id: users.select(:id)).group(:user_id).pluck(:user_id,
         Arel.sql("COUNT(*) FILTER (WHERE status = 'success' AND client_platform = 'web')"),
         Arel.sql("COUNT(*) FILTER (WHERE status = 'success' AND client_platform <> 'web')"),
         Arel.sql("COUNT(*) FILTER (WHERE status = 'failure')"),

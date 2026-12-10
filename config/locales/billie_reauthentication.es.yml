@@ -1,0 +1,14 @@
+# Proof of a sign-in method before an irreversible action (RecentAuthentication).
+es:
+  billie:
+    reauth:
+      wrong_password: "La contraseña actual es incorrecta, así que no se eliminó nada."
+      locked: "Demasiadas contraseñas incorrectas. Tu cuenta está bloqueada por ahora y no se eliminó nada."
+      required: "Primero confirma que eres tú: escribe tu contraseña actual o confirma con Google. No se eliminó nada."
+      google_confirmed: "Google confirmó que eres tú. Tienes %{minutes} minutos para terminar: abre de nuevo el cuadro de eliminación y escribe tu correo."
+      google_mismatch: "Esa cuenta de Google no es la que está conectada a esta cuenta de BillieWeather, así que no se confirmó nada."
+      google_ready: "Confirmado con Google. Escribe tu correo para terminar en %{minutes} minutos."
+      google_or_password: "Confirma que eres tú: escribe tu contraseña actual abajo o confirma con Google."
+      google_needed: "Confirma que eres tú con Google antes de eliminar."
+      google_button: "Confirmar con Google"
+      password_needed: "El inicio de sesión con Google no está disponible ahora. Elige una contraseña en Ajustes › Cuenta (te enviamos un enlace por correo) y escríbela aquí."

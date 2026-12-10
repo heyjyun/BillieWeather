@@ -1,0 +1,14 @@
+# Proof of a sign-in method before an irreversible action (RecentAuthentication).
+ko:
+  billie:
+    reauth:
+      wrong_password: "현재 비밀번호가 올바르지 않아 아무것도 삭제되지 않았습니다."
+      locked: "잘못된 비밀번호 입력이 너무 많습니다. 계정이 잠시 잠겼으며 아무것도 삭제되지 않았습니다."
+      required: "먼저 본인임을 확인해 주세요. 현재 비밀번호를 입력하거나 Google로 확인하세요. 아무것도 삭제되지 않았습니다."
+      google_confirmed: "Google에서 본인임을 확인했습니다. %{minutes}분 안에 삭제 대화상자를 다시 열고 이메일을 입력해 완료하세요."
+      google_mismatch: "해당 Google 계정은 이 BillieWeather 계정에 연결된 계정이 아니므로 확인되지 않았습니다."
+      google_ready: "Google로 확인되었습니다. %{minutes}분 안에 이메일을 입력해 완료하세요."
+      google_or_password: "본인 확인: 아래에 현재 비밀번호를 입력하거나 Google로 확인하세요."
+      google_needed: "삭제하기 전에 Google로 본인임을 확인하세요."
+      google_button: "Google로 확인"
+      password_needed: "지금은 Google 로그인을 사용할 수 없습니다. 설정 › 계정에서 비밀번호를 정한 뒤(링크를 이메일로 보내 드립니다) 여기에 입력하세요."

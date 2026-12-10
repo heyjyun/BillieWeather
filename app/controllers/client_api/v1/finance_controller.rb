@@ -65,6 +65,17 @@ module ClientApi
       # confirm=delete, which the apps only do after the person typed the confirmation.
       def destroy_all
         return render json: {error: "confirmation_required"}, status: :unprocessable_entity unless params[:confirm] == "delete"
+        # A bearer token alone must not be able to erase everything (RecentAuthentication): the app sends the
+        # password the person just typed, or a fresh single-use Google assertion for this account.
+        reauthentication = RecentAuthentication::Check.new(current_user, purpose: "financial_data_deletion",
+          password: params[:current_password], google_assertion: params[:google_assertion])
+        passed = reauthentication.pass?
+        RecentAuthentication.audit(reauthentication, request: request, user: current_user)
+        unless passed
+          methods = [("password" if reauthentication.password_offered?), ("google" if reauthentication.google_offered?)].compact
+          error = (reauthentication.error == :required) ? "reauthentication_required" : reauthentication.error.to_s
+          return render json: {error: error, methods: methods}, status: :forbidden
+        end
         counts = Finance::DataDeletion.call(user: current_user)
         render json: {deleted: counts}
       end
