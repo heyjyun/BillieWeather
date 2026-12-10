@@ -260,11 +260,19 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
       },
     });
     setConfirmingSync(false);
-    const base = outcome.statementsAdded === 0 && outcome.keptInCloud === 0
-      ? t("data.syncedNothing", { target: nameOf(to) })
-      : t("data.synced", { statements: num(outcome.statementsAdded), transactions: num(outcome.transactionsAdded), target: nameOf(to) });
+    const messages: string[] = [];
+    if (outcome.statementsAdded > 0 || outcome.keptInCloud > 0) {
+      messages.push(t("data.synced", { statements: num(outcome.statementsAdded), transactions: num(outcome.transactionsAdded), target: nameOf(to) }));
+    }
+    if (outcome.keptInCloud > 0) messages.push(t("data.syncedKept", { count: num(outcome.keptInCloud) }));
+    if (outcome.refused.length) {
+      const files = new Intl.ListFormat(locale).format(outcome.refused.map(({ filename }) => filename));
+      messages.push(t("data.syncRefused", { files }));
+    }
+    if (outcome.relationshipsDropped) messages.push(t("data.syncRelationshipsDropped", { count: num(outcome.relationshipsDropped) }));
+    if (outcome.reconciliationReset) messages.push(t("data.syncReconciliationReset", { count: num(outcome.reconciliationReset) }));
     void reportNow(); // a sync the person started just finished
-    return outcome.keptInCloud > 0 ? `${base} ${t("data.syncedKept", { count: num(outcome.keptInCloud) })}` : base;
+    return messages.join(" ") || t("data.syncedNothing", { target: nameOf(to) });
   }, "all", "sync");
 
   // ---- storage shares

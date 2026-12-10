@@ -48,7 +48,9 @@ module ClientApi
           last_updated_at: [parts[1], parts[3], parts[5]].compact.max,
           period_start: overview.period_start&.iso8601,
           period_end: overview.period_end&.iso8601,
-          storage_bytes: overview.storage_bytes
+          storage_bytes: overview.storage_bytes,
+          # The statement upload versions this server accepts (docs/architecture/financial-transfer-contract.md §2).
+          transfer_contract: Finance::TransferContract.descriptor
         }
       end
 
@@ -82,10 +84,15 @@ module ClientApi
 
       # Adds ONE statement (with its transactions) that the person chose to send from a local
       # database. The same file (SHA-256) is never stored twice, and the cloud keeps one currency.
+      # `contract_version` (docs/architecture/financial-transfer-contract.md): absent means 1, the upload of apps
+      # from before the contract, handled exactly as before. Version 2 rows also carry their lifecycle, currency,
+      # settlements and relationships (Finance::TransferContract); a statement with a row this server cannot store
+      # as stated is refused as a whole (422) and nothing of it is written.
       def create_statement
         payload = params.require(:statement)
         # Every value comes from a device: check shapes before use, so bad input is a 422 and never a 500.
         return render json: {error: "invalid"}, status: :unprocessable_entity unless payload.is_a?(ActionController::Parameters)
+        version = Finance::TransferContract.version!(payload)
         sha256 = payload[:sha256]
         return render json: {error: "invalid_sha256"}, status: :unprocessable_entity unless sha256.is_a?(String) && sha256.match?(SHA256_FORMAT)
         return render json: {error: "invalid"}, status: :unprocessable_entity unless payload[:transactions].is_a?(Array)
@@ -101,11 +108,19 @@ module ClientApi
         return render json: {error: "invalid"}, status: :unprocessable_entity if account == :invalid
         upload_categories = parse_upload_categories(payload.key?(:categories) ? payload[:categories] : params[:categories])
         return render json: {error: "invalid"}, status: :unprocessable_entity if upload_categories == :invalid
+        contract = nil
+        if version == 2
+          contract = Finance::TransferContract.upload(user: current_user, payload: payload, raw_rows: rows, parsed: parsed, currency: currency)
+          # Checked before anything is written; a settled row needs the account its settlement posts to.
+          refused = contract.refusals(account.present? && account[:institution].present? && UPLOAD_ACCOUNT_KINDS.key?(account[:kind]))
+          return render json: {error: "unrepresentable", rows: refused, contract_version: 2}, status: :unprocessable_entity if refused.any?
+        end
+        duplicates = nil
         result = current_user.with_lock do
           record = Finance::Profile.find_or_create_by!(user_id: current_user.id) { |p| p.currency = currency }
           next {error: "currency_mismatch", currency: record.currency, status: :conflict} if record.currency != currency
           if (existing = Finance::Statement.find_by(user_id: current_user.id, sha256: sha256))
-            next {id: existing.id, created: false, status: :ok}
+            next {id: existing.id, created: false, status: :ok, **((version == 2) ? {contract_version: 2} : {})}
           end
           # The app may describe its categories (parents first): missing ones are created under their
           # parent. Names still unknown after that arrive as roots, as before.
@@ -117,18 +132,35 @@ module ClientApi
           # The account the device identified (bank, last four digits, kind) files the statement under
           # the same account as the website's own imports of it: duplicates are compared per account.
           bank_account = upload_account(account)
-          plan = Finance::ImportPlan.new(user: current_user, rows: parsed, bank_account: bank_account, origin: "upload", category_source: "file")
-          next {error: "all_duplicates", skipped: plan.skipped, status: :conflict} if plan.empty?
+          plan = Finance::ImportPlan.new(user: current_user, rows: contract ? contract.plan_rows : parsed, bank_account: bank_account, origin: "upload", category_source: "file")
+          if plan.empty?
+            duplicates = {error: "all_duplicates", skipped: plan.skipped, status: :conflict}
+            # Version 2 may have created merchants or projects for the rows: an upload that adds nothing keeps none.
+            raise ActiveRecord::Rollback if contract
+            next duplicates
+          end
           statement = Finance::Statement.create!(user: current_user, filename: payload[:filename].to_s.first(255), currency: currency,
             bank_account: bank_account, sha256: sha256, transaction_count: plan.rows.length, closing_balance: closing,
             closing_balance_on: closing && parse_date(payload[:closing_balance_on]), balance_observed_on: parsed.map { |r| r[:booked_on] }.max)
-          plan.insert!(statement)
-          {id: statement.id, created: true, skipped_duplicates: plan.skipped, flagged_duplicates: plan.flagged.length, status: :created}
+          stored = {id: statement.id, created: true, skipped_duplicates: plan.skipped, flagged_duplicates: plan.flagged.length, status: :created}
+          if contract
+            # Raises TransferContract::Refused when the recorder cannot record a settlement as stated: the whole
+            # transaction (account, categories, statement, rows, dimensions) is rolled back.
+            stored.merge(contract.store!(plan, statement, bank_account), contract_version: 2)
+          else
+            plan.insert!(statement)
+            stored
+          end
         end
+        result ||= duplicates
         status = result.delete(:status)
         Finance::BalanceSync.call(user: current_user) if result[:created]
         render json: result, status: status
-      rescue ActionController::ParameterMissing, ActiveRecord::RecordInvalid
+      rescue Finance::TransferContract::UnsupportedVersion
+        render json: {error: "unsupported_contract_version", supported: Finance::TransferContract::SUPPORTED}, status: :unprocessable_entity
+      rescue Finance::TransferContract::Refused => error
+        render json: {error: error.code, rows: error.rows, contract_version: 2}, status: :unprocessable_entity
+      rescue ActionController::ParameterMissing, ActiveRecord::RecordInvalid, Finance::TransferContract::Malformed
         render json: {error: "invalid"}, status: :unprocessable_entity
       end
 
@@ -207,6 +239,14 @@ module ClientApi
         page = Finance::Transaction.where(user_id: current_user.id, deleted_at: nil, superseded_by_id: nil).where.not(statement_id: nil).where("id > ?", after_id).order(:id).limit(limit)
           .preload(:statement, :bank_account, :merchant, :project, :tags).to_a
         allocations = Finance::Amounts::Facts.allocations_for(page.map(&:id))
+        @settlement_parts = Finance::SettlementAllocation.where(user_id: current_user.id, settlement_id: allocations.values.flatten.map(&:settlement_id).uniq)
+          .group(:settlement_id).count
+        # Relationships by row identifier (financial-transfer-contract.md §3–4), all within this person's book.
+        links = Finance::TransactionLink.where(user_id: current_user.id, from_transaction_id: page.map(&:id), link_type: Finance::TransferContract::LINK_TYPES)
+          .order(:id).group_by(&:from_transaction_id)
+        referenced = page.flat_map { |t| [t.settled_into_id, t.reverses_transaction_id] } +
+          allocations.values.flatten.map { |a| a.settlement.source_transaction_id } + links.values.flatten.map(&:to_transaction_id)
+        @uuids = Finance::Transaction.where(user_id: current_user.id, id: referenced.compact.uniq).pluck(:id, :uuid).to_h
         render json: {
           transactions: page.map do |transaction|
             {id: transaction.id, uuid: transaction.uuid, statement_id: transaction.statement_id, booked_on: transaction.booked_on.iso8601,
@@ -216,7 +256,12 @@ module ClientApi
              # The classification dimensions (Finance::Merchant/Project/Tag) by their own stable id, so a
              # device can match them to the merchants/projects/tags list below without re-minting ids.
              merchant_id: transaction.merchant_id, project_id: transaction.project_id, tag_ids: transaction.tags.map(&:id),
-             **lifecycle_payload(transaction, allocations.fetch(transaction.id, []))}
+             note: transaction.note, category_source: transaction.category_source,
+             **lifecycle_payload(transaction, allocations.fetch(transaction.id, [])),
+             settled_into_uuid: @uuids[transaction.settled_into_id], reverses_uuid: @uuids[transaction.reverses_transaction_id],
+             links: links.fetch(transaction.id, []).map do |link|
+               {type: link.link_type, to_uuid: @uuids[link.to_transaction_id], amount: decimal(link.amount), status: link.status, decided_by: link.decided_by}
+             end}
           end,
           next_after_id: (page.length == limit) ? page.last.id : nil
         }
@@ -363,7 +408,14 @@ module ClientApi
          reconciliation_status: transaction.reconciliation_status, settled_amount: decimal(transaction.settled_amount),
          settled_currency: transaction.settled_currency, settled_on: transaction.settled_on&.iso8601,
          settled_into_id: transaction.settled_into_id,
-         settlement_allocations: allocations.map { |a| Finance::Amounts::Facts.allocation(a).transform_values { |v| v.is_a?(BigDecimal) ? v.to_s("F") : v } },
+         settlement_allocations: allocations.map do |a|
+           # fee, reference, evidence row and settlement identity travel too (financial-transfer-contract.md §3).
+           Finance::Amounts::Facts.allocation(a).merge(fee_amount: a.settlement.fee_amount, bank_reference: a.settlement.bank_reference,
+             source_id: @uuids.key?(a.settlement.source_transaction_id) ? a.settlement.source_transaction_id : nil,
+             source_uuid: @uuids[a.settlement.source_transaction_id], settlement_uuid: a.settlement.uuid,
+             settlement_parts: @settlement_parts.fetch(a.settlement_id))
+             .transform_values { |v| v.is_a?(BigDecimal) ? v.to_s("F") : v }
+         end,
          settlement: resolution && {confirmed: resolution[:confirmed], estimated: resolution[:estimated],
                                     estimate_incomplete: resolution[:estimate_incomplete], effective_rate: resolution[:effective_rate],
                                     allocation_count: allocations.size}}

@@ -8,6 +8,7 @@ import type { Category, Currency, MerchantRule } from "@billie/shared-types";
 import { decimalToCents, type FxTransactionQuote } from "@billie/finance-core";
 import { API_ORIGIN, AccountError } from "./account";
 import type { FinanceStore, SqlStatement, WebCategory, WebData, WebLifecycle, WebSyncResult } from "./store";
+import { UUID } from "./financialTransfer";
 import type { DimensionKind } from "./ledger";
 import { randomId } from "./ids";
 import { applyWebDownload, foldNotes, UNAPPLIED_CODES, type WebSyncIssue } from "./webSyncApply";
@@ -86,7 +87,13 @@ function allocationFacts(raw: unknown) {
         !["none","derived","disclosed"].includes(value.rate_source) || (value.rate_source==="none" ? value.rate!=null :
         (typeof value.rate!=="string" || !DECIMAL.test(value.rate) || !/^[A-Z]{3}$/.test(value.rate_from)))) throw new AccountError("unknown");
     return {settled_amount:value.settled_amount,settled_currency:value.settled_currency,settlement_date:value.settlement_date,
-      original_amount:value.original_amount,rate:value.rate,rate_from:value.rate_from,rate_source:value.rate_source};
+      original_amount:value.original_amount,rate:value.rate,rate_from:value.rate_from,rate_source:value.rate_source,
+      ...(typeof value.source_uuid === "string" && UUID.test(value.source_uuid) ? { source_uuid: value.source_uuid } : {}),
+      ...(Number.isSafeInteger(value.source_id) && value.source_id > 0 ? { source_id: value.source_id } : {}),
+      ...(typeof value.settlement_uuid === "string" && UUID.test(value.settlement_uuid) ? { settlement_uuid: value.settlement_uuid } : {}),
+      ...(Number.isSafeInteger(value.settlement_parts) && value.settlement_parts > 0 ? { settlement_parts: value.settlement_parts } : {}),
+      ...(typeof value.fee_amount === "string" && DECIMAL.test(value.fee_amount) ? { fee_amount: value.fee_amount } : {}),
+      ...(typeof value.bank_reference === "string" && value.bank_reference.length <= 120 ? { bank_reference: value.bank_reference } : {})};
   });
 }
 /** undefined: the server sent no lifecycle; null: it sent a status this build does not know (refuse the row). */

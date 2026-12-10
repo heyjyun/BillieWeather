@@ -58,7 +58,7 @@ const ownList = () => {
 };
 const platform = await import("../src/services/platform") as typeof import("../src/services/platform") & { resetDatabases: () => void };
 
-function fakeCloud() {
+function fakeCloud(options: { transferResult?: "refuse" | "relationshipLoss" } = {}) {
   const cloud = { name: null as string | null, statements: [{ id: 501, filename: "web.csv", sha256: "w", rows: [["2026-03-01", "WEB ONE", "-1.0"], ["2026-03-02", "WEB TWO", "-2.0"]] }] };
   let version = 1;
   const requests: Array<{ method: string; path: string; body: unknown }> = [];
@@ -84,14 +84,19 @@ function fakeCloud() {
     }
     if (method === "POST" && path === "/statements") {
       const sent = (JSON.parse(String(init?.body)) as { statement: { filename: string; sha256: string; transactions: unknown[] } }).statement;
+      if (options.transferResult === "refuse" && sent.filename === "mine.csv") {
+        return ok({ error: "settlement_evidence_missing", rows: [{ index: 0, reason: "settlement_evidence_missing" }] }, 422);
+      }
       const existing = cloud.statements.find((s) => s.sha256 === sent.sha256);
-      if (existing) return ok({ id: existing.id, created: false });
+      const contract = options.transferResult ? { contract_version: 2 } : {};
+      if (existing) return ok({ id: existing.id, created: false, ...contract });
       cloud.statements.push({ id: 900 + cloud.statements.length, filename: sent.filename, sha256: sent.sha256, rows: [] });
       version += 1;
-      return ok({ id: 900, created: true }, 201);
+      const limits = options.transferResult === "relationshipLoss" ? { relationships_dropped: 2, reconciliation_reset: 1 } : {};
+      return ok({ id: 900, created: true, ...contract, ...limits }, 201);
     }
     const count = cloud.statements.reduce((sum, s) => sum + s.rows.length, 0);
-    if (path === "") return ok({ currency: "USD", name: cloud.name, version: `v${version}`, statement_count: cloud.statements.length, transaction_count: count, rule_count: 0, bank_account_count: 1, pending_import_count: 0, insight_count: 0, last_updated_at: "2026-11-08T10:00:00Z", period_start: count ? "2026-03-01" : null, period_end: count ? "2026-03-02" : null, storage_bytes: count ? 2_621_440 : 0 });
+    if (path === "") return ok({ ...(options.transferResult ? { transfer_contract: { current: 2, supported: [1, 2] } } : {}), currency: "USD", name: cloud.name, version: `v${version}`, statement_count: cloud.statements.length, transaction_count: count, rule_count: 0, bank_account_count: 1, pending_import_count: 0, insight_count: 0, last_updated_at: "2026-11-08T10:00:00Z", period_start: count ? "2026-03-01" : null, period_end: count ? "2026-03-02" : null, storage_bytes: count ? 2_621_440 : 0 });
     if (path === "/statements") return ok({ statements: cloud.statements.map((s) => ({ id: s.id, filename: s.filename, currency: "USD", sha256: s.sha256, transaction_count: s.rows.length, closing_balance: null, closing_balance_on: null, imported_at: "2026-03-05T00:00:00Z", period_start: "2026-03-01", period_end: "2026-03-02" })) });
     if (path === "/rules") return ok({ rules: [] });
     return ok({ transactions: cloud.statements.flatMap((s) => s.rows.map((r, i) => ({ id: s.id * 10 + i, statement_id: s.id, booked_on: r[0], description: r[1], amount: r[2], category: "Shopping", tax_review: false, excluded: false }))), next_after_id: null });
@@ -378,6 +383,30 @@ it("copies the cloud into a local database, and a local database up to the cloud
   fireEvent.change(screen.getByRole("combobox", { name: "From" }), { target: { value: "2" } });
   fireEvent.change(screen.getByRole("combobox", { name: "To" }), { target: { value: "cloud" } });
   expect(within(panel).getByText(/Statements sent to the cloud are saved in your account/)).toBeTruthy();
+});
+
+it("names a statement the destination refused instead of saying it already has everything", async () => {
+  const { cloud } = fakeCloud({ transferResult: "refuse" });
+  await openData();
+  fireEvent.change(screen.getByRole("combobox", { name: "From" }), { target: { value: "1" } });
+  fireEvent.change(screen.getByRole("combobox", { name: "To" }), { target: { value: "cloud" } });
+  const panel = list("Sync between databases");
+  await click(within(panel).getByRole("button", { name: "Sync Now" }));
+  await click(within(panel).getByRole("button", { name: "Confirm Sync" }));
+  await screen.findByText("Could not copy these statements to every selected destination: mine.csv.");
+  expect(screen.queryByText(/already has it all/)).toBeNull();
+  expect(cloud.statements.map((statement) => statement.filename)).toEqual(["web.csv"]);
+});
+
+it("reports dropped relationships and reset reconciliation states with the transfer result", async () => {
+  fakeCloud({ transferResult: "relationshipLoss" });
+  await openData();
+  fireEvent.change(screen.getByRole("combobox", { name: "From" }), { target: { value: "1" } });
+  fireEvent.change(screen.getByRole("combobox", { name: "To" }), { target: { value: "cloud" } });
+  const panel = list("Sync between databases");
+  await click(within(panel).getByRole("button", { name: "Sync Now" }));
+  await click(within(panel).getByRole("button", { name: "Confirm Sync" }));
+  await screen.findByText(/Added 1 statements.*Relationships left behind: 2.*Reconciliation states reset: 1/);
 });
 
 it("removing a statement needs a second, explicit confirmation and can be cancelled", async () => {

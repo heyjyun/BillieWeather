@@ -15,6 +15,7 @@ import type { FxEvidence } from "@billie/finance-core";
 import { aiGroups, buildAccountContext, Categorizer, type AccountContext, type AccountInfo, CATEGORY_MAX, categoryNameProblem, CategoryTree, defaultCategory, flatDefaultCategories, isUncategorized, matchAiCategory, SYSTEM_KEYS, UNCATEGORIZED, type AiProposal, type CategoryKindName, type CategoryRow, merchantKey, normalizeCategoryName, normalizeRegion, normalizeRegionSource, parseDetection, recategorizeUncategorized, serializeDetection, type RegionDetection, type RegionSource, ruleFor, titleizeMerchant, transactionsMatchingRule, type AiGroup, type CategoryNameProblem, type ExistingTransaction, type ImportReport, type ImportTemplate, type PlannedRow, type PlannedStatement } from "@billie/finance-core";
 import { budgetCategoryMoveStatements } from "./budgetCategoryReferences";
 import { randomId } from "./ids";
+import { exportStatementRows, mergeFactsStatements, statementRefusal, type MergeStatement, type TransferLink, type TransferRefusal, type TransferRefusalReason, type TransferRow } from "./financialTransfer";
 import { CLEAR_HISTORY, History, recordingDriver, type HistoryAction } from "./history/history";
 import { LedgerError, MANUAL_CONTAINER_SHA } from "./ledger";
 import { LoanGuardedLedgerStore } from "../recurring/loanLedger";
@@ -125,7 +126,14 @@ export interface WebData {
 
 /** Multi-currency lifecycle of a downloaded row (migration 0017 columns). Decimals are exact strings. */
 export interface WebLifecycle {
-  allocations?: AllocationFacts[];
+  allocations?: Array<AllocationFacts & {
+    source_uuid?: string;
+    source_id?: number;
+    settlement_uuid?: string;
+    settlement_parts?: number;
+    fee_amount?: string;
+    bank_reference?: string;
+  }>;
   settledIntoRemoteId?: number | null;
   originalAmount: string | null;
   originalCurrency: string | null;
@@ -188,7 +196,15 @@ export interface TransferStatement {
    * duplicates per account and reads money in on a card as a refund or repayment, not income.
    */
   account?: { institution: string | null; last4: string; kind: string } | null;
-  rows: Array<{ bookedOn: string; description: string; amountCents: number; category: Category; taxReview: boolean; excluded: boolean; kind?: string; originalDescription?: string }>;
+  /** Version 1 rows carry date, text, amount and classification only; version 2 rows also their lifecycle and
+   *  relationships (docs/architecture/financial-transfer-contract.md). */
+  rows: TransferRow[];
+  /** Relationships between rows of this statement, or with rows the destination may already hold (version 2). */
+  links?: TransferLink[];
+  /** Relationships of these rows that do not travel (their other end is a manual entry or another book's row). */
+  relationshipsOmitted?: number;
+  /** Set by a reader that already knows the statement cannot travel (a row with a status this build does not know). */
+  refusal?: { reason: TransferRefusalReason; rows: number };
   /**
    * The categories the rows use, with their ancestors, parents before children (cloudUpload.ts sends them
    * so the website files the rows under the same tree). Names only; no amounts or descriptions.
@@ -211,6 +227,13 @@ export interface MergeResult {
   rulesAdded: number;
   /** Statements the target already had (same file hash). */
   skipped: number;
+  /** Statements not added because a row cannot be stored as stated (present only when there are some). */
+  refused?: TransferRefusal[];
+  /** Relationships whose other end is not in this book, and reconciliation states that start over (present when > 0). */
+  relationshipsDropped?: number;
+  reconciliationReset?: number;
+  /** Notes shortened and dimension names left out because they do not fit the columns (present when > 0). */
+  dimensionsDropped?: number;
 }
 
 export interface StatementInventoryItem {
@@ -1348,15 +1371,11 @@ export class FinanceStore {
   /** Everything in this database, to copy into another one. Statements keep their file hash. */
   async exportData(): Promise<TransferData> {
     // Imported statements only; manual entries, accounts and the rest travel in a backup file (backup.ts).
+    // Every row keeps its identifier, lifecycle, currency, settlements and relationships (financialTransfer.ts),
+    // including bank rows set aside as settlement evidence, which the transaction list does not show.
     const statements = await this.statements();
-    const transactions = (await this.transactions()).filter((transaction) => transaction.origin !== "manual" && transaction.origin !== "recurring");
-    const byStatement = new Map<number, TransferStatement["rows"]>();
-    for (const t of [...transactions].reverse()) {
-      const rows = byStatement.get(t.statementId) ?? [];
-      rows.push({ bookedOn: t.bookedOn, description: t.description, amountCents: t.amountCents, category: t.category, taxReview: t.taxReview, excluded: t.excluded,
-        kind: t.kind, originalDescription: t.originalDescription });
-      byStatement.set(t.statementId, rows);
-    }
+    const exported = await exportStatementRows(this.db);
+    const byStatement = new Map<number, TransferStatement["rows"]>([...exported].map(([id, entry]) => [id, entry.rows]));
     const tree = await this.categoryTree();
     const order = tree.flatten({ includeHidden: true });
     // The categories a statement's rows use and every ancestor of them, parents first.
@@ -1370,6 +1389,7 @@ export class FinanceStore {
       statements: statements.map((s) => ({
         filename: s.filename, currency: s.currency, sha256: s.sha256, closingBalanceCents: s.closingBalanceCents,
         closingBalanceOn: s.closingBalanceOn, importedAt: s.importedAt, region: s.region ?? null, rows: byStatement.get(s.id) ?? [],
+        links: exported.get(s.id)?.links ?? [], relationshipsOmitted: exported.get(s.id)?.relationshipsOmitted ?? 0,
         account: accounts.get(s.id) ?? null, categories: categoriesOf(byStatement.get(s.id) ?? []),
       })),
       rules: await this.rules(),
@@ -1387,9 +1407,16 @@ export class FinanceStore {
   async mergeData(data: TransferData): Promise<MergeResult> {
     const result: MergeResult = { statementsAdded: 0, transactionsAdded: 0, rulesAdded: 0, skipped: 0 };
     const known = new Set((await this.db.select<Row>("SELECT sha256 FROM statements")).map((row) => String(row.sha256)));
+    const refused: TransferRefusal[] = [];
     const fresh = data.statements.filter((statement) => {
-      if (known.has(statement.sha256)) result.skipped += 1;
-      return !known.has(statement.sha256);
+      if (known.has(statement.sha256)) {
+        result.skipped += 1;
+        return false;
+      }
+      // A statement with a row this book cannot store as stated is not added at all (financial-transfer-contract.md §6).
+      const refusal = statementRefusal(statement);
+      if (refusal) refused.push(refusal);
+      return !refusal;
     });
     const currency = (await this.currency()) ?? fresh[0]?.currency ?? null;
     const wrong = fresh.find((statement) => statement.currency !== currency);
@@ -1402,6 +1429,7 @@ export class FinanceStore {
     const custom = categories.known;
     const kinds = new CategoryTree([...(await this.categoryRows()), ...[...custom].map((name): CategoryRow => ({ name, parent: null, key: null, kind: "expense", sortOrder: 0, hidden: false, expanded: false }))]);
     const statements: SqlStatement[] = [...categories.statements];
+    const merging: MergeStatement[] = [];
     for (const statement of fresh) {
       // A statement keeps the account it was imported for; without one it goes to "no account".
       const identity = FinanceStore.transferAccount(statement.account);
@@ -1414,26 +1442,26 @@ export class FinanceStore {
         params: [statement.filename, statement.currency, statement.sha256, statement.rows.length, statement.closingBalanceCents, statement.closingBalanceOn, statement.importedAt || stamp,
           normalizeRegion(statement.region), regionSourceFor(normalizeRegion(statement.region), "user"), accountId, identity?.key ?? null, identity?.institution ?? null, identity?.last4 ?? null, identity?.kind ?? "unknown"],
       });
-      for (let start = 0; start < statement.rows.length; start += 100) {
-        const batch = statement.rows.slice(start, start + 100);
-        const params: unknown[] = [statement.sha256];
-        const values = batch.map((row) => {
-          const base = params.length;
+      merging.push({
+        sha256: statement.sha256, currency: statement.currency, accountId, accountKey: identity?.key ?? null, links: statement.links ?? [],
+        rows: statement.rows.map((row) => {
           const category = FinanceStore.knownCategory(row.category, custom);
-          params.push(row.bookedOn, row.description, row.amountCents, category, row.taxReview ? 1 : 0, row.excluded ? 1 : 0, stamp,
-            isTransactionKind(row.kind) ? row.kind : kindForCategorized({ amountMinor: row.amountCents, accountType, description: row.originalDescription ?? row.description, category, categoryKind: kinds.kindOf(category) }),
-            accountId, row.originalDescription ?? row.description, identity?.key ?? null);
-          return `((SELECT id FROM statements WHERE sha256 = $1), ${Array.from({ length: 11 }, (_, i) => `$${base + i + 1}`).join(", ")})`;
-        });
-        statements.push({
-          sql: `INSERT INTO transactions (statement_id, booked_on, description, amount_cents, category, tax_review, excluded, updated_at, kind, account_id, original_description, account_key) VALUES ${values.join(", ")}`,
-          params,
-        });
-      }
+          const kind = isTransactionKind(row.kind) ? row.kind : kindForCategorized({ amountMinor: row.amountCents, accountType, description: row.originalDescription ?? row.description, category, categoryKind: kinds.kindOf(category) });
+          return { row, category, kind };
+        }),
+      });
       skipped.delete(statement.sha256);
       result.statementsAdded += 1;
       result.transactionsAdded += statement.rows.length;
     }
+    // The rows with every version 2 fact, their settlements and relationships, once every statement row exists.
+    const taken = new Set((await this.db.select<Row>("SELECT uuid FROM transactions WHERE uuid IS NOT NULL")).map((row) => String(row.uuid)));
+    const facts = await mergeFactsStatements(merging, taken, stamp);
+    statements.push(...facts.statements);
+    if (refused.length) result.refused = refused;
+    if (facts.relationshipsDropped) result.relationshipsDropped = facts.relationshipsDropped;
+    if (facts.reconciliationReset) result.reconciliationReset = facts.reconciliationReset;
+    if (facts.dimensionsDropped) result.dimensionsDropped = facts.dimensionsDropped;
     if (result.statementsAdded > 0) {
       statements.push({ sql: "INSERT INTO settings (key, value) VALUES ('web_sync_skip', $1) ON CONFLICT (key) DO UPDATE SET value = excluded.value", params: [JSON.stringify([...skipped])] });
       if (currency) statements.push({ sql: "INSERT INTO settings (key, value) VALUES ('currency', $1) ON CONFLICT (key) DO NOTHING", params: [currency] });
