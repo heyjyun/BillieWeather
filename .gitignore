@@ -91,11 +91,17 @@ dump.rdb
 # Ignore output from rails-erd
 erd.pdf
 
-# AI things
+# Local tool files
 /.claude
 CLAUDE.md
-# The project's own agent instructions (main-only policy) are versioned.
-!/CLAUDE.md
+AGENTS.md
+/.github/copilot-instructions.md
+docs/**/CLAUDE-*
+docs/**/CODEX-*
+docs/**/CODEX_*
+docs/**/*codex-handoff*
+docs/audits/claude-*
+docs/audits/codex-*
 
 # 🚅 add your files to ignore here.
 .env
